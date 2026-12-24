@@ -72,6 +72,27 @@ class CompanyMail(unittest.TestCase):
             self.add(self.rnd.randrange(3))
             self.same()
 
+    def test_all_companies_of_a_brief_are_found_in_one_read_with_the_same_answer(self):
+        domains = ['one.example', 'Two.example', 'nobody.example', '', None]
+        for change in (None, "UPDATE events SET metadata=json_set(metadata,'$.to','lou@one.example') WHERE id=(SELECT min(id) FROM events)",
+                       "UPDATE events SET metadata=json_remove(metadata,'$.from') WHERE id=(SELECT max(id) FROM events)"):
+            self.add(60)
+            with self.store.connect() as db:
+                if change:
+                    db.execute(change)
+                    db.commit()
+                for accounts in (['work'], ['work', 'home'], []):
+                    company_mail.prepare(db, accounts, domains)
+                with mock.patch.object(company_mail, '_found', side_effect=AssertionError('read again')):
+                    kept = [company_mail.newest(db, ['home', 'work'], d, 99) for d in ('one.example', 'two.example', 'nobody.example')]
+                self.assertTrue(kept[0] and kept[1] and not kept[2])
+                read = []
+                db.set_trace_callback(read.append)
+                company_mail.prepare(db, ['work'], domains)
+                db.set_trace_callback(None)
+                self.assertFalse([q for q in read if 'metadata' in q])  # kept already
+            self.same()  # and as reading every mail for each
+
     def test_new_mail_and_changed_labels_read_only_the_new_mail(self):
         self.add(40)
         looks, plain = [], company_mail._found

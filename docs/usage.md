@@ -431,7 +431,7 @@ When the review is confident you'd say yes, the work starts before you tap anyth
 - a reply arrives as a draft with **Send**;
 - a form arrives filled in with **Submit…**, an invoice set up with **Pay…**, a booking picked with **Book…**.
 
-That button shows what goes out (amounts, dates, names, text). **Confirm** runs only that last step, checks that it went through and reports back. Once it went through, the to-do is done. If the page shows something else by then, it stops and tells you instead.
+That button shows what goes out (amounts, dates, names, text). **Confirm** runs only that last step, checks that it went through and reports back. Once it went through, the to-do is done, unless its messages asked for more or someone waits to hear from you: then it stays, with that reply ready to send. If the page shows something else by then, it stops and tells you instead.
 
 - **A message in a web app** (a reply in a support inbox, a chat or DM): the to-do shows its exact text like an email draft. **Edit** in the Submit dialog (or Telegram) changes it. Confirm then types exactly the edited text, replacing the earlier draft on the page, and checks that it went out.
 - **Files:** a file it uploads (a receipt with a reply) is listed in that dialog and opens from there. Confirm uploads exactly those files. When none are listed, it says it attaches no file.
@@ -540,7 +540,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant sources` | Connection health per source |
 | `assistant reviews` | Review backlog and recent runs |
 | `assistant check` | Check now: every source reads now and a review of what came in starts, as **Check now** on To-dos does; `--wait` waits and says what it found |
-| `assistant busy` | What runs right now: agent jobs, sends, confirmed steps and preparations being worked on. Exits 3 while something runs, 0 when a restart or update cuts nothing off. A run that stopped (Stuck, Needs your help, snoozed) isn't running |
+| `assistant busy` | What runs right now: agent jobs, sends, confirmed steps and preparations being worked on, and the background runs: reviews of new messages, learning about you, routines and other runs of The Machine's own engine. A background run that was cut off stops counting within the hour, also with the service down. Exits 3 while something runs, 0 when a restart or update cuts nothing off. A run that stopped (Stuck, Needs your help, snoozed) isn't running |
 | `assistant feedback` | Recent decisions and written feedback |
 | `assistant prepare <id> --file brief.md` | Save a short preparation (at most 1,000 characters) on an accepted task; `--body` instead of `--file`, `--next-action` for an exact draft |
 | `assistant meeting-notes --event <id> --file notes.md` | Put notes (or with `--field transcript` a transcript) in Markdown on a calendar meeting, where the Calendar shows them and reviews use them. `--append` adds below what it has, `--remove` takes them off. `--day 2026-10-28 --query board` lists a day's meetings with their ids; `--event <id>` alone prints its notes |
@@ -553,6 +553,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant doctor` | Checks the service, OpenClaw bridge, Telegram approval, every source, reviews, dashboard and `USER.md`; every problem comes with its fix. Exits 1 when something is broken |
 | `assistant service status\|start\|stop\|restart\|logs` | The background service (systemd on Linux, launchd on macOS); `logs -n 200`, `-f` |
 | `assistant report-bug "<their words>" --summary "<one sentence>"` | Writes up a problem with The Machine the owner told an agent about and prints the link that opens **Report a bug** with it filled in. Nothing is sent until the owner taps **Send** |
+| `assistant openclaw status\|off\|lean\|back` | Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (`lean`), or bring it back; `status` says what still needs it, and what does less without it (`off --yes` accepts that) ([Operations](operations.md#without-openclaw)) |
 | `assistant support-bundle` | Versions, doctor and recent logs in one file to send when asking for help, with keys and tokens taken out ([Operations](operations.md#operations)) |
 | `assistant message-key status\|to-keyring\|to-file` | Where the message key is kept ([Configuration](configuration.md#the-key-in-your-keyring-linux-desktop)) |
 | `assistant enrich [domain]` | Organization and work contact data from your enrichment service: status, or look up one domain now |

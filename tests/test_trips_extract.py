@@ -13,9 +13,9 @@ import machine.main as machine_main
 from machine.text import email_body
 
 from machine.meetings import bookings  # noqa: E402
-import event_notes  # noqa: E402
+from machine.knowledge import event_notes  # noqa: E402
 from machine.knowledge import note_pages  # noqa: E402
-import trip_notes  # noqa: E402
+from machine.knowledge import trip_notes  # noqa: E402
 
 MAIL = {'id': 'home', 'service': 'gmail', 'email': 'owner@example.com', 'area': 'personal'}
 AT = '2026-11-14T10:00:00+00:00'

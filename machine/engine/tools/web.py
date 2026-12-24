@@ -16,11 +16,11 @@ from connectors import web_page
 from machine import browser_control
 
 LAYER = 3
-SECONDS = 30  # for all of it, redirects too
+SECONDS, LONGEST = 30, 100  # for all of it, redirects too; and at most, whatever the owner set (the engine waits 120 for an answer)
 WAIT = 10  # for one connection or one silence
-BYTES = 2_000_000
+BYTES = 2_000_000  # when the owner set no maxResponseBytes
 SHOWN = 20_000  # characters in one answer, as OpenClaw's
-REDIRECTS = 5
+REDIRECTS, MOST = 3, 20  # followed, as OpenClaw does; and at most, whatever the owner set
 KEPT, PAGES = 900, 30  # seconds, pages
 UA = 'TheMachine/1 (+https://github.com/Salesflare/TheMachine)'  # honest: sites answered it as well as Chrome's name, some better
 THIN = 200  # characters: less than this in the page's main part, and the whole page counts
@@ -30,7 +30,7 @@ TOOLS = [{'name': 'web_fetch', 'description': 'Read a web page as text with its 
           'parameters': {'type': 'object', 'required': ['url'], 'properties': {
               'url': {'type': 'string'}, 'start': {'type': 'integer', 'description': 'character to go on from'}}}}]
 
-_pages, _lock = {}, threading.Lock()  # address: (until, final address, title, text)
+_pages, _lock = {}, threading.Lock()  # address: (until, redirects followed, final address, title, text)
 
 
 def has(name):
@@ -53,16 +53,25 @@ def do(run, name, params):
     if isinstance(start, bool) or not isinstance(start, int) or start < 0:
         raise ValueError('start is a number of characters, from 0.')
     url = url.strip()
+    limits = _limits(getattr(getattr(run, 'switched', None), 'fetch', {}))
+    most, _, size = limits
     with _lock:
-        until, *page = _pages.get(url, (0,))
-    if until < time.monotonic():
-        page = _read(run, url)
+        until, *page = _pages.get((url, size), (0,))
+    if until < time.monotonic() or page[0] > most:
+        page = _read(run, url, limits)
         with _lock:
-            _pages.pop(url, None)
-            _pages[url] = (time.monotonic() + KEPT, *page)
+            _pages.pop((url, size), None)
+            _pages[url, size] = (time.monotonic() + KEPT, *page)
             while len(_pages) > PAGES:
                 del _pages[next(iter(_pages))]
-    return _part(url, start, *page)
+    return _part(url, start, *page[1:])
+
+
+def _limits(set_):
+    """(redirects, seconds, bytes): what the owner set in OpenClaw, in its own bounds, else ours."""
+    size = set_.get('maxResponseBytes')
+    return (min(set_.get('maxRedirects', REDIRECTS), MOST), min(set_.get('timeoutSeconds', SECONDS), LONGEST),
+            BYTES if size is None else max(32_000, min(size, 10_000_000)))
 
 
 def _part(url, start, final, title, text):
@@ -78,18 +87,19 @@ def _part(url, start, final, title, text):
     return '\n'.join([*head, text[start:end].rstrip('\n'), *tail])
 
 
-def _read(run, url):
-    """(final address, title, text). In a thread: a name that doesn't resolve can't be interrupted, so nobody waits for it."""
+def _read(run, url, limits=(REDIRECTS, SECONDS, BYTES)):
+    """(redirects followed, final address, title, text). In a thread: a name that doesn't resolve can't be interrupted, so nobody waits for it."""
     said, over, held = {}, threading.Event(), {}
+    most, seconds, size = limits
 
     def go():
         try:
-            said['page'] = _page(url, time.monotonic() + SECONDS, held)
+            said['page'] = _page(url, time.monotonic() + seconds, held, most, size)
         except Exception as problem:  # noqa: BLE001 - told below, in the run's own thread
             said['problem'] = problem
         over.set()
     threading.Thread(target=go, name='engine-web', daemon=True).start()
-    ends = time.monotonic() + SECONDS
+    ends = time.monotonic() + seconds
     while not over.wait(0.1):
         if run.stopped or time.monotonic() > ends:
             held['over'] = True
@@ -98,7 +108,7 @@ def _read(run, url):
                     held['socket'].shutdown(socket.SHUT_RDWR)  # ends a read that waits
                 except OSError:
                     pass
-            raise ValueError(f'The page did not answer in {SECONDS} seconds.')
+            raise ValueError(f'The page did not answer in {seconds} seconds.')
     problem = said.get('problem')
     if isinstance(problem, TimeoutError):
         raise ValueError('The site did not answer in time.')
@@ -111,8 +121,8 @@ def _read(run, url):
     return said['page']
 
 
-def _page(url, ends, held):
-    for _ in range(REDIRECTS + 1):
+def _page(url, ends, held, most=REDIRECTS, size=BYTES):
+    for followed in range(most + 1):
         url, parts = _address(url)
         connection, answer = _connection(parts, held), None
         try:
@@ -125,12 +135,12 @@ def _page(url, ends, held):
             if answer.status in (301, 302, 303, 307, 308) and answer.getheader('Location'):
                 url = urllib.parse.urljoin(url, answer.getheader('Location'))
                 continue
-            return (url, *_content(url, answer, ends, held))
+            return (followed, url, *_content(url, answer, ends, held, size))
         finally:
             if answer:
                 answer.close()
             connection.close()
-    raise ValueError(f'The site sent this address on more than {REDIRECTS} times.')
+    raise ValueError(f'The site sent this address on more than {most} times.')
 
 
 def _address(url):
@@ -175,7 +185,7 @@ def _connection(parts, held):
     return connection
 
 
-def _content(url, answer, ends, held):
+def _content(url, answer, ends, held, size=BYTES):
     kind = (answer.getheader('Content-Type') or 'text/html').split(';')[0].strip().lower()
     if answer.status >= 400:
         more = {401: ': it wants a sign-in', 403: ': it refuses readers like this one', 404: ': there is no such page', 410: ': the page is gone', 429: ': too many readers now'}
@@ -188,17 +198,17 @@ def _content(url, answer, ends, held):
         if held.get('over') or time.monotonic() > ends:
             raise TimeoutError
         try:
-            body += unpack.decompress(part, BYTES + 1 - len(body)) if unpack else part
+            body += unpack.decompress(part, size + 1 - len(body)) if unpack else part
         except zlib.error:
             raise ValueError("The site's answer could not be unpacked.") from None
-        cut = len(body) > BYTES
-    text = _decoded(body[:BYTES], answer.getheader('Content-Type') or '')
+        cut = len(body) > size
+    text = _decoded(body[:size], answer.getheader('Content-Type') or '')
     title = ''
     if kind in ('text/html', 'application/xhtml+xml'):
         title, text = page_text(text, url)
         if not text:
             raise ValueError('This page shows its text only when its scripts run. Open it in the browser.')
-    return title, text + (f'\n[the page is over {BYTES // 1_000_000} MB: the rest was not read]' if cut else '')
+    return title, text + (f'\n[the page is over {size / 1_000_000:g} MB: the rest was not read]' if cut else '')
 
 
 def _decoded(body, kind):

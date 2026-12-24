@@ -216,7 +216,7 @@ Every one-shot turn leaves one line in the service log, whichever way it went: `
 way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
 out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
 `openclaw infer` fallback say none. With `own_loop` on and `once` in `own_loop_kinds`, a turn on a provider our own engine knows goes there first
-(`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. No text is ever in it. With `own_loop` on the same counts are kept per day in
+(`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. A turn no way takes on a Machine without OpenClaw also leaves a warning, `one-shot refused`, with why each way didn't (`left=engine:route`). No text is ever in it. With `own_loop` on the same counts are kept per day in
 `model_use` (`machine/store/model_use.py`), and each night the log says the day before by purpose. Runs with tools have
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
@@ -226,7 +226,7 @@ model there. One-shot calls and reviews of new signals only do when [`own_loop_k
 (`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
 stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. The background runs that learn about the
 owner (profile, roles, voices) run here only when it names `profile`, and routines only when it
-names `routine`: with web search, web pages and `gh` or `git` commands that only read, but no browser yet, and never while GBrain is on.
+names `routine`: with web search, web pages, `gh` or `git` commands that only read and the browser only to look, and never while GBrain is on.
 `own_loop` turns them all off.
 
 ## Which providers run in our own engine
@@ -238,19 +238,36 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - Included AI
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
+- Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
+- A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
 
 **Stays on OpenClaw**
 - OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
-- A ChatGPT or Claude sign-in
+- A Claude sign-in, and a ChatGPT sign-in OpenClaw keeps, unless its calls go [through OpenClaw](#through-openclaw)
 - Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
 
-A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
+A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
-your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes two
-calls on your plan, with made-up messages.
+your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
+calls on your plan, with made-up messages; one of them looks on the web.
+
+### Through OpenClaw
+
+`own_loop_through_openclaw` (off) is for a ChatGPT sign-in that OpenClaw keeps. Our own engine does the run: its instructions, tools,
+permissions and saving. For each model call it asks OpenClaw on the same computer (`openclaw-plugin/route/model-route.ts`), which makes the
+call under its own name and passes the answer on while it is written. OpenClaw keeps the sign-in and renews it as before; the app and the
+engine never see a token. No agent, session or tool of OpenClaw's starts, and nothing is added to the instructions.
+
+- **When it can't:** before a run starts the app asks whether this OpenClaw can do it. If it can't (it is down, or a version without
+  the helpers the route uses), the whole run is OpenClaw's, as without the setting. A run that already began is never moved over.
+- **Limits and sign-outs** end a run with the same message as a run in OpenClaw. After a used-up plan the work waits until the time OpenAI named,
+  then goes on in the same conversation.
+- **Thinking level max** stays with OpenClaw.
+
+Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB it took 966 MB five minutes after its start, the whole one 1,388 (measured on 2026-12-23). Nothing switches it on by itself.
 
 ## Model and thinking for chats
 
@@ -281,7 +298,7 @@ history before it can make further changes; an uncertain send still needs reconc
 
 A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI, which can process a request in any region where it offers the model. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`model_key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
 
-The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, a fallback model of the owner's own takes over if there is one, and Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
+The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, the owner's own AI takes over if there is one (below), and else Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
 
 **Standing in at a usage limit.** On a hosted Machine, at any time, its main model's
 usage limit makes the limit banner offer Included AI (`model_pause` `standin`, from `standin_offer`), once the
@@ -293,6 +310,15 @@ Machine, an Included AI fallback carries work only while the main model's limit 
 `limit_reached`): the banner then says "Using Included AI until your ChatGPT limit resets at 18:30." (`model_pause`
 `included`), and the usual pacing holds the rest of the time. Past its cap its check fails, and the limit holds as
 before. The account's AI step offers the same.
+
+**Your own AI when the month is used up.** With an AI of the owner's own on the Machine (the main model from before, or a
+ChatGPT or Claude sign-in), the control plane makes that one the main model until the month resets and then Included AI
+again; Included stays the choice. A run that is going ends on the model it began with. The budget (`included_budget`) says
+`over` meanwhile, asked at once when the main model changes, and `/api/status` has `included_over`: the banner says
+"Included AI is used up until Jan 1. Your ChatGPT is doing the work until then." with **Stop using ChatGPT**, which posts
+`{"source": "over", "on": false}` to `/_machine/ai`. **Settings → Model → AI** says the same and turns it on again. A chat
+or Help with an Included AI model picked goes on with the main model meanwhile, and the pick stays (`over_args`). A usage
+limit of their own then holds work as usual.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
@@ -315,7 +341,7 @@ After setup, verify the provider in `openclaw models status` and test one small 
 
 | Job | Needs |
 |---|---|
-| **Reviews** | Long context: up to 120 signals per run, read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
+| **Reviews** | Long context: up to 120 signals per run (60 below 200,000 tokens, 30 below 100,000), read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
 | **Do it** | Agentic work: many tool calls, the browser, files and commands, then a short result and a correct `next_actions` JSON (for example an email draft with exact recipients). |
 | **Drafts** | Writing in your voice, per channel. The service gives each draft your few lines for that channel (read from your own messages), your own recent messages there and your edits of earlier drafts on it, so drafts improve as you edit them. |
 
@@ -360,6 +386,10 @@ when it resets.
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
   it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its
   own, while the plan's usage reads full counts as that limit too: it waits for the reset and keeps its automatic retry.
+- A to-do that stopped at the limit goes on before the reset once new work may go again: a fallback or Included AI took
+  over, the main model is another one, or the limit was raised. After a start of the app the limit isn't known, so the
+  first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
+  chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
 **Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to

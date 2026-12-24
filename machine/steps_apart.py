@@ -1,0 +1,69 @@
+"""Background steps that calculate over much of the store and only read it, in a process of their own (machine/apart.py says
+how and when). The child opens the same database for reading only, runs the same function, and hands back what it found; the
+step in the server decides and writes, as before. A child that ends early therefore loses nothing: nothing was written.
+
+A step belongs here when it takes seconds of Python on a large store, is not waited for by the owner, and needs nothing but
+the database: no sign-in, no session, no network, no state of the server. Reading less comes first; this is for what is left."""
+from __future__ import annotations
+
+import contextlib
+import datetime as dt
+import logging
+import os
+import pickle
+import sys
+
+import timeutil
+from machine import apart, child_oom
+from machine.apart import Busy, Killed, Stopped, _dumps, _loads, _set_state, _state  # noqa: F401 (Busy, Killed, Stopped: for callers)
+
+LAYER = 2  # reaches the routines' own code (machine/routines)
+LOG = logging.getLogger('personal-assistant')
+TIMEOUT = 900
+
+
+def _patterns(db, today, tz, owner_ids):
+    from machine.routines import patterns
+    found = patterns.find(db, dt.date.fromisoformat(today), timeutil.zone(tz, 'UTC'), owner_ids)
+    return [{**one, 'anchor': one['anchor'].isoformat()} for one in found]  # the pipe takes plain values only
+
+
+READS = {'routine patterns': _patterns}  # each: (db, *plain values) to plain values, never None
+
+
+def run(store, step, *args):
+    """What READS[step] finds, from a child; None when the caller should look in-process. Raises Busy without a free slot
+    (try on the next round) and Stopped when the child was stopped by a signal (skip this one)."""
+    where = apart.readable(store)
+    if where is None:
+        return None
+    out = apart.call('machine.steps_apart', lambda: {**where, 'step': step, 'args': list(args), 'state': _state()}, step, 'step', TIMEOUT)
+    if out is None:
+        return None
+    try:
+        return _loads(out)
+    except (pickle.UnpicklingError, EOFError, ValueError, TypeError) as error:
+        LOG.warning('%s in-process reason=%s', step, type(error).__name__)
+        return None
+
+
+def routine_patterns(store, today, tz, owner_ids):
+    """patterns.find's answer from a child, as run()."""
+    found = run(store, 'routine patterns', today.isoformat(), str(tz), sorted(owner_ids))
+    return found and [{**one, 'anchor': dt.date.fromisoformat(one['anchor'])} for one in found]
+
+
+def main():
+    child_oom.raise_score()
+    request = _loads(sys.stdin.buffer.read())
+    if hasattr(os, 'nice'):
+        os.nice(10)  # nobody waits for it, and it holds no lock the server waits for
+    _set_state(request['state'])
+    with contextlib.closing(apart.reading(request['path'], request['key'], request['protected'])) as db:
+        found = READS[request['step']](db, *request['args'])
+    sys.stdout.buffer.write(_dumps(found))
+    sys.stdout.buffer.flush()
+
+
+if __name__ == '__main__':
+    main()

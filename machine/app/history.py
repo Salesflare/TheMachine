@@ -8,8 +8,8 @@ When it runs: only after the first look ended, never while a review, a first imp
 the disk and in memory, at the lowest CPU and disk priority, one small step at a time (STEP_GAP_SECONDS apart), so
 setup, Connected and the first to-dos never wait for it. Every Machine starts it by itself after an update; each step
 saves where it got, so a restart goes on from there. No model reads what it brings in here; once a mailbox's history is
-in, history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
-off) reads email files instead, new mail's and older mail's (attachment_passages.py), under the same holds."""
+in, machine/learning/history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
+off) reads email files instead, new mail's and older mail's (machine/search/attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
 import http.client
@@ -26,19 +26,20 @@ import threading
 import time
 
 import abilities
-import attachment_passages
+from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
 import bounces
-import check_now
+from machine.todos import check_now
 import doc_pages
 from machine.search import embeddings, local
 from machine.graph import core as graph
-import trip_notes
+from machine.knowledge import trip_notes
 from machine.store import graph_history
-from machine.store import history, mail_spacing
+from machine.store import history, mail_met, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
+from machine.timing import StepCpu
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
 from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
@@ -47,12 +48,13 @@ from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 
 LOG = logging.getLogger('personal-assistant')
 
 STEP_GAP_SECONDS = 20  # between two steps; a step is one small page from one source
 WAIT_SECONDS = 300  # after a step found a reason to wait
+MAIL_MET_SECONDS = 5  # at a step: two million messages are in within a few hours
 SHORT_WAITS = {'review', 'first_import', 'sync'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
@@ -216,12 +218,22 @@ class HistoryApp:
         lowest_priority()
         wait = STEP_GAP_SECONDS
         while not self.stop.wait(wait):
+            self.history_cpu().begin()
             try:
                 wait = STEP_GAP_SECONDS if self.history_step() or self.history_why in SHORT_WAITS else WAIT_SECONDS
             except sqlite3.OperationalError as error:
                 LOG.info('history waits error=%s', type(error).__name__); wait = WAIT_SECONDS
             except Exception as error:  # noqa: BLE001 - tried again later, never stops the service
                 LOG.error('history error=%s', type(error).__name__); wait = WAIT_SECONDS
+
+    def history_cpu(self):
+        """Where the history thread's CPU goes (timing.StepCpu)."""
+        return self.__dict__.setdefault('_history_cpu', StepCpu('history'))
+
+    def history_part(self, part, run, *args):
+        """run(*args), its CPU under this name on the `worker cpu` line: a kind of source, or the pass it is."""
+        with self.history_cpu().step(part):
+            return run(*args)
 
     def history_accounts(self):
         # Own connections only: a shared one is read by its owner's Machine, and WhatsApp needs its local store
@@ -271,10 +283,10 @@ class HistoryApp:
         if db.execute("SELECT 1 FROM milestones WHERE name='first_dig_done'").fetchone():
             return False
         current = current or dt.datetime.fromisoformat(now())
-        first = db.execute("SELECT min(at) FROM sync_activity WHERE status='success'").fetchone()[0]
-        return bool(not first or db.execute('SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN '
-                                            "('starting','running','recovering') LIMIT 1").fetchone()
-                    or dt.datetime.fromisoformat(first) > current - FIRST_LOOK_GRACE)
+        # any read from before then will do, and the first row is one: the earliest took going through every read there was
+        before = (current - FIRST_LOOK_GRACE).astimezone(dt.timezone.utc).isoformat()
+        return not db.execute("SELECT 1 FROM sync_activity WHERE status='success' AND at<=? LIMIT 1", (before,)).fetchone() or bool(
+            db.execute("SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN ('starting','running','recovering') LIMIT 1").fetchone())
 
     def history_hold(self, current=None):
         """What holds back every kind of history work (the backfill, a Graph pass over history, history embeddings),
@@ -308,30 +320,32 @@ class HistoryApp:
     def history_step(self, current=None):
         """One small step for the first connection whose history isn't in yet. True when it did one (the next follows
         soon), False when there is nothing to do or a reason to wait."""
-        why = self.history_wait(current)
+        why = self.history_part('wait', self.history_wait, current)
         if why and why != 'off':
             return self.history_waits(why)
-        if (why != 'off' or not self.history_hold(current)) and self.history_bounces(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('bounces', self.history_bounces, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
-        if (why != 'off' or not self.history_hold(current)) and self.history_gaps(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('gaps', self.history_gaps, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
-        # every other step, or each with history off: email files (attachment_passages.py), new mail's first
+        if why != 'off' or not self.history_hold(current):
+            self.history_part('mail_met', self.history_mail_met)  # beside the rest: it reads no source
+        # every other step, or each with history off: email files (machine/search/attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
-        if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
+        if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
             self.history_waits(None)
             return True
         stamp = now()
         repair = stamp >= mail_spacing.BEFORE
         if why == 'off' and (not repair or self.history_hold(current)):
             return self.history_waits(why)
-        if repair and self.history_mail_spacing(history.before(stamp, MAIL_SPACING_DAYS)):
+        if repair and self.history_part('mail_spacing', self.history_mail_spacing, history.before(stamp, MAIL_SPACING_DAYS)):
             self.history_waits(None)
             return True
         if why == 'off':
             # Depth zero prevents importing more history, not fixing the mail already held.
-            if self.history_mail_spacing(None):
+            if self.history_part('mail_spacing', self.history_mail_spacing, None):
                 self.history_waits(None)
                 return True
             return self.history_waits(why)
@@ -399,7 +413,8 @@ class HistoryApp:
                 state['joined'] = True  # it begins where the first import did (note_missing_days)
             state.pop('error_at', None)
             try:
-                stepped = getattr(self, 'history_' + kind(account, self.config))(account, state)
+                source = kind(account, self.config)
+                stepped = self.history_part(source, getattr(self, 'history_' + source), account, state)
                 if stepped is None:  # not its turn yet (Slack's slow lane): the others go
                     reading = reading or 'sync'
                     continue
@@ -427,7 +442,7 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_mail_spacing(None)) or self.history_set_aside(stamp) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
+        if (repair and self.history_part('mail_spacing', self.history_mail_spacing, None)) or self.history_part('set_aside', self.history_set_aside, stamp) or self.history_part('bookings', self.history_bookings, stamp) or (not turn and self.history_part('attachments', self.history_attachments)):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
@@ -559,8 +574,19 @@ class HistoryApp:
 
     history_telegram = history_signal = history_mirror
 
+    def history_mail_met(self):
+        """Read a little more mail for who the owner wrote to and who wrote to them (machine/store/mail_met.py): small
+        transactions, for MAIL_MET_SECONDS at most. Nothing to read: one look at what is left."""
+        end = time.monotonic() + MAIL_MET_SECONDS
+        while time.monotonic() < end:
+            with self.store.connect() as db:
+                more = mail_met.step(db)
+            if not more:
+                return
+            time.sleep(0.02)  # others write in between
+
     def history_attachments(self):
-        """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""
+        """One step of reading email files (machine/search/attachment_passages.py). True when it did one. A 429 rests all history work."""
         try:
             return attachment_passages.step(self)
         except SourceError as error:

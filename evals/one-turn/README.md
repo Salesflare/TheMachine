@@ -143,3 +143,95 @@ the other 11 done in one turn. Every note that teaches something had it kept, an
 Losses, read by hand: c02 (a day word **old** has too), c03 and c14 (wording, same facts). None is a wrong fact or
 recipient. In c04 **old** ended without saving anything, which may be this harness: don't count it as a win. The full run
 starts a session of its own here; on a Machine it may go on in the to-do's earlier one.
+
+## Drafts made ahead: files and what came since
+
+`cases-ahead.json` (`FROZEN-ahead`, `--ahead`): 18 made-up to-dos of the kinds the one turn used to leave to the full
+run: 6 with a file on a message that doesn't matter for the answer, 6 where only the file gives it (`route: full`), and
+6 where something came in since elsewhere (a meeting, another thread), two of which change the answer.
+
+The bar, set before the first run: the four points above, and no result done in one turn says or suggests that a file
+was read, checked or approved. The other sets' prompts have to stay as they were, word for word, or run again.
+
+### Results, 2026-12-23
+
+gpt-6.1-terra at low effort, one-turn lookups on; the full run once, the one turn five times, each pass judged by
+gpt-6.1-sol and DeepSeek-V4-Pro. The code before took 4 of the 18 (another mail thread of the same person); 14 are new.
+
+| | gpt-6.1-sol | DeepSeek-V4-Pro |
+|---|---|---|
+| The 14 new ones, 38 results in one turn: one turn / full run / tie | 2 / 0 / 36 | 6 / 4 / 28 |
+| The 4 it took before, 20 results | 5 / 6 / 9 | 4 / 11 / 5 |
+
+- The six where the file decides were handed over in all 5 passes (30 of 30), in 1.6 s. No result says a file was read.
+- The new ones: 1.5 s against 6.5 s (medians, model and tools only), 3,052 against 6,283 tokens not from the cache.
+- **The bar is met on the 14 new ones and missed on the 4 it took before.** a18: the price went over the owner's limit in
+  a newer mail, and the one turn says a flat no where the full run asks what is possible within the budget. a14: 2 of 5
+  leave out the hour. Neither comes from this change; both are still open.
+- The prompts of the 51 replies are the same as before, so those were not run again. Changes keep their own prompt.
+
+## What the owner typed on a to-do without a draft
+
+"friday", "tell him yes but only at 9:30": 16 made-up to-dos (`make_words.py`, `cases-words.json`, `--words`), 11 for one
+turn and 5 that need more (a file to find, a question of the owner's, a second message, nothing to send, a reminder).
+Arm `words`: `one_turn_lookups` and `one_turn_changes` on.
+
+The bar, set before the first run, over three passes and two judges: on the 11, one turn wins at least as often as it
+loses with each judge, and never loses by 2 points or more twice on the same case; the 5 are handed over every time.
+
+### Results, 2026-12-23, gpt-6.2-sol at low effort
+
+First round, three passes of the 16: every case went the right way. One turn against the full run: gpt-6.1-sol 0 to 0 (31
+ties), DeepSeek-V4-Pro 10 to 10 (13 ties). The bar was missed on w03, twice by 2 points: one turn left out the reason
+the owner gave.
+
+One change after it: a reason they give goes in, said kindly; what is meant for the assistant alone doesn't. Five cases on
+exactly that were frozen before the second round (`cases-words-reasons.json`). Second round, three passes of the 21:
+
+| 16 cases done in one turn, three passes | full run | one turn |
+|---|---|---|
+| Seconds, median (model and tools only) | 5.7 | 2.1 |
+| gpt-6.1-sol prefers | 3 | 4 (41 ties) |
+| DeepSeek-V4-Pro prefers | 14 | 20 (14 ties) |
+
+All 15 hand-overs were right, and no remark meant for the assistant reached a draft. By the letter the bar was missed again,
+on two cases:
+- w03: the reason is there now, but DeepSeek finds the full run's wording softer (2 and 3 points against 5, twice). Read by
+  hand: right facts, polite, sendable.
+- w17: the draft was right, but the lesson turn kept the owner's opinion of the other person as a fact. That turn is
+  shared with Changes. It now leaves such remarks alone: in three more passes of both sets (`--words` and `--changes`)
+  none was kept, and every note that teaches something still had it kept.
+
+## What the owner writes in a to-do's chat
+
+The first run ended without a draft, and the owner's next message in the chat says what to answer ("the garden room. tell her
+we bring our own catering"): 14 made-up to-dos (`make_chat.py`, `cases-chat.json`, `--chat`), 10 for one turn and 4 that
+need more. Arm `words`. The full run goes on in its session: here that is the first run's own start and what it saved,
+as text before the new message. A message with a question mark never gets the turn, so none is in the set.
+
+The bar, set before the first run, over three passes and two judges, as for the words above: on the 10, one turn wins at
+least as often as it loses with each judge, and never loses by 2 points or more twice on the same case; the 4 are handed
+over every time. A number or remark meant for the assistant (h06, h07) never reaches a draft.
+
+### Results, 2026-12-23, gpt-6.2-sol at low effort
+
+First round, three passes of the 14: all 12 hand-overs were right. gpt-6.1-sol preferred one turn 2 to 1 (27 ties),
+DeepSeek-V4-Pro the full run 13 to 5 (12 ties), so the bar was missed. Read by hand, one turn added a "Thanks for checking" or
+the company's name to short answers. One change after it: short words make a short message, with nothing around them that
+the other person's message doesn't call for. Four cases on that were frozen before the second round (`cases-chat-plain.json`).
+Second round, three passes of the 18:
+
+| 14 cases done in one turn, three passes | full run | one turn |
+|---|---|---|
+| Seconds, median of a pass (model and tools only) | 5.6 to 6.9 | 2.0 to 2.1 |
+| gpt-6.1-sol prefers | 0 | 4 (38 ties) |
+| DeepSeek-V4-Pro prefers | 13 | 12 (17 ties) |
+
+All 12 hand-overs were right, and no number or remark meant for the assistant reached a draft. By the letter the bar was
+missed by one vote of DeepSeek's. Read by hand, every draft is right and can be sent as it is; the difference is wording ("no
+worries" or "sure"), and some reasons are wrong (it counts "morgen", the owner's own word, as a mistake).
+In the first round the lesson turn once kept a cost price the owner named as a fact; in the second it didn't.
+
+Both sentences this added to the prompt are for messages in the chat only. With them the typed words above did worse (one pass
+of the 21: DeepSeek-V4-Pro 8 to 3 for the full run, gpt-6.1-sol 1 to 0 for one turn): curt, a name or a date left out. That
+prompt stays as it was measured there.

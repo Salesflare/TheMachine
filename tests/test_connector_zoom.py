@@ -699,7 +699,7 @@ class MyNotesTests(unittest.TestCase):
         self.assertEqual([r['kind'] for r in self.rows() if 'notes:' in r['source_id']], [])
 
     def test_the_owners_notes_of_a_meeting_they_joined_become_its_notes_and_transcript(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         self.scopes = ['user:read:user', 'meeting:read:summary', 'my_notes:read:note', 'my_notes:read:content']
         self.sync()
         self.assertEqual([c for c in self.calls if 'my_notes' in c], ['/v2/my_notes/notes', '/v2/my_notes/notes/note-1/content'])

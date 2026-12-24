@@ -20,11 +20,11 @@ import json
 import ai_access
 import ai_learnings
 from machine.people import crm_fields
-import doc_links
+from machine.graph import doc_links
 from machine.people import forgotten_people
 from machine.graph import core as graph
 from machine.graph import show as graph_show
-import history_untie
+from machine.learning import history_untie
 import i18n
 from machine.knowledge import core as knowledge
 from machine.people import person_summary

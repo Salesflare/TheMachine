@@ -16,11 +16,11 @@ Two steps, cheapest first:
 
 `first_pass` keeps one row per signal version it sorted (verdict 'skip' or 'review', what it was, by rules or which
 model), so a signal is sorted once per version, and a skip is counted (the weekly recap, mail cleanup's notifications).
-Rows stay while keep_experience is on (experience.py), at every security level; with it off they go after KEEP_DAYS,
+Rows stay while keep_experience is on (machine/runs/experience.py), at every security level; with it off they go after KEEP_DAYS,
 apart from a skip that turned out a miss. No message text is kept here: `what` is one word
 from WHAT.
 
-A wrong skip comes back (missed_work.py): the weekly missed-work audit samples skips too, and a Real miss on one, or a
+A wrong skip comes back (machine/learning/missed_work.py): the weekly missed-work audit samples skips too, and a Real miss on one, or a
 to-do the owner made from one, is kept in review_misses for the learning loop like a review's miss. From then on
 (`missed_senders`) whatever that sender or app sends goes to the review without a model."""
 import json
@@ -160,7 +160,7 @@ def prune(db, before):
 
 
 def forget(db, event_ids):
-    """Messages that were deleted (experience.py): their verdicts go. Returns how many."""
+    """Messages that were deleted (machine/runs/experience.py): their verdicts go. Returns how many."""
     if not _has(db, 'first_pass'):
         return 0
     ids, gone = sorted({int(i) for i in event_ids or ()}), 0

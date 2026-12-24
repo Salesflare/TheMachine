@@ -1,0 +1,216 @@
+{
+ "cases": [
+  {
+   "settled": true,
+   "title": "No follow-up needed on Marlow Print's subscription",
+   "body": "Marlow Print canceled and started again the same day. The new subscription is active, so nothing needs doing."
+  },
+  {
+   "settled": false,
+   "title": "Ask Harbor Hotel for a refund",
+   "body": "Harbor Hotel canceled your booking of January 9. The 180 EUR you paid has not come back; ask them when it will."
+  },
+  {
+   "settled": false,
+   "title": "Tell the team the workshop is canceled",
+   "body": "Pia canceled the workshop of Thursday. Four colleagues still have it in their calendar; let them know."
+  },
+  {
+   "settled": true,
+   "title": "Geen actie nodig: levering is aangekomen",
+   "body": "Pakketdienst meldde eerst een vertraging, maar de levering is intussen aangekomen. Er is niets meer te doen."
+  },
+  {
+   "settled": false,
+   "title": "Antwoord Joke over de sleutel",
+   "body": "Joke vraagt of je de sleutel vrijdag kunt afgeven. Laat haar weten of dat lukt."
+  },
+  {
+   "settled": false,
+   "title": "Stuur de nieuwe factuur naar Van Hove",
+   "body": "Van Hove annuleerde de oude factuur omdat het adres fout was. Stuur een nieuwe met het juiste adres."
+  },
+  {
+   "settled": true,
+   "title": "Rien à faire : le contrat est signé",
+   "body": "Claire a signé le contrat ce matin et a confirmé la réception. Aucune action de votre part."
+  },
+  {
+   "settled": false,
+   "title": "Répondre à Claire sur la date de début",
+   "body": "Le contrat est signé. Claire demande si le 12 janvier convient pour commencer ; répondez-lui."
+  },
+  {
+   "settled": true,
+   "title": "Erledigt: Rechnung von Lohmann bezahlt",
+   "body": "Die Mahnung von Lohmann hat sich erledigt, die Zahlung ist gestern eingegangen. Es ist nichts mehr zu tun."
+  },
+  {
+   "settled": false,
+   "title": "Mahnung von Lohmann prüfen",
+   "body": "Lohmann schreibt, die Rechnung sei offen, laut Bank ist sie bezahlt. Schick ihnen den Zahlungsbeleg."
+  },
+  {
+   "settled": true,
+   "title": "Login problem at Fenwick solved",
+   "body": "Fenwick could not sign in this morning. Their colleague wrote that it works again and thanked you; no reply is needed."
+  },
+  {
+   "settled": false,
+   "title": "Find out why Fenwick could not sign in",
+   "body": "Fenwick can sign in again, but it is the third time this month. They ask what caused it; look into it and explain."
+  },
+  {
+   "settled": false,
+   "title": "Approve the final proof",
+   "body": "The first proof was withdrawn because of a typo. Olaf sent a new one and needs your approval by Friday, January 8."
+  },
+  {
+   "settled": false,
+   "title": "Pay the water bill",
+   "body": "Aqua reminds you of the bill of 64 EUR, due December 30. The direct debit was canceled, so pay it by hand."
+  },
+  {
+   "settled": true,
+   "title": "Check that the server is back",
+   "body": "Northhost reported an outage at 09:00 and wrote at 10:15 that everything is running again. Nothing is asked of you."
+  },
+  {
+   "settled": false,
+   "title": "Check the backup after the outage",
+   "body": "Northhost says the server is running again and asks every customer to check that last night's backup is complete."
+  },
+  {
+   "settled": false,
+   "title": "Decide whether to rebook the canceled call",
+   "body": "Sven canceled tomorrow's call and offers Tuesday or Wednesday at 14:00. Pick one and reply."
+  },
+  {
+   "settled": false,
+   "title": "Congratulate Mira on the new job",
+   "body": "Mira got the job and thanks you for your help. A short reply would be kind."
+  },
+  {
+   "settled": true,
+   "title": "Looks handled: visa letter sent",
+   "body": "Your colleague Tom sent the visa letter and the embassy confirmed it arrived."
+  },
+  {
+   "settled": false,
+   "title": "Send the visa letter",
+   "body": "The embassy confirmed the application arrived. The letter from the employer is still missing; send it by January 4."
+  },
+  {
+   "settled": false,
+   "title": "Restock paper",
+   "body": "Only one box left."
+  },
+  {
+   "settled": false,
+   "title": "Reply to Ana",
+   "body": ""
+  },
+  {
+   "settled": true,
+   "title": "¿Confirmar la reserva? Ya está cancelada",
+   "body": "El restaurante canceló la cena y devolvió la señal. No queda nada pendiente."
+  },
+  {
+   "settled": false,
+   "title": "Buscar otro restaurante",
+   "body": "El restaurante canceló la cena del viernes. Sois ocho; busca otro sitio y avisa a los demás."
+  },
+  {
+   "settled": false,
+   "title": "Close the Hartman deal in the board",
+   "body": "Hartman signed and paid. Move the deal to Won and send the welcome mail."
+  },
+  {
+   "settled": false,
+   "title": "Keep an eye on the delayed parcel",
+   "body": "DHL says the parcel is late and gives no new day. Nothing to do yet; ask them on Monday when it has not come."
+  }
+ ],
+ "held out": [
+  {
+   "settled": true,
+   "title": "Printer order went through",
+   "body": "The shop first said the card was refused. A second mail confirms the payment and the delivery of January 5. Nothing is needed."
+  },
+  {
+   "settled": false,
+   "title": "Update the card at the printer shop",
+   "body": "The payment went through this time, but the card expires on December 31. The shop asks you to add a new one."
+  },
+  {
+   "settled": true,
+   "title": "Check whether Ilse still needs the ladder",
+   "body": "Ilse asked to borrow the ladder and wrote an hour later that she borrowed one from a neighbor."
+  },
+  {
+   "settled": false,
+   "title": "Bring the ladder to Ilse",
+   "body": "Ilse found help for the painting, but still needs the ladder on Saturday morning."
+  },
+  {
+   "settled": false,
+   "title": "Reply to Marek about the canceled order",
+   "body": "Marek canceled his order and asks whether he can keep the sample. Let him know."
+  },
+  {
+   "settled": true,
+   "title": "Marek's order is canceled",
+   "body": "Marek canceled his order and your colleague Nora confirmed it to him and refunded the deposit."
+  },
+  {
+   "settled": false,
+   "title": "Afspraak bij de tandarts verzetten",
+   "body": "De tandarts heeft de afspraak van 6 januari geschrapt. Bel voor een nieuwe datum."
+  },
+  {
+   "settled": true,
+   "title": "Tandarts: afspraak bevestigd",
+   "body": "De praktijk vroeg om te bevestigen en meldde daarna dat je partner dat al gedaan heeft. Er hoeft niets meer."
+  },
+  {
+   "settled": false,
+   "title": "Relancer Atelier Morin",
+   "body": "Atelier Morin a annoncé le paiement pour vendredi. Rien n'est arrivé ; demandez où il en est."
+  },
+  {
+   "settled": true,
+   "title": "Atelier Morin a payé",
+   "body": "La relance n'est plus nécessaire : le paiement de 420 EUR est arrivé ce matin."
+  },
+  {
+   "settled": false,
+   "title": "Unterlagen an Frau Kern senden",
+   "body": "Frau Kern hat den Termin bestätigt. Sie braucht vorher noch die letzten drei Abrechnungen."
+  },
+  {
+   "settled": false,
+   "title": "Watch for the landlord's answer",
+   "body": "You asked the landlord about the leak and he said he would call. See whether he does by Tuesday."
+  },
+  {
+   "settled": false,
+   "title": "Thank Bruno for fixing the site",
+   "body": "Bruno fixed the site last night, all pages load again. He did it in his free time."
+  },
+  {
+   "settled": false,
+   "title": "Review the signed contract",
+   "body": "Both sides signed. Legal asks you to read clause 7 once more before it is filed."
+  },
+  {
+   "settled": true,
+   "title": "Nothing to do: parking permit renewed",
+   "body": "The city renewed the permit by itself until 2028."
+  },
+  {
+   "settled": false,
+   "title": "Cancel the gym membership",
+   "body": "The gym confirmed your membership goes on for another year from January 1. You said in November that you wanted to stop."
+  }
+ ]
+}

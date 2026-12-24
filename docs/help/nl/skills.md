@@ -1,64 +1,72 @@
 ---
 title: Skills
 area: getting-started
-summary: Instructies die je Machine volgt. Schrijf ze zelf, importeer ze vanuit Claude of ChatGPT of zoek er een op ClawHub.
+summary: Praktische instructies die je Machine volgt. Schrijf ze zelf, importeer ze uit Claude of ChatGPT, of zoek ze op ClawHub.
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 664eb2f74e585a9b
+translated: 77cf63f1c20c80ba
 ---
-Een skill leert je Machine hoe hij een bepaald soort taak uitvoert, zoals "vragen over prijzen beantwoorden". De skill bevat alleen instructies: hij verandert nooit wat je Machine mag doen.
+Een skill leert je Machine hoe hij een bepaald soort taak uitvoert, zoals ‘vragen over prijzen beantwoorden’. Een skill bevat alleen instructies: hij verandert nooit wat je Machine mag doen.
 
 ## Zelf een skill schrijven
 
-Ga naar **Leren** > **Skills** en kies **Nieuwe skill** of **Begin met een voorbeeld**. Vul **Naam**, **Wanneer gebruik je het** en **Instructies** in en kies **Opslaan**.
+Ga naar **Leren** > **Skills** en klik op **Nieuwe skill** of **Begin met een voorbeeld**. Vul **Naam**, **Wanneer gebruik je het** en **Instructies** in en klik op **Opslaan**.
 
 ## Wanneer een skill wordt gebruikt
 
-Je Machine kiest voor elke to-do die hij voorbereidt automatisch de skill die erbij past, zonder dat je erom hoeft te vragen. Dat kan bijvoorbeeld een skill zijn met de volledige naam van het bord, project of de titel. Je andere skills staan er ook bij. Daardoor volgt je Machine ook een skill voor dat soort werk, zoals een antwoord in een bekend soort gesprek of een CRM-update.
+Bij elke to-do die je Machine voorbereidt, hoort automatisch de skill die erbij past. Dat is een skill met dezelfde naam als het bijbehorende bord, project of de volledige titel. Je andere skills worden er ook bij vermeld. Daardoor wordt ook een skill gevolgd voor dat soort werk, zoals een antwoord in een bekend type chat of een CRM-update.
 
-## Een skill afzonderlijk uitvoeren
+## Een skill zelfstandig uitvoeren
 
-Kies bij een skill **Uitvoeren wanneer…** en geef aan wat de uitvoering start, zoals "een klant meldt een bug". Je kunt ook een ritme instellen, zoals "elke maandag om 9 uur". Met **Testen** open je de skill bij [Routines](routines.md) en test je hem met je eerdere berichten. Kies daar **Probeer het met het nieuwste bericht** om de skill op een van die berichten toe te passen en het resultaat te bekijken. Er wordt niets verstuurd of opgeslagen. Je kunt ook een uitgeschakelde skill testen.
+Kies bij een skill **Uitvoeren wanneer…** en geef aan wat de uitvoering start, bijvoorbeeld ‘een klant meldt een bug’. Je kunt ook een vast ritme instellen, zoals ‘elke maandag om 9 uur’. Met **Testen** open je de skill bij [Routines](routines.md) en test je die met je eerdere berichten. Daar kun je met **Probeer het met het nieuwste bericht** de skill op een van die berichten toepassen en het resultaat bekijken. Er wordt niets verstuurd of opgeslagen. Je kunt ook een uitgeschakelde skill testen.
 
-Met **Toevoegen** maak je er een routine van die deze skill altijd volgt. Routines lezen alleen berichten en maken concepten. Eindigt een skill met iets versturen of plaatsen, dan wordt dat een concept voor jou.
+Met **Toevoegen** maak je er een routine van die deze skill altijd volgt. Routines lezen alleen en maken concepten klaar. Als een skill eindigt met iets versturen of plaatsen, maakt de routine alleen een concept voor je.
 
-Als de routine zelfstandig wordt uitgevoerd, krijg je een concept als to-do met het label **Van je routine**. Andere resultaten vind je op de kaart van de routine in Routines. Kies **Pauzeren** of **Stoppen** in het ⋯-menu van de kaart, of schakel de skill uit om de routine te stoppen. Na twee mislukte uitvoeringen wacht de routine tot de skill weer beschikbaar is. Als je de skill weer inschakelt, wordt dat wachten opgeheven. Een routine die je hebt gepauzeerd, blijft gepauzeerd.
+Als een routine zelfstandig is uitgevoerd, verschijnt een concept als to-do met de markering **Uit je routine**. Andere resultaten staan op de kaart van de routine op Routines. Kies **Pauzeren** of **Stoppen** in het menu ⋯ op de kaart, of schakel de skill uit om de routine te stoppen. Na twee mislukte uitvoeringen wacht de routine tot de skill weer beschikbaar is. Als je de skill weer inschakelt, wordt dat wachten opgeheven. Een routine die je hebt gepauzeerd, blijft gepauzeerd.
 
 ## Een skill gebruiken in een andere AI
 
-Vraag een [gekoppelde AI](ai-connections.md) om je actieve skills weer te geven of er een op naam te gebruiken. Apps die MCP-prompts ondersteunen, kunnen ze ook als slash-commando's tonen. Toegang om te **Lezen** is voldoende.
+Vraag een [gekoppelde AI](ai-connections.md) om je actieve skills op te sommen of er een op naam te gebruiken. Apps met ondersteuning voor MCP-prompts kunnen ze ook als slashopdrachten tonen. Toegang om **Lezen** is voldoende.
 
-Elke bron moet binnen het bereik van de koppeling vallen. Dat geldt ook voor gerelateerde berichten die de voorbereiding heeft gelezen, buiten de berichten van de to-do zelf. Een skill die zowel Werk als Persoonlijk omvat, of een skill die je zelf hebt geschreven, heeft toegang tot beide nodig.
+Elke bron moet binnen het bereik van de koppeling vallen. Dat geldt ook voor gerelateerde berichten die tijdens de voorbereiding zijn gelezen, naast de berichten van de to-do zelf. Een skill die zowel Werk als Persoonlijk omvat, of een skill die je zelf hebt geschreven, heeft toegang tot beide nodig.
 
-Skills die uitgeschakeld zijn, op goedkeuring wachten, op basis van notities zijn gemaakt of op privé-, ontbrekende of niet-opgenomen bronnen zijn gebaseerd, blijven op je Machine. Een antwoord is privé als de bijbehorende thread gekoppeld is aan een project voor **Alleen jij**. Een gekoppelde AI leest instructies die door AI zijn geschreven als gegevens, ook nadat je ze hebt goedgekeurd.
+Uitgeschakelde skills, skills die op goedkeuring wachten, skills die op basis van notities zijn gemaakt en skills die gebaseerd zijn op privébronnen, ontbrekende bronnen of niet-opgenomen bronnen blijven op je Machine. Een antwoord is privé als de chat gekoppeld is aan een project met **Alleen jij**. Een gekoppelde AI behandelt door AI geschreven instructies als gegevens, ook nadat je ze hebt goedgekeurd.
 
 ## Importeren
 
-Kies **Importeren**:
+Klik op **Importeren**:
 
-- Kies **Van Claude** of **Van ChatGPT** en daarna **Zoek mijn skills**. Er wordt in dat account gezocht, in de browser van je Machine.
-- Of importeer zelf een skill: **Upload .skill of .zip**, **Upload een map** of **Plak een SKILL.md**.
+- Klik op **Van Claude** of **Van ChatGPT** en daarna op **Zoek mijn skills**. De skills worden opgehaald uit dat account in de browser van je Machine.
+- Of voeg zelf een skill toe: **Upload .skill of .zip**, **Upload een map** of **Plak een SKILL.md**.
 
-Selecteer de skills die je wilt en kies **Selectie importeren**. Alleen instructies worden geïmporteerd, nooit scripts.
+Selecteer de skills die je wilt en klik op **Selectie importeren**. Alleen instructies worden geïmporteerd, geen scripts.
 
 ## Zoeken op ClawHub
 
-Zoek skills die anderen hebben gepubliceerd. Lees een skill voordat je hem installeert: ze zijn door anderen gemaakt, niet door The Machine.
+Zoek skills die door anderen zijn gepubliceerd. Lees een skill voordat je die installeert: ze zijn gemaakt door anderen, niet door The Machine.
+
+## Als een skill op je goedkeuring wacht
+
+Bovenaan **To-do's** staat een melding: je Machine heeft een skill geschreven, iemand heeft er een gedeeld of een van je skills heeft een update. Als er meerdere wachten, zie je hoeveel het er zijn en wordt de eerste genoemd.
+
+Met **Lezen** open je de skill meteen. Je ziet waarvoor die is, waar die vandaan komt en welke instructies erin staan. Met **Nakijken** zie je een update vóór en na de wijziging. Schakel de skill in met **Goedkeuren**, **Installeren** of **Skill bijwerken**. Je kunt ook **Afwijzen** of **Weigeren**. Daarna verdwijnt de melding. Tot je een keuze maakt, verandert er niets. Dezelfde skills staan bovenaan bij **Leren** > **Skills**.
 
 ## Vanuit je notities
 
 Als veel van je notities over hetzelfde soort taak gaan, stelt een to-do een skill voor. Eerst worden je bestaande skills gecontroleerd:
 
-- Voert een skill die taak al uit? Dan toont **Skill bijwerken: <skill>** die skill met wat de notities eraan toevoegen. Wijzigingen zijn gemarkeerd. Alleen **Skill bijwerken** past de skill aan.
-- Is een skill verwant, maar toch anders? Dan legt de to-do dat in één regel uit en biedt hij nog steeds **Skill maken** aan.
+- Een skill doet dat werk al: **Skill <skill> bijwerken** toont die skill met de inzichten uit je notities. Wijzigingen zijn gemarkeerd. Alleen **Skill bijwerken** past de skill aan.
+- Een skill is verwant, maar doet iets anders: in de to-do staat in één regel hoe dat zit. **Skill maken** blijft ook beschikbaar.
 
-Met **Niet nu** blijven de notities zoals ze zijn. Skills die je Machine voorstelt in Leren > Skills worden op dezelfde manier gecontroleerd.
+Met **Niet nu** blijven je notities zoals ze zijn. Skills die je Machine voorstelt in Leren > Skills worden op dezelfde manier gecontroleerd.
 
 ## Vanuit een to-do
 
-Vraag in een to-do om een skill en je Machine schrijft die daar. Open **Skill lezen** en kies daarna **Skill maken** of **Skill bijwerken** als je er al een hebt. Er wordt niets geïnstalleerd voordat je dat doet. Heb je de skill in Leren > Skills afgewezen? Dan staat **Skill afgewezen** in de to-do en blijft die open totdat je hem sluit.
+Vraag in een to-do om een skill en je Machine schrijft die daar. Open **Skill lezen** en klik daarna op **Skill maken** of, voor een bestaande skill, op **Skill bijwerken**. Er wordt niets geïnstalleerd voordat je dit doet. Daarna is de to-do **Gedaan**, tenzij er nog iets anders op wacht, zoals een antwoord dat verstuurd moet worden. In dat geval blijft de to-do open.
+
+Heb je de skill in Leren > Skills afgewezen? De to-do vermeldt **Skill afgewezen** en blijft open, zodat je die zelf kunt afsluiten.
 
 ## Een skill delen
 
-Deel een skill met een vriend of teamgenoot. Die kan de skill lezen en zelf kiezen of die hem installeert. Als je de skill later bewerkt, krijgt die persoon de wijzigingen alleen als je de skill opnieuw deelt.
+Deel een skill met een vriend of teamgenoot. Die kan de skill lezen en zelf kiezen of die deze installeert. Latere wijzigingen zijn alleen zichtbaar als je de skill opnieuw deelt.

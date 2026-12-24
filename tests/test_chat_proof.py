@@ -14,7 +14,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
 from machine.sources import ews_calendar  # noqa: E402
 from machine.sources import ical  # noqa: E402
-import meeting_prep  # noqa: E402
+from machine.briefings import prep as meeting_prep  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.people import person_summary  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
@@ -102,6 +102,24 @@ class ChatProof(unittest.TestCase):
         if self.together(chat, address):
             return 'joined'
         return 'asked' if tuple(sorted((chat, address))) in self.asked() else None
+
+    def test_a_name_is_held_against_an_address_once_however_many_chats_carry_it(self):
+        """Hundreds of chats under a few first names met every address with that first name, one by one."""
+        from unittest import mock
+        from machine.graph import chat_proof
+        self.add(*(said(30, 'Hi', conv=f'c{n}') for n in range(1, 8)), *(wrote(30, 'Hi', phone=f'0000000004{n}') for n in range(5)),
+                 mail(20, 'Robin Vale <robin@lumio.example>', ME['email']), mail(20, 'Robin Ray <robin.ray@client.example>', ME['email']))
+        held, real, found = [], chat_proof._Proof._fits, []
+        init = chat_proof._Proof.__init__
+
+        def keep(proof, *args):
+            init(proof, *args)
+            found.append(proof)
+        with mock.patch.object(chat_proof._Proof, '_fits', lambda s, chat, i: held.append((tuple(chat), i)) or real(s, chat, i)), \
+                mock.patch.object(chat_proof._Proof, '__init__', keep):
+            self.build()
+        self.assertEqual(sorted(held), [(('robin', 'vale'), 'email:robin.ray@client.example'), (('robin', 'vale'), MAIL)])
+        self.assertEqual(dict(found[0].fitting), {MAIL: sorted([(f'li:c{n}', True) for n in range(1, 8)] + [(f'wa:0000000004{n}', True) for n in range(5)])})
 
     # Booked from the link in their chat
 

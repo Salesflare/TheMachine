@@ -281,7 +281,7 @@ class NotionTests(unittest.TestCase):
             return db.execute("SELECT id FROM events WHERE kind='calendar.event' AND source_id=?", (source_id,)).fetchone()[0]
 
     def test_notion_ai_meeting_notes_are_that_meetings_notes_and_transcript_like_granolas(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         summary, notes, transcript = 'c1' * 16, 'c2' * 16, 'c3' * 16
         self.api.blocks[MINE] = [{'object': 'block', 'id': notion.dashed('c0' * 16), 'type': 'meeting_notes', 'has_children': False,
                                   'meeting_notes': {'title': [text('Weekly sync with Example Partner')], 'status': 'notes_ready',
@@ -320,7 +320,7 @@ class NotionTests(unittest.TestCase):
     def test_a_notes_apps_transcript_row_in_a_meeting_database_comes_in_as_that_meetings_notes_with_its_boxes(self):
         # A team's meeting database: each row a page a transcription integration made, its action items as boxes in it
         from machine.meetings import meeting_mail
-        import meeting_notes
+        from machine.meetings import meeting_notes
         self.sync()
         row, app = 'ad' * 16, 'ae' * 16
         PEOPLE_BOTS = {app: 'Meeting Notetaker'}

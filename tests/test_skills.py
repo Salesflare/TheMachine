@@ -197,7 +197,9 @@ class Skills(unittest.TestCase):
         self.assertEqual(self.fleet.take_ask({'id': 'q3', 'fleet': 'work', 'from': 'pat1', 'kind': 'skill', 'question': newer}), 'waiting')
         update = next(s for s in self.keeper.view()['skills'] if s['status'] == 'incoming')
         self.assertTrue(update['update'])
-        self.assertEqual(self.keeper.get(update['id'])['previous_body'], BODY)
+        full = self.keeper.get(update['id'])
+        self.assertEqual(full['previous_body'], BODY)
+        self.assertIn('Check the price list', full['changes']['after'][-1][1])  # shown as a before and after
         self.keeper.decide(update['id'], 'install')
         rows = [s for s in self.keeper.view()['skills'] if s['origin'] == 'shared']
         self.assertEqual([(s['status'], s['version']) for s in rows], [('on', 2)])

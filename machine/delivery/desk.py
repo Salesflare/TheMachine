@@ -3,7 +3,7 @@ notification in a small bubble instead of that computer's browser or installed a
 
 It has no channel of its own: the robot asks api/status every half minute anyway (look=1), says which desk it is and
 whether it may speak (desk=, up=1), and gets what waits for it with the answer. Whether something notifies at all is
-decided before this (deliver.py, notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
+decided before this (deliver.py, machine/notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
 owner turned off. Here only where it shows: a notification that would buzz, of one to-do, goes to the desks that are up
 and not to the browsers of those computers. Phones and other computers get theirs as ever.
 
@@ -26,9 +26,9 @@ import sqlite3
 import threading
 
 from machine.fleet import meet
-import meeting_notes
-import meeting_prep
-import notify
+from machine.meetings import meeting_notes
+from machine.briefings import prep as meeting_prep
+from machine import notify
 import security_levels
 from machine import services
 from machine.sources.calendar import calendar_owned
@@ -153,7 +153,7 @@ def here(db, clock=notify.wall):
 
 def _known(db, desks):
     try:
-        rows = db.execute(f"SELECT desk,endpoint FROM notify_desks WHERE desk IN ({','.join('?' * len(desks))})", desks).fetchall()
+        rows = db.execute("SELECT desk,endpoint FROM notify_desks WHERE desk IN (SELECT value FROM json_each(?))", (json.dumps(list(desks)),)).fetchall()
     except sqlite3.OperationalError:  # no robot ever opened the dashboard
         rows = []
     found = {}
@@ -291,12 +291,12 @@ def noted(db, current, video, accounts):
     kinds = [kind for service, app in meeting_notes.SOURCES.items() if services.SERVICES.get(service, {}).get('video') == video for kind in app.values()]
     ids = [a.get('id') for a in accounts if services.SERVICES.get(a.get('service'), {}).get('video') == video and a.get('id')]
     since = (current - dt.timedelta(days=NOTED)).isoformat()
-    return any(db.execute(f"SELECT 1 FROM events WHERE account_id=? AND occurred_at>? AND kind IN ({','.join('?' * len(kinds))}) AND deleted=0 LIMIT 1",
-                          (account, since, *kinds)).fetchone() for account in ids) if kinds else False
+    return any(db.execute("SELECT 1 FROM events WHERE account_id=? AND occurred_at>? AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 LIMIT 1",
+                          (account, since, json.dumps(kinds))).fetchone() for account in ids) if kinds else False
 
 
 def meeting(db, current, owner, gone):
-    """The next meeting The Machine wrote a briefing for (meeting_prep.py) that starts within SOON, for the robot to
+    """The next meeting The Machine wrote a briefing for (machine/briefings/prep.py) that starts within SOON, for the robot to
     say: {'id': its briefing to-do, 'event', 'at', 'who', 'others', 'title', 'join'}, or None. Off with Desktop for
     reminders. who: the first guest from outside by first name, with how many others; title: the meeting's own name. Both
     '' when there is none, and with notification text off. join: a known video service's

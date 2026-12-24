@@ -31,7 +31,7 @@ from machine.fleet import family
 import grant_history
 from machine.graph import core as graph
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from i18n import t
 import next_actions
 from machine import todo_states
@@ -500,7 +500,7 @@ class Requests:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
             if not card:
                 raise OwnerError('No such to-do')
-            if 'area' in card.keys() and card['area'] == 'personal':  # Personal (todo_areas.py), also on a work mailbox
+            if 'area' in card.keys() and card['area'] == 'personal':  # Personal (machine/todo_areas.py), also on a work mailbox
                 raise OwnerError(t('A personal to-do goes only to your Family'))
             from machine.sources.coding_chats import private_card
             if private_card(db, card):

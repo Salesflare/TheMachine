@@ -53,10 +53,73 @@ class FirstViewNoLockWait(unittest.TestCase):
         self.assertTrue(request_timing.aside_settled())
         self.addCleanup(request_timing.aside_settled)
 
+    def workers(self):
+        return [patch.object(a.App, name) for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
+
+    def test_a_page_is_answered_while_the_first_list_is_made_and_the_workers_wait_for_it(self):
+        order, late, made = [], [], threading.Event()
+        self.addCleanup(made.set)
+        port = served.serve(self, patches=[*self.workers(),
+                                           patch.object(a.App, 'first_list', lambda app: made.wait(20) and order.append('list') or made),
+                                           patch.object(a.App, 'late_indexes', lambda app: late.append(list(order))),
+                                           patch.object(a.App, 'collector', lambda app, account: order.append('account')),
+                                           patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
+        self.view(port, ('/healthz',))
+        self.assertEqual(order, [])
+        made.set()
+        end = time.monotonic() + 20
+        while len(order) < 3 and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertEqual(order, ['list', 'account', 'worker'])
+        self.assertEqual(late[0][:1], ['list'], 'an index on a large table waits for the list too')
+
+    def test_a_slow_first_list_holds_up_the_other_workers_but_not_what_a_press_started(self):
+        order, made = [], threading.Event()
+        self.addCleanup(made.set)
+        press = ('delivery_worker', 'preparation_press_worker', 'action_worker', 'reply_worker')
+        rest = ('collector', 'review_worker', 'graph_worker', 'preparation_worker', 'follow_worker', 'history_worker', 'late_indexes')
+        noted = [patch.object(a.App, name, lambda app, *args, name=name: order.append(name)) for name in (*press, *rest)]
+        # the list is still being made when FIRST_LIST is over
+        port = served.serve(self, patches=[*self.workers(), *noted, patch.object(a.App, 'first_list', lambda app: made)])
+        self.view(port, ('/healthz',))
+
+        def wait(names):
+            end = time.monotonic() + 20
+            while not set(names) <= set(order) and time.monotonic() < end:
+                time.sleep(0.02)
+        wait(press)
+        time.sleep(0.5)
+        self.assertEqual(set(order), set(press))
+        made.set()
+        wait(rest)
+        self.assertEqual(set(order), {*press, *rest})
+        self.assertEqual(order.count('action_worker'), 1)
+
+    def test_a_first_list_that_never_comes_holds_up_nobody_for_good(self):
+        order = []
+        with patch('machine.app.serve.WHOLE_LIST', 0.3):
+            port = served.serve(self, patches=[*self.workers(), patch.object(a.App, 'first_list', lambda app: threading.Event()),
+                                               patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
+            self.view(port, ('/healthz',))
+            end = time.monotonic() + 20
+            while not order and time.monotonic() < end:
+                time.sleep(0.02)
+        self.assertEqual(order, ['worker'])
+
+    def test_a_start_that_fails_stops_the_service_as_before(self):
+        def fails(app):
+            raise ValueError('no')
+        made = threading.Event()
+        made.set()
+        with patch.object(a.App, 'first_list', lambda app: made), patch.object(a.App, 'watch_first_look', fails), patch('signal.signal'), \
+                patch.object(a.App, 'presses_resume'), patch('machine.app.serve.watch_faults'), patch('machine.app.serve.browser_control.start'), \
+                self.assertRaises(ValueError):
+            self.app.serve()
+        self.assertTrue(self.app.stop.is_set())
+
     def serve(self):
         # every worker stubbed (also those tests/served.py leaves), every thread joined before the folder goes
-        workers = [name for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
-        port = served.serve(self, patches=[patch.object(a.App, name) for name in workers])
+        port = served.serve(self, patches=self.workers())
         self.view(port, ('/healthz',))  # answered once the start's own writes are done and it serves
         return port
 

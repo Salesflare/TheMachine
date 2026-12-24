@@ -18,13 +18,14 @@ import browser_login
 import chat_files
 import chat_model
 from machine.people import contact_facts
-import corrections
+from machine.routines import asked as routine_asks
+from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
 import i18n
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from preparation_state import provider_wait_note
-from machine import action_basis, names as display_names
+from machine import action_basis, names as display_names, openclaw_off
 from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -64,15 +65,15 @@ from machine.store.cards import WROTE_AGAIN_PREFIX, use_line
 from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
-from models import background_swap, claude_plan_route, job_model
+from models import INCLUDED, background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
-import recurring
-import run_record
+from machine.todos import recurring
+from machine.runs import run_record
 import talk_live
-import task_sync
+from machine.todos import task_sync
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine.owner_error import OwnerError
 
 
@@ -272,10 +273,19 @@ class CardChatApp:
                 own = chat_model.card_choice(db, suggestion_id)
             if not chat_model.chosen(self.config, own):
                 return {}
-            return chat_model.turn_args(self.config, self.chat_models(), own)
+            return self.over_args(chat_model.turn_args(self.config, self.chat_models(), own))
         except (sqlite3.Error, OSError, ValueError) as error:
             LOG.error('chat model error=%s', type(error).__name__)
             return {}
+
+    def over_args(self, args):
+        """A chat whose picked model is Included AI's goes on with the main model while the month is used up and the owner's
+        own AI does the work (model_pacing.included_over). The pick itself stays, for when Included AI is back."""
+        main_model = chat_model.main(self.config)[0]
+        if args.get('provider') != INCLUDED or not main_model or not self.included_over():
+            return args
+        provider, _, name = main_model.partition('/')
+        return {'provider': provider, 'model': name}  # no thinking level: the main model's own
 
     def chat_run_notes(self, own, messages=None):
         """Whether this chat's run streams its working notes with its answer: Claude Code (the Claude CLI route: the
@@ -316,6 +326,8 @@ class CardChatApp:
             text = chat_reply(chat_text(flight.get('text'), chars=8000))[0] if flight and not notes else ''
         stopped = self.store.stop_chat(suggestion_id, job['job_id'], text, via)
         if stopped:
+            if own_loop := self.__dict__.get('_own_loop'):
+                own_loop.halt(job['job_id'])  # before anything that takes time: a run in the middle of several clicks makes no next one
             with self.store.connect() as db:
                 run_record.stopped(db, self.config, job['job_id'], suggestion_id, text, via, now())
         if stopped and via == 'browser':
@@ -416,7 +428,7 @@ class CardChatApp:
                           'private_context': (i18n.t('Private note via {}', name) if name else
                                               i18n.t('Private note via a connected AI') if note['connection_id'] else i18n.t('Private file'))})
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
-        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
+        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%' OR id LIKE 'skill-created:%') "
                             'ORDER BY rowid', (suggestion_id,)):
             at, via = chat_ms(r['created_at']), (' in Telegram' if r['source'] == 'telegram' else '')
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
@@ -449,6 +461,9 @@ class CardChatApp:
                 continue
             if r['source'] == 'handled':  # newer messages show it done already (Store.close_handled); Undo takes it back
                 owner.append({'kind': 'event', 'text': i18n.t('Closed by itself: {}', clamp(r['feedback'], 200)), 'choice': 'complete', 'at': at})
+                continue
+            if r['id'].startswith(outcomes.SKILL_DONE_PREFIX):  # approving its skill closed it (skill_task_done), not a Mark done
+                owner.append({'kind': 'event', 'text': i18n.t('Done, now that the skill is saved'), 'choice': 'complete', 'at': at})
                 continue
             if r['id'].startswith('outcome-wait:'):  # its part went out, the result it is for hasn't come yet (outcomes.wait_for_result)
                 if card and card['done_when']:
@@ -580,6 +595,7 @@ class CardChatApp:
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in self.routine_chat_items(db, suggestion_id))  # "repeat this every week": what was saved
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
         for r in db.execute('SELECT j.id,payload,j.status,source,j.created_at,j.updated_at,approval_id,j.retry_at,basis,'
                             't.status snooze_status,t.account_id snooze_account FROM action_jobs j '
@@ -654,6 +670,11 @@ class CardChatApp:
                 d['to'] = [chat_name(t, names, about) for t in d['to']]
             results.setdefault(r['job_id'], []).append({'kind': 'reply', 'text': text, 'drafts': drafts, 'files': files,
                                                        'at': chat_ms(r['started_at'])})
+        # A reply that told of a schedule that isn't there (routine_claim_check): the truth on top of the one that said it
+        for job, at in routine_asks.untrue(db, suggestion_id):
+            said = [r for r in results.get(job, []) if r['at'] <= chat_ms(at)]
+            if said and not said[-1].get('untrue'):
+                said[-1].update(text=self.routine_untrue(said[-1]['text']), untrue=True)
         # Do it on a to-do from the computer's logs (Store.machine_fix): how each run of its fix went, as its reply
         try:
             ran = {x.get('job_id'): x.get('text') for x in json.loads(db.execute('SELECT outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0] or '{}').get('fix_results', [])}
@@ -721,8 +742,9 @@ class CardChatApp:
         person, organization or project says which (`about`: id and name): it lives on that record's page. A contact
         detail moved onto someone's record (machine/people/contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
         out, about = [], {}
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id JOIN facts f ON f.id=a.fact_id '
-                            'JOIN decisions d ON d.id=f.decision_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
+        # CROSS: from the few notes about someone to whom they are about, never through every person in the Graph
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id CROSS JOIN decisions d ON d.id=f.decision_id '
+                            'CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
             about.setdefault(r['fact_id'], {'id': r['node_id'], 'name': clamp(r['name'], 80)})
         for r in db.execute("SELECT f.id,f.kind,f.text,f.created_at,f.removed_at,f.merged_into FROM facts f JOIN decisions d ON d.id=f.decision_id "
                             "WHERE d.suggestion_id=? AND NOT EXISTS (SELECT 1 FROM facts o WHERE o.merged_into='fact:'||f.id) "
@@ -782,6 +804,8 @@ class CardChatApp:
 
     def card_chat_gateway(self, request):
         """chat-history-run.mjs: the Gateway's chat.history for one preparation session; {'error'} when unavailable."""
+        if openclaw_off.on(self.config):
+            return {'error': 'unavailable'}
         env = {**node_env(self.config), 'ASSISTANT_STATE_DIR': str(Path(self.config['database']).expanduser().resolve().parent),
                'OPENCLAW_CONFIG_PATH': os.path.abspath(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
         try:

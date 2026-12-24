@@ -33,11 +33,11 @@ from machine.graph import updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
-from machine import own_addresses
-import run_stamp
+from machine import own_addresses, speed_days
+from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
-from machine import browser_control, browser_exit
+from machine import answer_size, browser_control, browser_exit, browser_person
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -51,10 +51,10 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, waited
 from machine.web import comments
 from machine.web import status_delta
-from machine.web import local_caller, local_sign_in, passkey
+from machine.web import local_caller, local_sign_in, newest, passkey
 from machine.web import serving
 from machine.web.serving import (
     compress_body,
@@ -68,7 +68,7 @@ from machine.web.serving import (
     tasks_key,
     dashboard_hosts,
     dashboard_bytes,
-    dashboard_status,
+    dashboard_status, facts_mark,
     dashboard_version,
     etag_matches,
     BRAND_CACHE,
@@ -77,15 +77,15 @@ from machine.web.serving import (
     served_file,
     tailnet_login,
 )
-import meeting_notes
+from machine.meetings import meeting_notes
 import next_actions
-import notify
+from machine import notify
 from machine.people import places
-import priority
+from machine.todos import priority
 from machine.people import record_log
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
-import task_sync
+from machine.todos import task_sync
 from sources import SourceError
 from timeutil import now
 import voice_input
@@ -116,6 +116,15 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
 PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
+# What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
+LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
+            'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
+            'linkedin_sequence_get', 'linkedin_sequence_people', 'linkedin_sequences_view', 'linkedin_welcome_view', 'meeting_notes',
+            'memory_import_prompt', 'message_info', 'message_mentions', 'message_person', 'message_reply', 'message_reply_status', 'notify_preview',
+            'search_ask', 'search_ask_examples', 'skill_example', 'skill_get', 'talk_status', 'teammate_line', 'voice_prepare', 'voice_status', 'voice_transcribe')
+# What shows in the to-dos and nowhere else in the status, without a suggestion_id of its own: the next status makes the
+# ones it changed or added again, and doesn't wait for the whole list (StatusApp.status_after_press)
+TODOS_ONLY = ('card_new', 'inbox_change', 'message_react', 'message_reply_send')
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 
@@ -209,6 +218,8 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
+    searches = newest.Newest()  # Search as you type: the newest only (newest.py)
+
     class Handler(local_sign_in.LocalPages, passkey.PasskeyPages, http.server.BaseHTTPRequestHandler):
         passkey_app = app
         local = app.local_sign_in = local_sign_in.LocalSignIn(app.config)  # this computer's own address
@@ -229,7 +240,8 @@ def make_handler(app):
             # the request line is in: the clock starts here, not while a kept-alive connection waits for the next one
             self.started, self.action_name = time.monotonic(), ''
             close_kept(getattr(_REQUEST_TIMING, 'value', None))  # a request before it on this thread that wasn't logged
-            _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time()}
+            _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time(),
+                                     'app_cpu': time.process_time(), 'core_wait': core_wait()}
             ok = super().parse_request()
             if ok:
                 # A ts.net alias's page names dashboard_alias_path as its base, which a proxy mounted there takes off; one
@@ -256,7 +268,8 @@ def make_handler(app):
             and the database time. A total far over its CPU and database time waited on something else: another thread
             holding the interpreter (a Graph build, the Fleet's rounds), a lock or the network. On a busy Machine the chat's
             and reviews' graph lookups took some 10 s here, while the same lookups on a copy of its database took under
-            0.4 s (2026-11-10): this line says which of the two it was."""
+            0.4 s (2026-11-10): this line says which of the two it was. core_wait: it could run and no processor was free;
+            app_cpu: what the whole service used meanwhile, so the rest beside a high one is waiting for Python's one lock."""
             timing, _REQUEST_TIMING.value = getattr(_REQUEST_TIMING, 'value', None), None
             close_kept(timing)  # the connections it kept between its store.connect calls
             if self.started is None or timing is None:
@@ -265,9 +278,11 @@ def make_handler(app):
             if total < SLOW_REQUEST_SECONDS:
                 return
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
+            speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
-            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
-                        self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'], timing['db_wait'], timing['db_held'],
+            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
+                        self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
+                        time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],
                         phases, timing['db_connections'])
 
         def answer_one_request(self):
@@ -435,7 +450,9 @@ def make_handler(app):
             '/api/invitees': 'get_api_invitees',
             '/api/fleet': 'get_api_fleet',
             '/api/promise': 'get_api_promise',
+            '/api/deliveries': 'get_api_deliveries',
             '/api/graph/follow-ups': 'get_api_graph_follow_ups',
+            '/api/learned': 'get_api_learned',
             '/api/graph/list': 'get_api_graph_list',
             '/api/cards/done': 'get_api_graph_list',
             '/api/graph/timeline': 'get_api_graph_timeline',
@@ -648,7 +665,7 @@ def make_handler(app):
                     card['title'] = code_text(card['title'])  # the robot only displays the title, as plain text
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
-                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
+                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
                 view = {**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),
@@ -684,6 +701,10 @@ def make_handler(app):
 
         def get_api_events(self, path):
             args = urllib.parse.parse_qs(path.query)
+            with searches.turn(args.get('turn', [''])[0], 'words' if args.get('words') == ['1'] else '') as go:
+                self.events_found(args) if go else self.output(200, [])  # typed over since: never started, nobody reads the answer
+
+        def events_found(self, args):
             try:
                 query = args.get('q', [''])[0]
                 # With words, search by meaning and keywords together; "all" searches every account. kind=message:
@@ -694,7 +715,7 @@ def make_handler(app):
                 email = kind == 'email'
                 rows = app.message_hits(args.get('account', []), query) if kind == 'message' else app.action(
                     'events', {'account_ids': args.get('account', []), 'query': query, 'semantic': bool(query.strip()) and not email,
-                               'full': True, 'words': args.get('words', [''])[0] == '1', **({'kinds': sorted(EMAIL_KINDS)} if email else {})},
+                               'full': True, 'weigh': not kind, 'words': args.get('words', [''])[0] == '1', **({'kinds': sorted(EMAIL_KINDS)} if email else {})},
                     owner_dashboard=True)  # the owner's own Search: their docs' text too (obsidian.marked)
                 if not kind and query.strip() and args.get('account') == ['all']:  # the owner's search: their own browsing too, after the messages
                     rows = rows + app.search_browsing(query)
@@ -724,7 +745,7 @@ def make_handler(app):
             self.output(200, app.settings_views())
 
         def get_api_activity(self, path):
-            # Settings, Activity: everything The Machine did, a page at a time (activity_log.py)
+            # Settings, Activity: everything The Machine did, a page at a time (machine/runs/activity_log.py)
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
                 self.output(200, app.activity_view(args.get('kind', ''), args.get('cursor') or 0, args.get('outcome', ''), args.get('actor', '')))
@@ -795,6 +816,13 @@ def make_handler(app):
                     pass
                 self.output(200, app.fleet_view())
 
+        def get_api_deliveries(self, path):
+            # Connections, Checks: the deliveries past the newest ones in the status
+            try:
+                self.output(200, app.store.deliveries_page(urllib.parse.parse_qs(path.query).get('cursor', [''])[0]))
+            except (ValueError, OverflowError):
+                self.output(400, {'error': 'Not a list'})
+
         def get_api_promise(self, path):
             # a promise's own page: read-only
             try:
@@ -808,6 +836,11 @@ def make_handler(app):
                 self.output(200, found)
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'No such promise'})
+
+        def get_api_learned(self, path):
+            # Learning's facts and rules, with the mark the status names them by
+            facts = app.store.learned()
+            self.output(200, {'facts': facts, 'facts_mark': facts_mark(facts)})
 
         def get_api_graph_follow_ups(self, path):
             # "Follow-ups on", "Next follow-up: Thu": after the board, which they held up
@@ -887,7 +920,7 @@ def make_handler(app):
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
                     found['owners'] = app.owner_choices()
                     rows = app.store.events([a['id'] for a in app.config['accounts']], event_ids=[int(i) for i in found['recent']])
-                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
+                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (machine/graph/doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
                     try:  # Recent changes: what The Machine changed or learned about it, each with its source (machine/people/record_log.py)
@@ -1057,7 +1090,7 @@ def make_handler(app):
 
         def get_api_browser_now(self, path):
             # the note in the browser's own viewer: what it is doing now
-            self.output(200, {**app.browser_now(), 'lang': locale_prefs.language()})  # lang: the viewer's own words
+            self.output(200, {**app.browser_now(), 'lang': locale_prefs.language(), 'person': browser_person.TURNS.state()})  # lang: the viewer's own words
 
         def get_api_peek(self, path):
             # the live look at a preparing card's browser tab
@@ -1244,7 +1277,7 @@ def make_handler(app):
                 return
             try:
                 with self.local.screen(self.headers, self.connection) if self.here() else contextlib.nullcontext():
-                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
+                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers, browser_person.TURNS.view())
             except (OSError, ValueError) as error:
                 print(f'browser view: {type(error).__name__}', file=sys.stderr, flush=True)
                 try:
@@ -1476,12 +1509,12 @@ def make_handler(app):
                                        or request['choice'] == 'snooze' and not isinstance(request.get('option'), str)):
                     raise ValueError('choice')
                 if op in ('confirm', 'decide'):
-                    app.status_written()
+                    app.status_written(ids[0])
                 try:
                     result = app.task_popover(service, ids[0], request)
                 finally:
                     if op in ('confirm', 'decide'):
-                        app.status_written()
+                        app.status_written(ids[0])
                 self.output(200, result)
             except OwnerError as error:
                 self.output(409, {'error': i18n.t(str(error))})
@@ -1575,20 +1608,23 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in PAGES_OWN
+                marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP
+                about = ('' if request['action'] in TODOS_ONLY else request['args'].get('suggestion_id') or None) if marks_status else None
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
-                    app.status_written()
+                    app.status_written(about)
                 try:
-                    # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
+                    # an agent's call: the run it works for, as the plugin named it (machine/runs/run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
-                            run_stamp.bound(None if dashboard else request.get('args')):
+                            run_stamp.bound(None if dashboard else request.get('args')), \
+                            contextlib.nullcontext() if dashboard or self.headers.get('X-Assistant-Client') == 'local-cli' else answer_size.passed_on(app.config, request.get('args')):
                         result = (app.press(request.get('args', {}), self.headers.get('User-Agent')) if dashboard and request['action'] == 'decide' else
                                   app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard)))  # answered within a second (presses.py)
+                        # what a review, preparation or other agent reads names Slack members, never their ids
+                        result = result if dashboard else answer_size.checked(request['action'], app.store.slack_named_out(result))
                 finally:
                     if marks_status:
-                        app.status_written()
-                # what a review, preparation or other agent reads names Slack members, never their ids
-                self.output(200, result if dashboard else app.store.slack_named_out(result))
+                        app.status_written(about)
+                self.output(200, result)
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:
                 if not isinstance(error, ValueError):
                     # A request this action can't read (a page from before, a button that sent the wrong action) or a

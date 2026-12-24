@@ -403,12 +403,12 @@ class TeamLearnings(unittest.TestCase):
             db.execute("DELETE FROM team_learning_prefs WHERE key='auto'")
 
     def personal(self, card='s0'):
-        with self.store.connect() as db:  # a family matter on the work mailbox: pinned Personal (todo_areas.py)
+        with self.store.connect() as db:  # a family matter on the work mailbox: pinned Personal (machine/todo_areas.py)
             db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card,))
 
     def test_it_is_on_by_default_and_each_send_is_in_activity_with_withdraw(self):
         self.by_default()
-        import activity_log
+        from machine.runs import activity_log
         view = self.app.learnings_view()
         self.assertEqual((view['offer'], view['auto']), (True, True))
         self.assertIsNone(self.distil([{'text': 'Drafts for new contacts should introduce the context first.'}]))  # not asked: it went

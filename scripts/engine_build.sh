@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# engine_build.sh <folder> [search]: builds engine/ (or search-core/, the program for search by meaning) for each `computer=target` in $BUILDS, starts what this computer can start, and
-# packs it into <folder>. The same source gives the same program: a fixed compiler (its rust-toolchain.toml), the
-# locked crates, and no folder of this computer in it. Linux builds twice and says so when the two differ.
+# engine_build.sh <folder> [search]: builds engine/ (or search-core/, the program for search by meaning) for each
+# `computer=target` in $BUILDS, starts what this computer can start, and packs it into <folder>. The same source gives the
+# same program: a fixed compiler (its rust-toolchain.toml), the locked crates, and no folder of this computer in it. Linux
+# builds twice and says so when the two differ.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=$(mkdir -p "$1" && cd "$1" && pwd)

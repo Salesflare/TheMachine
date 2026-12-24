@@ -24,6 +24,7 @@ import graph_equality  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 8, 9, tzinfo=dt.timezone.utc)
 TZ = dt.timezone(dt.timedelta(hours=1))
+TODAY = units.fade_day(NOW, TZ)
 
 
 def contact(seed):
@@ -60,7 +61,7 @@ class Units(unittest.TestCase):
         for n in (2, 3, 7, 12, 15, 40):
             for share in (1 / math.sqrt(n), 0.15, 0.3, 0.05 / math.sqrt(n)):
                 per_event = {1: ('gmail.message', at, 'work', {}, [('email:a@x.example', None, share, 'them')])}
-                want = graph.fade(share, units.day_age(NOW, at.astimezone(TZ).date()), graph.HALF_LIFE['person'])
+                want = graph.fade(share, units.day_age(TODAY, at.astimezone(TZ).date()), graph.HALF_LIFE['person'])
                 self.assertAlmostEqual(self.weigh(per_event)[0]['email:a@x.example'], want, places=12)
 
     def test_a_day_is_capped_in_whole_units(self):
@@ -68,18 +69,18 @@ class Units(unittest.TestCase):
         per_event = {i: ('gmail.message', NOW - dt.timedelta(hours=i), 'work', {}, found) for i in range(1, 4)}
         strength = self.weigh(per_event)[0]['email:a@x.example']
         self.assertEqual(strength, units.faded_days({(NOW - dt.timedelta(hours=1)).astimezone(TZ).date(): units.UNIT},
-                                                    NOW, graph.HALF_LIFE['person'], units.UNIT))
+                                                    TODAY, graph.HALF_LIFE['person'], units.UNIT))
 
     def test_pairs_add_up_in_whole_units(self):
         for n in range(2, 9):
             self.assertEqual(units.units(0.2 / (n - 1), units.PAIR_UNIT) * (n - 1), 420)  # exact: no rounding lost
         rows = list(contact(2).items())
         links = []
-        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(TODAY, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, links, [])
         random.Random(3).shuffle(rows)
         again = []
-        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(TODAY, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, again, [])
         self.assertEqual(sorted(again), sorted(links))
         self.assertTrue(links)
@@ -89,7 +90,7 @@ class Units(unittest.TestCase):
 
         def strength(order):
             hidden = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(TZ).date(), units.units,
-                                         lambda days: units.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
+                                         lambda days: units.faded_days(days, TODAY, graph.HALF_LIFE['person'], math.inf))
             for at, w in order:
                 hidden.add([('email:news@shop.example', 'Deals', w, 'them')], 'mailing', at)
             hidden.settle()
@@ -97,10 +98,10 @@ class Units(unittest.TestCase):
 
         want = strength(mails)
         self.assertEqual(want[2], 90)
-        days = {}  # independently: per owner-local day in plain floats, faded once from the day's noon UTC
+        days = {}  # independently: per owner-local day in plain floats, faded once by whole days
         for at, w in mails:
             days[at.astimezone(TZ).date()] = days.get(at.astimezone(TZ).date(), 0.0) + w
-        expected = sum(graph.fade(w, (NOW - dt.datetime.combine(d, dt.time(12), dt.timezone.utc)).total_seconds() / 86400,
+        expected = sum(graph.fade(w, (TODAY - d).days,
                                   graph.HALF_LIFE['person']) for d, w in days.items())
         self.assertGreater(expected, graph.FLOOR)
         self.assertAlmostEqual(want[4], expected, places=9)
@@ -116,7 +117,7 @@ class Units(unittest.TestCase):
 
         def row(order):
             hidden = mail_senders.Hidden(graph.FLOOR, lambda when: when.astimezone(TZ).date(), units.units,
-                                         lambda days: units.faded_days(days, NOW, graph.HALF_LIFE['person'], math.inf))
+                                         lambda days: units.faded_days(days, TODAY, graph.HALF_LIFE['person'], math.inf))
             for name, why, when in order:
                 hidden.add([('email:news@shop.example', name, 0.3, 'them')], why, when)
             hidden.settle()
@@ -147,6 +148,81 @@ class Harness(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / 'tests' / 'graph_equality.py'), kind, str(n), *cases], cwd=ROOT,
                               capture_output=True, text=True, timeout=600, env={**os.environ, 'PYTHONHASHSEED': '0'})
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
+
+    def test_the_order_messages_are_read_in_decides_nothing(self):
+        """The same rows read in any order give the same Graph (which copy of one mail counts is a rule of its own:
+        the copies are left out here)."""
+        code = """import random, sys
+from pathlib import Path
+import graph_equality as g
+import timeutil
+timeutil.pin(g.NOW)
+kind, n = sys.argv[2], int(sys.argv[3])
+store, rows = g.make(Path(sys.argv[1]), kind, n)
+tied = []  # two names, companies and conversations seen equally often, and one person on three addresses in one of them
+for i in range(12):
+    word = 'abcdefghijkl'[i] * 3
+    for j, name in enumerate((f'Kit {word}', f'Kim {word}', f'Kit {word} from Blue {word}', f'Kit {word} from Red {word}')):
+        tied.append(rows.mail(rows.when(1, 20), f'{name} <kit@{word}.example>', g.OWNER, thread=f'tied{i}'))
+    for address in (f'one@{word}1.example', f'two@{word}2.example', f'three@{word}3.example'):
+        tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <{address}>', g.OWNER, thread=f'tied{i}-{address[:3]}'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <three@{word}3.example>', g.OWNER, cc=f'Robin {word} <one@{word}1.example>'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <two@{word}2.example>', g.OWNER, cc=f'Robin {word} <three@{word}3.example>'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <one@{word}1.example>', g.OWNER, cc=f'Robin {word} <two@{word}2.example>'))
+store.commit_page('work', {}, tied, record_sync=False)
+from machine.graph import core as graph
+from machine.graph.reading import Reader
+from machine.store import graph_history
+signals, history = graph._signals, graph_history.rows
+seed, mixed = None, 0
+
+def once(rows, opened, had):
+    out = []
+    for r in rows:
+        mail = opened(r).get('message-id')
+        if not mail or mail not in had:
+            had.add(mail)
+            out.append(r)
+    if seed is not None:
+        random.Random(seed).shuffle(out)
+    return out
+
+def read(db, horizon, *rest):
+    read.had = set()
+    return once(signals(db, horizon, *rest), lambda r: r[4], read.had)
+
+def older(db, horizon, stored=False):
+    return once(list(history(db, horizon, stored)), lambda r: Reader(db).opened(r[4]), read.had)
+
+graph._signals, graph_history.rows = read, older
+g.build(store)
+first = g.outputs(store)
+assert first['graph_nodes'] and first['graph_links'] and first['graph_events'] and first['graph_history_events']
+for seed in range(4):
+    with store.connect() as db:
+        for table in ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'mail_hidden'):
+            db.execute(f'DELETE FROM {table}')
+    g.build(store)
+    assert not (found := g.differences(g.outputs(store), first)), (seed, str(found)[:2000])
+"""
+        for kind, n in (('h', 500), ('g', 300)):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                done = subprocess.run([sys.executable, '-c', code, folder, kind, str(n)], cwd=ROOT, capture_output=True, text=True, timeout=600,
+                                      env={**os.environ, 'HOME': folder, 'PYTHONPATH': f"{ROOT}{os.pathsep}{ROOT / 'tests'}"})
+                self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+
+    def test_a_day_goes_by_whole_days(self):
+        """A score fades once a day, at FADE_HOUR in the owner's time: later that day the same rows give the same rows."""
+        code = ("import datetime as dt, sys\nfrom pathlib import Path\nimport timeutil\nimport graph_equality as g\n"
+                "timeutil.pin(g.NOW)\nstore, _ = g.make(Path(sys.argv[1]), 'h', 300)\n"
+                "def rows(at):\n    g.build(store, at)\n    return {t: g.outputs(store)[t] for t in ('graph_nodes', 'graph_links', 'graph_same', 'mail_hidden')}\n"
+                "first = rows(g.NOW)\nassert first['graph_nodes'] and first['graph_links'] and first['mail_hidden']\n"
+                "assert rows(g.NOW + dt.timedelta(hours=17, minutes=59)) == first\n"  # 03:59 the next day
+                "assert rows(g.NOW + dt.timedelta(hours=18))['graph_nodes'] != first['graph_nodes']\n")
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, '-c', code, folder], cwd=ROOT, capture_output=True, text=True, timeout=600,
+                                  env={**os.environ, 'HOME': folder, 'PYTHONPATH': f"{ROOT}{os.pathsep}{ROOT / 'tests'}"})
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
 
     def test_every_change_on_one_to_one_mail(self):
         self.run_kind('h', 600)

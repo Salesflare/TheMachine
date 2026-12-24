@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A briefing before a meeting (meeting_prep.py) is a normal to-do, only for reading (Done, Snooze): its title, two lines of its briefing with Show more,
+// A briefing before a meeting (machine/briefings/prep.py) is a normal to-do, only for reading (Done, Snooze): its title, two lines of its briefing with Show more,
 // then every part with its label (Who, Organization, So far, what came out of earlier meetings (a line each, with its meeting), Open promises, Open questions, Decide or bring), a web source as a link. The meeting's own
 // details link to it under To-do, and a tap opens its chat. Nothing is wider than the screen, at 1440 and 390, light
 // and dark. MEETING_PREP_SHOT=<dir> writes the to-do and the meeting's details.

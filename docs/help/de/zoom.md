@@ -1,49 +1,49 @@
 ---
 title: Zoom
 area: connections
-summary: Die Zusammenfassungen und Transkripte des AI Companion für Meetings, die du hostest, sowie deine eigenen My Notes. Die Integration liest nur.
+summary: Zusammenfassungen und Transkripte von AI Companion für Meetings, die du veranstaltest, sowie deine eigenen My Notes. Die Machine liest nur.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, machine/meetings/meeting_mail.py, onboarding.py
+code: connectors/zoom.py, machine/meetings/meeting_notes.py, machine/meetings/meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
-translated: 97c39c353b9563fb
+translated: 1b9b7e274fc81df6
 ---
-## Was gelesen wird
+## Was sie liest
 
-Die Zusammenfassung des AI Companion für jedes Zoom-Meeting, das du hostest, und das Transkript, sofern Zoom eines erstellt hat: die letzten 7 Tage, wenn du Zoom verbindest, und danach neue Meetings, sobald sie verfügbar sind. Außerdem liest die Integration deinen Zoom-Namen und deine E-Mail-Adresse, um zu erkennen, zu wem die Meetings gehören.
+Die Zusammenfassung von AI Companion zu jedem Zoom-Meeting, das du veranstaltest, und das Transkript, falls Zoom eines erstellt: die der letzten 7 Tage, wenn du die Verbindung herstellst, und danach neue, sobald sie verfügbar sind. Außerdem liest sie deinen Zoom-Namen und deine E-Mail-Adresse, um zu wissen, zu wem die Meetings gehören.
 
-Für Zusammenfassungen brauchst du einen kostenpflichtigen Zoom-Tarif. Der AI Companion muss während des Meetings aktiviert sein, und die Ende-zu-Ende-Verschlüsselung darf nicht eingeschaltet sein.
+Für Zusammenfassungen brauchst du einen kostenpflichtigen Zoom-Tarif. AI Companion muss während des Meetings aktiviert sein, und die Ende-zu-Ende-Verschlüsselung darf nicht eingeschaltet sein.
 
-Bei einem Meeting, das jemand anderes hostet, speichert Zoom deine KI-Notizen (My Notes) in deinem eigenen Zoom-Konto. Deine Machine liest sie für die Zoom-Meetings in deinem Kalender, auch wenn sie von einem anderen Unternehmen gehostet werden, sobald deine Zoom-Anmeldung den Zugriff auf My Notes erlaubt.
+Bei einem Meeting, das jemand anderes veranstaltet, speichert Zoom deine KI-Notizen (My Notes) in deinem eigenen Zoom-Konto. Deine Machine liest sie für die Zoom-Meetings in deinem Kalender, auch wenn eine andere Firma sie veranstaltet, sobald deine Zoom-Anmeldung den Zugriff auf My Notes erlaubt.
 
-Zoom schickt dir auch eine E-Mail, wenn die Notizen bereit sind. Wenn geprüft wurde, dass die E-Mail tatsächlich von Zoom stammt, und sie die Zusammenfassung enthält, wird sie beim Meeting angezeigt, bis Zooms eigene Kopie verfügbar ist. Enthält die E-Mail nur einen Link, wird beim Meeting **Notizen in Zoom** angezeigt. Darüber öffnest du die Notizen in Zoom.
+Zoom schickt dir außerdem eine Mail, wenn die Notizen bereit sind. Wenn bestätigt wurde, dass die Mail wirklich von Zoom stammt, und sie die Zusammenfassung enthält, wird sie beim Meeting angezeigt, bis Zooms eigene Kopie eintrifft. Enthält sie nur einen Link, wird beim Meeting **„Notizen in Zoom“** angezeigt. Darüber öffnest du die Notizen in Zoom.
 
-## Was damit geschieht
+## Was sie damit macht
 
-Jede Zusammenfassung wird dem passenden Meeting in deinem Kalender zugeordnet. Sie erscheint unter **Notizen** und das Transkript unter **Transkript**, gekennzeichnet mit **Von Zoom**, neben allem, was du selbst hinzugefügt hast. Deine Machine erstellt aus den nächsten Schritten, die du übernehmen sollst, Aufgaben. Es wird nichts gesendet, bevor du es sendest.
+Jede Zusammenfassung wird dem passenden Meeting in deinem Kalender zugeordnet. Sie erscheint dort unter **„Notizen“** und das Transkript unter **„Transkript“**, jeweils gekennzeichnet als **„Von Zoom“**, neben allem, was du hinzugefügt hast. Deine Machine erstellt aus den nächsten Schritten, die du übernehmen sollst, Aufgaben. Nichts wird gesendet, bis du es sendest.
 
-## Was die Integration kann
+## Was sie kann
 
-Sie liest nur, und nur deine eigenen Meetings. Sie erstellt, ändert oder löscht niemals etwas in Zoom. Deine Zoom-Anmeldung bleibt auf deiner Machine.
+Sie liest nur deine eigenen Meetings. In Zoom erstellt, ändert oder löscht sie niemals etwas. Deine Zoom-Anmeldung bleibt auf deiner Machine.
 
-## Verbinden
+## Verbindung herstellen
 
 Auf einer gehosteten Machine:
 
-1. Öffne deine Einrichtungsseite unter app.themachine.computer/setup und gehe zu **Weitere Quellen**.
-2. Öffne Zoom, wähle geschäftlich oder privat und klicke auf **Zoom verbinden**.
-3. Melde dich bei Zoom an und erlaube The Machine (von Salesflare).
+1. Öffne deine Einrichtungsseite unter app.themachine.computer/setup und gehe zu **„Weitere Quellen“**.
+2. Öffne Zoom, wähle „beruflich“ oder „privat“ und klicke auf **„Mit Zoom verbinden“**.
+3. Melde dich bei Zoom an und erteile The Machine (von Salesflare) die Berechtigung.
 
-Oder im Dashboard: **Verbindungen**, **Meetings**, Zoom auswählen und auf **Mit Zoom anmelden** klicken. Danach kehrst du zum Dashboard zurück.
+Oder im Dashboard: Öffne **„Verbindungen“**, dann **„Meetings“**, wähle Zoom aus und klicke auf **„Mit Zoom anmelden“**. Danach kehrst du zum Dashboard zurück.
 
-Auf deinem eigenen Computer, sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer): Öffne **Verbindungen**, dann **Meetings**, wähle Zoom und klicke auf **Mit Zoom anmelden**.
+Auf deinem eigenen Computer, sobald er [mit deinem Konto gekoppelt ist](friends.md#a-machine-on-your-own-computer): Öffne **„Verbindungen“**, dann **„Meetings“**, wähle Zoom aus und klicke auf **„Mit Zoom anmelden“**.
 
 Eine bestehende Maton-Verbindung funktioniert weiterhin. Öffne die Verbindung und klicke auf **Mit Zoom anmelden**. Verwende dasselbe Zoom-Konto, damit dein Verlauf und deine Einstellungen erhalten bleiben.
 
 ## Verbindung entfernen
 
-- Im Dashboard: **Verbindungen** öffnen, Zoom auswählen, auf **Details** und dann auf **Trennen** klicken. Die Verbindung liest dann nichts mehr. Bereits übertragene Inhalte bleiben erhalten.
-- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch neben der Verbindung auf **Entfernen** klicken.
+- Im Dashboard: Öffne **„Verbindungen“**, dann Zoom und **Details**, und klicke auf **Trennen**. Die Verbindung liest dann nichts mehr. Bereits übertragene Inhalte bleiben erhalten.
+- Auf einer gehosteten Machine kannst du auf deiner Einrichtungsseite auch neben der Verbindung auf **Entfernen** klicken.
 
 ## In Zoom deinstallieren
 
-Melde dich unter marketplace.zoom.us an, öffne Manage und dann Added Apps, und entferne The Machine. Die Integration kann dann nichts mehr lesen. Bereits übertragene Inhalte bleiben auf deiner Machine, bis du sie löschst: siehe [Kündigen und löschen](cancel-and-delete.md).
+Melde dich unter marketplace.zoom.us an, öffne „Verwalten“ und dann „Hinzugefügte Apps“. Entferne The Machine. Sie kann dann nichts mehr lesen. Bereits übertragene Inhalte bleiben auf deiner Machine, bis du sie löschst. Mehr dazu unter [Kündigen und löschen](cancel-and-delete.md).

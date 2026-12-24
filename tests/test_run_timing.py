@@ -1,8 +1,10 @@
 """One line per Do it run says where its time went, in numbers only (machine/app/run_timing.py)."""
+import datetime as dt
 import logging
 from pathlib import Path
 import tempfile
 import threading
+import time
 import unittest
 
 from machine.app import run_timing
@@ -48,14 +50,20 @@ class RunTiming(unittest.TestCase):
         found, text = self.run_it([{'duration_ms': 1500, 'first_byte_ms': 400, 'ok': True}, {'duration_ms': 500, 'ok': False}])
         self.assertEqual({k: found[k] for k in ('asked', 'status', 'turns', 'model_time', 'failed_turns', 'calls', 'failed_calls')},
                          {'asked': 'owner', 'status': 'ok', 'turns': '2', 'model_time': '2.0s', 'failed_turns': '1', 'calls': '1', 'failed_calls': '0'})
-        for name in ('queue', 'build', 'runner', 'first_byte', 'first_call', 'saved', 'ended'):
+        for name in ('press_to_model', 'queue', 'build', 'runner', 'first_byte', 'first_call', 'saved', 'ended'):
             self.assertRegex(found[name], r'^\d+\.\ds$', name)
         for private in ('private', 'secret', 'Ready', self.sid):
             self.assertNotIn(private, text)
 
     def test_an_older_bridge_leaves_the_models_times_unknown(self):
         found, _ = self.run_it()
-        self.assertEqual({found[k] for k in ('first_byte', 'turns', 'model_time', 'failed_turns')}, {'-'})
+        self.assertEqual({found[k] for k in ('press_to_model', 'first_byte', 'turns', 'model_time', 'failed_turns')}, {'-'})
+
+    def test_the_wait_before_the_model_is_from_the_press_to_its_first_call(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE decisions SET created_at=? WHERE id='click'", (dt.datetime.fromtimestamp(time.time() - 60, dt.timezone.utc).isoformat(),))
+        found, _ = self.run_it([{'duration_ms': 20000, 'first_byte_ms': 400, 'ok': True}, {'duration_ms': 0, 'ok': True}])
+        self.assertAlmostEqual(float(found['press_to_model'][:-1]), 40, delta=5)  # the first call began 20 s ago, not when it ended
 
     def test_a_run_that_failed_has_its_line_too(self):
         self.app.preparation_step(lambda r: {'status': 'admitted'})

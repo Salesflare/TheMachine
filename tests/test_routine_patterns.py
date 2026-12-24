@@ -2,7 +2,7 @@
 Plain code finds candidates in the owner's own activity: the same ask, a mail they send, newsletters and busy Slack
 channels, each at least three times on a rhythm and still going. Nothing qualifies: no model call at all. The strongest
 new one goes to one sorting run a day, the same run and real preview as an OpenClaw job's, and is sorted once. The
-suggestion carries why as numbers for the line that says what was seen. A to-do closed on a rhythm stays recurring.py's.
+suggestion carries why as numbers for the line that says what was seen. A to-do closed on a rhythm stays machine/todos/recurring.py's.
 All fixtures are made up."""
 import datetime as dt
 import json
@@ -13,7 +13,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import machine.main as machine_main
 
-import recurring  # noqa: E402
+from machine.todos import recurring  # noqa: E402
 from machine.routines import patterns as rp  # noqa: E402
 from machine.routines import core as rt  # noqa: E402
 
@@ -293,6 +293,26 @@ class Repeats(Base):
             self.mail(day, 'RE: Quarterly VAT figures', 'w', to='books@accountant.example', thread_id=f'q{k}')
         [c] = self.found()
         self.assertEqual((c['rule'], c['why']), ({'unit': 'month', 'n': 3}, {'kind': 'reply', 'n': 4, 'to': 'books@accountant.example'}))
+
+
+    def test_only_mail_that_can_be_in_a_pattern_is_opened(self):
+        """Mail to someone written to once or twice, and mail from someone who writes once, is never opened: what a look
+        costs follows the patterns there are, not the mailbox."""
+        for day in MONDAYS[1:]:
+            self.mail(day, f'Weekly numbers {day}', to='team@acme.example')
+            self.mail(day, 'Shop news', labels=['INBOX'], list_id='<shop>', **{'from': 'Shop <news@shop.example>'})
+        for n in range(300):
+            day = TODAY - dt.timedelta(days=n % 250)
+            self.mail(day, 'Re: Hello', to=f'one{n}@mail.example', thread_id=f'o{n}')
+            self.mail(day, 'Hello', labels=['INBOX'], list_id='<once>', **{'from': f'Once <once{n}@mail.example>'})
+        opened, real = [], rp._opened
+
+        def counted(db, mails, sql):
+            opened.extend(m.id for m in mails)
+            return real(db, mails, sql)
+        with patch.object(rp, '_opened', counted):
+            self.assertEqual([c['kind'] for c in self.found()], ['sent'])
+        self.assertLess(len(opened), 30)
 
 
 class RepeatSorting(Base):

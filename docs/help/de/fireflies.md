@@ -1,37 +1,37 @@
 ---
 title: Fireflies
 area: connections
-summary: Zusammenfassungen und Transkripte der von Fireflies aufgezeichneten Meetings. Die Verbindung ist nur lesend.
+summary: Zusammenfassungen und Transkripte der von Fireflies aufgezeichneten Besprechungen. Die Verbindung liest nur.
 covers: connector:fireflies
-code: connectors/fireflies.py, meeting_notes.py, onboarding.py
+code: connectors/fireflies.py, machine/meetings/meeting_notes.py, onboarding.py
 site: Connect, More sources, Remove
-translated: d44f7eeec8bf92ce
+translated: 61f94ffe984c5aa2
 ---
 ## Was gelesen wird
 
-Die Zusammenfassungen und Transkripte der Meetings, an denen du teilgenommen hast und die Fireflies erstellt hat: die der letzten 7 Tage, wenn du die Verbindung herstellst, und danach neue, sobald sie verfügbar sind. Ein Meeting, das Fireflies noch zusammenfasst, wird erst hinzugefügt, wenn die Zusammenfassung fertig ist.
+Die Zusammenfassungen und Transkripte von Fireflies zu Besprechungen, an denen du teilgenommen hast: die der letzten 7 Tage, wenn du die Verbindung herstellst, und danach neue, sobald sie verfügbar sind. Besprechungen, die Fireflies noch zusammenfasst, werden erst hinzugefügt, wenn die Zusammenfassung fertig ist.
 
-Jeder Eintrag wird dem passenden Meeting in deinem Kalender zugeordnet: dem Meeting, das Fireflies benennt, sonst dem Meeting mit demselben Zoom- oder Google-Meet-Link und andernfalls dem Meeting zur selben Zeit. Die Übersicht, Aktionspunkte und Keywords von Fireflies kommen unter Notizen, das Transkript mit den Sprechern unter Transkript. Beides ist mit **Von Fireflies** gekennzeichnet. Was du selbst hinzugefügt hast, bleibt erhalten.
+Jede Zusammenfassung wird dem passenden Termin in deinem Kalender zugeordnet: dem Termin, den Fireflies nennt, andernfalls dem Termin mit demselben Zoom- oder Google Meet-Link, andernfalls dem Termin zur selben Uhrzeit. Die Übersicht, Aufgaben und Stichwörter von Fireflies stehen unter „Notizen“, das Transkript samt Sprechern unter „Transkript“, gekennzeichnet mit **Von Fireflies**. Was du selbst hinzugefügt hast, bleibt erhalten.
 
-Nach dem Meeting liest The Machine die Inhalte daraufhin, was versprochen, entschieden oder noch offen ist, zum Beispiel „Ich schicke die Präsentation“, und erstellt Aufgaben nur für klare nächste Schritte. Personen im Meeting werden anhand ihrer E-Mail-Adresse mit deinem [Graph](graph.md) verknüpft.
+Nach der Besprechung liest The Machine daraus, was versprochen, beschlossen oder noch offen ist, zum Beispiel „Ich schicke die Präsentation“, und erstellt nur Aufgaben mit klaren nächsten Schritten. Die Personen in der Besprechung werden über ihre E-Mail-Adresse mit deinem [Graph](graph.md) verknüpft.
 
 ## Was die Verbindung kann
 
-In Fireflies kann sie nichts tun. Sie liest nur und ändert, teilt oder löscht niemals ein Meeting.
+In Fireflies kann sie nichts tun. Sie liest nur und ändert, teilt oder löscht niemals eine Besprechung.
 
 ## Was dafür benötigt wird
 
-Dein Fireflies-API-Schlüssel. Die Verbindung liest die Meetings, die du in Fireflies sehen kannst. Hinzugefügt werden nur Meetings, an denen du teilgenommen hast. Der kostenlose Fireflies-Tarif erlaubt 500 API-Anfragen pro Tag. Das reicht aus: The Machine prüft alle 15 Minuten und liest jedes Meeting einmal.
+Dein Fireflies-API-Schlüssel. Die Verbindung liest die Besprechungen, die du in Fireflies sehen kannst. Hinzugefügt werden nur Besprechungen, an denen du teilgenommen hast. Der kostenlose Tarif von Fireflies erlaubt 500 API-Anfragen pro Tag. Das reicht aus: The Machine prüft alle 15 Minuten und liest jede Besprechung einmal.
 
-## Verbindung herstellen
+## Fireflies verbinden
 
 1. Öffne in Fireflies **Integrationen** und **Fireflies API**. Kopiere deinen API-Schlüssel.
-2. Öffne im Dashboard **Verbindungen**, **Meetings** und Fireflies. Oder öffne auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup **Weitere Quellen** und Fireflies. Auf deinem eigenen Computer fragt `assistant connect fireflies` ebenfalls danach.
-3. Füge den Schlüssel ein, wähle **Arbeit** oder **Privat** und klicke auf **Verbinden**.
+2. Öffne im Dashboard **Verbindungen**, **Meetings** und Fireflies. Oder öffne auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup **Weitere Quellen** und Fireflies. Auf deinem eigenen Computer wirst du ebenfalls von `assistant connect fireflies` danach gefragt.
+3. Füge den Schlüssel ein, wähle **Arbeit** oder **Privat** und drücke **Verbinden**.
 
-Der Schlüssel wird sofort überprüft und die Verbindung nach deiner Fireflies-Adresse benannt. Wenn Fireflies den Schlüssel später ablehnt, wirst du bei Fireflies unter **Verbindungen** aufgefordert, einen neuen einzugeben. Falls Fireflies eine Weile ausgelastet oder offline ist, versucht es die Verbindung automatisch erneut.
+Der Schlüssel wird sofort geprüft und die Verbindung nach deiner Fireflies-Adresse benannt. Wenn Fireflies den Schlüssel später ablehnt, wirst du bei Fireflies unter **Verbindungen** aufgefordert, einen neuen einzugeben. Wenn Fireflies eine Weile ausgelastet oder offline ist, versucht es die Verbindung automatisch erneut.
 
-## Verbindung entfernen
+## Verbindung trennen
 
-- Öffne im Dashboard **Verbindungen**, wähle Fireflies und dann **Details** und **Trennen**. Bereits importierte Inhalte bleiben erhalten.
+- Öffne im Dashboard **Verbindungen**, Fireflies und **Details**, und wähle dann **Trennen**. Bereits importierte Inhalte bleiben erhalten.
 - Auf einer gehosteten Machine kannst du Fireflies auch über **Entfernen** daneben auf der Einrichtungsseite entfernen.

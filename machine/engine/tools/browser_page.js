@@ -4,16 +4,23 @@
 (() => {
   if (globalThis.machine) return;
   const ids = new WeakMap(), refs = new Map(), said = new Map();
-  let next = 1, changes = 0, changed = performance.now();
+  let next = 1, listed = [], changes = 0, changed = performance.now();
   const CONTROL = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio',
     'option', 'treeitem', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'slider', 'summary', 'file']);
   const TYPED = new Set(['textbox', 'searchbox', 'spinbutton', 'combobox', 'slider']);
   const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD', 'LINK', 'META', 'OBJECT', 'EMBED', 'AUDIO', 'CANVAS']);
   const SECRET = /\bpass(word|code|phrase)\b|\bpin\b|\botp\b|\b(verification|confirmation|security|one[- ]time|login|sign[- ]in|2fa|sms) code\b|wachtwoord|verificatiecode|mot de passe|passwort|contraseña|\bcvc\b|\bcvv\b|card number|kaartnummer|kartennummer/i;
+  // A field for a code by other words, or one for one letter of it; not every code is a secret
+  const CODE = /\bc(o|ó)d(e|igo)s?\b|\bdigits?\b|cijfers|chiffres|ziffern|dígitos/i;
+  const OPEN_CODE = /post|zip|promo|coupon|kortings|discount|voucher|gift|country|land|area|product|article|artikel|colou?r|project|vat|btw|tax|iban|swift|bic/i;
   const BUSY = /^.{1,60}(…|\.\.\.)$/;
   const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim();
   const cut = (text, most) => text.length > most ? text.slice(0, most - 1) + '…' : text;
-  const quoted = (text, most = 120) => '"' + cut(clean(text), most).replace(/"/g, "'") + '"';
+  // Begins a real control in a line. A page's own text can't hold it, and one that looks like a control ("[e5 button …") loses its bracket
+  const OPEN = '\u0001', own = text => String(text ?? '').replaceAll(OPEN, '');
+  const plain = line => line.replace(/\[(?=\s*e\d+\s)/g, '(').replaceAll(OPEN, '[');
+  const shown = (text, most = 120) => cut(clean(own(text)), most).replace(/"/g, "'");
+  const quoted = (text, most = 120) => '"' + shown(text, most) + '"';
   const INPUTS = {checkbox: 'checkbox', radio: 'radio', button: 'button', submit: 'button', reset: 'button', image: 'button', search: 'searchbox',
     number: 'spinbutton', range: 'slider', file: 'file'};
 
@@ -64,13 +71,16 @@
     return clean(el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('alt') || el.getAttribute('name'));
   }
 
-  const secret = (el, label) => el.type === 'password' || /one-time-code|cc-(number|csc)|-password$/.test(el.autocomplete || '') || SECRET.test(label);
+  // The one check, for what is shown and for what is kept: a field that says nothing of itself counts as one too
+  const secret = (el, label) => !clean(label) || el.type === 'password' || /one-time-code|cc-(number|csc)|-password$/.test(el.autocomplete || '') || SECRET.test(label)
+    || TYPED.has(role(el)) && el.tagName !== 'SELECT' && (el.maxLength === 1 || CODE.test(label) && !OPEN_CODE.test(label));
   function describe(el, kind, urls) {
     let id = ids.get(el);
     if (!id) { id = next++; ids.set(el, id); refs.set(id, new WeakRef(el)); }
     const label = name(el, kind), state = [], native = el.tagName === 'SELECT';
     let line = `e${id} ${kind === 'textbox' && el.type === 'password' ? 'password' : kind} ${quoted(label)}`;
     said.set(id, [kind, label]);
+    listed.push({id, kind: kind === 'textbox' && el.type === 'password' ? 'password' : kind, name: shown(label), off: off(el), secret: secret(el, label)});
     if (TYPED.has(kind) || kind === 'file') {
       const value = native ? [...el.selectedOptions].map(o => clean(o.label)).join(', ') : kind === 'file' ? [...(el.files || [])].map(f => f.name).join(', ')
         : el.isContentEditable ? textOf(el) : 'value' in el ? el.value : el.getAttribute('aria-valuenow') || '';
@@ -92,6 +102,7 @@
     return line;
   }
 
+  const off = el => el.matches?.(':disabled') || el.getAttribute('aria-disabled') === 'true';
   const visible = el => el.checkVisibility ? el.checkVisibility({visibilityProperty: true}) || getComputedStyle(el).display === 'contents' : !!el.getClientRects().length;
   // Text a person doesn't see: see-through, no size, or moved off the page (also what only a screen reader says)
   function unseen(el, style) {
@@ -104,12 +115,12 @@
   // The page as lines. A block starts a new line, a table's row stays on one; frames: where the iframes stand in them.
   // start: the first number free for a new reference, so no two in a run are the same, also not on another page
   function read(start = 1, urls = false) {
-    next = Math.max(next, start);
+    next = Math.max(next, start); listed = [];
     const lines = [], frames = [];
     let line = '', mark = '', row = 0, hidden = 0;
     const flush = () => { const text = clean(line); if (text && !/^[|\s·•-]*$/.test(text)) lines.push(mark + text); line = ''; mark = ''; };
     const walk = (node, pointer) => {
-      if (node.nodeType === 3) { if (!hidden) line += node.nodeValue; else if (clean(node.nodeValue)) line += ` (not visible: ${clean(node.nodeValue)}) `; return; }
+      if (node.nodeType === 3) { const text = own(node.nodeValue); if (!hidden) line += text; else if (clean(text)) line += ` (not visible: ${clean(text)}) `; return; }
       if (node.nodeType !== 1 || SKIP.has(node.tagName)) return;
       const el = node;
       if (el.getAttribute('aria-hidden') === 'true' && !el.contains(document.activeElement) || el.inert) return;
@@ -123,9 +134,9 @@
       }
       const inline = /^(inline|contents|ruby)/.test(style.display);
       if (el.tagName === 'LABEL' && el.control) {
-        const own = el.control, gone = !visible(own);  // a tick box drawn by the page: its label stands for it
+        const tick = el.control, gone = !visible(tick);  // a tick box drawn by the page: its label stands for it
         if (!inline && !row) flush();
-        if (gone && ['checkbox', 'radio', 'file'].includes(own.type)) line += '[' + describe(own, role(own), urls) + '] ';
+        if (gone && ['checkbox', 'radio', 'file'].includes(tick.type)) line += OPEN + describe(tick, role(tick), urls) + '] ';
         else for (const inner of el.querySelectorAll('input,select,textarea,a[href],button')) walk(inner, true);
         if (!inline && !row) flush();
         return;
@@ -145,9 +156,9 @@
       if (CONTROL.has(kind) && !(kind === 'option' && el.tagName === 'OPTION') || clicks || el.hasAttribute('onclick') && !el.querySelector('a[href],button,input,select,textarea')) {
         const holds = !CONTROL.has(kind) ? false : (kind === 'treeitem' || kind === 'combobox' && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') && el.querySelector('a[href],button,input,[role=treeitem]');
         const words = describe(el, CONTROL.has(kind) ? kind : 'click', urls);
-        if (holds) { flush(); lines.push(words); for (const child of (el.shadowRoot || el).childNodes) if (child.nodeType === 1) walk(child, true); flush(); return; }
+        if (holds) { flush(); lines.push(OPEN + words + ']'); for (const child of (el.shadowRoot || el).childNodes) if (child.nodeType === 1) walk(child, true); flush(); return; }
         if (!inline && !row) flush();
-        line += (line && !/[\s|]$/.test(line) ? ' ' : '') + '[' + words + '] ';
+        line += (line && !/[\s|]$/.test(line) ? ' ' : '') + OPEN + words + '] ';
         if (!inline && !row) flush();
         return;
       }
@@ -187,8 +198,8 @@
     for (const [i, text] of lines.entries()) out.push(text === lines[i - 1] && !frames.some(f => f.line === i) ? null : text);
     // lines said twice in a row go once; the frames' places move with them
     const at = frames.map(f => out.slice(0, f.line).filter(l => l !== null).length);
-    const kept = out.filter(l => l !== null);
-    return {url: location.href, title: clean(document.title).slice(0, 120), lines: kept, frames: at, next};
+    const kept = out.filter(l => l !== null).map(plain);
+    return {url: location.href, title: clean(document.title).slice(0, 120), lines: kept, controls: listed, frames: at, next};
   }
 
   function get(id) { const el = refs.get(id)?.deref(); return el?.isConnected ? el : null; }
@@ -246,14 +257,14 @@
   }
 
   // Whether the next click reached this element: true, false, or null while none came
-  let landed = null, near = false;
+  let landed = null, near = false, heard = null;  // heard: that click, which says later whether the page kept the browser from following a link
   function arm(el) {
-    landed = null; near = false;
+    landed = null; near = false; heard = null;
     const moved = e => { if (e.composedPath().includes(el) || el.labels?.length) near = true; };
     addEventListener('mousemove', moved, true);
-    const heard = e => { const path = e.composedPath(); landed = path.includes(el) || !!el.labels && [...el.labels].some(l => path.includes(l)); };
-    addEventListener('click', heard, {capture: true, once: true});
-    setTimeout(() => { removeEventListener('click', heard, {capture: true}); removeEventListener('mousemove', moved, true); }, 2500);
+    const came = e => { heard = e; const path = e.composedPath(); landed = path.includes(el) || !!el.labels && [...el.labels].some(l => path.includes(l)); };
+    addEventListener('click', came, {capture: true, once: true});
+    setTimeout(() => { removeEventListener('click', came, {capture: true}); removeEventListener('mousemove', moved, true); }, 2500);
   }
 
   function choose(el, values) {
@@ -289,8 +300,10 @@
   globalThis.machine = {
     read, get, again, covered, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
     find: id => get(id) || again(id),
-    off: el => el.matches?.(':disabled') || el.getAttribute('aria-disabled') === 'true',
-    says: el => { const kind = role(el) || 'click'; return describe(el, kind, false); },
+    requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+      .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
+    off, followed: () => heard ? !heard.defaultPrevented : null,
+    is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
     state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),
     framed: (x, y) => { let hit = document.elementFromPoint(x, y); while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y);
       return /^I?FRAME$/.test(hit?.tagName || '') ? '' : hit ? `<${hit.tagName.toLowerCase()}> ${quoted(textOf(hit), 60)}` : 'nothing there'; },

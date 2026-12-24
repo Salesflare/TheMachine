@@ -94,7 +94,7 @@ def setup_card(store, config):
     """{closed, dismissed, phones, desktop, whatsapp, calendar, mail_accounts, add, more, memory, since} for the setup
     to-do: closed with its × (for good), the rows closed, phones with the app, the desktop app ever there (desk.seen), a WhatsApp connected, a calendar connected (Google's or
     Outlook's), how many mail accounts (another one: add, the provider the owner has), a connection beyond mail, calendar
-    and WhatsApp (more), a line ever kept from another assistant's memory (memory_import.py), and since when the owner has had to-dos (the first one shown, else when this Machine started
+    and WhatsApp (more), a line ever kept from another assistant's memory (machine/learning/memory_import.py), and since when the owner has had to-dos (the first one shown, else when this Machine started
     counting): after that first day the dashboard folds the to-do into one line. The owner's own accounts only."""
     services = [str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)]
     with store.connect() as db:

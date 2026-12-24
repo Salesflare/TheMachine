@@ -13,7 +13,7 @@ import urllib.parse
 import agent_jobs
 from machine.fleet import core as fleet
 import i18n
-import meeting_writer
+from machine.briefings import writer as meeting_writer
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
 from machine.delivery import desk
@@ -22,11 +22,11 @@ from machine.sources.connectors import HOSTED_SIGNINS
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, sender_domain_in  # noqa: F401  (setup hints; assistant.py, tests)
 from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
-import notify
+from machine import notify
 import qr
 import security_levels
 from sources import credential
-import still_needed
+from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine import action_basis, todo_states
 from machine.kinds import TO_PERSON
@@ -610,9 +610,8 @@ def app_clear_step(store, config):
         tags = notify.app_lines(db)
         if not tags:
             return []
-        known = {r[0]: r[1] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN ('
-                                                + ','.join('?' * len(tags)) + ')', tags)}
-        kept = {r[0] for r in db.execute('SELECT id,status,done_report FROM suggestions WHERE id IN (' + ','.join('?' * len(tags)) + ')', tags)
+        known = {r[0]: r[1] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(tags),))}
+        kept = {r[0] for r in db.execute('SELECT id,status,done_report FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(tags),))
                 if reported(dict(r))}  # its Done report stays until the owner saw it
         gone = [tag for tag in tags if known.get(tag) in APP_GONE and tag not in kept]
         for tag in gone:

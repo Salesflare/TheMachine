@@ -9,9 +9,9 @@ import threading
 import agent_jobs
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
-from calendar_app import CalendarApp
+from machine.app.calendar import CalendarApp
 import chat_model
-import check_now
+from machine.todos import check_now
 from machine.app.corrections import CorrectionsApp
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
@@ -29,6 +29,7 @@ from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
+from machine.app.words_only import WordsOnlyApp
 from machine.app.card_chat import CardChatApp, save_hours
 from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
@@ -126,7 +127,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import todo_states
+from machine import openclaw_cli, openclaw_off, todo_states
 from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
@@ -139,16 +140,17 @@ from machine.app.discoveries import DiscoverTemplate
 from machine.app.birthdays import Birthdays
 from machine.app.birthdays_facebook import BirthdaysFacebook
 from machine.app.bring_in import BringInApp
-from goals_app import GoalsApp
+from machine.app.goals import GoalsApp
 from machine.app.history_notes import HistoryNotesApp
 from machine.app.memory_import import MemoryImportApp
-from missed_work_app import MissedWorkApp
+from machine.app.missed_work import MissedWorkApp
 import next_actions
 from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
-import notify
+from machine import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
+from machine.app.routine_chat import RoutineChatApp
 from machine.app.routines import RoutinesApp
 from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
@@ -156,7 +158,7 @@ from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
-from whatsapp_images_app import WhatsAppImagesApp
+from machine.app.whatsapp_images import WhatsAppImagesApp
 
 LAYER = 4
 
@@ -168,7 +170,7 @@ class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, Eve
 
 # App's domain mixins (<domain>_app.py): each holds a domain's App methods and the actions it handles (its ACTIONS).
 APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGraphApp, RecurringApp, CorrectionsApp, AiApp, MeetApp, MissedWorkApp, BringInApp, HistoryNotesApp,
-              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, GoalsApp, AiAsksApp)
+              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)
@@ -185,7 +187,7 @@ APP_MIXINS += (ActionRunsApp, SendLaterApp)
 APP_MIXINS += (WorkersApp,)
 APP_MIXINS += (StatusApp,)
 APP_MIXINS += (DocsApp,)
-APP_MIXINS += (CardActionsApp, ShopTodosApp)
+APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp)
 APP_MIXINS += (FeedbackApp,)
 APP_MIXINS += (HandledCheckApp,)
 APP_MIXINS += (DoneElsewhereApp,)
@@ -292,6 +294,7 @@ class App(*APP_MIXINS):
                        'slack': (None, slack_event)}  # Slack's client is the collector's own (SyncApp.slack_source)
 
     def __init__(self, config, config_path=None):
+        openclaw_cli.closed = openclaw_off.on(config)
         heal_timezone(config, config_path)
         upgrade_accounts(config, config_path)
         set_timezone(config.get('timezone'))
@@ -322,7 +325,7 @@ class App(*APP_MIXINS):
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()
         self.graph_dirty = threading.Event()
-        # Check now (check_now.py): the one check, and each collector's early wake and its last finished read
+        # Check now (machine/todos/check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()
         self.store.phone_read = self.phone_read
         self.model_usage = None
@@ -356,6 +359,7 @@ class App(*APP_MIXINS):
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
             if not owner_dashboard and (args.get('_prep_run') or args.get('job_id')):
                 prep_reads.record_reply(self.store, name, args, result)
+                result = self.late_related(name, args, result)  # what its start went without (prep_context.py)
             return result
         if name in self.TEMPLATE_ACTIONS:  # an action on a routine template's to-do (ROUTINE_TEMPLATES)
             cls = self.TEMPLATE_ACTIONS[name]

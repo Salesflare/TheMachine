@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from machine.ai import events as ai_events
 import ai_learnings
-import notify
+from machine import notify
 import timeutil
 from machine.cards import looks_done, todo_state
 from pinned import pinned

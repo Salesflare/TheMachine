@@ -16,6 +16,16 @@ LINES = {
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,
 }
+# A sentence that never fits here: in our engine a clean save ends the run itself, and this one invites the word without a save
+NOT_HERE = (' If your turn goes on after it, end it with one word: Saved.', ' (profile openclaw)')
+# And one that goes otherwise here: the end of a run closes its tabs (tools/browser.py over)
+OTHERWISE = (("Otherwise close every tab you opened, also after an error (but after a last step that went through, leave its confirmation page open for the owner) "
+              "before saving the result or blocker. Never close tabs you didn't open.",
+              'The end of the run closes the tabs you only read in; those you worked in stay for the owner, so close one of those that nobody needs any more '
+              'before saving (never the confirmation of a last step that went through).'),
+             # Terra promised a landlord that the owner would be there, only in our engine: 6 of 8 runs, 0 of 6 with this
+             ('never asks again for agreement already given.', 'never asks again for agreement already given. It never says the owner will be there, pays or was at fault '
+              'unless they or the evidence say so.'))
 
 
 # Parts of AGENTS.md for other work than a review, as the plugin leaves them out (review-recovery.ts NOT_FOR_REVIEWS)
@@ -30,6 +40,7 @@ def for_reviews(text):
 ONLY = ('In this run you have one tool, assistant_signals; there is no browser, shell or file access, so where the rules below name '
         'those, use what you have or say what is left.')
 KINDS_OF_TOOLS = (('browser', BROWSER), ('shell', SHELL), ('file access', 'read'))
+HAND_OVER = 'use what you have; only when the to-do can’t be done without it, give it to OpenClaw with hand_over.'
 GOES_ON = ' What you start in the background goes on after this run; any other command ends with it.'
 
 
@@ -40,7 +51,7 @@ def tools_told(names):
     without = [word for word, tool in KINDS_OF_TOOLS if tool not in names]
     said = 'In this run you have the tools listed with it, and no others.'
     if without:
-        said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, use what you have or say what is left."
+        said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, {HAND_OVER if 'hand_over' in names else 'use what you have or say what is left.'}"
     return said + (GOES_ON if SHELL in names else '')
 
 
@@ -53,6 +64,10 @@ def fitting(text, names):
             inside = level if PARTS.get(line, '') not in ('', *names) else 0
         if inside or any(line.startswith(begin) and tool not in names for begin, tool in LINES.items()):
             continue
+        for words in NOT_HERE:
+            line = line.replace(words, '')
+        for there, here in OTHERWISE:
+            line = line.replace(there, here)
         if line or (kept and kept[-1]):  # no row of empty lines where a part was
             kept.append(line)
     return '\n'.join(kept)

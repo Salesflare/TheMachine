@@ -1,4 +1,4 @@
-"""A matter of the owner's own life on a work mailbox is Personal (todo_areas.py): family asking about the kids' party
+"""A matter of the owner's own life on a work mailbox is Personal (machine/todo_areas.py): family asking about the kids' party
 in the owner's work inbox came out Work (2026-11-04). The review's personal (or family_with), or evidence whose people
 are all from the owner's own life, puts the to-do in Personal from the start: with a Personal area it gets that area's
 accounts, as a move does; with only work accounts it keeps its mailbox and is pinned Personal. Either way its label,
@@ -15,7 +15,7 @@ import machine.store.facts as machine_store_facts
 ROOT = Path(__file__).parent.parent
 from machine.fleet import requests as fleet_requests  # noqa: E402
 from machine.knowledge import core as knowledge  # noqa: E402
-import todo_areas  # noqa: E402
+from machine import todo_areas  # noqa: E402
 
 WORK_ONLY = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@acme.example', 'boundary': 'work:Acme'},
              {'id': 'gateway', 'service': 'gateway', 'boundary': 'owner:system'}]

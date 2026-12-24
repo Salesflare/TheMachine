@@ -42,7 +42,7 @@ import time
 
 import authorship
 import next_actions
-import todo_areas
+from machine import todo_areas
 from machine.app.follow_ups import OWNER_WHO
 from machine.app.handled_check import REACHES
 from machine.app.promise_checks import MEETING_WHO, NOTES_WHO

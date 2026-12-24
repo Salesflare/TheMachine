@@ -10,7 +10,7 @@ import urllib.parse
 import test_embeddings as te
 
 emb = te.emb
-import meeting_notes  # noqa: E402
+from machine.meetings import meeting_notes  # noqa: E402
 from connectors import notion  # noqa: E402
 from machine.web.handler import make_handler  # noqa: E402
 
@@ -28,11 +28,15 @@ def ask(app, query, words=False):
     """What api/events answers the dashboard's search: (status, rows)."""
     got = []
 
+    handler = make_handler(app)
+
     class Request:
+        events_found = handler.events_found
+
         def output(self, status, body):
             got.append((status, body))
     url = '/api/events?account=all&q=' + urllib.parse.quote(query) + ('&words=1' if words else '')
-    make_handler(app).get_api_events(Request(), urllib.parse.urlsplit(url))
+    handler.get_api_events(Request(), urllib.parse.urlsplit(url))
     return got[0]
 
 

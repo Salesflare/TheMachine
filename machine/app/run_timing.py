@@ -11,6 +11,7 @@ import threading
 import time
 
 import chat_model
+from machine import speed_days
 from machine.config import LOG
 from machine.store import open_drafts
 
@@ -42,6 +43,10 @@ class RunTimingApp:
                 kept.pop(next(iter(kept)))
             return kept.setdefault(job_id, {'turns': 0, 'model': 0.0, 'failed': 0})
 
+    def model_asked(self, job_id):
+        """The app itself asks the model now, for this to-do's run (one_turn.py, one_turn_change.py)."""
+        self._timed(job_id).setdefault('asked', time.time())
+
     def run_admitted(self, job_id, build, runner):
         self._timed(job_id).update(admitted=time.time(), build=build, runner=runner)
 
@@ -51,6 +56,7 @@ class RunTimingApp:
         if not isinstance(args.get('job_id'), str) or not isinstance(took, (int, float)) or isinstance(took, bool) or not 0 <= took < 3.6e6:
             return {'kept': False}
         times = self._timed(args['job_id'])
+        times.setdefault('asked', time.time() - took / 1000)  # when the run's first model call began
         times['turns'] += 1
         times['model'] += took / 1000
         times['failed'] += args.get('ok') is False
@@ -77,9 +83,13 @@ class RunTimingApp:
                 chat_model.main(self.config)[1]
             tools = sum(max(0.0, _at(c['finished_at']) - _at(c['started_at'])) for c in calls if c['finished_at'])
             known = bool(times.get('turns'))
-            LOG.info('preparation run timing job=%s path=%s one_turn=%s why=%s asked=%s status=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
+            for what, took in (('context', times.get('build')), ('first_call', max(0.0, _at(calls[0]['started_at']) - begun) if calls and begun else None)):
+                if took is not None:
+                    speed_days.note(what, took)
+            LOG.info('preparation run timing job=%s path=%s one_turn=%s why=%s asked=%s status=%s press_to_model=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
                      'turns=%s model_time=%s failed_turns=%s calls=%s tool_time=%.1fs failed_calls=%s tries=%s model=%s effort=%s tokens_in=%s tokens_out=%s',
                      _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', _word(times.get('why') or '-'), 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
+                     _gap(_at(decision['created_at']), times.get('asked')) if owner else '-',
                      _gap(_at(decision['created_at']), begun) if owner else '-',
                      f"{times['build']:.1f}s" if 'build' in times else '-', f"{times['runner']:.1f}s" if 'runner' in times else '-',
                      _gap(begun, times.get('first')), _gap(begun, _at(calls[0]['started_at']) if calls else None), _gap(begun, saved), _gap(begun, ended),

@@ -25,8 +25,14 @@ impl Format for Responses {
         format!("{}/responses", self.route.base_url)
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
-        self.route.bearer()
+    fn headers(&self, request: &Request) -> Vec<(&str, String)> {
+        let mut headers = self.route.bearer();
+        // The plan reuses the start of a prompt only within a session named here; `prompt_cache_key` alone did nothing
+        // (our own calls on 2026-12-23: 0 of 5 without it, all with it; not in OpenAI's docs)
+        if self.plan && !request.cache_key.is_empty() {
+            headers.push(("session-id", request.cache_key.to_string()));
+        }
+        headers
     }
 
     fn patience(&self, request: &Request) -> (Duration, Duration) {
@@ -95,6 +101,7 @@ impl Responses {
                 message
             }
             What::Message { role, text, images, .. } => {
+                let (text, images) = super::given(text, images, self.route.pictures);
                 let mut content = vec![json!({"type": "input_text", "text": text})];
                 content.extend(images.iter().map(|image| json!({"type": "input_image", "image_url": image})));
                 json!({"type": "message", "role": if *role == Role::Host { "developer" } else { "user" }, "content": content})
@@ -190,11 +197,25 @@ mod tests {
         let thought = heard.item(json!({"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "x"})).unwrap();
         assert_eq!(this.sent(&thought), Some(json!({"type": "reasoning", "summary": [], "encrypted_content": "x"})));
         assert_eq!(other.sent(&thought), None);
+        let elsewhere = Route::read(&json!({"model": "a", "base_url": "https://example.org/v1"}), "responses");
+        assert_eq!(Responses { route: elsewhere, plan: false }.sent(&thought), None); // the same model at another provider: it can't open them
         let call = heard.item(json!({"type": "function_call", "id": "fc_1", "call_id": "c1", "name": "n", "arguments": "{}"})).unwrap();
         assert_eq!(Item::read(&call.json()), Some(call.clone()));
         assert_eq!(other.sent(&call), this.sent(&call));
         let said = heard.item(json!({"type": "message", "phase": "commentary", "content": [{"type": "output_text", "text": "Hi"}]})).unwrap();
         assert_eq!(this.sent(&Item::read(&said.json()).unwrap()).unwrap()["phase"], "commentary");
+    }
+
+    #[test]
+    fn only_the_plan_hears_the_session() {
+        let heads = |plan, cache_key| {
+            let request = Request { instructions: "", items: &[], tools: &[], may_call: true, effort: None, shape: None, search: false, max_output: 1, cache_key };
+            let ask = Responses { route: Route::of("responses", "a"), plan };
+            ask.headers(&request).into_iter().map(|(name, value)| (name.to_string(), value)).collect::<Vec<_>>()
+        };
+        assert_eq!(heads(true, "machine-1"), vec![("session-id".to_string(), "machine-1".to_string())]); // the run's cache key and nothing else
+        assert!(heads(true, "").is_empty());
+        assert!(heads(false, "machine-1").is_empty());
     }
 
     #[test]

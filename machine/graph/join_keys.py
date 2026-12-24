@@ -33,11 +33,18 @@ import re
 from machine import own_addresses
 from machine.mail_senders import bulk
 
-PERSONAL_SPACES = frozenset({'wa', 'tg'})
+PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
 WORK_SPACES = frozenset({'slack'})
 CRM_KINDS = ('salesflare.', 'salesforce.')
 LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
-email_first = lambda identifier: (not identifier.startswith('email:'), identifier)
+email_first = lambda identifier: (not identifier.startswith('email:'), identifier.startswith('app:'), identifier)
+channel = lambda identifier: identifier.rsplit(':', 1)[0] if identifier.startswith('app:') else identifier.split(':', 1)[0]  # app:messenger and app:instagram are two
+
+
+def list_address(m):
+    """A mailing list's own address, as its List-Id says it (dots for the @), else ''."""
+    listed = str(m.get('list_id') or '').strip().lower()
+    return (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
 
 
 class Keys:
@@ -56,8 +63,7 @@ class Keys:
 
     def see(self, event_id, account_id, kind, m, found, key, exact):
         """One signal's identities (graph.touches) and its conversation (graph.thread_key)."""
-        listed = str(m.get('list_id') or '').strip().lower()
-        listed = (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
+        listed = list_address(m)
         side = 'work' if kind.startswith(CRM_KINDS) else self.side_of_account.get(account_id)
         here = collections.defaultdict(set)  # full name -> this message's identifiers under it
         for identifier, name, _, _ in found:
@@ -65,18 +71,50 @@ class Keys:
             if key:
                 self.threads[identifier].add((account_id, key))
                 self.threads[(account_id, key)].add(event_id)
-            if side:
-                self.seen_in[identifier].add(side)
+            self.seen(identifier, side)
             if listed and identifier.startswith('email:') and identifier[6:].replace('@', '.') == listed:
                 self.lists.add(identifier)
-            full = self.plain_name(name) if name and '@' not in str(name) else None
-            if full and full not in self.owner.names:
-                self.carried[identifier].add(full)
+            full = self.carries(identifier, name)
+            if full:
                 here[full].add(identifier)
                 if key and exact:
                     self.named_on[('thread', account_id, key)][full].add(identifier)
         if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
             self.named_on[('message', event_id)] = here
+
+    def carries(self, identifier, name):
+        """An identifier seen under a name: the full name it is, when it is one and not the owner's."""
+        full = self.plain_name(name) if name and '@' not in str(name) else None
+        if full and full not in self.owner.names:
+            self.carried[identifier].add(full)
+            return full
+        return None
+
+    def seen(self, identifier, side):
+        """An identifier seen in an account of this side."""
+        if side:
+            self.seen_in[identifier].add(side)
+
+    def on_one_message(self, work, chat):
+        """Whether any of these identities is on a message with any of those."""
+        return bool(set().union(*(self.signals[i] for i in work)) & set().union(*(self.signals[i] for i in chat)))
+
+    def on_projects(self, side, known):
+        """The projects their own messages are on, one a conversation of theirs is on, or the owner put them on."""
+        events = set().union(*(self.signals[i] for i in side), *(self.threads[t] for i in side for t in self.threads[i]))
+        return set().union(*(known['events'].get(e, ()) for e in events), *(known['projects'].get(i, ()) for i in side))
+
+    def on_messages(self, events):
+        """(identifier, message) for everyone on these messages."""
+        for identifier, found in self.signals.items():
+            for event_id in found & events.keys():
+                yield identifier, event_id
+
+    def joined(self, ids):
+        """The joins are made: what only they read goes, and a later read fails. ids: the signals stay, for the permanent ids."""
+        self.threads = self._known = None
+        if not ids:
+            self.signals = None
 
     def people(self, identifier):
         return own_addresses.people(self.carried.get(identifier, ()))
@@ -94,12 +132,16 @@ class Keys:
         return self._shared[identifier]
 
     def together(self):
-        """(a, b, 'message' or 'thread'): the same full name on two identities in one message, then in one conversation."""
-        for where, by_full in sorted(self.named_on.items(), key=lambda item: item[0][0] != 'message'):
-            for _, group in sorted(by_full.items()):
+        """(a, b, 'message' or 'thread'): the same full name on two identities in one message, then in one conversation.
+        Each pair once, in the order of their addresses."""
+        pairs = set()
+        for where, by_full in self.named_on.items():
+            for group in by_full.values():
                 group = sorted((i for i in group if not self.shared(i)), key=email_first)
                 for other in group[1:]:  # a lookalike domain with the real one is refused by the join itself (lookalike.apart_people)
-                    yield group[0], other, where[0]
+                    pairs.add((where[0] != 'message', email_first(group[0]), email_first(other)))
+        for thread, (*_, one), (*_, other) in sorted(pairs):
+            yield one, other, 'thread' if thread else 'message'
 
     def side(self, members):
         """'work' or 'personal' when everything known of these identifiers points one way, else None."""
@@ -141,10 +183,9 @@ class Keys:
         and the owner's own picks, and the company domains among them."""
         from machine.graph.same_person import project_weight
         members = collections.defaultdict(set)
-        for identifier, events in self.signals.items():
-            for event_id in events:
-                for pid in known['events'].get(event_id, ()):
-                    members[pid].add(identifier)
+        for identifier, event_id in self.on_messages(known['events']):
+            for pid in known['events'][event_id]:
+                members[pid].add(identifier)
         for identifier, pids in known['projects'].items():
             for pid in pids:
                 members[pid].add(identifier)
@@ -159,21 +200,17 @@ class Keys:
         own = {self.fold(d.split('.')[0]) for d in self.owner.domains}
         if any(address(i).rsplit('@', 1)[-1] in self.owner.domains or known['orgs'].get(i, set()) & own for i in work):
             return True  # a colleague: the owner knows who that is
-        if set().union(*(self.signals[i] for i in work)) & set().union(*(self.signals[i] for i in chat)):
+        if self.on_one_message(work, chat):
             return True
         numbers = {i[3:][-9:] for i in chat if i.startswith('wa:') and i[3:].isdigit() and len(i) > 10}  # the chat's own number
         if numbers & set().union(*(known['phones'].get(i, ()) for i in work)):
             return True
 
-        def projects(side):  # a project its own signals are on, or one a conversation of theirs is on
-            events = set().union(*(self.signals[i] for i in side), *(self.threads[t] for i in side for t in self.threads[i]))
-            return set().union(*(known['events'].get(e, ()) for e in events), *(known['projects'].get(i, ()) for i in side))
-
         def orgs(side):
             domains = {address(i).rsplit('@', 1)[-1] for i in side if address(i)} - self.freemail
             return domains | {self.fold(d.split('.')[0]) for d in domains} | set().union(*(known['orgs'].get(i, ()) for i in side))
         from machine.graph.same_person import PROJECT_EVIDENCE  # a catch-all project agrees with nothing
-        small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in projects(work) & projects(chat))
+        small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(work, known) & self.on_projects(chat, known))
         return bool(small or orgs(work) & orgs(chat))
 
     def join_names(self, db, union, known, best):
@@ -188,7 +225,7 @@ class Keys:
         for _, group in sorted(by_name.items()):
             spaces = collections.defaultdict(set)
             for i in group:
-                spaces[i.split(':', 1)[0]].add(union.find(i))
+                spaces[channel(i)].add(union.find(i))
             if len(spaces) < 2 or any(len(roots) > 1 for roots in spaces.values()):
                 continue
             group = sorted(group, key=email_first)
@@ -196,6 +233,8 @@ class Keys:
             ids = lambda side: set().union(*(union.members[union.find(i)] for i in group if sides[i] == side))
             both = {'work', 'personal'} <= set(sides.values()) and not self.agree(db, ids('work'), ids('personal'))
             for other in group[1:]:
+                if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
+                    break  # the Graph knows two people by that name: which one the chat is with, only the owner can say
                 first = next((i for i in group if sides[i] and sides[i] == sides[other]), None) if both else group[0]
                 if first and first != other:
                     union.join(first, other, 'name')

@@ -526,6 +526,23 @@ class Switch(Base):
         self.assertIsNotNone(bc.connected())
 
 
+class HeldRequests(Base):
+    """Requests of a page that wait for a DevTools client (Fetch.enable) go on when that client goes."""
+
+    def test_they_end_with_the_last_client_that_held_them(self):
+        ext = self.extension(tabs=(1,))
+        clients = [self.socket(), self.socket(), self.socket()]
+        for client, method in zip(clients, ('Fetch.enable', 'Fetch.enable', 'Page.enable')):
+            session = self.call(client, 'Target.attachToTarget', {'targetId': 'T1', 'flatten': True})[0]['result']['sessionId']
+            self.call(client, method, {}, session)
+        ended = lambda: [a for a in ext.ops('cdp') if a['method'] == 'Fetch.disable']  # noqa: E731
+        for client in clients:
+            self.assertEqual(ended(), [] if client is not clients[2] else ended()[:1])
+            client.sock.close()
+            time.sleep(0.4)
+        self.assertEqual([a['tab'] for a in ended()], [1])
+
+
 class Guards(Base):
     """What Codex asked of the switch (PR review): no credentials cross, Stop and Remove end it at once, one stalled
     reader never holds the rest."""

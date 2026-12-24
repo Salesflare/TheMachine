@@ -11,7 +11,7 @@ from pathlib import Path
 import test_ux  # noqa: F401  (puts the app on the path)
 import machine.main as machine_main
 import next_actions
-import run_record
+from machine.runs import run_record
 import talk_live
 import timeutil
 import work_removal
@@ -367,7 +367,7 @@ def one_conversation_two_todos(w):
          gaps=['proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision not_yet', 'outcome outcome not_yet', 'learned learned unknown'])
 def run_with_its_own_record(w):
-    """A run kept in The Machine's own record (run_record.py): the model the runner reported, the message it was given,
+    """A run kept in The Machine's own record (machine/runs/run_record.py): the model the runner reported, the message it was given,
     its start, a word of the owner in the chat, and its reply."""
     first, = w.arrive(mail('m1', START, 'Which plan fits a team of five?'))
     sid = w.todo('plan', 'Answer Robin about the plan', 'Robin asks which plan fits.', [first])

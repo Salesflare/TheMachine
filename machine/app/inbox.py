@@ -37,12 +37,12 @@ import json
 import uuid
 
 import chat_groups
-import check_now
+from machine.todos import check_now
 from machine.graph import core as graph
 import i18n
 from machine import mail_senders
 from machine import own_addresses
-import still_needed
+from machine.todos import still_needed
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
 from machine import reply_target
@@ -162,13 +162,18 @@ def slack_thread(meta):
     return str(meta.get('thread_ts') or meta.get('message_ts') or '')
 
 
-def _thread_ids(db, row, meta):
+def _thread_ids(db, row, meta, among=None):
     """The newest messages of row's conversation, the ones its to-do is looked up by. A Slack channel's row goes by
-    its newest message's Slack thread only: a to-do on another thread in the same channel is not this one's."""
+    its newest message's Slack thread only: a to-do on another thread in the same channel is not this one's.
+    among: only the ids in it count (_counts, _tied). Told apart by id first, so no other Slack message is opened for its thread."""
     field = check_now.thread_field(row['kind'], meta)
     if not field:
         return [row['id']]
-    if row['kind'] == 'slack.message':
+    if row['kind'] == 'slack.message' and among is not None:
+        ids = [r['id'] for r in _thread_id_query(db, row, field) if r['id'] in among]
+        found = [r for r in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
+                 if slack_thread(_meta(r)) == slack_thread(meta)] if ids else []
+    elif row['kind'] == 'slack.message':
         found = [r for r in _thread_id_query(db, row, field, 'id,metadata') if slack_thread(_meta(r)) == slack_thread(meta)]
     else:
         found = _thread_id_query(db, row, field)
@@ -243,6 +248,13 @@ def _owes(db, current):
     for r in db.execute("SELECT event_id,direction FROM promises WHERE status='open'"):
         owes.setdefault(r[0], set()).add(_promise_side(r[1]))
     return owes
+
+
+def _tied(db):
+    """The messages an open to-do (also under Later) or an open promise is about: all of a conversation's that outcome
+    looks for."""
+    return {i for r in db.execute(f'SELECT event_ids FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)}') for i in _event_ids(r[0])} | {
+        r[0] for r in db.execute("SELECT event_id FROM promises WHERE status='open'")}
 
 
 def _promise_side(direction):
@@ -371,13 +383,14 @@ def who_with(db, row, meta, mine, names=None):
     return message_view.name_only(_who(row, meta, mine, names), names) or ''
 
 
-def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None, back=False):
+def _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved=None, back=False, tied=None):
     """back: the row sits where its snooze ran out (inbox_state.returned), so its time is that one, and until opened
     it reads as new (unread) with when it was snoozed (snoozed_at), as Gmail's. A conversation snoozed in the Inbox
-    that someone wrote in since (inbox_state.came_back) sits by that message and reads as new (unread) until opened."""
+    that someone wrote in since (inbox_state.came_back) sits by that message and reads as new (unread) until opened.
+    tied: _tied, for a page of rows."""
     mine = owner_wrote(row['kind'], meta, slack_ids, own, intercom_ids, primary=primary)
     state = inbox_state.status(saved, current.isoformat())
-    found = outcome(db, row, mine, _thread_ids(db, row, meta), current)
+    found = outcome(db, row, mine, _thread_ids(db, row, meta, tied), current)
     until = saved['until'] if state == 'snoozed' else None
     back = back and state == 'open'
     if state != 'open':
@@ -448,7 +461,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
                            key=lambda r: (sort_at(r), r['id']), reverse=True)
     if not before:
         counts = _counts(db, picked_ids, kinds, current, owes, keeps)
-    items, seen = [], set()
+    items, seen, tied = [], set(), _tied(db)
     for row in rows:
         if row['account_id'] not in picked_ids or row['kind'] not in kinds:
             continue
@@ -473,7 +486,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
             continue
         if before and not active_filter and not back and _shown_before(db, row, meta, before):
             continue
-        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved, back)
+        item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved, back, tied)
         if not waits_filter or show in item[-1].get('waits', ()):
             items.append(item)
             if len(items) > PAGE:  # one more than a page: there is a next page, and it starts after this page's last row
@@ -486,10 +499,14 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
 
 
 def inbox_filters(accounts, channel, area):
-    """(account ids, kinds) a page walks. Work or Personal is per conversation (in_area), so every account is walked."""
+    """(account ids, kinds) a page walks. Work or Personal is per conversation (in_area), so it leaves out no account. A
+    connection that can't hold one of these kinds (a calendar, Gmail under LinkedIn) is: finding none there took a walk
+    through all it has."""
     if area not in ('', 'work', 'personal'):
         raise ValueError('area is work or personal')
-    return [a['id'] for a in accounts], [k for k in KINDS if not channel or channel_of(k) == channel]
+    kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
+    others = {row.get('service') for row in kinds_registry.KINDS.values()} - {kinds_registry.KINDS[k].get('service') for k in kinds} - {None}
+    return [a['id'] for a in accounts if a.get('service') not in others], kinds
 
 
 def conversation_area(db, row, meta, thread, accounts, seen=None):
@@ -517,7 +534,7 @@ def _counts(db, accounts, kinds, current, owes, keeps=lambda row, meta, key: Tru
     saved = inbox_state.active(db, found)
     for thread, (row, meta, key, ids) in found.items():
         if inbox_state.status(saved.get(thread), stamp) == 'open' and keeps(row, meta, key):
-            evidence = _thread_ids(db, row, meta) if row['kind'] == 'slack.message' else ids
+            evidence = _thread_ids(db, row, meta, owes) if row['kind'] == 'slack.message' else ids
             for side in set().union(*(owes.get(i, ()) for i in evidence)):  # the rows' own rule (outcome's waits)
                 counts[side] += 1
     return counts

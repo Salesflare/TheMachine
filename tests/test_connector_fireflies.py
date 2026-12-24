@@ -253,7 +253,7 @@ class FirefliesTests(unittest.TestCase):
         self.assertEqual(alone[0][3], 'met')
 
     def test_it_lands_on_its_calendar_meeting_by_event_id_then_meet_link_then_series_never_a_guess(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         from machine.sources.calendar import calendar_event
         cal = {'id': 'cal', 'email': 'owner@example.com', 'service': 'calendar', 'boundary': 'work:Example'}
 
@@ -278,7 +278,7 @@ class FirefliesTests(unittest.TestCase):
         self.assertIsNone(landed(calendar_event_id=None, meeting_link=None, calendar_series_id=None))  # by time: three fit, none is picked
 
     def test_its_kinds_are_meeting_records_for_promises(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         import machine.kinds as kinds
         from machine.app import promise_checks
         self.assertEqual(meeting_notes.SOURCES['fireflies'], {'notes': 'fireflies.notes', 'transcript': 'fireflies.transcript'})

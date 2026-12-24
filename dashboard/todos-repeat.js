@@ -1,12 +1,12 @@
-// Recurring to-dos (recurring.py, docs/help/recurring.md): a to-do that comes back on a rhythm. One short line on the
+// Recurring to-dos (machine/todos/recurring.py, docs/help/recurring.md): a to-do that comes back on a rhythm. One short line on the
 // to-do ("Repeats monthly on the first Monday", and "missed 1" when dates passed while it stayed open), a tap on it to
-// change, skip or stop; Repeat… in its … menu; Repeats in New to-do; "repeat this every month" or "stop repeating" in its chat; and the
+// change, skip or stop; Repeat… in its … menu; Repeats in New to-do; "repeat every month" or "stop repeating" in the chat of one that repeats; and the
 // one-time "Make this a recurring to-do?" above the list. Nothing is made or sent without the owner's tap.
 const REPEAT_ICON=html`<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3.5l3 3-3 3M20 6.5H8.5A4.5 4.5 0 0 0 4 11v.5M7 20.5l-3-3 3-3M4 17.5h11.5A4.5 4.5 0 0 0 20 13v-.5"/></svg>`;
 // Whole lines, built here: "Monthly on the first Monday" .. "Repeats monthly on the last Sunday" (gender, case)
 const RP_NTH={1:'first',2:'second',3:'third',4:'fourth','-1':'last'},RP_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const rpNthLine=(p,nth,d)=>t(`${p} on the ${RP_NTH[nth]} ${RP_DAY[d.getDay()]}`);
-// The Nth or last workday of the month (Monday to Friday, without the owner's public holidays; recurring.py)
+// The Nth or last workday of the month (Monday to Friday, without the owner's public holidays; machine/todos/recurring.py)
 const REPEAT_WORKDAY={1:'Repeats on the 1st workday of the month',2:'Repeats on the 2nd workday of the month',3:'Repeats on the 3rd workday of the month',4:'Repeats on the 4th workday of the month',5:'Repeats on the 5th workday of the month','-1':'Repeats on the last workday of the month'};
 const REPEAT_WORKDAY_OPTION={1:'Monthly on the 1st workday',2:'Monthly on the 2nd workday',3:'Monthly on the 3rd workday',4:'Monthly on the 4th workday',5:'Monthly on the 5th workday','-1':'Monthly on the last workday'};
 const rpDate=iso=>new Date(String(iso).slice(0,10)+'T12:00');
@@ -47,9 +47,10 @@ function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=
 const rpListHTML=(base,cur)=>html`<div class="rp-list" role="group" aria-label="${t('How often')}">${repeatOptions(base).map(([r,label],i)=>html`<button type="button" data-rp="${i}" aria-pressed="${rpSame(r,cur)}">${label}</button>`)}<button type="button" data-rp="custom">${t('Custom…')}</button></div><div class="rp-custom" hidden><input type="text" autocomplete="off" aria-label="${t('How often?')}" placeholder="${t('Every 2 weeks, every last Friday')}"><p class="nc-read" aria-live="polite"></p></div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyOpen('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
  const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();lazyRun('repeatpick',()=>repeatSkip(k.dataset.repeatSkip,k))}});  // todos-repeat-pick.js
-// The to-do's chat: "repeat this every first Monday", "make it repeat monthly", "stop repeating" set it at once
+// The chat of a to-do that repeats: "make it repeat monthly", "stop repeating" change it at once. On any other to-do the chat
+// decides what repeating means: The Machine's work is a routine, the owner's own a repeating to-do (machine/app/routine_chat.py)
 const REPEAT_SAID=/^\s*(?:please\s+)?(?:(?:make|let|have)\s+(?:this|it)\s+)?(?:repeat|recur)(?:s|ing)?\b|^\s*(?:please\s+)?(?:stop|don'?t|do not)\s+(?:repeat|recurr?)/i;
-async function repeatFromChat(s,text){if(!REPEAT_SAID.test(text)||closed(s))return false;
+async function repeatFromChat(s,text){if(!REPEAT_SAID.test(text)||closed(s)||!s.repeats)return false;
  try{const got=await repeatPost('card_repeat',{suggestion_id:s.id,words:text});toast(got.repeats?repeatText(got.repeats.rule,got.repeats.anchor)+'.':t('Stopped repeating.'));await refresh();return true}
  catch(err){errCaught(err);toast(err.message,true);return 'kept'}}
 // "Make this a recurring to-do?": asked once, above the list, for what a learned note or a rhythm in done to-dos shows

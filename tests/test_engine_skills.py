@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import follow_ups  # noqa: E402
 import installer  # noqa: E402
 from machine.engine import kinds, runner, tools  # noqa: E402
 from machine.engine.tools import owner_settings, skill_list  # noqa: E402
@@ -76,6 +77,15 @@ class Skills(Case):
         for name, file in self.files(said.skills).items():
             self.assertIn(f'The steps of {name}.', tools.call(run_of(tools=('read',)), 'c', 'read', json.dumps({'path': file})))
 
+    def test_how_to_use_openclaws_own_browser_is_left_out(self):
+        row = {'name': 'browser-automation', 'source': 'openclaw-extra'}
+        self.put(STATE + '/plugin-skills/browser-automation', 'browser-automation')
+        self.listed(row)
+        self.assertEqual(self.of().skills, '')
+        mine = self.put(PLACES[0][1] + '/browser-automation', 'browser-automation')  # one the owner wrote under that name stays
+        self.listed({**row, 'source': 'openclaw-workspace'})
+        self.assertEqual(self.files(self.of().skills), {'browser-automation': str(mine)})
+
     def test_only_what_openclaw_offers_and_not_what_the_app_names(self):
         for name in ('off', 'there'):
             self.put(f'{PLACES[0][1]}/{name}', name)
@@ -90,11 +100,12 @@ class Skills(Case):
         self.assertEqual((self.of().keeps(['read']), self.of().keeps(['web_fetch'])), (['the list of skills is not there yet'], []))
         self.put(PLACES[0][1] + '/there', 'there')
         self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'gone', 'source': 'openclaw-workspace'})
-        self.assertEqual(self.of().keeps(['read']), ['a skill whose file was not found'])
-        self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'off', 'source': 'x', 'modelVisible': False})
+        self.assertEqual((self.of().keeps(['read', 'exec']), self.of().skills_there), ([], ['gone']))
+        self.put('extra/other', 'other', more='metadata: { "openclaw": { "skillKey": "its-own" } }\n')
+        self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'off', 'source': 'x', 'modelVisible': False}, {'name': 'other', 'source': 'openclaw-extra'})
         for entries, kept in (({'there': {'apiKey': 'made up'}}, True), ({'there': {'env': {'A': 'b'}}}, True), ({'there': {'enabled': True}}, False),
-                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, True)):
-            self.openclaw({'skills': {'entries': entries}})
+                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, False), ({'its-own': {'apiKey': 'made up'}}, True), ({'its': {'apiKey': 'made up'}}, False)):
+            self.openclaw({'skills': {'load': {'extraDirs': ['~/extra']}, 'entries': entries}})
             self.assertEqual((bool(self.of().keeps(['exec'])), self.of().keeps(['read'])), (kept, []), entries)
             self.assertNotIn('made up', str(self.of().unmapped))
 
@@ -150,7 +161,7 @@ class Skills(Case):
         said = self.of()
         files = self.files(said.skills)
         self.assertEqual(said.keeps(['read']), [])
-        self.assertEqual(sorted(files), sorted(r['name'] for r in rows if r['modelVisible']))
+        self.assertEqual(sorted(files), sorted(r['name'] for r in rows if r['modelVisible'] and r['name'] != skill_list.ITS_BROWSER))
         self.assertTrue({'s-0', 's-1', 's-2', 's-4', 's-5', 'twice'} <= set(files) and not {'s-3', 'for-people', 'needs'} & set(files))
         for name in ('s-1', 's-5', 'twice', next(r['name'] for r in rows if r['modelVisible'] and r['bundled'])):
             self.assertEqual(os.path.realpath(files[name]), os.path.realpath(ask('info', name)['filePath']), name)
@@ -159,16 +170,35 @@ class Skills(Case):
         switched = owner_settings.Settings()
         switched.skills = '- trips: Plan a trip (/skills/trips/SKILL.md)'
         kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
-        self.assertFalse(kind.skills)  # not yet: the list led to the right one too seldom
-        self.assertIn('read', kind.tools)  # but the owner's own skills are named in its start with their files (follow_ups.prep_skill_note)
-        reads = dataclasses.replace(kind, skills=True)
-        said = runner.instructions(self.config, now, reads, switched)
+        said = runner.instructions(self.config, now, kind, switched)
         self.assertIn('## Skills\n- trips', said)
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
-        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(reads, tools=('assistant_signals',)), switched))
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=('assistant_signals',)), switched))
+
+    def test_nothing_waits_for_the_list_once_openclaw_is_off(self):
+        preparation = kinds.KINDS['preparation']
+        self.openclaw({'gateway': {'auth': {'token': 'made-up'}}})  # its setup writes one: without it nobody can ask who has the browser
+        for off, kept in ((None, True), (False, True), ('', True), (True, False), ('lean', False)):
+            self.config.update(openclaw_off=off, own_loop_browser=True)
+            found = self.of()
+            self.assertEqual((bool(found.keeps(preparation.tools)), found.skills), (kept, ''), off)
+        # The Machine's own don't come from that list: the app names them in the to-do's message, and `read` opens them
+        file = self.put(PLACES[0][1] + '/the-machine/short-intro', 'short-intro')
+        note = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(file)}])
+        self.assertIn(f'{file.parent.parent}/<its folder, in brackets>/SKILL.md', note)
+        self.assertIn('read', {t['name'] for t in tools.tools_for(preparation, found)})
+
+    def test_a_skill_only_openclaw_can_open_is_named(self):
+        switched = owner_settings.Settings()
+        switched.skills_there, switched.openclaw = ['gone', 'lost'], True
+        kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
+        self.assertIn('## Skills\nOnly OpenClaw can open these: gone, lost. When this work needs one of them, give it to OpenClaw with hand_over.', runner.instructions(self.config, now, kind, switched))
+        switched.openclaw = False  # nobody to give it to
+        said = runner.instructions(self.config, now, kind, switched)
+        self.assertIn('gone, lost. They can’t be read here.', said)
+        self.assertNotIn('with hand_over', said)
 
     def test_a_kind_without_the_list_never_waits_for_it(self):
-        """A Do it reads the owner's own skills: that OpenClaw's list isn't there yet keeps no such run from our engine."""
         self.assertTrue(owner_settings.of(self.config).keeps(('assistant_signals', 'read')))
         self.assertFalse(owner_settings.of(self.config, None, False).keeps(('assistant_signals', 'read')))
 

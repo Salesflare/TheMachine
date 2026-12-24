@@ -130,7 +130,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.app.backfill_text('r1'), '')
         with self.store.connect() as db:
             rows = db.execute('SELECT win,threshold,jobs FROM pacing_starts').fetchall()
-        self.assertEqual([tuple(r) for r in rows], [('week', 29, 1)])  # pacing.py still counts the work that waited
+        self.assertEqual([tuple(r) for r in rows], [('week', 29, 1)])  # machine/upkeep/pacing.py still counts the work that waited
         with self.store.connect() as db:
             db.execute("UPDATE review_runs SET status='ok',finished_at='2000-01-01T00:00:00+00:00'")
         self.assertEqual(self.app.review_step(Runner()), 'admitted')

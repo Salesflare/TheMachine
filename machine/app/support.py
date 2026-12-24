@@ -14,7 +14,7 @@ import chat_model
 from machine.fleet import core as fleet
 import help_topics
 import i18n
-from models import background_model, has_model
+from models import INCLUDED, background_model, has_model
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 
@@ -93,6 +93,8 @@ class SupportApp:
                 models = self.chat_models(owner=True)
                 picked = chat_model.resolve(self.config, models, chat_model.check(own, models, self.config) if own else {})
                 model, thinking = picked['model'] or model, picked['thinking']
+                if (model or '').startswith(INCLUDED + '/') and self.included_over():  # used up: their own AI answers (card_chat.over_args)
+                    model, thinking = chat_model.main(self.config)[0], None
             try:
                 found = help_chat.ask(args.get('question'), args.get('history') or [], run=run, config=self.config,
                                       model=model, thinking=thinking, role=self.owner_role())

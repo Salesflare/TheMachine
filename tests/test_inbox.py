@@ -481,6 +481,16 @@ class Inbox(unittest.TestCase):
     def rows(self, **args):
         return {r['what']: r for r in self.page(**args)['items']}
 
+    def test_connections_that_hold_no_such_messages_are_not_walked(self):
+        accounts = [{'id': s, 'service': s} for s in ('gmail', 'outlook', 'calendar', 'browser', 'slack', 'linkedin')] + [
+            {'id': 'later', 'service': 'not_known_yet'}, {'id': 'bare'}]
+        for channel, walked in (('', ['gmail', 'outlook', 'slack', 'linkedin']), ('email', ['gmail', 'outlook']), ('linkedin', ['linkedin'])):
+            self.assertEqual(inbox.inbox_filters(accounts, channel, '')[0], [*walked, 'later', 'bare'], channel)
+        # every kind the Inbox shows is still walked in the connection that brings it in
+        for kind in inbox.KINDS:
+            service = inbox.kinds_registry.KINDS[kind]['service']
+            self.assertEqual(inbox.inbox_filters([{'id': 'one', 'service': service}], inbox.channel_of(kind) or '', '')[0], ['one'], kind)
+
     def test_each_thread_shows_once_with_what_came_of_it(self):
         asked, answered, late, todo, why, bare, news, spam, wa, fleet = self.add(
             mail('Mila Under <mila@north.example>', 'Pricing for our team', 'pricing', minutes_ago=50),
@@ -577,6 +587,21 @@ class Inbox(unittest.TestCase):
         first = self.page()
         self.assertNotIn(person, [r['id'] for r in first['items']])  # 30 newer threads fill the first page
         self.assertEqual([r['id'] for r in self.page(cursor=first['next'])['items']], [person])  # the notification after the cursor is no row
+
+    def test_a_busy_slack_channel_is_not_opened_whole(self):
+        """A channel's row goes by one Slack thread: only the messages a to-do or a promise is about are opened to tell theirs."""
+        *rest, asked, newest = self.add(*(
+            chat(f'Note {n}', 'x', minutes_ago=200 - n, kind='slack.message', account='work', channel_id='C1', message_ts=f'{n}.0', thread_ts='7.0' if n > 118 else f'{n}.0',
+                 user_id='U09RAEFENN', sender_display='Rae Fenn') for n in range(120, 0, -1)), chat(
+            'Can you check the invoice?', 'x', minutes_ago=3, kind='slack.message', account='work', channel_id='C1', message_ts='130.0', user_id='U09RAEFENN'), chat(
+            'Any news?', 'x', minutes_ago=2, kind='slack.message', account='work', channel_id='C1', message_ts='131.0', thread_ts='130.0', user_id='U09RAEFENN'))
+        self.promised(asked, who='Rae Fenn', what='check the invoice')
+        self.promised(rest[5], who='Rae Fenn', what='something on another thread')
+        with unittest.mock.patch.object(inbox, 'slack_thread', wraps=inbox.slack_thread) as told:
+            page = self.page()
+        self.assertEqual([(r['id'], r['state'], r['title']) for r in page['items']], [(newest, 'promise', 'check the invoice')])
+        self.assertEqual(page['counts']['them'], 1)
+        self.assertLess(told.call_count, 20)  # each of the 122 messages was, for the row and again for the counts
 
     def test_a_slack_channels_row_goes_by_its_own_slack_thread(self):
         older, newer = self.add(

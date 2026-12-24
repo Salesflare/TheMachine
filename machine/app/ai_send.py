@@ -230,7 +230,7 @@ def notice(app, tid, approval_id):
     """Best effort, with the owner's Results and questions preferences."""
     from machine.delivery.push import ai_send_channels, ai_send_notice, push_reach, push_send
     from machine.delivery.telegram import fleet_telegram
-    import notify
+    from machine import notify
     tag = action_basis.AI_SEND_TAG + tid
     url = dashboard_link(app.config, '#chat=' + tag)
     with app.store.connect() as db:

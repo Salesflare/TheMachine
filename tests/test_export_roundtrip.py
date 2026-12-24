@@ -39,6 +39,7 @@ EXCEPTIONS = {
     'ai_tokens': None, 'ai_codes': None, 'push_subscriptions': None,  # tokens for the old address, without keys
     'moved_in': None,                                                # the history line
     'outbox': ('status', 'error', 'done_at'),                        # Telegram sends wait for the owner
+    **dict.fromkeys(('graph_touched', 'graph_left', 'graph_lists')),  # what the Graph's builds read is made again from the messages (machine/graph/fill.py)
     'data_stamps': None,                                             # change counters for kept answers: the hold's changes count too
 }
 # What the hold writes on the to-do of a scheduled message, which is back with its draft; every other row stays the same

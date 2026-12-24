@@ -2,7 +2,7 @@
 has a name, an area, the LinkedIn account it sends from, its own limits and send hours, who may add people, and ordered
 steps: a connection request (with an optional note) or a message, each with a condition (always, only if connected,
 only if not connected) and a timing (right away, or minutes, hours or days after the step before or after they
-accept). The LinkedIn welcome (linkedin_welcome.py) is one of them: the preset "Welcome new sign-ups".
+accept). The LinkedIn welcome (machine/people/linkedin_welcome.py) is one of them: the preset "Welcome new sign-ups".
 
 Nothing is written by a model here: each step sends one of the owner's approved texts with only {first_name}, {name},
 {company} and {personal_line} filled in. A person whose text would miss one of them is stopped with that reason, never
@@ -48,14 +48,14 @@ from heapq import heappop, heappush
 from pathlib import Path
 
 import abilities
-import activity_log
+from machine.runs import activity_log
 from machine.people import crm
 import enrichment
 import grant_history
 from machine.graph import core as graph
 import i18n
 import timeutil
-from machine import feature_flags
+from machine import feature_flags, reader_browser
 from machine.owner_error import OwnerError
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
@@ -997,12 +997,14 @@ class Reader:
         self.config, self.account, self.dry = config, account, dry
 
     def __call__(self, *args):
-        import next_actions
-        env = next_actions.browser_env(self.config, {'account_id': self.account['id']}, 'LINKEDIN_INBOX') or dict(os.environ)
+        env = reader_browser.own(self.account, 'LINKEDIN_INBOX') or dict(os.environ)
         if self.dry:
             env = {**env, 'LINKEDIN_INBOX_DRY_RUN': '1'}
         try:
-            r = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *args], capture_output=True, text=True, timeout=300, env=env)
+            with reader_browser.env(self.config, self.account, 'LINKEDIN_INBOX', env) as env:
+                r = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *args], capture_output=True, text=True, timeout=300, env=env)
+        except reader_browser.Away:
+            return 2, None, 'the browser is busy'
         except subprocess.TimeoutExpired:
             return 124, None, 'the reader did not answer in time'
         try:

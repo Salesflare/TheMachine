@@ -34,7 +34,7 @@ from machine.faults import code_version, restart_self, running_release
 from machine.model_usage import telegram_on
 from machine.sources.connectors import CONNECTOR_HELPERS, load_connector, writable_calendars
 from machine.store.review import own_message
-import notify
+from machine import notify
 import security_levels
 from shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
@@ -43,7 +43,7 @@ from sources import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 import work_removal
-import kept_lessons
+from machine.learning import kept_lessons
 from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -588,7 +588,7 @@ class FleetApp:
         return result
 
     def kept_lessons_action(self, name, args, owner_dashboard=False):
-        """The owner's own lessons that wait after leaving a Work Fleet (kept_lessons.py): keep or remove."""
+        """The owner's own lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py): keep or remove."""
         if not owner_dashboard:
             raise OwnerError('Only the owner keeps or removes these, on the dashboard')
         return kept_lessons.decide(self.store, args.get('keep'), args.get('remove'))
@@ -930,6 +930,6 @@ class FleetApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner undoes a learned change, on the dashboard')
         done = self.store.undo_learning(args.get('id'))
-        if done.pop('graph', False):  # a fix in the Graph put back (corrections.py)
+        if done.pop('graph', False):  # a fix in the Graph put back (machine/learning/corrections.py)
             self.correction_refresh()
         return done

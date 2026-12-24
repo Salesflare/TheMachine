@@ -48,15 +48,15 @@ from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 import abilities
 import bug_queue
-import check_now
+from machine.todos import check_now
 from machine.search import embeddings
 import gbrain
-import gap_note
+from machine.todos import gap_note
 import github_route
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import own_addresses
-import parked_fixes
+from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
@@ -64,9 +64,9 @@ import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
-import notify
-import clear_pace
-import todo_areas
+from machine import notify
+from machine.todos import clear_pace
+from machine import todo_areas
 from machine.sources import mail_attachments
 import message_seal
 import enrichment
@@ -76,8 +76,8 @@ from machine.shared_graph import core as shared_graph
 import agent_jobs
 import codex_signin
 import chat_model
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import error_feed
 import mimetypes
 import work_removal
@@ -94,10 +94,10 @@ import task_pages
 import help_topics
 import team_learnings
 import authorship
-import corrections
-import learning_loop
-import bring_in
-import missed_work
+from machine.learning import corrections
+from machine.learning import loop as learning_loop
+from machine.learning import bring_in
+from machine.learning import missed_work
 from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
 import google_api
@@ -106,8 +106,8 @@ from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
 import doc_writes
-import meeting_notes
-import meeting_writer
+from machine.meetings import meeting_notes
+from machine.briefings import writer as meeting_writer
 import meet_link
 from machine.people import places
 import qr
@@ -123,19 +123,19 @@ import model_fallback
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401
 import follow_ups
 import bounces
-import recurring
-import still_needed
-import pacing
+from machine.todos import recurring
+from machine.todos import still_needed
+from machine.upkeep import pacing
 import portable
 import service
 import dashboard_parts
 import ai_access
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
-from calendar_app import CALENDAR_BACK_DAYS, CalendarApp
+from machine.app.calendar import CALENDAR_BACK_DAYS, CalendarApp
 from machine.app.corrections import CorrectionsApp
 from machine.app.bring_in import BringInApp
-from missed_work_app import MissedWorkApp
+from machine.app.missed_work import MissedWorkApp
 from machine.app.gbrain import GBrainApp
 from machine.app.meet import MeetApp
 from machine.app.recurring import RecurringApp
@@ -147,7 +147,7 @@ from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/
 from machine.app.birthdays_facebook import BirthdaysFacebook  # noqa: F401  (composed in machine/main.py)
 from machine.shared_graph.app import SharedGraphApp
 from machine.app.skills import SkillsApp
-from whatsapp_images_app import WhatsAppImagesApp
+from machine.app.whatsapp_images import WhatsAppImagesApp
 from machine.app.support import SupportApp
 from machine import names as display_names
 from machine.sources.rows import SKIPPED, Skips

@@ -34,16 +34,17 @@ import preparation_state
 from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
-import recurring
-import result_files
-import routine_changes
+from machine.engine import sessions as own_sessions
+from machine.todos import recurring
+from machine.runs import result_files
+from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 import task_invites
 import journal_scrub
@@ -105,6 +106,18 @@ def owner_turn(db, suggestion_id, job_id):
     turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
+
+
+def confirmed_step(db, suggestion_id, job_id):
+    """Whether this run carries out a final step the owner confirmed."""
+    return db.execute("SELECT 1 FROM preparations p JOIN action_jobs a ON a.id=p.action_id WHERE p.suggestion_id=? AND p.job_id=? "
+                      "AND a.status='local_preparation' AND json_extract(a.payload,'$.kind')='finish'", (suggestion_id, job_id)).fetchone() is not None
+
+
+def was_asked(args):
+    """What the messages of a to-do asked, as the run that did its confirmed step read them (preparation.FINISH_LEFT)."""
+    return [{'what': ' '.join(str(a['what']).split())[:200], 'open': a.get('open') is True}
+            for a in (args.get('asked') if isinstance(args.get('asked'), list) else ()) if isinstance(a, dict) and a.get('what')][:12]
 
 
 def wait_fields(args, outcome, turn):
@@ -276,12 +289,14 @@ class CardActionsApp:
         # The steps of a save that didn't go through are kept until one does, and given back once (hand_back.py).
         # held: the Machine releasing a save it held for Slack's reads (handled_check.Release), never an argument
         unsaved=self.__dict__.setdefault('_unsaved_steps',{})
+        if args.get('job_id') and not held:
+            with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args.get('suggestion_id'),args['job_id'])}
         try:saved=self.save_prepared(name,args,unsaved,held)
         except ValueError:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise
         unsaved.pop(args.get('job_id'),None)
-        # the files this result links, as records that outlive the workspace (result_files.py); a held save's once it lands
+        # the files this result links, as records that outlive the workspace (machine/runs/result_files.py); a held save's once it lands
         if saved.get('status')!='held':self.store.keep_result_files(args.get('suggestion_id'),args.get('job_id'),'saved',self.config,(args.get('body'),args.get('reply')))
         return saved
 
@@ -331,6 +346,7 @@ class CardActionsApp:
         problems+=doc_writes.wording(next_actions.actions(action),[args.get('body'),args.get('needs'),args.get('title')])
         with self.store.connect() as db:  # a file it says it made, and didn't
             problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')))
+            problems+=own_sessions.nothing_done(db,args.get('job_id'))
         if problems and args.get('checked') is not True:
             # The run fixes these itself; checked:true saves anyway when one is deliberate.
             raise OwnerError('Check before saving: '+'; '.join(problems)+'. Fix and save again, or add checked:true if this is intended.')
@@ -386,7 +402,11 @@ class CardActionsApp:
             turn=owner_turn(db,args['suggestion_id'],args.get('job_id'))
             before={a.get('revision') for a in next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0] or 'null')}
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
+            finishing=confirmed_step(db,args['suggestion_id'],args.get('job_id'))
         wait_fields(args, outcome, turn)
+        if not held:  # it says something was made, and nothing is there (machine/app/words_only.py): back to the run, once
+            why=self.words_only(args,outcome,next_actions.actions(action),turn)
+            if why:raise ValueError(why)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
         if args.get('rename') is True and (early or not turn):  # their own title only on their own word, like the dashboard's Rename
@@ -400,6 +420,13 @@ class CardActionsApp:
         action,kept=self.store.kept_steps(args['suggestion_id'],args.get('job_id'),action,args.get('do_now') is True)
         if kept and outcome and outcome['state'] in ('done','already_done'):
             outcome=None
+        asked=was_asked(args)
+        if finishing and (outcome or {}).get('state')=='done' and args.get('finish_state') in (None,'completed') and not isinstance(args.get('asked'),list):
+            raise ValueError("Before this closes the to-do: read its messages once more and add asked:[{what,open}] to this save, one for each thing they "
+                             "ask of the owner or the owner promised there ([] when it has no messages). With one open, save its next step instead.")
+        if (outcome or {}).get('state')=='done' and any(a['open'] for a in asked):
+            raise ValueError('Not done yet: asked says this is still open: '+'; '.join(a['what'] for a in asked if a['open'])+'. Save it again with the next '
+                             "step for it (a reply for them to send) and outcome:'needs_you', or with open:false when it isn't.")
         if outcome and outcome['state']=='done' and args.get('send_now') is not True and args.get('do_now') is not True and self.store.waiting_steps(args['suggestion_id'],action,args.get('finish_state')):
             # Prepared is not done: a draft, review or final click still waits for the owner.
             raise ValueError("Not done yet: a step in next_actions still waits for the owner (a draft to send, a change to approve, a final click). "
@@ -453,6 +480,8 @@ class CardActionsApp:
         procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (machine/skills/learned.py)
         if args.get('routine_change') is not None:  # a lasting change to the to-do's routine, from the owner's note: offered, not saved
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
+        claim=(turn['feedback'] if turn else None,(outcome or {}).get('state')=='snoozed')  # "I'll check this every week" only when that is saved
+        claimed=self.routine_claim_now(args) and self.routine_claim_fix(args,*claim)  # (machine/app/routine_chat.py)
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
         done_check=done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it (done_checks.py)
         checking=False
@@ -471,8 +500,9 @@ class CardActionsApp:
         if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
                 or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
             action = next_actions.with_response_options(action, args.get('response_options'))
-        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
+        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),was_asked=asked,title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
                                  guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
+        if (turn or not early) and not claimed and not saved.get('replayed'):self.routine_claim_later(args,*claim)  # shown now, checked on the side
         if checking and saved.get('status')=='prepared':
             with self.store.connect() as db:preparation_state.show_first(db,args['job_id'],now())
         if done_when is not None and not saved.get('replayed'):
@@ -839,7 +869,7 @@ class CardActionsApp:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}
         if name == 'card_rename':
             return self.store.rename_card(args.get('suggestion_id'), args.get('title'), args.get('reset') is True, args.get('decision_id'))
-        if name == 'card_move':  # More, Move to Work (todo_areas.py); undo: the move its toast's Undo takes back
+        if name == 'card_move':  # More, Move to Work (machine/todo_areas.py); undo: the move its toast's Undo takes back
             return self.store.move_card(args.get('suggestion_id'), args.get('area'), args.get('decision_id'), undo=args.get('undo'))
         if name == 'card_report_seen':  # Just done, Got it: the owner saw what their confirmed steps did
             return self.store.report_seen(args.get('ids'))

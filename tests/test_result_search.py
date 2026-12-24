@@ -1,4 +1,4 @@
-"""Earlier results, found (result_search.py): the newest version of a Do it result that is a report, research or plan is
+"""Earlier results, found (machine/search/result_search.py): the newest version of a Do it result that is a report, research or plan is
 split the passage index's way; a later to-do's preparation in the same area finds it (never its own, never the other
 area's), and so do a routine, Ask (tag R) and a connected AI with Messages on; every line says it is an AI's
 conclusion; it goes with its to-do, a trim and Delete permanently; under message protection its words are hashed. A
@@ -16,10 +16,10 @@ import machine.main as machine_main
 from machine.app import ask_memory, recall
 from machine.export import coverage, inventory
 import message_seal
-import result_files
-import result_search
-import run_record
-import search_ask
+from machine.runs import result_files
+from machine.search import result_search
+from machine.runs import run_record
+from machine.search import ask as search_ask
 import timeutil
 
 REPORT = ('# CRM vendor research\n\nThree vendors fit a ten-person sales team. Pipedrive is the cheapest at 15 per seat. '
@@ -111,9 +111,9 @@ class Results(unittest.TestCase):
 
     def test_the_room_is_what_the_notes_left_so_the_two_never_grow_the_prompt(self):
         from machine.app.obsidian import PREP_NOTES_CHARS
-        self.assertEqual(result_search.prep_room(''), result_search.PREP_CHARS)
-        self.assertEqual(result_search.prep_room('x' * PREP_NOTES_CHARS), 0)
-        self.assertLessEqual(len('x' * 1500) + result_search.prep_room('x' * 1500), PREP_NOTES_CHARS)
+        self.assertEqual(result_search.prep_room('', PREP_NOTES_CHARS), result_search.PREP_CHARS)
+        self.assertEqual(result_search.prep_room('x' * PREP_NOTES_CHARS, PREP_NOTES_CHARS), 0)
+        self.assertLessEqual(len('x' * 1500) + result_search.prep_room('x' * 1500, PREP_NOTES_CHARS), PREP_NOTES_CHARS)
         self.result('old', 'crm-research.md', REPORT)
         self.assertLessEqual(len(self.prep('new', 700)), 700)  # its intro and lines fit the room
 

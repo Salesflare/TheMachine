@@ -30,9 +30,9 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `machine/sending/smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `machine/sending/teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `machine/sending/whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `machine/sending/calendar_writes.py` and `doc_writes.py` |
 | `preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
-| `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
+| `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, `assistant_routines`, which lists, adds and changes their routines, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
 | `helpers/` | Small Node helpers the service runs, most of them calls to the OpenClaw Gateway (`helpers/openclaw-root.mjs` finds the installed package). The same names at the root only start the moved helper, for a service still on the release before an update; they go on 2027-02-01. `preparation-status-service.mjs` stays running and answers status checks with `preparation-run.mjs`'s own code (`machine/run_status.py`) |
-| `pins/` | What The Machine pins outside its own code: OpenClaw's npm checksum (`openclaw-pin.json`, `machine/setup/openclaw_pin.py`), the wacli, signal-cli and Telethon builds with their sha256 (`wacli-pin.json`, `signal-pin.json`, `telegram-pin.json`, `telegram-requirements.txt`) and the voice packages (`voice-requirements.txt`), and The Machine's own engine (`engine-pin.json`: built from `engine/` by `.github/workflows/engine.yml`, installed by `machine/engine/release.py`) and the program and model for search by meaning (`search-pin.json`: the program goes the same way from `search-core/`; `machine/app/search_files.py` fetches both while `meaning_search` is on, with the terms of its maker, `Gemma-Terms.txt`). Data only, no code. The hosted service reads `pins/openclaw-pin.json`, and the root path for releases from before this folder |
+| `pins/` | What The Machine pins outside its own code: OpenClaw's npm checksum (`openclaw-pin.json`, `machine/setup/openclaw_pin.py`), the wacli, signal-cli and Telethon builds with their sha256 (`wacli-pin.json`, `signal-pin.json`, `telegram-pin.json`, `telegram-requirements.txt`) and the voice packages (`voice-requirements.txt`), and The Machine's own engine (`engine-pin.json`: built from `engine/` by `.github/workflows/engine.yml`, installed by `machine/engine/release.py`) and the program and model for search by meaning (`search-pin.json`: the program is built from `search-core/` by `.github/workflows/search.yml`; `machine/app/search_files.py` fetches both while `meaning_search` is on, with the terms of its maker, `Gemma-Terms.txt`). Data only, no code. The hosted service reads `pins/openclaw-pin.json`, and the root path for releases from before this folder |
 | `extension/` | The Machine for Chrome (Chrome and Edge, a Firefox manifest beside it): the owner's Machine browses in their own Chrome, in tabs the extension opens for it (`control.js`, `chrome.debugger`; the Machine's side is `machine/browser_control.py`), and, if they turn it on, it sends their browsing history to Browser history (`machine/sources/browser_history.py`); its store listing in `extension/STORE.md`; `extension/tasks/` is The Machine: Tasks, a separate extension that puts The Machine's buttons on tasks in Todoist, Microsoft To Do and Google Tasks on the web (`POST /api/tasks/extension`, its listing in `extension/tasks/STORE.md`) |
 | `integrations/browser-lease.py` | Shares the OpenClaw browser between concurrent Do it runs; the service claims and releases it for them (`hold_browser_lease` in `machine/app/browser.py`) |
 | `browser_viewer.py`, `deploy/browser/` | Optional: a browser of its own on a virtual display that you watch and use from yours (noVNC, 127.0.0.1 only), and bringing a tab to the front on a desktop |
@@ -87,7 +87,7 @@ own record or a teammate's, and no message the app holds back. Surfaces only for
 Messages on, so a refused request fails the eval just as a wrong answer does. The optional database audit puts the
 test grant and its Activity in a disposable snapshot and leaves the input database unchanged.
 
-**Boundaries.** Every account has an explicit ID and `boundary` (`work:Acme`, `personal:me`, `owner:system`…). Every personal source joins `personal:me` (older ones may keep a source's or a family member's name, as `personal:phone`; only Personal counts). Every read names its accounts explicitly; app names and chat labels never decide which company an item belongs to. A to-do's area follows its accounts (`todo_areas.py`), with one exception toward the safe side: a matter of the owner's own life on a work mailbox (the review's `personal`, or only Family, Friends or relations on it) is Personal from the start, with the Personal area's accounts or, without one, pinned Personal on its own mailbox. Either way no Work Fleet sees it, and its reply goes from the mailbox its thread came in on, also one labeled Work. That is one rule for every to-do (`next_actions.reply_home`): a reply goes where its thread lives, whatever the area, also after a move, so a work matter from a personal mailbox or chat replies there too. Work or Personal decides filtering and sharing, never the reply channel. A to-do the owner adds without an area never lands on the Machine's own source (`owner:system`): it takes their only area, or the one its people point to (`owner_card_area`); otherwise it stays unplaced until the review places it by meaning, the message linked to it does, or its run moves it there by itself (`owner_area_open`). A run may search mailboxes live for older mail (`events` with `mailbox:true`, `App.mailbox_lookup`): read-only, the owner's own mail accounts only, never a Fleet-shared one; what it finds is kept as reviewed context.
+**Boundaries.** Every account has an explicit ID and `boundary` (`work:Acme`, `personal:me`, `owner:system`…). Every personal source joins `personal:me` (older ones may keep a source's or a family member's name, as `personal:phone`; only Personal counts). Every read names its accounts explicitly; app names and chat labels never decide which company an item belongs to. A to-do's area follows its accounts (`machine/todo_areas.py`), with one exception toward the safe side: a matter of the owner's own life on a work mailbox (the review's `personal`, or only Family, Friends or relations on it) is Personal from the start, with the Personal area's accounts or, without one, pinned Personal on its own mailbox. Either way no Work Fleet sees it, and its reply goes from the mailbox its thread came in on, also one labeled Work. That is one rule for every to-do (`next_actions.reply_home`): a reply goes where its thread lives, whatever the area, also after a move, so a work matter from a personal mailbox or chat replies there too. Work or Personal decides filtering and sharing, never the reply channel. A to-do the owner adds without an area never lands on the Machine's own source (`owner:system`): it takes their only area, or the one its people point to (`owner_card_area`); otherwise it stays unplaced until the review places it by meaning, the message linked to it does, or its run moves it there by itself (`owner_area_open`). A run may search mailboxes live for older mail (`events` with `mailbox:true`, `App.mailbox_lookup`): read-only, the owner's own mail accounts only, never a Fleet-shared one; what it finds is kept as reviewed context.
 
 ### On this computer
 
@@ -122,7 +122,7 @@ The dashboard opens from the device and then refreshes. Until the first real dat
   - The page never holds the CSRF token: the server leaves it out, and the service worker takes out one an older page still had. The page gets it from `api/session`, and a change waits for it.
   - On each start it first asks the Machine for the page with the copy's ETag and waits up to 1.5 s. A 304 opens the copy. A new page (a release) opens that page and replaces the copy, so a start or reload after an update never shows the old version.
   - Offline, or without an answer in time, it opens the copy at once and the answer replaces it later. The page then sees the new release in `api/status` and loads it as soon as nobody is using it (also in a background window nobody used for 45 s). A new release drops the copy before the page reloads.
-- **The data.** The last to-dos (`api/status`), the open to-do's chat and the Graph's overview and the first page of each list are kept in IndexedDB.
+- **The data.** The last to-dos (`api/status`), what was learned (`api/learned`, asked for after the first list and only when it changed), the open to-do's chat and the Graph's overview and the first page of each list are kept in IndexedDB.
   - Encrypted with AES-GCM under a non-extractable key that never leaves that browser's IndexedDB, each row bound to its name and owner.
   - Keys that look like secrets (`csrf`, `token`, `*_token`, `password`, `*_key` and the like) are removed first.
   - Read-only copies older than 7 days are dropped, one row is at most 3 MB, and read-only copies are trimmed within an 8 MB budget (oldest first). Waiting owner changes, unsent chat drafts and unsent messages are not evicted by that rule; they stay until sent, canceled or signed out.
@@ -163,7 +163,7 @@ dashboard in use, the kinds turned off, hidden text.
 - **No channel of its own.** It reads `api/status?look=1` every half minute for its dot (that opens nothing: no visit,
   no to-do seen). `desk=` (its random id) and `up=1` (it may speak) add what waits for it to that answer, as
   `notices` (ids and the snooze choices; the words come from `api/notice`, as for the phone app) and `meeting` (one that
-  starts within 10 minutes and has a briefing: `meeting_prep.py`; its first guest as `who`, its own name as `title`).
+  starts within 10 minutes and has a briefing: `machine/briefings/prep.py`; its first guest as `who`, its own name as `title`).
   `desk=` alone, also while it may not speak, gives `call`: a Zoom, Meet or Teams meeting on the calendar going on now
   (or starting within 2 minutes), for the app to offer recording it (`desk.call`), unless that service's own notes
   already come in (Zoom's come only for meetings the owner organizes). A recording it makes goes through the watch's `wear_meeting_chunk` and `wear_meeting_finish`, with
@@ -200,6 +200,16 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
+  names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
+  amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
+  bank that names the invoice counts. When everyone who can be read from the messages is someone else, the review is told
+  so and the to-do stays open; when nobody can be read, as from a signing service, nothing is refused.
+- **Another customer's news rewrites nothing.** When a review puts messages on an existing to-do, open or closed, that is
+  about someone else, the save makes them a to-do of their own and leaves that one as it reads (`own_todo` in
+  `machine/app/review_saves.py`, `whose_matter.apart`). A Stripe event updates only a to-do that already rests on an event
+  of the same Stripe customer; when that customer isn't known, it gets its own. Mail, chats and support conversations are
+  judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The next payment or message of the same customer still updates theirs.
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
@@ -220,6 +230,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
+- **A to-do that says nothing is left is not made.** When a batched review's answer has new to-dos, the same small
+  model gets one short question about all of them, their titles and texts only: does each still have something to do
+  (`machine/app/settled.py`, `machine/prompts/settled.py`)? A settled one becomes a "no to-do" line with its own first
+  sentence. No new to-do makes no call; on any doubt, failure or unclear answer, and on the Claude CLI route, whose small
+  model isn't measured on it, every to-do is made. Asking the review itself for the open step cost needed to-dos
+  (`evals/nothing-left`). Reviews that run as an agent turn don't have this check.
 - **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself
   (begin_analysis, every page, the light status, the rest of clipped bodies, and the signals a long first page left
   out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt
@@ -429,6 +445,11 @@ Each review prompt also gets up to five "Possibly slipped" lines of each kind:
 Anything already on a to-do is skipped. The `slipped` table records which review got each one; it's offered again only
 if that review didn't save within six hours. The review checks for an answer elsewhere before making a to-do.
 
+Who you have emailed, and when somebody first wrote to you, comes from `mail_met`: one row per address per mail
+(`machine/store/mail_met.py`). It is read from your messages a little at a time while nothing else runs. Until then a
+review reads what is left itself, so its answer is the same. A mail that goes takes its rows along, and the table can be
+made again from the messages at any time.
+
 ### Promises
 
 Reviews record every promise they find in a message, with `promise`, instead of making a to-do:
@@ -493,6 +514,12 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   is kept whichever was sent last, and a due promise's to-do closed only by its own send (`sent:`) comes back with it
   (`promise_closed_at(owner=True)`). Until it is sent, a to-do with only such a reply
   ready reads Needs you with the work still to do (`cards.holding_reply`, in `needs_owner`), never Prepared.
+- **After a confirmed final step.** The step can be only part of what its messages asked. The run that did it has them in
+  its start (`prep_reads.inline_block`) and says in its save what they asked and what is still open (`asked`,
+  `preparation.FINISH_LEFT`), with no further model call. Something open is saved as the next step, such as the reply that it
+  is done. `outcomes.left_open` keeps the to-do then: a step that waits, or an outcome that leaves something. Else it closes
+  (`settle_sent`). The step's `finish_result` keeps the outcome and `asked`, which closing would clear. Measured in
+  `evals/finish-left`.
 - **Where you see them:** the To-dos page has a **Promises** list (You promised, Promised to you) with Done and Drop
   for open ones. Every promise link (that list, the Calendar, Open between you on a person, organization or project
   page) opens the promise's own page (`#promise/<id>`, read from `GET /api/promise?id=`): its state, the message it

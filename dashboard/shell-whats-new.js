@@ -28,6 +28,7 @@ const wnChat=history=>wnR('c',90,10,260,160,12)+wnC('m',112,30,9)+wnBar(128,27,9
 const wnTask=()=>wnR('c',304,74,118,76,12)+wnC('m',326,96,9)+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66);
 const wnTaskRows=n=>wnR('c',30,18,380,144,14)
  +[0,1,2].slice(0,n).map(i=>wnC('q',52,48+i*37,7)+wnBar(69,45+i*37,112,'s')+wnR('t',320,38+i*37,70,20,10)).join('');
+const wnFind=y=>wnR('c',60,y,320,38,19)+`<circle class="l" cx="82" cy="${y+17}" r="6"/><path class="l" d="m87 ${y+22} 5 5"/>`;  // a search field
 const WN_ART={
  aiwork:()=>wnChoice()+wnGo(236,90,34)+wnTick(342,90),
  picker:()=>wnChoice(),
@@ -36,12 +37,17 @@ const WN_ART={
  goals:()=>wnTaskRows(3),
  todosections:()=>wnTaskRows(2)+wnBar(52,122,96,'s')+'<path class="e" d="M30 105h380m-36 16 6 6 6-6"/>',
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
+ // What was asked in a chat, and that it comes back
+ repeat:()=>wnChoice()+wnGo(236,90,34)+wnC('f',342,90,34)+'<path class="l" d="m356 72 6 6-6 6M362 78h-26a10 10 0 0 0-10 10v2M328 108l-6-6 6-6M322 102h26a10 10 0 0 0 10-10v-2"/>',
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
+ // A question in the search, and the one person with the role it names
+ askrole:()=>wnFind(22)+wnBar(104,38,70,'s')+wnBar(182,38,52,'m')+wnBar(242,38,90,'s')
+  +wnR('c',110,82,220,76,12)+wnC('m',142,120,15)+wnBar(170,104,96,'s',8)+wnR('t',170,122,72,20,10)+wnBar(182,129,48,'m'),
  // A sentence in the search, the filters it became, and the two people they keep
- describe:()=>wnR('c',60,14,320,38,19)+'<circle class="l" cx="82" cy="31" r="6"/><path class="l" d="m87 36 5 5"/>'+wnBar(104,30,196,'s')+wnR('t',60,64,92,24,12)+wnBar(74,73,50,'m')+wnR('t',160,64,76,24,12)+wnBar(174,73,34,'m')+wnR('t',244,64,108,24,12)+wnBar(258,73,66,'m')
+ describe:()=>wnFind(14)+wnBar(104,30,196,'s')+wnR('t',60,64,92,24,12)+wnBar(74,73,50,'m')+wnR('t',160,64,76,24,12)+wnBar(174,73,34,'m')+wnR('t',244,64,108,24,12)+wnBar(258,73,66,'m')
   +[104,140].map((y,i)=>wnR('c',60,y,320,30,10)+wnC('m',80,y+15,8)+wnBar(98,y+12,i?84:110,'s')+wnBar(i?200:226,y+12,i?90:70)).join(''),
  inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
  // A done mark between messages, beside a new dot and a linked promise.
@@ -128,6 +134,11 @@ const WN_ART={
  siri:()=>wnR('c',34,18,216,148,12)+wnC('f',142,70,30)+`<path class="l" d="M130 66v8M136 58v24M142 52v36M148 58v24M154 66v8"/>`
   +wnBar(82,118,120,'s',8)+wnBar(102,134,80)+wnGo(258,112,22)
   +wnTask(),
+ // A voice note (its play button and sound wave), and under it what was said, lit up
+ voicenote:()=>wnR('c',90,10,260,160,12)+wnC('m',112,32,9)+wnBar(128,29,90,'s')+'<path class="e" d="M90 52h260"/>'
+  +wnR('m',108,64,190,34,14)+'<polygon class="k" points="122,73 122,89 135,81"/>'
+  +`<path class="k" fill="none" d="${[4,9,14,7,11,16,9,5,12,15,8,4,10,6].map((h,i)=>`M${150+i*10} ${81-h/2}v${h}`).join('')}"/>`
+  +wnR('f',108,106,224,52,12)+wnBar(122,118,186)+wnBar(122,130,196)+wnBar(122,142,112),
  // The Machine in the middle, with chats, a mailbox and a calendar connected to it, and room for more
  connect:()=>`<path class="l" stroke-dasharray="2 7" d="M118 90h76M246 78l76-36M246 102l76 36"/>`+wnR('f',190,60,60,60,14)+wnStar(220,87.5,13.5)
   +[[62,62,'whatsapp'],[326,14,'gmail'],[326,110,'calendar']]

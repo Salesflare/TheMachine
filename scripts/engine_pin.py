@@ -8,8 +8,8 @@ one for search by meaning (search-core/, pins/search-pin.json). machine/engine/r
     python3 scripts/engine_pin.py pack <program> <computer> <folder>   <folder>/the-machine-engine-<computer>.gz, the same every time
     python3 scripts/engine_pin.py write <tag> <folder>                 the pin for the packed programs in <folder>
 
-The engine workflow (.github/workflows/engine.yml) builds, packs and publishes when engine/ changed on main, and opens a
-pull request with what `write` made of it. The checksum is of the program itself, not of the .gz."""
+Its workflow (.github/workflows/engine.yml, search.yml) builds, packs and publishes when its folder changed on main, and opens
+a pull request with what `write` made of it. The checksum is of the program itself, not of the .gz."""
 import gzip
 import hashlib
 import json

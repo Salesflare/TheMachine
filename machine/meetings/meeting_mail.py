@@ -1,7 +1,7 @@
 """One meeting, one record: its notes reach The Machine up to three ways, and they make one set of to-dos with the
 meeting as their source ("Notes from Board meeting Q4 · Wed 28 Oct").
 
-- The meeting app's own record (meeting_notes.py): Zoom's AI Companion summary, Gemini's notes from Google Meet,
+- The meeting app's own record (machine/meetings/meeting_notes.py): Zoom's AI Companion summary, Gemini's notes from Google Meet,
   Teams' notes, or notes added to the meeting.
 - Its calendar event, edited once it began: notes a person or a notes app put in its description. A changed event is a
   new version of its signal, so the review reads it again after the meeting (calendar_notes).
@@ -21,7 +21,7 @@ import datetime as dt
 import json
 import re
 
-import meeting_notes
+from machine.meetings import meeting_notes
 import timeutil
 from machine import todo_states
 
@@ -187,9 +187,9 @@ def zoom_mail_notes(db, event):
     if not start:
         return None
     best = None
-    for row in db.execute(f"SELECT id,kind,title,body,occurred_at,metadata FROM events WHERE deleted=0 AND kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+    for row in db.execute("SELECT id,kind,title,body,occurred_at,metadata FROM events WHERE deleted=0 AND kind IN (SELECT value FROM json_each(?)) "
                           "AND occurred_at>=? AND occurred_at<=? AND instr(lower(json_extract(metadata,'$.from')),?) ORDER BY occurred_at",
-                          (*MAIL_KINDS, (end - dt.timedelta(minutes=MAIL_EARLY_MINUTES)).isoformat(),
+                          (json.dumps(MAIL_KINDS), (end - dt.timedelta(minutes=MAIL_EARLY_MINUTES)).isoformat(),
                            (end + dt.timedelta(days=MAIL_NOTES_DAYS)).isoformat(), ZOOM_SENDER)).fetchall():
         row, m = dict(row), _meta(row)
         if not notes_mail(row) or _sender(m) != ZOOM_SENDER or m.get('verified_sender') is not True:
@@ -244,8 +244,8 @@ def _candidates(db, ids):
     if not ids:
         return set()
     kinds = (*RECORDS, 'calendar.event', *MAIL_KINDS)
-    return {r[0] for r in db.execute(f"SELECT id FROM events WHERE deleted=0 AND kind IN ({','.join('?' * len(kinds))}) "
-                                     f"AND id IN ({','.join('?' * len(ids))})", (*kinds, *ids))}
+    return {r[0] for r in db.execute("SELECT id FROM events WHERE deleted=0 AND kind IN (SELECT value FROM json_each(?)) "
+                                     "AND id IN (SELECT value FROM json_each(?))", (json.dumps(kinds), json.dumps(ids)))}
 
 
 def same_meeting_cards(db, event_ids, limit=4, at=None):
@@ -255,8 +255,8 @@ def same_meeting_cards(db, event_ids, limit=4, at=None):
     if not mine:
         return []
     meetings = {meeting for meeting, _ in mine.values()}
-    cards = db.execute(f"SELECT id,title,status,event_ids FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
-                       'ORDER BY created_at DESC LIMIT 200', OPEN).fetchall()
+    cards = db.execute("SELECT id,title,status,event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) "
+                       'ORDER BY created_at DESC LIMIT 200', (json.dumps(OPEN),)).fetchall()
     held = {c['id']: [i for i in json.loads(c['event_ids'] or '[]') if i not in mine] for c in cards}
     maybe = _candidates(db, {i for ids in held.values() for i in ids})
     theirs = _meetings(db, maybe, at)

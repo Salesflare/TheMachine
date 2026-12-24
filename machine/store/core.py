@@ -15,18 +15,18 @@ import sys
 import threading
 import time
 
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import ai_access
 import bounces
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings
 import enrichment
 import error_feed
-import experience
+from machine.runs import experience
 import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
@@ -36,16 +36,17 @@ import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 import chat_groups
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
 from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail_late_line
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
+from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, event_counts, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -57,28 +58,29 @@ from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
-import memory_use
-import run_record
-import run_stamp
-import note_history
-import result_files
-import result_search
+from machine.learning import memory_use
+from machine.runs import run_record
+from machine.runs import run_stamp
+from machine.runs import note_history
+from machine.runs import result_files
+from machine.search import result_search
 import message_seal
 from machine.knowledge import note_pages
 from machine.search import passages
-import attachment_passages
-import trip_notes
-import pacing
+from machine.search import attachment_passages
+from machine.knowledge import trip_notes
+from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
 import portable
 import preparation_state
-import recurring
+from machine.todos import recurring
+from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
 import task_pages
-import task_sync
+from machine.todos import task_sync
 import team_learnings
 from timeutil import now
 import voice_input
@@ -345,7 +347,7 @@ class StoreCore:
                 db.execute('ALTER TABLE suggestions ADD COLUMN feedback_kind TEXT')
             if 'urgent' not in columns:
                 db.execute('ALTER TABLE suggestions ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0')
-            # importance ('high', 'low') and shape ('rising', 'fading'): the review's words for effective priority (priority.py)
+            # importance ('high', 'low') and shape ('rising', 'fading'): the review's words for effective priority (machine/todos/priority.py)
             for column in ['deliver_after', 'source_line', 'due_at', 'importance', 'shape']:  # due_at: a due time, when the owner gave one (New to-do)
                 if column not in columns:
                     db.execute('ALTER TABLE suggestions ADD COLUMN '+column+' TEXT')
@@ -566,16 +568,16 @@ class StoreCore:
             handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
-            activity.ensure(db)  # daily activity counts for the hosted health report (activity.py)
-            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
+            activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
+            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
             bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
-            pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
-            learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
+            pacing.ensure(db)  # how often background work paced (machine/upkeep/pacing.py): made here, not inside someone's write
+            learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
@@ -583,7 +585,7 @@ class StoreCore:
             help_topics.ensure(db)  # what help was asked about (help_topics.py)
             send_later.ensure(db)  # messages that wait for their time (machine/store/send_later.py)
             ahead_hold.ensure(db)  # drafts ahead that wait while reviews are far behind (machine/store/ahead_hold.py)
-            task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
+            task_sync.ensure(db)  # which task in a task app is which to-do (machine/todos/task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             inbox_state.ensure(db)
             inbox_areas.ensure(db)  # the owner's Work or Personal per Inbox conversation (machine/store/inbox_areas.py)
@@ -614,7 +616,7 @@ class StoreCore:
             if 'unverified' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
                 db.execute('ALTER TABLE promises ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0')  # from a sender the owner doesn't know (promises.unknown_sender)
             if 'refund' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
-                db.execute('ALTER TABLE promises ADD COLUMN refund TEXT')  # money back owed to the owner (refunds.py), sealed
+                db.execute('ALTER TABLE promises ADD COLUMN refund TEXT')  # money back owed to the owner (machine/todos/refunds.py), sealed
             if 'area' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
                 db.execute('ALTER TABLE promises ADD COLUMN area TEXT')  # the review's company or personal, for its to-do (todo_areas.said)
             job_columns = {r['name'] for r in db.execute('PRAGMA table_info(action_jobs)')}
@@ -710,13 +712,15 @@ class StoreCore:
                         "CREATE INDEX IF NOT EXISTS events_kind_calendar_event ON events(occurred_at) WHERE kind='calendar.event'",
                         # and the phone's calls on its card and the Android calls tile (phone_calls.received)
                         "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'",
-                        # and the documents linked to projects by their title or a link in the project's messages (doc_links.py)
+                        # and the documents linked to projects by their title or a link in the project's messages (machine/graph/doc_links.py)
                         "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
             # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
             # the review's list of messages, so without these a look read every review ever made, whole.
             db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
+            db.execute("CREATE INDEX IF NOT EXISTS analyses_newest ON analyses(started_at) WHERE +started_at>''")  # views.NEWEST_REVIEWS, sync.FIRST_ACTIVITY
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_first ON suggestions(created_at) WHERE +created_at>''")  # sync.FIRST_ACTIVITY
             db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
@@ -726,6 +730,8 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # and the few of them not checked yet, which nearly every message changes
             db.execute('CREATE INDEX IF NOT EXISTS events_unchecked ON events(account_id,analyzed_version,version,deferrals) WHERE history=0 AND analyzed_version<version')
+            # The backup's journal looks for messages deleted at their source every ten minutes: a pass over every message
+            db.execute('CREATE INDEX IF NOT EXISTS events_deleted ON events(account_id,source_id) WHERE deleted=1')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
@@ -742,30 +748,33 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
-            attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
+            attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
-            recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
+            recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
+            routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
-            memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
-            run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
+            memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
+            run_record.ensure(db)  # The Machine's own record of runs and their conversation (machine/runs/run_record.py): new tables, empty
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
+            if runtime_items.came_back(db):
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
             recall_index.ensure(db)  # notes and conversations as our own engine's memory_search finds them (machine/search/recall_index.py): new tables, empty while own_loop is off
-            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
-            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
-            result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
-            result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
+            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (machine/runs/run_stamp.py): a new table, empty
+            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py): a new table, empty
+            result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
+            result_search.ensure(db)  # their parts, found by later work (machine/search/result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
             grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
-            trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only
+            trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question
             db.execute('CREATE TABLE IF NOT EXISTS decision_asks(decision_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,'
                        'questions TEXT NOT NULL,created_at TEXT NOT NULL)')
@@ -773,11 +782,13 @@ class StoreCore:
             # graph.slack_names, the to-dos' quality: profile.QUALITY_TABLES, and the Projects board's organizations: graph_boards)
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
+            stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
+            event_counts.ensure(db)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project TEXT')
             # Who set a to-do's project: 'review' (or NULL, from before 2026-10-27), 'auto' (graph.link_cards: its thread or
             # people are on it) or 'owner' (by hand, also "no project"), which nothing automatic changes again.
-            # A to-do the owner moved to another area (todo_areas.py): that area, so a later signal from the old one doesn't
+            # A to-do the owner moved to another area (machine/todo_areas.py): that area, so a later signal from the old one doesn't
             # pull it back; card_moves keeps what each move changed, for its event line and Undo.
             if 'area' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN area TEXT')
@@ -789,6 +800,8 @@ class StoreCore:
             if 'project_by' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project_by TEXT')
                 db.execute("UPDATE suggestions SET project_by='review' WHERE project IS NOT NULL AND project<>''")
+            # A project's page asks for the to-dos named by it (graph.PROJECT_CARDS)
+            db.execute('CREATE INDEX IF NOT EXISTS suggestions_project ON suggestions(project COLLATE NOCASE) WHERE project IS NOT NULL')
             # A step only the owner can do themselves, in person or offline (a visit, a pickup, attending): the review's
             # judgment. The card offers Mark done and help around it (Plan it), never Do it.
             if 'owner_step' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
@@ -802,8 +815,11 @@ class StoreCore:
             moved = self.move_meeting_transcripts(db)
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
+            graph_fill.ensure(db)  # who is on each message, for the Graph's builds; filled a little at a time (machine/graph/fill.py)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
+            kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)
+            mail_met.ensure(db)  # who the owner wrote to and who wrote to them, filled a little at a time (history_step)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)

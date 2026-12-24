@@ -41,6 +41,18 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'voice-notes-included', 'date': '2026-12-23', 'weight': 2, 'flag': 'whatsapp_voice_included', 'service': 'whatsapp', 'title': 'WhatsApp voice notes, written out',
+     'text': 'Turn on Read photos and voice notes for WhatsApp, and I write down what a voice note says. Now on Included AI too.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'voicenote'},
+    {'id': 'routines-by-asking', 'date': '2026-12-23', 'weight': 3, 'title': 'Ask me to repeat it',
+     'text': 'Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. New drafts wait for your Send.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'repeat'},
+    {'id': 'ask-by-role', 'date': '2026-12-23', 'weight': 2, 'title': 'Ask about “my accountant”',
+     'text': 'Ask Search “what did my accountant ask for?”. It knows who that is from What they are to you on their page, in any language.',
+     'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'askrole'},
+    {'id': 'phone-chats-people', 'date': '2026-12-23', 'weight': 1, 'service': 'android', 'title': 'Messenger chats count too',
+     'text': 'When your Android phone shows a Messenger or Instagram message, I match it by full name to the person who wrote it, in your Graph and on your to-dos.',
+     'art': 'chats'},
     {'id': 'days-ahead', 'date': '2026-12-23', 'weight': 2, 'service': 'calendar', 'title': 'Drafts that know your calendar',
      'text': 'When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. So I say yes to a taken time far less often.',
      'art': 'meeting'},

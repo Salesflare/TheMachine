@@ -21,7 +21,6 @@ import served
 from machine.app import history, search_files
 from machine.engine import release
 from machine.search import local
-from scripts import engine_pin
 
 MODEL = os.urandom(search_files.PIECE * 3 + 5)
 # Stands in for the program: `convert` turns the file around, else it says it is ready
@@ -127,40 +126,6 @@ class Files(unittest.TestCase):
         (self.home / 'pin.json').write_text(first)
         self.assertEqual(Path(local.settings(self.config)['file']).read_bytes(), MODEL[::-1])
         self.assertEqual(len(self.asked), 2)
-
-
-class Pins(unittest.TestCase):
-    def test_a_release_with_another_search_program_is_not_cut(self):
-        found = {'tag': 'search-x', 'source': 's', 'sha256': dict.fromkeys(release.TARGETS, 'x')}
-        self.assertIn('search-core/ changed', engine_pin.check(found, 'another', release.SEARCH))
-        self.assertEqual(engine_pin.check(found, 's', release.SEARCH), '')
-
-    def test_a_build_that_says_the_processor_is_not_one_for_it_did_start(self):
-        with tempfile.TemporaryDirectory() as folder:
-            file = Path(folder) / 'program'
-            for said, wrong, installable in (('{"type": "ready", "protocol": 1}', False, True), ('{"type": "unfit", "reason": "avx2"}', False, False), ('nothing', True, False), ('[]', True, False)):
-                file.write_text(f'#!/bin/sh\necho \'{said}\'\n')
-                file.chmod(0o700)
-                self.assertEqual((engine_pin.main(['--search', 'try', str(file)]), release.starts(file)), (wrong, installable), said)
-            file.write_text('#!/bin/sh\necho \'{"type": "unfit"}\'\n')
-            self.assertTrue(engine_pin.main(['try', str(file)]))  # the engine fits every processor it is built for
-
-    def test_the_model_named_says_what_its_terms_ask(self):
-        model = json.loads((Path(__file__).resolve().parent.parent / 'pins/search-pin.json').read_text())['model']
-        self.assertIn('Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms', model['notice'])
-        self.assertIn('changed', model['notice'])
-        self.assertRegex(model['url'], r'^https://huggingface\.co/ggml-org/[^/]+/resolve/[0-9a-f]{40}/')  # one version, never the newest
-        self.assertTrue(all(len(sums['sha256']) == 64 and sums['bytes'] for sums in (model, model['converted'])))
-
-    def test_pinning_the_program_keeps_the_model(self):
-        with tempfile.TemporaryDirectory() as folder:
-            file, pin = Path(folder) / 'program', Path(folder) / 'pin.json'
-            file.write_bytes(PROGRAM)
-            pin.write_text(json.dumps({'tag': '', 'model': {'name': 'm'}}))
-            for key in release.TARGETS:
-                self.assertEqual(engine_pin.pack(file, key, folder, release.SEARCH).name, f'the-machine-search-{key}.gz')
-            engine_pin.write('search-x', folder, pin, release.SEARCH)
-            self.assertEqual((release.pin(pin)['tag'], release.pin(pin)['model']), ('search-x', {'name': 'm'}))
 
 
 class MakesWay(unittest.TestCase):

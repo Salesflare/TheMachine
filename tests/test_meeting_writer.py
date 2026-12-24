@@ -1,4 +1,4 @@
-"""The Machine's own notes of a meeting (meeting_writer.py): written by themselves for every meeting whose notes or
+"""The Machine's own notes of a meeting (machine/briefings/writer.py): written by themselves for every meeting whose notes or
 transcript arrive, from the transcript (else the app's notes) with the meeting's context, on the service. A notes
 signal of their own next to the owner's and the app's, never in their place. A long transcript is read in parts that
 each fit one model turn. It waits while a usage limit holds, fails visibly when the model can't be reached (Try again),
@@ -16,8 +16,8 @@ spec = importlib.util.spec_from_file_location('writer_assistant', Path(__file__)
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 from machine.meetings import meeting_mail  # noqa: E402
-import meeting_notes  # noqa: E402
-import meeting_writer  # noqa: E402
+from machine.meetings import meeting_notes  # noqa: E402
+from machine.briefings import writer as meeting_writer  # noqa: E402
 from machine.search import passages  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 

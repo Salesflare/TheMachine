@@ -1,4 +1,4 @@
-"""Learning keeps its trail (learning_loop.py, step 9): each change the learning loop applies names the signals it came
+"""Learning keeps its trail (machine/learning/loop.py, step 9): each change the learning loop applies names the signals it came
 from (learning_change_signals), every pass that claimed a signal is kept (learning_claims), the messages that ended a
 fact are kept with it (fact_overturns), and a run's inputs read as one list with the memory it read (run_record.inputs).
 The trail is ids only, a message delete takes the rows that name it, and a fact the owner took out is never learned
@@ -6,11 +6,11 @@ again."""
 import json
 import unittest
 
-import experience
-import learning_loop
-import memory_use
-import run_record
-import run_stamp
+from machine.runs import experience
+from machine.learning import loop as learning_loop
+from machine.learning import memory_use
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine.export import inventory
 import test_learning_loop as tl
 

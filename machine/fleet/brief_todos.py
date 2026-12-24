@@ -34,7 +34,7 @@ from machine.fleet.brief import brief_items
 from machine.graph import core as graph
 from i18n import t
 from machine.shared_graph import kept as shared_graph_kept
-import todo_org
+from machine.todos import org as todo_org
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -196,6 +196,8 @@ class BriefTodos:
         mine = {k: dict(e) for k, e in (found.get(fleet) or {}).items()}
         accounts = self.fleet_accounts(fleet)
         made, seen, stamp_now = 0, set(), timeutil.stamp()
+        with self.connect() as db:
+            company_mail.prepare(db, accounts, [item['domain'] for item in items])
         for item in items:
             key, sig = item['key'], signature(item)
             seen.add(key)
@@ -445,7 +447,8 @@ class BriefTodos:
         """`fleet_brief` on each open to-do a brief line is on: its lines (title, why, Ask's question, the company and
         the team's people linked to their pages, Details), whether the to-do is the brief's own, and an Ask's answers.
         kept: the to-do list's status, which nobody may wait for: a line it showed before keeps its Details here, and
-        brief_shown_again works them out behind the answer. A new line, or one in other words, is worked out at once."""
+        brief_shown_again works them out behind the answer. A new line, or one in other words, is worked out at once.
+        kept='more': a few to-dos made again (StatusApp.status_patched), beside the ones already shown."""
         by_card = {}
         for ref, lines in self._brief_todos().items():
             for key, e in lines.items():
@@ -463,7 +466,7 @@ class BriefTodos:
             s['fleet_brief'] = {'own': not all(e.get('merged') for _, _, e in entries), 'items': copy.deepcopy(items),
                                 **({'asked': self._brief_asked(db, asked)} if asked else {})}
         if kept:
-            self._brief_shown = now_shown
+            self._brief_shown = {**before, **now_shown} if kept == 'more' else now_shown
 
     def brief_shown_again(self):
         """The lines the status shows, worked out again off its path (StatusApp.brief_later): they read the Team Graph and

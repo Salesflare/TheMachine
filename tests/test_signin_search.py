@@ -64,7 +64,7 @@ class SigninSearch(unittest.TestCase):
 
     def test_the_plugins_daily_cap_is_what_meeting_prep_can_ask(self):
         import re
-        import meeting_prep
+        from machine.briefings import prep as meeting_prep
         plugin = (Path(__file__).resolve().parents[1] / 'openclaw-plugin/web-search.ts').read_text()
         cap = int(re.search(r'export const PER_DAY = (\d+);', plugin).group(1))
         self.assertEqual(cap, meeting_prep.PER_DAY * (meeting_prep.WEB_PEOPLE + meeting_prep.WEB_ORGS))

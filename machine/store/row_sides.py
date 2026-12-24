@@ -8,7 +8,7 @@ messages and what was learned from them would change sides after the fact. So ea
 - `events.side`: the side of the account the signal came in on, as config.json labeled that account when it was
   written (graph.account_side: its scope, else its boundary). NULL: an account that was never placed, or one no longer
   in config.json. It says where a signal came in, not what it is about: a work matter on a personal channel is Work
-  by meaning, and that is decided for its to-do (todo_areas.py), never from this column.
+  by meaning, and that is decided for its to-do (machine/todo_areas.py), never from this column.
 - `facts.written_side`: the side of what a fact was written from: the area a connected AI, a note from older email
   or the learning loop gave it (`facts.side`), else its to-do's (facts.suggestion_scope). NULL: written from nothing
   placed (a chat note, an import, a fact the owner added on a page).
@@ -159,7 +159,7 @@ def _evidence_rows(db, keys):
             row = None
         rows.append({'n': n, **(dict(row) if row else {'kind': kind or 'gone', 'ref': ref})})
     if any(r['kind'] == 'miss' for r in rows):
-        import missed_work
+        from machine.learning import missed_work
         for r in rows:
             if r['kind'] == 'miss':
                 r['channel'] = missed_work.channel_of(r.get('channel')) or 'message'
@@ -171,7 +171,7 @@ def infer_scopes(db, accounts):
     'tune:<run>'), where it would hold, from its pass's evidence page. The page's signals are placed as a scoped pass
     places them (learning_loop.contexts), the change that wrote the fact is found by its text, and scope_of decides,
     never global by default. The page is read, never changed. How many were placed."""
-    import learning_loop
+    from machine.learning import loop as learning_loop
     from machine.store import core
     if core.fix_done(db, SCOPES_FIX):
         return 0

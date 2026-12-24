@@ -1,6 +1,7 @@
 """The browser extensions' store packages (extension/package.py, extension/tasks/package.py) carry no comments of ours, and
 still hold every file they run."""
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,26 @@ class ExtensionPackage(unittest.TestCase):
                             source = ROOT / pathlib.Path(script).parent / name
                             source = source if source.exists() else ROOT / 'extension' / name
                             self.assertEqual(text.count('\n'), source.read_text().count('\n'), name)
+
+    def test_the_edge_package_never_says_chrome(self):
+        # In code only, never shown here: the user agent's word, the name for any other browser, the command table's note
+        code = ("the person's Chrome (extension/control.js)", "(agent.match(/Chrome\\/[\\d.]+/) || ['Chrome'])",
+                "/Vivaldi\\//.test(ua) ? 'Vivaldi' : 'Chrome'")
+        with tempfile.TemporaryDirectory() as out:
+            subprocess.run([sys.executable, str(ROOT / 'extension/package.py'), out], check=True, capture_output=True)
+            files = {}
+            for target in ('edge', 'chrome'):
+                [path] = pathlib.Path(out).glob(f'*-{target}-*.zip')
+                with zipfile.ZipFile(path) as archive:
+                    files[target] = {n: archive.read(n).decode() for n in archive.namelist() if not n.endswith('.png')}
+        for name, text in files['edge'].items():
+            for known in code:
+                text = text.replace(known, '')
+            self.assertEqual([line.strip() for line in text.splitlines() if re.search(r'\bChrome\b', line)], [], name)
+        self.assertIn("'Your Machine is using Edge'", files['edge']['control.js'])
+        self.assertIn('Your Machine is browsing in Edge now', files['edge']['popup.js'])
+        self.assertIn('Your Machine is browsing in this Chrome now', files['chrome']['popup.js'])
+        self.assertNotIn('Edge', files['chrome']['manifest.json'])
 
     def test_a_file_it_cannot_read_fails_the_build(self):
         with self.assertRaises(SystemExit):

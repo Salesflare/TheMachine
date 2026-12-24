@@ -8,6 +8,7 @@ sends it (same_route), how many go at once, and the rest after a provider's "too
 from __future__ import annotations
 
 import base64
+import dataclasses
 import queue
 import time
 import uuid
@@ -16,10 +17,11 @@ import help_chat
 import model_direct
 import model_key
 import models
-from machine import feature_flags
+from machine import feature_flags, openclaw_off
 from machine.config import LOG
 from machine.engine import host, kinds
-from machine.engine.route import route, settings
+from machine.engine.route import reads_pictures, route, settings, way_to
+from machine.engine.thinking import ELSEWHERE
 
 FLAG = 'own_loop'
 LATE = 5  # seconds after the engine's own limit, for its last line to come
@@ -29,23 +31,21 @@ def takes(config, model=None, purpose=None):
     return feature_flags.on(config, FLAG) and kinds.on(config, 'once', purpose) and '/' in str(model or models.openclaw_model(config) or '')
 
 
-def sees(config, found):
-    """Whether the model reads pictures: known from the owner's settings, or a key's own provider, whose models here all do."""
-    return found.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{found.provider}/{found.model}')
-
-
 def way(config, model, thinking, images=(), search=False):
-    """The Route of this turn, or Down: a provider the engine doesn't know, or an agent that could answer elsewhere."""
+    """The Route of this turn, with the thinking level as its provider takes it (thinking.py), or Down: a provider the engine
+    doesn't know, or an agent that could answer elsewhere. A level only OpenClaw can place is OpenClaw's; without OpenClaw
+    the turn goes with none said, and the model thinks as much as it does by itself."""
     ref = str(model or models.openclaw_model(config) or '')
     model_key.same_route(settings(config), ref)
     found = route(config, *ref.split('/', 1), asked=thinking)
+    if found is None and openclaw_off.on(config):
+        found = way_to(config, *ref.split('/', 1), asked=thinking)
+        found = dataclasses.replace(found, effort=None) if found and found.checked() and found.effort == ELSEWHERE else None
     if found is None:
         raise model_direct.Down('route')
-    if found.api == 'chatgpt':
-        raise model_direct.Down('sign_in')  # the plan has its own way for these, asked before this one (machine/chatgpt_plan.py)
-    if thinking not in (None, '', 'off'):
-        raise model_direct.Down('level')
-    if images and not sees(config, found):
+    if found.api in ('chatgpt', 'claude'):
+        raise model_direct.Down('sign_in')  # a plan has its own way for these (machine/chatgpt_plan.py, claude_print.py)
+    if images and not reads_pictures(config, found):
         raise model_direct.Down('images')
     if search and not found.searches():
         raise model_direct.Down('search')

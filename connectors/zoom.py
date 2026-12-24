@@ -1,7 +1,7 @@
 """Zoom meeting notes: the AI Companion summary of each meeting the owner hosted, and its transcript when Zoom has one.
 Read only: GET requests to api.zoom.us, nothing is ever written to Zoom. The matching calendar meeting shows the summary
 in its Notes and the transcript in its Transcript, marked From Zoom, next to anything the owner added there, never over
-it (meeting_notes.py).
+it (machine/meetings/meeting_notes.py).
 
 The sign-in is the owner's own (user-level OAuth, a Zoom Marketplace general app), never an account-wide
 Server-to-Server app: it reads one person's meetings, not their whole company's. The app and its secret live with a token
@@ -72,7 +72,7 @@ FAIL_RESTS_HOLD = 3  # from its third rest on, a meeting that keeps failing no l
 FAIL_LOOKBACK_DAYS = 30  # how far back a meeting back from failing is read, at most (or bootstrap_days, when longer)
 FAILING_KEEP = 100
 TRANSCRIPT_BYTES = 2_000_000
-TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
+TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (machine/meetings/meeting_notes.py)
 SEEN_KEEP = 500
 # The owner's own My Notes (also of meetings someone else hosted): the list scope and the content scope, each under its
 # granular or its classic name
@@ -540,7 +540,7 @@ def zoom_meetings(store, start, end):
     first: [(event, start, end, ids, its people, covered)]. covered: a meeting summary of the owner's own is its record
     already (a meeting they hosted: meeting_notes.for_event)."""
     from machine.meetings import meeting_mail
-    import meeting_notes  # the app's own matching, loaded when needed
+    from machine.meetings import meeting_notes  # the app's own matching, loaded when needed
     out, have = [], set()
     with store.connect() as db:
         rows = db.execute("SELECT id,source_id,title,body,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "

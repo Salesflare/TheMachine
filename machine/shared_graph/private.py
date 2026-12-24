@@ -5,6 +5,7 @@ per thread, from all its messages (history too), in one read of the accounts' me
 import collections
 import json
 import re
+import sqlite3
 
 from machine.graph import core as graph
 from machine.kinds import of
@@ -124,6 +125,55 @@ def automated_message(metadata):
     return bool(sender) and (graph.bulk(sender[0].lower()) or graph.relay(sender[0].lower()))
 
 
+def with_fleet(db, suggestion_id):
+    """Whether a to-do was given to or by a teammate or the family, or is out for review or here for one (now or before).
+    Fleet tables may not exist on a Machine that has never been paired."""
+    sid = str(suggestion_id)
+    checks = (
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
+    )
+    tables = {r[0] for r in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
+
+
+def kept_by_hand(db):
+    """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
+    private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
+    try:
+        keys = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+    except sqlite3.OperationalError:
+        return lambda row: False  # no Shared Graph here
+    if nodes:
+        marks = json.dumps(sorted(nodes))
+        for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
+                            "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
+            info = _metadata(r[1])
+            nodes.add(r[0])
+            keys |= {str(i)[6:].lower() for i in (r[0], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
+            if info.get('domain'):
+                keys.add('@' + str(info['domain']).lower())
+    marks = json.dumps(sorted(nodes))
+
+    def kept(row):
+        if not keys and not nodes:
+            return False
+        meta = row['metadata'] if isinstance(row['metadata'], dict) else _metadata(row['metadata'])
+        return (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
+                or bool(nodes) and bool(db.execute('SELECT 1 FROM graph_events WHERE event_id=? AND node_id IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                                   (row['id'], marks)).fetchone()))
+    return kept
+
+
+# In these accounts (a JSON list, argument ?1): by their index, or reading the table through (the + keeps SQLite off it)
+BY_ACCOUNT = 'account_id IN (SELECT value FROM json_each(?1))'
+THROUGH = '+account_id IN (SELECT value FROM json_each(?1))'
+
+
 class Kept:
     """What a Scope reads from the messages themselves: mixed into shared_graph.Scope."""
 
@@ -226,13 +276,12 @@ class Kept:
             return False
         return not domains.isdisjoint(DOMAIN.findall(low))
 
-    def _in_accounts(self, accounts):
-        """The SQL for "in these accounts" (a JSON list, argument ?1). When they hold a good part of all messages,
-        as the accounts a Machine shares do, reading the table through is a few times faster than going account by
-        account through the index: the + keeps SQLite off it. The same rows either way."""
-        most = self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
+    def _most(self, accounts):
+        """Whether these accounts (a JSON list) hold a good part of all messages, as the accounts a Machine shares do:
+        reading the table through (THROUGH) is then a few times faster than going account by account through the index
+        (BY_ACCOUNT). The same rows either way."""
+        return self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
                                 (accounts,)).fetchone()[0]
-        return ('+' if most else '') + 'account_id IN (SELECT value FROM json_each(?1))'
 
     def _read(self):
         """automated and private_units in one read of the accounts' messages (whichever is still asked for). All mail
@@ -245,17 +294,18 @@ class Kept:
         found, spoken, marks, memo, seen, later = set(), set(), (set(), set(), set()), {}, {}, []
         if self.accounts and (auto or private):
             mine = json.dumps(sorted(self.accounts))
+            within = THROUGH if self._most(mine) else BY_ACCOUNT
             if private:
                 domains, linked = self._domains(), self.private_events
                 rows = self._db.execute(
                     f'SELECT id,kind,CASE WHEN kind IN {CHATS_SQL} AND id NOT IN (SELECT value FROM json_each(?2)) THEN NULL ELSE metadata END AS metadata,'
                     f"CASE WHEN kind IN {CHATS_SQL} THEN json_extract(metadata,'$.from') END AS sender,"
                     f"CASE WHEN kind IN {CHATS_SQL} THEN json_extract(metadata,'$.to') END AS recipients "
-                    'FROM events WHERE deleted=0 AND ' + self._in_accounts(mine) + " AND (kind<>'slack.message' OR id IN (SELECT value FROM json_each(?2)) "
+                    f"FROM events WHERE deleted=0 AND {within} AND (kind<>'slack.message' OR id IN (SELECT value FROM json_each(?2)) "
                     "OR json_extract(metadata,'$.user_id') IN (SELECT value FROM json_each(?3)))", (mine, json.dumps(sorted(linked)), self._members()))
             else:
-                rows = self._db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND ' + self._in_accounts(mine) +
-                                        ' AND kind IN (SELECT value FROM json_each(?2))', (mine, json.dumps(sorted(MAIL_KINDS))))
+                rows = self._db.execute(f'SELECT id,kind,metadata FROM events WHERE deleted=0 AND {within} '
+                                        'AND kind IN (SELECT value FROM json_each(?2))', (mine, json.dumps(sorted(MAIL_KINDS))))
             for e in rows:
                 kind, raw = e['kind'], e['metadata']
                 if raw is None:
@@ -348,17 +398,18 @@ class Kept:
                                                    (both('conversation'),))}
         if rest.get('channel') or rest.get('chat'):
             where = json.dumps(sorted(set(accounts) & self.accounts or self.accounts))
+            within = THROUGH if self._most(where) else BY_ACCOUNT
         if rest.get('channel'):
             ids |= {r[0] for r in self._db.execute(
                 "SELECT id FROM events WHERE kind='slack.message' AND json_extract(metadata,'$.channel_id') IN (SELECT value FROM json_each(?2)) AND "
-                + self._in_accounts(where) + " AND (id IN (SELECT value FROM json_each(?3)) OR json_extract(metadata,'$.user_id') IN (SELECT value FROM json_each(?4)))",
+                f"{within} AND (id IN (SELECT value FROM json_each(?3)) OR json_extract(metadata,'$.user_id') IN (SELECT value FROM json_each(?4)))",
                 (where, both('channel'), linked, self._members()))}
         if rest.get('chat'):
             seen = {}
             for e in self._db.execute(
                     "SELECT id,id IN (SELECT value FROM json_each(?3)) AS tied,json_extract(metadata,'$.from') AS sender,json_extract(metadata,'$.to') AS recipients "
                     "FROM events WHERE kind IN ('whatsapp.message','telegram.message','signal.message','imessage.message','teams.message') AND json_extract(metadata,'$.chat_id') IN (SELECT value FROM json_each(?2)) "
-                    'AND ' + self._in_accounts(where), (where, both('chat'), linked)):
+                    f'AND {within}', (where, both('chat'), linked)):
                 if e['tied'] or self._chat_maybe(e, seen):
                     ids.add(e['id'])
         if rest.get('meeting'):

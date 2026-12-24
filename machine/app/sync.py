@@ -39,7 +39,7 @@ from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
-import task_sync
+from machine.todos import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
@@ -547,6 +547,18 @@ def read_has_more(service, state, own, result=None):
                                                           or state.get('mode') == 'full')
 
 
+# This Machine's first own activity. Of sync_activity, which grows with every check, the first of each account by its
+# index: the earliest of all read the whole index, at each start. `+…>''` names the indexes analyses_newest and
+# suggestions_first (machine/store/core.py), as no other query does: theirs keep their plan.
+FIRST_ACTIVITY = """
+    WITH RECURSIVE synced(account) AS (
+        SELECT MIN(account_id) FROM sync_activity
+        UNION ALL SELECT (SELECT MIN(account_id) FROM sync_activity WHERE account_id>synced.account) FROM synced WHERE synced.account IS NOT NULL)
+    SELECT MIN(t) FROM (SELECT MIN(started_at) t FROM analyses WHERE +started_at>'' UNION ALL SELECT MIN(created_at) FROM suggestions WHERE +created_at>''
+        UNION ALL SELECT (SELECT MIN(at) FROM sync_activity WHERE account_id=synced.account) FROM synced
+        UNION ALL SELECT MIN(day) FROM sync_daily)"""
+
+
 class SyncApp:
     ACTIONS = {'slack_read': 'slack_read_action'}  # its other actions are still App.action's own branches
 
@@ -835,8 +847,7 @@ class SyncApp:
         if getattr(self, '_started_at', None):  # found once, it stays: the poll asked each time, two passes over big tables
             return self._started_at
         with self.store.connect() as db:
-            row = db.execute("SELECT MIN(t) FROM (SELECT MIN(started_at) t FROM analyses UNION ALL SELECT MIN(created_at) FROM suggestions"
-                             " UNION ALL SELECT MIN(at) FROM sync_activity UNION ALL SELECT MIN(day) FROM sync_daily)").fetchone()
+            row = db.execute(FIRST_ACTIVITY).fetchone()
         self._started_at = row[0] if row and row[0] else None
         return self._started_at
 
@@ -1358,7 +1369,7 @@ class SyncApp:
         threading.Thread(target=read, name='sync-soon', daemon=True).start()
 
     def whatsapp_source(self, account):
-        """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""
+        """The WhatsApp source of one of the owner's connections (machine.app.whatsapp_images fetches photos through it)."""
         return WhatsApp(self.config, account)
 
     def whatsapp_media_event(self, account, row, kind, media, write=None):

@@ -28,7 +28,7 @@ article h3{font-weight:650}
 .chip::before{content:"";border-radius:50%;background:var(--c)}
 /* Still at work (chip.busy, busyDot): a small olive dot that pulses gently beside the word; still with reduced motion */
 .busy-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;vertical-align:.08em}
-.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s ease-in-out infinite}@keyframes busy{50%{opacity:.3}}
+.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s steps(8) var(--endless)}@keyframes busy{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.busy-dot,.chip.busy::before{animation:none}}
 .t-amber{--tone:var(--amber);--c:var(--amber)}.t-mint{--tone:var(--mint);--c:var(--mint)}.t-lavender{--tone:var(--lavender);--c:var(--lavender)}.t-orange{--tone:var(--orange);--c:var(--orange)}.t-muted{--tone:#5d6068;--c:var(--muted)}
 textarea{display:block;width:100%;min-height:44px;height:44px;margin-top:14px;background:var(--sunken);resize:vertical}
@@ -44,7 +44,7 @@ textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 .fl-bar i{display:block;height:100%;background:var(--mint);border-radius:6px;transition:width .4s ease}
 .fl-count,:is(.first-look,.all-clear) small{font-size:var(--head-meta)}
 /* While a batch is being read: a light sweeps the track and the bar shows from its first second, so the line reads as at work before its number moves */
-.fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear infinite}
+.fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear var(--endless)}
 .fl-bar.fl-on i{min-width:6px}
 @keyframes fl-sweep{from{background-position:100% 0}to{background-position:0 0}}
 .fl-names{font-size:var(--head-meta);color:var(--cream);text-wrap:balance;animation:fl-in .4s ease}
@@ -171,12 +171,12 @@ details.tech{margin:6px 0 0;font-size:.82rem}details.tech>summary{cursor:pointer
 #facts button.voice-more{min-height:0;margin-top:4px;padding:2px 0;border:0;background:none;box-shadow:none;color:var(--faint);font-size:.82rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}#facts button.voice-more:hover{color:var(--text)}
 #facts .list>.learn-all{display:block;width:100%;padding:11px 16px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none;text-align:left;color:var(--muted)}
 #facts .learn-pages{margin-top:8px;font-size:.85rem;color:var(--muted)}#facts .learn-pages summary{cursor:pointer;width:fit-content;font-weight:400;color:var(--muted)}#facts .learn-pages summary:hover{color:var(--text)}#facts .learn-pages p{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}#facts .learn-pages a{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;border:1px solid var(--border);border-radius:999px;color:var(--text);text-decoration:none}#facts .learn-pages a:hover{background:var(--tile)}#facts .learn-pages .count{font:600 .72rem var(--mono);color:var(--faint)}
-.skill-notes{color:var(--muted)}.skill-notes summary{cursor:pointer}.skill-notes ul{margin:4px 0 0;padding-left:18px}
+.skill-do{margin:0 0 12px;padding-left:18px}.skill-notes{color:var(--muted)}.skill-notes summary{cursor:pointer}.skill-notes ul{margin:4px 0 0;padding-left:18px}
 /* A skill from notes next to one you have: how they relate, in one quiet line; an Update shows its before and after. */
 .skill-related{font-size:.85rem;color:var(--muted);margin:6px 0 0;padding-left:10px;border-left:2px solid var(--lavender)}.skill-related strong{color:var(--text);font-weight:600}
 .skill-ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.skill-ba h4{margin:0 0 4px;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .skill-ba .skill-body{margin:0;max-height:46vh;font-family:inherit}.skill-ba ins,.skill-ba del{text-decoration:none;display:inline-block;width:100%;box-sizing:border-box;margin:2px 0;padding:2px 6px;border-radius:4px;color:var(--text)}.skill-ba ins{background:color-mix(in srgb,var(--mint) 24%,transparent)}.skill-ba del{background:color-mix(in srgb,var(--orange) 18%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--orange) 70%,transparent)}
-#skill-update{max-width:min(980px,94vw);width:100%}#skill-update .fine{margin:0 0 4px}
+#skill-update{max-width:min(980px,94vw);width:100%}.skill-about{margin:0 0 10px;overflow-wrap:anywhere}.skill-about p{margin:0 0 4px}.skill-about p+p{font-size:.88rem;color:var(--muted)}
 @media (max-width:640px){.skill-ba{grid-template-columns:1fr}.skill-ba .skill-body{max-height:30vh}}
 #facts .learn-acts{display:flex;gap:4px;margin-left:auto}#facts .fact-edit{display:grid;gap:8px;width:100%}#facts .fact-edit textarea{width:100%;min-height:64px;resize:vertical;font:inherit;line-height:1.45}#facts .fact-edit .learn-acts{margin:0;justify-content:flex-end}#facts .fact-edit .learn-remove{margin-right:auto}
 #facts .list>div.flash{animation:learned-flash 2.2s ease-out}@keyframes learned-flash{0%,45%{background:color-mix(in srgb,var(--mint) 16%,transparent)}100%{background:transparent}}#facts .grow small{display:block;color:var(--faint);font-size:.78rem;margin-top:2px}

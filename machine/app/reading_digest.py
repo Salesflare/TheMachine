@@ -19,7 +19,7 @@ import i18n
 from machine.routines import reading_digest
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-import todo_areas
+from machine import todo_areas
 from machine.store import outcomes
 from models import background_model
 from machine import todo_states

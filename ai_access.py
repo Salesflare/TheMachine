@@ -37,13 +37,13 @@ import threading
 import time
 import urllib.parse
 
-import activity_log
+from machine.runs import activity_log
 from machine.ai import events as ai_events
 from machine.fleet import core as fleet
 import grant_history
 import i18n
-import journal_scrub
 from machine import feature_flags, todo_states
+from machine.ai_text import has_code, readable, unmarked, untrusted  # noqa: F401 - the readers of messages ask for them here
 from machine.feature_flags import ON_BY_DEFAULT as ON_BY_DEFAULT
 from machine.ai_press import press_token, pressed, send_pressed, send_token  # noqa: F401 - machine/ai/apps.py asks for them here
 from machine.owner_error import OwnerError
@@ -86,25 +86,6 @@ SERVER = {'name': 'the-machine', 'title': 'The Machine', 'version': '1'}
 PUBLIC_GET = ('/mcp', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp',
               '/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/mcp')
 PUBLIC_POST = ('/mcp', '/oauth/token', '/oauth/register', '/oauth/revoke')
-# A one-time code or sign-in link in a message never goes out: the rule the chat sources apply when they store one
-# (assistant.whatsapp_event and the like), applied to every message an AI or a family question reads, mail too
-SECURITY_CODE = re.compile(r'(?i)verification code|security code|login code|sign-in code|one.time (?:code|password)|\bOTP\b|'
-                           r'verificatiecode|password reset|reset your password|magic link|sign-in link|login link')
-
-
-def has_code(title, body='', meta=None):
-    """Whether a message carries a one-time code or sign-in link: its source said so when it stored it, its subject or
-    text names one (SECURITY_CODE), or holds one as the journal's scrubber finds them in any language it knows (never a
-    zip, order or promo code: journal_scrub.has_code). Then its subject stays out with its text, as a code is often in
-    it. The one check for every message a connected AI or a family question reads."""
-    text = f"{title or ''}\n{body or ''}"
-    return bool((meta or {}).get('security_code_omitted')) or bool(SECURITY_CODE.search(text)) or journal_scrub.has_code(text)
-
-
-def readable(text):
-    """A message's subject or text as an AI may read it when it holds no one-time code (has_code): a meeting's
-    passcode next to its Meeting ID or link replaced, the invite otherwise as written."""
-    return journal_scrub.without_meeting_passcodes(text)
 AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),
@@ -368,6 +349,14 @@ TOOLS = {
         'type': 'object', 'properties': {}}),
     'pause_routine': ('draft', 'Pause one of the routines, as Pause in the app does, when the owner asks. The owner can undo it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A routine id from list_routines'}}, 'required': ['id']}),
+    'change_routine': ('draft', "Change one of the routines when the owner asks: when it runs, what it does, its name, or stop it for good. "
+                                'The owner can undo it. Say the new time only as the answer gives it.', {
+        'type': 'object', 'properties': {
+            'id': {'type': 'string', 'description': 'A routine id from list_routines'},
+            'when': {'type': 'string', 'description': 'One rhythm in plain English with its time: every Wednesday at 10:00, every first Monday, every 3 hours; or whenever and what happens'},
+            'what': {'type': 'string', 'description': 'All of what it does, as it should be from now on'},
+            'name': {'type': 'string', 'description': 'A short name'},
+            'stop': {'type': 'boolean', 'description': 'Stop it for good; to pause it, use pause_routine'}}, 'required': ['id']}),
     'resume_routine': ('draft', 'Turn a paused routine back on, as Resume in the app does, when the owner asks. It starts from its '
                                 'next date, never with what it missed. The owner can undo it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A routine id from list_routines'}}, 'required': ['id']}),
@@ -509,7 +498,7 @@ TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 
           'answer_todo_question': 'Answer questions on a to-do', 'add_todo_context': 'Add private context to a to-do', 'handoff_todo': 'Hand off a to-do to a coding agent',
           'dismiss_todo': 'Mark a to-do not needed', 'rename_todo': 'Rename a to-do', 'move_todo': 'Move a to-do between Work and Personal',
           'close_promise': 'Close a promise', 'move_promise_due': 'Move a promise’s date', 'list_routines': 'List routines',
-          'pause_routine': 'Pause a routine', 'resume_routine': 'Resume a routine',
+          'pause_routine': 'Pause a routine', 'change_routine': 'Change a routine', 'resume_routine': 'Resume a routine',
           'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome',
           'list_linkedin_sequences': 'List LinkedIn sequences', 'add_to_linkedin_sequence': 'Add someone to a LinkedIn sequence',
           'upload_coding_chat': 'Upload a coding chat'}
@@ -517,7 +506,7 @@ ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon
 # Graph and Learning changes: each has Undo in Activity (ai_writes), and they share the daily limit
 WRITES = ('save_fact', 'update_record', 'add_record', 'add_summary_line', 'save_learning')
 # Changes to what is there (the directories' destructiveHint): an overwrite or a close without being done, each with Undo
-CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'send_draft')
+CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'change_routine', 'send_draft')
 # Not read-only, so clients ask the owner before each call; the same call again changes nothing more (idempotentHint).
 # The to-do changes (TODO_CHANGES) are no Graph change: each applies at once, Messages on or off (docs/ai-connections.md),
 # through the app's own decide or rename path, with its own daily limit (DONES_PER_DAY each). snooze_todo isn't
@@ -525,10 +514,10 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # These reach other people, on LinkedIn or in their mailbox (openWorldHint); everything else stays in The Machine
 OUTSIDE = ('start_linkedin_welcome', 'add_to_linkedin_sequence', 'send_draft', 'handoff_todo')
 IDEMPOTENT = ('answer_todo_question', 'decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
-              'pause_routine', 'resume_routine')
+              'pause_routine', 'resume_routine', 'change_routine')
 TODO_CHANGES = ('answer_todo_question', 'do_todo', 'ask_for_changes', 'add_todo_context', 'handoff_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
-OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine')
+OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine', 'change_routine')
 LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (machine.app.ai_access.ai_done_line): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (machine.app.ai_access.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
@@ -598,7 +587,7 @@ FLAGGED_WORDS['list_events'] = ('promises, team briefs', 'promises, calendar, te
 # (machine/app/obsidian.py ai_note_accounts), in the connection's area as to-dos are
 FLAGGED['search_notes'] = FLAGGED['get_note'] = 'service:obsidian|notion|docs'
 FLAGGED_WORDS['search_notes'] = ('team briefs and people in their Graph', 'team briefs, notes and people in their Graph')
-# The LinkedIn welcome (linkedin_welcome.py): the one thing a connection can start that sends by itself, with the texts
+# The LinkedIn welcome (machine/people/linkedin_welcome.py): the one thing a connection can start that sends by itself, with the texts
 # the owner approved once on the LinkedIn card. Refused but from the key connection picked there, and while it is on.
 FLAGGED['start_linkedin_welcome'] = 'linkedin_welcome'
 FLAGGED_WORDS['start_linkedin_welcome'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
@@ -610,27 +599,6 @@ FLAGGED['list_linkedin_sequences'] = FLAGGED['add_to_linkedin_sequence'] = 'link
 FLAGGED_WORDS['add_to_linkedin_sequence'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
                                              'Nothing you add is sent or acted on until the owner does it in The Machine, '
                                              'except LinkedIn sequences the owner approved once.')
-_MARKER = re.compile(r'<(\s*(?:/\s*)?untrusted)', re.I)
-
-
-def untrusted(text, source):
-    """Text that came from other people, or was written from what they sent, marked as such for the AI: inside
-    <untrusted source="..."> and </untrusted>. A marker in the text itself is escaped, so it can't close the block or
-    open one of its own. source is one of ours (a channel, messages, team, web), never taken from the text."""
-    text = str(text or '')
-    if not text:
-        return text
-    return f'<untrusted source="{source}">' + _MARKER.sub(r'&lt;\1', text) + '</untrusted>'
-
-
-_MARKED = re.compile(r'<untrusted source="[a-z_.-]*">(.*?)</untrusted>', re.S)
-_ESCAPED = re.compile(r'&lt;(\s*(?:/\s*)?untrusted)', re.I)
-
-
-def unmarked(text):
-    """untrusted's text back as it was, for the owner's own eyes or ears (Siri, machine/app/siri.py), never a model."""
-    return _MARKED.sub(lambda m: _ESCAPED.sub(r'<\1', m.group(1)), str(text or ''))
-
 
 # ------------------------------------------------------------------ a call's arguments
 
@@ -1465,7 +1433,7 @@ def connections(db):
             for r in rows]
 
 
-# What each line says in Settings, Activity (activity_log.py): the call, in the owner's words
+# What each line says in Settings, Activity (machine/runs/activity_log.py): the call, in the owner's words
 TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': 'Read the connections', 'connect_source': 'Gave a link to connect a source', 'decline_suggestion': 'Kept your no to a suggestion', 'propose_routine': 'Proposed a routine', 'propose_setting': 'Proposed a setting', 'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list_todos': 'Read the to-dos', 'get_todo': 'Read a to-do', 'list_promises': 'Read the promises', 'list_events': 'Read the calendar',
               'search_graph': 'Searched the Graph', 'get_graph_record': 'Read a Graph record', 'get_team_brief': 'Read the team briefs',
               'list_skills': 'Listed skills', 'get_skill': 'Read a skill', 'prompts/list': 'Listed skills', 'prompts/get': 'Read a skill',
@@ -1478,7 +1446,7 @@ TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': '
               'answer_todo_question': 'Answered questions on a to-do', 'add_todo_context': 'Added private context to a to-do', 'handoff_todo': 'Handed off a to-do',
               'dismiss_todo': 'Marked a to-do not needed', 'rename_todo': 'Renamed a to-do', 'move_todo': 'Moved a to-do',
               'close_promise': 'Closed a promise', 'move_promise_due': 'Moved a promise’s date', 'list_routines': 'Read the routines',
-              'pause_routine': 'Paused a routine', 'resume_routine': 'Resumed a routine',
+              'pause_routine': 'Paused a routine', 'change_routine': 'Changed a routine', 'resume_routine': 'Resumed a routine',
               'start_linkedin_welcome': 'Started the LinkedIn welcome', 'list_linkedin_sequences': 'Read the LinkedIn sequences',
               'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence', 'upload_coding_chat': 'Uploaded a coding chat',
               'settings': 'Access changed', 'sign-in': 'Sign-in',
@@ -1492,7 +1460,7 @@ TODO_TOOLS = ('get_todo', 'create_todo', 'create_draft', 'undo_change', 'send_dr
 
 
 def activity_lines(db, limit):
-    """Every call of every connected AI, refused ones too, newest first, as lines of Settings, Activity (activity_log.py,
+    """Every call of every connected AI, refused ones too, newest first, as lines of Settings, Activity (machine/runs/activity_log.py,
     kind 'ai', actor the connection: an AI connection's own activity is that list filtered to it). A Graph change carries
     its Undo (the line's 'undo': the dashboard action ai_undo with its write's id); an undone one says so.
 

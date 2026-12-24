@@ -15,7 +15,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
   and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
   (agent-jobs/<id>) and Change prompt receipts (off the disk too, so no export takes them), and their own secrets
   when no other account uses them (Claude Code's and Codex's own session transcripts in their home folders stay);
-- run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
+- run detail kept for good (machine/runs/experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
 - what the Work Fleet left allowed (grant_history.forget_work) and the owner's kept decisions on its seat requests
@@ -26,7 +26,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
 
 Everything learned from notes on those to-dos goes too, except that a lesson that is about the owner and names
 nothing of the company can wait, cut from all it came from, for the owner to keep or remove until the safety copy
-goes (kept_lessons.py; `"keep_own_lessons": false` turns that off).
+goes (machine/learning/kept_lessons.py; `"keep_own_lessons": false` turns that off).
 
 First a copy of config.json and the database goes into work-removal-backups/ next to the database (private, removed
 after BACKUP_DAYS), so a mistake can be undone. The accounts leave config.json, then their data goes, then the
@@ -44,19 +44,20 @@ import time
 import unicodedata
 from pathlib import Path
 
-import change_log
+from machine.runs import change_log
 import deletion_reach
-import experience
+from machine.runs import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 import grant_history
-import kept_lessons
+from machine.learning import kept_lessons
 import portable
 import sources
-import task_sync
+from machine.todos import task_sync
 import timeutil
 from machine import stamps
 from machine.bot import jobs as bot_jobs
+from machine.graph import fill as graph_fill
 from machine.store import entities, review_whys
 from work_or_personal import ADDRESS_SCOPE, company_of
 
@@ -296,7 +297,7 @@ def _leaving(db, account_ids):
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
-    # A task app's task (task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
+    # A task app's task (machine/todos/task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
     # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data
     tasks = {r[0] for r in db.execute('SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?))',
                                       (json.dumps([task_sync.kind_of(s) for s in task_sync.SERVICES]),))} - events
@@ -367,7 +368,7 @@ def _learned(db, tables, cards, decisions):
 
 
 def own_lessons(config, account_ids, removed=(), names=(), store=None, ask=None):
-    """With keep_own_lessons on (kept_lessons.py; on by default): of the lessons this removal is about to delete, the
+    """With keep_own_lessons on (machine/learning/kept_lessons.py; on by default): of the lessons this removal is about to delete, the
     ones that are the owner's own and name nothing of the company. Read and judged before anything goes, outside any
     write. removed: the accounts already out of config; names: the company's names and domains. Anything that fails
     keeps nothing."""
@@ -407,6 +408,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
     with store.connect() as db:
         db.execute('PRAGMA secure_delete=ON')  # nothing deleted stays readable in a free page
         db.execute('BEGIN IMMEDIATE')
+        graph_fill.empty(db)  # what the Graph's builds read is made again without them; before the sweep by column below takes some of its rows
         tables, events, cards, decisions = _leaving(db, account_ids)
         held = _file_rows(db, tables)  # rows with a file of their own: what goes below is found by its row
         for name in ('action_jobs', 'draft_edits'):
@@ -414,7 +416,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
         if 'graph_nodes' in tables:
             counts['graph'] = db.execute('SELECT COUNT(*) FROM graph_nodes').fetchone()[0]
-        # Run detail kept for good (experience.py), which no clock clears: the tool calls of the to-dos that go (they
+        # Run detail kept for good (machine/runs/experience.py), which no clock clears: the tool calls of the to-dos that go (they
         # have only a job id), what is tied to the messages that go (also tool calls of to-dos that stay, and rows whose
         # text carries one of them), the memory-use lines of the notes that go, and the
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link
@@ -457,6 +459,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                     db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items, separators=(',', ':')), review['id']))
                     review_whys.drop(db, review['id'], events)
             _chunks(db, 'DELETE FROM events WHERE id IN ({})', events)
+            graph_fill.empty(db)  # again: the deletion just noted their ids as changed
         # Every other row the registry ties to what goes (inventory.LINKS), by a column the loop above doesn't know
         for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
             deletion_reach.gone(db, kind, values)

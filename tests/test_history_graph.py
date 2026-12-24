@@ -5,6 +5,7 @@ import ast
 import inspect
 import json
 import unittest
+import weakref
 from pathlib import Path
 from unittest import mock
 
@@ -150,7 +151,7 @@ class HistoryGraph(unittest.TestCase):
         read as missing."""
         from machine.graph import identities
         root = Path(__file__).resolve().parent.parent
-        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py')
+        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py', 'messages.py')
         sources = [inspect.getsource(graph.thread_key), *((root / 'machine' / 'graph' / f).read_text() for f in passes)]
         named = set()
         for source in sources:
@@ -169,9 +170,8 @@ class HistoryGraph(unittest.TestCase):
         self.assertEqual(sorted(named - set(identities.LATER)), [])
         # and those passes are the only ones per_event goes to: a new one must be scanned too
         build = ast.parse(inspect.getsource(graph._build_in))
-        given = {n.func.id for n in ast.walk(build) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-                 and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
-        self.assertEqual(given, {'join_identities', 'weigh_contact', 'read_sides'})
+        given = {getattr(n.func, 'id', None) or n.func.attr for n in ast.walk(build) if isinstance(n, ast.Call) and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
+        self.assertEqual(given, {'Read', 'weigh_contact', 'Messages'})
 
     def test_a_history_row_reaches_the_later_passes_slim_and_the_graph_is_the_same_as_with_all_of_it(self):
         """After identities a history row holds only identities.LATER of its metadata and a signal all of it; and the
@@ -191,9 +191,9 @@ class HistoryGraph(unittest.TestCase):
         self.advance()
         seen, real = [], joins.join_identities
 
-        def spy(db, per_event, *args, **kwargs):
-            seen.append({e: m for e, (_, _, _, m, _) in per_event.items()})
-            return real(db, per_event, *args, **kwargs)
+        def spy(db, read, *args, **kwargs):
+            seen.append({e: m for e, (_, _, _, m, _) in read.per_event.items()})
+            return real(db, read, *args, **kwargs)
         with mock.patch.object(joins, 'join_identities', spy):
             self.build()
         slim = self.graph_tables()
@@ -208,6 +208,66 @@ class HistoryGraph(unittest.TestCase):
         with mock.patch.object(identities, 'LATER', tuple(sorted(every))), mock.patch.object(reading, 'MAIL', tuple(sorted(every))):
             self.build()
         self.assertEqual(self.graph_tables(), slim)
+
+    def test_each_part_of_a_build_goes_after_its_last_reader(self):
+        """What a build holds at once is the memory a small server needs for it: the signals are gone when the people
+        are made, the joins' keys right after them (the signals per identity stay for the permanent ids only), and each
+        node's messages once its rows are staged, before the publish compares."""
+        from machine.graph import join_keys, people, publish, rows
+
+        class Signals(list):  # a list that can be watched
+            pass
+        self.advance()
+        real_signals, real_people = graph._signals, people.person_nodes
+        real_rows, real_compare, real_keys = rows.event_and_unnamed_rows, publish.compare, join_keys.Keys
+        for ids in (False, True):
+            held, seen = {}, []
+
+            def signals(*args):
+                found = Signals(real_signals(*args))
+                held['signals'] = weakref.ref(found)
+                return found
+
+            def keys(*args, **kwargs):
+                held['keys'] = real_keys(*args, **kwargs)
+                return held['keys']
+
+            def person_nodes(*args, **kwargs):
+                self.assertIsNone(held['signals']())
+                self.assertIsNone(held['keys'].threads)
+                self.assertEqual(held['keys'].signals is None, not ids)
+                seen.append('people')
+                return real_people(*args, **kwargs)
+
+            def event_rows(db, nodes, links, kept, messages, *rest):
+                held['events'] = (messages.node_events, messages.history_events)
+                self.assertTrue(all(held['events']))
+                return real_rows(db, nodes, links, kept, messages, *rest)
+
+            def compare(*args):
+                self.assertEqual([len(e) for e in held['events']], [0, 0])
+                seen.append('compare')
+                return real_compare(*args)
+            with mock.patch.object(graph, '_signals', signals), mock.patch('machine.graph.join_keys.Keys', keys), \
+                    mock.patch.object(people, 'person_nodes', person_nodes), mock.patch.object(rows, 'event_and_unnamed_rows', event_rows), \
+                    mock.patch.object(publish, 'compare', compare), mock.patch.dict(CONFIG, {'entity_ids': ids}):
+                built = self.build()
+            self.assertEqual(seen, ['people', 'compare'])
+            self.assertEqual(built['signals'], 2)
+
+    def test_the_rows_of_a_build_are_the_same_made_one_node_at_a_time(self):
+        """A build that holds the write lock makes its rows at the publish, the others before it: the same Graph."""
+        self.advance()
+        self.build()
+        apart = self.graph_tables()
+        with self.store.connect() as db:
+            for table in ('graph_events', 'graph_history_events'):
+                self.assertTrue(db.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0])
+                db.execute(f'DELETE FROM {table}')
+        with self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, CONFIG, tg.NOW.isoformat(), history=True, tries=0)
+        self.assertEqual(self.graph_tables(), apart)
 
     def test_history_is_held_small_and_opened_once(self):
         """identities.history_rows: a history row is opened once and held packed (no dict, a mail only what a build

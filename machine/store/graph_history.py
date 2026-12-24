@@ -12,7 +12,7 @@ what the reviews, summaries, lookups and the Network pick people by (live()), so
 history row goes to graph_history_events, never to graph_events, so nothing that reads a node's signals (reviews,
 preparations, to-dos, the Team Graph) reads history. Three read both: Fleet's "who knows someone" (fleet._work_last),
 under the same work-account and Team Graph rules as signals; the owner's own page Timeline (graph.timeline
-history=True), as its last contact counts them; and a meeting briefing (meeting_prep.py, earlier_notes.py: BOTH)."""
+history=True), as its last contact counts them; and a meeting briefing (machine/briefings/prep.py, machine/briefings/earlier_notes.py: BOTH)."""
 import hashlib
 import threading
 
@@ -62,14 +62,14 @@ def rows(db, horizon, stored=False):
         cursor = db.cursor()
         if stored:
             cursor.row_factory = None
-        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
+        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)))
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
     raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed
     with _opened_lock:
         kept = _opened.get(path, {}) if path else {}
     order, out, marks = [], {}, {}
-    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):  # one row at a time
+    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)):  # one row at a time
         mark = hashlib.blake2b(repr(row).encode(), digest_size=16).digest()
         order.append(event_id)
         hit = kept.get(event_id)
@@ -119,10 +119,16 @@ def stage(db, history_rows):
     db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
 
 
-def compare(db):
-    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare)."""
-    db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
-               '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+def compare(db, some=False):
+    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare).
+    some: only the messages in temp.changed_events were made again."""
+    if some:
+        db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g '
+                   'WHERE event_id IN (SELECT event_id FROM temp.changed_events) AND NOT EXISTS '
+                   '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+    else:
+        db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
+                   '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
     db.execute('CREATE TEMP TABLE new_history_events AS SELECT node_id,event_id,at,direct FROM temp.staged_history_events s WHERE NOT EXISTS '
                '(SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
 

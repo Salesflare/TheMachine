@@ -3,7 +3,7 @@ title: Fireflies
 area: connections
 summary: Summaries and transcripts of the meetings Fireflies recorded. It only reads.
 covers: connector:fireflies
-code: connectors/fireflies.py, meeting_notes.py, onboarding.py
+code: connectors/fireflies.py, machine/meetings/meeting_notes.py, onboarding.py
 site: Connect, More sources, Remove
 ---
 ## What it reads

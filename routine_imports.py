@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-import recurring
+from machine.todos import recurring
 
 PROMPT_MAX = 12000  # what a run sees of a job's prompt: its start and its end, where later corrections go
 # Token-like strings never reach a run: keys, bearer tokens, long opaque strings
@@ -263,9 +263,14 @@ def _collector(message, commands):
     return None
 
 
+_CRON_DAYS = {'sun': '0', 'mon': '1', 'tue': '2', 'wed': '3', 'thu': '4', 'fri': '5', 'sat': '6'}
+
+
 def _dow(field):
-    """Cron's days of the week as Python weekdays (Monday 0), or None when it isn't a plain list or range."""
+    """Cron's days of the week as Python weekdays (Monday 0), numbers or names (MON-FRI), or None when it isn't a plain list
+    or range."""
     days = set()
+    field = re.sub(r'[a-z]+', lambda m: _CRON_DAYS.get(m[0][:3], 'x'), field.lower())
     for part in field.split(','):
         m = re.fullmatch(r'(\d)(?:-(\d))?', part)
         if not m:
@@ -277,12 +282,31 @@ def _dow(field):
     return days
 
 
-def rhythm(schedule, today, tz=None):
+def _hours_apart(fields):
+    """Hours between two runs of "0 * * * *" or "30 */3 * * *", or None."""
+    m = re.fullmatch(r'\*(?:/(\d{1,2}))?', fields[1])
+    n = int(m[1] or 1) if m else 0
+    return n if fields[0].isdigit() and fields[2:] == ['*', '*', '*'] and 1 <= n <= 12 and 24 % n == 0 else None
+
+
+def rhythm(schedule, today, tz=None, own=False):
     """A job's schedule as a routine's rhythm: (rule, anchor, at), or None when it runs more than once a day or in a
-    way a routine can't. Two days a week becomes weekly on the first; three or more weekdays become weekdays."""
+    way a routine can't. Two days a week becomes weekly on the first; three or more weekdays become weekdays. own: a job
+    one of our runs made, taken over as it is: only a rhythm a routine has exactly, every few hours too."""
     schedule = schedule or {}
     if schedule.get('kind') == 'cron':
         fields = str(schedule.get('expr') or '').split()
+        if len(fields) == 6 and fields[0] in ('0', '00'):  # with seconds first
+            fields = fields[1:]
+        if own and len(fields) == 5 and _hours_apart(fields):
+            return {'unit': 'hour', 'n': _hours_apart(fields)}, today, f'00:{int(fields[0]):02d}'
+        every = re.fullmatch(r'\*/([2346])', fields[3]) if len(fields) == 5 else None
+        if every and fields[0].isdigit() and fields[1].isdigit() and fields[2].isdigit() and fields[4] == '*' and 1 <= int(fields[2]) <= 28 \
+                and int(fields[0]) <= 59 and int(fields[1]) <= 23:  # every 3 months: from January, as cron counts
+            rule, day = {'unit': 'month', 'n': int(every[1])}, today.replace(day=int(fields[2]))
+            while day < today or (day.month - 1) % rule['n']:
+                day = (day.replace(day=1) + dt.timedelta(days=32)).replace(day=int(fields[2]))
+            return rule, day, f'{int(fields[1]):02d}:{int(fields[0]):02d}'
         if len(fields) != 5 or not fields[0].isdigit() or not fields[1].isdigit() or fields[3] != '*':
             return None
         minute, hour, dom, dow = int(fields[0]), int(fields[1]), fields[2], fields[4]
@@ -293,8 +317,12 @@ def rhythm(schedule, today, tz=None):
             rule = {'unit': 'day', 'n': 1}
             return rule, recurring.anchor_for(rule, today), at
         if dom == '*':
+            nth = re.fullmatch(r'(\w+)#([1-4])|(\w+)#?L', dow, re.I)  # the first Monday (MON#1), the last Friday (FRIL)
+            if nth and (one := _dow(nth[1] or nth[3])) and len(one) == 1:
+                rule = {'unit': 'month', 'n': 1, 'nth': int(nth[2]) if nth[2] else -1}
+                return rule, recurring.anchor_for(rule, today, weekday=min(one), nth=rule['nth']), at
             days = _dow(dow)
-            if not days:
+            if not days or (own and len(days) not in (1, 7) and days != {0, 1, 2, 3, 4}):
                 return None
             if len(days) == 7:
                 rule = {'unit': 'day', 'n': 1}
@@ -312,6 +340,9 @@ def rhythm(schedule, today, tz=None):
         return None
     if schedule.get('kind') == 'every':
         every, anchor_ms = schedule.get('everyMs'), schedule.get('anchorMs') or 0
+        if own and isinstance(every, int) and every % 3_600_000 == 0 and 1 <= every // 3_600_000 <= 12 and 24 % (every // 3_600_000) == 0:
+            start = dt.datetime.fromtimestamp(anchor_ms / 1000, tz or dt.timezone.utc)
+            return {'unit': 'hour', 'n': every // 3_600_000}, today, start.strftime('%H:%M')
         if not isinstance(every, int) or every < DAY_MS or every % DAY_MS:
             return None
         days = every // DAY_MS
@@ -336,10 +367,10 @@ def rhythm(schedule, today, tz=None):
     return None
 
 
-def jobs(config, today, tz=None, strict=False):
+def jobs(config, today, tz=None, strict=False, own=False):
     """The OpenClaw jobs that could be routines, in OpenClaw's own order: [{'id', 'name', 'prompt', 'rule', 'anchor',
     'at'}]. Empty when there is no OpenClaw state to read; strict: a state database that could not be read raises
-    instead (sqlite3.Error), so a caller can tell it from one without such jobs."""
+    instead (sqlite3.Error), so a caller can tell it from one without such jobs. own: rhythms as they are (rhythm)."""
     path = state_path(config)
     if not path.is_file():
         return []
@@ -371,7 +402,7 @@ def jobs(config, today, tz=None, strict=False):
             job = json.loads(job_json or '{}')
         except ValueError:
             continue
-        got = rhythm(job.get('schedule'), today, tz)
+        got = rhythm(job.get('schedule'), today, tz, own)
         prompt = prompt_of(job)
         if not got or len(prompt) < 20 or not re.fullmatch(r'[A-Za-z0-9-]{8,64}', str(job_id or '')):
             continue

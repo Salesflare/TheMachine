@@ -240,7 +240,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     # the checks that close a to-do can say so; a message collected before has no list, and then nobody can tell.
     metadata['attachments'] = attachment_names(raw.get('payload'))
     booked = bookings.read(bodies['text/html'])
-    if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (trip_notes.py)
+    if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (machine/knowledge/trip_notes.py)
         metadata['bookings'] = booked
     emoji = email_reaction(raw.get('payload'))
     if emoji:  # an emoji reaction: a badge on the mail it reacts to, never a mail of its own (machine/reactions.py)
@@ -517,11 +517,10 @@ def _sync_mail(store, config, account, microsoft):
                 recent_modified[source_id] = modified
         if refs:
             with store.connect() as db:
-                marks = ','.join('?' for _ in refs)
                 kept = {r['source_id']: r for r in db.execute(
                     'SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? '
-                    f"AND kind='gmail.message' AND deleted=0 AND source_id IN ({marks})",
-                    (account['id'], *(r['id'] for r in refs)))}
+                    "AND kind='gmail.message' AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))",
+                    (account['id'], json.dumps([r['id'] for r in refs])))}
             for ref in refs:
                 source_id = ref['id']
                 take(source_id, lambda: outlook_copy(source, ref, kept.get(source_id)) or read(source_id)())

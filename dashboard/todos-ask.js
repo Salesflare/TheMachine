@@ -10,7 +10,7 @@ async function askAct(b){const id=b.dataset.id,s=state.suggestions.find(x=>x.id=
  try{await saveDecision(id,'other',askReply(qs,vals),true,inChat?'chat-':'');askPicks.delete(id);askMissing.delete(id);
   if(inChat&&chatId===id){chat={...chat,active:true,cursor:null};paintChat();chatToEnd();chatPoll()}}
  catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}}
-// A wrong thing fixed where it came from (corrections.py): what is right now and where the wrong one came from, in the
+// A wrong thing fixed where it came from (machine/learning/corrections.py): what is right now and where the wrong one came from, in the
 // owner's words, with Undo while it holds; an undone one stays, marked.
 function chatFixed(i){const sep=html`<span class="learned-sep" aria-hidden="true">·</span>`,what=Array.isArray(i.line)?window.t(...i.line):String(i.text||''),
  line=i.from?window.t('Fixed: {}, from {}',what,i.from):window.t('Fixed: {}',what);

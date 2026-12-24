@@ -15,7 +15,7 @@ import time
 
 import help_chat
 import i18n
-import memory_use
+from machine.learning import memory_use
 import model_service
 import next_actions
 from machine import model_reply, owner_name
@@ -39,6 +39,7 @@ ITS_OWN = {'body', 'revision', 'response_options'}  # the old text's; all else o
 MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
 PROMPT_CHARS = 60000
 WAIT = 25           # seconds a start that is ready still waits for the turn
+NO_CHANGE = 'not_a_change'
 PENDING = voices.LESSON_PENDING
 LESSON_DAYS, LESSON_TRIES, LESSON_EVERY = 3, 3, 120
 
@@ -80,7 +81,8 @@ class OneTurnChangeApp:
             LOG.warning('change turn not asked error=%s', type(error).__name__)
             return None
         if isinstance(asked, str):
-            self._timed(job['job_id'])['why'] = asked
+            if asked != NO_CHANGE:  # else the reply turn says why it isn't one (one_turn.py)
+                self._timed(job['job_id'])['why'] = asked
             return None
         turn = ChangeTurn()
         self.one_turn_shown[job['job_id']] = ''
@@ -105,12 +107,12 @@ class OneTurnChangeApp:
         """(the owner's note, the draft as it is) or one fixed word for why the full run does this."""
         sid = job['suggestion_id']
         if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', 'ahead')):
-            return 'special'
+            return NO_CHANGE
         with self.store.connect() as db:
             note = db.execute(f"SELECT id,feedback FROM decisions WHERE id=? AND choice='other' AND source IN ({','.join('?' * len(OWNER_SOURCES))})",
                               (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
             if not note or not str(note['feedback'] or '').strip():
-                return 'not_a_change'
+                return NO_CHANGE
             if len(note['feedback']) > NOTE_CHARS:
                 return 'too_long'
             if db.execute('SELECT 1 FROM decision_asks WHERE decision_id=?', (note['id'],)).fetchone():
@@ -178,7 +180,8 @@ class OneTurnChangeApp:
             todo = db.execute('SELECT title,body,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
             own = json.loads(todo['event_ids'] or '[]')
             newer = [r['id'] for r in self.handled_since(db, own, self.handled_people(db, own, todo['title']))]
-        messages, views = inline_block(self, sid, newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True)
+        # what came since elsewhere on this side too: a chat with the same person, a meeting with them (one_turn_start.one_turn_messages)
+        messages, views = inline_block(self, sid, newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True, side=self.lookup_side(sid))
         if own and not (messages and set(newer) <= {v['id'] for v in views}):
             raise ChangeNotWhole('messages')
         earlier = self.one_turn_earlier(job)
@@ -204,6 +207,7 @@ class OneTurnChangeApp:
 
     def change_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has. A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)

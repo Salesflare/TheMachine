@@ -17,7 +17,7 @@ from machine.faults import code_version, fault_event
 from machine.model_usage import telegram_account
 from machine.telegram_cache import owner_dm, read_cache, transcript_refs
 import next_actions
-import parked_fixes
+from machine.setup import parked_fixes
 from sources import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
 
@@ -107,7 +107,7 @@ def delivery_candidates(config, account, state):
             if refs:
                 rows = db.execute(
                     "SELECT id,status,failed_at FROM delivery_queue_entries WHERE queue_name='outbound-prepared-v1' "
-                    f"AND status IN ('pending','failed') AND id IN ({','.join('?' for _ in refs)})", tuple(refs)).fetchall()
+                    "AND status IN ('pending','failed') AND id IN (SELECT value FROM json_each(?))", (json.dumps(list(refs)),)).fetchall()
                 refs = {key: refs[key] for key, _, _ in rows}
                 for key, status, at in rows:
                     if status == 'failed' and at is not None:
@@ -370,8 +370,8 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
         if deliveries:
             with store.connect() as db:
                 existing = {r[0] for r in db.execute(
-                    f"SELECT source_id FROM events WHERE account_id=? AND source_id IN ({','.join('?' for _ in deliveries)})",
-                    (account['id'], *(d['source_id'] for d in deliveries)))}
+                    'SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                    (account['id'], json.dumps([d['source_id'] for d in deliveries])))}
             new = [d for d in deliveries if d['source_id'] not in existing]
             # The inbound audit can land after the send failed. Keep the journal alert in health until the
             # proof is complete, so an early review cannot consume the only chance to surface the missed reply.
@@ -415,7 +415,7 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
             store.system_log_cards(account['id'], found)
         store.settle_system_log_cards(failed, running, succeeded)
         store.settle_faults(code_version(next_actions.app_dir(config)))
-        # the Machine's own changes an update set aside come back as to-dos (parked_fixes.py)
+        # the Machine's own changes an update set aside come back as to-dos (machine/setup/parked_fixes.py)
         store.parked_fix_cards(account['id'], parked_fixes.pending(next_actions.app_dir(config)))
         # a changed bridge the nightly update could not put into OpenClaw (machine/bridge_wait.py): one to-do after
         # a few quiet nights, closed once it is in. Self-hosted only: a hosted Machine's agent installs its releases.

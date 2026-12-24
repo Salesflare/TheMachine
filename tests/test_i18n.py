@@ -158,7 +158,7 @@ class CatalogTest(unittest.TestCase):
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
-            # Learning, Bring these in: only shown when OpenClaw's own notes (MEMORY.md, USER.md) hold something to keep (bring_in.py)
+            # Learning, Bring these in: only shown when OpenClaw's own notes (MEMORY.md, USER.md) hold something to keep (machine/learning/bring_in.py)
             'From your OpenClaw notes. Only what you tick is kept.',
             # Terminal: `assistant` setup errors and commands to type
             'No OpenClaw Gateway systemd unit found',
@@ -249,7 +249,7 @@ class ServerTextTest(unittest.TestCase):
         self.assertEqual(i18n.t('Language'), 'Language')
 
     def test_the_digest_reads_in_the_owners_language(self):
-        import notify
+        from machine import notify
         locale_prefs.configure({'language': 'nl'})
         out = notify.compose([{'at': '2026-10-27T09:00', 'title': 'Standup', 'guests': []}], [{'title': 'A'}], [{'title': 'B'}, {'title': 'C'}],
                              name='Robin', total=14)

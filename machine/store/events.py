@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -37,14 +38,15 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, connected_app, connected_apps, default_exclusions,
                                         excluded_by_rules, first_rule, healthy as connections_healthy, routine_rules)
 from machine.sources.gmail import machine_notice
+from machine.sources import phone_chats
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text, storable
-import meeting_notes
+from machine.meetings import meeting_notes
 import message_seal
-from machine.search import passages
+from machine.search import newest, passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 from machine.sources import verified_sender
@@ -63,7 +65,7 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
-def message_check(db, config, area=None, *, owner=None):
+def message_check(db, config, area=None, *, owner=None, few=False, own=None):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
@@ -79,7 +81,7 @@ def message_check(db, config, area=None, *, owner=None):
             gone, owner = graph.forgotten(db), owner if owner is not None else graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
-    is_held = knowledge.held_check(db, area)  # loads the private threads and Only you messages once for every row
+    is_held = knowledge.held_check(db, area, few, own)  # loads the private threads and Only you messages once for every row
     failed = []
 
     def check(row):
@@ -91,7 +93,7 @@ def message_check(db, config, area=None, *, owner=None):
         if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
             return 'It is from someone deleted permanently.'
         try:
-            private = failed or is_held({'id': row['id'], 'kind': row['kind'], 'metadata': meta})
+            private = failed or is_held({'id': row['id'], 'kind': row['kind'], 'account_id': row['account_id'], 'metadata': meta})
         except (sqlite3.Error, ValueError):
             failed.append(True)  # a load that cannot run hides, and is not tried again for each row
             private = True
@@ -99,6 +101,19 @@ def message_check(db, config, area=None, *, owner=None):
             return 'It is kept private.'
         return None
     return check
+
+
+def start_check(db, config, area, suggestion_id):
+    """message_check for the few messages (and files on them) a to-do's start may list by itself (related_area), however
+    they were found. A to-do of the owner alone lists what is kept from others too, as they can read it anyway. One a
+    teammate or the family gave, got or reviews (shared_graph/private.py with_fleet) lists nothing kept private, sensitive or Only you,
+    and nothing with someone the owner always keeps private. Never the other area's, either way."""
+    from machine.shared_graph import private as shared_graph_private  # noqa: PLC0415
+    if not shared_graph_private.with_fleet(db, suggestion_id):
+        row = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        return message_check(db, config, area, few=True, own=set(json.loads(row['account_ids'] or '[]')) if row else set())
+    check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db)
+    return lambda row: check(row) or ('Someone on it is kept private.' if kept(row) else None)
 
 
 def _meta(value):
@@ -437,7 +452,7 @@ class EventsStore:
 
     def migrate_ticktick_events(self, account):
         """Refile the self-built connector's evidence in place. To-do attachments all point to these same IDs."""
-        import task_sync
+        from machine.todos import task_sync
         from connectors.ticktick import identifier, key_of
 
         with self.connect() as db:
@@ -648,11 +663,11 @@ class EventsStore:
     def left_out(self, db, account, event):
         """Whether a page would leave this event out right now (commit_page's own two checks): an owner's exclusion that
         drops it (not a routine_recurring one, which only skips the review), or a forgotten person who sent it. What
-        is checked on a stored message right before work on what came with it (whatsapp_images_app)."""
+        is checked on a stored message right before work on what came with it (machine.app.whatsapp_images)."""
         if first_rule(routine_rules((getattr(self, 'exclusions', None) or {}).get(account))[0], event) is not None:
             return True
         return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
-                    and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
+                    and graph.from_forgotten(event['kind'], phone_chats.of(event), graph.Owner({}), graph.forgotten(db)))
 
     def update_event_details(self, db, event_id, metadata, *, refile_as=None):
         """Update bookkeeping on a reading, optionally filing the same reading as a reviewed kind."""
@@ -741,7 +756,7 @@ class EventsStore:
             by_rule += repeats
             if events and graph.anyone_forgotten(db):  # someone the owner deleted permanently: what they send is not kept or learned from
                 gone, owner = graph.forgotten(db), graph.Owner({})
-                dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], e['metadata'], owner, gone)]
+                dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], phone_chats.of(e), owner, gone)]
                 if dropped:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
@@ -879,7 +894,7 @@ class EventsStore:
                           metadata, int(event['deleted']), digest, now())
                 if old:
                     if how and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
-                        import experience  # it imports the store's modules
+                        from machine.runs import experience  # it imports the store's modules
                         gone_found.update(experience.messages(db, [old['id']]))
                     # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
                     if keeping:
@@ -923,9 +938,9 @@ class EventsStore:
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
-                import source_quotes
+                from machine.learning import source_quotes
                 source_quotes.clear(db, gone_found, now())  # what was learned from them stays, the line it quoted goes
-                import experience
+                from machine.runs import experience
                 import deletion_reach
                 from machine.store import proposals
                 # the links to their runs, read before their memory-use lines and to-dos go; the tool calls and run
@@ -973,7 +988,7 @@ class EventsStore:
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
         if gone_found:
-            import experience
+            from machine.runs import experience
             try:
                 experience.forget_quoting(self.connect, gone_found, tied)
             except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
@@ -1118,6 +1133,8 @@ class EventsStore:
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
         limit = max(len(set(event_ids)), 1) if event_ids is not None and not page else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
+        # A list or a search reads only as far as it shows (newest.py); those waiting for a review and named ones are few
+        listed = not pending and event_ids is None
         sql = 'SELECT e.* FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND ' + browser_history.SHOWN.format(e='e')
         args = [json.dumps(list(account_ids))]
         if pending:
@@ -1150,7 +1167,12 @@ class EventsStore:
         sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC"
         args.extend([now(), now()])
         with (contextlib.nullcontext(search_db) if search_db is not None else self.connect()) as db:
-            if visible is None:
+            if listed:
+                shown = visible(db) if visible else None
+                match = message_seal.match(self, query.split(), ' AND ') if query else None
+                found = newest.rows(db, account_ids, now(), match=match, kinds=kinds, since=since, days=days)
+                rows = [dict(r) for r in itertools.islice((r for r in found if shown is None or shown(r)), limit)]
+            elif visible is None:
                 rows = [dict(r) for r in db.execute(sql + ' LIMIT ?', (*args, limit))]
             else:
                 shown = visible(db)
@@ -1336,8 +1358,11 @@ class EventsStore:
                     'ORDER BY n.strength DESC', (json.dumps(ids),)).fetchall()
                 people = sorted({r['id'] for r in found if r['kind'] == 'person'})
                 # The open projects its people are on, and the ones its own signal was filed under
-                on_people = db.execute("SELECT l.a,'project:'||p.id,p.name FROM graph_links l JOIN projects p ON 'project:'||p.id=l.b "
-                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) ORDER BY p.id",
+                # each person's links to projects only, by the links' own key, then those projects: left to itself SQLite
+                # asked every project about every guest
+                on_people = db.execute("SELECT l.a,l.b,p.name FROM graph_links l CROSS JOIN projects p ON p.id=CAST(substr(l.b,9) AS INTEGER) "
+                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) "
+                                       "AND l.b>='project:' AND l.b<'project;' AND l.b='project:'||p.id ORDER BY p.id",
                                        (json.dumps(people),)).fetchall() if people else []
                 filed = db.execute("SELECT e.event_id,'project:'||p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id "
                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()

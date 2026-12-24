@@ -1,6 +1,7 @@
 """Which model a run uses, over which way, at which address and with which key: OpenClaw's own settings, read each time and
-never written. None: this model can't be reached from here. A Claude sign-in never can: that one only goes through the
-owner's own `claude` program. OpenClaw's own ChatGPT sign-in isn't used either; the owner's sign-in to this app is.
+never written. None: this model can't be reached from here. A Claude sign-in only goes through the owner's own
+`claude` program (claude_program.py), never through our engine. OpenClaw's own ChatGPT sign-in never leaves OpenClaw: with
+`own_loop_through_openclaw` it makes the call for us (through_openclaw); the owner's own sign-in to this app goes first.
 
 Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
 a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
@@ -12,14 +13,21 @@ import importlib
 import ipaddress
 import json
 import logging
+import os
 import re
+import secrets
+import threading
+import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import chat_model
 import model_fallback
+import models
+from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
-from machine.engine import thinking
+from machine.engine import claude_program, thinking
 
 LOG = logging.getLogger('personal-assistant')
 WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
@@ -39,6 +47,8 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
+    'chatgpt': '2026-12-23: the owner\'s plan over their own sign-in here: two tools at once and their results given back, with GPT-6.2 Sol',
+    'chatgpt search': '2026-12-23: one look on the web with GPT-6.2 Sol',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
     'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
@@ -47,9 +57,14 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     'google gemini-3.5-flash-lite': '2026-12-22, a free key: two tools at once and their results given back',
     'google gemini-4-hydrogen': '2026-12-22, a free key: two tools at once and their results given back',
     'google gemini-4-helium': '2026-12-22, a free key: two tools at once and their results given back; once busy or silent for minutes',
+    'openclaw': '2026-12-23, a free ChatGPT plan, OpenClaw 2026.11.33 running lean on our own test Machine: two tools at once, three runs at once, a stop, a restart halfway, with GPT-6 Luna',
     'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
 }
 AZURE = ('.openai.azure.com', '.services.ai.azure.com')
+THROUGH = '/assistant/model'  # openclaw-plugin/route/model-route.ts, at OpenClaw's own address on this computer
+THROUGH_KEY = 'model-route.key'  # beside the database: what the engine shows it
+ASKED_FOR = 60  # seconds an answer of it holds: whether this OpenClaw can do it
+_there, _there_lock = {}, threading.Lock()  # address: (when asked, whether it can)
 SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
 
 
@@ -67,8 +82,10 @@ class Route:
 
     def kind(self):
         """Its name in CHECKED; '' for an address of the owner's own."""
-        if self.api == 'chatgpt':
-            return 'chatgpt'  # the owner's plan: not what an OpenAI key gets
+        if self.api in ('chatgpt', claude_program.API):
+            return self.api  # the owner's plan: not what a key gets
+        if self.base_url.startswith('http://127.0.0.1:') and self.base_url.endswith(THROUGH):
+            return 'openclaw'
         if self.api == 'responses' and self.provider == 'included':
             return 'included'
         if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
@@ -97,9 +114,8 @@ class Route:
 
 
 def settings(config):
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
     try:
-        found = json.loads(path.read_text(encoding='utf-8'))
+        found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
     return found if isinstance(found, dict) else {}
@@ -207,10 +223,56 @@ def signed_in(config, model, background, refused=None, asked=None):
     return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
 
 
+def through_key(config):
+    """What the engine shows OpenClaw's plugin (openclaw-plugin/route/model-route.ts): made once, for this account only."""
+    path = Path((config or {}).get('database') or '~/.local/share/personal-assistant/events.sqlite').expanduser().parent / THROUGH_KEY
+    with contextlib.suppress(FileExistsError):
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as handle:
+            handle.write(secrets.token_hex(32))
+    return path.read_text(encoding='utf-8').strip()
+
+
+def through_openclaw(config, model, asked=None):
+    """The ChatGPT sign-in OpenClaw keeps: OpenClaw makes the call and passes on the answer, we never see a token. None: not
+    switched on, no such sign-in, a level only OpenClaw can place, or this OpenClaw can't do it now (its helpers moved, or
+    it is down). Then the whole run is OpenClaw's, from its start."""
+    if not feature_flags.on(config, 'own_loop_through_openclaw') or not any(
+            of == 'openai' and kind == 'oauth' for of, kind, _ in openclaw_side.profile_routes(config)):
+        return None
+    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
+    if effort in ('max', thinking.ELSEWHERE):
+        return None
+    address = f'http://127.0.0.1:{openclaw_gateway.port(config)}{THROUGH}'
+    try:
+        key = through_key(config)
+    except OSError:
+        return None
+    with _there_lock:
+        when, can = _there.get(address, (None, False))
+        if when is None or time.monotonic() - when > ASKED_FOR or not can:
+            try:
+                ask = urllib.request.Request(address + '/responses', headers={'Authorization': 'Bearer ' + key})
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ask, timeout=3) as answer:
+                    can = json.loads(answer.read(1000)).get('ok') is True
+            except (OSError, ValueError, AttributeError):
+                can = False
+            _there[address] = (time.monotonic(), can)
+    return Route(address, key, model, 'openai', effort=effort) if can else None
+
+
 def route(config, provider=None, model=None, background=True, asked=None):
     """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
-    found = way_to(config, provider, model, background, asked)
+    found = on_claude(config, provider, model, asked) or way_to(config, provider, model, background, asked)
     return found if found and found.checked() and found.effort != thinking.ELSEWHERE else None
+
+
+def on_claude(config, provider, model, asked=None):
+    """The owner's Claude plan, through their own `claude` program: no key and no address here, that program has the sign-in."""
+    ref = f'{provider}/{model}' if provider and model else chat_model.main(config or {})[0]
+    provider, _, model = str(ref or '').split('@', 1)[0].partition('/')
+    if not model or not chat_model.claude_code(config or {}, f'{provider}/{model}') or not claude_program.program(config):
+        return None
+    return Route('', '', model, provider, effort=thinking.effort(config, provider, model, asked, 'messages'), api=claude_program.API)
 
 
 def way_to(config, provider=None, model=None, background=True, asked=None):
@@ -220,7 +282,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if not (provider and model):
         main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
         provider, _, model = str(main.get('primary') or '' if isinstance(main, dict) else main).partition('/')
-    model = str(model or '').split('@', 1)[0]  # what follows names a sign-in of OpenClaw's
+    model, pinned, _ = str(model or '').partition('@')  # what follows names a sign-in of OpenClaw's
     ref = f'{provider}/{model}'
     if not provider or not model or chat_model.claude_code(config, ref):
         return None
@@ -230,6 +292,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if provider == 'ollama' or provider not in PROVIDERS:
         return None
     own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
+    own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
     return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)
@@ -237,10 +300,16 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
 
 def more_there(config, background=True):
     """Whether OpenClaw has a fallback model that doesn't run here: then a run that ended here because its model gave no
-    answer is better tried again there."""
+    answer is better tried again there. A run on a Claude plan has none here: its program can't change to another."""
     main, refs = model_fallback.configured(config)
     refs = model_fallback.separate(main, refs, config) if background else refs
-    return any(route(config, *ref.split('/', 1), background) is None for ref in refs)
+    return bool(refs) and chat_model.claude_code(config or {}, main) or any(next_way(config, ref, background) is None for ref in refs)
+
+
+def next_way(config, ref, background, asked=None):
+    """The route of a fallback model for a run that is going in our engine: never a Claude plan, which is another program."""
+    way = route(config, *ref.split('/', 1), background, asked)
+    return way if way and way.api != claude_program.API else None
 
 
 def after(config, tried, error, background=True, asked=None):
@@ -263,8 +332,17 @@ def after(config, tried, error, background=True, asked=None):
         provider, _, model = ref.partition('/')
         if (provider, model) in had or (error in SAME_ACCOUNT and provider == failed.provider):
             continue
-        way = route(config, provider, model, background, asked)
+        way = next_way(config, ref, background, asked)
         if way:
             LOG.info('engine goes on with another model after=%s', error)
             return way
     return None
+
+
+def reads_pictures(config, way):
+    """Whether the model reads pictures in a message: known from the owner's settings, or a key's own provider, whose models
+    here all do. Through OpenClaw's ChatGPT sign-in too (tried 2026-12-24 with GPT-6 Luna, in a message and in a tool's answer),
+    but for the small Spark models, which read words only. Not on a ChatGPT sign-in of our own: never tried."""
+    if way.kind() == 'openclaw':
+        return 'spark' not in way.model
+    return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}'))

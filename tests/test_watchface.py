@@ -2,6 +2,8 @@
 layer; stacking a greeting over an idle loop once showed two robots' arms at the same time when the face replayed
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
+import datetime
+import math
 import re
 import xml.etree.ElementTree as ET
 import unittest
@@ -41,12 +43,73 @@ class WatchFaceTest(unittest.TestCase):
     def test_one_animated_robot_at_a_time(self):
         self.assertEqual(list(self.moods()), ['needsYou', 'preparing', 'allDone', 'asleep'])
         for mood, branch in self.moods().items():
-            if mood != 'needsYou':
-                self.assertEqual(len(list(branch.iter('PartAnimatedImage'))), 1, mood)
+            clips = len(list(branch.iter('PartAnimatedImage')))
+            if mood in ('allDone', 'asleep'):
+                self.assertEqual(clips, 1, mood)
                 continue
-            pick, = branch.iter('Condition')  # one choice, by the occasion, and one robot in each of its answers
-            self.assertEqual([len(list(a.iter('PartAnimatedImage'))) for a in pick if a.tag != 'Expressions'], [1] * 6)
-            self.assertEqual(len(list(branch.iter('PartAnimatedImage'))), 6)  # and none beside it
+            # one choice after another, by the occasion and the clock: every answer has one robot, and none stands beside it
+            choices = [a for c in branch.iter('Condition') for a in c if a.tag != 'Expressions' and a.find('Condition') is None]
+            lit = [a for a in choices if a.find('PartAnimatedImage') is not None]
+            self.assertEqual([len(list(a.iter('PartAnimatedImage'))) for a in lit], [1] * clips)
+            self.assertEqual(clips, 11 if mood == 'needsYou' else 3)
+
+    def poses(self, group):
+        """What the group draws in each answer: {pose: [pictures]}."""
+        return {a.get('expression', 'wave'): [i.get('resource') for i in a.iter() if i.tag in ('Image', 'AnimatedImage')]
+                for c in group.iter('Condition') for a in c if a.tag != 'Expressions'}
+
+    def pose_at(self, group, default):
+        """The face's own expressions as one function: (month, day, hour, minute, weekday) -> the pose the group shows then."""
+        def python(e):
+            depth, mark, nested = 0, None, 0
+            for i, ch in enumerate(e):  # a ? b : c, the outermost one
+                depth += (ch == '(') - (ch == ')')
+                if ch == '?' and not depth:
+                    mark, nested = (i if mark is None else mark), nested + 1
+                elif ch == ':' and not depth:
+                    nested -= 1
+                    if not nested:
+                        return f'({python(e[mark + 1:i])} if {python(e[:mark])} else {python(e[i + 1:])})'
+            out, i = '', 0
+            while i < len(e):  # and what stands between brackets
+                if e[i] == '(':
+                    depth, j = 1, i + 1
+                    while depth:
+                        depth, j = depth + (e[j] == '(') - (e[j] == ')'), j + 1
+                    out, i = out + f'({python(e[i + 1:j - 1])})', j
+                else:
+                    out, i = out + e[i], i + 1
+            return out
+        node = next(g for g in ET.fromstring(self.xml).iter('Group') if g.get('name') == group)
+        rules = [(e.get('name'), python(e.text)) for e in next(node.iter('Expressions'))]
+        code = '[' + ', '.join(f'({name!r}, {re.sub(r"\[(\w+)\]", r"\1", e).replace("&&", " and ").replace("||", " or ")})' for name, e in rules) + ']'
+        code = compile(code, group, 'eval')  # our own file
+        def at(month, day, hour, minute, weekday):
+            hits = [n for n, yes in eval(code, {'floor': math.floor, 'MONTH': month, 'DAY': day, 'HOUR_0_23': hour, 'MINUTE': minute, 'DAY_OF_WEEK': weekday}) if yes]  # noqa: S307
+            self.assertLessEqual(len(hits), 1)
+            return hits[0] if hits else default
+        return at
+
+    def day(self, group, default, date):
+        """The pose in each three minutes of a day and of the first hour of the next one, the same in all three."""
+        at, minutes = self.pose_at(group, default), []
+        for hour in range(25):
+            d = date + datetime.timedelta(days=hour // 24)
+            minutes += [at(d.month, d.day, hour % 24, m, d.isoweekday() % 7 + 1) for m in range(60)]
+        self.assertEqual(minutes, [p for p in minutes[::3] for _ in range(3)])
+        return minutes[::3]
+
+    def test_always_on_keeps_the_pose_of_the_lit_robot(self):
+        """At a look he stands exactly as he stood in always-on, and before any data came he does too."""
+        scene = ET.fromstring(self.xml).find('Scene')
+        named = {g.get('name'): self.poses(g) for g in scene.iter('Group')}
+        lit = named['needs_you']
+        self.assertEqual(len(lit), 11)
+        for group, base in (('ambient_calm', lit), ('lit_no_data', lit), ('ambient_no_data', lit), ('ambient_calm_working', named['needs_you_working'])):
+            kind = 'rest' if group == 'lit_no_data' else 'ambient'
+            self.assertEqual(named[group], {k: [v[0].replace('rest', kind)] for k, v in base.items()}, group)
+        for still, clip in [*lit.values(), *named['needs_you_working'].values()]:
+            self.assertEqual(still, 'robot_rest_' + {'robot_wave': 'calm', 'robot_stretch': 'calm', 'robot_yawn': 'calm'}.get(clip, clip[6:]))
 
     def test_always_on_shows_the_mood_of_the_lit_robot(self):
         """Always-on once drew the same awake robot whatever the mood, also while the lit one slept: each mood's branch
@@ -59,7 +122,9 @@ class WatchFaceTest(unittest.TestCase):
                 lit = group.get('alpha', '255') != '0'
                 self.assertEqual(variant.get('value'), '0' if lit else '255')
                 images = [i.get('resource') for i in group.iter('Image')]
-                if lit:
+                if still == 'calm':  # the pose of the moment: test_always_on_keeps_the_pose_of_the_lit_robot
+                    self.assertEqual({i[:len('robot_rest_' if lit else 'robot_ambient_')] for i in images} - {'robot_rest_' if lit else 'robot_ambient_'}, set(), mood)
+                elif lit:
                     self.assertEqual(images, [f'robot_rest_{still}'], mood)
                 elif images:
                     self.assertEqual(images, [f'robot_ambient_{still}'], mood)
@@ -68,23 +133,28 @@ class WatchFaceTest(unittest.TestCase):
             self.assertEqual('[COMPLICATION.TEXT]' in text, mood in ('needsYou', 'preparing'))  # the to-do count, also while it works
 
     def test_a_clip_covers_the_still_beneath_it(self):
-        """A still beneath a see-through clip showed two robots' arms. Every clip is opaque and has the still's own box; so
-        without a clip he stands there, and with one nothing of the still shows. Before any data the calm one does."""
+        """A still beneath a see-through clip showed two robots' arms, and an opaque still showed its box before the clip was there.
+        So the clip is opaque, and the still is that clip's own first picture, cut out, in the same box."""
         box = {'x': '1', 'y': '10', 'width': '192', 'height': '152'}
         for mood, branch in self.moods().items():
             parts = [p for p in branch.iter() if p.tag == 'PartAnimatedImage' or (p.tag == 'PartImage' and 'robot_rest' in p[0].get('resource'))]
-            self.assertEqual(parts[0].tag, 'PartImage', mood)  # drawn first, so beneath
-            self.assertGreater(len(parts), 1)
+            self.assertEqual([p.tag for p in parts], ['PartImage', 'PartAnimatedImage'] * (len(parts) // 2), mood)
             for p in parts:
                 self.assertEqual(p.attrib, box, mood)
+            # behind the slot stands the awake robot, in the pose of "needs you": the other moods hide it first
+            cover = [g for g in branch.iter('Group') if g.get('name') == 'cover']
+            self.assertEqual([g.attrib for g in cover], [] if mood == 'needsYou' else [{'name': 'cover', **box}], mood)
+            if cover:
+                self.assertEqual(cover[0].find('PartDraw/Rectangle/Fill').get('color'), '#ff000000')
         behind = self.xml.index('<Group name="lit_no_data" x="129" y="210" width="192" height="152"><Variant mode="AMBIENT" target="alpha" value="0" />')
         self.assertLess(behind, self.xml.index('<ComplicationSlot slotId="0"'))
         # and not the sleeping one: after a restart the runtime sometimes draws once and waits for the next look
-        before = self.xml[:self.xml.index('<ComplicationSlot slotId="0"')]
-        self.assertEqual(re.findall(r'resource="(robot_\w+)"', before), ['robot_rest_calm', 'robot_ambient_calm'])
+        # (https://issuetracker.google.com/issues/600089311)
+        self.assertNotIn('sleepy', self.xml[:self.xml.index('<ComplicationSlot slotId="0"')])
         for name in set(re.findall(r'<(?:Animated)?Image resource="(robot_(?!ambient)\w+)"', self.xml)):
             data = (FACE / 'drawable-nodpi' / f'{name}.webp').read_bytes()
-            self.assertFalse(b'ALPH' in data or data[12:16] == b'VP8L' or (data[12:16] == b'VP8X' and data[20] & 0x10), name)
+            see_through = b'ALPH' in data or data[12:16] == b'VP8L' or (data[12:16] == b'VP8X' and bool(data[20] & 0x10))
+            self.assertEqual(see_through, name.startswith('robot_rest_'), name)
             self.assertEqual(picture(data)[:2], (192, 152), name)
 
     def test_the_pictures_leave_the_watch_room(self):
@@ -97,7 +167,7 @@ class WatchFaceTest(unittest.TestCase):
             ambient += w * h * 4 * frames if 'ambient' in file.name else 0
         self.assertGreater(lit, 30e6)  # the count sees the clips
         self.assertLess(lit, 52e6)
-        self.assertLess(ambient, 1e6)
+        self.assertLess(ambient, 2e6)
 
     def test_the_left_ring_does_not_wait_for_a_data_source(self):
         """Weather or steps sat in the slot's EMPTY answer: after a restart of the face an empty slot got no data, and the
@@ -116,31 +186,73 @@ class WatchFaceTest(unittest.TestCase):
         level = next(c for c in ET.fromstring(self.xml).find('Scene').findall('Condition') if '[BATTERY_PERCENT] > 0' in c.find('Expressions')[0].text)
         self.assertEqual(ET.tostring(level, encoding='unicode').count('[BATTERY_PERCENT]') - 1, self.xml.count('[BATTERY_PERCENT]') - 1)
 
-    def test_nothing_is_loaded_when_the_watch_wakes(self):
-        """100033 changed to another clip at each look, from 28 lists: on a Pixel Watch the face hung after always-on. Each
-        occasion has one clip with several movements now, and a look goes on where the last one stopped."""
+    def test_one_pose_per_look(self):
+        """100034 ran through four poses in one look. Now the clock picks one, and a clip only moves within it, about two seconds;
+        then he stands still for nine (delayRepeat). A long last picture is no pause: Google's runtime spreads a clip's time
+        evenly over its pictures, and he moved slowly all the time. 100033 changed clips at each look, and the face hung."""
         self.assertNotIn('<AnimatedImages', self.xml)
         self.assertNotIn('<Images', self.xml)
         for mood in ('needsYou', 'preparing'):
             for part in self.moods()[mood].iter('PartAnimatedImage'):
                 self.assertEqual(part.find('AnimationController').attrib,
-                                 {'play': 'ON_VISIBLE', 'loopCount': '3', 'resumePlayBack': 'TRUE', 'afterPlaying': 'FIRST_FRAME'})
-        self.assertLessEqual(self.xml.count('<PartAnimatedImage'), 9)
+                                 {'play': 'ON_VISIBLE', 'loopCount': '3', 'delayRepeat': '9', 'resumePlayBack': 'FALSE', 'afterPlaying': 'FIRST_FRAME'})
+                data, times, i = (FACE / 'drawable-nodpi' / (part.find('AnimatedImage').get('resource') + '.webp')).read_bytes(), [], 12
+                while i + 8 <= len(data):
+                    size = int.from_bytes(data[i + 4:i + 8], 'little')
+                    if data[i:i + 4] == b'ANMF':
+                        times.append(int.from_bytes(data[i + 20:i + 23], 'little'))
+                    i += 8 + size + (size & 1)
+                self.assertEqual(len(set(times)), 1)
+                self.assertLess(sum(times), 2600)
 
-    def test_each_occasion_has_its_own_movements(self):
-        pick, = self.moods()['needsYou'].iter('Condition')
-        clips = {a.get('expression', 'any day'): a.find('.//AnimatedImage').get('resource') for a in pick if a.tag != 'Expressions'}
-        self.assertEqual(clips, {'newYear': 'robot_newyear', 'christmas': 'robot_christmas', 'lateEvening': 'robot_late',
-                                 'morning': 'robot_morning', 'weekend': 'robot_weekend', 'any day': 'robot_day'})
-        self.assertEqual([i.get('resource') for i in self.moods()['preparing'].iter('AnimatedImage')], ['robot_busy'])
+    def test_a_new_pose_every_three_minutes(self):
+        """Through whole days, midnight included: never the same pose twice in a row, every pose of the moment gets its turn, by day
+        at least six different ones in any half hour, and always-on follows. 100036 kept one for ten minutes, out of
+        four: at every look in between he had his coffee."""
+        ordinary = {'wave', 'wiggle', 'coffee', 'read', 'stretch', 'music', 'plant'}
+        calm = {'read', 'stretch', 'music', 'plant', 'yawn'}
+        alike = {'wave', 'wiggle', 'stretch', 'yawn'}  # standing still, and in always-on, you hardly see a difference
+        seen = set()
+        for date, extra in (((2027, 1, 6), set()), ((2027, 1, 8), set()), ((2027, 1, 9), {'butterfly'}), ((2027, 1, 10), {'butterfly'}), ((2026, 12, 19), {'butterfly'}),
+                            ((2026, 12, 20), {'santa'}), ((2026, 12, 23), {'santa'}), ((2026, 12, 26), {'santa'}), ((2026, 12, 30), set()), ((2026, 12, 31), {'party'}), ((2027, 1, 1), {'party'})):
+            with self.subTest(date=date):
+                day = self.day('needs_you', 'wave', datetime.date(*date))
+                self.assertFalse([i for i in range(len(day) - 1) if day[i] == day[i + 1] or {day[i], day[i + 1]} <= alike])
+                self.assertEqual(set(day[5 * 20:22 * 20]), ordinary | extra)
+                self.assertGreaterEqual(min(len(set(day[i:i + 10])) for i in range(5 * 20, 22 * 20 - 9)), 6)
+                self.assertEqual(set(day[22 * 20:24 * 20]), ordinary | extra if extra == {'party'} else calm)
+                self.assertGreater(len({tuple(day[h * 20:h * 20 + 7]) for h in range(8, 20)}), 1)  # another order per hour
+                for block in range(20):  # who looks at the same minute each hour sees another one too
+                    at = [day[h * 20 + block] for h in range(8, 20)]
+                    self.assertLessEqual(max(map(at.count, at)), 6)
+                for group in ('ambient_calm', 'lit_no_data', 'ambient_no_data'):
+                    self.assertEqual(self.day(group, 'wave', datetime.date(*date)), day, group)
+                seen |= set(day)
+        self.assertEqual(len(seen), 11)
+
+    def test_a_new_working_pose_every_three_minutes(self):
+        day = self.day('needs_you_working', 'pose2', datetime.date(2027, 1, 6))
+        self.assertFalse([i for i in range(len(day) - 1) if day[i] == day[i + 1]])
+        self.assertEqual(set(day), {'pose0', 'pose1', 'pose2'})
+        self.assertEqual(self.day('ambient_calm_working', 'pose2', datetime.date(2027, 1, 6)), day)
+
+    def test_each_clip_is_named_once(self):
+        """The runtime keeps what it has shown for each place that names a clip: with a pose under every occasion it belonged to,
+        the face's memory grew with the day."""
+        clips = re.findall(r'<AnimatedImage resource="(\w+)"', self.xml)
+        self.assertEqual(sorted(clips), sorted(set(clips)))
+        self.assertEqual(len(clips), 16)
 
     def test_always_on_without_any_data_still_has_a_robot(self):
         """Before the app's first answer the slot draws nothing: a still behind it shows, and each mood's own covers it."""
-        behind = self.xml.index('<Group name="ambient_no_data" x="150" y="212" width="150" height="150" alpha="0">')
+        behind = self.xml.index('<Group name="ambient_no_data" x="129" y="210" width="192" height="152" alpha="0">')
         self.assertLess(behind, self.xml.index('<ComplicationSlot slotId="0"'))
-        cover = ('<PartDraw x="22" y="12" width="150" height="150"><Rectangle x="0" y="0" width="150" height="150">'
+        cover = ('<PartDraw x="1" y="10" width="192" height="152"><Rectangle x="0" y="0" width="192" height="152">'
                  '<Fill color="#ff000000" /></Rectangle></PartDraw>')
-        self.assertEqual(len(re.findall(re.escape(cover) + r'<PartImage x="22" y="12" width="150" height="150"><Image resource="robot_ambient_', self.xml)), 4)
+        for mood, branch in self.moods().items():
+            still = next(g for g in branch if (g.get('name') or '').startswith('ambient_'))
+            first = [e for e in still if e.tag != 'Variant'][0]
+            self.assertEqual(ET.tostring(first, encoding='unicode').strip(), ET.tostring(ET.fromstring(cover), encoding='unicode'), mood)
 
     def test_no_app_here_is_backed_up(self):
         """Android copies an app's data to the owner's cloud backup unless its manifest says no."""

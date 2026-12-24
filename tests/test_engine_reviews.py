@@ -60,7 +60,9 @@ class Reviews(test_own_loop.Base):
         fake = FakeModel([calls('begin_analysis', 1, account_ids=['work'], limit=120)], suggests,
                          lambda handler, body: [calls('finish_analysis', 3, analysis_id=claimed(body)['analysis_id'], summary='One to-do', reviewed_ids=[event['id']])])
         app = self.machine(fake)
-        self.assertEqual(self.review(app), 'ok')
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            self.assertEqual(self.review(app), 'ok')
+        self.assertIn('engine run ended kind=review status=ok ', '\n'.join(log.output))  # how the journal shows who reviewed
         self.assertEqual(len(fake.asked), 3)  # the save ended it: no call more to hear that it was saved
         self.assertEqual(self.rows(app, 'SELECT title FROM suggestions'), [('Order the chairs',)])
         self.assertEqual(self.rows(app, 'SELECT status,owner_session FROM analyses'), [('complete', REVIEW_SESSION_PREFIX + self.rows(app, 'SELECT run_id FROM review_runs')[0][0])])
@@ -218,6 +220,17 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.asked_open(fake), [0, 0, 0, 1])
         self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
 
+    def test_a_message_left_out_is_asked_about_in_the_same_run(self):
+        """The app's one question before a review ends (review_second_look): answered, nothing stays unread; unanswered, it comes back."""
+        for judged, unread in ((True, 0), (False, 1)):
+            with self.subTest(judged=judged):
+                fake = FakeModel(self.BEGIN, self.finishes, lambda handler, body: self.finishes(handler, body, reviewed_ids=[1] if judged else []))
+                app = self.machine(fake, review_who_next=True)
+                app.store.config = app.config
+                self.assertEqual(self.review(app), 'ok')
+                self.assertEqual([json.dumps(body['input']).count('left out of reviewed_ids') for body in fake.asked], [0, 0, 1])
+                self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(unread,)])
+
     def test_it_stops_every_time(self):
         """Failed, with its own code: the claim goes back, nothing in it is reviewed, and the next review is OpenClaw's."""
         fake = FakeModel(self.BEGIN, [says('Done.')], [says('Done.')], [says('Done.')])
@@ -293,8 +306,8 @@ class Reviews(test_own_loop.Base):
         said = plugin.split("idempotencyKey:'assistant-review-finish', maxAttempts:", 1)[1]
         self.assertEqual(int(said.split('}', 1)[0]), kinds.TOLD)
 
-    def test_only_a_review_must_end(self):
-        self.assertEqual({name for name, kind in kinds.KINDS.items() if kind.must_end}, {'review'})
+    def test_which_kinds_must_end(self):
+        self.assertEqual({name: kind.told for name, kind in kinds.KINDS.items() if kind.must_end}, {'review': kinds.TOLD, 'preparation': 1})
         self.assertTrue(all(kind.ends_with for kind in kinds.KINDS.values() if kind.must_end))
 
     def test_stopped_for_its_time(self):

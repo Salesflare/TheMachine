@@ -1,6 +1,6 @@
 """Facts brought in from the owner's notes go on the person they are about, in the owner's own words.
 
-Bring these in (bring_in.py) saves the lines of MEMORY.md and USER.md the owner ticks as facts. A line about someone
+Bring these in (machine/learning/bring_in.py) saves the lines of MEMORY.md and USER.md the owner ticks as facts. A line about someone
 else ("My wife Robin is gluten intolerant") then hangs loose under Learning, Facts: it is not on her page, a
 preparation about her doesn't pick it by her record, and a date of birth in it never reaches the Birthdays routine. And
 notes written for an agent read "The owner ...", where the rest of Learning says "you". After each batch the owner
@@ -33,7 +33,7 @@ import re
 
 from machine.people import fact_links
 from machine.people import fact_ties
-import learning_loop
+from machine.learning import loop as learning_loop
 import enrichment
 from machine.store.facts import link_fact, reword_fact
 from routine_imports import TOKEN

@@ -17,6 +17,12 @@ A living map of who you deal with and what's going on, across every account.
   to the past. New people, new messages on their pages and looked-up profiles and photos show with the next timed
   rebuild, so up to 30 minutes later. A change to your Fleets follows within a minute, and so do new messages on a new
   install until the first organizations are in.
+- On a large mailbox a build doesn't read every message again. It keeps lists of who is on each message, by number:
+  names and addresses are in one table only, sealed (`machine/graph/lists.py`). They are filled a little at a time between
+  builds, and until they are complete a build reads the messages as before. Once a day the Graph is made both
+  ways at one moment and compared, or a part of the messages is read again on a Machine too small for that. If any row
+  differs, the messages count, the log says how many rows of which kind, and the lists are made again. `graph_lists` in config.json turns
+  them off (`off`) or only compares (`compare`). Deleting someone permanently empties the lists in the same moment; they are filled again without them.
 - A timed rebuild is skipped while nothing it reads changed since the last one (the change counters of its tables,
   the settings and your Fleets), for an hour at most. A build computes without the write lock and takes it only for a
   setup step that changed something and for the publish. A build computed before another build's publish or your
@@ -120,7 +126,10 @@ Identities join by themselves only on strong evidence:
 - an address their LeadDelta contact lists, once that contact matched them (by an address, or a name only one person
   and one contact carry) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
   listed by another contact or already someone else's;
-- the same full name with one person carrying it per channel;
+- the same full name with one person carrying it per channel (a chat only the phone's notifications show, like Messenger, is
+  known by the full name on it, each app a channel: `machine/sources/phone_chats.py`). Two people the Graph knows by that name: it links to neither. As
+  with WhatsApp names, two people with one full name on two channels can be taken for one, and someone deleted can come back
+  under another name;
 - an address their one-to-one chat (LinkedIn, WhatsApp, Telegram, Signal, X) shows is theirs, with the same first name
   (`machine/graph/chat_proof.py`, below).
 
@@ -371,7 +380,8 @@ time passed.
   hides the older step until reviewed.
 - `begin_analysis` includes up to six projects with new evidence for their next step, held meetings first.
   `finish_analysis` requires `next_steps: [{"project", "next", "why"}]` (an empty `next` clears it), or `stands: true`
-  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review.
+  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review:
+  whichever runs next. Only when no review ended for an hour (`steps_gap_seconds`, default 3600) does it start one itself.
 - Adding a project to a board checks open projects on that board by organization, outside people, and calendar
   occurrence, including linked notes. Reuse the returned project ID, or give `separate: true` and `separate_reason`
   for a distinct deal. Existing matches ask the owner to merge or keep both. The owner can undo the merge.
@@ -552,7 +562,7 @@ one organization; the next build files them apart, and what you put on the share
   with Undo, and a link you removed stays removed. Notes from your own messages that were kept with whoever heard
   them but are only about you (your product, tools, home, family) are read once, 25 to a small background turn, and
   move off that page into Learning, Facts as yours, in the most private of the note's area and that person's
-  (`history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
+  (`machine/learning/history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
   edited, tied or untied stays as it is, and so does one whose privacy isn't known (a company, a person of no known
   side). Undo puts back only the notes still as the pass left them; one you edited since stays yours.
 - **The page itself** links back to the tab it was opened from (‹ Inbox, ‹ To-dos), and to ‹ People otherwise. This is the same
@@ -561,8 +571,8 @@ one organization; the next build files them apart, and what you put on the share
 
 ### Trips and events
 
-Booking and ticket mail becomes trips and events in Calendar, in plain code with no model call (`trip_notes.py`,
-`event_notes.py`, `NotesApp.trip_notes_step`): a band over their days, and a page of their bookings opened from it,
+Booking and ticket mail becomes trips and events in Calendar, in plain code with no model call (`machine/knowledge/trip_notes.py`,
+`machine/knowledge/event_notes.py`, `NotesApp.trip_notes_step`): a band over their days, and a page of their bookings opened from it,
 each line with the message it came from. The Notes feature that sorted conversations into written notes is gone;
 its rows stay in the database untouched and in the full export (`note_pages.KEPT_SCHEMA`), and nothing reads them.
 
@@ -814,7 +824,7 @@ is one sealed row (`experiments`) and one to-do.
 
 ### Effective priority
 
-Which open to-dos come ahead (`priority.py`), worked out in code each time the list is read: no model call of its own,
+Which open to-dos come ahead (`machine/todos/priority.py`), worked out in code each time the list is read: no model call of its own,
 no setting, and nothing the owner sets by hand.
 
 - The review that makes or updates a to-do may add two words, only when they apply: `importance` (high: it matters
@@ -1008,6 +1018,8 @@ differently, the same topic in another source, an answer that already came in.
 - **Its vectors are small and sealed.** They are stored in 8 bits a value, a quarter of the room, and sealed where
   messages are. In memory there are two bits a value; the closest 400 are then compared exactly from the database.
   Vectors made with a server of your own stay as they were, and both kinds can lie next to each other.
+- **What still waits for one** is found from two small indexes (`events_to_embed`, `event_vectors_current`), made in the
+  background at the first start with search by meaning on: a look reads neither the messages nor the vectors.
 - **What is embedded.** The title plus the first 2,000 characters of the body, without quoted earlier messages and
   invisible format characters.
 - **Long signals.** Meeting notes, transcripts and summaries, Salesflare meetings and Intercom conversations longer
@@ -1191,7 +1203,7 @@ its own budget.
   `{last_name}` and `{key}`. The `peopledatalabs` and `hunter` presets have one, and Salesflare's lead API gets
   `…/enrich/people?name={name}&domain={domain}` by itself. `people_fields` adds paths like `fields`.
 - Turn it off in Settings, Security: **Look up work contacts** (also stops the Gravatar tries and meeting prep's web
-  search and website read, `meeting_prep.py`). Never in a Careful Work Fleet.
+  search and website read, `machine/briefings/prep.py`). Never in a Careful Work Fleet.
 
 ### Who is looked up
 
@@ -1329,7 +1341,7 @@ Voice and style learn only from what the owner wrote themselves (`authorship.py`
 
 ## Keeps learning
 
-Reviews fold a note into a fact, rule or voice as it comes. The learning loop (`learning_loop.py`) looks at what piles up
+Reviews fold a note into a fact, rule or voice as it comes. The learning loop (`machine/learning/loop.py`) looks at what piles up
 between them: the owner's own draft edits, dismissed and snoozed to-dos, corrections in a to-do's chat, and messages a
 review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-audit), or a to-do the owner made from a
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
@@ -1397,6 +1409,22 @@ answered, with its reason, when it finishes with only the messages it was asked 
   calibrated on (Claude Code's `haiku` held back different items), or a connected AI's facts (one id for all of them):
   only the same words stay out. Calibrated on made-up pairs (`evals/regeneration/same_item_pairs.py`).
 
+### A result that says something was made
+
+A run can end its work with "The packing list is ready" while there is no list. Such a save goes back to the run, once,
+to make it, write it out or say it couldn't (`machine/app/words_only.py`). Two steps, so a right answer in words is never held up:
+
+1. **Facts:** the save ends the work (`done`, or `needs_you` without a question) in words alone, with no step or link, and no
+   run of this to-do did anything but read and save. Everything else is saved with no question.
+2. **One question:** the sign-in's small model says yes or no to one short question (`machine/prompts/words_only.py`): does the
+   text speak of work it doesn't hold? Three ideas, a sum or a plan written out in the text is a no.
+
+At most one question and one send-back per run, kept with the run (`preparation_runs.words_asked`), so a restart asks
+nothing again. No small model, one the prompt isn't measured on (Claude Code's `haiku`), no answer within 3 seconds or an
+unclear one: the result is saved as it is. The log line `words only check` has counts only. Measured on made-up results in four
+languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
+sum up what is in it.
+
 ## What a prompt reads
 
 When a preparation makes a choice that isn't obvious from the request, the same `prepare` call can optionally give
@@ -1438,8 +1466,25 @@ nobody asked for from someone the owner never dealt with (a guest post or paid l
 agency's pitch), while a prospect who wants to buy from the owner, or someone the owner wrote to first, still gets one
 (`COLD_OFFER`, in the batched review). A summary line goes in only when its area (Work, Personal) is that of the signals this person
 sent in the batch. The block is at most 1,600 characters (about 400 tokens), closest senders first, and is left out
-whole when the reply, which also lists the projects and boards, would come within 2,000 characters of the 64,000
+whole when the reply, which also lists the projects and boards, would come within 2,000 characters of the length
 where a tool result is cut. Each line is logged as a `record` read of that review.
+
+**Whole answers** (`machine/answer_size.py`). OpenClaw drops the middle of a tool answer that is too long for its model:
+over 64,000 characters with a context of 200,000 tokens or more, over 32,000 from 100,000 or when the model's size isn't
+in `openclaw.json`, over 16,000 below, with a Chinese, Japanese or Korean character counted as four or more. The app
+sizes each page for the model the run is on, so what doesn't fit comes as a next page, never as a gap. OpenClaw says with
+each model call how much context that model has, and the plugin passes it on, so a run on a smaller fallback gets shorter
+pages. When it doesn't, the main agent's model counts, by its size in `openclaw.json` or else in OpenClaw's own catalog. A review
+closes only the messages an answer brought it (`machine/store/review_delivery.py`): one on a page it never read is asked
+about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
+Such a model also gets fewer messages in one review: 60 instead of 120 below 200,000 tokens, 30 below 100,000, so that
+they fit in its context together. The rest waits for the next review. Messages a review or a to-do's run asks for
+together come with at least 1,500 characters of text each (or all that is left), the others on the next page.
+The app's own one-shot reviews aren't cut and read full pages.
+
+For reviews from before this, the app counts once, at a quiet moment, how many messages they missed
+(`machine/store/review_missed.py`): it finds the cut answers in OpenClaw's own chats of the last 35 days. Only whole
+numbers go to the log and the hosted health report.
 
 Once the run is admitted, the builder logs those items in one insert (`memory_use`: when, purpose, the run and the
 to-do, kind, row id, how, score, characters). The log has ids and numbers, never text. A prompt that wasn't sent logs
@@ -1448,7 +1493,7 @@ nothing, and a log write that fails never fails the prompt.
 - It stays on the Machine: it is in the export (with what was learned) and not in Team Graph sharing or support
   reports. Removing an account takes its to-dos' rows and those of its messages and notes; deleting a person takes
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
-- Rows stay for good while `keep_experience` is on (the default; `experience.py`), at every security level. With it
+- Rows stay for good while `keep_experience` is on (the default; `machine/runs/experience.py`), at every security level. With it
   off, they go after 60 days in the nightly retention pass.
 - Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
   `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
@@ -1523,7 +1568,7 @@ nothing, and a log write that fails never fails the prompt.
 
 The prompt as sent, the model's replies and The Machine's side of a to-do's chat used to exist only in OpenClaw's
 session store. With `own_transcript` on (the default), The Machine writes them into its own database at the moment a
-run starts and a reply comes in (`run_record.py`), so they outlive a change of runtime. Private browsing context is
+run starts and a reply comes in (`machine/runs/run_record.py`), so they outlive a change of runtime. Private browsing context is
 built separately at dispatch and is not part of the stored start. With `own_transcript_reads` on (the default), a
 to-do's chat reads its ended runs from these rows (`run_record.chat_messages`) and loads with the Gateway gone. It
 shows the replies, saved results, the owner's own turns and each run's steps: as a to-do's run ends, its step lines
@@ -1584,7 +1629,7 @@ What the installed plugin does not report is labeled, never guessed:
 
 ### The runs from before
 
-Once after the update, `run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
+Once after the update, `machine/runs/run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
 Machine kept its own record. It reads OpenClaw's store and never writes to it: the session's windows and events, the
 cold archive of a window OpenClaw moved to cold storage, the transcripts it archived at a reset or a delete, and the
 transcript files of those sessions. It takes:
@@ -1612,7 +1657,7 @@ read looks once more at the runs it marked `unmatched`.
 
 A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
 under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
-the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
+the runtime, so The Machine keeps each version of a linked file in its own database (`machine/runs/result_files.py`).
 A save that links a file nobody wrote goes back to the run, which writes it or leaves the link out.
 
 | Table | One row per | Holds |
@@ -1645,7 +1690,7 @@ API key or private key in it is kept as `[redacted:secret]`.
 
 ### Earlier results, found
 
-Later work builds on what earlier work concluded instead of doing it again (`result_search.py`). A file a Do it run's
+Later work builds on what earlier work concluded instead of doing it again (`machine/search/result_search.py`). A file a Do it run's
 own saved result links, read as that run saves it, is split the passage index's way (`passages.parts`: by headings and
 sentences, at most 900 characters a part) when it is a report, research or plan: a `.md` or `.txt` file of at least
 200 characters, not the results index (`README.md`) and not a file named as a draft. That version (its own
@@ -1688,7 +1733,7 @@ BM25, as documents are found, with or without embeddings.
 
 ### Run stamps
 
-A row The Machine's AI writes names the run and the try that wrote it (`run_stamp.py`), so a later reader can tell
+A row The Machine's AI writes names the run and the try that wrote it (`machine/runs/run_stamp.py`), so a later reader can tell
 which model, which instructions and which release produced it. From the rows alone a stamp resolves to the run (kind,
 code version from the release tag, how it ended), the try (what was asked and what ran, `fallback`, a failure code)
 and the fixed instructions it was given, with their text, and everything the run had, memory included
@@ -1730,7 +1775,7 @@ and the fixed instructions it was given, with their text, and everything the run
 
 USER.md (your rules and profile, put in front of every review and to-do run) and MEMORY.md (what your own chat noted)
 live in the AI's workspace and are edited in place: by you, by **What I've learned**, by `assistant profile` and by
-your chat. The Machine keeps each version it sees (`note_history.py`), so an earlier one outlives an edit and a change
+your chat. The Machine keeps each version it sees (`machine/runs/note_history.py`), so an earlier one outlives an edit and a change
 of runtime, and a run says which USER.md it was given.
 
 | Table | One row per | Holds |
@@ -1768,7 +1813,7 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
   rested on ([the proposal log](#the-proposal-log)); a send passes through its kept states; a fact reads as worded then (the change log, when it ran by then).
   Only where none of these reach back is it a gap. A run's model shows only for a try that ended by then. Without a cutoff, every revision, earlier reading and rewording is
   listed too.
-- **The run and its conversation** come from The Machine's own record (`run_record.py`): which model the runner
+- **The run and its conversation** come from The Machine's own record (`machine/runs/run_record.py`): which model the runner
   reported, the code version, the messages it was given, the owner's chat words and the replies. The start message as
   sent shows with `--detail` only.
 - **A situation across to-dos.** `assistant experience-situation <message id>` starts from a message instead: its
@@ -1854,7 +1899,7 @@ when one doesn't.
 Someone who used OpenClaw before The Machine has notes in its workspace: `MEMORY.md` and `USER.md`. So does a Machine
 whose chat wrote its durable facts there, as earlier versions told it to. Chat can search
 them, and reviews and preparations read `USER.md` whole, but nothing in `MEMORY.md` reaches a review, a preparation, a
-brief or a connected AI as a fact. Bring these in (`bring_in.py`, `machine/app/bring_in.py`) offers the lines worth keeping on
+brief or a connected AI as a fact. Bring these in (`machine/learning/bring_in.py`, `machine/app/bring_in.py`) offers the lines worth keeping on
 Learning, and saves only the ones the owner ticks.
 
 - The two files are only ever read. Nothing in the OpenClaw workspace is written, moved or deleted.
@@ -1922,7 +1967,7 @@ records.
 
 History brings in older messages after the first look, and on its own no model reads them. Once a connection's history
 (when it has any) and its live sync are in (`history_backfill.done_at`, `history.first_import_done`), one bounded pass
-(`history_notes.py`, `machine/app/history_notes.py`) reads what the owner wrote themselves on it, by email or in a chat, and
+(`machine/learning/history_notes.py`, `machine/app/history_notes.py`) reads what the owner wrote themselves on it, by email or in a chat, and
 keeps their standing ways of working as notes: how they like things done, what they handle, rates and terms, who their
 accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
@@ -2003,7 +2048,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   it Personal; scope `area`, no `fact_about`), never on that person's page; when that privacy isn't known (a company,
   a person of no known side) it stays with them; a missing or unsure answer files it with
   who heard it as before, never general. Notes kept with
-  someone before this are read once (`history_untie.py`, see Known about them).
+  someone before this are read once (`machine/learning/history_untie.py`, see Known about them).
 - One review turn, at low effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning for the same people
@@ -2081,7 +2126,7 @@ connections' first passes read together); a full pass stays within its 8 turns.
 
 ## Import from another AI
 
-Someone who used ChatGPT, Claude or Gemini has years of context there. Import from another AI (`memory_import.py`,
+Someone who used ChatGPT, Claude or Gemini has years of context there. Import from another AI (`machine/learning/memory_import.py`,
 `machine/app/memory_import.py`, `dashboard/learning-import.js`) brings it in as facts the owner reviewed first. It is on the
 setup to-do (an optional row, closed with its × like any other), as a quiet button while the first look reads, and on
 top of Learning, What I've learned. It never blocks setup: nothing waits for it.
@@ -2130,7 +2175,7 @@ top of Learning, What I've learned. It never blocks setup: nothing waits for it.
 <a id="missed-work-audit"></a>
 ## Missed work
 
-The quality numbers only see to-dos that were made. The missed-work audit (`missed_work.py`, `missed_work_app.py`)
+The quality numbers only see to-dos that were made. The missed-work audit (`machine/learning/missed_work.py`, `machine/app/missed_work.py`)
 looks at the other side: reviewed signals whose review left no to-do, no promise and no update to a to-do in the same
 conversation, the ones the review set aside unjudged, and the ones the first pass set aside before any review
 ([architecture](architecture.md#how-a-review-runs)). It is separate from the review and never changes it.
@@ -2189,7 +2234,7 @@ prints counts, rates and patterns, never a message; `--calibrate` runs the evalu
 ## Fixed at the source
 
 When the owner says in a to-do's chat that something is wrong ("she's not the CEO", "he left the company", "we don't use
-that template anymore"), the chat turn first asks where it came from (`correction_sources`, `corrections.py`):
+that template anymore"), the chat turn first asks where it came from (`correction_sources`, `machine/learning/corrections.py`):
 
 - the people, organizations and projects on the to-do, with their role, organization, title, place and stage and where
   each came from (a review and its quote, an email address, a lookup, the owner);
@@ -2384,7 +2429,7 @@ check (`error_feed.allowed`) or it never goes.
 
 Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
 
-**Pacing.** Under the same switch, `pacing.py` counts how often background work has to pace (`model_budget.pause`): per
+**Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs
 waited. Once a day the finished days go over the Network (`POST /errors` with `{"action": "pacing", ...}`) for a card on
 the control plane's /admin. Counts and minutes only; job ids stay on the Machine. The owner sees nothing new.
@@ -2406,7 +2451,8 @@ signal said before is not lost.
   content says how many were dropped and over which time.
 - **Sealed the same way.** A reading is copied as it is stored, so with message protection on it stays sealed.
 - **Not read anywhere else.** Search, the similarity index, prompts, drafts and sharing with a Work Fleet read
-  `events` only, so none of them shows an earlier reading. The [portable copy](knowledge-export.md) says only that a
+  `events` only, so none of them shows an earlier reading. One comparison is made: a review gets a long note's new and
+  changed lines (`event_versions.changed_lines`), all of them from the current reading. The [portable copy](knowledge-export.md) says only that a
   source had earlier readings and when each was replaced, never what they said. A full export to
   [move a Machine](moving.md) carries the table along. The owner's own read-only
   [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
@@ -2436,7 +2482,7 @@ deleted, and deletions keep reaching it.
 
 A person's role, organization, name, relations, merges, connector facts and your own details on a person or
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
-there into `changes`, in the same transaction (`change_log.py`), so "what was their role in March" has an answer.
+there into `changes`, in the same transaction (`machine/runs/change_log.py`), so "what was their role in March" has an answer.
 The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
 date and note, the words of something learned (rewritten by you, a correction, the learning loop, an undo or a
 one-time cleanup), a skill's name, description and steps, and a
@@ -2738,7 +2784,7 @@ What stays on purpose:
 - A to-do is your own work: Delete permanently takes the person's name and addresses out of it, leaving a Work Fleet
   deletes only the to-dos made from the company's sources alone.
 - After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
-  older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
+  older mail) stays without the words it quoted, also in the kept old value it replaced (`machine/learning/source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
   versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes

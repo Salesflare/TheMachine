@@ -20,7 +20,7 @@ import follow_ups
 import grant_history
 import i18n
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, notify_again
 from machine.cards import (
     ask_blocked,
@@ -51,9 +51,9 @@ import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
 from machine.skills import core as skills
-import task_sync
+from machine.todos import task_sync
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine import todo_kinds, todo_states
 from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
@@ -694,6 +694,16 @@ class DecisionsStore:
         with self.connect() as db:
             return kept_steps(db, suggestion_id, job_id, action, do_now)
 
+    def only_trouble(self, event_ids):
+        """Whether these signals are all news of money that didn't come in (a payment that failed, a dispute opened):
+        whatever a review makes of them, they never show a to-do done."""
+        with self.connect() as db:
+            rows = db.execute('SELECT kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                              (json.dumps(list(event_ids or [])),)).fetchall()
+        # The type is read here, not in SQL: a sealed message opens only on its way out of the store
+        return bool(rows) and all(r['kind'] == 'stripe.event' and json.loads(r['metadata'] or '{}').get('type') in
+                                  ('invoice.payment_failed', 'charge.dispute.created') for r in rows)
+
     def looks_handled(self, suggestion_id, reason, event_ids, *, private_reason=False):
         """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification
         was still held (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
@@ -1297,8 +1307,7 @@ class DecisionsStore:
         Undo it stays open until the task changes again. Not while a send of it is under way. Returns the closed ids."""
         stamp, found = now(), []
         with self.connect() as db:
-            if not db.execute("SELECT 1 FROM events WHERE kind='notion.task' LIMIT 1").fetchone():
-                return []
+            # from the open to-dos, never all messages: this asks every few minutes, also where Notion was never connected
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='notion.task')").fetchall()
             for row in rows:
@@ -1334,12 +1343,13 @@ class DecisionsStore:
         it is under way. Returns the closed ids."""
         stamp, found = now(), []
         with self.connect() as db:
-            if not db.execute("SELECT 1 FROM events WHERE kind='linear.issue' LIMIT 1").fetchone():
-                return []
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind LIKE 'linear.%')").fetchall()
-            newest = {}  # (account, issue id) -> its latest linear.issue event
-            for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' ORDER BY occurred_at,rowid") if rows else ():
+            newest = {}  # (account, issue id) -> its latest linear.issue event, of the Linear accounts these to-dos came from
+            accounts = {e[0] for row in rows for e in db.execute("SELECT e.account_id FROM json_each(?) j CROSS JOIN events e ON e.id=j.value "
+                                                                 "WHERE e.kind LIKE 'linear.%'", (row['event_ids'],))}
+            for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' AND account_id IN "
+                                '(SELECT value FROM json_each(?)) ORDER BY occurred_at,rowid', (json.dumps(sorted(accounts)),)) if accounts else ():
                 newest[(e['account_id'], json.loads(e['metadata'] or '{}').get('issue_id'))] = e
             for row in rows:
                 events = db.execute('SELECT e.kind,e.account_id,e.metadata FROM events e JOIN json_each(?) j ON j.value=e.id', (row['event_ids'],)).fetchall()
@@ -1371,7 +1381,7 @@ class DecisionsStore:
         return closed
 
     def follow_tasks(self, service='todoist', undo_hours=24, accounts=None):
-        """To-dos tied to a task in a task app (task_sync.py) follow what the owner did there, once per change of the
+        """To-dos tied to a task in a task app (machine/todos/task_sync.py) follow what the owner did there, once per change of the
         task: done there closes the to-do ("Done in Todoist", Undo for a day; not while a send of it is under way);
         reopened there, or a repeating one closed that way and due again, reopens it; a new title or due date there is
         the to-do's (their edit wins; the review's title waits behind it). A repeating task's date moving on is only a
@@ -1889,7 +1899,7 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
@@ -1952,7 +1962,8 @@ class DecisionsStore:
             if chosen and json.loads(chosen['payload'])['kind']=='finish':
                 state=finish_state or ('completed' if (outcome or {}).get('state')=='done' else 'uncertain')
                 if state not in ('completed','not_performed','uncertain'):raise ValueError('finish_state is completed, not_performed or uncertain')
-                payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now()}
+                payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now(),**({'outcome':outcome} if outcome else {}),  # closing clears the to-do's own: kept here,
+                                         **({'asked':was_asked} if was_asked else {})}  # with what its messages asked, as the run read them
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
                            ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
                 if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note
@@ -1992,7 +2003,11 @@ class DecisionsStore:
             # A new result is worth a notification, not only an invisible edit.
             db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(suggestion_id,))
             # The confirmed final step went through (a verified receipt): like a sent message, the card is done.
-            if chosen and json.loads(chosen['payload'])['kind']=='finish' and state=='completed' and settle_sent(self,db,suggestion_id,chosen['id'],json.loads(chosen['payload']).get('label','')):
+            # Not when its run says something is left (a second question in the same message, word they wait for): then it stays.
+            through = chosen and json.loads(chosen['payload'])['kind']=='finish' and state=='completed'
+            if through and outcomes.left_open(db,{'id':suggestion_id,'next_action':action_json},outcome,chosen['id']):
+                action_outcomes.settled(db,suggestion_id,chosen['id'])  # the step is on record, the to-do goes on
+            elif through and settle_sent(self,db,suggestion_id,chosen['id'],json.loads(chosen['payload']).get('label','')):
                 # The owner confirmed it and left it to run ("On it. I'll report back."): it never just leaves the list.
                 # Just done shows it with its result until they saw it, and the phone hears of it (App.report_done).
                 db.execute('UPDATE suggestions SET done_report=? WHERE id=?',(now(),suggestion_id))
@@ -2397,7 +2412,7 @@ class DecisionsStore:
 
     def preparation_blocked(self, suggestion_id, job_id, reason, details=None, note_kind=None, questions=None, move_to=None, use_event_ids=None,
                             connect=None):
-        """A run that can't go on. move_to: it needs the to-do in another of the owner's areas (todo_areas.py), such as Work
+        """A run that can't go on. move_to: it needs the to-do in another of the owner's areas (machine/todo_areas.py), such as Work
         to send from the company's mailbox. The to-do offers the move for the owner's tap (move_card), and carries on after
         it; it moves by itself when the owner added it without an area (owner_area_open) or the messages it came from are
         all in that area, or it came from no one's (a routine's draft) (follows_sources). use_event_ids: collected messages from another area it needs (up to 5, not

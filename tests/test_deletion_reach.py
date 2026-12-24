@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from machine.people import crm_fields
 from machine.graph import core as graph
@@ -59,6 +60,29 @@ class DeletePermanently(unittest.TestCase):
             self.assertNotIn(needle, text)
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT tbl FROM changes')], ['person_edits'])
+
+    def test_their_messages_are_found_before_the_first_write_a_few_at_a_time(self):
+        """Finding them opens every message, a minute on a large store: nobody waits for the database meanwhile, and a
+        message of theirs that comes in then goes too."""
+        self.add(*(tg.mail(n, 'Lee Parker <Lee@Globex.com>', 'sam@acme.com', title=f'Quote {n}') for n in (3, 4, 5)),
+                 *(tg.mail(n, 'Ann Doe <ann@hooli.example>', 'sam@acme.com', title=f'Planning {n}') for n in (3, 4)),
+                 tg.mail(2, 'Sam <sam@acme.com>', 'Lee Parker <lee@globex.com>', ('SENT',), title='Re: quote'),
+                 tg.mail(1, 'Lee Parker <lee@globex.com>', 'Sam <sam@acme.com>, Ann Doe <ann@hooli.example>', title='All three'),
+                 tg.mail(1, 'Ann Doe <ann@hooli.example>', 'Sam <sam@acme.com>, Lee Parker <lee@globex.com>', title='From Ann'))
+        self.build()
+        free, whole = [], graph._messages_of
+
+        def reading(db, owner, gone, after=0):
+            free.append(not db.in_transaction)
+            found = whole(db, owner, gone, after)
+            if len(free) == 1:
+                self.add(tg.mail(0, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Just now'))  # another writer gets in
+            return found
+        with mock.patch.object(graph, 'PERSON_READ', 2), mock.patch.object(graph, '_messages_of', reading):
+            done = self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
+        self.assertEqual((free, done['events']), ([True, False], 6))
+        with self.store.connect() as db:
+            self.assertEqual(sorted(r[0] for r in db.execute('SELECT title FROM events')), ['From Ann', 'Planning 3', 'Planning 4'])
 
     def test_what_their_field_summary_notes_and_promises_said_goes(self):
         self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Quote'),
@@ -161,12 +185,15 @@ BODY = 'Here are the numbers for the Globex renewal we went over on Monday, with
 
 def make_tables(db):
     """The tables a module makes when it first needs them, as their own code makes them."""
-    import agent_jobs, discovery, doc_links, enrichment  # noqa: E401
+    import agent_jobs, discovery, enrichment  # noqa: E401
+    from machine.graph import doc_links
     from machine.people import contact_share
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
-    import gbrain, meeting_prep, meeting_writer, missed_work  # noqa: E401
+    import gbrain  # noqa: E401
+    from machine.briefings import prep as meeting_prep, writer as meeting_writer
+    from machine.learning import missed_work
     from machine.fleet import meet
     from machine.routines import goals
     from machine.people import ms_photos
@@ -177,9 +204,9 @@ def make_tables(db):
     from machine.skills import core as skills
     from machine.app import reconnect_asks
     from machine.experiments import ledger, questions
-    from machine.store import entities, first_pass, review_saves
+    from machine.store import entities, first_pass, review_delivery, review_missed, review_saves
     for module in (birthdays_facebook, calendar_clashes, contact_share, discovery, doc_links, entities, family_invites, first_pass, fleet, fleet_learnings,
-                   fleet_requests, gbrain, goals, ledger, meet, meeting_prep, missed_work, opportunities, project_stall, questions, reconnect_asks, reorder, review_saves,
+                   fleet_requests, gbrain, goals, ledger, meet, meeting_prep, missed_work, opportunities, project_stall, questions, reconnect_asks, reorder, review_delivery, review_missed, review_saves,
                    secondhand, shared_graph, skills, stay_in_touch, subscriptions):
         module.ensure(db)
     ms_photos.tables(db)

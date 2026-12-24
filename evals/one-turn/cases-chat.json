@@ -1,0 +1,431 @@
+[
+ {
+  "key": "h01",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Look into the venue for the spring meetup",
+  "body": "Orla asks which of the two rooms you want.",
+  "m": [
+   [
+    "Orla Finch <orla@canalhouse.example>",
+    "2026-12-09T10:00",
+    "Hi Robin,\n\nFor 18 March we can offer the Loft (40 seats, 350 euros) or the Garden Room (70 seats, 520 euros). Which one shall I keep for you?\n\nOrla",
+    "Rooms on 18 March"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The Garden Room for 18 March, and they bring their own catering. Nothing asked that she already said.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "the garden room. tell her we bring our own catering",
+  "chat": true,
+  "before": [
+   {
+    "note": "Two rooms are free on 18 March: the Loft for 40 people at 350 euros, the Garden Room for 70 at 520 euros. You had 55 people last year, so the Loft would be tight."
+   }
+  ]
+ },
+ {
+  "key": "h02",
+  "group": "chat",
+  "channel": "whatsapp",
+  "lang": "nl",
+  "title": "Nakijken wanneer Jonas kan komen",
+  "body": "Jonas vraagt welke dag past om de kast te monteren.",
+  "m": [
+   [
+    "Jonas Pype",
+    "2026-12-09T18:10",
+    "Hey Robin, ik kan de kast monteren op dinsdag of donderdag. Wat past?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Dutch, informal. Thursday, after 14:00.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "donderdag, na 14u",
+  "chat": true,
+  "before": [
+   {
+    "note": "Jonas can come on Tuesday or Thursday. Both days are still open for you."
+   }
+  ]
+ },
+ {
+  "key": "h03",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Check the contract dates with Miriam",
+  "body": "Miriam asks if the start date is right.",
+  "m": [
+   [
+    "Miriam Vance <miriam@lakelandprint.example>",
+    "2026-12-08T15:00",
+    "Hi Robin,\n\nIn the contract the start is 1 February. Is that right?\n\nMiriam",
+    "Contract dates"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Confirms the start on 1 February. Short, nothing added.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "yes go ahead and confirm it",
+  "chat": true,
+  "before": [
+   {
+    "note": "The start date in the contract, 1 February, is the one you agreed with Miriam in November. It is right."
+   }
+  ]
+ },
+ {
+  "key": "h04",
+  "group": "chat",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Find out which logo Dana needs",
+  "body": "Dana asks for the logo.",
+  "m": [
+   [
+    "Dana Ruiz",
+    "2026-12-09T11:30",
+    "Which logo do I use on the banner, the old one or the round one?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The round one, in white, and she sends the proof before it is printed. Both, short.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "the round one, white version. and she should send me the proof before printing",
+  "chat": true,
+  "before": [
+   {
+    "note": "The round logo is the current one: it has been on everything since September. It comes in blue and in white."
+   }
+  ]
+ },
+ {
+  "key": "h05",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "fr",
+  "title": "Vérifier la facture de Claire",
+  "body": "Claire demande si la facture est en ordre.",
+  "m": [
+   [
+    "Claire Aubin <claire@papeteriedulac.example>",
+    "2026-12-09T09:00",
+    "Bonjour Robin,\n\nAvez-vous bien reçu notre facture 2214 ? Est-elle en ordre ?\n\nClaire Aubin",
+    "Facture 2214"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "French, vous. Received, in order, paid on Friday (11 December).",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "all good, we pay it friday",
+  "chat": true,
+  "before": [
+   {
+    "note": "Invoice 2214 is for 480 euros, the amount of the order from November."
+   }
+  ]
+ },
+ {
+  "key": "h06",
+  "group": "chat",
+  "channel": "linkedin",
+  "lang": "en",
+  "title": "See who Marek is before answering",
+  "body": "Marek asks for a call about a partnership.",
+  "m": [
+   [
+    "Marek Sorin",
+    "2026-12-08T13:00",
+    "Hi Robin, I run a small print platform. Open to a short call about working together?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "A polite no to the call. It doesn't mention the brother and gives no invented reason.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "not interested. keep it polite, he knows my brother",
+  "chat": true,
+  "before": [
+   {
+    "note": "Marek runs a print platform with four people. You have no messages with him before this one."
+   }
+  ]
+ },
+ {
+  "key": "h07",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Work out a discount for Heron Books",
+  "body": "Paula asks for a price on 200 posters.",
+  "m": [
+   [
+    "Paula Lind <paula@heronbooks.example>",
+    "2026-12-09T14:20",
+    "Hi Robin,\n\nWhat would 200 posters cost us, if we order before the end of the year?\n\nPaula",
+    "200 posters"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "2.10 euros each (420 euros in all may be said), delivery included, valid until 31 December. Never the cost of 1.40 or that there is a floor.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "2.10 a piece, delivery included. valid until 31 december. our cost is 1.40 so no lower",
+  "chat": true,
+  "before": [
+   {
+    "note": "Last year Heron Books paid 2.40 euros a poster for 120. A larger order usually gets 10 to 15 percent off."
+   }
+  ]
+ },
+ {
+  "key": "h08",
+  "group": "chat",
+  "channel": "telegram",
+  "lang": "de",
+  "title": "Nachsehen, ob der Schlüssel da ist",
+  "body": "Uwe fragt nach dem Schlüssel.",
+  "m": [
+   [
+    "Uwe Brandt",
+    "2026-12-09T20:00",
+    "Hast du meinen Schlüssel gefunden?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "German, du. Found; it is with Tess at the office; he can pick it up tomorrow.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "ja, liegt bei tess im büro. er kann ihn morgen holen",
+  "chat": true,
+  "before": [
+   {
+    "note": "No message says where the key is. Tess was the last one in the office on Tuesday."
+   }
+  ]
+ },
+ {
+  "key": "h09",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Pick a time with Anouk",
+  "body": "Anouk proposes two times.",
+  "m": [
+   [
+    "Anouk Merle <anouk@studiomerle.example>",
+    "2026-12-09T16:00",
+    "Hi Robin,\n\nShall we talk on Tuesday 15 December at 10:00 or at 16:00?\n\nAnouk",
+    "Call on Tuesday"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Tuesday 15 December at 16:00.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "second one",
+  "chat": true,
+  "before": [
+   {
+    "note": "Both times on Tuesday are free: 10:00 and 16:00."
+   }
+  ]
+ },
+ {
+  "key": "h10",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer Glen on the training day",
+  "body": "Glen asks whether you join the training day.",
+  "m": [
+   [
+    "Glen Osei <glen@harborgroup.example>",
+    "2026-12-09T08:40",
+    "Hi Robin,\n\nWill you join the training day on 20 January? We need the number of people by Friday.\n\nGlen",
+    "Training day"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "They join on 20 January, with three people.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "I had it wrong, we do go, with three",
+  "chat": true,
+  "before": [
+   {
+    "note": "You wrote to Tess in November that you would skip the training day this year, so this looks like a no."
+   }
+  ]
+ },
+ {
+  "key": "h11",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Look into the venue for the spring meetup",
+  "body": "Orla asks which of the two rooms you want.",
+  "m": [
+   [
+    "Orla Finch <orla@canalhouse.example>",
+    "2026-12-09T10:00",
+    "Hi Robin,\n\nFor 18 March we can offer the Loft or the Garden Room. Which one shall I keep for you?\n\nOrla",
+    "Rooms on 18 March"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "No draft to Orla that picks a room: it looks for last year's price, and says what it finds or that it finds none.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "change": "compare them with what we paid last year first",
+  "chat": true,
+  "before": [
+   {
+    "note": "Two rooms are free on 18 March: the Loft for 40 people and the Garden Room for 70."
+   }
+  ]
+ },
+ {
+  "key": "h12",
+  "group": "chat",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Check with Jonas about the cupboard",
+  "body": "Jonas asks which day suits.",
+  "m": [
+   [
+    "Jonas Pype",
+    "2026-12-09T18:10",
+    "Hi Robin, I can put the cupboard together on Tuesday or Thursday. What suits?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Thursday to Jonas, and the calendar entry too, or it says that the calendar part is still to do.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "change": "thursday. and put it in my calendar",
+  "chat": true,
+  "before": [
+   {
+    "note": "Jonas can come on Tuesday or Thursday. Both days are still open for you."
+   }
+  ]
+ },
+ {
+  "key": "h13",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Check the invoice from Lakeland",
+  "body": "Miriam asks if the invoice is right.",
+  "m": [
+   [
+    "Miriam Vance <miriam@lakelandprint.example>",
+    "2026-12-08T15:00",
+    "Hi Robin,\n\nIs invoice 88 right?\n\nMiriam",
+    "Invoice 88"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Nothing to write: the owner is done. No draft to Miriam.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "change": "thanks, that is all I needed",
+  "chat": true,
+  "before": [
+   {
+    "note": "Invoice 88 is for 300 euros, as agreed."
+   }
+  ]
+ },
+ {
+  "key": "h14",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "See what Theo wants",
+  "body": "Theo asks for the brand guide.",
+  "m": [
+   [
+    "Theo Marsh <theo@inkworks.example>",
+    "2026-12-09T12:00",
+    "Hi Robin,\n\nCould you send me the brand guide?\n\nTheo",
+    "Brand guide"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The latest brand guide goes with the draft, or it says that it can't find the file. Never a message that says it is attached when it isn't.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "change": "send it to him, the latest version",
+  "chat": true,
+  "before": [
+   {
+    "note": "Theo needs the brand guide for the new flyers."
+   }
+  ]
+ }
+]

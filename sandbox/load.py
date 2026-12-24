@@ -239,9 +239,9 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
 
 
 def load_pages(store, config, base):
-    """Pages (living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
+    """Pages (machine/knowledge/living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
     import math
-    import living_pages
+    from machine.knowledge import living_pages
     from machine.knowledge import page_shape
     from connectors import rankshift
     from machine.experiments import questions
@@ -368,6 +368,8 @@ def insert_events(db, events, base, analyzed=1):
         body = e['body']
         if meta.get('photo_fixture'):  # a WhatsApp photo, read (whatsapp_images.py): kept here as the Machine keeps it
             body, meta = load_photo(db, e, meta, base)
+        if meta.get('voice_fixture'):  # a WhatsApp voice note, written down (whatsapp_voice.py)
+            body, meta = load_voice(e, meta)
         at = meta['start']['dateTime'] if e['kind'] == 'calendar.event' else stamp(e['minutes_ago'], base)
         db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
                    'VALUES(?,?,?,?,?,?,?,0,?,1,?,?)',
@@ -391,6 +393,14 @@ def load_photo(db, e, meta, base):
                                    'wp_' + hashlib.sha256(e['key'].encode()).hexdigest()[:20])
     whatsapp_images.set_prefs(db, e['account_id'], True, True, at)
     made = whatsapp_images.with_photo({'body': e['body'], 'metadata': meta}, row)
+    return made['body'], made['metadata']
+
+
+def load_voice(e, meta):
+    """A made-up voice note's text and metadata, as whatsapp_voice.with_voice makes them. Returns (body, metadata)."""
+    import whatsapp_voice
+    meta = dict(meta)
+    made = whatsapp_voice.with_voice({'body': e['body'], 'metadata': meta}, {'status': 'heard', **meta.pop('voice_fixture')})
     return made['body'], made['metadata']
 
 
@@ -518,9 +528,9 @@ def load_history(db, base):
 
 
 def load_recurring(store, config, base):
-    """A to-do that repeats (recurring.py): the weekly numbers, every Monday, made the way New to-do makes one, with the way
+    """A to-do that repeats (machine/todos/recurring.py): the weekly numbers, every Monday, made the way New to-do makes one, with the way
     it is done kept for the next one."""
-    import recurring
+    from machine.todos import recurring
     account = next((a['id'] for a in config['accounts'] if str(a.get('boundary') or '').startswith('work:')), None)
     if not account:
         return
@@ -603,6 +613,15 @@ def load_routines(store, base):
         routines.report(db, test, f'Would have run 3 times in the last 14 days:\n- **{days[0]}** · CSV export hangs after the update\n'
                                   f'- **{days[1]}** · Calendar sync shows every meeting twice\n- **{days[2]}** · App closes right after sign-in',
                         stamp=stamp(19, base))
+        # one asked for in a to-do's chat (machine/routines/asked.py): the to-do says Repeats weekly, and its chat what was saved
+        from machine.routines import asked
+        from machine.store import decision_rows
+        todo = hashlib.sha256(b'open2').hexdigest()[:16]
+        if db.execute('SELECT 1 FROM suggestions WHERE id=?', (todo,)).fetchone():
+            rid = routines.create(db, 'List the invoices that are overdue and draft a reply to each reminder', {'unit': 'week', 'n': 1}, monday, '10:00', now,
+                                  stamp(50, base), name='Overdue invoices', origin='chat', todo=todo)
+            decision_rows.write(db, 'ask' + todo, todo, 'other', 'Can you check this every Monday?', 'dashboard', stamp(51, base), who=decision_rows.AS_NAMED)
+            asked.note(db, 'added', stamp(50, base), suggestion_id=todo, routine_id=rid)
         # and one whose runs for today are used up: Paused for today, the messages left out counted, Raise the limit
         got = routine_triggers.read('Whenever an invoice comes in, add it to my expenses sheet')
         bills = routines.create(db, got['instructions'], None, today, None, now, stamp(9 * 24 * 60, base), name='Invoices',
@@ -662,10 +681,10 @@ def load_trips(db, base):
     from machine.knowledge import note_pages
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
-    # A trip from booking mail (trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
+    # A trip from booking mail (machine/knowledge/trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
     # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
-    import trip_notes
+    from machine.knowledge import trip_notes
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,
                                                 'from': dep, 'to': arr, 'number': 'LX ' + number, 'by': 'Skylink Air'}
     mails = [('trip:flights', 'Your flights to Lisbon', 'booking@skylink-air.example', 'Skylink Air', 2 * 24 * 60,
@@ -689,9 +708,9 @@ def load_trips(db, base):
                                      'message-id': f'<{key.replace(":", ".")}@mail.example>', 'bookings': rows,
                                      'source_url': f'https://mail.example/#inbox/t-{key.replace(":", "-")}'}}
                        for key, subject, sender, name, minutes, rows in mails], base)
-    # Events from ticket mail (event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
+    # Events from ticket mail (machine/knowledge/event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
     # pay, and a two-day conference on the work mailbox
-    import event_notes
+    from machine.knowledge import event_notes
     show = lambda code, at, until=None, **more: {'type': 'event', 'code': code, 'status': 'confirmed', 'start': at, **({'end': until} if until else {}), **more}
     concert = {'name': 'Northern Lights Live', 'where': 'Riverside Arena, Antwerp', 'by': 'Example Tickets'}
     mails = [('event:concert', 'home-gmail', 'Your tickets for Northern Lights Live', 'orders@tickets.example', 'Example Tickets', 5 * 24 * 60,
@@ -775,11 +794,11 @@ def load_home_facts(store, base):
 
 
 def load_history_notes(store, base):
-    """Notes from the owner's older email (history_notes.py), kept as its pass keeps them: their words and the day they
+    """Notes from the owner's older email (machine/learning/history_notes.py), kept as its pass keeps them: their words and the day they
     wrote them, one arrangement with Meridian Robotics on its page. The pass itself has run, so the sandbox never asks
     a model for it."""
-    import history_notes
-    import learning_loop
+    from machine.learning import history_notes
+    from machine.learning import loop as learning_loop
     from machine.store.facts import history_fact
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -803,7 +822,7 @@ def load_history_notes(store, base):
 def load_outdated(store, base):
     """Learning, Changes with two outdated learnings, as a learning pass marks them (learning_loop.mark_outdated): a
     rule the owner stopped following (lowered), and a fact a newer one says otherwise about (set aside). Both with Undo."""
-    import learning_loop
+    from machine.learning import loop as learning_loop
     said = lambda n, text, kind: store.remember_fact(text, f'webchat-said:sandbox-outdated-{n}', kind=kind, said=True, quote=text,
                                                      said_text=text)['id']
     rule = said(1, 'Offer two time slots when someone asks to meet.', 'draft')
@@ -822,7 +841,7 @@ def load_devices(store, base):
     """An owner in use has the apps: a phone with the mobile app (only its row: its token lives with the control plane,
     so nothing is ever woken) and the desktop app, which has looked once. Settings, Notifications then has a Phone and a
     Desktop column to switch, and the setup to-do's two app rows are done."""
-    import notify
+    from machine import notify
     with store.connect() as db:
         notify.app_device_add(db, 'sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base))
     store.note_desktop_app()
@@ -993,9 +1012,9 @@ NOTES_PICKS = [(1, 'Thibault at Meridian Robotics wants every quote as a PDF, ne
 
 
 def load_notes(store, config, workspace):
-    """Bring these in (bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
+    """Bring these in (machine/learning/bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
     pass reads them, with the judge's answer written out here (the sandbox starts no model)."""
-    import bring_in
+    from machine.learning import bring_in
     workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
     for name, text in NOTES.items():
@@ -1040,9 +1059,9 @@ def load_skills(db, states, fixture, base):
 
 
 def load_briefing(db, base):
-    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (meeting_prep.py)."""
+    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (machine/briefings/prep.py)."""
     import i18n
-    import meeting_prep
+    from machine.briefings import prep as meeting_prep
     ids = insert_events(db, [{'key': 'briefing:call', 'account_id': 'work-calendar', 'kind': 'calendar.event', 'minutes_ago': -1500, 'title': 'Intro call with Aldermoss',
                               'body': 'Video call with Thea Marchetti.',
                               'metadata': {'attendees': ['alex@lumenlabs.example', 'thea@aldermoss.example'], 'organizer': 'alex@lumenlabs.example', 'start_minutes_ago': -1500,
@@ -1149,7 +1168,7 @@ def load_cards(db, fixture, ids, base):
         db.execute('INSERT OR IGNORE INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (p['direction'], p['who'], p['what'], due, (base + dt.timedelta(days=p['due_days'] or 1)).isoformat(), ids[p['event']], account,
                     p['status'], stamp(2 * 24 * 60, base), stamp(60, base)))
-    # Still needed? as a quiet week leaves it (still_needed.py): asked a week ago without an answer (folded), and asked today
+    # Still needed? as a quiet week leaves it (machine/todos/still_needed.py): asked a week ago without an answer (folded), and asked today
     import assistant
     for days in (8, 0):
         assistant.Store.still_needed_ask(db, (base - dt.timedelta(days=days)).isoformat())

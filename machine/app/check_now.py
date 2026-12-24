@@ -1,10 +1,10 @@
-"""Check now in the service (check_now.py has the check itself): the action, the collectors' early wake, and the status
+"""Check now in the service (machine/todos/check_now.py has the check itself): the action, the collectors' early wake, and the status
 the To-dos head shows (docs/help/cards.md#check-now). A mixin of assistant.App (APP_MIXINS)."""
 import logging
 import threading
 import time
 
-import check_now
+from machine.todos import check_now
 from machine.sources import imap_mail
 import sources
 from machine.sources import live_arrival

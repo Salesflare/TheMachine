@@ -1,6 +1,6 @@
-"""What Ask reads besides messages (search_ask.py): the promises the Machine tracks, what it learned, its summary of a
+"""What Ask reads besides messages (machine/search/ask.py): the promises the Machine tracks, what it learned, its summary of a
 person, organization or project, and meeting notes. Each is a block of the `ask` purpose (machine/app/recall.py), so
-it is fitted to the prompt's budget and logged like the rest (memory_use.py).
+it is fitted to the prompt's budget and logged like the rest (machine/learning/memory_use.py).
 
 Only what matches the question goes in, and nothing when nothing matches: the prompt is then the one it was.
 - What it is about (subjects): the person the first turn read, and each organization or project the question names.
@@ -14,7 +14,7 @@ Only what matches the question goes in, and nothing when nothing matches: the pr
 - meetings: the meeting notes the search found for the question (Ask kept only messages of what it found), or the
   ones the Graph has that person on.
 - documents: the parts of the area's notes and documents that answer it (machine/search/passages.py).
-- results: the parts of earlier Do it results (result_search.py) of to-dos in the area in view, those on its records
+- results: the parts of earlier Do it results (machine/search/result_search.py) of to-dos in the area in view, those on its records
   first, each said to be what an AI concluded, not a source or the owner's word.
 
 Privacy is Ask's own: only the connections of the area in view (All, Work or Personal), with Work never a thread
@@ -28,12 +28,12 @@ import logging
 import re
 import sqlite3
 
-import attachment_passages
-import doc_links
+from machine.search import attachment_passages
+from machine.graph import doc_links
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph
-import memory_use
+from machine.learning import memory_use
 from machine.search import passages
 from machine.people import person_summary
 from machine import folding, kinds
@@ -63,7 +63,7 @@ SUMMARY_CHARS = 500
 MEETING_CHARS = 450   # of one meeting's notes: the part that matched
 DOCUMENTS = 3         # parts of the owner's notes and documents (machine/search/passages.py), two a document at most
 DOCUMENT_CHARS = 300  # of one part: the sentences around the asked words
-RESULTS = 2           # parts of earlier Do it results (result_search.py)
+RESULTS = 2           # parts of earlier Do it results (machine/search/result_search.py)
 RESULT_CHARS = 300
 FACT_FLOOR = 0.6           # cosine of a fact to the question: under it the fact is not about the question (unrelated ones reach 0.5)
 LEARNED = 3           # facts and rules Talk's recall gets for its words (learned)
@@ -460,7 +460,7 @@ def meetings(app, about, room):
 
 def documents(app, about, room):
     """The parts of the area's notes and documents (machine/search/passages.py: every notes kind) and of its email files
-    (attachment_passages.py, under Ask's own gate for the email) that answer the question, two a document or email at
+    (machine/search/attachment_passages.py, under Ask's own gate for the email) that answer the question, two a document or email at
     most, with where each is: by words, the documents on the records it names first (doc_links), no model call."""
     accounts, question = about['accounts'], about['question']
     if not accounts or not question:
@@ -493,9 +493,9 @@ def documents(app, about, room):
 
 
 def results(app, about, room):
-    """Earlier results of The Machine's own work (result_search.py) that answer the question, of to-dos in its area,
+    """Earlier results of The Machine's own work (machine/search/result_search.py) that answer the question, of to-dos in its area,
     those on the records it names first: each said to be an AI's conclusion, not a source or the owner's word."""
-    import result_search
+    from machine.search import result_search
     if not about['accounts'] or not about['question']:
         return _block([], [])
     area, configured, question = about['area'], app.config.get('accounts', []), about['question']

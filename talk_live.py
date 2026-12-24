@@ -45,6 +45,7 @@ from pathlib import Path
 import locale_prefs
 import readback
 import timeutil
+from machine import openclaw_off
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
@@ -261,6 +262,20 @@ MAIN_TOOLS = [
      'parameters': {'type': 'object', 'properties': {
          'words': {'type': 'string', 'description': 'What to look for, in a few words: the topic, not the whole question.'}},
          'required': ['words'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'routines',
+     'description': ('The owner’s routines (what The Machine does for them on its own, on a rhythm) and to-dos that come back: list, add, change, '
+                     'pause, resume, stop or run_now. add when they ask to repeat something, keep an eye on it or do it at set times; its drafts '
+                     'come as a to-do to send. Say what it answers; something is scheduled, changed or stopped only when it answered saved.'),
+     'parameters': {'type': 'object', 'properties': {
+         'do': {'type': 'string', 'enum': ['list', 'add', 'change', 'pause', 'resume', 'stop', 'run_now']},
+         'id': {'type': 'string', 'description': 'The routine, from list.'},
+         'who': {'type': 'string', 'enum': ['machine', 'owner'], 'description': 'For add, who does the work each time: machine (look up, watch, sum up, draft) or owner (pay, call).'},
+         'when': {'type': 'string', 'description': 'One rhythm in plain English with its time (every Wednesday at 10:00, every first Monday), or whenever and what happens.'},
+         'what': {'type': 'string', 'description': 'What to do each time, in the owner’s language.'},
+         'name': {'type': 'string', 'description': 'A short name.'},
+         'new_todo': {'type': 'string', 'description': 'With who owner: the to-do’s title.'},
+         'until': {'type': 'string', 'description': 'Its last day, YYYY-MM-DD.'}},
+         'required': ['do'], 'additionalProperties': False}},
     {'type': 'function', 'name': 'read_around',
      'description': ('The messages just before and after one message (its event: id from search or open_record) in the same '
                      'conversation, word for word, oldest first: the replies and later changes that don’t repeat the words '
@@ -337,9 +352,9 @@ MAIN_TOOLS = [
 # What a read tool adds when it found nothing: say what was searched, never a guessed cause
 NOTHING_NOTE = ('Nothing came back. Tell the owner plainly what you searched (searched says it) and that it found nothing. '
                 'Don’t guess why (syncing, indexing, a display mismatch, a connection): offer to look another way instead.')
-# Talk's read tools the Machine answers itself (talk_tool, main conversation only); machine_status and ask_machine are
+# Talk's tools the Machine answers itself (talk_tool, main conversation only), read-only but for routines; machine_status and ask_machine are
 # the dashboard's own. recall is only here: earlier conversations can't be cut to one to-do's area (knowledge.recall)
-MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages')
+MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages', 'routines')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '
@@ -1119,6 +1134,8 @@ class Talk:
         self.ready = None   # (good until, {'ready', 'model'}) from the Gateway's catalog
 
     def helper(self, request, env, timeout=40):
+        if openclaw_off.on(self.config):
+            return {'error': 'unavailable', 'reason': 'other'}
         try:
             result = self.run([self.config.get('_node') or 'node', str(ROOT / 'helpers' / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
                               capture_output=True, text=True, timeout=timeout)
@@ -1230,7 +1247,7 @@ class Talk:
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
     def get(self, talk_id, suggestion_id=None, practice=False):
-        """An open conversation. A practice run (meeting_rehearsal.py) only connects and ends: it keeps no line, reads
+        """An open conversation. A practice run (machine/briefings/rehearsal.py) only connects and ends: it keeps no line, reads
         nothing and asks for nothing."""
         with self.lock:
             found = self.open.get(str(talk_id or ''))

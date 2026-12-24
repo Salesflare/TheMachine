@@ -35,6 +35,7 @@ import ipaddress
 import json
 import re
 import secrets
+import select
 import socket
 import socketserver
 import struct
@@ -44,6 +45,7 @@ import urllib.parse
 from pathlib import Path
 
 from browser_viewer import ws_accept, ws_frame, ws_read
+from machine import browser_person
 from machine.config import LOG
 from machine.url_keys import decoded, key_like, sensitive_route, unescaped
 
@@ -64,6 +66,9 @@ CONNECTIONS = 64
 CONNECT = 10
 HEAD_MAX = 16384
 TEXT_MAX = 16 << 20
+PASS_MAX = 64 << 20  # one frame a run sends the Machine's own browser: a script or a request's body, files go by their path
+PERSON = '/the-machine/person'
+TABS_OVER_HTTP = re.compile(r'/json/(?:new|activate|close)\b')  # as Target.createTarget, activateTarget and closeTarget
 FRAGMENTS = 256  # frames one message may come in (pings between them count too)
 MESSAGE_SECONDS = 30  # from its first fragment to its last
 WRITE_WAIT = 5  # seconds a write to a connection may block before that connection is dropped (one stalled reader never holds the rest)
@@ -854,6 +859,16 @@ class Emulated(Connection):
         self.ext, self.write = ext, threading.Lock()
         self.sessions = {'': ('page', page) if page else ('browser', None)}
         self.auto, self.discover, self.announced = set(), set(), {}
+        self.holds = set()  # targets whose requests wait for this client (Fetch.enable): the extension has one session a tab, for all
+
+    def let_go(self):
+        """The client went: a page it held requests of goes on by itself, unless another client holds them too."""
+        with _lock:
+            others = {t for client in _clients if client is not self for t in getattr(client, 'holds', ())}
+            tabs = [self.ext.tabs[t]['tab'] for t in self.holds - others if t in self.ext.tabs]
+            self.holds = set()
+        for tab in tabs:
+            self.ext.call('cdp', {'tab': tab, 'method': 'Fetch.disable', 'params': {}}, lambda result, error: None)
 
     def send(self, message):
         try:
@@ -1061,6 +1076,8 @@ class Emulated(Connection):
             return self.reply(session, ident, error=NOT_HERE)
         with _lock:
             tab = self.ext.tabs.get(target, {}).get('tab')
+            if tab is not None and method in ('Fetch.enable', 'Fetch.disable'):
+                (self.holds.add if method == 'Fetch.enable' else self.holds.discard)(target)
         if tab is None:
             return self.reply(session, ident, error='No target with given id found')
         self.ext.call('cdp', {'tab': tab, 'method': method, 'params': params},
@@ -1216,26 +1233,30 @@ def _emulate(conn, ext, method, target, headers, rest, server):
     finally:
         with _lock:
             _clients.discard(client)
+        client.let_go()
 
 
 class Buffered:
     """Exact reads from a socket, what was read with the head first."""
 
     def __init__(self, conn, first=b''):
-        self.conn, self.data = conn, first
+        self.conn, self.data = conn, bytearray(first)
 
     def read(self, n):
         while len(self.data) < n:
-            chunk = self.conn.recv(max(65536, n - len(self.data)))
+            chunk = self.conn.recv(min(1 << 20, max(65536, n - len(self.data))))
             if not chunk:
                 break
             self.data += chunk
-        out, self.data = self.data[:n], self.data[n:]
+        with memoryview(self.data) as data:
+            out = bytes(data[:n])
+        del self.data[:n]
         return out
 
 
-def _pass(conn, data, cdp_port):
-    """Bytes both ways with the Machine's own browser, as they come."""
+def _pass(conn, data, cdp_port, upgrade=False):
+    """Both ways with the Machine's own browser, as it comes, but for one thing: a run's action waits, or is refused,
+    while the person has the browser in its live view (browser_person)."""
     try:
         out = socket.create_connection(('127.0.0.1', cdp_port), CONNECT)
     except OSError:
@@ -1243,28 +1264,151 @@ def _pass(conn, data, cdp_port):
     client = Connection(conn, 'machine')
     with _lock:
         _clients.add(client)
+    turns, run, lock = browser_person.TURNS, None, threading.Lock()
     try:
-        out.settimeout(None)
-        conn.settimeout(None)
-        out.sendall(data)
+        for sock in (out, conn):
+            sock.settimeout(None)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if upgrade:
+            head, data = data.split(b'\r\n\r\n', 1)
+            page = PAGE_PATH.match(head)
+            run = turns.joined(page and page[1].decode())
+            # no compression: the messages are read here
+            out.sendall(re.sub(rb'(?im)^sec-websocket-extensions:.*\r\n', b'', head + b'\r\n') + b'\r\n')
+        else:
+            out.sendall(data)
 
-        def one(src, dst):
+        def ends(copy, src, dst):
             try:
-                while chunk := src.recv(65536):
-                    dst.sendall(chunk)
-                    client.touch()
-            except OSError:
+                copy(src, dst)
+            except (OSError, ValueError, struct.error):
                 pass
             _shut(src)
             _shut(dst)
-        other = threading.Thread(target=one, args=(out, conn), daemon=True)
+
+        def plain(src, dst):
+            while chunk := src.recv(65536):
+                dst.sendall(chunk)
+                client.touch()
+
+        def answers(src, dst):
+            buffered = Buffered(src)
+            head = b''
+            while not head.endswith(b'\r\n\r\n'):
+                byte = buffered.read(1)
+                if not byte or len(head) > HEAD_MAX:
+                    return
+                head += byte
+            dst.sendall(head)
+            if b' 101 ' not in head.split(b'\r\n', 1)[0]:
+                rest, buffered.data = buffered.data, b''
+                dst.sendall(rest)
+                return plain(src, dst)
+            while (head := _head_of(buffered.read)):  # a picture or a file goes on in pieces, never kept whole
+                left = head[1]
+                piece = first = buffered.read(min(left, 65536))
+                if (answer := ANSWER_ID.match(first)):  # noted before the run has it: its next action can come at once
+                    turns.answered(run, int(answer[1]), not answer[2] and b'"exceptionDetails":' not in first)
+                else:
+                    turns.attached(run, first)
+                with lock:
+                    dst.sendall(head[0] + piece)  # in one go: a small second piece waits 40 ms for the first to be confirmed
+                    left -= len(piece)
+                    client.touch()
+                    while left and (piece := buffered.read(min(left, 65536))):
+                        dst.sendall(piece)
+                        client.touch()
+                        left -= len(piece)
+                if left:
+                    return
+
+        def asks(src, dst):
+            buffered, parts = Buffered(src, data), []
+            while frame := _frame(buffered.read):
+                raw, start, mask = frame
+                client.touch()
+                if raw[0] & 0x0f >= 8:  # ping, pong, close
+                    dst.sendall(raw)
+                    continue
+                parts.append(frame)
+                if not raw[0] & 0x80:
+                    continue
+                text = b''.join(_unmasked(memoryview(r)[s:], m) for r, s, m in parts).decode('utf-8', 'replace')
+                if why := turns.act(run, text, lambda: _hung_up(src)):
+                    with lock:
+                        src.sendall(ws_frame(browser_person.refusal(text, why), 1))
+                else:
+                    dst.sendall(raw if len(parts) == 1 else b''.join(r for r, _, _ in parts))
+                parts, frame, raw, text = [], None, b'', ''  # nothing big stays while it is quiet
+        other = threading.Thread(target=ends, args=(answers if upgrade else plain, out, conn), daemon=True)
         other.start()
-        one(conn, out)
+        ends(asks if upgrade else plain, conn, out)
         other.join(30)
     finally:
+        if run:
+            turns.left(run)
         with _lock:
             _clients.discard(client)
         _close(out)
+
+
+ANSWER_ID = re.compile(rb'\{"id":(\d+)[,}]("error")?')  # Chrome's answers start with their number
+PAGE_PATH = re.compile(rb'GET /devtools/page/(\w+)')
+
+
+def _hung_up(sock):
+    """Whether the other side closed, also with something of it still unread (Linux says so)."""
+    if not hasattr(select, 'POLLRDHUP'):
+        return False
+    try:
+        poll = select.poll()
+        poll.register(sock, select.POLLRDHUP)
+        return bool(poll.poll(0))
+    except (OSError, ValueError):
+        return True
+
+
+def _head_of(read):
+    """A WebSocket frame's head as it came, without its mask, and how long its content is; None at the end."""
+    head = read(2)
+    if len(head) < 2:
+        return None
+    n = head[1] & 0x7f
+    if n > 125:
+        more = read(2 if n == 126 else 8)
+        head, n = head + more, int.from_bytes(more, 'big')
+    return head, n
+
+
+def _frame(read):
+    """One WebSocket frame as it came: (its bytes, where its content starts, its mask or b''); None at the end."""
+    found = _head_of(read)
+    if not found:
+        return None
+    head, n = found
+    mask = read(4) if head[1] & 0x80 else b''
+    if n > PASS_MAX:
+        raise ValueError('frame too large')
+    content = read(n)
+    return None if len(content) < n else (head + mask + content, len(head) + len(mask), mask)
+
+
+def _unmasked(content, mask):
+    n = len(content)
+    if not mask or not n:
+        return content
+    return (int.from_bytes(content, 'big') ^ int.from_bytes((mask * (n // 4 + 1))[:n], 'big')).to_bytes(n, 'big')
+
+
+def _persons(conn, target):
+    """The live view's way in asks (browser_viewer.PersonsInput): may this click or key go through?"""
+    asked = urllib.parse.parse_qs(urllib.parse.urlsplit(target).query)
+    view, what = asked.get('view', [''])[0][:64], asked.get('what', [''])[0]
+    if not view or what not in ('click', 'key', 'gone'):
+        return _answer(conn, 400)
+    if what == 'gone':
+        browser_person.TURNS.gone(view)
+    _answer(conn, 200, json.dumps({'ok': what == 'gone' or browser_person.TURNS.person(view, what)}).encode())
 
 
 class Switch(socketserver.ThreadingTCPServer):
@@ -1291,9 +1435,13 @@ class _Handler(socketserver.BaseRequestHandler):
             # Only a program on this computer: never a web page (it sends an Origin, or a name of its own as the Host)
             if 'origin' in headers or len(headers.get('host', [])) != 1 or not LOOPBACK_HOST.fullmatch(headers['host'][0]):
                 return _answer(conn, 403)
+            if method == 'POST' and urllib.parse.urlsplit(target).path == PERSON:
+                return _persons(conn, target)
             ext = connected() if use_computer() else None
             if ext is None:
-                return _pass(conn, data, server.cdp_port)
+                if TABS_OVER_HTTP.match(target) and (why := browser_person.TURNS.act(browser_person.Client(), '{"method": "Target.activateTarget"}')):
+                    return _answer(conn, 500, why.encode(), 'text/plain; charset=UTF-8')
+                return _pass(conn, data, server.cdp_port, 'websocket' in [v.lower() for v in headers.get('upgrade', [])])
             _emulate(conn, ext, method, target, headers, data.split(b'\r\n\r\n', 1)[1], server)
         except (OSError, ValueError, UnicodeError):
             pass

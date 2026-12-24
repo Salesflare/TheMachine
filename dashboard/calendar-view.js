@@ -379,7 +379,7 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
  calNotesOpen(m);const d=$('#cal-view'),show=()=>{if(!d.open)d.showModal();calNotesFit()},parts=['pushed','viewer','replychat'];
  // a phone's Back and ⋮ are in before it shows (events-pushed.js, events-viewer.js), or it shows without them on a slow line
  if(parts.every(lazyIn))show();else Promise.race([Promise.all(parts.map(lazyPart)),new Promise(r=>setTimeout(r,2e3))]).catch(errCaught).then(show)}
-// A meeting's two records (meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
+// A meeting's two records (machine/meetings/meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
 // Transcript (what was said), folded until opened. Each is the one added to the meeting, by the owner here (pasted, or a
 // file) or by a Do it run, and the meeting app's that matches it, marked From Zoom, From Google Meet, From Teams, From Granola or From Fireflies: both show when both are there, and neither
 // replaces the other. Reading is a GET; Save and Remove change only that field, never the other, and reviews use them
@@ -433,7 +433,7 @@ function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
   const none=q('none');none.hidden=editing||!!added||!!app||!(ready||n?.failed);none.textContent=t(n?.failed?c.failed:c.empty);if(n?.failed)none.insertAdjacentHTML('beforeend',` <button type="button" class="cal-v-retry" data-cal-notes-retry>${esc(t('Try again'))}</button>`);
   // Notes only linked in their app's mail (a Zoom meeting the owner joined): where they are, in place of No notes yet
   else if(f==='notes'&&d?.notes_link)setHTML(none,html`<a class="cal-v-link" href="${safeHref(d.notes_link.url)}" target="_blank" rel="noopener noreferrer">${t('Notes in Zoom ↗')}</a>`);
-  // The Machine writes its own notes of every meeting with notes or a transcript, by itself (meeting_writer.py): the line
+  // The Machine writes its own notes of every meeting with notes or a transcript, by itself (machine/briefings/writer.py): the line
   // says how that goes, and Try again shows only when it couldn't
   if(f==='notes'){const w=d?.writing,busy=calWriting(d),can=ready&&!editing&&!!w;
    q('gen').hidden=!can||busy;const wl=q('writing');wl.hidden=!can;wl.classList.toggle('busy',busy);

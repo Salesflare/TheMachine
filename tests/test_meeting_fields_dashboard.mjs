@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {toastOnTop} from './toast-seen.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A meeting's details in the Calendar show its two records apart (meeting_notes.py): Notes first and open, then its
+// A meeting's details in the Calendar show its two records apart (machine/meetings/meeting_notes.py): Notes first and open, then its
 // Transcript folded under "Transcript · 2h 03m" until Show. Each shows what was added to the meeting and the meeting
 // app's, marked From Zoom or From Google Meet, both when both are there. Add, Upload, Edit and Remove change only their own field: a transcript
 // saved under Transcript is sent as field transcript, and nothing is moved between the two. Nothing is wider than
@@ -140,7 +140,7 @@ try{
   await fits(page);
   if(process.env.MEETING_SHOT)for(const scheme of ['dark','light']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(300);await page.screenshot({path:`${process.env.MEETING_SHOT}/meeting-1440x900-${scheme}-meet.png`})}
   await context.close()}
- // The Machine's own notes: written by themselves once a meeting's notes or transcript arrive (meeting_writer.py). The
+ // The Machine's own notes: written by themselves once a meeting's notes or transcript arrive (machine/briefings/writer.py). The
  // dialog says it writes, also when opened later, then shows them next to the others as "The Machine, with context";
  // Try again only when it couldn't
  const ours='## Summary\n\nThe plan for next quarter is set.\n\n## Decisions\n\n- Two hires in Q1\n\n## Action items\n\n- **Dana**: send the budget by Friday\n\n## Checked against the deck\n\n- The call put the budget at 1.2M; the deck says 1.4M. (Q4 plan.pptx)\n\nChecked: Q4 plan.pptx.';

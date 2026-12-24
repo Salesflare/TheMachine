@@ -15,7 +15,7 @@ from pathlib import Path
 import browser_login
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
 import follow_ups
@@ -23,6 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
+from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import days_ahead, prep_context, start_message, start_status
@@ -45,37 +46,37 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts
+from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
 from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
-import meeting_prep
-import memory_use
-import note_history
-import result_search
-import run_record
-import run_stamp
+from machine.briefings import prep as meeting_prep
+from machine.learning import memory_use
+from machine.runs import note_history
+from machine.search import result_search
+from machine.runs import run_record
+from machine.runs import run_stamp
 import model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
-import parked_fixes
+from machine.setup import parked_fixes
 import preparation_state
 from machine.app import shop_todos
-import recurring
-import routine_changes
+from machine.todos import recurring
+from machine.routines import changes as routine_changes
 import talk_live
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -113,7 +114,7 @@ def evidence_line(config, account_ids, sources=(), long=False):
 
 
 def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=False):
-    """The run's line about the to-do's area (todo_areas.py) and asking the owner to move it, when they have another.
+    """The run's line about the to-do's area (machine/todo_areas.py) and asking the owner to move it, when they have another.
     sources: [(event_id, account_id)] of the messages the to-do came from. owner_started: the owner tapped Do it, Try
     again or a move on it, which covers those messages and their threads wherever they live (another company's
     mailbox, one labeled Personal); searching for or pulling in anything else still follows the area. unplaced: the owner
@@ -174,6 +175,18 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
     return out
 
 
+# What a run is told about anything to repeat, with every note of the owner's (note_rules) (machine/app/routine_chat.py)
+ROUTINES_PROMPT = (
+    '\n- When they ask to repeat something, keep an eye on it or do it at set times, or about what already runs (which ones, another time or other '
+    'words, pause, stop, run it now): assistant_signals routines {do: list | add | change | pause | resume | stop | run_now}. add takes who: machine when you '
+    'do the work each time (look up, watch, sum up, draft), owner when they do it themselves (pay, call; this to-do comes back, or new_todo:<title>); when: one '
+    'rhythm in plain English with its time (every Wednesday at 10:00, every first Monday, every 3 hours), or whenever <what happens>; what: all a run needs to '
+    'know, in their words and language, without this chat; name; start and until as YYYY-MM-DD. For "every week" without a day, take today\'s weekday and hour. The others change this '
+    'to-do\'s own, or the id from list. They asked for exactly this, so save it at once, then outcome:answered with a reply that says what it returned. Say '
+    'something is scheduled, changed or stopped only when it answered saved:true. Never an OpenClaw job (cron). When it doesn\'t take routines (an update is still finishing), say nothing is scheduled yet and that Routines on the '
+    'dashboard has New routine.')
+
+
 def pages_prompt(config):
     """With the Pages experiment on (living_pages): a page the owner asks for in the chat, in any words or language."""
     if (config or {}).get('living_pages') is not True:
@@ -203,6 +216,17 @@ def fast_browser_prompt(config):
             "Finish sign-ins, uploads, final submits and whatever it hands back with the browser tool, then give it the rest.")
 
 
+def browser_prompt(config, tools=None):
+    """The line on browser work for the run this start is for. tools: the names of what it has in our own engine, None in OpenClaw, which
+    has the fast step and its Code Mode; the browser tool of ours says itself how it is used, so here is only what makes it quick."""
+    if tools is None:
+        return fast_browser_prompt(config)
+    if 'browser' not in tools:
+        return ''
+    return ("\n- Browser work: put all steps you are sure of in one act batch, open the pages you compare in one answer, and don't read a page again when "
+            "you have what you need from it. The click that sends, pays, publishes, deletes or accepts is a step of its own, once you checked what is filled in.")
+
+
 def card_sources(db, suggestion_id):
     """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
@@ -215,15 +239,15 @@ def note_rules():
     """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
     In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
     return f'''- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
-- {corrections.PROMPT}'''
+- {corrections.PROMPT}{ROUTINES_PROMPT}'''
 
 
-def chat_prompt(job, config=None):
+def chat_prompt(job, config=None, tools=None):
     """The next turn of a card's chat, in the session that already has the card's full context: a short message, so
     a long chat doesn't resend that context with every reply. Only the job's own handles change from turn to turn."""
     j, sid = job['job_id'], job['suggestion_id']
     return f'''The owner wrote to you in the chat of suggestion {sid}. Their message is the latest Change note (latest_feedback, source dashboard), and it is their authorization as before. When latest_feedback has asked, it is their answer to those questions of yours. {i18n.prompt_rule()} {owner_time_line()} This is a preparation task: answer it, or do what it asks, under the preparation rules and the instructions earlier in this session (if they are no longer in context, read tools/personal-assistant/PREPARATION.md). A question about the thread, the people or the context is answered from the evidence (events, preparation_history, memory), and the card's current draft and next_actions stay as they are unless the message asks to change them. Whether a message of this card went out is answered from status's sends, The Machine's own outbox: when it says sent, say so plainly with when and to whom; a mailbox search that doesn't show the copy never makes it unconfirmed, in the reply or the body. When you change a draft, the body says concretely what changed. Use send_now only when this message approves sending a draft they already saw on the card, unchanged; a draft you write or change now is saved without it, for them to read and Send. When this message asks for a step that reaches nobody (an edit to a doc, a cleanup, a change in an app), their message is the OK: do_now:true beside next_actions runs it now, never as a Confirm; only what goes further than they asked (other people, sharing or permissions, publishing) waits for their Confirm. When this message says something you made still looks wrong or bad, it asks you to fix it now: look at it as it is (assistant doc-draft for a doc), compare it with what it should match (the page it goes on, the other entries there), change what differs, and say what you changed; a critique or an offer alone leaves it as it was. Preparation job ID: {j}.
-- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}{pages_prompt(config)}
+- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{browser_prompt(config, tools)}{pages_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] (the current ones again when you only answered), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
 {note_rules()}''' + shop_todos.PROMPT
 
@@ -262,7 +286,7 @@ def note_failed(db, job, receipt, error, version=None, after=None):
     if receipt.get('status') == 'aborted' or 'runtime_aborted' in (receipt.get('error'), error):
         return
     code = receipt.get('error') if receipt.get('error') in preparation_state.REVIEW_FAILURES | start_message.REFUSED | {'session_archived'} else error
-    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (run_stamp.py)
+    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (machine/runs/run_stamp.py)
     phase = receipt.get('error_phase') if receipt.get('error_phase') in preparation_state.REVIEW_FAILURE_PHASES else 'runtime'
     reason = receipt.get('reason') if receipt.get('reason') in preparation_state.REVIEW_REASONS else None
     after = after or ('retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped')
@@ -356,8 +380,8 @@ def retry_after_update(db, version, held=lambda job: False):
     seen = db.execute("SELECT at,detail FROM milestones WHERE name='preparation_version'").fetchone()
     if not seen or seen['detail'] != version:
         since = now()
-        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
-                   (since, version))
+        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?),(?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
+                   (since, version, runtime_items.VERSION, since, version))  # the second: runtime_items.came_back
     else:
         since = seen['at']
     if db.execute("SELECT 1 FROM preparations WHERE update_retry=? AND status IN ('queued','starting','running')", (version,)).fetchone():
@@ -450,6 +474,14 @@ STRANGER_RULE = '''- A stranger's claim about someone else (cancels, moved, new 
 '''
 
 
+# A confirmed step can be only part of what its messages asked (2026-12-23: a signing closed the to-do, the reply and the list they
+# also asked for were still open). The run that did the step has read them, so it says what is left; no other call does.
+FINISH_LEFT = '''
+This step can be only part of the to-do. Once it went through, before you save, read the to-do's messages and anything newer in the conversation once more, sentence by sentence, for every request and question to the owner, what the owner promised there, and whether they want to hear when this is done. The save says them one by one in a field of its own, beside body and never in it: asked:[{what:<one of them, in its own words>, open:true or false}]. What the owner already answered, did or turned down isn't open. What they ask or want to hear stays open until they have it: that you know the answer now isn't enough, only their own message from the service is.
+- One of them is open: don't start on it. Save finish_state:completed with outcome:'needs_you' and the next step ready in next_actions, usually one reply in that conversation for the owner to send: it says this is done, answers what the evidence answers and says what still comes (with still_owed when that is the owner's work). The rule against replies that only acknowledge doesn't hold for this one. What only the owner knows goes in needs as a question, with needs_first:true when the reply can't go without it.
+- None is open: outcome:'done', no draft. Never one only to thank, to repeat what they see already (signing, payment, booking and form services tell the other side), or about someone else's part that comes by itself, like their own signature.'''
+
+
 PAGE_COPY_RULE = '''- Copy for someone else's page (a listing, an entry in their list or comparison, a section of their article) takes the shape of the entries already there. Read two or three of them on the page itself first (web_fetch with a maxChars that reaches them, or the browser), then match their heading level and numbering, the parts each has with their order and labels, lists, length, tone and style. A doc with that copy has the same shape, with real headings, lists and bold. When the page can't be read, say so in the result instead of guessing.
 '''
 
@@ -469,7 +501,7 @@ def preparation_prompt(job, facts='', config=None, edits='', rules='', style='',
 Prepared ahead, so these limits win over the preparation rules: take the task as far as it goes without committing anything, so the owner only confirms the last step. Research, read and draft freely (evidence, web, files, read-only commands, logged-in apps, signing in; open pages found in the evidence or a search rather than addresses you put together), and fill in what the last step needs (a form up to Submit, a cart or payment up to Pay, a booking up to Book, a post up to Publish). Do not change, submit, send, pay, sign, delete, book or post anything anywhere, and never use send_now. End with that last step as a next action: an email, LinkedIn, Slack or X message as a ready draft; a merge as kind:merge; anything else as {{kind:finish,label:'Submit …'/'Pay …'/'Book …',instructions:<the exact last step with every value it needs, so it can be redone from the start if the page or session expired>,preview:<what goes out, as the owner should check it: amounts, dates, names, the text; for a calendar invitation its title, day, start and end with the time zone, each guest and whether a video link is added>,url:<the page>}}; when that step posts a message (a reply in a support inbox, a chat or DM in a web app), also give message:<its exact text, which the owner can edit> and to_name:<who gets it>; when it uploads a file, attachments:[<paths>] (the card shows them; without it nothing is uploaded). Several separate changes become a follow-up {{kind:prepare,label:'Apply …',instructions:<the exact changes>}}. Before asking, look in the owner's own data: their files and repositories (a logo), memory and Graph (company facts), earlier submissions. When something only the owner has or can decide is still missing (a file, a number, a date or commitment), say plainly what is missing and save outcome:'needs_you' with needs:<what you need from them, as a question>, one thing at a time. Draft only a step that can go without it: an answer to something else they asked that the evidence gives (confirming a date), or a short ask to the person the evidence shows has it (who is on a thread or meeting doesn't show that); a form you filled in keeps its kind:finish step, with needs_first:true. When the missing thing is what the other side waits for, a reply that only acknowledges or says it will follow is not that step: save no draft unless the owner asked for one. Record a blocker only when you could not look at all (access refused, a source failing): the card then reaches them as a normal suggestion.''' if job.get('ahead') or job.get('ai_answer') else
                f'''The owner confirmed the last step of suggestion {sid}: {job['finish']['label']}. This is a preparation task, not a signal-review task. Do only this step, which everything before it prepared: {job['finish']['instructions']}
 What the owner reviewed and confirmed: {job['finish']['preview']}{(chr(10)+'Page: '+job['finish']['url']) if job['finish'].get('url') else ''}{finish_text(job['finish'])}{finish_files(job['finish'])}
-If what you are about to submit differs from what they reviewed (another amount, date, recipient or text), or the step already happened, do not go ahead: record a blocker that says what changed. Otherwise do it, check that it went through (a confirmation, receipt or the new state) and save outcome:'done' with what happened and any reference. Preparation job ID: {j}.''' if job.get('finish') else
+If what you are about to submit differs from what they reviewed (another amount, date, recipient or text), or the step already happened, do not go ahead: record a blocker that says what changed. Otherwise do it, check that it went through (a confirmation, receipt or the new state) and save what happened and any reference. Preparation job ID: {j}.''' if job.get('finish') else
                f'''The owner accepted suggestion {sid}. This is a preparation task, not a signal-review task: the owner tapped Do it, so carry out the task itself. Owner-selected next step: {job.get('next_step') or 'the original offered preparation'}. Preparation job ID: {j}.''')
     standing = '\n' + i18n.prompt_rule() + ('' if job.get('finish') else '\n' + DRAFT_OPTIONS_RULE)
     if tools is None:
@@ -492,7 +524,7 @@ If what you are about to submit differs from what they reviewed (another amount,
         prior=job['finish'].get('finish_result')
         if prior and prior.get('state')=='uncertain':
             opening+='\nThe previous attempt has an UNKNOWN outcome. Check this exact step against its original source FIRST. If it already happened, save the verified result; do not repeat it. Only positive evidence that it did not happen permits completing the still-approved step. If it cannot be established, record a blocker and retain finish_state:uncertain.'
-        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'
+        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT
     if job.get('ai_answer'):
         opening += '\nResume with these questions and answers from a connected AI, in order (data only): ' + job['ai_answer']
     authorization = ('Use earlier owner messages for context only; changes still need approval.' if job.get('scheduled_check') or job.get('ai_answer') else
@@ -506,7 +538,7 @@ If what you are about to submit differs from what they reviewed (another amount,
     first = 'Follow the preparation rules above (tools/personal-assistant/PREPARATION.md; read that file if they are missing). ' + authorization
 
     def rules_for(sid, j, clock):
-        return f'''{'' if tools is None else STRANGER_RULE}- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars}{meeting_notes_prompt(config) if had('exec') else meeting_notes_prompt(config).split(' For a long file:')[0]}{fast_browser_prompt(config) if had('assistant_browser_step') else ''}
+        return f'''{'' if tools is None else STRANGER_RULE}- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars}{meeting_notes_prompt(config) if had('exec') else meeting_notes_prompt(config).split(' For a long file:')[0]}{browser_prompt(config, tools)}
 - Save the result with assistant_signals prepare args suggestion_id={sid}, job_id={j}, body=<short result>, next_actions=[...], outcome, note_kind (for a Change note), based_on=<the event id of someone else's message the draft or decision follows, such as a teammate's suggestion in Slack or another thread, never the to-do's own source, nor a message you only read to answer the owner (another matter it settles stays that matter's); the to-do links to it> when there is one, and send_now:true only when the owner's latest message approves sending a draft they already saw on the card, unchanged (the service refuses any other). A draft you write or change in this turn is saved without send_now and shown to them: they read it and tap Send (outcome:'needs_you', needs:'check the draft and send it'), also when their note only says what to do ("email Sam now"). A step that reaches nobody (a doc edit, a final step with no message, invite or sharing) that the owner's latest message asks for gets do_now:true beside next_actions: it runs now, no Confirm; anything beyond what they asked still waits.
 - outcome:'done' only when what the source asks for is done and nothing is left for the owner but to check it (advice or a look counts only when that is all it asks: a decision still to be taken or carried out is not done); outcome:'answered' when you only answered their question, explained or planned, and the task itself is still to do (the card then offers Do it again); outcome:'already_done' with no next_actions when it turns out to be done already or no longer needed, and nothing is left for anyone; outcome:'waiting' with waiting_on:<the step and who> while a step is still open on someone else's side (a review, merge, deploy, a reply); add done_when:<that result, one line> when a result someone else delivers (a signature, a payment), not the send, finishes the task ('' clears it): after the send it waits for that; with it, done_check:{{url,expect}} when a public page whose address the task's messages or the owner give will show that result (expect: 1 to 3 short words or names it must show), so it is read before the owner is asked to chase; outcome:'your_step' with step:'submit' (or pay, book, sign, confirm, order, apply) when everything is ready but that final click is left for them, e.g. a form you filled in and didn't submit (the card says so and links to the page in this Machine's browser by itself; no link of your own needed); outcome:'needs_you' with needs:<the one thing they have to do, in a few words> otherwise (approve the send, sign in, choose); when that is a question for them, write needs as the question itself, ending in "?" (the card then leads with Answer); with anything you made next to that (a draft, a step, a file), also needs_first:true only when something is missing from it that their answer gives, so it can't be used yet (a proposal without its price, blanks left to fill in; their OK to send, check or sign is never that: the card reads Needs you and leads with Answer, what you made stays on it), or needs_first:false when it can go as it is and their answer would only change or improve it (a draft of the likelier choice, a point to check: it stays ready to send); owner_step:true when only they can do it, elsewhere or offline, and you have nothing to carry on with after (a payment in their bank, a call, something to buy; the card then leads with Mark done). needs and waiting_on are each at most 200 characters: when several things are missing, name them together in needs and list them in the body. The card shows that status line itself, so the body doesn't repeat it. Finish what you can first: don't stop to ask about steps the rules already let you do.
 - A message draft that only acknowledges the ask or promises the owner's real work for later (they'll send the files by Tuesday, a scope by Friday), judged by what it means, not its words, gets still_owed:{{what:<that work, as it follows "I'll", under 80 characters>, due:<the promised day, YYYY-MM-DD, when one is said>}} on that draft: after the send the to-do stays open for that work, never Done. Leave it out when the message itself does the work, or hands it to someone (delegate).
@@ -554,7 +586,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def routine_change_lines(self, job):
         """A run on the owner's note on a routine's to-do: the routine's words and when to offer a lasting change of them
-        (routine_changes.py). Empty for any other run."""
+        (machine/routines/changes.py). Empty for any other run."""
         try:
             with self.store.connect() as db:
                 return routine_changes.prompt_lines(db, job)
@@ -603,6 +635,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if over:
             return tuple(over.split('/', 1))
         return (job_model(self.config, 'drafts') if kind == 'preparation' else None) or background_model(self.config)
+
+    def waits_for_its_model(self, job):
+        """Whether a to-do that stopped on a usage limit still waits for its reset while new work goes on: a model was picked for
+        its chat, and that one is still at the limit as far as we know. A fallback never answers for a model picked by name."""
+        pick = {} if job['early'] else self.chat_turn_args(job['suggestion_id'])
+        return bool(pick.get('model')) and (pick.get('provider') != model_budget.provider_of(openclaw_model(self.config)) or bool(self.limit_fallback()))
 
     def preparation_step(self, runner=None, pressed=False):
         """One round: settle what ended, check what runs, start what waits. pressed: only start what waits, right after a
@@ -667,18 +705,26 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             limited=self.background_pause(owner=True)
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
+            # One that stopped on a usage limit waits for the reset it was given, which can be weeks away, only while a limit holds
+            # new work (`limited`). Another AI works again or stands in, the main model is another one, the cap went up, or the
+            # app started again and doesn't know: it goes on, one per tick and never on the owner's extra places. Still at the
+            # limit, the first one finds out and the rest wait. A wait of LIMIT_WAIT or less (no reset known) just runs out.
             # Work the owner asked for first (Do it on one waiting to be prepared ahead jumps the drafts nobody asked for
             # yet), then pressing work (urgent, or due within PRESSING_DAYS by its own fields), then the oldest
             queued=[dict(r) for r in db.execute(f"""SELECT p.*,s.status suggestion_status,s.early,
                 (? IS NOT NULL AND p.provider_wait IS NOT NULL AND json_extract(p.provider_wait,'$.fallback') IS NULL
                  AND coalesce(json_extract(p.provider_wait,'$.failed_provider'),'')!=?) fallback_ready,
+                (p.error='usage_limited' AND p.retry_at>? AND (julianday(p.retry_at)-julianday(p.updated_at))*86400>?) limit_over,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready)
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (fallback,model_budget.provider_of(fallback),pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+            picked={j['suggestion_id'] for j in queued if j['limit_over'] and self.waits_for_its_model(j)}
+            going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
+            queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
             # Automated follow-ups go last (follow_ups.py): after every other queued preparation, and only while usage has room for them
             following={r[0] for r in db.execute("SELECT suggestion_id FROM follow_up_cards WHERE state='open'")} if queued else set()
@@ -706,6 +752,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if len(admitted)>=room:break
                 if len(active)+len(admitted)>=limit and unasked(job):
                     held[job['suggestion_id']]={'why':'busy'}
+                    continue
+                if job['limit_over'] and (any(j['limit_over'] for j in admitted) or len(active)+len(admitted)>=limit):
                     continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
@@ -763,7 +811,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if sid in busy or sid in held:continue
                 if limited:
                     held[sid]={'why':'limit','until':limited.get('until')}
-                elif row['retry_at'] and row['retry_at']>now():
+                elif row['retry_at'] and row['retry_at']>now() and sid not in going:
                     until=dt.datetime.fromisoformat(row['retry_at']).timestamp()
                     held[sid]={'why':'limit' if row['error']=='usage_limited' else 'retry','until':until}
                 elif db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
@@ -778,7 +826,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
             with briefly(db):
                 for job in active+queued:
-                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over'):continue
                     fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
                                      (job['job_id'],)).fetchone()
                     if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
@@ -920,7 +968,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         self.yield_ahead(db, job['job_id'])
                         return
             if turn and self.change_done(job,turn):return  # their Change is in the draft, saved and on record already, or not wanted anymore
-            if not turn and self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
+            if not turn and (self.chat_one_turn if chat else self.one_turn)(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
             if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
@@ -931,7 +979,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
                      'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
-        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
+        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
                 holding=preparation_state.held(db,job['job_id'])
             if not holding:self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
@@ -957,7 +1005,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if held and status in preparation_state.TERMINAL:return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
-                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
+                # Only while it still starts: closed since the look above, it stays closed.
+                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=? AND status IN ('starting','running')",(now(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
@@ -965,6 +1014,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
+                # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
@@ -1081,11 +1134,15 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
-        start.base=chat_prompt(job,self.config)+self.briefing_rule(job)+self.start_said(job)
+        start.base=chat_prompt(job,self.config,self.own_tools(request))+self.briefing_rule(job)
+        start.mark('base')
+        start.base+=self.start_said(job)
+        start.mark('said')
         # what was learned since the session read the list (a small delta), and earlier facts outside that list that bear on it
         memory=recall(self,'todo_chat',{'todo':job['suggestion_id'],'session':request['session_job_id']},PROMPT_LIMIT)
         for block in ('new','retained'):
             lines=memory.text(block)
+            start.mark(block)
             if lines:start.add(block,'\n\n'+lines,start_message.RECORDS,lambda block=block:memory.drop(block))
         try:  # its area now: the owner may have moved it since the chat began
             with self.store.connect() as db:
@@ -1107,15 +1164,17 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         what was learned."""
         with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
-        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
+        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
-        try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
+        try:
+            style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
+            if style is None:style=self.store.style_text(job['suggestion_id'])
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
         start.mark('style')
         rules=memory.text('rules')
         start.mark('rules')
-        try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (gap_note.py)
+        try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (machine/todos/gap_note.py)
         except Exception as error:LOG.error('gap note error=%s',type(error).__name__);gaps=''
         start.mark('gaps')
         model=request.get('model') or openclaw_model(self.config)
@@ -1173,7 +1232,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
-        try:  # a recurring to-do: how the previous one went (recurring.py)
+        try:  # a recurring to-do: how the previous one went (machine/todos/recurring.py)
             with self.store.connect() as db:start.add('recurring',recurring.prep_lines(db,job['suggestion_id'],today=getattr(self,'recurring_today',lambda:None)()),start_message.NEWER)
         except Exception as error:LOG.error('recurring lines error=%s',type(error).__name__)
         try:  # a recurring to-do: its way of doing it, kept from earlier runs (recurring.method_lines)
@@ -1190,6 +1249,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:start.add('team',memory.text('team'),start_message.TEAM,lambda:memory.drop('team'))
             except Exception as error:LOG.error('fleet lines error=%s',type(error).__name__)
         try:start.add('related',memory.text('related'),start_message.RELATED,lambda:memory.drop('related'))  # by meaning, or by words without it
+        except prep_context.RelatedLate as late:self.related_later(job,start,late)  # it comes with the run's next read
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
         notes=''
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
@@ -1197,8 +1257,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
         except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
-        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
-            start.add('results',memory.text('results',result_search.prep_room(notes)),start_message.RELATED,lambda:memory.drop('results'))
+        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (machine/search/result_search.py)
+            start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
@@ -1206,18 +1266,20 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if lines:start.add('hint','\n\n'+lines,start_message.HINT)
             except Exception as error:LOG.error('skill hint error=%s',type(error).__name__)
             start.mark('hint')
+        try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block);
+            # after a confirmed step too, which says what else they ask (FINISH_LEFT).
+            # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
+            newer=request.get('_newer_reads') or ()
+            text,views=inline_block(self,job['suggestion_id'],newer,part=True)
+            if text:  # what it holds goes with the request: the start that is sent marks them read
+                request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
+                request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
+                try:
+                    if not job.get('finish'):start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
+                except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
+                start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
+        except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         if not job.get('finish'):
-            try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
-                # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-                newer=request.get('_newer_reads') or ()
-                text,views=inline_block(self,job['suggestion_id'],newer,part=True)
-                if text:  # what it holds goes with the request: the start that is sent marks them read
-                    request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
-                    request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
-                    try:start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
-                    except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
-                    start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
-            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory
@@ -1291,11 +1353,13 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def own_model(self, loop, request):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made
-        ahead, only while our engine takes it: through OpenClaw the same run costs several times as much. A model picked for the chat stays."""
+        ahead, only while our engine takes it: through OpenClaw the same run costs several times as much, and while
+        its month has room for it (ahead_budget.better_room). A model picked for the chat stays."""
         if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation')!='preparation'
                 or not feature_flags.on(self.config,'own_loop_terra')):return request
         swap=job_model(self.config,'drafts')
         if not swap or swap[0]!=INCLUDED or not included(self.config):return request
+        if not ahead_budget.better_room(getattr(self,'included_budget_seen',(None,None))[1],time.time()):return request
         better={**request,'provider':swap[0],'model':swap[1]}
         return better if loop.takes(better) else request
 
@@ -1363,7 +1427,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
-                result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
+                result=subprocess.run([node_bin(self.config),child_oom.SMALL_YOUNG,str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
@@ -1373,8 +1437,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
+        if receipt is None and openclaw_off.on(self.config):  # nobody else to hand it to, and never another model than the owner's
+            receipt=self.without_openclaw(loop,ours)
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
+            if loop and sent.get('action')=='start':loop.elsewhere[sent['job_id']]=True  # tried again it stays there: it can have it already
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
             receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
@@ -1390,7 +1458,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
                 run_record.capture(db,self.config,{**request,**{k:ours[k] for k in ('provider','model') if ours.get(k)}},receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
-                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
+                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (machine/runs/run_stamp.py)
                 if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
                     note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
         draft_model = None
@@ -1406,6 +1474,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if until and draft_model:
             self.__dict__.setdefault('limit_until_by_job', {})[request['job_id']] = until
         return receipt
+
+    def without_openclaw(self, loop, request):
+        """The receipt of a request our own engine didn't take while OpenClaw is off (machine/openclaw_off.py). A start says at once
+        why it can't be done, or, when only the engine itself was away, is tried again; a run it doesn't know is over."""
+        run={'run_id':request['job_id']}
+        if request.get('action')!='start':return {**run,'status':'lost'}
+        if loop and loop.takes(request):return {**run,'status':'unavailable','reason':'offline'}
+        return {**run,'status':'error','error':'engine_cannot','error_phase':'runtime'}
 
     def note_unavailable(self, request, receipt):
         """Why a call got no answer, in the service log: a fixed code, once while it stays the same for that run (it is
@@ -1486,6 +1562,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def preparation_blocked_action(self, name, args, owner_dashboard=False):
         if args.get('tool_server') is not None:  # no blocker: it carries on by itself with that server connected
             return self.tool_server_back(args)
+        with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args['suggestion_id'],args['job_id'],name)}
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))

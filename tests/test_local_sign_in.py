@@ -15,6 +15,7 @@ from unittest import mock
 import browser_viewer
 import cli
 import models
+from machine import browser_person
 from machine.web import local_caller, local_sign_in
 from seams import patch_everywhere
 from test_owner_boundary import TOKEN, OwnerBoundary as Dashboard
@@ -116,7 +117,9 @@ class Local(Dashboard):
     def test_signing_out_ends_an_open_view_of_the_browser(self):
         session, left, screen = self.signed_in(), threading.Event(), self.local().screen
 
-        def bridge(rfile, connection, target, headers):
+        def bridge(rfile, connection, target, headers, asks):
+            self.assertTrue(asks('click') and browser_person.TURNS.theirs())  # a click there makes a run wait
+            asks('gone')
             connection.sendall(b'HTTP/1.1 101 Switching Protocols\r\n\r\n')
             rfile.read(1)  # ends when the connection does
 

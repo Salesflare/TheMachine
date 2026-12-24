@@ -271,7 +271,7 @@ CHAT_ACTIONS = {
     'chat_upload',
 }
 OWNER_ACTIONS |= CHAT_ACTIONS | {'meeting_practice'}
-# Ask from search (search_ask.py): a question typed into Search answered from the owner's own messages in the area
+# Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
 # they look at, as a one-shot turn without tools. It reads and answers; it never sends, drafts or makes a to-do.
 SEARCH_ASK_ACTIONS = {
     'search_ask',
@@ -550,7 +550,7 @@ BACKUP_ACTIONS = {
 }
 OWNER_ACTIONS |= BACKUP_ACTIONS
 # Routines (machine/app/routines.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
-# OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (routine_changes.py). The owner's own, from the
+# OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (machine/routines/changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
 ROUTINE_ACTIONS = {
     'birthdays_facebook',
@@ -570,6 +570,7 @@ ROUTINE_ACTIONS = {
     'routine_template',
     'routine_try',
     'routine_when',
+    'routines_chat',
     'secondhand_open',
     'secondhand_search',
     'subs_pick',

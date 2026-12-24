@@ -1,16 +1,12 @@
 """The sign-in service as a running part of the Machine (docs/credential-broker.md): its unit, the quiet moment it
-waits for before it pauses OpenClaw, its health for Settings and ops, and the one-shot turns that take the ChatGPT
-sign-in straight from it. Only made-up tokens, a fake OAuth server and a fake OpenClaw (tests/test_credential_broker.py):
+waits for before it pauses OpenClaw and its health for Settings and ops. Only made-up tokens, a fake OAuth server and a fake OpenClaw (tests/test_credential_broker.py):
 nothing here reads a real sign-in, a real keyring or a real OpenClaw, and nothing starts or stops a real unit.
 
 Covered: OpenClaw is never paused while a to-do run, a review or a chat turn runs (any time of day otherwise); a
 rotation waits for a quiet moment unless urgent, and its copy waits even then; take-over and hand-back wait for a
-quiet moment (or --now); the app's caller; health states; the Settings line, Needs you and the error feed; a turn
-through the service, its fallback when the service is down, off, refusing or late, and no access token sent after
-its end; the unit and its restart after an update."""
+quiet moment (or --now); health states; the Settings line, Needs you and the error feed; the unit and its restart after an update."""
 import contextlib
 import datetime
-import http.client
 import io
 import json
 import os
@@ -22,22 +18,17 @@ import tempfile
 import time
 import unittest
 import unittest.mock
-import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
 
 from test_credential_broker import DAY, Base
-import help_chat
 import installer
-import model_direct
-import model_service
 import service
 import timeutil
 from machine.app import status as app_status
-from machine.credentials import APP_CALLER, APP_TOKEN, CHATGPT, handover, health, quiet
+from machine.credentials import CHATGPT, handover, health, quiet
 from machine.credentials import __main__ as cli
 from machine.credentials import broker as broker_module
-from machine.credentials.broker import Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Busy, Side
 from machine.credentials.vault import FileKey
 
@@ -443,19 +434,6 @@ class QuietMomentTest(Base):
         self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
         self.assert_signed_in()
 
-    def test_the_apps_caller_is_made_once_and_again_when_lost(self):
-        base = self.tmp / 'vault'
-        path = cli.ensure_app_caller(self.broker, base)
-        self.assertEqual(path, base / APP_TOKEN)
-        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
-        first = path.read_text()
-        cli.ensure_app_caller(self.broker, base)
-        self.assertEqual(path.read_text(), first)
-        self.assertEqual(self.broker.caller_for(first)[1]['scopes'], [CHATGPT])
-        self.broker.remove_caller(APP_CALLER)
-        cli.ensure_app_caller(self.broker, base)
-        self.assertNotEqual(path.read_text(), first)
-
 
 class HealthTest(Base):
     def config(self):
@@ -500,7 +478,7 @@ class StatusTest(unittest.TestCase):
         app = object.__new__(app_status.StatusApp)
         app.config, app.store = {'accounts': []}, unittest.mock.Mock()
         for name in ('chatgpt_own_view', 'chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
-                     'review_live', 'started_at', 'heartbeat_health', 'presses_shown'):
+                     'review_live', 'started_at', 'heartbeat_health', 'presses_shown', 'included_over'):
             setattr(app, name, unittest.mock.Mock(return_value=None))
         views = {'state': 'down'}
         with unittest.mock.patch.object(app_status.credentials_health, 'report', lambda config: dict(views)), \
@@ -549,288 +527,6 @@ class StatusTest(unittest.TestCase):
                      'ChatGPT is signed out, so nothing new gets checked or prepared.'):
             self.assertIn(text, strings)
             self.assertLessEqual(len(text), 70)  # short copy
-
-
-def sse(*events):
-    return io.BytesIO(b''.join(b'data: ' + json.dumps(e).encode() + b'\n\n' for e in events))
-
-
-class DirectTest(Base):
-    """One-shot turns on the ChatGPT sign-in straight from the service, and OpenClaw's path whenever it can't be sure."""
-
-    def setUp(self):
-        super().setUp()
-        openclaw_json = self.tmp / 'openclaw.json'  # OpenClaw's main model on the ChatGPT sign-in
-        openclaw_json.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-fake'}}}}))
-        self.openclaw_json = openclaw_json
-        self.config = {'credential_broker': True, 'credential_broker_dir': str(self.tmp / 'vault'),
-                       'openclaw_config': str(openclaw_json)}
-        self.sent = []
-        self.addCleanup(self.close_clients)
-
-    def close_clients(self):
-        for client in model_direct._clients.values():
-            client.close()
-        model_direct._clients.clear()
-
-    def serving(self):
-        self.take_over()
-        cli.ensure_app_caller(self.broker, self.tmp / 'vault')
-        self.assertLess(len(os.fsencode(runtime_socket())), 104, 'the socket path fits macOS (104 bytes)')
-        server, _ = serve(self.broker, runtime_socket())
-        self.addCleanup(lambda: (self.broker.stop.set(), self.broker.wake.set(), server.shutdown(), server.server_close()))
-
-    def opener(self, *events, error=None):
-        def open_(request, timeout):
-            token = request.get_header('Authorization').removeprefix('Bearer ')
-            self.sent.append({'live': token in self.oauth.valid_access, 'account': request.get_header('Chatgpt-account-id'),
-                              'body': json.loads(request.data), 'headers': dict(request.header_items())})
-            if error:
-                raise error
-            return events[0] if len(events) == 1 and not isinstance(events[0], dict) else sse(*events)
-        return open_
-
-    def test_the_same_call_openclaw_makes(self):
-        """What OpenClaw 2026.11.10 sends for `openclaw infer model run --gateway` on the ChatGPT route
-        (openai-chatgpt-responses over SSE), built from its source: the body and headers here must be that call."""
-        with unittest.mock.patch.object(model_direct.uuid, 'uuid4', lambda: 'session-fake'), \
-                unittest.mock.patch.object(model_direct.platform, 'release', lambda: '7.0-fake'), \
-                unittest.mock.patch.object(model_direct.platform, 'machine', lambda: 'x86_64'), \
-                unittest.mock.patch.object(model_direct.sys, 'platform', 'linux'):
-            body, headers = model_direct.request(self.config, 'Say hi', None, None)
-        self.assertEqual(body, {
-            'model': 'gpt-fake', 'store': False, 'stream': True,
-            'instructions': 'You are a personal assistant running inside OpenClaw.\nCurrent model identity: openai/gpt-fake. '
-                            'If asked what model you are, answer with this value for the current run.',
-            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'Say hi'}]}],
-            'text': {'verbosity': 'low'}, 'include': ['reasoning.encrypted_content'],
-            'reasoning': {'effort': 'medium', 'summary': 'auto'},  # no level anywhere: OpenClaw's medium
-            'prompt_cache_key': 'session-fake'})
-        self.assertEqual(headers, {
-            'content-type': 'application/json', 'accept': 'text/event-stream', 'originator': 'openclaw',
-            'User-Agent': 'openclaw (linux 7.0-fake; x64)', 'OpenAI-Beta': 'responses=experimental',
-            'session_id': 'session-fake', 'x-client-request-id': 'session-fake'})
-        efforts = {'off': {'effort': 'none'}, 'minimal': {'effort': 'low', 'summary': 'auto'},
-                   'low': {'effort': 'low', 'summary': 'auto'}, 'medium': {'effort': 'medium', 'summary': 'auto'},
-                   'high': {'effort': 'high', 'summary': 'auto'}, 'xhigh': {'effort': 'xhigh', 'summary': 'auto'},
-                   'adaptive': {'effort': 'medium', 'summary': 'auto'}, 'ultrathink': {'effort': 'high', 'summary': 'auto'}}
-        for chosen, reasoning in efforts.items():
-            self.assertEqual(model_direct.request(self.config, 'x', None, chosen)[0]['reasoning'], reasoning, chosen)
-        self.assertNotIn('reasoning', model_direct.request(self.config, 'x', 'openai/gpt-fake-codex', 'off')[0])
-        for level in ('max', 'ultra'):  # their effort depends on the model: OpenClaw's to decide
-            with self.assertRaisesRegex(model_direct.Down, 'level'):
-                model_direct.request(self.config, 'x', None, level)
-
-    def test_the_installed_openclaw_still_sends_these_fields(self):
-        """Drift guard: with OpenClaw installed (read only), its ChatGPT transport and system prompt still hold every
-        field and text this call copies. Skipped where OpenClaw is not installed."""
-        package = installer.openclaw_package_dir(shutil.which('openclaw'))
-        found = sorted((package / 'node_modules' / '@openclaw' / 'ai' / 'dist').glob('openai-chatgpt-responses-*.mjs')) \
-            if package else []
-        if not found:
-            if os.environ.get('GITHUB_ACTIONS') or os.environ.get('CI'):  # CI installs OpenClaw: never a silent skip there
-                self.fail('CI installs OpenClaw: this drift guard must run there')
-            self.skipTest('OpenClaw is not installed here')
-        transport = '\n'.join(path.read_text(errors='replace') for path in found)
-        # The system prompt's chunks: 2026.12 moved the model identity line from system-prompt-*.mjs to prompt-surface-*.mjs
-        prompts = '\n'.join(path.read_text(errors='replace') for pattern in ('system-prompt-*.mjs', 'prompt-surface-*.mjs')
-                             for path in (package / 'dist').glob(pattern))
-        body, headers = model_direct.request(self.config, 'x')
-        for field in ('store: false', 'stream: true', 'verbosity: options?.textVerbosity || "low"',
-                      'include: ["reasoning.encrypted_content"]', 'prompt_cache_key', 'transport || "auto"',
-                      '"OpenAI-Beta", "responses=experimental"', '"accept", "text/event-stream"', '"session_id", sessionId',
-                      '"x-client-request-id", sessionId', 'originator',
-                      'options?.promptCacheKey ?? options?.sessionId'):  # a cache key apart from the session (cache_key)
-            self.assertIn(field, transport, field)
-        self.assertEqual(set(body), {'model', 'store', 'stream', 'instructions', 'input', 'text', 'include', 'reasoning',
-                                     'prompt_cache_key'})
-        self.assertTrue({'OpenAI-Beta', 'accept', 'session_id', 'x-client-request-id', 'originator'} <= set(headers))
-        first, _, rest = model_direct.INSTRUCTIONS.partition('\n')
-        self.assertIn(first, prompts)
-        self.assertIn('Current model identity:', prompts)
-        self.assertIn(rest.removeprefix('Current model identity: {ref}'), prompts)
-
-    def test_openclaws_thinking_default_and_the_routes_it_leaves_to_openclaw(self):
-        def settings(**defaults):
-            self.openclaw_json.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-fake'},
-                                                                              **defaults}}}))
-        settings(thinkingDefault='high')
-        self.assertEqual(model_direct.request(self.config, 'x')[0]['reasoning']['effort'], 'high')
-        self.assertEqual(model_direct.request(self.config, 'x', None, 'low')[0]['reasoning']['effort'], 'low')  # the turn's own first
-        settings(thinkingDefault='high', models={'openai/gpt-fake': {'params': {'thinking': 'off'}}})
-        self.assertEqual(model_direct.request(self.config, 'x')[0]['reasoning'], {'effort': 'none'})  # the model's own next
-        self.openclaw_json.write_text(json.dumps({'agents': {'defaults': {'thinkingDefault': 'low'},
-                                                            'list': [{'id': 'main', 'default': True, 'thinkingDefault': 'xhigh'}]}}))
-        self.assertEqual(model_direct.request(self.config, 'x', 'openai/gpt-fake')[0]['reasoning']['effort'], 'xhigh')
-        with self.assertRaisesRegex(model_direct.Down, 'legacy_provider'):
-            model_direct.request(self.config, 'x', 'openai-codex/gpt-fake')
-        settings(models={'openai/gpt-fake': {'authRequirement': 'api-key'}})
-        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):  # an OpenAI API key: never the ChatGPT route
-            model_direct.request(self.config, 'x')
-        self.openclaw_json.write_text(json.dumps({'models': {'providers': {'openai': {'api': 'openai-responses'}}}}))
-        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):
-            model_direct.request(self.config, 'x', 'openai/gpt-fake')
-        self.openclaw_json.write_text(json.dumps({'models': {'providers': {'openai': {'baseUrl': 'https://api.openai.com/v1'}}}}))
-        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):
-            model_direct.request(self.config, 'x', 'openai/gpt-fake')
-        self.assertEqual(self.sent, [])
-
-    def test_part_of_an_answer_is_never_an_answer(self):
-        self.serving()
-        cut = ({'type': 'response.output_text.delta', 'delta': 'Half an'},)  # the stream closed before completed
-        with self.assertRaises(help_chat.Unavailable):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut))
-        with self.assertRaises(help_chat.Unavailable):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut, {'type': 'response.incomplete'}))
-        with self.assertRaises(model_direct.Down):  # nothing of it came: OpenClaw's path takes it
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': 'response.incomplete'}))
-
-        class Broken(io.BytesIO):
-            def __iter__(self):
-                yield b'data: ' + json.dumps({'type': 'response.output_text.delta', 'delta': 'Half'}).encode() + b'\n'
-                raise http.client.IncompleteRead(b'', 10)
-        with self.assertRaises(help_chat.Unavailable):  # a raw IncompleteRead never gets past
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(Broken()))
-        done = model_direct.run(self.config, 'x', timeout=5, opener=self.opener(
-            {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.done', 'response': {}}))
-        self.assertEqual(done, 'Whole')  # response.done ends a turn as OpenClaw takes it
-
-    def test_a_caller_that_asks_gets_what_the_turn_used(self):
-        self.serving()
-        used = []
-        completed = {'type': 'response.completed', 'response': {'usage': {
-            'input_tokens': 9500, 'input_tokens_details': {'cached_tokens': 8000}, 'output_tokens': 120}}}
-        self.assertEqual(model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
-            {'type': 'response.output_text.delta', 'delta': 'Whole'}, completed)), 'Whole')
-        # as OpenClaw counts it for a review's session: input without the cached part
-        self.assertEqual(used, [{'provider': 'openai', 'model': 'gpt-fake', 'input': 1500, 'cached': 8000, 'output': 120}])
-        model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
-            {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.completed', 'response': {}}))
-        self.assertEqual(len(used), 1)  # said nothing: nothing added
-        with self.assertRaises(help_chat.Unavailable):  # part of an answer: no answer, nothing counted
-            model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
-                {'type': 'response.output_text.delta', 'delta': 'Half'}))
-        self.assertEqual(len(used), 1)
-
-    def test_one_cache_key_per_purpose_on_this_machine_and_a_new_session_every_turn(self):
-        """A review's chunks and follow-ups (and each pass's next call) share their prompt_cache_key, so their common
-        prefix is cached; each turn is still a session of its own (session_id, x-client-request-id), as OpenClaw's
-        isolated cron jobs send it. Another purpose or another Machine never shares the key, and it holds nothing of
-        the owner: no token, no name, no address, only a hash."""
-        self.serving()
-        done = {'type': 'response.completed', 'response': {'output': [{'content': [{'type': 'output_text', 'text': 'ok'}]}]}}
-        config = {**self.config, 'owner_name': 'Robin Example', 'accounts': [{'id': 'work', 'email': 'robin@example.org'}]}
-        for purpose in ('batch_review', 'batch_review', 'batch_review', 'first_pass', 'person_summary', 'handled_step', None):
-            model_direct.run(config, 'Chunk', 'openai/gpt-fake', timeout=5, opener=self.opener(done), purpose=purpose)
-        keys = [s['body']['prompt_cache_key'] for s in self.sent]
-        sessions = [s['headers']['Session_id'] for s in self.sent]
-        self.assertEqual(len(set(keys[:3])), 1)  # one claim's calls: one key
-        self.assertEqual(len(set(keys[2:])), 5)  # each purpose its own; no purpose: the one-shot key
-        self.assertEqual(len(set(sessions)), len(sessions))  # never a session used again
-        self.assertEqual(len(set(s['headers']['X-client-request-id'] for s in self.sent)), len(self.sent))
-        token = (self.tmp / 'vault' / APP_TOKEN).read_text().strip()
-        for key in keys:
-            self.assertRegex(key, r'^the-machine-[0-9a-f]{32}$')
-            self.assertLessEqual(len(key), 64)  # OpenAI's limit (OpenClaw's OPENAI_PROMPT_CACHE_KEY_MAX_LENGTH)
-            for private in (token, 'Robin', 'robin@example.org', 'example', 'work'):
-                self.assertNotIn(private, key)
-        self.assertNotIn(keys[0], sessions)
-        # another Machine (another caller token), same purpose and model: another key
-        self.assertNotEqual(model_direct.cache_key('other-machines-token', 'batch_review', 'openai/gpt-fake'), keys[0])
-        self.assertEqual(model_direct.cache_key(token, 'batch_review', 'openai/gpt-fake'), keys[0])
-        self.assertNotEqual(model_direct.cache_key(token, 'batch_review', 'openai/gpt-other'), keys[0])
-        # through model_service as batch_review calls it: the purpose reaches the turn
-        with unittest.mock.patch.object(model_direct, 'run', return_value='ok') as direct:
-            model_service.run(self.config, 'x', 'openai/gpt-fake', timeout=30, purpose='batch_review')
-        self.assertEqual(direct.call_args.kwargs['purpose'], 'batch_review')
-
-    def test_failed_or_error_before_any_answer_goes_openclaws_way(self):
-        self.serving()
-        for kind in ('response.failed', 'error'):
-            with self.assertRaisesRegex(model_direct.Down, 'refused_'):
-                model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': kind}))
-            with self.assertRaises(help_chat.Unavailable):  # after part of an answer: never again
-                model_direct.run(self.config, 'x', timeout=5, opener=self.opener(
-                    {'type': 'response.output_text.delta', 'delta': 'Hi'}, {'type': kind}))
-        fallback = unittest.mock.Mock(return_value='from OpenClaw')
-        with unittest.mock.patch.object(help_chat, 'openclaw_model_run', fallback), \
-                unittest.mock.patch.object(model_service, 'takes', lambda *a: False), \
-                unittest.mock.patch.object(model_direct, 'run', side_effect=model_direct.Down('refused_response.failed')):
-            self.assertEqual(model_service.run(self.config, 'x', timeout=30), 'from OpenClaw')
-
-    def test_a_turn_goes_straight_through_the_service(self):
-        self.serving()
-        answer = model_direct.run(self.config, 'Say hi', None, 'low', timeout=10, opener=self.opener(
-            {'type': 'response.output_text.delta', 'delta': 'Hi'}, {'type': 'response.output_text.delta', 'delta': ' there'},
-            {'type': 'response.completed', 'response': {}}))
-        self.assertEqual(answer, 'Hi there')
-        self.assertEqual(len(self.sent), 1)
-        sent = self.sent[0]
-        self.assertEqual((sent['live'], sent['account']), (True, 'acct-fake'))
-        self.assertEqual((sent['body']['model'], sent['body']['reasoning'], sent['body']['stream']), ('gpt-fake', {'effort': 'low', 'summary': 'auto'}, True))
-        completed = model_direct.run(self.config, 'Again', timeout=10, opener=self.opener(
-            {'type': 'response.completed', 'response': {'output': [{'content': [{'type': 'output_text', 'text': 'Done'}]}]}}))
-        self.assertEqual(completed, 'Done')
-
-    def test_service_down_off_or_refusing_falls_back_with_nothing_sent(self):
-        with self.assertRaises(model_direct.Down):  # no caller token yet
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener())
-        (self.tmp / 'vault').mkdir(exist_ok=True)
-        (self.tmp / 'vault' / APP_TOKEN).write_text('made-up-caller-token')
-        with self.assertRaises(model_direct.Down) as down:  # the service does not answer
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener())
-        self.assertEqual(str(down.exception), 'unavailable')
-        self.serving()
-        self.broker.remove_caller(APP_CALLER)
-        (self.tmp / 'vault' / APP_TOKEN).write_text('made-up-caller-token')
-        with self.assertRaisesRegex(model_direct.Down, 'unauthorized'):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener())
-        self.assertEqual(self.sent, [])
-        self.assertFalse(model_direct.takes({**self.config, 'credential_broker': False}))
-        self.assertFalse(model_direct.takes(self.config, 'anthropic/claude-fake'))
-        self.assertTrue(model_direct.takes(self.config, 'openai/gpt-fake'))
-
-    def test_never_an_access_token_after_or_near_its_end(self):
-        self.serving()
-        ends = self.broker.get(self.broker.add_caller('look', [CHATGPT]), CHATGPT)['expires_at']
-        for late in (ends - model_direct.MARGIN + 1, ends, ends + DAY):
-            with self.assertRaisesRegex(model_direct.Down, 'ending'):
-                model_direct.run(self.config, 'x', timeout=5, opener=self.opener(), now=lambda: late)
-        self.assertEqual(self.sent, [])
-
-    def test_an_error_before_any_answer_falls_back_but_a_started_answer_is_never_sent_again(self):
-        self.serving()
-        limit = urllib.error.HTTPError('https://example.invalid', 429, 'limit', {}, io.BytesIO(b'{}'))
-        with self.assertRaisesRegex(model_direct.Down, 'http_429'):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(error=limit))
-        with self.assertRaises(model_direct.Down):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(error=urllib.error.URLError(OSError('no route'))))
-        with self.assertRaises(help_chat.Unavailable):  # it may be answering: never again
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(error=TimeoutError()))
-
-    def test_model_service_falls_back_to_openclaws_path(self):
-        fallback = unittest.mock.Mock(return_value='from OpenClaw')
-        with unittest.mock.patch.object(model_service, 'takes', lambda *a: False), \
-                unittest.mock.patch.object(help_chat, 'openclaw_model_run', fallback):
-            self.assertEqual(model_service.run(self.config, 'x', timeout=30), 'from OpenClaw')  # the service is down
-            self.assertEqual(model_service.run({**self.config, 'credential_broker': False}, 'x', timeout=30), 'from OpenClaw')
-            self.assertEqual(fallback.call_count, 2)
-            self.assertLess(fallback.call_args_list[0].kwargs['timeout'], 30.01)
-            with unittest.mock.patch.object(model_direct, 'run', return_value='direct'):
-                self.assertEqual(model_service.run(self.config, 'x', timeout=30), 'direct')
-            self.assertEqual(fallback.call_count, 2)
-            with unittest.mock.patch.object(model_direct, 'run', side_effect=help_chat.Unavailable('sent')):
-                with self.assertRaises(help_chat.Unavailable):  # sent already: never a second time on OpenClaw
-                    model_service.run(self.config, 'x', timeout=30)
-            self.assertEqual(fallback.call_count, 2)
-
-    def test_refused_is_a_code_never_a_value(self):
-        self.serving()
-        token = (self.tmp / 'vault' / APP_TOKEN).read_text()
-        with unittest.mock.patch.object(model_direct.Client, 'get', side_effect=Refused('signed_out')):
-            with self.assertRaises(model_direct.Down) as down:
-                model_direct.credential(self.config)
-        self.assertNotIn(token, str(down.exception))
 
 
 class UnitTest(unittest.TestCase):

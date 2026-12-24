@@ -20,6 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import follow_ups  # noqa: E402
+import models  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import commands, files, policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -35,7 +36,7 @@ PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
 PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
-           'routine': ('machine/app/routines.py',)}
+           'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py')}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
 
 
@@ -67,7 +68,7 @@ class Files(Case):
         listed = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(path)}])
         self.assertIn(str(path.parent.parent), listed)
         self.assertIn('(short-intro)', listed)
-        for kind in policy.RULES:
+        for kind in [name for name, rule in policy.RULES.items() if rule.tools is None or 'read' in rule.tools]:  # Find my skills only picks from the app's list
             for place in (str(path), '~/.openclaw/workspace/skills/the-machine/short-intro/SKILL.md', 'skills/the-machine/short-intro/SKILL.md'):
                 with self.subTest(kind, place=place):
                     said = self.ask('read', kind, path=place)
@@ -151,7 +152,7 @@ class Files(Case):
         said = see(claude)
         self.assertEqual((said, said.image, documents.url(said.image)[:22]), (f'The picture {path} (png) is with this answer.', PNG, 'data:image/png;base64,'))
         included = Route('https://cloud.example/ai/v1', 'k', 'gpt-6-luna', 'included')
-        with mock.patch.object(documents.models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
+        with mock.patch.object(models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
             self.assertEqual(see(included).image, PNG)
         for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')):
             said = see(blind)

@@ -1,4 +1,4 @@
-// Bring these in (bring_in.py): lines of the owner's OpenClaw notes (MEMORY.md, USER.md) worth keeping as facts, on
+// Bring these in (machine/learning/bring_in.py): lines of the owner's OpenClaw notes (MEMORY.md, USER.md) worth keeping as facts, on
 // top of What I've learned. Only what they tick is kept; the rest can be dismissed and does not come back. No
 // candidates (state.bring_in is not there): nothing is drawn, not even a heading. The files are only ever read.
 const bringTicked=new Set();

@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import ai_access
 import follow_ups
 import linkedin_sequences as seq
-import linkedin_welcome as lw
+from machine.people import linkedin_welcome as lw
 import machine.main as machine_main
 import timeutil
 from machine.owner_error import OwnerError

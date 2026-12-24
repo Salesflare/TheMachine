@@ -321,6 +321,16 @@ class Restore(Machine):
         done = self.restore(key, snapshot=first[:8])
         self.assertEqual((done['applied']['people'], done['applied']['facts'], done['applied']['events']), (1, 1, 1))
 
+    def test_the_journal_finds_deleted_messages_by_their_index(self):
+        """It runs every ten minutes: without the index each one read every message there is."""
+        asked = []
+        with self.store.connect() as db:
+            db.set_trace_callback(asked.append)
+            backup.journal(db, NOW)
+            db.set_trace_callback(None)
+            plans = [' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)) for sql in asked if 'FROM events' in sql]
+        self.assertTrue(plans and all('COVERING INDEX events_deleted' in plan for plan in plans), plans)
+
     def test_the_journal_holds_no_content(self):
         self.after_the_snapshot()
         with self.store.connect() as db:
@@ -459,7 +469,7 @@ class Nightly(Machine):
         self.assertEqual([order[i] for i in range(0, len(order), 2)], [(n, 'start') for n in steps])  # never two at once
         self.assertEqual([order[i][0] for i in range(1, len(order), 2)], steps)
         self.assertEqual(steps[:2], ['unlock', 'backup'])
-        self.assertEqual(steps.index('unlock', 1), len(steps) - steps[::-1].index('forget'))  # the check's, after the night's last step
+        self.assertEqual(steps.index('unlock', 1), steps.index('prune') + 1)  # the check's, after the night's last step
 
     def test_a_clean_up_that_fails_neither_hides_the_snapshot_nor_repeats_it(self):
         self.setup_backup()
@@ -615,13 +625,97 @@ class Nightly(Machine):
             run = self.nightly()
         copied.assert_not_called()
         self.assertFalse(run['ok'])
-        self.assertRegex(run['needs'], r'^0\.[23] GB$')
+        self.assertRegex(run['needs'], r'^1\.[12] GB$')
         self.assertEqual(run['error'], f'Not enough free disk space for this backup. It needs about {run["needs"]} free.')
         self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
         failure = backup.status(self.config, self.db)['last_failure']
         self.assertEqual((failure['error'], failure['needs']), (run['error'], run['needs']))
         found = {'status': 'needs', 'key': 'x', 'error': run['error'], 'needs': run['needs']}
         self.assertIn(run['error'], backup_watch.card(found)[1])
+
+    def test_a_repository_on_the_same_disk_needs_room_to_grow_too(self):
+        self.setup_backup()
+        self.assertTrue(self.nightly()['ok'])
+        state = backup.load_state(self.db)
+        state['nightly']['stored'] = 10 << 30
+        (backup.folder(self.db) / backup.STATE_NAME).write_text(json.dumps(state))
+        disk = shutil.disk_usage(self.tmp)._replace(free=9 << 30)
+        pruned = []
+        with patch.object(backup.shutil, 'disk_usage', return_value=disk), patch.object(backup, '_farm_entry') as copied, \
+                patch.object(FakeRestic, 'prune', lambda restic, repack=None: pruned.append(repack)):
+            run = self.nightly()
+        copied.assert_not_called()
+        self.assertEqual((run['ok'], run['needs']), (False, '12.1 GB'))
+        self.assertEqual(pruned, ['0'])  # room for the next try, without writing anything
+        elsewhere = {**self.config, 'backup': {'on': True, 'repository': 'sftp:sam@nas.example:/backup'}}
+        with patch.object(backup.shutil, 'disk_usage', return_value=disk):
+            backup._room(elsewhere, self.db, [], self.tmp)  # not on this computer: only the copies count
+
+    def test_a_disk_that_fills_up_while_it_copies_stops_the_run_and_its_copies_go(self):
+        self.setup_backup()
+        real, asked = shutil.disk_usage(self.tmp), []
+
+        def usage(path):
+            asked.append(path)
+            return real._replace(free=1 << 40 if len(asked) < 4 else 1 << 20)
+        with patch.object(backup.shutil, 'disk_usage', usage):
+            run = self.nightly()
+        self.assertEqual((run['ok'], 'needs' in run, len(asked)), (False, True, 4))
+        self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
+        self.assertEqual(self.snapshots(), [])
+
+    def test_a_restart_while_the_copies_are_cleared_does_not_lose_the_night(self):
+        self.setup_backup()
+        night = NOW.replace(hour=3)
+        with patch.object(backup, '_clear', side_effect=[None, SystemExit]), self.assertRaises(SystemExit):
+            backup.nightly(self.config_path, night, workspace=self.space, openclaw_home=self.claw)
+        self.assertTrue(backup.load_state(self.db)['nightly']['ok'])
+        self.assertTrue(backup.clear_leftover(self.config))
+        self.assertEqual(self.step(night + dt.timedelta(minutes=10)), [])  # not a second one the same night
+        self.assertEqual(len(self.snapshots()), 1)
+
+    def test_a_large_database_goes_in_as_pieces_and_a_spot_changed_changes_one_piece(self):
+        original = os.urandom(backup.PIECE * 2001 + 77)
+        for changed in (False, True):
+            path = self.tmp / f'copies-{changed}' / 'data/events.sqlite'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(original[:50] + b'x' + original[51:] if changed else original)
+            self.assertEqual(backup._cut(path), len(original))
+            self.assertFalse(path.exists())
+        first, second = ({p.relative_to(root): p.read_bytes() for p in root.rglob('*') if p.is_file()}
+                         for root in (self.tmp / 'copies-False', self.tmp / 'copies-True'))
+        self.assertEqual(len(first), 2002)
+        self.assertEqual([str(p) for p in first if first[p] != second[p]], ['data/events.sqlite.pieces/000000/000'])
+        backup._join(self.tmp / 'copies-False', {'data/events.sqlite': len(original)})
+        self.assertEqual([p.name for p in path.parents[2].joinpath('copies-False/data').iterdir()], ['events.sqlite'])
+        self.assertEqual((self.tmp / 'copies-False/data/events.sqlite').read_bytes(), original)
+        next((self.tmp / 'copies-True').rglob('001')).unlink()
+        with self.assertRaisesRegex(backup.BackupError, 'not complete'):
+            backup._join(self.tmp / 'copies-True', {'data/events.sqlite': len(original)})
+
+    def test_old_data_is_pruned_once_a_week(self):
+        self.setup_backup()
+        pruned = []
+        with patch.object(FakeRestic, 'prune', lambda restic, repack=None: pruned.append(day)):
+            for day in range(15):
+                self.assertEqual(self.step(NOW.replace(hour=3) + dt.timedelta(days=day))[0], ('nightly', True))
+        self.assertEqual(pruned, [0, 7, 14])
+
+    def test_the_check_restores_only_what_it_reads(self):
+        self.setup_backup()
+        self.assertTrue(self.nightly()['ok'])
+        restored, real = [], FakeRestic.restore
+
+        def restore(restic, snapshot, target, include=None):
+            restored.append((snapshot.rpartition('/snapshot/')[2], include))
+            return real(restic, snapshot, target, include)
+        with patch.object(FakeRestic, 'restore', restore):
+            self.assertTrue(backup.check(self.config_path, NOW)['ok'])
+            self.assertEqual(restored, [('meta', None), ('copies/data', '/events.sqlite')])
+            disk = shutil.disk_usage(self.tmp)._replace(free=1 << 20)
+            with patch.object(backup.shutil, 'disk_usage', return_value=disk):
+                self.assertIn('Not enough free disk space', backup.check(self.config_path, NOW)['error'])
+        self.assertEqual(len(restored), 3)  # the database wasn't brought back
 
     def test_only_what_is_really_written_counts_toward_the_room_it_needs(self):
         other = self.space / 'disk.img'
@@ -781,6 +875,23 @@ class Settings(Machine):
             message_seal.open_with_recovery(sealed, key)
 
 
+@unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+class Pieces(Restore):
+    """The whole restore again, with every database in pieces."""
+    def setUp(self):
+        super().setUp()
+        cut = patch.object(backup, 'CUT_FROM', 1)
+        cut.start()
+        self.addCleanup(cut.stop)
+
+    def test_the_check_reads_a_database_in_pieces(self):
+        self.setup_backup()
+        self.assertTrue(self.nightly()['ok'])
+        self.assertTrue(list(self.repo.rglob('events.sqlite.pieces')))
+        self.assertFalse(list(self.repo.rglob('events.sqlite')))
+        self.assertEqual(backup.check(self.config_path, NOW)['messages'], 3)
+
+
 @unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC or os.environ.get('THE_MACHINE_NEEDS_RESTIC'), 'openssl or restic not installed')  # CI has both
 class RealRestic(Machine):
     """The same restore with restic itself: a real repository, encrypted with the password the key derives."""
@@ -789,6 +900,9 @@ class RealRestic(Machine):
     def setUp(self):
         super().setUp()
         os.environ['RESTIC_CACHE_DIR'] = str(self.tmp / 'cache')
+        cut = patch.object(backup, 'CUT_FROM', 1)  # databases in pieces, as large ones go in
+        cut.start()
+        self.addCleanup(cut.stop)
 
     def test_restore_with_restic(self):
         key = self.setup_backup()['key']

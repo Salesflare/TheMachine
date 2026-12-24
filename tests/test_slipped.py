@@ -8,6 +8,7 @@ import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
+from machine.store import mail_met
 import timeutil
 
 NOW = '2026-10-16T10:00:00+00:00'
@@ -123,6 +124,47 @@ class Slipped(unittest.TestCase):
         self.assertIn('emailed p0@client.example "Plan 0"', text)
         self.assertIn('emailed p1@client.example "Plan 1"', text)
         self.assertNotIn('x0@other.example', text)  # the owner never wrote to them
+
+    def test_the_same_questions_before_during_and_after_the_mail_is_read_for_who_wrote_to_whom(self):
+        """A review gets the same lines whether mail_met holds nothing yet, a part of the mail or all of it; once it holds
+        all, no mail is read for it."""
+        real, seen, said = self.store.connect, [], []
+
+        @contextlib.contextmanager
+        def traced():
+            with real() as db:
+                db.set_trace_callback(seen.append)
+                try:
+                    yield db
+                finally:
+                    db.set_trace_callback(None)
+        for pieces in (0, 1, 1, 100):
+            with patch.object(mail_met, 'PIECE', 5), real() as db:
+                db.execute('DELETE FROM slipped')
+                for _ in range(pieces):
+                    if not mail_met.step(db):
+                        break
+            seen.clear()
+            with patch_everywhere(timeutil, 'now', return_value=NOW), patch.object(self.store, 'connect', traced):
+                said.append(self.store.slipped('run-1'))
+        self.assertEqual(len(said[0].splitlines()), 2)
+        self.assertEqual(set(said), {said[0]})
+        [left] = [s for s in seen if "FROM events WHERE kind='gmail.message' AND id BETWEEN" in s]
+        with real() as db:
+            newest = db.execute('SELECT max(id) FROM events').fetchone()[0]
+        self.assertIn(f'BETWEEN {newest + 1} AND', left)
+
+    def test_an_address_within_another_is_somebody_else(self):
+        """ann@client.example asking is not known to the owner because they wrote to joann@client.example."""
+        self.store.commit_page('work', {}, [
+            sent('j1', '2026-08-01T09:00:00+00:00', 'joann@client.example', 'Hello', 'Hi.', 't30'),
+            mail('j2', '2026-10-12T09:00:00+00:00', 'ann@client.example.org', 'owner@example.com', 'Hi', 'Do you have a minute?', 't31'),
+            mail('j3', '2026-10-12T09:00:00+00:00', 'oann@client.example', 'owner@example.com', 'Hi', 'Do you have a minute?', 't32')])
+        with patch_everywhere(timeutil, 'now', return_value=NOW):
+            text = self.store.slipped('run-1')
+        self.assertEqual(len(text.splitlines()), 2)
+        self.assertNotIn('minute', text)
+        self.assertNotIn('ann@client', text)
 
     def test_review_prompt_section(self):
         self.assertNotIn('Possibly slipped', machine_prompts_review.review_prompt('r', ['work']))

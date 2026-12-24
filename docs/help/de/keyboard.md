@@ -1,68 +1,76 @@
 ---
 title: Tastatur und Befehlspalette
 area: getting-started
-summary: Rufe alles im Dashboard über die Tastatur auf: die Palette, Seitenkürzel, Aufgaben und Tastenkürzel für Aufgaben.
+summary: Ruf alles im Dashboard über die Tastatur auf: die Palette, Seitenkürzel, die Navigation durch Aufgaben und Tastenkürzel für Aufgaben.
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 50f696f21c7ded6a
+translated: 6fb030048ca4553f
 ---
 ## Die Palette
 
-Drücke auf dem Mac `⌘K`, unter Windows und Linux `Ctrl K` oder `/`, um **Suche und Befehle** zu öffnen. Gib einen Teil eines Namens ein: eine Aktion, eine Seite, eine Aufgabe, eine Person, eine Organisation, ein Projekt oder eine Nachricht. Wenn der Browserverlauf verbunden ist, erscheinen besuchte Seiten und deine Suchanfragen unter Browserverlauf. Navigiere mit den Pfeiltasten und Enter durch die Ergebnisse. Mit Esc schließt du die Palette. Zuletzt verwendete Befehle erscheinen zuerst. Über **Alle Ergebnisse ansehen** werden alle passenden Nachrichten angezeigt.
+Drücke auf dem Mac `⌘K`, unter Windows und Linux `Ctrl K` oder `/`, um **Suche und Befehle** zu öffnen. Gib einen Teil eines Namens ein: eine Aktion, eine Seite, eine Aufgabe, eine Person, eine Organisation, ein Projekt oder eine Nachricht. Wenn der Browserverlauf verbunden ist, erscheinen besuchte Seiten und Suchanfragen unter Browserverlauf. Navigiere mit den Pfeiltasten und Enter durch die Ergebnisse. Mit Esc schließt du die Palette. Zuletzt verwendete Befehle stehen ganz oben. Über **Alle Ergebnisse ansehen** findest du alle passenden Nachrichten.
 
-Tippe auf dem Handy auf das Suchsymbol in der oberen Leiste.
+Auf dem Handy tippst du auf das Suchsymbol in der oberen Leiste.
 
 ## Eine Frage stellen
 
-Gib eine Frage ein, zum Beispiel „Was hat Kim über den Pilotversuch gesagt?“. Über den Ergebnissen erscheint eine kurze Antwort aus deinen eigenen Mails und Nachrichten, mit einem Link zu jeder verwendeten Nachricht. Die Antwort ist in der Sprache, in der du fragst, und bezieht sich nur auf den Bereich, den du gerade ansiehst (Alle, Arbeit oder Privat). Ein Name oder ein paar Stichwörter lösen einfach eine Suche aus.
+Gib eine Frage ein, zum Beispiel „Was hat Kim über das Pilotprojekt gesagt?“. Über den Ergebnissen erscheint eine kurze Antwort aus deinen eigenen E-Mails und Nachrichten, mit einem Link zu jeder verwendeten Nachricht. Die Antwort kommt in der Sprache, in der du fragst, und bezieht sich nur auf den Bereich, den du gerade ansiehst („Alle“, „Arbeit“ oder „Privat“). Ein Name oder ein paar Stichwörter lösen einfach eine Suche aus: Bei bis zu drei Wörtern werden nur Nachrichten angezeigt, die die meisten davon enthalten oder ihnen inhaltlich ähneln.
 
-Wenn deine Eingabe wie eine Frage klingt, wird sie als erstes Ergebnis mit **Fragen:** angezeigt. Drücke Enter oder tippe darauf, um die Frage sofort zu stellen. Die anderen Ergebnisse erscheinen darunter.
+Wenn deine Eingabe wie eine Frage klingt, erscheint sie als **Fragen:** beim ersten Ergebnis. Drücke Enter oder tippe darauf, um die Frage direkt zu stellen. Die übrigen Ergebnisse erscheinen darunter.
 
-Frag nach einer Person und einem Zeitraum, zum Beispiel „Was hat Kim letzte Woche gesagt?“. Dann werden nur Nachrichten von oder mit dieser Person an den betreffenden Tagen in deiner Zeitzone berücksichtigt. Wenn die Person in diesem Zeitraum nichts geschrieben hat, erfährst du das und siehst ihre letzte Nachricht mit Datum.
+Frag nach jemandem und einem Zeitraum, zum Beispiel „Was hat Kim letzte Woche gesagt?“. Dann liest die KI-Assistentin nur Nachrichten, die diese Person an den betreffenden Tagen geschrieben oder erhalten hat, und zwar in deiner Zeitzone. Wenn die Person in diesem Zeitraum nichts geschrieben hat, sagt die KI-Assistentin das und zeigt die neueste Nachricht mit Datum.
 
-Frag nach einem deiner eigenen Postfächer oder Chat-Konten, zum Beispiel „Was gibt es Neues in meinem privaten Postfach?“, nach seiner Adresse oder „Was hat Kim auf WhatsApp geschickt?“. Dann werden nur die Nachrichten von dort berücksichtigt. Wenn du keinen Zeitraum angibst, werden die neuesten Nachrichten verwendet. Die Machine kennt den Status dieser Verbindung, zum Beispiel „Benötigt deine Hilfe“ unter Verbindungen, wann sie zuletzt gelesen wurde und ob sie bis zum Ende gelesen wurde. Sie liest sie nicht noch einmal.
+Du kannst auch in beliebiger Sprache fragen, was jemand für dich ist, zum Beispiel „Was wollte meine Steuerberaterin?“ oder „Was hat unsere Bank gesagt?“. Die KI-Assistentin sucht auf der Seite der Person in [Graph](graph.md) nach **Was die Person für dich ist**. Wenn bis zu drei Personen diesen Eintrag haben, antwortet sie zu jeder Person mit Namen. Sind es mehr, fragt sie, welche Person du meinst.
 
-Frag nach kürzlich eingegangenen Nachrichten, zum Beispiel „Vor 8 Minuten ist eine E-Mail in meinem Arbeitspostfach eingegangen“. Dann werden alle Nachrichten berücksichtigt, die seit ungefähr diesem Zeitpunkt dort eingegangen sind, unabhängig davon, wie du es formulierst. Eine Nachricht wird gefunden, sobald sie gelesen wurde, noch bevor sie überprüft wurde. Namen werden auch ohne Akzente und Bindestriche gefunden: „Soren Kjaer“ findet Søren Kjær.
+Hat noch niemand diesen Eintrag? Dann sucht die KI-Assistentin nach Hinweisen in deinen Nachrichten. Wenn daraus klar hervorgeht, wer gemeint ist, antwortet sie etwa „Wahrscheinlich Ann Lee: …“, aber mit weniger Sicherheit. Wenn sie es nicht herausfinden kann, sagt sie das und fragt, um wen es geht. Mögliche Personen erscheinen unter der Antwort. Wähl eine aus: Sie wird als **Was die Person für dich ist** gespeichert und die Frage wird erneut beantwortet. Angezeigt werden nur Personen, zu denen es Nachrichten im gerade ausgewählten Bereich gibt.
 
-Wenn es in diesem Bereich nichts zu deinem Thema gibt, wird auch der Rest des Bereichs durchsucht, den du gerade ansiehst. Die Antwort gibt an, wo die Informationen gefunden wurden.
+Frag nach einem deiner eigenen Postfächer oder Chat-Konten, zum Beispiel „Was gibt es Neues in meinem privaten Postfach?“, nach der Adresse oder „Was hat Kim auf WhatsApp geschickt?“. Dann liest die KI-Assistentin nur Nachrichten von dort und, wenn du nichts Weiteres angibst, die neuesten. Sie kennt den Status der Verbindung, zum Beispiel „Benötigt deine Hilfe“ unter Verbindungen, wann sie zuletzt gelesen wurde und ob sie bis zum Ende gelesen wurde. Sie liest sie nicht erneut.
 
-Wenn der Browserverlauf verbunden ist, kannst du nach deinem eigenen Surfverlauf fragen, zum Beispiel „Was habe ich diese Woche auf Google recherchiert?“. Dann werden nur deine Suchanfragen aus diesen Tagen berücksichtigt, jeweils mit den Seiten, die du direkt danach geöffnet hast. Die Antwort nennt die Themen, mit denen du dich beschäftigt hast. Fragst du, welche Seiten du gelesen hast, werden diese Seiten berücksichtigt. Eine Seite, die du mehrmals geöffnet hast, zählt hier und in der Suche nur einmal.
+Frag nach gerade eingegangenen Nachrichten, zum Beispiel „Vor 8 Minuten ist eine E-Mail in meinem Arbeitspostfach eingegangen“. Dann liest die KI-Assistentin alle Nachrichten, die ungefähr seit diesem Zeitpunkt dort eingegangen sind, unabhängig davon, wie du es formulierst. Sie findet eine Nachricht, sobald sie gelesen wurde, noch bevor sie geprüft wurde. Bei Namen werden Akzente und Bindestriche ignoriert: „Soren Kjaer“ findet Søren Kjær.
 
-Wenn du eine Adresse noch nicht verbunden hast, erfährst du das und kannst sie unter Verbindungen hinzufügen. Ein privates Postfach wird nicht angezeigt, wenn der Bereich Arbeit ausgewählt ist, und umgekehrt.
+Wenn es dort nichts zu deinem Thema gibt, sucht die KI-Assistentin auch im übrigen Bereich, den du gerade ansiehst, und sagt dir, wo sie etwas gefunden hat.
 
-Die Machine berücksichtigt auch, was sie sich bereits zu deiner Frage gemerkt hat: Versprechen (offene oder in den letzten 30 Tagen geschlossene), Erkenntnisse, die Zusammenfassung der Person, des Projekts oder der Organisation, nach der du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
+Wenn der Browserverlauf verbunden ist, kannst du nach deinen eigenen Suchaktivitäten fragen, zum Beispiel „Was habe ich diese Woche auf Google recherchiert?“. Dann liest die KI-Assistentin nur deine Suchanfragen aus diesen Tagen, jeweils mit den Seiten, die du direkt danach geöffnet hast. Die Antwort nennt die Themen, mit denen du dich beschäftigt hast. Fragst du, welche Seiten du gelesen hast, liest sie diese Seiten. Eine Seite, die du mehrmals geöffnet hast, wird hier und in der Suche nur einmal gezählt.
 
-Jeder verwendete Eintrag erscheint unter der Antwort, mit seiner Art als Bezeichnung (zum Beispiel Versprechen, Erkenntnis, Zusammenfassung oder KI-Ergebnis), und lässt sich dort öffnen, wo er gespeichert ist. Berücksichtigt werden nur passende Einträge aus dem Bereich, den du gerade ansiehst.
+Wenn eine Adresse nicht verbunden ist, sagt die KI-Assistentin Bescheid: Füge sie unter Verbindungen hinzu. Ein persönliches Postfach ist nicht sichtbar, wenn „Arbeit“ ausgewählt ist, und umgekehrt.
 
-Frag danach, wie etwas früher war, zum Beispiel „Wie viel haben wir Initech im Juni bezahlt?“ oder „vor der Verlängerung“. Dann werden auch Erkenntnisse berücksichtigt, die nicht mehr zutreffen, samt dem Tag, an dem sie gewonnen wurden, und dem Tag, an dem sich etwas geändert hat. Gab es mehrere Änderungen, werden zuerst die Versionen angezeigt, die in diesem Zeitraum bekannt waren. Das sind die Tage, an denen die Machine es bemerkt hat, nicht unbedingt die Tage, an denen es wahr wurde oder nicht mehr zutraf. Was du entfernt hast, wird nicht wieder angezeigt.
+Die KI-Assistentin liest auch, was Machine zu deiner Frage bereits gespeichert hat: Versprechen, die noch offen oder in den letzten 30 Tagen geschlossen wurden, Erkenntnisse, Zusammenfassungen zu Personen, Projekten oder Organisationen, nach denen du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
 
-Wenn die Antwort hier nicht oder nur teilweise zu finden ist, durchsucht die Machine einmal deine eigenen Postfächer im Bereich, den du gerade ansiehst, auch ältere Mails. Die Antwort basiert auf den gefundenen Nachrichten und enthält jeweils einen Link dazu. Das gilt nur für Gmail und Outlook, nicht für eine Fleet. Ältere gefundene Mails dienen als Kontext, nicht als neue Aufgabe oder neues Versprechen. Wenn ein Postfach nicht durchsucht werden konnte, erfährst du das.
+Jeder verwendete Eintrag wird unter der Antwort mit seiner Art angezeigt, etwa „Versprechen“, „Erkenntnis“, „Zusammenfassung“ oder „KI-Ergebnis“, und öffnet sich an seinem Speicherort. Gelesen werden nur passende Inhalte aus dem Bereich, den du gerade ansiehst.
 
-Wenn es mehrere Personen mit diesem Namen gibt, erfährst du, welche gemeint ist. Wenn eine andere dieser Personen in den letzten 3 Stunden geschrieben hat, werden die Nachrichten von beiden angezeigt. Die anderen gelesenen Nachrichten erscheinen unter „Nachrichten“. Eine Frage, die bei einer leeren Suche vorgeschlagen wird, gibt es nur, wenn Nachrichten dazu vorhanden sind. Die Antwort verschickt nichts und fügt keine Aufgabe hinzu. Dafür ist ein Modell erforderlich (**Einstellungen**, **Modell**).
+Fragst du, wie etwas früher war, zum Beispiel „Was haben wir Initech im Juni bezahlt?“ oder „vor der Verlängerung“, liest die KI-Assistentin auch Erkenntnisse, die inzwischen nicht mehr gelten. Dazu zeigt sie den Tag, an dem sie die Erkenntnis gewonnen hat, und den Tag, an dem sich etwas geändert hat. Hat es sich mehrmals geändert, erscheinen zuerst die Versionen, die in diesem Zeitraum bekannt waren. Das sind die Tage, an denen Machine die Änderung bemerkt hat, nicht unbedingt die Tage, an denen sie tatsächlich gültig wurde oder nicht mehr galt. Was du gelöscht hast, wird nicht wiederhergestellt.
 
-Wenn keine Antwort kommt, erfährst du warum: Dein Modell antwortet gerade langsam (versuche es in einer Minute noch einmal), es ist nicht erreichbar (überprüfe es unter **Einstellungen**, **Modell**) oder du stellst zu viele Fragen in einer Stunde.
+Während die KI-Assistentin die vorhandenen Informationen liest, durchsucht sie einmalig auch deine eigenen Postfächer im gerade ausgewählten Bereich, einschließlich älterer E-Mails. Das passiert nicht bei Fragen zur Funktionsweise der App, zu einer Anzahl oder zu deinen offenen Aufgaben und deinem Kalender. Wenn die vorhandenen Informationen die Frage vollständig beantworten, wartet die KI-Assistentin nicht auf die Suche in den Postfächern und speichert daraus nichts.
+
+Wenn nur ein Teil der Antwort bereits vorliegt, erscheint dieser zuerst. Eine vollständigere Antwort ersetzt sie, falls die Postfächer weitere Informationen liefern. Ist noch nichts vorhanden, erscheint **Ich suche in deinen Postfächern …**. Danach antwortet die KI-Assistentin anhand der gefundenen Inhalte und verlinkt jede Nachricht. Durchsucht werden nur Gmail und Outlook, niemals eine Fleet. Ältere gefundene E-Mails dienen nur als Kontext, sie werden nicht als neue Aufgabe oder neues Versprechen gespeichert. Wenn ein Postfach nicht durchsucht werden konnte, sagt die KI-Assistentin Bescheid.
+
+Wenn mehrere Personen denselben Namen haben, sagt die KI-Assistentin, welche Person sie meint. Hat eine weitere dieser Personen in den letzten 3 Stunden geschrieben, zeigt sie die Nachrichten beider Personen.
+
+Weitere Nachrichten erscheinen unter „Nachrichten“ nur, wenn sie deine Frage betreffen, von der Person stammen, nach der du gefragt hast, oder zum angefragten Zeitraum oder Postfach gehören. Über **Alle Ergebnisse ansehen** findest du die übrigen Nachrichten. Bei einer leeren Suche schlägt die KI-Assistentin nur eine Frage vor, zu der es Nachrichten gibt. Die Antwort sendet nichts und fügt keine Aufgabe hinzu. Dafür ist ein Modell erforderlich („Einstellungen“, „Modell“).
+
+Wenn keine Antwort kommt, erklärt die KI-Assistentin den Grund: Das Modell antwortet gerade langsam (versuch es in einer Minute noch einmal), es ist nicht erreichbar (prüfe es unter „Einstellungen“, „Modell“) oder du hast zu viele Fragen in einer Stunde gestellt.
 
 ## Tastenkürzel
 
-Drücke `?`, um **Tastenkürzel** zu öffnen und die vollständige Liste für deinen Computer aufzurufen.
+Drücke `?`, um **Tastenkürzel** zu öffnen und die vollständige Liste für deinen Computer zu sehen.
 
-- Zu einer Seite wechseln: `G`, dann `T` für Aufgaben, `C` für Kalender, `R` für Routinen, `P` für Personen, `O` für Organisationen, `J` für Projekte, `F` für Fleet, `L` für Erkenntnisse, `N` für Verbindungen und `,` für Einstellungen. Mit `G` und dann `E` öffnest du die Suchergebnisse für Nachrichten.
-- `N` fügt eine neue Aufgabe hinzu. `O` startet [Durchgehen](cards.md). `T` startet Talk oder beendet Talk, wenn es gerade läuft. Mit `J` und `K` (oder `↓` und `↑`) bewegst du dich durch eine Liste. Mit Enter öffnest du einen Eintrag.
-- Bei einer Aufgabe: `E` benennt sie um, `S` stellt sie zurück, `D` markiert sie als erledigt und `R` öffnet ihren Chat.
-- Im Kalender: `T` wechselt zu heute, `J` und `K` (oder `→` und `←`) zur nächsten oder vorherigen Woche oder zum nächsten oder vorherigen Monat. Mit `A`, `W` und `M` wechselst du zwischen Agenda, Woche und Monat.
-- Auf einem Computer blendet `⌘B` auf dem Mac oder `Ctrl B` unter Windows und Linux die Seitenleiste auf Symbole ein und wieder aus.
+- Zu einer Seite springen: `G`, dann `T` für Aufgaben, `C` für Kalender, `R` für Routinen, `P` für Personen, `O` für Organisationen, `J` für Projekte, `F` für Fleet, `L` für Erkenntnisse, `N` für Verbindungen und `,` für Einstellungen. Mit `G` und anschließend `E` öffnest du die Ergebnisse der Nachrichtensuche.
+- Mit `N` fügst du eine neue Aufgabe hinzu. `O` startet [Durchsehen](cards.md). `T` startet Talk oder beendet Talk, wenn die Funktion gerade läuft. Mit `J` und `K` (oder `↓` und `↑`) bewegst du dich durch eine Liste. Enter öffnet einen Eintrag.
+- Bei einer Aufgabe: `E` benennt sie um, `S` stellt sie zurück, `D` markiert sie als erledigt und `R` öffnet den Chat dazu.
+- Im Kalender: `T` springt zu heute, `J` und `K` (oder `→` und `←`) zum nächsten oder vorherigen Monat beziehungsweise zur nächsten oder vorherigen Woche. Mit `A`, `W` und `M` wechselst du zu Agenda, Woche und Monat.
+- Am Computer klappt `⌘B` auf dem Mac und `Ctrl B` unter Windows und Linux die Seitenleiste zu Symbolen ein und wieder aus.
 
-Beim Tippen in ein Eingabefeld funktionieren die Tastenkürzel nicht.
+Beim Tippen in einem Feld funktionieren die Tastenkürzel nicht.
 
 ## Navigation
 
-- Wenn du eine Seite mit der Tastatur öffnest, ist das erste Element darauf ausgewählt.
-- Mit `J` oder `↓` wechselst du zur nächsten Aufgabe, mit `K` oder `↑` zur vorherigen. Auch der Kopf einer eingeklappten Liste ist ein Stopp: Mit Enter oder `→` öffnest du sie, mit `←` klappst du sie wieder ein.
-- Enter öffnet den Chat einer Aufgabe. Das Eingabefeld ist dann bereit zum Tippen. Mit Esc verlässt du das Feld. Drückst du danach noch einmal Esc, wird der Chat geschlossen und du kehrst zur Aufgabe zurück. Ist das Feld leer, schließt ein Druck auf Esc den Chat.
-- Esc schließt auch einen Dialog, die Palette und die Liste der Tastenkürzel und setzt den Fokus an die vorherige Stelle zurück.
-- Mit Tab wechselst du zwischen den Schaltflächen. Das aktuell ausgewählte Element ist durch einen Ring markiert.
+- Wenn du mit der Tastatur eine Seite öffnest, liegt der Fokus auf dem ersten Eintrag.
+- Mit `J` oder `↓` springst du zur nächsten Aufgabe, mit `K` oder `↑` zur vorherigen. Auch der Anfang einer eingeklappten Liste lässt sich ansteuern: Mit Enter oder `→` öffnest du sie, mit `←` klappst du sie wieder ein.
+- Enter öffnet den Chat einer Aufgabe und setzt den Fokus ins Eingabefeld. Mit Esc verlässt du das Feld. Mit Esc ein zweites Mal schließt du den Chat und kehrst zur Aufgabe zurück. Ist das Feld leer, reicht ein Druck auf Esc zum Schließen.
+- Mit Esc schließt du auch Dialoge, die Palette und die Liste der Tastenkürzel. Der Fokus kehrt an seine vorherige Stelle zurück.
+- Mit Tab wechselst du zwischen den Schaltflächen. Das fokussierte Element wird durch einen Rahmen hervorgehoben.
 
-## Mit einer Taste wird nichts gesendet
+## Nichts wird über eine Taste gesendet
 
-Keine Taste und kein Eintrag in der Palette sendet, genehmigt oder veröffentlicht etwas. Einträge wie „E-Mail überprüfen“ öffnen nur den Entwurf. Du kannst ihn lesen, ändern und über die zugehörige Schaltfläche senden. Eine Ausnahme: In [Durchgehen](cards.md) wird der Entwurf zuerst vollständig angezeigt und Enter sendet ihn. Im Sendedialog löst Ctrl+Enter (⌘Enter auf dem Mac) **Jetzt senden** aus, auch während du die Nachricht schreibst.
+Keine Taste und kein Eintrag in der Palette sendet, genehmigt oder veröffentlicht etwas. Ein Eintrag wie „E-Mail prüfen“ öffnet nur den Entwurf. So kannst du ihn lesen, ändern und über die zugehörige Schaltfläche senden. Ausnahmen zeigen zuerst den vollständigen Entwurf: In [Durchsehen](cards.md) wird er mit Enter gesendet. Im Dialog zum Senden drückt Ctrl+Enter (⌘Enter auf dem Mac) auf **Jetzt senden**, auch während du die Nachricht schreibst.

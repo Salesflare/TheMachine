@@ -1,7 +1,7 @@
 // Talk live's session (todos-chat-talk.js has the rest: its button, its view and its bar), which loads when first
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
 async function talkStart(main,first=null,wear=null,here=false){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
- const v=talk={here,main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
+ const v=talk={here,main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],wire:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
  try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
@@ -26,7 +26,7 @@ async function talkConnect(v,old){const {main,wear,first}=v;
 addEventListener('pagehide',()=>talkEnd());
 document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest('[data-talk-here]')){talkEnd();talkStart(v.main,v.first,null,true)}});
 function talkAlive(v){if(v.wear||Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();
- micPost('talk_alive',{id:v.id}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}}).catch(()=>{})}
+ micPost('talk_alive',{id:v.id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
 function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();if(!v.wear){talkWake(v);talkMedia(v)}
  if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
@@ -211,8 +211,8 @@ async function talkWatch(v,id,req=''){const at=Date.now();let busy=false;
 // A to-do that comes to need the owner while Talk is open (in For you): a short heads-up at the next pause
 // (talkTellNext waits while either side talks), once. One that was preparing says it's ready now (notes.ready).
 function talkNew(v){if(!v.dc||v.state!=='live')return;for(const [s,l] of talkTodos)if(l==='preparing')v.prep.add(s.id);
- for(const s of talkNeeds())if(!v.known.has(s.id)){v.known.add(s.id);const note=v.prep.has(s.id)&&v.notes.ready||v.notes.new||'{title}';
-  talkTell(v,note.replace('{title}',String(s.title||'').slice(0,200)).replace('{from}',talkWho(s)||'unknown'))}}
+ for(const s of talkNeeds())if(!v.known.has(s.id)){v.known.add(s.id);const ready=v.prep.has(s.id)&&v.notes.ready,note=ready||v.notes.new||'{title}';
+  talkTell(v,note.replace('{title}',String(s.title||'').slice(0,200)).replace('{from}',talkWho(s)||'unknown'),ready?'ready':'new',s.id)}}
 // What the voice says is kept once its response is done, unless the owner talked over it (OpenAI stops it): a cut-off start
 // ("The chat is on…") never lands in the chat.
 async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)}catch{return}
@@ -251,8 +251,8 @@ function talkHeard(v,e){const item=e.item_id;if(!v.pending.has(item)&&e.transcri
 // can't make out their words, check the microphone or type), then stays quiet until a line comes through, never a loop.
 function talkMiss(v,failed){v.misses=(v.misses||0)+1;
  if(v.unheardTold)return;
- if(!failed&&v.misses<2){talkTell(v,v.notes.again||'');return}
- v.unheardTold=true;talkTell(v,v.notes.unheard||v.notes.again||'')}
+ if(!failed&&v.misses<2){talkTell(v,v.notes.again||'','again');return}
+ v.unheardTold=true;talkTell(v,v.notes.unheard||v.notes.again||'','again')}
 // A language gpt-transcribe says it heard: [{code:'fr'}] in its events, an ISO 639-1 code ('fr', 'pt-BR') or a 639-3
 // one ('fra'); a plain string too. Read as 'fr', or as the 639-3 code when the app has no such language.
 const TALK_ISO3={eng:'en',nld:'nl',dut:'nl',deu:'de',ger:'de',fra:'fr',fre:'fr',spa:'es',ita:'it',por:'pt',zho:'zh',chi:'zh',cmn:'zh',jpn:'ja',kor:'ko',rus:'ru'};
@@ -391,7 +391,7 @@ async function talkFollow(v,relay){let busy=false;
   const r=await talkChatRead(relay.sid);if(!r||r.unavailable||talk!==v||v.relay!==relay)continue;if(r.active){busy=true;continue}
   if(busy||talkReplies(r.items||[]).length>relay.replies||Date.now()-relay.at>20000){await refresh().catch(()=>{});talkTurnDone(r.items||[]);return}}}
 // A note for the voice, as a message it answers aloud; while it is talking, after that
-function talkTell(v,text){if(!text)return;v.tell.push(text);talkTellNext(v)}
-function talkTellNext(v){if(talk!==v||v.responding||v.speaking||!v.tell.length||v.dc?.readyState!=='open')return;const text=v.tell.shift();if(v.gpt){gptSay(v,text);return}v.responding=true;
+function talkTell(v,text,what,id){if(!text)return;v.tell.push([text,what,id]);talkTellNext(v)}
+function talkTellNext(v){if(talk!==v||v.responding||v.speaking||!v.tell.length||v.dc?.readyState!=='open')return;const [text,what,id]=v.tell.shift();if(v.gpt){gptSay(v,text,what,id);return}v.responding=true;
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'system',content:[{type:'input_text',text}]}}));
  v.dc.send(JSON.stringify({type:'response.create'}))}

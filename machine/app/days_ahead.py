@@ -14,12 +14,13 @@ import json
 import re
 import zoneinfo
 
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 from machine import said_dates
 from machine.meetings import calendar_busy
 from machine.text import mail_people, unquoted, without_forward
 
 CONFIG = 'days_ahead'
+CALENDAR = "The owner's calendar on the days this is about"  # how the block begins when a calendar was read; the lines before it are only dates
 MOST = 4      # days; a message about more is about a period, for the run to look at
 WEEKS = 2     # named weeks, five days each
 AHEAD = 60    # days
@@ -270,5 +271,5 @@ def block(db, config, current, tz, days, side=None, asked=None):
         lines.append(f'- {day:%a %Y-%m-%d}: ' + '; '.join(([] if at else ['nothing planned']) + parts))
     if not lines:
         return ''
-    return (f'\n\nThe owner\'s calendar on the days this is about, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '
+    return (f'\n\n{CALENDAR}, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '
             'meeting_notes.\n' + meeting_titles.mark('\n'.join(lines)))

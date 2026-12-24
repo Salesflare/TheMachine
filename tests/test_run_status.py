@@ -30,7 +30,7 @@ import {basename} from 'node:path';
 const DIR = process.env.FAKE_GATEWAY_DIR;
 const who = basename(process.argv[1] || '');
 const log = value => appendFileSync(DIR + '/log', JSON.stringify({who, pid: process.pid, ...value}) + '\n');
-log({load: true});
+log({load: true, flags: process.execArgv});
 export async function callGatewayFromCli(method, options, params, scope) {
   const state = JSON.parse(readFileSync(DIR + '/state.json', 'utf8'));
   log({method, params});
@@ -172,6 +172,12 @@ class Lifecycle(Rig):
         self.assertEqual(self.loads('preparation-run.mjs'), [], 'the start too, by the helper')
         self.assertEqual(len(self.loads('preparation-status-service.mjs')), 1)
         self.assertEqual([e['method'] for e in self.log() if e.get('method')], ['agent'] + ['agent.wait'] * 7)
+
+    def test_a_review_starts_in_a_program_that_keeps_little_room_for_new_objects(self):
+        """With Node's own room it needs 106 MB for its second of work, with this 66."""
+        self.check({'action': 'start', 'kind': 'review', 'job_id': JOB, 'message': 'Read these.'})
+        flags = [e['flags'] for e in self.log() if e.get('load') and e['who'] == 'preparation-run.mjs']
+        self.assertEqual(flags, [['--max-semi-space-size=2']])
 
     def test_a_stop_goes_through_the_program_and_the_run_then_reads_aborted(self):
         self.assertEqual(self.check(requested('review'))['status'], 'pending')

@@ -80,7 +80,7 @@ class Finish(unittest.TestCase):
     def test_completed_finish_stays_completed_and_its_button_is_hidden(self):
         action=self.start_finish()
         self.app.action('prepare',{'suggestion_id':self.sid,'job_id':self.job()['job_id'],'body':'Submitted; receipt E42-OK.',
-                                  'next_actions':[STEP],'outcome':'done','finish_state':'completed'})
+                                  'next_actions':[STEP],'outcome':'done','finish_state':'completed','asked':[]})
         self.ended()
         row=self.store.snapshot([])['suggestions'][0]
         self.assertNotIn(STEP['label'],[b['label'] for block in machine_cards.controls(row)['blocks'] for b in block['buttons']])

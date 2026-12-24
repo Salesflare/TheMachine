@@ -67,7 +67,7 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
        # reads for), Obsidian (Personal until its card says Work), a task app
        'no_scope': False, 'reads': None, 'does': None,
-       # Work and Personal alike, each item placed by what it says (a task app: task_sync.py): its card says so
+       # Work and Personal alike, each item placed by what it says (a task app: machine/todos/task_sync.py): its card says so
        'both': False,
        # a chat app on the owner's own number: a reply goes into one of its chats by chat_id, and a name it tells reads as
        # whose it is (machine/names.py OWNED_CHATS)

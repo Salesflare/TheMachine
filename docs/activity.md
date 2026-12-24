@@ -1,6 +1,6 @@
 # Activity
 
-One list of everything The Machine did for its owner, newest first: Settings, **Activity** (`activity_log.py`,
+One list of everything The Machine did for its owner, newest first: Settings, **Activity** (`machine/runs/activity_log.py`,
 `dashboard/settings-activity.js`, `GET /api/activity`). What the owner sees is in [the help article](help/activity.md).
 
 It reads what each part already keeps and adds no step, check or permission to any action. It never changes what

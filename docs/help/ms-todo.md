@@ -3,7 +3,7 @@ title: Microsoft To Do
 area: connections
 summary: Bring your open Microsoft To Do tasks into The Machine, and see your to-dos there too. Done on either side is done on both.
 covers: connector:ms_todo
-code: connectors/ms_todo.py, task_sync.py, machine/app/task_sync.py
+code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
 ---
 ## Move your tasks

@@ -1,4 +1,4 @@
-"""Effective priority (priority.py): the review's two optional words (importance, shape) are kept on the to-do, and
+"""Effective priority (machine/todos/priority.py): the review's two optional words (importance, shape) are kept on the to-do, and
 the open lists' tiers are worked out in code from them, an open promise of the owner's, a goal it helps, its people, a
 deadline and the days since its last news. Urgency for notifications stays apart, agents' status never carries it, and
 no model is asked. Made-up to-dos only; nothing is sent."""
@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import notify
-import priority
+from machine import notify
+from machine.todos import priority
 import timeutil
 import machine.main as machine_main
 from machine.app import batch_review

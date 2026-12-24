@@ -1,4 +1,4 @@
-"""Fewer repeat notifications for the same to-do (notify.py, machine/delivery/): a to-do prepared before its first
+"""Fewer repeat notifications for the same to-do (machine/notify.py, machine/delivery/): a to-do prepared before its first
 notification says "Ready:", never "Reminder:"; a rerun's newer result while the earlier notification is still unseen
 updates the to-do silently; and the morning digest email takes the held waiting-for-you lines it covered with it.
 Every send here is a fake: no push service, Telegram or mail server is reached."""
@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 import assistant as a
 import next_actions
-import notify
+from machine import notify
 from seams import patch_everywhere  # noqa: E402
 
 SUB = {'endpoint': 'https://fcm.googleapis.com/fcm/send/abc', 'keys': {'p256dh': 'B' + 'x' * 86, 'auth': 'y' * 22}}

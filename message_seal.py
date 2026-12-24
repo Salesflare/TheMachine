@@ -86,6 +86,7 @@ PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_k
 # feedback, skills, profile, voices, roles), which support may read (docs/configuration.md). The words around a
 # learning are here: a Fleet's team learnings, what a learned change replaced and why, and the Fleet's log lines.
 DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the owner asked the bot and what it said (machine/bot/jobs.py)
+           'graph_who': ('who',),  # who is on the messages, by number (machine/graph/lists.py)
            'todo_private_notes': ('text',),  # a connected AI's private notes on a to-do, for its next visit (machine/store/todo_context.py)
            'ai_asks': ('asked_for',),  # what a connected AI asked its owner for: a routine's own words can be in it (machine/store/ai_asks.py)
            'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
@@ -111,16 +112,16 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
-           'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (run_record.py)
+           'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
-           'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)
-           'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (result_files.py)
+           'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (machine/runs/note_history.py)
+           'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (machine/runs/result_files.py)
            'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
-           'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
+           'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (machine/knowledge/trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
-           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (recurring.py)
+           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (machine/todos/recurring.py)
            'outcomes': ('note',),  # the line the judging code had on what came of an action (machine/store/action_outcomes.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
@@ -132,10 +133,10 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (machine/routines/goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (machine/routines/core.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
-           'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
+           'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (machine/routines/changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)
-           'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
+           'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (machine/knowledge/trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
@@ -145,13 +146,13 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
-           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (change_log.py)
+           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/runs/change_log.py)
            'recap_items': ('line', 'data'),
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
            'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)
            'project_success': ('condition', 'evidence_url', 'evidence_note', 'blocker'),  # done when, its proof and blocker (machine/projects/success.py)
-           'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (missed_work.py)
-           'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (missed_work.py)
+           'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (machine/learning/missed_work.py)
+           'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (machine/learning/missed_work.py)
            'projects': ('stage_reason', 'next_step', 'next_review_why', 'sort_note', 'notes', 'outcome_reason', 'about'),
            'graph_merges': ('project_why', 'project_undo'),
            'board_fits': ('why',), 'board_backfill_asks': ('why',), 'project_moves': ('reason',), 'board_suggestions': ('about', 'reason'), 'board_offers': ('answer',),
@@ -161,7 +162,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'ai_event_outbox': ('body',),  # an event for a connected AI: to-do titles, why, promise text (machine/ai/events.py)
            'ai_event_subs': ('secret', 'old_secret'),  # the AI's key that signs what it is sent (machine/ai/events.py)
            'ai_writes': ('changes',),  # a connected AI's Graph change, before and after, for its Undo (ai_access.py)
-           # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
+           # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (machine/notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
            'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)
@@ -170,9 +171,9 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
            'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (machine/skills/learned.py)
            'learned_fixes': ('text',),  # what the first look's old summary said of someone, left off it
-           'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (learning_loop.py)
+           'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (machine/learning/loop.py)
            'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)
-           # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (bring_in.py)
+           # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (machine/learning/bring_in.py)
            'bring_in_items': ('text',),
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
            'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),
@@ -182,7 +183,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            # a document's or note's parts and where each is (machine/search/passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),
            'recall_files': ('path',),  # which note files memory_search finds (machine/search/recall_index.py): a name can name someone
-           'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
+           'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (machine/search/result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('action_jobs', 'basis', frozenset({'kind'})),
                 ('suggestions', 'next_action', frozenset({'kind'})), ('proposal_revisions', 'next_action', frozenset({'kind'})),
@@ -642,8 +643,12 @@ class Sealer:
         return ' '.join(self._word(w) for w in WORD.findall(folded))
 
     def key_hash(self, text):
-        """A short keyed hash of a text, to match it again without keeping it (an email file's key, attachment_passages.py)."""
+        """A short keyed hash of a text, to match it again without keeping it (an email file's key, machine/search/attachment_passages.py)."""
         return self._word(str(text))
+
+    def mark_key(self):
+        """The key of the Graph's own marks (machine/graph/lists.py): a person or conversation found again by it, never read from it."""
+        return hashlib.blake2b(key=self._index, person=b'mc1-graph', digest_size=32).digest()
 
     def _word(self, word):
         return base64.b32encode(hashlib.blake2b(word.encode(), key=self._index, digest_size=8).digest()).decode().rstrip('=').lower()
@@ -1011,6 +1016,17 @@ def _same_words(db):
         db.execute(sql)
 
 
+COLUMN_ROWS = 500  # values of a column read at a time: a whole column of a large mailbox is hundreds of megabytes
+
+
+def _values(db, table, column):
+    """(rowid, value) of every row, a part at a time: its reader may write the rows it got (a rowid never changes)."""
+    rows = db.execute(f'SELECT rowid,{column} FROM {table} ORDER BY rowid LIMIT {COLUMN_ROWS}').fetchall()
+    while rows:
+        yield from rows
+        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? ORDER BY rowid LIMIT {COLUMN_ROWS}', (rows[-1][0],)).fetchall()
+
+
 def protect(db):
     """Seal every message in place. Run inside one transaction, on a connection `attach`ed to the key."""
     with _same_words(db):
@@ -1023,9 +1039,8 @@ def _protect(db):
     for name in SEARCH_PLAIN:  # the index is made anew below, once
         db.execute(f'DROP TRIGGER IF EXISTS {name}')
     for table, column, plain in sealed_columns(db):
-        rows = db.execute(f'SELECT rowid,{column} FROM {table}').fetchall()  # opened by the row factory
         changed = 0
-        for rowid, value in rows:
+        for rowid, value in _values(db, table, column):  # opened by the row factory
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new is not value and new != value:
                 db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (new, rowid))
@@ -1039,7 +1054,7 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (machine/search/passages.py, result_search.py), hashed with the key or plain again, and
+    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py), hashed with the key or plain again, and
     the vectors that are sealed where messages are (machine/search/embeddings.py)."""
     tables = _tables(db)
     if 'event_vectors' in tables:
@@ -1049,7 +1064,7 @@ def _reword(db, sealer):
         from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)
     if 'result_passages' in tables:
-        import result_search  # noqa: PLC0415 - it imports passages, which imports this module
+        from machine.search import result_search  # noqa: PLC0415 - it imports passages, which imports this module
         result_search.reword(db, sealer)
     if 'recall_files' in tables:
         from machine.search import recall_index  # noqa: PLC0415 - it imports passages, which imports this module
@@ -1070,7 +1085,7 @@ def _unprotect(db):
         if name.startswith('mc_') or name in SEARCH_PLAIN:
             db.execute(f'DROP TRIGGER {name}')
     for table, column, plain in sealed_columns(db):
-        for rowid, value in db.execute(f'SELECT rowid,{column} FROM {table}').fetchall():
+        for rowid, value in _values(db, table, column):
             if is_sealed(value) or is_sealed_json(value):
                 raise SealError(STAYED_SEALED)
             db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (value, rowid))

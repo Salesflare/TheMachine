@@ -6,6 +6,7 @@ import binascii
 import contextlib
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import threading
@@ -17,16 +18,17 @@ from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
-import doc_links
-from machine.search import embeddings
+from machine.graph import doc_links
+from machine.search import attachment_passages, embeddings, languages
+from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
 from machine.people import forgotten_people
-import gap_note
+from machine.todos import gap_note
 import gbrain
-from machine.graph import core as graph
-from machine.graph import apart as graph_apart
+from machine.graph import card_lead, core as graph
+from machine.graph import apart as graph_apart, fill as graph_fill, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -34,14 +36,15 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import mail_senders
-import note_history
+from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
+from machine.runs import note_history
 from machine.people import person_summary
 import signal_store
 import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
+from machine.app.history import free_disk
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import calendar_room, calendar_rooms
@@ -49,17 +52,17 @@ from machine.store.cards import source_line, source_text
 from machine.store.facts import FILLER, fact_words, merge_originals, NEGATIONS, replaced_facts
 from machine.sources import browser_history
 from machine.sources.gmail import machine_notice, MAIL_KINDS
-from machine.store.review import bulk_kind, own_message
+from machine.store.review import bulk_kind, own_message, review_view
 from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
-import meeting_notes
-import memory_use
-from machine.store import browsing_refs, proposals
+from machine.meetings import meeting_notes
+from machine.learning import memory_use
+from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
-import result_files
+from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from sources import gog_read, SourceError
@@ -70,25 +73,28 @@ from machine.owner_error import OwnerError
 
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
+GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
+GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare: each makes the whole Graph twice
+GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
+GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
-RELATED_WORDS = 16         # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
 RELATED_TITLES = 3         # evidence titles (newest first) those words come from
-RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
+RELATED_AGE = 30           # with related_area, a message this many days old counts for half: what settles a question is mostly recent
+RELATED_SAID = 90          # characters of a listed message's own words
+RELATED_OLDER = 2          # places kept for the best matches whatever their age
 
 
-def related_query(title, titles=()):
-    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
-    each word once, without a question's filler words (embeddings.QUESTION_WORDS) and reply or forward prefixes."""
-    words, seen = [], set()
-    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
-        key = word.casefold()
-        if len(key) > 2 and not key.isdigit() and key not in seen and key not in embeddings.QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
-            seen.add(key)
-            words.append(word)
-    return ' '.join(words[:RELATED_WORDS])
+def related_words(row, query):
+    """A few words of a listed message, from the sentence that shares most words with the to-do on (else from its first): what it is about, so a run
+    knows which to open. From the row at hand, and only what events would show of it (review_view: an alert's log lines stay out)."""
+    wanted = {w.casefold() for w in re.findall(r'\w+', query)}
+    parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+', review_view(row, 4000)['body'])) if p]
+    shared = lambda p: len(wanted & {w.casefold() for w in re.findall(r'\w+', p)})  # noqa: E731
+    first = max(range(len(parts)), key=lambda n: shared(parts[n]), default=0)
+    return clamp(' '.join(parts[first:]), RELATED_SAID)
 
 
 def related_noise(row):
@@ -109,12 +115,16 @@ def _plain(value):
     return sorted(value, key=str) if isinstance(value, (set, frozenset)) else str(value)
 
 
+def build_ms(summary):
+    """A build's whole time, setup and publish included; 0 for one that was skipped."""
+    return round(sum(((summary or {}).get('passes_ms') or {}).values())) or (summary or {}).get('took_ms') or 0
+
+
 def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why=''):
     """The log line for a slow build: its whole time (setup and publish included) and each part's, slowest first; None
     for a build that wasn't slow (most of them), so the log only says something when there is something to look at.
     why: what started it (graph_worker), one word."""
-    parts = (summary or {}).get('passes_ms') or {}
-    total = round(sum(parts.values())) or (summary or {}).get('took_ms') or 0
+    parts, total = (summary or {}).get('passes_ms') or {}, build_ms(summary)
     if total < slow_ms:
         return None
     slowest = sorted(parts.items(), key=lambda p: -p[1])
@@ -514,7 +524,7 @@ class GraphActionsApp:
                 guessed = set(found['probable_ids'])
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
-                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True)]  # graph.detail's: past first
+                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
                 else:  # the dashboard's record page: its timeline shows them, only their ids are asked
                     found['recent'] = found.pop('event_ids')
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
@@ -524,8 +534,8 @@ class GraphActionsApp:
                                           'node_id + keep_private true to keep this out of the team\'s Graph.')
                 return graph.with_fleet(db, found, marks)
             if args.get('query'):
-                hits = graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']})
-                return graph.with_fleet(db, {'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
+                hits = labels.first(db, args['query'], graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']}))
+                return graph.with_fleet(db, {**(labels.hint(db, args['query'], hits) or {}), 'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
                                              'hint': 'Open one with node_id for its links, recent signals and what is alive around it.'}, marks)
             if args.get('event_ids') and not args.get('project'):
                 return graph.with_fleet(db, {'on_these_signals': [graph.node_view(r, graph.neighbours(db, r['id'], 6))
@@ -539,7 +549,7 @@ class GraphActionsApp:
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
+            hits = labels.first(db, query, graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind))
             found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
@@ -766,7 +776,7 @@ class GraphActionsApp:
             self.graph_build()
 
     def doc_links_step(self):
-        """Kept documents onto their projects (doc_links.py), before a build. A failure only logs: the build goes on."""
+        """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
         try:
             with self.store.connect() as db:
                 return doc_links.step(db, self.config, now())
@@ -796,6 +806,7 @@ class GraphActionsApp:
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
         saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
+        lists = graph_fill.mode(self.config, saved) == 'on'
         inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
@@ -807,16 +818,76 @@ class GraphActionsApp:
             graph_resume.clear(db)  # stopped from here on: the next start builds
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
-            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved, lists=lists)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
+                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved, lists=lists)
         # the owner the published try built from: never the one from before its retries
-        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic(), args[1]) if isinstance(built, dict) else None
         # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
+
+    def graph_check(self, at):
+        """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
+        night; once an hour with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
+        and once when none could be done for a day."""
+        saved, differs, how = getattr(self, 'config_path', None), None, ''
+        try:
+            mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
+            local = graph.parse_time(now()).astimezone(local_tz())
+            with self.store.connect() as db:
+                due, messages = graph_fill.check_due(db, day := local.date().isoformat())
+                if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
+                    return
+            if mode == 'compare':
+                if time.monotonic() - self.__dict__.get('graph_checked_at', -GRAPH_CHECKED_SECONDS) < GRAPH_CHECKED_SECONDS:
+                    return
+                how = 'compare'
+            else:
+                fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
+                how = 'full' if fits else 'part'
+            began = time.monotonic()
+            with self.store.connect() as db:
+                busy = gives_way and apart.running(db, self.config)
+            if not busy:
+                differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), day, how, saved=saved, yields=gives_way)
+            if differs is not None:
+                self.graph_checked_at = time.monotonic()
+                LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
+                        ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
+                speed_days.note('graph_check', time.monotonic() - began)
+        except (graph_apart.Busy, graph_apart.Stopped):
+            pass  # after the next one
+        except Exception as error:  # noqa: BLE001 - the build before it stands
+            LOG.error('graph check error=%s', type(error).__name__)
+        if how:
+            with contextlib.suppress(Exception), self.store.connect() as db:
+                db.isolation_level = None
+                if missed := graph_fill.noted_check(db, differs is not None, now()):
+                    LOG.warning('graph lists not checked for a day how=%s missed=%s', how, missed)
+
+    def graph_fill(self):
+        """Between two builds: some seconds of filling what builds read who is on each message from, while any is left. Only
+        with room on the disk for a database twice as large (free_disk): the lists are about half of it. Never beside a Do it or a review."""
+        saved = getattr(self, 'config_path', None)
+        try:
+            if graph_fill.mode(self.config, saved) == 'off':
+                return
+            with self.store.connect() as db:
+                if not graph_fill.wanted(db) or apart.running(db, self.config):
+                    return
+            room = free_disk(self.store.path)
+            if room != self.__dict__.get('graph_fill_room', True):
+                LOG.warning('graph fill %s', 'goes on' if room else 'waits reason=disk')
+            self.graph_fill_room = room
+            if room:
+                graph_apart.fill(self.store, self.config, now(), GRAPH_FILL_SECONDS, saved=saved, yields=True)
+        except (graph_apart.Busy, graph_apart.Stopped):
+            pass  # the next round
+        except Exception as error:  # noqa: BLE001 - builds read the messages until it is done
+            LOG.error('graph fill error=%s', type(error).__name__)
 
     def graph_resumed(self):
         """Seconds a start may wait for its first build (graph_resume.left), 0 to build now."""
@@ -825,12 +896,14 @@ class GraphActionsApp:
             return graph_resume.left(db, lambda: _inputs((self.config, None, self.fleet_addresses(), self.fleet_circles()),
                                                          graph_setup.owner_config(self.config, saved)[1]), now(), GRAPH_EVERY_SECONDS)
 
-    def graph_event_lines(self, event_ids, keep_order=False):
+    def graph_event_lines(self, event_ids, keep_order=False, args=None):
         """One line per signal, newest first (keep_order: in the order given): "<id> (<account>) <what, from whom, when> ·
-        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page."""
+        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page.
+        args: the graph call's, for a to-do's run (meetings_for_run)."""
         event_ids = list(event_ids)
         # never the owner's browsing, even when a project or person has it (browser_history.readable): this is the agent's view
         rows = self.store.events(browser_history.readable(self.config['accounts']), event_ids=event_ids) if event_ids else []
+        rows = self.meetings_for_run(rows, args or {})
         lines = []
         place = {e: i for i, e in enumerate(event_ids)}
         for r in sorted(rows, key=lambda r: place.get(r['id'], 0)) if keep_order else sorted(rows, key=lambda r: str(r['occurred_at'] or ''), reverse=True):
@@ -889,9 +962,9 @@ class GraphActionsApp:
                 for start in range(0, len(invited), 400):
                     chunk = ['email:' + e for e in sorted(invited)[start:start + 400]]
                     marks = ','.join('?' * len(chunk))
-                    for n in db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks}) UNION ALL "
-                                        f"SELECT n.id,n.name,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value IN ({marks})",
-                                        (*chunk, *chunk)):
+                    for n in (*db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks})", chunk),
+                              *db.execute("SELECT n.id,n.name,i.identifier FROM graph_identifiers i CROSS JOIN graph_nodes n ON n.id=i.node_id "
+                                          f"WHERE n.kind='person' AND i.identifier IN ({marks}) ORDER BY n.rowid", chunk)):
                         address = n['identifier'][6:]
                         nodes.setdefault(address, n['id'])
                         if n['name'] and '@' not in n['name']:
@@ -1024,6 +1097,7 @@ class GraphActionsApp:
                     built, seen, wait = time.monotonic() - (GRAPH_EVERY_SECONDS - left), fresh, GRAPH_EVERY_SECONDS
                     continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
+                self.graph_fill()
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
@@ -1041,14 +1115,19 @@ class GraphActionsApp:
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
-                line = slow_build_line(self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True,
-                                                        keep=not dirty and not gbrain), why=why)
+                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain,
+)
+                if build_ms(summary):
+                    speed_days.note('graph', build_ms(summary) / 1000)
+                line = slow_build_line(summary, why=why)
                 if line:
                     LOG.info(line)
                 if gbrain:
                     gbrain = False
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
+                if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
+                    self.graph_check(mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
@@ -1071,13 +1150,13 @@ class GraphActionsApp:
                 wait = 1800
 
     def gap_lines(self, suggestion_id):
-        """What isn't known about the people on a task, from synced signals only (gap_note.py), for a preparation."""
+        """What isn't known about the people on a task, from synced signals only (machine/todos/gap_note.py), for a preparation."""
         with self.store.connect() as db:
-            row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []
             area, sides = self.todo_sides(db, suggestion_id)
             found = gap_note.for_card(db, ids, account_services(self.config), lambda e: own_message(e, self.store.owner_user_ids),
-                                      now(), skip_card=suggestion_id, sides=sides, account_sides=area) if ids else []
+                                      now(), skip_card=suggestion_id, sides=sides, account_sides=area, card=dict(row)) if ids else []
         return gap_note.prompt_lines(found)
 
     def todo_sides(self, db, suggestion_id):
@@ -1091,67 +1170,106 @@ class GraphActionsApp:
         """Who the people on a task are to the owner, and the projects around them, for a preparation. skip_facts: ids of
         the facts its prompt has already (the facts block), left out of a record's known: here."""
         with self.store.connect() as db:
-            row = db.execute('SELECT event_ids,project,account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []
             area, sides = self.todo_sides(db, suggestion_id)  # a summary's lines and what is open, in this area only
-            text = graph.context_lines(db, ids, skip_card=suggestion_id, sides=sides, skip_facts=skip_facts, account_sides=area) if ids else ''
+            text = graph.context_lines(db, ids, skip_card=suggestion_id, sides=sides, skip_facts=skip_facts, account_sides=area, card=dict(row)) if ids else ''
+            background = graph.background_line(db, ids, dict(row)) if ids else ''
+            everything, ids = ids, card_lead.not_background(db, ids, dict(row)) if ids else ids
             brain = self.gbrain_lines(db, ids) if text else ''
-            if text and memory_use.collecting():  # which records its lines are, for the use log (memory_use.py)
-                nodes = [r['id'] for r in graph.for_events(db, ids)[:8] if r['kind'] in ('person', 'project')]
+            if text and memory_use.collecting():  # which records its lines are, for the use log (machine/learning/memory_use.py)
+                nodes = [r['id'] for r in graph.for_events(db, everything, dict(row))[:8] if r['kind'] in ('person', 'project')]
                 lines = text.split('\n')
                 if len(lines) <= len(nodes) and all(line.startswith('- ') for line in lines):  # one line each, strongest first, cut at the end
                     for node, line in zip(nodes, lines):
                         memory_use.note('record', node, line, 'about', about=(node,), source='signal')
         if not text:
-            return ''
+            return '\n\n' + background if background else ''
         unknown = self.store.no_role_yet(ids)
         return ('\n\nPeople and projects (from all signals, closeness fades with time; look up anyone with assistant_signals graph '
                 'and a query or node_id, and keep personal details out of work messages and the other way round). Write to each person '
                 'as the owner would to who they are to them: a cofounder, a sister or a friend reads differently from a customer, an accountant '
-                'or someone new:\n' + text
+                'or someone new:\n' + text + ('\n' + background if background else '')
                 + (('\nNo role yet for ' + ', '.join(f"{p['name']} ({p['node_id']})" for p in unknown) + ': if what you read shows what they are to '
                     'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
+        """The "Possibly related" list and, when a run's searches name files too, which languages the owner's messages are in
+        (measured together only: without the files the sentence missed its mark)."""
+        both=self.config.get(languages.CONFIG) is True and self.config.get(attachment_passages.IN_SEARCH) is True
+        spoken=languages.of_area(self,self.lookup_side(suggestion_id)) if both else []
+        return self.related_found(suggestion_id,limit)+(languages.SEARCH.format(names=languages.named(spoken)) if spoken else '')
+
+    def related_found(self, suggestion_id, limit=8):
         """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence."""
         with self.store.connect() as db:
             row=db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
         if not row:return ''
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
-        found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
-        if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
-        rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
+        side,gate,visible=None,None,None
+        if self.config.get('related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
+            side=self.lookup_side(suggestion_id)
+            if not side:return ''
+            accounts=[a for a in accounts if a in side[1]] or side[1]
+            gate=lambda db:event_store.start_check(db,self.config,side[2],suggestion_id)
+            def visible(db):
+                check=gate(db)
+                return lambda r:not check(r)
+        found,semantic=self.related(accounts,ids,'',limit,signals_only=True,visible=visible)  # a preparation: never history
+        if not semantic:
+            if side:accounts=side[1]
+            found=self.related_by_words(accounts,ids,row['title'],limit,gate)  # meaning off, down or slow
+        rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
         lines=[f"- {i} ({rows[i]['account_id']}) {where(rows[i])} · {clamp(' '.join(rows[i]['title'].split()),100)}"+(f' · matches at body_offset {part[i]}' if i in part else '') for i,_ in found if i in rows]
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
+        said=bool(lines and self.config.get('related_area'))
+        if said:
+            with self.store.connect() as db:
+                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+            query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
+            lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
+        if said:  # with words other people wrote: marked as such
+            return (f'\n\nPossibly related, found {how}, with a few of their words. Read whole what may matter (events, its account and event_ids); what you need can be elsewhere too:\n'
+                    +ai_text.untrusted('\n'+'\n'.join(lines)+'\n','messages'))
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
-    def related_by_words(self, accounts, event_ids, title, limit=8):
+    def related_by_words(self, accounts, event_ids, title, limit=8, gate=None):
         """[(event_id, None)] for a preparation's "Possibly related" when search by meaning is off, down or slow: keyword
         matches (embeddings.fts_ids, bm25) on the to-do's title and its evidence's titles, in its own accounts, signals
-        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise)."""
+        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise).
+        gate (db -> event_store.start_check; the accounts are then the to-do's whole area): also on the words of its newest
+        message, which holds the questions, by the rarest of them all and newer first, and only what the gate lets through."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
-            titles=[r[0] for r in db.execute('SELECT title FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
-                                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES))] if skip else []
+            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
+                              'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
+            titles=[r['title'] for r in newest]
+            if gate and newest:
+                check=gate(db)
+                def fits(i):
+                    row=db.execute('SELECT * FROM events WHERE id=?',(i,)).fetchone()
+                    return i not in skip and not related_noise(row) and not check(row)
+                query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED)
+                return [(i,None) for i in embeddings.rare_first(db,accounts,query,limit,now(),RELATED_AGE,RELATED_OLDER,fits=fits)]
             query=related_query(title,titles)
             if not query:return []
             hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
             rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
-    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False):
+    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):
         """([(event_id, similarity)], semantic) within the given accounts. With the embedding server
         down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches."""
         settings=embeddings.settings(self.config)
         try:
             if not settings:raise embeddings.EmbeddingError('not_set_up')
             return embeddings.related(self.store.connect,settings,accounts,event_ids,query,limit,exclude=exclude,timeout=timeout,
-                                      signals_only=signals_only),True
+                                      signals_only=signals_only,visible=visible),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
             if settings and str(error) not in embeddings.PREPARATION_SKIPS:

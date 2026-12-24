@@ -181,6 +181,8 @@ A longer summary or draft shows its first lines and ends with "…". **Show more
 
 A name and an organization show their photo or logo when the Graph has one, and their initials otherwise. A logo that wouldn't read that small, like white on a clear background or a wide wordmark, shows the initial too.
 
+The person on a to-do is who it is about: who wrote the message it came from, the guest of the meeting it is for, or someone its title or text names. A call that only says when never puts its guest on it. When your Machine doesn't know the person, it shows the name of the chat, or nobody.
+
 Sometimes a quiet line says what isn't known, like "Last contact 12 days ago by email; nothing since." It shows when the last word with them is old or unanswered, and names channels that aren't connected, like WhatsApp. Your Machine says what it doesn't know instead of guessing.
 
 When it names a channel that isn't connected, Connect next to it opens that connection.

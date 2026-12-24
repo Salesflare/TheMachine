@@ -6,7 +6,7 @@ import datetime as dt
 import json
 from unittest.mock import patch
 
-import activity_log
+from machine.runs import activity_log
 import ai_access
 from machine.graph import core as graph
 from machine.routines import core as routines

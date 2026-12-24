@@ -46,7 +46,7 @@ L’audio usa il microfono e l’altoparlante dell’orologio oppure, se collega
 
 Parlare sull’orologio non conta come visualizzare una bozza sullo schermo. Per leggerla, aprila sul telefono o sul computer.
 
-L’invio segue le stesse regole: le bozze vengono lette per intero, con tutti i destinatari in Cc e Ccn, l’oggetto, i file e il testo. Serve un sì esplicito. Il conto alla rovescia di **Annulla** appare sullo schermo dell’orologio e può essere gestito a voce. Le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività in corso, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua a schermo spento e termina quando saluti. Scopri di più nell’articolo [App per Wear OS](wear-os.md).
+L’invio segue le stesse regole: le bozze vengono lette per intero, con tutti i destinatari in Cc e Ccn, l’oggetto, i file e il testo. Serve un sì esplicito. Il conto alla rovescia di **Annulla** appare sullo schermo dell’orologio e può essere gestito a voce. Le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività in corso, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua a schermo spento e termina quando saluti. Scopri di più nell’articolo [App Wear OS per smartwatch](wear-os.md).
 
 ## Fai richieste e invia dopo aver detto di sì
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import living_pages
+from machine.knowledge import living_pages
 import machine.main as main
 from machine.knowledge import note_pages
 import page_figures

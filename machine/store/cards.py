@@ -13,14 +13,14 @@ import uuid
 import chat_files
 import deletion_reach
 from machine.fleet import family_done
-from machine.graph import core as graph
+from machine.graph import card_lead, core as graph
 import i18n
-import todo_org
+from machine.todos import org as todo_org
 import locale_prefs
 from machine import mail_senders
 from machine.meetings import meeting_mail
-import meeting_prep
-import priority
+from machine.briefings import prep as meeting_prep
+from machine.todos import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine import notify_again
 from machine.cards import current_title, delivery_time, group_sender
@@ -34,11 +34,11 @@ from machine.sources.connectors import connector_broken, connector_services, loa
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
 from timeutil import local_tz, now
-import task_sync
-import todo_areas
+from machine.todos import task_sync
+from machine import todo_areas
 from machine import names, todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
-from machine.store import proposals, row_sides
+from machine.store import proposals, row_sides, whose_matter
 from machine.owner_error import OwnerError
 
 
@@ -182,18 +182,21 @@ SOURCE_KIND = {kind: row['name'] for kind, row in KINDS.items()
                if row['name'] and (row['service'] not in connector_services() or kind == 'teams.message')}
 
 
-def own_life_evidence(db, event_ids):
+def own_life_evidence(db, event_ids, card=None):
     """Whether everyone the owner was in touch with on this evidence is from their own life (graph.own_life: Family,
-    Friends, a family or friend relation, or the owner's word): such a matter is Personal, whatever mailbox it came in on."""
+    Friends, a family or friend relation, or the owner's word): such a matter is Personal, whatever mailbox it came in on.
+    card: the to-do's words, so who is only background to it doesn't count (card_lead.about)."""
     ids = [int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()]
     if not ids:
         return False
     try:
-        rows = db.execute(f"SELECT DISTINCT n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.direct=1 "
+        rows = db.execute(f"SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.direct=1 "
                           f"AND n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))})", ids).fetchall()
+        away = card_lead.apart(db, ids, card)[0] if rows else ()
+        rows = [r for r in rows if r['id'] not in away]
     except sqlite3.Error:
         return False
-    return bool(rows) and all(graph.own_life(json.loads(r[0] or '{}')) for r in rows)
+    return bool(rows) and all(graph.own_life(json.loads(r['info'] or '{}')) for r in rows)
 
 
 def owner_placed(db, card):
@@ -359,6 +362,17 @@ def follow_up_due(db, suggestion_id, stamp):
     return True
 
 
+def put_right(db, suggestion_id, was, body):
+    """A to-do's summary that turned out untrue right after it was saved, set right, also in the message already sent for
+    it. Not when something changed it since."""
+    row = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row or row['body'] != was:
+        return
+    db.execute('UPDATE suggestions SET body=? WHERE id=?', (body, suggestion_id))
+    proposals.note(db, suggestion_id, 'feature')
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+
+
 def add_paragraph(db, suggestion_id, text):
     """One more paragraph at the end of a to-do's summary, also in the message already sent for it."""
     body = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
@@ -465,6 +479,14 @@ def owner_card_alike(db, own, rows, event_ids, project=None, limit=4):
         if card['id'] not in skip:
             found.setdefault(card['id'], card)
     return list(found.values())[:limit]
+
+
+def support_ask(db, card_id, rows):
+    """Whether these signals or this card's evidence hold a support conversation. That is one customer's own matter: a
+    project it shares with another customer's ("Customer support", the owner's company) says nothing about whose it is."""
+    ask = lambda kinds: 'intercom.conversation' in kinds
+    return ask({r['kind'] for r in rows}) or ask({r[0] for r in db.execute(
+        'SELECT kind FROM events WHERE id IN (SELECT value FROM json_each((SELECT event_ids FROM suggestions WHERE id=?)))', (card_id,))})
 
 
 def same_matter_cards(db, event_ids, project=None, limit=4):
@@ -709,7 +731,7 @@ class CardsStore:
         quiet: a new card is not sent by itself (delivery not_sent); a ping about it already went (the team brief's summary).
         hold: with ahead, its draft waits until reviews have caught up (ahead_hold.py); the card itself goes as any other.
         importance ('high', 'low') and shape ('rising', 'fading'): the review's words for its effective priority
-        (priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
+        (machine/todos/priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
         if _db is None:
             with self.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -735,7 +757,7 @@ class CardsStore:
         placed = todo_areas.company_accounts(company, getattr(self, 'accounts', None) or []) if company is not None else None
         company_said = company is not None
         with contextlib.nullcontext(_db) as db:
-            if company is None and (personal is True or own_life_evidence(db, event_ids)):
+            if company is None and (personal is True or own_life_evidence(db, event_ids, {'title': title, 'body': body})):
                 company, placed = todo_areas.PERSONAL, todo_areas.personal_accounts(getattr(self, 'accounts', None) or [])
             if org is not None:
                 org = todo_org.card_org(db, org)
@@ -809,6 +831,7 @@ class CardsStore:
                     alike = same_matter_cards(db, event_ids, project)
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
+                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
                     if alike:
                         raise ValueError('Not saved yet. These open cards share people or the project with this signal: '
                                          + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
@@ -826,7 +849,7 @@ class CardsStore:
                 taken_in(db, target['id'])
                 # The review places it; the owner's own choice stands. Personal only from who is on it (own_life_evidence)
                 # is no judgment of the matter: the review's word on a company replaces it.
-                by_people = company_said and target['area'] == todo_areas.PERSONAL and own_life_evidence(db, json.loads(target['event_ids'] or '[]'))
+                by_people = company_said and target['area'] == todo_areas.PERSONAL and own_life_evidence(db, json.loads(target['event_ids'] or '[]'), dict(target))
                 # one the owner added unplaced: only among the areas it was left open to (a task in the Work list: Work only)
                 from machine.store.decisions import owner_area_open  # here: decisions reads this module
                 left = target['origin'] != 'owner' or company in owner_area_open(db, target['id'])
@@ -838,7 +861,7 @@ class CardsStore:
                     db.execute('UPDATE suggestions SET expires_at=?,expires_what=? WHERE id=?', (*expiry, target['id']))
                 if org is not None and not saved.get('attached'):  # the review's latest word on what it is about
                     db.execute('UPDATE suggestions SET org=? WHERE id=?', (org, target['id']))
-                if (importance or shape) and not saved.get('attached'):  # its latest word on how much it matters (priority.py)
+                if (importance or shape) and not saved.get('attached'):  # its latest word on how much it matters (machine/todos/priority.py)
                     db.execute('UPDATE suggestions SET importance=coalesce(?,importance),shape=coalesce(?,shape) WHERE id=?', (importance, shape, target['id']))
                 return saved
             if due:
@@ -933,6 +956,14 @@ class CardsStore:
         return {'id': sid, 'status': 'prepared', 'duplicate': False, 'updated': True, 'waiting_on': waiting_on, 'returns_at': until,
                 'note': 'The existing card was updated and now waits under Waiting on others. It comes back when a new message arrives'
                         + (' without a reminder.' if no_reminder else ', or at returns_at so the owner can chase them.')}
+
+    def may_update(self, db, card_id, event_ids, project=None):
+        """Whether these messages may update this to-do: never one about someone else (whose_matter.apart)."""
+        card = db.execute('SELECT * FROM suggestions WHERE id=?', (card_id,)).fetchone()
+        try:
+            return not whose_matter.apart(db, card, event_ids, self.config, project)
+        except ValueError:  # several customers, this one among them: the review says which
+            return True
 
     def update_card(self, db, card, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen, waiting_on=None, hold=False):
         """A new signal about a matter that already has a card. An open card gets the new evidence, title and body,
@@ -1208,7 +1239,7 @@ class CardsStore:
     def attach_flagged_task(self, row, then, side=None):
         """Tie a flagged task to an open to-do for its Outlook thread, adding the task as evidence. A closed one stays
         closed: the open task gets a to-do of its own. side: the task is in The Machine's own Work or Personal list
-        (task_sync.py), so only a to-do on that side takes it; one on the other side leaves it a to-do of its own."""
+        (machine/todos/task_sync.py), so only a to-do on that side takes it; one on the other side leaves it a to-do of its own."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             card = same_thread_card(db, [row])
@@ -1239,7 +1270,7 @@ class CardsStore:
         words are a title they gave elsewhere (a task of theirs in a task app): it stays, the review's waits behind it.
         then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link).
         placed: (account ids, area) it is pinned to, as a move is: a task app's own account (its evidence) never
-        decides its area (task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
+        decides its area (machine/todos/task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1337,7 +1368,7 @@ class CardsStore:
             return rename_in(db, suggestion_id, title, reset, decision_id, source)
 
     def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None, pinned_only=False, check=None, then=None):
-        """The owner moves a to-do to another of their areas (todo_areas.py): Personal to Work at their company, or back.
+        """The owner moves a to-do to another of their areas (machine/todo_areas.py): Personal to Work at their company, or back.
         Its accounts become that area's, so what it may read and send from, its Work or Personal label, timing, sharing
         and handoffs all follow; the messages it came from stay where they are. undo: the decision id of the move to take
         back (its toast's Undo), which puts its accounts back as they were. A to-do whose run stopped to ask for this
@@ -1381,7 +1412,7 @@ class CardsStore:
                 from machine.sources.coding_chats import ACCOUNT_IDS
                 private = ACCOUNT_IDS.intersection(json.loads(row['account_ids'] or '[]'))
                 ids, pinned = sorted(private) if private else todo_areas.accounts_in(area, accounts), area
-                # a task app holds every area (task_sync.py): it never joins one by its setting
+                # a task app holds every area (machine/todos/task_sync.py): it never joins one by its setting
                 ids = [i for i in ids if not any(a['id'] == i and a.get('service') in task_sync.SERVICES for a in accounts)] or ids
                 if not ids:
                     raise OwnerError('Pick one of your areas')

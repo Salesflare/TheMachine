@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import machine.main as machine_main
-import todo_areas
+from machine import todo_areas
 
 HOME = {'id': 'home-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@mail.example', 'boundary': 'personal:me'}
 PLAIN = {'id': 'mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@acme.example'}  # no company set

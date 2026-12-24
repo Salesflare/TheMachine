@@ -18,11 +18,11 @@ import error_feed
 import browser_viewer
 from machine.setup import login_export_mail
 from machine.setup import login_import
-import todo_areas
+from machine import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
                              same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
-from machine import browser_control, browser_exit
+from machine import browser_control, browser_exit, browser_person
 from machine.config import BROWSER_LEASE, LOG
 from machine.sources import mail_attachments
 import next_actions
@@ -58,7 +58,12 @@ class BrowserApp:
                'browser_login_check': 'browser_login_action', 'browser_logins': 'browser_login_action',
                'browser_login_refused': 'browser_login_action', 'browser_login_borrow': 'browser_login_action',
                'browser_login_forget': 'browser_login_action', 'browser_login_rename': 'browser_login_action',
-               'browser_login_import': 'browser_login_import_action'}
+               'browser_login_import': 'browser_login_import_action', 'browser_turn': 'browser_turn_action'}
+
+    def browser_turn_action(self, name, args, owner_dashboard=False):
+        """Whether a run's browser call waits: the owner is clicking or typing in the live view; or, `again`, did since the run read `tab`."""
+        why = browser_person.TURNS.asked(bool(self.config.get('browser_vnc')) and args.get('acts') is True, args.get('tab'))
+        return {'theirs': why == browser_person.WAITS, **({'why': why} if why else {})}
 
     def browser_login_import_action(self, name, args, owner_dashboard=False):
         """Bringing sign-ins in from a password manager (machine/setup/login_import.py): an export file, the manager's export page in

@@ -24,7 +24,7 @@ import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
-from machine import names
+from machine import kept_answer, names
 from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
@@ -32,7 +32,7 @@ import next_actions
 from shared_connectors import intercom_signin
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 
 
 ABILITY_CHECK_SECONDS = 3600  # an action-only connection checks what it may do this often (App.ability_checker)
@@ -302,7 +302,7 @@ def companies_prompt(config):
     """The review's line about the owner's companies (todo_areas.owner_companies), when they have more than one: mail
     in one company's mailbox can be for another of theirs, and its to-do then goes there. And work that came in on a
     personal account (a chat app, a personal mailbox) is Work: with a company of the owner's whose to-dos are Work and a
-    Personal account, also with one company, the review is told it may add company=<id> for it (todo_areas.py). The
+    Personal account, also with one company, the review is told it may add company=<id> for it (machine/todo_areas.py). The
     owner's own move stands (Store.suggest leaves a to-do with an area where it is)."""
     accounts = (config or {}).get('accounts') or []
     found = todo_areas.owner_companies(accounts)
@@ -328,11 +328,17 @@ def companies_prompt(config):
     return out
 
 
+DOC_PLACES = kept_answer.Kept('doc places', 60, 24 * 3600)
+
+
 def doc_write_prompt(config):
     """The preparation's line about writing docs: where a doc can go (Docs connections, and gog Google sign-ins that can
     already make one), each with its place and area, and the rules for picking one."""
     plugin = load_connector('docs') if any(a.get('service') in abilities.DOC_SERVICES or a.get('transport') == 'gog' for a in (config or {}).get('accounts') or ()) else None
-    found = doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False) if plugin else {}
+    # a gog sign-in's own scopes take a program to read, one start after the other: kept (kept_answer.py). What a run then
+    # saves is checked against the scopes as they are (doc_writes.context)
+    found = DOC_PLACES.get(json.dumps([config.get('gog'), config.get('accounts')], sort_keys=True, default=str),
+                           lambda: doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False)) if plugin else {}
     if not found:
         return ''
     reads = [a for a in config.get('accounts') or () if a.get('service') in abilities.DOC_SERVICES and abilities.actions_on(a)]
@@ -425,8 +431,8 @@ def intercom_own_event(db, config, where):
     accounts = [a['id'] for a in config.get('accounts', []) if a.get('service') == 'intercom' and a.get('workspace_id') == where.get('workspace_id')]
     if not accounts:
         return None
-    row = db.execute(f"SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
-                     f"({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], *accounts)).fetchone()
+    row = db.execute("SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
+                     "(SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], json.dumps(accounts))).fetchone()
     return row[0] if row else None
 
 
@@ -720,16 +726,16 @@ def read_window(account, at=None):
     return {'hours': [start, end], 'reads_again_at': utc(opens)}
 
 
-def writable_calendars(config, wait=True):
+def writable_calendars(config, wait=True, told=False):
     """The owner's calendars The Machine may change: own or marked writable, on a sign-in with calendar write access.
-    wait=False answers from the last check and refreshes it in the background (calendar_writes.may_write)."""
+    wait=False answers from the last check and refreshes it in the background, told=True a yes of the last day (calendar_writes.may_write)."""
     return calendar_writes.calendars(config or {}, lambda account: abilities.actions_on(account) and calendar_writes.may_write(
-        config, credential, account, next_actions.granted_scopes, wait=wait))
+        config, credential, account, next_actions.granted_scopes, wait=wait, told=told))
 
 
 def calendar_prompt(config):
     """The preparation's line about calendar changes, when the owner has calendars The Machine can write."""
-    found = writable_calendars(config)
+    found = writable_calendars(config, told=True)  # the write itself asks again
     if not found:
         return ''
     names = ', '.join(f"{c['id']} ({c['name']})" for c in found)

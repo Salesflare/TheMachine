@@ -12,7 +12,7 @@ import threading
 import time
 
 from machine import openclaw_gateway
-from machine import openclaw_cli
+from machine import openclaw_cli, openclaw_off
 import model_family
 
 AUTH_HELPER = Path(__file__).resolve().parent / 'helpers' / 'model-auth-run.mjs'
@@ -182,7 +182,21 @@ def _gateway_has(config, provider, run):
         return False
 
 
+def _ready_without_openclaw(model, config):
+    """The same with OpenClaw off: Claude Code is here, or our own engine has a way to this model."""
+    import chat_model
+    if chat_model.claude_code(config, model):
+        import claude_print
+        return bool(claude_print.binary(config))
+    from machine.engine.route import way_to
+    return way_to(config, *model.split('/', 1), background=False) is not None
+
+
 def _read_model_ready(model, config, run):
+    if openclaw_off.on(config):
+        ready = '/' in model and _ready_without_openclaw(model, config)
+        _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[ready], ready)
+        return ready
     if openclaw_gateway.starting(config):  # its startup cleanup would make a starting Gateway exit (openclaw_gateway.py): the next poll reads
         return None
     try:
@@ -249,6 +263,17 @@ JOBS = ('drafts',)  # the kinds of work that may run on a model of their own (jo
 def included(config):
     """Whether the main model is Included AI's."""
     return (openclaw_model(config) or '').partition('/')[0] == INCLUDED
+
+
+def included_beside(config):
+    """Whether Included AI is set up here while another model is the main one: it stands in at a limit of theirs, or theirs
+    stands in while its month is used up (the account's budget says which: included_budget's `over`)."""
+    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    try:
+        providers = json.loads(path.read_text()).get('models', {}).get('providers', {})
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(providers, dict) and INCLUDED in providers and not included(config)
 
 
 def job_model(config, job):

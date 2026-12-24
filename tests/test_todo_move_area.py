@@ -1,4 +1,4 @@
-"""Moving a to-do to another area (todo_areas.py): Personal to Work at the owner's company and back, from the to-do's
+"""Moving a to-do to another area (machine/todo_areas.py): Personal to Work at the owner's company and back, from the to-do's
 More menu. Its accounts become that area's, so what it may send from follows; the move is an event line and has an
 Undo. Its run can ask for a move (preparation_blocked move_to): the owner's tap makes it, and a to-do stuck on exactly that
 carries on by itself. When the messages it came from are all in that area, it moves there by itself. Offline: nothing is
@@ -14,7 +14,7 @@ import uuid
 
 ROOT = Path(__file__).parent.parent
 import next_actions  # noqa: E402
-import todo_areas  # noqa: E402
+from machine import todo_areas  # noqa: E402
 
 ACCOUNTS = [
     {'id': 'home-chat', 'service': 'whatsapp', 'boundary': 'personal:whatsapp'},
@@ -92,9 +92,9 @@ class Areas(unittest.TestCase):
     def test_the_card_carries_the_hint_only_with_a_picker(self):
         import sqlite3
         db = sqlite3.connect(':memory:'); db.row_factory = sqlite3.Row
-        db.executescript("CREATE TABLE graph_nodes(id TEXT,kind TEXT,info TEXT);CREATE TABLE graph_events(event_id INTEGER,node_id TEXT,direct INTEGER);"
+        db.executescript("CREATE TABLE graph_nodes(id TEXT,kind TEXT,info TEXT,name TEXT);CREATE TABLE graph_events(event_id INTEGER,node_id TEXT,direct INTEGER);"
                          "INSERT INTO graph_events VALUES(7,'p1',1);")
-        db.execute("INSERT INTO graph_nodes VALUES('p1','person',?),('org:beta.example','org',?)",
+        db.execute("INSERT INTO graph_nodes(id,kind,info) VALUES('p1','person',?),('org:beta.example','org',?)",
                    (json.dumps({'side': 'work', 'accounts': ['home-chat'], 'org': 'org:beta.example'}), json.dumps({'domain': 'beta.example'})))
         mine = ACCOUNTS + [{'id': 'beta-mail', 'service': 'gmail', 'email': 'robin@beta.example', 'boundary': 'work:Beta'}]
         card = {'event_ids': '[7]', 'account_ids': '["home-chat"]'}

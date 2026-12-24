@@ -3,7 +3,9 @@
 import collections
 
 from machine.graph.core import DAY_CAP, HALF_LIFE, UNDATED, fade
-from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, units
+from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, fade_day, units
+
+DAY = 20  # bits for a pair's last day, as its number since year 1 (date.toordinal: under 2 ** 20 until the year 2871)
 
 
 class PairDays:
@@ -29,6 +31,23 @@ class PairDays:
         for day, pairs in self.days.items():
             for pair, n in pairs.items():
                 yield (*pair_names(names, pair), day), n
+
+
+    def totals(self, age, half_life, kept):
+        """[(a, b, faded total in FIXED steps, last day)] of the pairs both kept, a before b in name order. A day's pairs go
+        as they are added up; a pair's total and its last day are one number (DAY), millions of them."""
+        names, pairs = list(self.numbers), {}  # whole PAIR_UNITs, already capped per day
+        inside = [name in kept for name in names]
+        for day in sorted(self.days):
+            f, last, steps = fade(1.0, age(day), half_life), day.toordinal(), {}  # once per day: n * f is what fade(n, ...) gives
+            for pair, n in self.days.pop(day).items():
+                if inside[pair >> 32] and inside[pair & 0xffffffff]:
+                    step = steps.get(n)
+                    if step is None:
+                        step = steps[n] = round(n / PAIR_UNIT * f * FIXED)
+                    pairs[pair] = (pairs.get(pair, 0) >> DAY) + step << DAY | last
+        for pair, found in pairs.items():
+            yield (*pair_names(names, pair), found >> DAY, found & (1 << DAY) - 1)
 
 
 def pair_names(names, pair):
@@ -74,8 +93,10 @@ def weigh_contact(per_event, union, current, tz, past):
         if at <= current and 2 <= len(people) <= 8:
             pair_day.add(people, at.date(), units(0.2 / (len(people) - 1), PAIR_UNIT))
 
+    today = fade_day(current, tz)
+
     def age(day):
-        return day_age(current, day)
+        return day_age(today, day)
 
     cap, half_life = units(DAY_CAP), HALF_LIFE['person']
     strength, live = collections.defaultdict(float), collections.defaultdict(float)

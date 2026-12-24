@@ -8,7 +8,7 @@ import secrets
 import sqlite3
 import time
 
-import activity
+from machine.runs import activity
 from machine.graph import core as graph
 from machine.config import LOG
 from machine.owner_name import first_name
@@ -17,7 +17,7 @@ from machine.store.views import sender_first_name
 from machine.text import _address, encoded
 from machine.timing import answering, aside
 import next_actions
-import still_needed
+from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine import todo_states
 
@@ -238,7 +238,7 @@ def owners_name(name, owner_name):
 
 
 def still_needed_ask(db, stamp, skip=lambda row: False, tz=dt.timezone.utc):
-    """Still needed? (still_needed.py) in the weekly recap's choices table: ends the question of a to-do that closed
+    """Still needed? (machine/todos/still_needed.py) in the weekly recap's choices table: ends the question of a to-do that closed
     (dropped when it was rejected), then asks once on each to-do still_needed.due names. Returns the ids asked now."""
     db.execute("UPDATE recap_items SET status=CASE WHEN (SELECT status FROM suggestions WHERE id=recap_items.ref)='rejected' THEN 'dropped' "
                "ELSE 'closed' END,decided_at=? WHERE kind=? AND status='open' AND COALESCE((SELECT status FROM suggestions WHERE id=recap_items.ref),"
@@ -377,7 +377,7 @@ class FirstLookStore:
                 self._card_shown = True
 
     def note_activity(self, kind, ref=None):
-        """Count one dashboard moment for the daily activity counts (activity.py): 'dashboard' (its list was asked for),
+        """Count one dashboard moment for the daily activity counts (machine/runs/activity.py): 'dashboard' (its list was asked for),
         'visit' (a page load) or 'opened' (a to-do, ref its id). Never raises: a count never costs the owner a page.
         The list's poll writes at most once a minute."""
         if kind == 'dashboard':

@@ -5,8 +5,8 @@ import sqlite3
 
 import ai_access
 from machine.graph import core as graph
-import notify
-import priority
+from machine import notify
+from machine.todos import priority
 import timeutil
 from machine import todo_states
 from machine.cards import looks_done_at, todo_section
@@ -65,7 +65,7 @@ def open_order(app, db, rows, stamp):
     for row in rows:
         row['reopened_at'] = back.get(row['id'])
         try:
-            row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True)[1]
+            row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True, card=dict(row))[1]
         except (sqlite3.Error, TypeError, ValueError):
             pass
     priority.annotate(db, rows, stamp, tz)

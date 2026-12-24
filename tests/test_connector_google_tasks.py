@@ -10,7 +10,7 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import activity_log
+from machine.runs import activity_log
 import google_api
 from connectors import google_tasks
 from machine.cards import asked_snooze_time
@@ -19,8 +19,8 @@ import onboarding
 from pinned import pinned
 import sources
 from test_connectors import Response
-import task_sync
-import todo_areas
+from machine.todos import task_sync
+from machine import todo_areas
 from machine.store import facts
 
 NOW = '2026-12-04T09:00:00+00:00'

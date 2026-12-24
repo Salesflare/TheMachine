@@ -896,7 +896,11 @@ class AgentJobs(unittest.TestCase):
         job = wait(home, job_id, done=('cancelled',))
         handed(home, job_id)
         self.assertEqual(job['status'], 'cancelled')
-        self.assertIn(('hosted', {'action': 'cancel', 'ticket_hash': ticket_of(home, job_id)}), net.sent)
+        stopped = ('hosted', {'action': 'cancel', 'ticket_hash': ticket_of(home, job_id)})
+        end = time.time() + 10
+        while stopped not in net.sent and time.time() < end:  # it goes out right after the ticket is kept
+            time.sleep(0.02)
+        self.assertIn(stopped, net.sent)
 
     def test_a_computer_without_codex_signed_in_takes_no_jobs(self):
         import agent_remote

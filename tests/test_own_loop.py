@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import datetime as dt
 import http.server
+import functools
 import json
 import os
 import queue
@@ -120,12 +121,13 @@ class Base(unittest.TestCase):
         self.addCleanup(fake.close)
         (self.folder / 'key').write_text('fake-key\n')
         (self.folder / 'openclaw.json').write_text(json.dumps({
+            'gateway': {'auth': {'mode': 'token', 'token': 'made-up'}},  # as its setup writes it: without one nobody can ask who has the browser
             'agents': {'defaults': {'model': {'primary': 'included/fake-model'}}},
             'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'key')}}},
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],
                                                   'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
-        return types.SimpleNamespace(config={'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
+        return types.SimpleNamespace(config={'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
                                      store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
 
     def wait(self, runs, job=None):
@@ -160,9 +162,9 @@ class LoopTest(Base):
         self.assertEqual(len([1 for name, _ in self.done if name == 'preparation_tool_result']), 2)
 
     def test_only_what_a_run_may_do(self):
-        shell = {**calls('events', 1), 'name': 'exec'}
+        unlisted = {**calls('events', 1), 'name': 'nodes'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
-        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
+        fake = FakeModel([unlisted, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
         self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:
@@ -409,6 +411,19 @@ class LoopTest(Base):
         time.sleep(1)
         self.assertEqual((self.ran(), len(fake.asked)), (['events'], 1))
 
+    def test_nothing_between_the_owners_stop_and_the_end(self):
+        self.slow = 0.5
+        fake = FakeModel([calls('events', 1), calls('prepare', 2, body='x')], [calls('graph', 3)], [says('Done.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        while not self.ran():
+            time.sleep(0.01)
+        runs.halt(self.job)
+        runs.halt('not-a-run')
+        time.sleep(1.5)
+        self.assertEqual(self.ran(), ['events'])
+        self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
+
     def test_its_tools_let_go_once_when_it_is_over(self):
         """A run stuck on the owner says so (its browser tabs stay); one that is stopped lets go while its tool is still busy."""
         self.answers = {'prepare': {'status': 'prepared'}, 'preparation_blocked': {'status': 'blocked'}}
@@ -514,7 +529,8 @@ class LoopTest(Base):
     def test_same_tool_as_the_plugin(self):
         source = (ROOT / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')
         actions = re.findall(r"'([a-z_]+)'", re.search(r'const TOOL_ACTIONS = \[(.*?)\]', source).group(1))
-        self.assertEqual(list(gate.ACTIONS), [*actions, 'shop_search'])
+        more = re.findall(r"'([a-z_]+)'", re.search(r'toDoRun \? \[\.\.\.TOOL_ACTIONS, (.*?)\]', source).group(1))  # a to-do's run has these as well
+        self.assertEqual(list(gate.ACTIONS), [*actions, *more])
         self.assertIn("description: '" + gate.TOOL['description'] + "'", source)
         gone = set(re.findall(r'delete args\.(\w+)', source.split('async execute(_id: string, params: any)')[1].split('return { content')[0]))
         self.assertEqual(gone, set(gate.HOST))
@@ -544,7 +560,9 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole)
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), functools.reduce(lambda text, change: text.replace(*change), [(words, '') for words in rules.NOT_HERE] + list(rules.OTHERWISE), whole))  # all but what is told to OpenClaw alone
+        for words in (*rules.NOT_HERE, rules.OTHERWISE[0][0]):
+            self.assertEqual(whole.count(words), 1, words)
         less = rules.fitting(whole, {'assistant_signals'})
         self.assertLess(len(less), len(whole) - 5000)
         left_out = [line for line in lines if line and line not in less.split('\n')]
@@ -568,6 +586,17 @@ class RunnerTest(Base):
         again = runner.Runner(self.app(fake), self.engine)
         self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
         self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'ok')  # as its record says, after a restart
+
+    def test_each_model_call_reaches_the_timing_line_and_is_no_action_of_the_run(self):
+        fake, told = FakeModel([calls('prepare', 1, body='x')], [says('Saved.')]), []
+        app = self.app(fake)
+        app.preparation_model_call_action = lambda name, args: told.append((name, args))
+        runs = runner.Runner(app, self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual(self.ran(), ['prepare'])
+        self.assertEqual([(name, args['job_id'], args['ok']) for name, args in told], [('preparation_model_call', self.job, True)] * 2)
+        self.assertTrue(all(args['first_byte_ms'] is not None and args['duration_ms'] is not None for _, args in told))
 
     def test_an_earlier_save_kept_by_a_fold_is_not_the_end_of_this_run(self):
         """The app ended just after a long chat was folded: the last step kept is the save of the run before."""
@@ -593,10 +622,37 @@ class RunnerTest(Base):
         self.assertFalse(runner.Runner(self.app(fake, own_loop=False), self.engine).takes(start))
         runs = runner.Runner(self.app(fake), self.engine)
         self.assertFalse(runs.takes({**start, 'kind': 'routine'}))
-        self.assertFalse(runs.takes({**start, 'attachments': [{}]}))
+        self.assertFalse(runs.takes({**start, 'attachments': [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'a.png', 'content': 'AAAA'}]}))  # a model not known to read pictures
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))
+
+    def test_a_start_openclaw_was_given_stays_there(self):
+        """Its answer came too late, and meanwhile our engine could do it: the same start again is not a second run."""
+        app = self.app(FakeModel())
+        runs, start = runner.Runner(app, self.engine), {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
+        self.assertTrue(runs.takes(start))
+        runs.elsewhere[self.job] = True  # as App.preparation_gateway does when it hands one over
+        self.assertFalse(runs.takes(start))
+        self.assertTrue(runs.takes({**start, 'job_id': 'd' * 32}))
+        with mock.patch.dict(app.config, openclaw_off='lean'):  # nobody else to do it
+            self.assertTrue(runs.takes(start))
+
+    def test_an_ended_sign_in_is_the_owners_to_mend(self):
+        runs = runner.Runner(self.app(FakeModel(401)), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs), {'run_id': self.job, 'status': 'error', 'error': 'auth_failed', 'error_phase': 'model', 'reason': 'auth_failed'})
+
+    def test_this_computer_itself_is_never_asked_through_a_proxy(self):
+        with mock.patch.dict(os.environ, {'http_proxy': 'http://127.0.0.1:9', 'NO_PROXY': 'example.org'}):
+            os.environ.pop('no_proxy', None)
+            engine = host.Host(self.engine.command)
+        self.addCleanup(engine.close)
+        self.assertEqual(engine.env['no_proxy'], 'example.org,127.0.0.1,localhost,::1')
+        fake = FakeModel([says('Here.')])
+        runs = runner.Runner(self.app(fake), engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual((self.wait(runs)['status'], len(fake.asked)), ('ok', 1))
 
     def test_no_program(self):
         """Not there: nothing ran and nothing is kept of it, so the run goes to OpenClaw."""

@@ -3,7 +3,7 @@ docs/code-map.md).
 
 From the service's ten-minute step, after the first look, once a connection's history and its live sync are all in,
 one bounded pass reads what the owner wrote on it (mail or chat) and keeps how they work as notes on Learning
-(history_notes.py); later passes read what came in since, from where the last one got (its cursor). It waits for the
+(machine/learning/history_notes.py); later passes read what came in since, from where the last one got (its cursor). It waits for the
 usage budget and the gap between background turns like every other (model_budget, background_pause), steps aside while
 a review or a preparation runs (it never takes their turns), runs on the background model in its own thread, and never
 makes a to-do, a promise or a reply."""
@@ -12,10 +12,10 @@ import logging
 import threading
 
 import chat_model
-import check_now
+from machine.todos import check_now
 import help_chat
 import model_service
-import history_notes
+from machine.learning import history_notes
 from models import openclaw_model
 import timeutil
 from timeutil import clock, local_tz

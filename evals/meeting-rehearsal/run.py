@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from meeting_rehearsal import turn, useful
+from machine.briefings.rehearsal import turn, useful
 
 # Human-labeled briefings, including valuable read-only ones. Main has no isolated practice action.
 cases = [

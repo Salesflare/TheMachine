@@ -15,7 +15,7 @@ import test_experience as tx
 import test_imap as ti
 import test_ms_graph as tg
 from connectors import granola, teams
-import experience as experience_store
+from machine.runs import experience as experience_store
 from machine.export import experience_inspector as experience
 from machine.sources.signal_chats import signal_event
 from machine.sources.telegram import telegram_event
@@ -138,7 +138,7 @@ class Shapes(tev.Base):
     def test_what_was_learned_stays_without_the_words_it_quoted(self):
         """D4: a role, an organization and a trip learned from a message stay; the line each quoted goes, a booking
         mail's text waiting for the model is not read any more, and the message's title goes with its body."""
-        import trip_notes
+        from machine.knowledge import trip_notes
         self.commit(mail('msg-0003'), mail('msg-0004'))
         gone, kept = self.event_id('msg-0003'), self.event_id('msg-0004')
         with self.store.connect() as db:
@@ -164,7 +164,7 @@ class Shapes(tev.Base):
     def test_a_note_from_older_mail_and_a_replaced_value_keep_no_quote(self):
         """A note read from the owner's older mail (its edit kept too) and the old value of a role it replaced keep
         no words of a message deleted at the source; a message that stays keeps its own."""
-        import change_log
+        from machine.runs import change_log
         from machine.graph import core as graph
         from machine.store import facts
         self.commit(mail('msg-0003'), mail('msg-0004'))

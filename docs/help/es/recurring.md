@@ -1,43 +1,43 @@
 ---
 title: Tareas recurrentes
 area: cards
-summary: Tareas que vuelven con cierta periodicidad, como pagar las nóminas el primer lunes. Solo hay una abierta a la vez.
+summary: Tareas que vuelven con cierta frecuencia, como hacer la nómina el primer lunes. Solo hay una abierta a la vez.
 covers: recurring
-code: recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
+code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: f2e10a0b16a5e0d1
+translated: a6797f44ab5747cc
 ---
-## Crea una tarea recurrente
+## Crear una
 
-En **Nueva tarea**, elige **Se repite** y una periodicidad: **Diario**, **Entre semana**, cada semana, cada mes en una fecha concreta o un día de la semana, como el primer lunes, o cada año. **Personalizado…** te permite escribirlo con tus propias palabras y en tu idioma, por ejemplo, cada dos semanas o el último viernes de cada mes.
+En **Nueva tarea**, elige **Se repite** y la frecuencia: **Diario**, **Entre semana**, semanalmente, cada mes en una fecha o un día de la semana, como el primer lunes, o cada año. **Personalizado…** te permite escribirlo con tus propias palabras y en tu idioma, por ejemplo, cada 2 semanas o el último viernes de cada mes.
 
-También puedes decirlo sin más: «el primer lunes de cada mes, paga las nóminas», en Nueva tarea o en Talk, y se creará una tarea recurrente.
+También puedes decirlo directamente: «haz la nómina el primer lunes de cada mes» en Nueva tarea o en Talk, y se creará una tarea recurrente.
 
-También puedes usar días laborables: «envía las facturas el segundo día laborable de cada mes» o «cierra las cuentas el último día laborable del mes». Los días laborables son de lunes a viernes, sin contar los festivos oficiales de tu país.
+También puedes usar días laborables: «envía las facturas el segundo día laborable de cada mes» o «cierra las cuentas el último día laborable del mes». Un día laborable es de lunes a viernes, sin contar los festivos nacionales de tu país.
 
-Si lo que escribes no está claro, como «cada segundo día hábil» (¿el día 2 del mes o cada dos días?), la tarea conservará todas tus palabras y no se repetirá. Elige **Se repite** para configurarlo.
+Si la frase no está clara, como «cada segundo día laborable» (¿el segundo día del mes o un día sí y otro no?), la tarea conserva todas tus palabras y no se repite. Elige **Se repite** para configurarla.
 
-En una tarea que ya tienes, elige **Repetir…** en **…**, o di «repite esta tarea cada semana» en su chat.
+Para una tarea que ya tienes, elige **Repetir…** en **…**, o di «tengo que hacer esto cada semana» en su chat. Si quieres que The Machine haga el trabajo cada vez, al pedírselo se crea una [rutina](routines.md).
 
 ## Cómo se repite
 
-La tarea muestra una línea breve, como «Se repite cada semana los lunes», o simplemente «Semanal», junto a la fecha de vencimiento. En **Detalles** puedes ver la periodicidad completa. Solo hay una tarea abierta a la vez: la siguiente aparece en su fecha cuando esta se completa o ya no hace falta.
+La tarea muestra una línea breve, como «Se repite cada semana los lunes», o simplemente «Semanalmente» junto a la fecha de vencimiento. En **Detalles** aparece la frecuencia completa. Solo hay una tarea abierta a la vez: la siguiente aparece en su fecha cuando esta se marca como hecha o como no necesaria.
 
-Las tareas atrasadas no se acumulan. La tarea sigue abierta e indica cuántas fechas de vencimiento han pasado. Cuando la completas, la siguiente aparece en la próxima fecha a partir de hoy.
+Las tareas que se pasan de fecha no se acumulan. La tarea sigue abierta e indica cuántas fechas se han pasado. Cuando la terminas, la siguiente aparece en la próxima fecha, contando desde hoy.
 
-Posponerla cambia solo esta tarea. La periodicidad no cambia.
+Si pospones la tarea, solo cambias la fecha de esta. La frecuencia sigue igual.
 
-¿La completas antes de la fecha? Cuenta como la tarea que vence ahora, y la tarea de esa fecha sigue apareciendo en el siguiente periodo.
+¿La has terminado antes de la fecha? Cuenta para la que vence ahora, y la fecha de ese periodo sigue contando.
 
 Cada tarea se prepara como cualquier otra, teniendo en cuenta cómo fue la anterior.
 
-También recuerda cómo se hace: los pasos que descubrió y lo que corregiste, para que la siguiente tarea no tenga que repetirlos. En su chat aparece **Guardado cómo hacerlo la próxima vez**, con las opciones **Editar** y **Deshacer**. Nunca envía nada por su cuenta.
+También recuerda cómo se hace: los pasos que preparó y lo que corregiste, para que no tengas que repetirlos la próxima vez. En su chat aparece **Guardado cómo hacerlo la próxima vez**, con las opciones **Editar** y **Deshacer**. Nunca envía nada por su cuenta.
 
-## Cambiar la periodicidad o detenerla
+## Cambiar o detener la repetición
 
-Toca la línea **Se repite** de la tarea y elige otra periodicidad, **Saltar esta** (la tarea se cierra y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Al detener la repetición, la tarea abierta se conserva, pero las siguientes ya no aparecen.
+En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca la línea «Se repite» de la tarea para elegir otra frecuencia, **Saltar esta** (se cierra esta tarea y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Si detienes la repetición, la tarea abierta se mantiene; solo dejan de aparecer las siguientes.
 
 ## Sugerencias
 
-Cuando tu Machine aprende que haces algo con cierta periodicidad, o detecta que completas la misma tarea de forma regular, te pregunta una vez: **¿Hacer de esto una tarea recurrente?** Elige **Hacerla recurrente** o **No, gracias**. Nunca sugiere las condiciones de un acuerdo, un cargo o una suscripción que se renueva automáticamente, ni las tareas que hace otra persona. Nunca crea una tarea recurrente por su cuenta ni envía nada por su cuenta.
+Cuando tu Machine aprende que haces algo con cierta frecuencia o detecta que completas la misma tarea de forma regular, te pregunta una vez: **¿Hacer de esto una tarea recurrente?** Elige **Hacerla recurrente** o **No, gracias**. Nunca te sugerirá las condiciones de un acuerdo, un cargo o una suscripción que se renueva automáticamente, ni tareas que haga otra persona. Nunca crea una tarea recurrente por su cuenta, ni envía nada automáticamente.

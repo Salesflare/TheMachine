@@ -3,7 +3,7 @@ title: Routines
 area: cards
 summary: Work your Machine does on its own, on a rhythm, like a Monday summary of your open deals. It only reads.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, routine_imports.py, machine/routines/patterns.py, routine_changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
 ---
@@ -14,6 +14,16 @@ Open **Routines** in the sidebar and say what it should do and when, in one line
 Without a time it runs at 8:00. The time is on your Machine's clock. Its first run gives it a short name.
 
 **Add** first does a test run, so you see what it gives before you keep it. Nothing is sent or saved. Then **Add** keeps it on its rhythm, **Change** tries other words or a new name and **Cancel** drops it.
+
+## Ask for one in a chat
+
+In the chat of a to-do, in your chat with The Machine or in [Talk](talk-live.md), just ask: "can we repeat this every week?", "keep an eye on this", "do this every first Monday until June 15". It's on right away, without a test run, and the chat shows its name, its rhythm and the next time, with **Open** and **Change**.
+
+One you ask for on a to-do builds on it: each run reads what came out of that to-do and who you already wrote to, so nobody gets the same message twice. The to-do shows "Repeats weekly on Wednesday", also once it's done. Tap it to open the routine.
+
+When a run has messages to write, up to three come as one to-do, ready for you to read and **Send**. Nothing goes out by itself. A result without a message reaches you as a notification, and a run that finds nothing new stays quiet.
+
+Ask about them the same way: "what do you do for me every week?", "make that 9 o'clock", "pause it", "run it now", "stop repeating". When a reply says something is scheduled, it is: The Machine checks the reply against your routines before you see it.
 
 ## When something happens
 
@@ -213,7 +223,9 @@ It keeps your corrections to the job and leaves out what it sent or posted. A jo
 
 Before you add a suggestion, **Edit** and **Change when** in its ⋯ menu change it like any routine. **Run again** runs it now with its current words, to see newer results, say after a quiet weekend. It only reads, runs once per tap, and its new result replaces the old one.
 
-At most three suggestions wait at a time. After a week of good runs, the routine asks **Turn off the old OpenClaw job?** It only turns off when you tap **Turn it off**, and you can turn it back on in OpenClaw. **Keep it** leaves both running.
+When a to-do's chat made such a job for you before, it is offered under **Suggested** too, with a link to that to-do. **Add** then turns the old job off in the same tap, so nothing runs twice.
+
+At most three other suggestions wait at a time. After a week of good runs, the routine asks **Turn off the old OpenClaw job?** It only turns off when you tap **Turn it off**, and you can turn it back on in OpenClaw. **Keep it** leaves both running.
 
 ## From what you do
 
@@ -234,4 +246,4 @@ It looks at most once a day and brings at most one new suggestion a week, withou
 
 ## Routines and recurring to-dos
 
-A [recurring to-do](recurring.md) reminds you to do something. A routine is work your Machine does by itself and shows you. Use a recurring to-do for "pay the rent on the first", and a routine for "every Friday, tell me which deals went quiet".
+It depends on who does the work each time. You do it: a [recurring to-do](recurring.md) brings it back. Your Machine does it: a routine, also when you still approve what it drafted. Asked in a chat, it picks the right one. Use a recurring to-do for "pay the rent on the first", and a routine for "every Friday, tell me which deals went quiet".

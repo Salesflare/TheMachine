@@ -63,7 +63,7 @@ def parse(reply):
     return 'draft', draft.strip(), said[:1000], details['kind']
 
 
-LEARN = f'''The owner of this Machine had a message drafted for them and wrote a note to change it. The change is made already. Say only what their note teaches for later, beyond this one message. Most notes teach nothing: a wish for this draft only is not a lesson.
+LEARN = f'''The owner of this Machine had a message drafted for them and wrote a note to change it. The change is made already. Say only what their note teaches for later, beyond this one message. Most notes teach nothing: a wish for this draft only is not a lesson. What they think of someone (boring, annoying, slow) and what they'd rather keep from them is never one.
 
 Reply with one JSON object: {{"save": []}} when it teaches nothing, else {{"save": [<one or two of these>]}}:
 - how they write on a channel or with this kind of person (length, tone, greeting, sign-off, language, capitals, punctuation, links), when they say it holds in general ("always", "next time", "I never") or asked the same before: {{"kind": "voice", "channel": "<the channel it is about, or All when it holds everywhere>", "text": "<that channel's whole block: up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters; the block it has now with this worked in, everything else it says kept, only what this contradicts dropped>"}}. {VOICE_PRECISE}

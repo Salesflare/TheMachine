@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 from zoneinfo import ZoneInfo
 import machine.main as machine_main
+from machine.app.sync import FIRST_ACTIVITY
 
 import retention  # noqa: E402
 
@@ -68,6 +69,31 @@ class Database(unittest.TestCase):
         app = machine_main.App.__new__(machine_main.App)
         app.config, app.store = {}, self.store
         self.assertEqual(app.started_at()[:10], ago(45)[:10])
+
+    def test_when_it_started_is_the_earliest_of_all_whichever_account_or_table_has_it(self):
+        def found():
+            app = machine_main.App.__new__(machine_main.App)
+            app.config, app.store = {}, self.store
+            return app.started_at()
+        self.assertIsNone(found())
+        with self.connect() as db:
+            for n, (account, days) in enumerate((('b', 20), ('b', 3), ('a', 9), ('a', 12), ('c', 31), ('c', 30), ('', 25))):
+                db.execute("INSERT INTO sync_activity(id,account_id,at,status) VALUES(?,?,?,'success')", (str(n), account, ago(days)))
+        self.assertEqual(found(), ago(31))
+        with self.connect() as db:
+            db.execute("DELETE FROM sync_activity WHERE account_id='c'")
+        self.assertEqual(found(), ago(25))  # an account without a name counts too
+        with self.connect() as db:
+            db.execute("INSERT INTO sync_daily(day,account_id) VALUES(?,'z')", (ago(40)[:10],))
+        self.assertEqual(found(), ago(40)[:10])
+        self.suggestion_columns()
+        self.preparation('old', 'completed', 'job-old', ago(50), ago(50), [])
+        self.assertEqual(found(), ago(50))
+        with self.connect() as db:
+            db.execute("INSERT INTO analyses(id,started_at,items,status) VALUES('first',?,'[]','complete')", (ago(60),))
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + FIRST_ACTIVITY)]
+        self.assertEqual(found(), ago(60))
+        self.assertEqual([p for p in plan if p.startswith(('SCAN', 'SEARCH')) and 'INDEX' not in p and 'synced' not in p and 'subquery' not in p.lower()], [], plan)
 
     def preparation(self, suggestion, status, job, started, finished, calls_at):
         with self.connect() as db:

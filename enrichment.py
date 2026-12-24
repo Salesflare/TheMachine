@@ -28,7 +28,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-import change_log
+from machine.runs import change_log
 import grant_history
 import security_levels
 import timeutil
@@ -1225,7 +1225,7 @@ def page_parts(text, n, prices=1000):
 
 
 def site_text(domain, timeout=8):
-    """What an organization's own home page says, as {'title', 'url', 'description'} (plain text, untrusted: meeting_prep.py
+    """What an organization's own home page says, as {'title', 'url', 'description'} (plain text, untrusted: machine/briefings/prep.py
     quotes it), or None: https only, a few redirects, each to a public address (_download)."""
     host = urllib.parse.urlsplit(website(domain)).hostname or ''
     for start in dict.fromkeys(['https://' + host + '/', 'https://www.' + host + '/']):
@@ -1707,7 +1707,7 @@ LINKEDIN_PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{1
 
 def fact_tables(db):
     db.execute(FACT_SCHEMA)
-    change_log.ensure(db)  # what a fact replaces is kept first (change_log.py)
+    change_log.ensure(db)  # what a fact replaces is kept first (machine/runs/change_log.py)
 
 
 def clean_fact(field, value):

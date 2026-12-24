@@ -209,6 +209,8 @@ About you lists your addresses with where each came from; change them in **Setti
 
 Roles your Machine reads in your messages show on their page under **To you**, with only the words that show the role, like a title. Someone saying they're your accountant or customer isn't enough: that needs your side too, like your own messages or meetings with them. Nothing waits for your word. Wrong? **Edit** on their page fixes it, or **⋯** on its line in **Recent changes**. It learns from your edits.
 
+Search and chat find people by it too: ask “what did my accountant ask for?” When nobody has it yet, Search asks who that is, and your pick is kept here. See [Ask a question](keyboard.md#ask-a-question).
+
 ## What it knows about someone
 
 Facts about them live on their page, under **Known about**; Learning keeps the general ones. **Add** keeps one more in your own words. Each fact has a menu:

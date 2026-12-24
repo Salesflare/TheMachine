@@ -14,7 +14,7 @@ from pathlib import Path
 
 from seams import patch_everywhere
 
-import check_now
+from machine.todos import check_now
 
 spec = importlib.util.spec_from_file_location('mail_check_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)

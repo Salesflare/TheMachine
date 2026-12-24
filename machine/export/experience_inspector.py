@@ -1,5 +1,5 @@
 """The experience behind a to-do, read back from what today's stores keep (docs/intelligence.md, "The experience behind
-a to-do"; `assistant experience <to-do id> [--as-of <time>]`, `assistant experience-coverage`). Not experience.py, which
+a to-do"; `assistant experience <to-do id> [--as-of <time>]`, `assistant experience-coverage`). Not machine/runs/experience.py, which
 keeps run detail for good: this module only reads.
 
 An experience is one situation as a chain of steps (STEPS): what was seen, what The Machine proposed, what was shown,
@@ -29,15 +29,15 @@ import json
 from machine.action_basis import ai_send
 import sqlite3
 
-import experience as kept
-import memory_use
+from machine.runs import experience as kept
+from machine.learning import memory_use
 import message_seal
 import next_actions
-import notify
+from machine import notify
 import retention
-import run_record
+from machine.runs import run_record
 import timeutil
-import change_log
+from machine.runs import change_log
 from machine import todo_states
 from machine.export import experience_records, inventory
 from machine.store import action_outcomes, coverage_spans, proposals
@@ -487,7 +487,7 @@ def _revision(r, v):
 
 
 def _runs_of(r):
-    """The Machine's own record of every run behind this to-do, by run id (run_record.py): a run of the to-do, one a
+    """The Machine's own record of every run behind this to-do, by run id (machine/runs/run_record.py): a run of the to-do, one a
     revision names, or a preparation run of it. Only what had started by the cutoff."""
     if 'runs' not in r.memo['tables']:
         return {}

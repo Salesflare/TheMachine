@@ -88,6 +88,10 @@ class Prompts(unittest.TestCase):
             self.assertIn('later_in_conversation', text)
             self.assertIn('shared support inbox', text)
         self.assertIn('picks it up', INTERCOM_ASSIGNED['team'])
+        # the owner's own says what follows from it, as the others do: as a bare label it was read as "on their list already"
+        # and the request got no to-do (evals/support-asks)
+        for words in ('asked of the owner', 'a to-do, unless', 'answered or solved since', 'why it needs one'):
+            self.assertIn(words, INTERCOM_ASSIGNED['owner'])
         # what still counts, so the rules don't drop real work: an ask still open, a new question, a prospect, a
         # request to the owner in a group whoever else replies
         self.assertIn('still open', review_prompts.LATER_IN_CHAT)

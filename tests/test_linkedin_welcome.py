@@ -1,4 +1,4 @@
-"""The LinkedIn welcome sequence (linkedin_welcome.py, a sequence of linkedin_sequences.py): approve once, then invite, accept, two messages, each step
+"""The LinkedIn welcome sequence (machine/people/linkedin_welcome.py, a sequence of linkedin_sequences.py): approve once, then invite, accept, two messages, each step
 logged; and every way it stops or pauses. A fake reader stands in for LinkedIn: nothing here reaches it."""
 import datetime as dt
 import importlib.util
@@ -8,11 +8,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import activity_log
+from machine.runs import activity_log
 import follow_ups
 from machine.graph import core as graph
 import linkedin_sequences
-import linkedin_welcome as lw
+from machine.people import linkedin_welcome as lw
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import timeutil

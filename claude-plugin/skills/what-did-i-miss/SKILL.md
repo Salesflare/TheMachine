@@ -47,7 +47,7 @@ which is which.
 ## If they ask you to answer something
 
 `create_draft` puts an email ready for them to send; for a chat, give the text. Don't accept, confirm or promise
-anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent.
+anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent before `get_todo` confirms it.
 
 ## Always
 

@@ -1,5 +1,5 @@
 """Meeting prep, the App's part: the pass that turns an upcoming meeting with people from outside, or one of the owner's
-own team that continues earlier notes, into one briefing to-do (meeting_prep.py has the rules). A mixin of assistant.App
+own team that continues earlier notes, into one briefing to-do (machine/briefings/prep.py has the rules). A mixin of assistant.App
 (APP_MIXINS)."""
 import datetime as dt
 import json
@@ -11,10 +11,10 @@ import time
 import enrichment
 from machine.graph import core as graph
 import i18n
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
-import meeting_prep
-import meeting_rehearsal
+from machine.briefings import prep as meeting_prep
+from machine.briefings import rehearsal as meeting_rehearsal
 from machine.owner_error import OwnerError
 from machine.store.facts import suggestion_scope
 from machine.people import person_summary

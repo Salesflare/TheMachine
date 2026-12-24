@@ -30,10 +30,10 @@ from decimal import Decimal, InvalidOperation
 import i18n
 import locale_prefs
 from machine.routines import mail_cleanup
-import refunds
+from machine.todos import refunds
 from machine.routines import reorder_checkout
 from machine.routines import subscriptions
-import todo_areas
+from machine import todo_areas
 from connectors import shop as shop_mcp
 from machine import todo_states
 from machine.store.review_wait import People, mail_wait

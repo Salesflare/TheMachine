@@ -2,6 +2,7 @@
 import abilities
 import base64
 import bug_gate
+from machine import reader_browser
 from machine.sending import calendar_writes
 import github_route
 import doc_writes
@@ -64,13 +65,13 @@ def sending_account(config, account_ids):
     one of the to-do's own accounts that sends mail, else one in its area (that company's for a Work to-do, any Work
     one when its company has none, a personal one for a Personal to-do), else their first mailbox. A to-do from
     Intercom or Slack has no mailbox of its own, so it sends from the owner's usual one. None when they have none."""
-    import todo_areas
+    from machine import todo_areas
     mail = [a for a in config.get('accounts', []) if mail_account(a)]
     own = set(account_ids or ())
     areas = {todo_areas.area_of_account(a) for a in config.get('accounts', []) if a['id'] in own} - {None}
     work = any(x != todo_areas.PERSONAL for x in areas)
     side = lambda a: todo_areas.area_of_account(a) or ''
-    # In Personal, a mailbox set up as personal comes before a company one only labeled so (todo_areas.py)
+    # In Personal, a mailbox set up as personal comes before a company one only labeled so (machine/todo_areas.py)
     native = lambda a: side(a) != todo_areas.PERSONAL or str(a.get('boundary') or '').startswith('personal:')
     for pick in (lambda a: a['id'] in own, lambda a: side(a) in areas and native(a), lambda a: side(a) in areas,
                  (lambda a: side(a).startswith('work:')) if work else (lambda a: side(a) == todo_areas.PERSONAL and native(a)),
@@ -83,7 +84,7 @@ def sending_account(config, account_ids):
 
 def reply_home(account, value, replied):
     """A reply goes where its thread lives: from the mailbox the email it answers (in_reply_to, one of the to-do's own
-    emails: replied) came in on, whatever the to-do's area (todo_areas.py). Work or Personal decides filtering and
+    emails: replied) came in on, whatever the to-do's area (machine/todo_areas.py). Work or Personal decides filtering and
     sharing, never the reply channel: a work matter that came in on a personal mailbox replies from there, a family one on
     a work mailbox too, also after the owner moved it. True when this account holds that email. Only where it is sent
     from follows the thread: the to-do stays in its area for sharing and the Fleet."""
@@ -1686,13 +1687,6 @@ class LinkedInBusy(Exception):
     """The shared browser is busy: try again shortly; nothing was sent."""
 
 
-def browser_env(config, action, prefix, *, extra=None):
-    """A LinkedIn or X send goes out from the browser its account reads with, when it has its own."""
-    account = next((a for a in config.get('accounts', []) if a.get('id') == action.get('account_id')), {})
-    own = {f'{prefix}_{key.upper()}': account[key] for key in ('browser_profile', 'browser_cdp') if account.get(key)}
-    return {**os.environ, **(extra or {}), **own} if own or extra else None
-
-
 class LinkedInTransport:
     """Sends one owner-approved LinkedIn message through integrations/linkedin_inbox.py (config
     "linkedin_inbox" overrides the path). The job id is the idempotency token: the reader logs the
@@ -1709,8 +1703,8 @@ class LinkedInTransport:
 
     def run(self, action, args, timeout=240, **kwargs):
         cdp = self.config.get('browser_cdp_url') if args[0] in ('reply', 'react') and self.cli(action) == str(LINKEDIN_INBOX) else None
-        result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
-                                env=browser_env(self.config, action, 'LINKEDIN_INBOX', extra={'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else None), **kwargs)
+        with reader_browser.sending(self.config, action, 'LINKEDIN_INBOX', LinkedInBusy, {'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else {}) as env:
+            result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout, env=env, **kwargs)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise LinkedInBusy()
         return result
@@ -1822,8 +1816,8 @@ class XTransport:
                 *(['--long'] if action.get('reply_to') and account.get('long_posts') else [])]
 
     def run(self, action, args, timeout=TIMEOUT):
-        result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout,
-                                env=browser_env(self.config, action, 'X_INBOX'))
+        with reader_browser.sending(self.config, action, 'X_INBOX', XBusy) as env:
+            result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout, env=env)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise XBusy()
         return result

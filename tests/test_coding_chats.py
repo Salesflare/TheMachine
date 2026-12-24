@@ -13,7 +13,7 @@ from machine.knowledge import core as knowledge
 from machine.app.review import ReviewApp
 from machine.app.search_ask import SearchAskApp
 from pinned import pinned
-import search_ask
+from machine.search import ask as search_ask
 from machine.sources import coding_chat_reader as reader, coding_chats
 from machine.store import event_versions
 from machine.store.review import review_view

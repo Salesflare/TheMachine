@@ -22,7 +22,7 @@ spec.loader.exec_module(a)
 
 from machine.credentials import quiet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
-import meeting_notes  # noqa: E402
+from machine.meetings import meeting_notes  # noqa: E402
 import served  # noqa: E402
 import timeutil  # noqa: E402
 import voice_input  # noqa: E402
@@ -626,7 +626,7 @@ class WearBackendTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT body FROM events WHERE source_id='wear:sess_cutoff01:notes'").fetchone()['body'], NOTES)
 
     def test_notes_from_anywhere_else_keep_unassigned(self):
-        import meeting_writer
+        from machine.briefings import writer as meeting_writer
         plain = meeting_writer.notes_prompt({'title': 'Sync', 'start': '2026-12-07', 'attendees': []}, 30, 'text', 'en')
         self.assertNotIn('recorded this meeting', plain)
         self.assertIn('"Unassigned" when nobody took it', plain)

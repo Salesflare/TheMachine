@@ -13,7 +13,7 @@ What comes in (each an event, linked to people like mail), from the pages the in
   new page someone else added (Notion's API has no "shared with me": a page that newly shows up for the integration,
   made by someone else, is the closest it tells), with what it says; a database row only when an integration made it.
   At most TEXT_PAGES pages' text a run.
-- notion.notes, notion.transcript: a meeting's own record, as Granola's (meeting_notes.py NOTION): a page with Notion AI
+- notion.notes, notion.transcript: a meeting's own record, as Granola's (machine/meetings/meeting_notes.py NOTION): a page with Notion AI
   meeting notes (its summary and notes, and its transcript block), or a transcript page (timestamped speaker turns, as a
   transcription tool writes into a meeting database's rows; to-do boxes in it kept). One record a meeting notes block
   (two on a page are two meetings), matched to the calendar meeting by its times, or with only the page's creation
@@ -793,10 +793,10 @@ def kept(texts, page_id):
 
 def page_records(source, account, page, read, meta, why, added, owner, since, now, people, budget):
     """The events a page's read makes: [(kind, key, at, body, meta, reviewed)]. A meeting's own record, as Granola's
-    (meeting_notes.py NOTION), for each Notion AI meeting notes block (notion.notes, and notion.transcript of its
+    (machine/meetings/meeting_notes.py NOTION), for each Notion AI meeting notes block (notion.notes, and notion.transcript of its
     transcript) or a transcript page (notion.transcript); else the page (notion.page; added: as someone else added it,
     and a database row only when an integration made it). Empty bodies are left out."""
-    import meeting_notes  # noqa: PLC0415 - top-level module: the same transcript test a meeting's own record gets
+    from machine.meetings import meeting_notes  # noqa: PLC0415 - top-level module: the same transcript test a meeting's own record gets
     page_id = plain_id(page['id'])
     creator = plain_id((page.get('created_by') or {}).get('id'))
     name, email = source.person(creator, people)

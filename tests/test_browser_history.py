@@ -1148,7 +1148,7 @@ class Machine(unittest.TestCase):
         self.assertEqual(app.search_ask_browsing('kettle', ['mail'], days), [])
 
     def test_a_question_about_their_searches_reads_the_sealed_searches_and_the_pages_after_them(self):
-        import search_ask
+        from machine.search import ask as search_ask
         self.send(batch(visit('https://www.google.com/search?q=quiet+kettle', at=AT_MS),
                         visit('https://shop.example.com/kettles/1', title='Quiet kettle review', at=AT_MS + 60_000),
                         *[visit('https://cloud.example.com/cli/done', title='Example Cloud: signed in to the CLI', at=AT_MS - 3_600_000 - n * 3_600_000)
@@ -1178,6 +1178,7 @@ class Machine(unittest.TestCase):
         config = {'accounts': [ACCOUNT, {'id': 'mail', 'service': 'gmail', 'boundary': 'personal:mail'}]}
         asked = []
         app = types.SimpleNamespace(config=config, store=types.SimpleNamespace(connect=self.store.connect, events=lambda accounts, *a, **kw: asked.append(accounts) or []))
+        app.signals_action = lambda *a: ReviewApp.signals_action(app, *a)  # what events_action reads through
         for selected in (['all'], ['browser', 'mail']):
             try:
                 ReviewApp.events_action(app, 'events', {'account_ids': selected, 'query': 'hiking'})

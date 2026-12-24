@@ -11,7 +11,7 @@ import unittest.mock
 
 import help_chat
 from machine import chatgpt_plan
-import run_stamp
+from machine.runs import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
@@ -257,6 +257,22 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
         self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
+    def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
+        """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
+        stripe = {'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed', 'customer_id': 'cus_acme'}}  # one customer's payment, twice
+        first = self.commit({**message('one', 'Payment failed: Acme', 'We try the card again on Tuesday.'), **stripe})['one']
+        sid = self.store.suggest('watch', 'Watch the payment', 'They try again on Tuesday.', [first])['id']
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version')  # reviewed before
+        failed = {**message('two', 'Payment failed: Acme', 'No automatic retry scheduled.'), **stripe}
+        ids = self.commit(failed)
+        model = Model({'handled': [{'suggestion_id': sid, 'reason': 'Looks handled: the last try failed', 'event_ids': [ids['two']], 'plan_changed': True}]},
+                      {'todos': [{'card_id': sid, 'event_ids': [ids['two']], 'title': 'Ask for a new card', 'body': 'The last try failed.'}]})
+        self.assertEqual(self.review(model)[0], 'ok')
+        self.assertIn('settles nothing', model.prompts[1])
+        row = self.rows('SELECT status,title,handled_hint FROM suggestions')
+        self.assertEqual([(r['status'], r['title'], r['handled_hint']) for r in row], [('pending', 'Ask for a new card', None)])
+
     def test_no_field_left_out_or_of_another_type_ends_the_run(self):
         event = self.commit(message('one', 'Order form', 'Can you sign the order form?'))['one']
         self.review(Model({'todos': [{'event_ids': [event], 'title': 'Sign the order form', 'body': 'Sam asks.'}]}))
@@ -281,7 +297,7 @@ class BatchedReview(unittest.TestCase):
                            'no_todo': [{'event_id': ids['one'], 'why': 'Sam will send the deck'}]}))
         rows = self.rows('SELECT who,what,run_id FROM promises')
         self.assertEqual([(r['who'], r['what']) for r in rows], [('Sam', 'Send the deck')])
-        self.assertEqual(rows[0]['run_id'], self.run_id())  # stamped as an agent turn's call is (run_stamp.py)
+        self.assertEqual(rows[0]['run_id'], self.run_id())  # stamped as an agent turn's call is (machine/runs/run_stamp.py)
 
     def test_every_answer_goes_through_the_actions_under_the_runs_stamp(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
@@ -404,7 +420,7 @@ class BatchedReview(unittest.TestCase):
     def test_a_refund_is_asked_for_and_kept_on_its_promise(self):
         ids = self.commit(message('one', 'Your refund', 'We refunded EUR 42 for order A-1001. It reaches your account within 5-10 business days.',
                                   sender='help@shop.example'))
-        import refunds
+        from machine.todos import refunds
         due = refunds._day(self.rows('SELECT occurred_at FROM events')[0]['occurred_at'])
         for _ in range(10):  # the 10th business day after the message's day
             due += dt.timedelta(days=1)
@@ -708,6 +724,37 @@ class BatchedReview(unittest.TestCase):
         self.assertTrue(self.app.batch_review_on())  # nothing failed batched
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)
 
+    LONG = 'START-OF-IT ' + 'word ' * 8000 + 'can you confirm the 14th END-OF-IT'
+
+    def test_in_a_first_look_a_body_too_long_is_reviewed_by_itself_on_its_start_and_end_and_nothing_waits(self):
+        # 2026-12-23, a new sign-up: a batch of 40 went to an agent turn, which took four minutes and never finished it
+        ids = self.commit(message('long', 'Long note', self.LONG), message('short', 'Hello', 'Just saying hi'),
+                          message('other', 'Hello again', 'Just saying hi again'))
+        with unittest.mock.patch.object(self.store, 'first_look_run', return_value=True):
+            model = Model(lambda prompt: {'no_todo': [{'event_id': ids[k], 'why': 'Just a hello'} for k in ('short', 'other')]},
+                          lambda prompt: {'todos': [{'event_ids': [ids['long']], 'title': 'Confirm the 14th to Sam', 'body': 'Sam asks if the **14th** works. Only part of the message was read.'}]})
+            with self.at(0):
+                self.assertEqual(self.waiting(), 3)
+                result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))  # no agent turn, two calls
+        self.assertIn('Just saying hi', model.prompts[0])
+        self.assertNotIn('word word', model.prompts[0])  # it never holds the others up
+        self.assertIn('START-OF-IT', model.prompts[1])
+        self.assertIn('END-OF-IT', model.prompts[1])
+        self.assertIn('Too long to show whole', model.prompts[1])
+        self.assertLess(model.prompts[1].count('word '), 3100)  # its start and end, not all 8,000
+        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Confirm the 14th to Sam'])
+        # reviewed, none deferred, so the count of what waits is right and it is never claimed again
+        self.assertEqual(self.rows('SELECT DISTINCT deferrals,analyzed_version<version waiting FROM events'), [{'deferrals': 0, 'waiting': 0}])
+        with self.at(30):
+            self.assertEqual(self.waiting(), 0)
+            self.assertEqual(self.review(Model(), Runner())[0], None)
+        self.assertEqual(self.rows("SELECT name,detail FROM milestones WHERE name LIKE 'first_look_batch:%'"), [{'name': 'first_look_batch:too_long', 'detail': '1'}])
+
+    def waiting(self):
+        with self.store.connect() as db:
+            return self.app.review_waiting(db)[0]
+
     def at(self, minutes):
         """now() that many minutes from the first call's."""
         if not hasattr(self, 'start'):
@@ -728,16 +775,17 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual([r['kind'] for r in self.rows('SELECT kind FROM error_feed')], ['ReviewLoop.unfinished'])
         self.assertEqual(self.rows('SELECT status,last_error,failures FROM analyses'),
                          [{'status': 'retryable', 'last_error': 'review_not_finished', 'failures': 1}])
-        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['short'], 'why': 'Just a hello'}]})
+        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['short'], 'why': 'Just a hello'}]},
+                      lambda prompt: {'no_todo': [{'event_id': ids['long'], 'why': 'Only words'}]})
         with self.at(3):
             result, runner = self.review(model)
         self.assertEqual((result, runner.requests), ('ok', []))  # batched, no agent turn again
-        self.assertEqual(len(model.prompts), 1)
-        self.assertNotIn('word word word', model.prompts[0])  # never judged on part of the long note
+        self.assertEqual(len(model.prompts), 2)
+        self.assertNotIn('word word word', model.prompts[0])  # the long note never holds the short one up
+        self.assertIn('Too long to show whole', model.prompts[1])  # it is reviewed by itself, on its start and end
         self.assertEqual(self.rows('SELECT status FROM analyses'), [{'status': 'complete'}])
-        # the long note deferred: after SET_ASIDE_AFTER it is set aside until it changes, the short one reviewed
         self.assertEqual(self.rows('SELECT source_id,deferrals,analyzed_version<version waiting FROM events ORDER BY source_id'),
-                         [{'source_id': 'long', 'deferrals': 1, 'waiting': 1}, {'source_id': 'short', 'deferrals': 0, 'waiting': 0}])
+                         [{'source_id': 'long', 'deferrals': 0, 'waiting': 0}, {'source_id': 'short', 'deferrals': 0, 'waiting': 0}])
 
     def test_the_same_claim_resumed_again_backs_off_by_its_attempts(self):
         from machine.app import review_loop
@@ -970,6 +1018,19 @@ class BatchedReview(unittest.TestCase):
         self.assertIn('Not finished yet', model.prompts[1])
         self.assertEqual(seen, [([], 0)])  # nothing of the refused finish stayed: no project, no move
         self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
+
+    def test_a_move_on_a_board_the_owner_does_not_have_is_left_out_and_the_rest_is_saved(self):
+        # a Trello message names Trello's own board: such a move refused the finish twice, and the run with it
+        self.board()
+        ids = self.commit(message('one', 'Order', 'They asked for terms'), message('two', 'Print the flyers', 'Action: addMemberToCard\nBoard: Launch'))
+        moves = [{'project': 'Order', 'board': 'deals', 'stage': 'Lead', 'reason': 'They asked for terms', 'event_id': ids['one']},
+                 {'project': 'Flyers', 'board': 'Launch', 'stage': 'To do', 'reason': 'Pia was added', 'event_id': ids['two']}]
+        model = Model({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in ids.values()], 'stages': moves,
+                       'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
 
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed

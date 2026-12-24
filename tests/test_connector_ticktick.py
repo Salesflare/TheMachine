@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import abilities
 import sources
-import task_sync
+from machine.todos import task_sync
 import timeutil
 from connectors import ticktick
 from machine import main

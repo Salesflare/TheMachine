@@ -64,9 +64,9 @@ _BY_PART = {
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
-    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
+    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls tool_servers
-        recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
@@ -104,9 +104,9 @@ _BY_PART = {
         ai_folded ai_writes ai_activity ai_draft_reads ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
-    'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed faults fault_versions error_feed retention_runs
+    'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed speed_days faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('graph_who graph_message graph_on graph_days graph_names_on graph_accounts graph_talks graph_flags graph_says graph_pairs graph_own graph_root graph_due graph_touched graph_kept graph_left graph_lists recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held event_counts_saved mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -121,7 +121,7 @@ REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_prob
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
-    help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
+    help_topics learned_drafts load_speed speed_days meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
@@ -220,6 +220,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     attachment_files message:event_id account:account_id
     event_passages message:event_id*
     doc_mentions message:event_id
+    mail_met message:event_id person:who@
     event_projects message:event_id
     event_search message:rowid
     event_vector_skips message:event_id
@@ -338,7 +339,11 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     result_files todo:suggestion_id job:job_id
     review_misses message:event_id todo:suggestion_id
     review_save_failures message:event_id
+    review_given message:event_id
+    review_cut message:event_id
+    review_missed message:event_id
     role_corrections person:identifier
+    routine_asks todo:suggestion_id job:job_id
     routine_changes todo:suggestion_id decision:decision_id
     run_inputs message:event_id todo:suggestion_id
     run_turns todo:suggestion_id decision:decision_id
@@ -457,6 +462,9 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     edits_offered: ids and times
     email_bounce_cc_scan: a scan's last message id
     doc_mention_mark: the last message id read for document links
+    kinds_held: which kinds of message an account ever held, no message in it
+    event_counts_saved: how many messages each account has, and a fingerprint of the last one counted
+    mail_met_left: the ranges of message ids not read yet for mail_met
     attachment_scan: the newest and oldest message ids looked at for email files
     email_bounce_scan: a scan's last message id
     enrich_prefs: settings
@@ -481,6 +489,23 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     grant_lists_key: the key of grant history's list fingerprints
     graph_edits: a counter
     graph_history: when the Graph was built
+    graph_who: who the messages the Graph counts are with, sealed; their text goes with them at once (machine/graph/fill.py forget)
+    graph_message: of a message the Graph counts, times, flags and keyed marks; follows its message by trigger (machine/graph/fill.py)
+    graph_on: numbers for who is on a message, no name; follows its message by trigger
+    graph_days: totals per number and day
+    graph_names_on: how often a number goes with a name's number
+    graph_accounts: counts per number and account
+    graph_talks: keyed marks of conversations per number
+    graph_flags: counts per number
+    graph_says: numbers for what a message says about someone; follows its message by trigger
+    graph_pairs: totals per two numbers and day
+    graph_own: numbers for what says an address is the owner's
+    graph_root: which numbers the last Graph build made one person
+    graph_due: message ids to build the Graph's rows of
+    graph_touched: message ids to read again
+    graph_kept: keyed marks of whom the owner's word is on
+    graph_left: the ranges of message ids not read yet for the Graph's lists
+    graph_lists: how far those lists are
     graph_offers: when an offer was made
     graph_state: when the Graph was built and how long it took
     handoff_mail_prefs: settings
@@ -488,6 +513,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     learning_outdated: ids of learned rules and facts
     learning_state: bookkeeping
     load_speed: page timings
+    speed_days: how fast its own work went
     meet_pins: key fingerprints of Machines met
     meet_prefs: settings
     meet_seen: ids of messages seen
@@ -513,6 +539,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
     offers: what the owner said to a suggestion: its key, a count and which AI
     offers_shown: which suggestion an AI was given when, by its key, a count and a hash of the conversation
+    review_missed_counts: how many messages reviews missed while long answers were cut: whole numbers and two times
     search_order_counts: how often a cited message stood where in two orders of search: a day, a kind of place and a number
     try_log: which feature Try next suggested on which day, the row it showed (the code's own line with a count) and the answer
     try_state: whether Try next is off, and this Machine's holdout group
@@ -536,7 +563,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
     event_vector_changes: ids of messages whose vector changed or went, so the search in memory drops it too; the oldest go by themselves
     recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger
-    result_passage_state: the ids of kept result versions already split (result_search.py), no text
+    result_passage_state: the ids of kept result versions already split (machine/search/result_search.py), no text
     pacing_prefs: settings
     pacing_starts: when pacing ran
     person_summary_runs: a run's counts

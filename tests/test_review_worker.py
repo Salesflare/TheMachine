@@ -43,6 +43,20 @@ class ReviewWorker(unittest.TestCase):
         self.assertEqual(self.step(runner,T+dt.timedelta(minutes=11)),'admitted')
         self.assertNotEqual(runner.requests[-1]['job_id'],start['job_id'])
 
+    def test_a_finished_review_counts_by_the_size_of_its_batch_and_an_empty_one_does_not(self):
+        runner=Runner('admitted','ok','admitted','ok')
+        with patch('machine.speed_days.note') as noted:
+            self.step(runner,T)
+            session,run='agent:main:assistant-review-signals-'+runner.requests[0]['job_id'],runner.requests[0]['job_id']
+            claim=self.store.begin_analysis(['work'],120,session,run)
+            self.store.finish_analysis(claim['analysis_id'],'Read',session,run)
+            self.step(runner,T+dt.timedelta(minutes=2))
+            self.assertEqual([c.args for c in noted.call_args_list if c.args[0].startswith('review')],[('review_20',120.0)])
+            self.store.commit_page('work',{},[{'account_id':'work','source_id':'two','kind':'gmail.message','occurred_at':a.now(),'title':'Hi','body':'Text','metadata':{},'deleted':False}])
+            self.step(runner,T+dt.timedelta(minutes=30));self.step(runner,T+dt.timedelta(minutes=31))  # ended without a batch
+            self.assertEqual(len(runner.requests),4)
+            self.assertEqual(len([c for c in noted.call_args_list if c.args[0].startswith('review')]),1)
+
     def test_runs_that_claim_nothing_back_off_instead_of_starting_again_at_once(self):
         # A model that couldn't reach its tools ended each review with "Done.": ok, nothing claimed. While the first
         # review dug on (no gap) it started again every minute, about 100k tokens a run.
@@ -60,6 +74,22 @@ class ReviewWorker(unittest.TestCase):
         self.store.commit_page('work',{},[{'account_id':'work','source_id':'two','kind':'gmail.message','occurred_at':a.now(),'title':'Hi','body':'More','metadata':{},'deleted':False}])
         self.assertEqual(self.step(runner,at(6)),'ok')
         self.assertEqual(self.step(runner,at(6.1)),'admitted')
+
+    def test_what_reads_every_project_and_the_whole_graph_is_asked_once_in_five_minutes_and_after_each_review(self):
+        at=lambda minutes:T+dt.timedelta(minutes=minutes)
+        self.app.config['review_worker']['steps_gap_seconds']=0  # how often it asks, not when a next step gets a review of its own (test_next_steps_join.py)
+        self.app.model_room=lambda:True;self.app.history_paced=lambda:False
+        self.assertEqual(self.step(Runner('admitted'),T),'admitted');self.assertEqual(self.step(Runner('ok'),at(1)),'ok')
+        with self.store.connect() as db:db.execute('UPDATE events SET deferrals=?',(a.SET_ASIDE_AFTER,))  # nothing waits
+        with patch('machine.projects.next.pending',return_value=[]) as steps,patch('machine.graph.board_reviews.backfill_due',return_value=False) as boards,patch('machine.projects.next.claim',return_value=[]):
+            for minute in (2,2.5,3,6.9):self.assertIsNone(self.step(Runner(),at(minute)))
+            self.assertEqual((steps.call_count,boards.call_count),(1,1))
+            steps.return_value=['a project']
+            self.assertEqual(self.step(Runner('admitted'),at(7)),'admitted')  # its next step waits: a review of its own
+            self.assertEqual(self.step(Runner('ok'),at(8)),'ok')
+            steps.return_value=[]
+            self.assertIsNone(self.step(Runner(),at(9.5)))  # asked again after that review, not two minutes of reviews more
+            self.assertEqual(steps.call_count,3)
 
     def test_unconfirmed_start_retries_with_the_same_id_after_a_minute(self):
         runner=Runner('unavailable','admitted')

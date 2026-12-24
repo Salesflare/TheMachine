@@ -434,7 +434,7 @@ class Releases(unittest.TestCase):
         self.assertFalse((self.app / self.backup('notes.md')).exists())
 
     def test_the_service_reads_the_same_folder(self):
-        import parked_fixes
+        from machine.setup import parked_fixes
         self.assertEqual(parked_fixes.PARKED, release.PARKED)
 
     def test_install_waits_while_something_runs_and_then_installs(self):
@@ -872,7 +872,7 @@ class Skill(unittest.TestCase):
             with zipfile.ZipFile(chrome[0]) as box:
                 self.assertIn('manifest.json', box.namelist())
                 self.assertEqual(json.loads(box.read('manifest.json'))['name'], 'The Machine for Chrome')
-            # Edge Add-ons gets the same files under its own name: only the strings package.EDGE names differ
+            # Edge Add-ons gets the same files under its own name: only what a person reads (package.SEEN) and the tab group's name differ
             edge = [p for p in package.build(Path(out) / 'again') if '-edge-' in p.name]
             self.assertEqual(len(edge), 1)
             with zipfile.ZipFile(chrome[0]) as c, zipfile.ZipFile(edge[0]) as e:
@@ -884,7 +884,7 @@ class Skill(unittest.TestCase):
                 self.assertNotIn('for Chrome', e.read('options.html').decode() + e.read('popup.html').decode() + e.read('consent.html').decode())
                 self.assertNotIn('using Chrome', e.read('consent.html').decode())
                 for name in c.namelist():
-                    if name not in package.EDGE:
+                    if name not in (*package.SEEN, 'control.js'):
                         self.assertEqual(c.read(name), e.read(name), name)
         for help_page in ('browser.md', 'tasks-extension.md'):  # where people get them: the store, never the zip
             text = HERE.joinpath('docs/help', help_page).read_text(encoding='utf-8')

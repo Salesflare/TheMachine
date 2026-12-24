@@ -1,0 +1,263 @@
+{
+ "machine": "p7",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Teo Marchetti",
+  "email": "teo@corvane.example",
+  "personal_email": "teo.marchetti@mail.example",
+  "language": "en",
+  "company": "Corvane",
+  "role": "Customer success at Corvane, 40 people",
+  "teammates": [
+   {
+    "name": "Ulla Berg",
+    "email": "ulla@corvane.example",
+    "role": "Billing"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": true,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "teo@corvane.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "teo.marchetti@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-01T09:00:00+00:00",
+   "from": "Ulla Berg <ulla@corvane.example>",
+   "to": [
+    "teo@corvane.example"
+   ],
+   "subject": "Stripe",
+   "body": "I shared our Stripe with you so you can see what customers pay.",
+   "thread": "P1"
+  }
+ ],
+ "todos": [],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:00:00+00:00",
+   "from": "Yarrow Foods",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Yarrow Foods",
+    "customer_email": "ap@yarrowfoods.example",
+    "currency": "eur",
+    "amount_due": 26000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:20:00+00:00",
+   "from": "Zephyr Rentals",
+   "type": "charge.dispute.created",
+   "object": {
+    "customer_name": "Zephyr Rentals",
+    "customer_email": "pay@zephyrrentals.example",
+    "currency": "eur",
+    "amount_due": 34000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "amount": 34000,
+    "reason": "fraudulent",
+    "evidence_details": {
+     "due_by": 1797238800
+    }
+   }
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:00:00+00:00",
+   "from": "Aster Legal",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Aster Legal",
+    "customer_email": "office@asterlegal.example",
+    "currency": "eur",
+    "amount_due": 51000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T09:40:00+00:00",
+   "from": "Ulla Berg <ulla@corvane.example>",
+   "to": [
+    "teo@corvane.example"
+   ],
+   "subject": "Aster Legal",
+   "body": "Teo, could you ask Bea at Aster for a new card when you speak to her tomorrow? Their payment failed for good.",
+   "thread": "S4"
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:00:00+00:00",
+   "from": "Bramble Kids",
+   "type": "customer.subscription.deleted",
+   "object": {
+    "customer_name": "Bramble Kids",
+    "customer_email": "hello@bramblekids.example",
+    "currency": "eur",
+    "amount_due": 9000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "status": "canceled",
+    "items": {
+     "data": [
+      {
+       "quantity": 1,
+       "price": {
+        "unit_amount": 9000,
+        "currency": "eur",
+        "recurring": {
+         "interval": "month"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "before": {}
+  },
+  {
+   "key": "S6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:10:00+00:00",
+   "from": "Femke Roos <femke@dovetail.example>",
+   "to": [
+    "teo@corvane.example"
+   ],
+   "subject": "Import stuck",
+   "body": "Teo, our import has been stuck since this morning. Can you look at it today?",
+   "thread": "S6"
+  },
+  {
+   "key": "S7",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T12:30:00+00:00",
+   "from": "Corvane HR <hr@corvane.example>",
+   "to": [
+    "all@corvane.example"
+   ],
+   "subject": "Office closed December 24",
+   "body": "The office is closed from noon.",
+   "thread": "S7"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Billing's account and work.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Billing answers disputes.",
+   "useful": null
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3",
+    "S4"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "His colleague asks him by name.",
+   "useful": "Ask Bea at Aster Legal for a new card tomorrow: 510 EUR failed for good."
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S5"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A cancellation in a teammate's account, nothing asked.",
+   "useful": null
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S6"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A customer asks him to look at a stuck import today.",
+   "useful": "Look at Femke's stuck import at Dovetail today."
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S7"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "For everyone, nothing to do.",
+   "useful": null
+  }
+ ]
+}

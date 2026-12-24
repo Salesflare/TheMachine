@@ -4,7 +4,7 @@ old Push switch starts both; each kind of device then gets only the kinds it is 
 use as before, and the waiting email still goes for what nothing reached. Made-up to-dos only; every send is a fake."""
 import unittest
 
-import notify
+from machine import notify
 from machine.delivery import desk, push
 from test_waiting_email import Base, Clock, LAPTOP, PHONE, ROBOT
 

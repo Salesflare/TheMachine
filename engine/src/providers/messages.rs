@@ -37,7 +37,7 @@ impl Format for Messages {
         format!("{}{}/messages", self.route.base_url, if self.route.base_url.ends_with("/v1") { "" } else { "/v1" })
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         let mut headers = self.route.heads("x-api-key", self.route.key.clone());
         headers.push(("anthropic-version", VERSION.to_string()));
         headers
@@ -127,8 +127,9 @@ impl Messages {
                 What::Message { role: Role::Assistant, text, .. } => ("assistant", vec![words(text)]),
                 What::Message { role: Role::Host, text, .. } => (if hosts { "system" } else { "user" }, vec![words(text)]),
                 What::Message { text, images, .. } => {
+                    let (text, images) = super::given(text, images, self.route.pictures);
                     let pictures = images.iter().filter_map(|image| shown(image)).map(Some);
-                    ("user", pictures.chain([words(text)]).collect())
+                    ("user", pictures.chain([words(&text)]).collect())
                 }
                 What::Call { id, name, arguments } => ("assistant", vec![Some(json!({"type": "tool_use", "id": super::id(id), "name": name, "input": super::object(arguments)}))]),
                 What::Result { call, output, images } => {

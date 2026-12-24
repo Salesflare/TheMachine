@@ -5,7 +5,8 @@ whole in its start (prep_reads.inline_block), with nothing newer in their conver
 (machine/reply_target.py), and with nothing special about the job: no confirmed step, scheduled check, earlier session,
 routine, skill, follow-up, automation or agent work. With lookups on it also takes a to-do with more messages, earlier
 work, the owner's words on it or a skill that is only instructions, when all of that fits whole (one_turn_start.py); an
-earlier session stays the to-do's, and its next turn is told what this one saved (one_turn_left). The turn itself then says so when a right result needs more (a
+earlier session stays the to-do's, and its next turn is told what this one saved (one_turn_left). Then files on a message
+and a meeting or a message elsewhere since are no reason either: they are named or read whole, and the turn weighs them. The turn itself then says so when a right result needs more (a
 calendar, a lookup, another recipient): the full run takes over with the start that was already put together, so a
 handover costs only that turn.
 
@@ -15,8 +16,10 @@ turn answers with what they found. What they found goes along when the full run 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
 Nothing is ever sent from here. It works on every model route (model_service)."""
+import datetime as dt
 import json
 import sqlite3
+import threading
 import time
 
 import ai_access
@@ -26,29 +29,37 @@ from machine import mail_senders
 import model_service
 import next_actions
 import preparation_state
-import run_record
-import run_stamp
+from machine.search import languages
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
-from machine.app import one_turn_lookup, start_message
+from machine.app import days_ahead, one_turn_lookup, start_message
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
 from machine.kinds import KINDS, SENDS
+from machine.learning import memory_use
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
-from machine.store import open_drafts
+from machine.store import open_drafts, voices
+from machine.store.voices import NOTE_KINDS
+from machine.store.decisions import HANDED_BACK
 from models import openclaw_model
-from timeutil import now
+from timeutil import local_tz, now
 
 TURN_SECONDS = 60
 PROFILE_CHARS = 12000
 # The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
-READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'inline', 'private_context')
-IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
-           'days',  # the calendar on the days its messages name: a question about a time goes to the full run, as it did
+READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'days', 'inline', 'private_context')
+IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late', 'related_late',  # how to use tools it doesn't have
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
-CONFIG = 'one_turn_replies'
+CHAT_OWN = ('private_context', 'lost_hold', 'agent', 'talk')  # what preparation_gateway adds to any start after it is made
+QUESTION_MARKS = '?？؟'
+CONFIG, CHANGES, NOTE_CHARS = 'one_turn_replies', 'one_turn_changes', 2000
+# What a run that goes on from an earlier one is called in its timing line, by its decision's id
+STEPS = {'newer': 'handed_back', 'slack-continue': 'slack_read', 'slack-unread': 'slack_read', 'after': 'after_step'}
+SPECIAL = ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step')  # a step the owner confirmed, a check they planned, their answer to an AI, a redo
 ANSWERED = ('needs_more', 'needs_lookup', 'looks_done')  # the turn's own answer; anything else that stops it is a fault, ours or the provider's
 
 
@@ -63,14 +74,16 @@ class OneTurnApp:
             return 'moved'  # it started over on another side: the full run
         if self.config.get(CONFIG) is not True:
             return 'off'
-        if str(job.get('decision_id') or '').startswith(('chat-', 'talk')):
+        in_chat = str(job.get('decision_id') or '').startswith('chat-')
+        if str(job.get('decision_id') or '').startswith('talk') or in_chat and not more:
             return 'chat'
         if not more and request['session_job_id'] != job['job_id']:
             return 'session'
         if request.get('attachments'):
             return 'owner_files'
-        if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', *(() if more else ('done_when', 'chase')))):
-            return 'special'
+        again = self.one_turn_again(job) if more else ()
+        if special := next((k for k in (*SPECIAL, *(() if more else ('done_when', 'chase'))) if job.get(k) and not (k == 'next_step' and again)), ''):
+            return STEPS.get(str(job.get('decision_id') or '').partition(':')[0], special) if special == 'next_step' else special
         if start.tail if not more else job.get('told_more'):
             return 'told_more'
         names = {name for name, *_ in start.blocks}
@@ -81,34 +94,42 @@ class OneTurnApp:
             return 'not_inline'
         if strange := sorted(names - {*READS, *IGNORES, *(TOLD if more else ())}):
             return 'part_' + strange[0]  # a block's own name, never text
-        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and not (more and name in TOLD)]
+        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and name != 'days' and not (more and name in TOLD)]
         views = request.get('_inline_reads') or ()
+        # without a side: only when the owner is taken, never with what. One answer, that nothing reads again before it is saved, has no use for it
+        days = days_ahead.lines(self, [v['id'] for v in views], None, dt.datetime.fromisoformat(now()), local_tz()) if 'days' in names else ''
+        blocks += [days] if days else []
         if more:
             messages, earlier, skills = self.one_turn_messages(job, start), self.one_turn_earlier(job), self.one_turn_skills(job, parts['rules'], True)
-            if messages is None or earlier is None or skills is None:
-                return 'messages' if messages is None else 'earlier' if earlier is None else 'skills'
+            if isinstance(messages, str) or earlier is None or skills is None:
+                return messages if isinstance(messages, str) else 'earlier' if earlier is None else 'skills'
             views = [{'id': v['id'], 'version': v.get('version')} for v in messages[1]]
             blocks += [earlier, skills, messages[0]]
         whole = {v['id'] for v in views}
         own = set(json.loads(card['event_ids'] or '[]'))
         if not own:
             return 'no_messages'
-        if not (more or own <= whole) or not (set(start.newer) <= whole if more else not start.newer):
+        if not (more or own <= whole) or not ({*start.newer, *again} <= whole if more else not start.newer):
             return 'newer'  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
         with self.store.connect() as db:
             if not more and db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' AND source IN ({','.join('?' * len(OWNER_SOURCES))}) LIMIT 1",
                                        (job['suggestion_id'], *OWNER_SOURCES)).fetchone():
                 return 'feedback'  # the owner said something about it: the full run reads and answers that
-            if db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
-                return 'change'  # a Change: what it teaches for later is the full run's to keep (note_kind, remember_fact)
+            note = self.one_turn_note(db, job) if more else None
+            if in_chat and not (note and self.may_be_one_message(note)):
+                return 'chat'  # a question, or their word on more than a first draft: the chat's own run answers it
+            if not note and db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
+                return 'change'  # a Change of what is there (one_turn_change.py), or an answer to a question: what it teaches is the full run's to keep
             todo = db.execute('SELECT title,body FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
             rows = db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC',
                               (json.dumps(sorted(whole)),)).fetchall()
-        targets = {}
+        targets, files, own_last = {}, [], False
         for row in rows:
             meta = json.loads(row['metadata'] or '{}')
-            if meta.get('attachments'):
-                return 'attachment'
+            if meta.get('attachments') or meta.get('media_type'):
+                if not more:
+                    return 'attachment'
+                files.append(row['id'])  # named in its message; the turn hands over when what is in one matters (prompts.FILES)
             if not (KINDS.get(row['kind']) or {}).get('send'):
                 if more:
                     continue  # a meeting or a notification: read, never answered
@@ -119,8 +140,9 @@ class OneTurnApp:
                 continue
             if view['reply'] == 'reply' or job.get('chase') and view['reply'] == 'follow_up':  # a nudge also goes after the owner's own last message
                 targets[row['id']] = found
+            own_last = own_last or view['reply'] == 'follow_up'
         if not targets:
-            return 'not_a_reply'
+            return 'own_message' if own_last else 'not_a_reply'  # own_message: only the owner wrote, so there is nothing to answer yet
         model = '/'.join(x for x in (request.get('provider'), request.get('model')) if x) or None
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
         text = prompts.prompt(
@@ -129,11 +151,78 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
+            calendar=days_ahead.CALENDAR in days, lookups=more, spoken=languages.named(languages.of_area(self, self.lookup_side(job['suggestion_id']))) if more else '', mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
+        if note:
+            job['one_turn_note'] = True
         return text, targets, model
+
+    def one_turn_note(self, db, job):
+        """What the owner typed on a to-do that has nothing on it yet ("tell them Friday works"): their words for the
+        first draft, else None. With a draft there it is a Change; a file with it is a full run's. In the to-do's chat an
+        answer to what the last run asked counts too: the turn reads what that was (one_turn_earlier)."""
+        if self.config.get(CHANGES) is not True:
+            return None
+        row = db.execute(f"SELECT d.feedback,s.next_action FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.id=? AND d.choice='other' AND trim(d.feedback)!='' "
+                         f"AND d.source IN ({','.join('?' * len(OWNER_SOURCES))}) "
+                         "AND (d.id LIKE 'chat-%' OR NOT EXISTS(SELECT 1 FROM decision_asks WHERE decision_id=d.id)) "
+                         'AND NOT EXISTS(SELECT 1 FROM chat_files WHERE decision_id=d.id)', (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
+        if not row or len(row['feedback']) > NOTE_CHARS or row['next_action'] and next_actions.actions(row['next_action']):
+            return None
+        return row['feedback'].strip()
+
+    @staticmethod
+    def may_be_one_message(note):
+        """False for a chat message with a question mark: mostly one for the run itself, so it doesn't wait for a turn that
+        would only hand it over. What the others mean is the turn's to say (prompts.NOTE)."""
+        return not any(mark in note for mark in QUESTION_MARKS)
+
+    def chat_one_turn(self, job, request, start, card, begun):
+        """True when a message in a to-do's chat was one draft, done in one turn. `start` is the chat's own short one, for the
+        session that goes on; that session isn't here, so the turn gets a full start of its own, mostly read ahead as the
+        to-do was opened. Handed over, the chat's run goes as always, with what was looked up."""
+        self._timed(job['job_id']).setdefault('why', 'chat')
+        if self.config.get(CONFIG) is not True or self.config.get(one_turn_lookup.CONFIG) is not True:
+            return False
+        try:
+            with self.store.connect() as db:
+                note = self.one_turn_note(db, job)
+            if not note or not self.may_be_one_message(note):
+                return False
+            own, asked = start_message.StartMessage(start.limit), dict(request)
+            asked['_memory'] = (memory := self.full_start(job, asked, own, '')).rows()
+        except Exception as error:  # noqa: BLE001 - the chat's own run is ready: it goes
+            LOG.warning('chat turn not begun error=%s', type(error).__name__)
+            return False
+        for block in start.blocks:
+            if block[0] in CHAT_OWN:
+                own.blocks.append(block)
+        asked['message'] = own.text()
+        asked['_parts'] = run_record.parts(own, asked['message'])
+        if self.one_turn(job, asked, own, card, time.monotonic() - begun):
+            memory_use.record(self.store, memory.purpose, asked['_memory'], job['job_id'], job['suggestion_id'])
+            return True
+        for name, text, *more in own.blocks:
+            if name == 'looked_up' and len(text) <= start.room():
+                start.add(name, text, *more)
+                request['message'] = start.text()
+                request['_parts'] = run_record.parts(start, request['message'])
+        start.mark('one_turn')
+        return False
+
+    def one_turn_again(self, job):
+        """A held one-turn reply that came back because its people wrote meanwhile (Store.hand_back_held): the ids of what
+        they wrote. No session has that reply, so it is written again here, with those in it. () for any other step: a run
+        with a session goes on in it, and after a restart nobody can tell which ones they were."""
+        decision = str(job.get('decision_id') or '')
+        if not decision.startswith(HANDED_BACK):
+            return ()
+        with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM preparation_calls WHERE job_id=? AND call_id='one-turn'", (decision[len(HANDED_BACK):],)).fetchone():
+                return ()
+        return tuple((self.__dict__.get('_handled_shown') or {}).get('job:' + job['job_id']) or ())
 
     def one_turn_left(self, job):
         """For the first run after a one-turn reply, in a session of its own or the one the to-do has: what that turn left
@@ -153,13 +242,17 @@ class OneTurnApp:
         begun = time.monotonic()
         try:
             ask = self.one_turn_ask(job, request, start, card)
+            if not isinstance(ask, str) and (came := self.related_now(job, start)) is not None:  # nothing comes after this turn's start
+                ask = self.one_turn_ask(job, request, start, card) if came else 'related_late'
+                request['message'] = start.text()
+                request['_parts'] = run_record.parts(start, request['message'])
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('one turn not asked error=%s', type(error).__name__)
             self._timed(job['job_id'])['why'] = 'error'
             job['turn_failed'] = True
             return False
         if isinstance(ask, str):
-            self._timed(job['job_id']).setdefault('why', ask)
+            self._timed(job['job_id']).setdefault('why', ask)  # a Change's own reason stays (one_turn_change.change_turn)
             return False
         text, targets, model = ask
         usage, why, found, side = [], '', None, self.lookup_side(job['suggestion_id'])
@@ -181,10 +274,14 @@ class OneTurnApp:
                 why = 'looks_done'
             elif answer[0] == 'look':  # a lookup that failed, was too slow or found too much, or a second one
                 why = 'needs_lookup'
+            elif answer[0] == 'draft' and self.one_turn_other_language(answer):
+                why = 'other_language'
             else:
                 saved = self.one_turn_save(job, request, start, answer, targets)
                 timed.update(path='one_turn', turns=turns, model=took)
                 self.one_turn_end(job, request, model, usage)
+                if job.get('one_turn_note'):  # what their words teach for later: a small turn after it, that nobody waits for
+                    threading.Thread(target=self.change_lesson, args=(job['decision_id'], ''), name='change-turn', daemon=True).start()
                 LOG.info('one turn reply job=%s result=%s turns=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), turns, took, time.monotonic() - begun)
                 return True
         except one_turn_lookup.SideMoved:
@@ -197,6 +294,8 @@ class OneTurnApp:
             why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
         finally:
             self.one_turn_shown.pop(job['job_id'], None)
+        if job.get('one_turn_note'):
+            self.change_untagged(job)
         timed['why'] = why
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if open_drafts.mine(job.get('decision_id')):
@@ -257,6 +356,7 @@ class OneTurnApp:
 
     def one_turn_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         self.one_turn_shown[job['job_id']] = ''  # its page says it is thinking, until there is a draft to show
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
@@ -280,11 +380,14 @@ class OneTurnApp:
         return prompts.so_far(self.one_turn_shown.get(job_id))
 
     @staticmethod
-    def one_turn_result(answer, targets):
+    def one_turn_result(answer, targets, note=False):
         """The save's arguments for the turn's answer: where the draft goes comes from the message it answers, never from the turn."""
         if answer[0] == 'done':
-            return {'outcome': 'already_done', 'body': answer[1]}
+            return {'outcome': 'already_done', 'body': answer[1], **({'note_kind': 'continue', 'reply': answer[1]} if note else {})}
         _, draft, details = answer
+        said = ' '.join(str(details.get('reply') or '').split())
+        if note and (not said or details.get('kind') not in NOTE_KINDS):
+            raise ValueError('note_unanswered')
         found = targets.get(details['reply_to'])
         if not found:
             raise ValueError('reply_to_unlisted')
@@ -297,11 +400,24 @@ class OneTurnApp:
             action['still_owed'] = {k: str(owed[k]) for k in ('what', 'due') if owed.get(k)}
         needs = ' '.join(str(details.get('needs') or '').split()) or 'check the draft and send it'
         return {'outcome': 'needs_you', 'needs': needs, 'needs_first': False, 'body': ' '.join(str(details['body']).split()), 'next_actions': [action],
-                **({'response_options': options} if isinstance(options, dict) and options else {})}
+                **({'response_options': options} if isinstance(options, dict) and options else {}), **({'reply': said[:1000], 'note_kind': details['kind']} if note else {})}
+
+    def one_turn_other_language(self, answer):
+        """Whether a draft is clearly in another language than the message it answers, as happens when what it needed was in that
+        other one: the full run writes it then. With `other_languages` on; False when either could be two."""
+        if self.config.get(languages.CONFIG) is not True:
+            return False
+        with self.store.connect() as db:
+            asked = db.execute('SELECT body FROM events WHERE id=?', (answer[2]['reply_to'],)).fetchone()
+        there, here = languages.told(asked['body'] if asked else ''), languages.told(answer[1])
+        return bool(there and here and there != here)
 
     def one_turn_save(self, job, request, start, answer, targets):
         """Admit the run as the Gateway's would be, then save as its prepare call does, journaled."""
-        args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], **self.one_turn_result(answer, targets)}
+        args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], **self.one_turn_result(answer, targets, bool(job.get('one_turn_note')))}
+        if args.get('note_kind'):  # before the save: a stop between the two would leave the note as learned from (one_turn_change.change_save)
+            with self.store.connect() as db:
+                voices.lesson_pending(db, job['decision_id'], job['suggestion_id'], args['note_kind'])
         reads = request.get('_one_turn_reads') or ()
         self.run_reads.mark(job['job_id'], reads)
         self.handled_told(job['job_id'], [v['id'] for v in reads if v['id'] in set(start.newer)])

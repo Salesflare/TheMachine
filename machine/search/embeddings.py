@@ -49,6 +49,7 @@ except ImportError:  # Windows
 
 import message_seal
 from machine.search import compare_orders, local
+from machine.sources import browser_history
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
   version INTEGER NOT NULL,model TEXT NOT NULL,dims INTEGER NOT NULL,vector BLOB NOT NULL)'''
@@ -625,16 +626,41 @@ def closeness(vector, blob):
 NEVER_EMBEDDED = "e.kind NOT LIKE 'browser.%' AND e.kind<>'gateway.alert'"
 
 
+# What still waits for a vector, answered from these two alone: without them every look read all messages and all vectors.
+LEFT_INDEXES = {
+    'events_to_embed': 'CREATE INDEX IF NOT EXISTS events_to_embed ON events(history,occurred_at,version,kind) WHERE deleted=0',
+    'event_vectors_current': 'CREATE INDEX IF NOT EXISTS event_vectors_current ON event_vectors(event_id,version,model,dims)'}
+
+
+def left_indexes(connect):
+    """Makes LEFT_INDEXES, once, while pages are answered (serve.late_indexes). Both tables are read through first, which
+    holds up nobody: making an index holds the write lock, and most of its time is reading from the disk."""
+    with connect() as db:
+        missing = [name for name in LEFT_INDEXES if not has_index(db, name)]
+        if missing:
+            db.execute('SELECT sum(length(kind)+history+deleted) FROM events NOT INDEXED').fetchone()
+            db.execute('SELECT sum(dims) FROM event_vectors NOT INDEXED').fetchone()
+    for name in missing:
+        with connect() as db:
+            db.execute(LEFT_INDEXES[name])
+
+
+def has_index(db, name):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone() is not None
+
+
 def pending(db, settings, limit, newest=True, history=False):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
-    (machine/app/history.py history_embed_step)."""
-    order = ('e.occurred_at DESC' if newest else 'e.occurred_at ASC') if history else 'e.id ' + ('DESC' if newest else 'ASC')
+    (machine/app/history.py history_embed_step). Found by id first: only the few that are left have their text read."""
+    order = ('e.occurred_at' if history else 'e.id') + (' DESC' if newest else ' ASC')
+    small = 'INDEXED BY event_vectors_current ' if has_index(db, 'event_vectors_current') else ''  # or SQLite takes the rows, vectors and all
     return [dict(r) for r in db.execute(
-        'SELECT e.id,e.version,e.title,e.body FROM events e LEFT JOIN event_vectors v ON v.event_id=e.id '
+        'SELECT e.id,e.version,e.title,e.body FROM events e WHERE e.id IN ('
+        f'SELECT e.id FROM events e LEFT JOIN event_vectors v {small}ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
         f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
-        'ORDER BY ' + order + ' LIMIT ?',
+        f'ORDER BY {order} LIMIT ?) ORDER BY {order}',
         (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), limit))]
 
 
@@ -1230,6 +1256,21 @@ QUESTION_WORDS = frozenset((
     'il lo gli le uno di che chi dove quando perché come qual quale è sono mio nostro per '
     'o os as um uma é são quem onde porque como meu nosso com da do'
 ).split())
+RELATED_WORDS = 16  # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
+RELATED_ASKED = 40  # the same with the words of the newest message itself (related_area)
+RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
+
+
+def related_query(title, titles=(), most=RELATED_WORDS):
+    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
+    each word once, without a question's filler words (QUESTION_WORDS) and reply or forward prefixes."""
+    words, seen = [], set()
+    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
+        key = word.casefold()
+        if len(key) > 2 and not key.isdigit() and key not in seen and key not in QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
+            seen.add(key)
+            words.append(word)
+    return ' '.join(words[:most])
 
 
 def search_words(query):
@@ -1260,7 +1301,7 @@ def best_word_hits(db, accounts, query, n, pool=30):
     words, ids = {w.casefold() for w in search_words(query)}, fts_ids(db, accounts, query, pool)
     if len(words) >= 2 and len(ids) > 1:
         has = {r[0]: words & set(re.findall(r'\w+', f'{r[1]} {r[2]}'.casefold()))
-               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
+               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
 
@@ -1331,6 +1372,18 @@ def visible_ids(db, ids, visible):
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
 
 
+# What a keyword search may find (events e). A condition that is not asked is NULL. None of them picks an index: the words
+# do, so each only looks at a row already read
+FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND (:signals=0 OR e.history=0) '
+        'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds))) '
+        'AND (:ids IS NULL OR e.id IN (SELECT value FROM json_each(:ids))) '
+        'AND (:since IS NULL OR e.occurred_at>=:since AND e.occurred_at<:until) '
+        f"AND (:browsed_since IS NULL OR {browser_history.SHOWN.format(e='e')} AND e.occurred_at>=:browsed_since AND e.occurred_at<:browsed_until) "
+        'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
+FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
+FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
+
+
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
             days=None, match=None, newest=False, skip=()):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
@@ -1338,21 +1391,58 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     words = search_words(query)
     if not words and not match:
         return []
-    scope, args = _candidate_scope(kinds, only_ids, days)
-    if browsing_days:
-        from machine.sources import browser_history
-        scope += ' AND ' + browser_history.SHOWN.format(e='e') + ' AND e.occurred_at>=? AND e.occurred_at<?'
-        args.extend(browsing_days)
-    if skip:
-        scope += ' AND e.id NOT IN (SELECT value FROM json_each(?))'
-        args.append(json.dumps(list(skip)))
-    sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-           'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
-           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
-    params = (match or message_seal.match(db, words, ' OR '), json.dumps(list(accounts)), *args)
-    if visible is None:
-        return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
-    return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
+    asked = {'accounts': json.dumps(list(accounts)), 'signals': int(bool(signals_only)),
+             'kinds': None if kinds is None else json.dumps(list(kinds)), 'ids': None if only_ids is None else json.dumps(list(only_ids)),
+             'since': days[0] if days else None, 'until': days[1] if days else None,
+             'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
+             'skip': json.dumps(list(skip)) if skip else None}
+    asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
+    return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
+
+
+RARE = (600, 100, 5000)  # rare_first ranks at least this many messages, or one in this many, and never more than this (a cold disk)
+FEW_LISTED = 24          # fewer than this many it may list: what it may not list (another area, history) took the places
+# Those it may list, by their index alone. The + keeps the word index in the lead: these are looked up in, once made
+LISTED = 'WITH listed AS MATERIALIZED (SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND history=0) '
+
+
+def rare_first(db, accounts, query, limit, now, age=30, older=2, most=None, fits=None):
+    """Keyword matches for a list nobody typed the words of (a to-do and its newest message, so dozens): only the rarest
+    words choose and rank, as many as have `most` messages together (RARE). The others say little and push the right one
+    down, and scoring what has one is most of a large history. One pass gives both orders: newer first (`age` days old
+    counts for half), and `older` places at the end for the best whatever their age. fits(id): whether it may be listed.
+    How rare a word is comes from the whole index, which is quick; when that leaves too few to list (a large import of the
+    other area has the same words), from the messages of these accounts alone, which is slower."""
+    asked = {'accounts': json.dumps(list(accounts)), 'now': now, 'since': 0}
+    asked['words'] = json.dumps(list(dict.fromkeys(m for w in search_words(query) if (m := message_seal.match(db, [w.casefold()], ' OR ')))))
+    rows = []
+    for head, among in (('', ''), (LISTED, ' AND +event_search.rowid IN listed')):
+        total = db.execute(head + ('SELECT count(*) FROM listed' if head else 'SELECT max(id) FROM events'), asked if head else ()).fetchone()[0] or 0
+        room = asked['most'] = most or min(max(RARE[0], total // RARE[1]), RARE[2])
+        seen = {word: n for word, n in db.execute(head + 'SELECT w.value,(SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH w.value' + among + ' LIMIT :most+1)) '
+                                                         'FROM json_each(:words) w', asked) if n}
+        rarest, words = sorted(seen, key=seen.get), []
+        for word in rarest:
+            room -= seen[word]
+            if room < 0:
+                break
+            words.append(word)
+        if not rarest:
+            break
+        match = {**asked, 'words': ' OR '.join(words or rarest[:5])}
+        if not words:  # only common ones: the newest messages with one of the five rarest
+            match['since'] = db.execute(head + 'SELECT min(id) FROM (SELECT event_search.rowid AS id FROM event_search WHERE event_search MATCH :words' + among
+                                        + ' ORDER BY event_search.rowid DESC LIMIT :most)', match).fetchone()[0]
+        rows = db.execute(head + 'SELECT e.id,event_search.rank AS score,max(0,julianday(:now)-julianday(e.occurred_at)) AS days FROM event_search CROSS JOIN events e ON e.id=event_search.rowid '
+                          'WHERE event_search MATCH :words' + among + ' AND event_search.rowid>=:since AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND e.history=0', match).fetchall()
+        if len(rows) >= FEW_LISTED:
+            break
+    found = []
+    for order, places in ((lambda r: r['score'] / (1 + r['days'] / age), limit - older), (lambda r: r['score'], limit)):
+        ids = (r['id'] for r in sorted(rows, key=order) if r['id'] not in found)
+        found += itertools.islice(ids if fits is None else (i for i in ids if fits(i)), places - len(found))
+    return found
 
 
 def iter_visible(db, ids, visible):
@@ -1372,6 +1462,7 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_NEWEST = 300  # messages counted per word where a page waits for it (words_weigh)
 WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
 WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
 UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
@@ -1391,14 +1482,66 @@ def plain_words(text):
     return out
 
 
-def words_share(db, query, ids):
-    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so a
-    name or a code counts and "meeting" hardly does. A word in WORDS_SEEN messages or more is common; they aren't counted on."""
+def words_weigh(db, query, newest=None):
+    """{word asked: its weight}, by how rare it is among the messages: a name or a code counts and "meeting" hardly does. A word in
+    WORDS_SEEN messages or more is common; they aren't counted on. newest: count only so many, the newest ones, and take from how far
+    back they go how many there are in all, so the work stays the same however many messages are stored."""
     asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
     total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
     for w in asked:
-        seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
+        match = message_seal.match(db, [w], ' OR ')
+        if newest:
+            last = db.execute('SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT 1 OFFSET ?', (match, newest - 1)).fetchone()
+            if last:  # so many, from here to the newest message
+                seen = max(newest, round(newest * total / max(1, total - last[0] + 1)))
+            else:  # fewer than that
+                seen = db.execute('SELECT count(*) FROM event_search WHERE event_search MATCH ?', (match,)).fetchone()[0]
+        else:
+            seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (match, WORDS_SEEN)).fetchone()[0]
         weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    return weigh
+
+
+ABOUT_SHARE, ABOUT_CLOSE = 0.5, 0.55  # a listed message has this much of what was asked, or is this close in meaning: evals/meaning-search/first5.py
+FEW_WORDS = 3  # up to this many words are keywords to look up; more is a sentence, as the palette tells them apart (PAL_SENTENCE)
+
+
+def few_words(query):
+    """Whether a search is a few keywords, not a sentence or a question: by its length alone. Of Japanese or Chinese,
+    written without spaces, three signs count as a word."""
+    text = str(query or '')
+    count = sum(-(-len(run) // 3) for run in UNSPACED.findall(text)) + len(re.findall(r'\w+', UNSPACED.sub(' ', text)))
+    return count <= FEW_WORDS and not re.search(r'[?？¿؟]', text)
+
+
+def weak(db, query, rows, close=None):
+    """The ids among rows (id, title, body, metadata) that hardly have to do with what was searched: less than ABOUT_SHARE of
+    the words asked, each weighing by how rare it is, and not ABOUT_CLOSE in meaning (close: {id: closeness}). The search itself
+    takes a message with any one of the words. Who sent it counts as its words; so does another ending ("invoice",
+    "invoices"), and the last word counts from its first two letters, as it may still be typed."""
+    weigh = words_weigh(db, query, WORDS_NEWEST)
+    whole, typed = sum(weigh.values()), plain_words((search_words(query) or [''])[-1])
+    if not whole:
+        return set()
+
+    def has(w, words):
+        return w in words or len(w) >= 4 and any(len(v) >= 4 and abs(len(v) - len(w)) <= 3 and (v.startswith(w) or w.startswith(v)) for v in words) \
+            or w in typed and any(v.startswith(w) for v in words)
+    out = set()
+    for r in rows:
+        if (close or {}).get(r['id']) is not None and close[r['id']] >= ABOUT_CLOSE:
+            continue
+        meta = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}
+        words = plain_words(' '.join([r['title'] or '', (r['body'] or '')[:WORDS_READ], *(str(meta.get(k) or '') for k in ('from', 'sender_display', 'chat_name', 'host', 'url'))]))
+        if sum(v for w, v in weigh.items() if has(w, words)) < ABOUT_SHARE * whole:
+            out.add(r['id'])
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages
+    (words_weigh)."""
+    weigh = words_weigh(db, query)
     whole = sum(weigh.values())
     if not whole:
         return {}

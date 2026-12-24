@@ -49,7 +49,7 @@ FACT_FROM_WORDS = ('A fact or rule from the owner\'s words is only what those wo
 # Who does a step: the review's owner_step rule, also the stalled-project check's (project_stall.check_prompt)
 ONLY_OWNER = 'in person or offline (go somewhere, pick something up, attend, meet, hand something over, sign on paper)'
 TOOLS_DO = 'write, send, look up, book or order online, fill in a form'
-# How much a to-do matters and how time changes that, for its order only (priority.py): both reviews' words
+# How much a to-do matters and how time changes that, for its order only (machine/todos/priority.py): both reviews' words
 PRIORITY_RULE = ('importance: high when it matters whatever the date (money, a client or deal at stake, family, health, a legal step), '
                  'low when it is only nice to have; shape: rising when waiting makes it worse, fading when it loses its point with time '
                  '(an invitation, a casual catch-up); leave either out when neither fits. Neither is urgent, which only says a '
@@ -63,6 +63,9 @@ WHOSE_WORK = ('Mail to a team or shared address, and alerts the whole team gets 
               'customer\'s conversation in a shared support inbox: the support team\'s, the owner\'s only when it is assigned to them, asks '
               'for them, or a colleague hands it to them. In a group chat or channel, a request addressed by name to a colleague, not to the owner, is that colleague\'s; one addressed to the owner stays theirs whoever else replies. '
               'What a colleague answered, took on or closed, with no step left for the owner, is handled.')
+# The batched review only (measured: evals/assigned-work): the agent turn has less room (test_review_prompt_fits)
+TOOL_WORK = ('Work a tool newly assigns to the owner (an issue, a card, a story, a review) is asked of them: a to-do, also when it '
+             'is tracked there.')
 # An offer nobody asked for: no to-do (the owner's not-needed notes, 2026-12: guest posts, paid links, buyers for the
 # company, agencies), while a prospect who wants to buy from the owner is work
 COLD_OFFER = ('An offer the owner never asked for, from someone they never dealt with (a guest post or paid link, interest in buying '
@@ -153,7 +156,7 @@ LIGHT_STATUS_RULE = ('\nRead status once: in a review it lists every open to-do 
 
 def instructions(who_next=False):
     """The signal review's instructions: the same for every review of a release (fixed text and module constants only),
-    so a run names them by hash and the text is kept once (run_stamp.py, `review.instructions`). who_next: with the parts
+    so a run names them by hash and the text is kept once (machine/runs/run_stamp.py, `review.instructions`). who_next: with the parts
     of the flag review_who_next."""
     decide, key, rule = (DECIDE_EACH, NEXT_KEY, NEXT_RULE) if who_next else ('', '', '')
     stable = f'''This is a signal review started by the personal-assistant service. It is not a chat with the owner and not a preparation task.

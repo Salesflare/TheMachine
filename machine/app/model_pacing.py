@@ -1,4 +1,4 @@
-"""How much model use the background work may take (model_budget.py, pacing.py): usage limits, the fallback model,
+"""How much model use the background work may take (model_budget.py, machine/upkeep/pacing.py): usage limits, the fallback model,
 the pauses of background turns, reviews and a board's look through the history, and that look's ranking
 (backfill_scores, backfill_text). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
@@ -11,15 +11,16 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin
+from machine import ai_training, claude_signin, openclaw_off
+from machine.engine import gateway_ask
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 import model_budget
 import model_check
 import model_fallback
 import preparation_state
-from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
-import pacing
+from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
+from machine.upkeep import pacing
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -81,7 +82,8 @@ class ModelPacingApp:
         if not known or known['until'] < until:
             LOG.warning('usage limit reached until=%s', dt.datetime.fromtimestamp(until, dt.timezone.utc).isoformat(timespec='minutes'))
         self.usage_limit = {'until': until, 'at': int(time.time()), 'provider': model_budget.provider_of(model), **({'month': True} if month else {})}
-        self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
+        if not receipt.get('fallback_left'):  # our own engine has none for it: OpenClaw's wasn't tried
+            self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
         getattr(self, 'model_usage_wake', threading.Event()).set()
         return until
 
@@ -205,7 +207,7 @@ class ModelPacingApp:
         usage limit holds everything; the budget (model_budget.pause) holds background work only, `first` for the
         first look and its first draft, `signals` for a review of new signals (the week holds it only at WEEK_CAP). A sign-in that reports no usage windows (an API key) is never paused here,
         nor one with a working fallback billed apart (fallback_covers): OpenClaw moves to it once the limit is reached.
-        Each budget check is counted (pacing.py): how often background work paces, how long, how many jobs (`job`,
+        Each budget check is counted (machine/upkeep/pacing.py): how often background work paces, how long, how many jobs (`job`,
         an id that stays here) waited."""
         explicit = model is not None
         covered = None if explicit else self.fallback_covers()
@@ -288,6 +290,14 @@ class ModelPacingApp:
             return {'window': 'limit', 'until': until, 'name': self.model_name(), 'fallback': True, **({'included': True} if included else {})}
         return None
 
+    def included_over(self):
+        """The owner's own AI does the work because Included AI's month is used up, by the account's word (included_budget's
+        `over`): {'until': the month's reset, 'name'}, else None. The banner says so; a usage limit of their own comes first."""
+        kept = getattr(self, 'included_budget_seen', (None, None))[1]
+        if not kept or not kept.get('over') or kept['resets_at'] <= time.time() or not included_beside(self.config):
+            return None
+        return {'until': int(kept['resets_at']), 'name': self.model_name()}
+
     def reset_nudge(self):
         """The quiet line on To-dos that offers a usage limit reset before work stops: a window holds background work
         back (model_budget.held_back), or a limit is reached, and the sign-in has resets left (model_status can_reset).
@@ -329,7 +339,7 @@ class ModelPacingApp:
 
     def history_paced(self):
         """A board's look through the history keeps the daily share of the week (model_budget.pause without `signals`),
-        also when it rides along with a review of new signals. Not counted in pacing.py: the review's own check is."""
+        also when it rides along with a review of new signals. Not counted in machine/upkeep/pacing.py: the review's own check is."""
         return bool(model_budget.pause(self.paced_usage()))
 
     def model_room(self, most=80):
@@ -405,7 +415,7 @@ class ModelPacingApp:
         while not self.stop.is_set():
             self.model_usage_wake.clear()
             try:
-                if model_discovery.step(self.config, self.store.path.parent):
+                if not openclaw_off.on(self.config) and model_discovery.step(self.config, self.store.path.parent):
                     catalog = getattr(self, 'chat_catalog', None)
                     if catalog:
                         catalog.read_at = 0.0
@@ -431,7 +441,7 @@ class ModelPacingApp:
 
     def read_model_usage(self):
         """The plan's usage, read now; its reply, or None (the last reading stays)."""
-        reply = usage_status(self.config)
+        reply = gateway_ask.usage(self.config) if openclaw_off.lean(self.config) else usage_status(self.config)
         if claude_plan_route(self.config):  # OpenClaw reads no usage for the Claude CLI route: Claude Code's own reading of the plan
             reply = with_claude_usage(self.config, reply)
         if reply is None:

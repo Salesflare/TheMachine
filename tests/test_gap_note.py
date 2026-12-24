@@ -1,4 +1,4 @@
-"""What we don't know (gap_note.py): the facts a preparation gets about the people on a to-do, computed from synced
+"""What we don't know (machine/todos/gap_note.py): the facts a preparation gets about the people on a to-do, computed from synced
 signals only, and the one short line the to-do shows where it helps."""
 import datetime as dt
 import importlib.util

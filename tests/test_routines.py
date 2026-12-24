@@ -2,7 +2,7 @@
 words to a rhythm and a time, one run per period (missed days don't stack, a period never runs twice), one run at a
 time that waits for the usage budget, three honest ends (Ready, Nothing new, Didn't work: a run that ends without a
 result didn't work), a result only from the run's own session, and the owner's Pause, Resume, Change when, Stop and Run
-now from the dashboard only. Separate from recurring to-dos: only recurring.py's rhythm math is shared."""
+now from the dashboard only. Separate from recurring to-dos: only machine/todos/recurring.py's rhythm math is shared."""
 import datetime as dt
 import os
 import shlex
@@ -50,7 +50,7 @@ class Dates(unittest.TestCase):
     rule = {'unit': 'day', 'n': 1}
 
     def row(self, due, state='on', at='09:00'):
-        return {'state': state, 'next_due': due, 'rule': '{"unit": "day", "n": 1}', 'anchor': '2026-11-01', 'at': at}
+        return {'state': state, 'next_due': due, 'rule': '{"unit": "day", "n": 1}', 'anchor': '2026-11-01', 'at': at, 'until': None}
 
     def test_due_only_once_its_time_passed(self):
         self.assertIsNone(rt.due_period(self.row('2026-11-07'), T(2026, 11, 7, 8, 59)))

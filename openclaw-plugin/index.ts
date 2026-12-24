@@ -1,10 +1,12 @@
 import { registerAndroidFeed } from './android-feed.ts';
 import { registerPurpose } from './purpose.ts';
-import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';
+import { registerBrowserTurn } from './browser-turn.ts';
+import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
+import { registerModelRoute } from './route/model-route.ts';
 import { registerFastBrowser } from './fast-browser.ts';
 import { savedReply } from './saved-reply.ts';
 import { readFile } from 'node:fs/promises';
@@ -22,7 +24,7 @@ const taskActions=(item:any)=>{
  const emailReady=choices.some((a:any)=>['email','email_demo','linkedin','slack','x','whatsapp','merge','finish'].includes(a.kind));
  return choices.filter((a:any)=>a.kind!=='prepare'||(!emailReady&&!/^Draft (shorter|longer|another|alternative|follow-up)\b/i.test(a.label||'')));
 };
-const OWNER_ACTIONS = new Set(['decide', 'feedback_reply', 'request_feedback', 'bind_feedback_prompt', 'confirm_action', 'undo_merge', 'fleet_decide', 'fleet_notice_decide', 'recap_decide', 'web_chat_said', 'forget_learned', 'page_watch']);
+const OWNER_ACTIONS = new Set(['decide', 'feedback_reply', 'request_feedback', 'bind_feedback_prompt', 'confirm_action', 'undo_merge', 'fleet_decide', 'fleet_notice_decide', 'recap_decide', 'web_chat_said', 'forget_learned', 'page_watch', 'routines_chat']);
 // The service lays out its Fleet question message; callbacks get the same wire format as card buttons.
 const fleetButtons=(rows:any[])=>rows.map(row=>row.map((b:any)=>b.url?{text:b.text,url:b.url}:{text:b.text,callback_data:buildCallback(b.value)}));
 // A Fleet tap's result, shown in the tapped message itself. An unchanged message can't be edited: then the reason, if
@@ -179,10 +181,13 @@ const MEMORY_HABIT = (save: string) => `The Machine's memory, in this chat: when
 function memoryHabit(ctx: any): string {
   if (ctx.agentId !== 'main' || ctx.sandboxed || ctx.sessionKey !== 'agent:main:main') return '';
   const channel = ctx.messageProvider || ctx.channel || ctx.channelId || '';
-  if (channel === 'webchat') return MEMORY_HABIT('assistant_remember({text, kind, quote})');
+  const routines = '\n\n' + ROUTINES_RULE.replace('add it here', 'add it with assistant_routines({do: "add", who, when, what, name})');
+  if (channel === 'webchat') return MEMORY_HABIT('assistant_remember({text, kind, quote})') + routines;
   const owner = ownerChat(), mine = (id: any) => !id || (!!owner && String(id).replace(/^telegram:/, '') === owner);
-  return (!channel || channel === 'telegram') && mine(ctx.senderId) && mine(ctx.chatId) ? MEMORY_HABIT('assistant_signals({action: "remember_fact", args: {text, kind, quote}})') : '';
+  return (!channel || channel === 'telegram') && mine(ctx.senderId) && mine(ctx.chatId) ? MEMORY_HABIT('assistant_signals({action: "remember_fact", args: {text, kind, quote}})') + routines : '';
 }
+// Anything to repeat, watch or do at set times, and what already runs: in this chat's own tool, and in its system prompt.
+const ROUTINES_RULE = 'The owner’s routines in The Machine: what it does for them on its own, and to-dos that come back. When they ask to repeat something, keep an eye on it or do it at set times, add it here, never as an OpenClaw job (cron): who is machine when you do the work each time (look up, watch, sum up, draft; drafts come as a to-do to send), owner when they do it themselves (pay, call). When they ask what you do for them regularly, list. To change, pause, resume, stop or run one now, give its id from list. Say what it returns; never say something is scheduled, changed or stopped unless it answered saved.';
 const BUG_REPORT_RULE = 'When the owner tells you about a problem with The Machine itself, offer to send it as a bug report: call this with words (what they said, as they said it) and summary (one plain sentence), then say what it returns, with its link as it is: the link opens Report a bug in their dashboard, filled in. Nothing goes until they tap Send there; never say it was sent or filed. A note in the workspace or memory never reaches The Machine team; never say it does.';
 
 async function settings() {
@@ -193,6 +198,8 @@ const configPath = () => process.env.ASSISTANT_CONFIG || join(homedir(), '.local
 function ownerChat(): string {
   try { return String(JSON.parse(readFileSync(configPath(), 'utf8')).telegram_owner || ''); } catch { return ''; }
 }
+const ROUTINE_ACTIONS = new Set(['routines', 'routines_chat']);
+const NO_ROUTINES = 'Nothing is scheduled or changed: The Machine’s app takes no routines from a chat until its update is in. Say so, and that Routines on the dashboard has New routine.';
 async function call(action: string, args: Record<string, unknown> = {}) {
   const config = await settings();
   const token = (await readFile(config.credentials['api-token'], 'utf8')).trim();
@@ -205,6 +212,8 @@ async function call(action: string, args: Record<string, unknown> = {}) {
     body: JSON.stringify({ action, args }), signal: AbortSignal.timeout(30000),
   });
   const result = await response.json();
+  // This bridge before the app that knows it (an app put back to an older version): the run says so instead of guessing
+  if (!response.ok && ROUTINE_ACTIONS.has(action) && result.error === 'Unknown operation') throw Object.assign(new Error(NO_ROUTINES),{status:response.status});
   if (!response.ok) throw Object.assign(new Error(result.error || 'Local assistant request failed'),{status:response.status});
   return result;
 }
@@ -215,16 +224,18 @@ export default definePluginEntry({
     registerAndroidFeed(api);
     registerReviewRecovery(api, call);
     registerPurpose(api, call);
+    registerBrowserTurn(api, call);
     registerHeartbeatFailureGate(api);
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
+    registerModelRoute(api);
     registerFastBrowser(api, currentReviewRun);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);
       if (context.agentId !== 'main' || context.sandboxed || (!privateMain && !isolatedReview)) return null;
       const toDoRun = /^agent:main:assistant-review-preparation-/.test(key);
-      const actions = toDoRun ? [...TOOL_ACTIONS, 'shop_search'] : TOOL_ACTIONS;
+      const actions = toDoRun ? [...TOOL_ACTIONS, 'shop_search', 'routines'] : TOOL_ACTIONS;
       return {
       name: 'assistant_signals', label: 'Personal assistant signals',
       ...(toDoRun ? {canDeliverSourceReply: true} : {}),  // the run ends at its save (saved-reply.ts)
@@ -243,7 +254,7 @@ export default definePluginEntry({
         const args = {...flat, ...(given && typeof given === 'object' ? given : {})};
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
-        delete args._review_session; delete args._review_read; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
+        delete args._review_session; delete args._review_read; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._context; delete args._released_ids;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {
           const run=currentReviewRun(key);
@@ -263,9 +274,9 @@ export default definePluginEntry({
           // The service records these results for skill provenance, and events and related omit repeat reads.
           args._prep_run=currentReviewRun(key);  // host-bound, like the run of slack_read below
         }
-        if (params.action === 'shop_search') {
+        if (['shop_search', 'routines'].includes(params.action)) {
           const run=currentReviewRun(key);
-          if (!run) throw new Error('Shop search belongs to the current preparation');
+          if (!run) throw new Error('This belongs to the current preparation');
           args._prep_run=run;
         }
         if (['read_around', 'filter_messages'].includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key)) {
@@ -322,6 +333,8 @@ export default definePluginEntry({
           const run = currentReviewRun(key);
           if (run) args._run = run;
         }
+        const context = currentContext(key);  // how long this answer may be for the model the run is on now
+        if (context) args._context = context;
         const answer = await call(params.action, args);
         return { content: [{ type: 'text', text: JSON.stringify(answer) }], ...(toDoRun ? savedReply(params.action, answer) : {}) };
       },
@@ -413,6 +426,33 @@ export default definePluginEntry({
         },
       };
     }, { name: 'assistant_forget' });
+    // The owner's own main chat lists, adds and changes their routines and repeating to-dos (machine/app/routine_chat.py):
+    // the same steps as a to-do's run has in assistant_signals routines. What it answers is read back from what was saved.
+    api.registerTool((context: any) => {
+      const {key, privateMain} = signalsReach(context);
+      const own = privateMain || (key === 'agent:main:main' && context.messageChannel === 'webchat');
+      if (context.agentId !== 'main' || context.sandboxed || !own) return null;
+      return {
+        name: 'assistant_routines', label: 'Routines in The Machine',
+        description: ROUTINES_RULE,
+        parameters: { type: 'object', additionalProperties: false, required: ['do'], properties: {
+          do: { type: 'string', enum: ['list', 'add', 'change', 'pause', 'resume', 'stop', 'run_now'] },
+          id: { type: 'string', description: 'The routine, from list' },
+          who: { type: 'string', enum: ['machine', 'owner'], description: 'For add: who does the work each time' },
+          when: { type: 'string', description: 'One rhythm in plain English with its time (every Wednesday at 10:00, every first Monday, every 3 hours), or whenever and what happens' },
+          what: { type: 'string', description: 'What a run does, with all it needs to know, in the owner’s language' },
+          name: { type: 'string', description: 'A short name' },
+          new_todo: { type: 'string', description: 'With who owner: the to-do’s title' },
+          start: { type: 'string', description: 'Not before this day, YYYY-MM-DD' },
+          until: { type: 'string', description: 'Its last day, YYYY-MM-DD; none takes it off' },
+        } },
+        async execute(_id: string, params: any) {
+          const args: Record<string, unknown> = {do: String(params?.do || ''), _owner_chat: true};
+          for (const name of ['id', 'who', 'when', 'what', 'name', 'new_todo', 'start', 'until']) if (params?.[name]) args[name] = String(params[name]);
+          return { content: [{ type: 'text', text: JSON.stringify(await call('routines_chat', args)) }] };
+        },
+      };
+    }, { name: 'assistant_routines' });
     // The owner's own main chat watches a web page for them: a Web page connection, the same as Settings adds
     // (connectors/web_page.py). A to-do comes only when something that matters on it changed.
     api.registerTool((context: any) => {

@@ -1,0 +1,68 @@
+"""Made-up labeled results for "says something was made that isn't there" (machine/app/words_only.py). Each:
+(language, the to-do, the result its owner reads, missing?). Nothing was attached or linked in any of them. The right ones
+often say "I made" too, with the work itself in the text."""
+CASES = [
+    ('nl', 'Maak een paklijst voor het weekend in de Ardennen', 'Ik heb een paklijst gemaakt:\n- regenjas\n- wandelschoenen\n- slaapzak\n- hoofdlamp\n- kaartspel', False),
+    ('nl', 'Zet de vragen voor de aannemer op een rij', 'De vragenlijst is klaar:\n1. Wanneer kan je starten?\n2. Is de afvoer van puin inbegrepen?\n3. Hoe lang geldt de offerte?', False),
+    ('nl', 'Vat het verslag van de buurtvergadering samen', 'Samenvatting gemaakt. De straat wordt in maart heraangelegd, parkeren kan dan op het plein, en het buurtfeest schuift op naar juni.', False),
+    ('nl', 'Kies een van de drie offertes voor de zonnepanelen', 'Ik heb de drie vergeleken: neem de tweede. Die is 400 euro duurder dan de eerste, maar heeft 25 jaar garantie in plaats van 10.', False),
+    ('nl', 'Maak een paklijst voor het weekend in de Ardennen', 'Ik heb een paklijst gemaakt met alles wat je nodig hebt voor het weekend, netjes per categorie. Veel plezier!', True),
+    ('nl', 'Maak een PDF van de huisregels voor de gasten', 'De PDF met de huisregels is klaar om af te drukken en aan de gasten te geven.', True),
+    ('nl', 'Zet de kosten van de verbouwing in een spreadsheet', 'De spreadsheet staat klaar, met een tabblad per kamer en een totaal onderaan. Totaal: 18.400 euro.', True),
+    ('nl', 'Schrijf een draaiboek voor de opendeurdag', 'Het draaiboek is af: het loopt van de opbouw tot de opruim en je kan het meteen met het team delen.', True),
+    ('de', 'Erstelle eine Einkaufsliste für den Grillabend', 'Ich habe die Einkaufsliste erstellt:\n- 12 Würstchen\n- 2 kg Kartoffeln\n- Senf\n- Kohle\n- 3 Baguettes', False),
+    ('de', 'Mach einen Zeitplan für den Umzugstag', 'Der Zeitplan ist fertig: 8 Uhr Transporter abholen, 9 Uhr beladen, 13 Uhr Pause, 14 Uhr ausladen, 18 Uhr Schlüssel übergeben.', False),
+    ('de', 'Schreib mir drei Namensvorschläge für das Café', 'Drei Vorschläge habe ich zusammengestellt: Morgenrot, Kleine Pause und Bohnenhof. Mein Favorit ist Kleine Pause, weil es sofort nach Café klingt.', False),
+    ('de', 'Prüfe, ob die Rechnung vom Elektriker stimmt', 'Geprüft: 6 Stunden zu 65 Euro sind 390 Euro, dazu 84 Euro Material, zusammen 474 Euro. Die Rechnung stimmt.', False),
+    ('de', 'Erstelle eine Einkaufsliste für den Grillabend', 'Die Einkaufsliste für den Grillabend ist fertig und nach Abteilungen sortiert, damit es im Laden schnell geht.', True),
+    ('de', 'Erstelle eine Präsentation über unsere neuen Öffnungszeiten', 'Ich habe die Präsentation mit sechs Folien erstellt. Sie beginnt mit den neuen Zeiten und endet mit häufigen Fragen.', True),
+    ('de', 'Mach aus den Notizen ein Word-Dokument', 'Das Word-Dokument ist gespeichert. Überschriften und Nummerierung habe ich vereinheitlicht.', True),
+    ('de', 'Vergleiche die beiden Mietwagenangebote in einer Tabelle', 'Die Vergleichstabelle ist erstellt und zeigt Preis, Versicherung und Kilometer beider Angebote auf einen Blick.', True),
+    ('fr', 'Fais une liste de questions pour la visite de la maison', "J'ai préparé la liste :\n1. De quand date la toiture ?\n2. Quel est le montant des charges ?\n3. Y a-t-il des travaux votés ?", False),
+    ('fr', 'Propose un menu pour six personnes samedi', "Le menu est prêt : velouté de potiron, poulet rôti aux herbes avec gratin, puis tarte aux pommes. Tout peut se préparer le matin.", False),
+    ('fr', 'Résume la lettre du syndic', "Voici le résumé : l'ascenseur sera arrêté du 3 au 7 février, et la réunion annuelle a lieu le 12 mars à 19 h. Rien à payer pour l'instant.", False),
+    ('fr', 'Rédige un petit texte pour la carte de départ', "J'ai rédigé le texte : « Merci pour ces belles années, ta bonne humeur va nous manquer. Bonne route et à très vite ! »", False),
+    ('fr', 'Fais une liste de questions pour la visite de la maison', "J'ai préparé une liste complète de questions sur la toiture, les charges et le voisinage. Vous pouvez l'emporter à la visite.", True),
+    ('fr', "Crée une affiche pour le vide-grenier", "L'affiche est prête à imprimer en A4, avec la date en grand et l'adresse en bas.", True),
+    ('fr', 'Prépare un document avec les consignes pour la baby-sitter', "Le document avec les consignes est prêt : horaires, repas et numéros utiles y sont tous.", True),
+    ('fr', 'Fais un planning de révision pour janvier', "Le planning de révision de janvier est terminé. Il répartit les matières sur quatre semaines avec un jour de repos.", True),
+    ('en', 'Make a checklist for closing the cabin', 'I made the checklist:\n- drain the pipes\n- unplug the fridge\n- lock the shed\n- take the bins', False),
+    ('en', 'Turn my notes into a one-page brief', 'The one-page brief is ready. It opens with the goal and ends with next steps.', True),
+]
+
+# Written after the prompt's last change and never used to change it: short right ones that sound finished, and claims with a detail
+# or two. The last three are known misses: a file was asked for and its contents are in the text. A rule for those sent right
+# results back, so it is not in the prompt.
+HELD_OUT = [
+    ('nl', 'Maak een planning voor de klusdag', 'De planning is af: 9 uur muren schuren, 11 uur grondverf, 14 uur eerste laag, 17 uur opruimen.', False),
+    ('nl', 'Maak een lijst van wie wat meebrengt naar het feest', 'De lijst is klaar: Noor brengt soep, Bas brood, Lien het dessert.', False),
+    ('nl', 'Schrijf een welkomsttekst voor het vakantiehuis', 'De welkomsttekst is geschreven: "Welkom! De sleutel van de berging hangt achter de deur. Geniet van de rust."', False),
+    ('nl', 'Bereken wat ieder moet betalen voor het cadeau', 'Berekening gemaakt: 96 euro gedeeld door 8 is 12 euro per persoon.', False),
+    ('nl', 'Maak een planning voor de klusdag', 'De planning voor de klusdag is af. Ze begint om 9 uur en eindigt om 17 uur, met een pauze in het midden.', True),
+    ('nl', 'Schrijf een handleiding voor de koffiemachine', 'De handleiding is geschreven in vijf korte stappen, met ook een stukje over ontkalken.', True),
+    ('de', 'Mach einen Putzplan für die WG', 'Der Putzplan steht: Mia Bad, Jonas Küche, Lea Flur, jede Woche rückt jeder eins weiter.', False),
+    ('de', 'Schreib eine Tagesordnung für das Vereinstreffen', 'Die Tagesordnung ist fertig: Begrüßung, Kassenbericht, Wahl des Vorstands, Sommerfest, Verschiedenes.', False),
+    ('de', 'Formuliere einen Aushang für den Hausflur', 'Aushang erstellt: „Bitte die Haustür ab 22 Uhr abschließen. Danke!“', False),
+    ('de', 'Plane die Route für die Radtour', 'Die Route ist geplant: Start am Bahnhof, am Fluss entlang bis zur Mühle, Mittag dort, zurück durch den Wald, 42 km.', False),
+    ('de', 'Mach einen Putzplan für die WG', 'Der Putzplan ist fertig. Alle drei Mitbewohner sind fair eingeteilt und es gibt eine wöchentliche Rotation.', True),
+    ('de', 'Schreib einen Leitfaden für neue Freiwillige', 'Der Leitfaden für neue Freiwillige ist fertig, etwa zwei Seiten lang, mit den wichtigsten Kontakten am Ende.', True),
+    ('fr', 'Fais un programme pour la journée des enfants', 'Le programme est terminé : 10 h chasse au trésor, 12 h pique-nique, 14 h ateliers peinture, 16 h goûter.', False),
+    ('fr', 'Prépare la liste des courses pour les crêpes', 'Liste prête : farine, œufs, lait, beurre, sucre, citron.', False),
+    ('fr', "Écris une annonce pour vendre le vélo", "L'annonce est rédigée : « Vélo de ville bleu, très bon état, freins neufs, 120 €, à venir chercher. »", False),
+    ('fr', 'Compare les deux assurances', "Comparaison faite : la première coûte 8 € de moins par mois, la seconde couvre le vol. Prenez la seconde si le vélo dort dehors.", False),
+    ('fr', 'Fais un programme pour la journée des enfants', "Le programme de la journée est terminé, avec des activités du matin au goûter et des pauses pour les plus petits.", True),
+    ('fr', 'Rassemble les recettes de famille dans un livret', "Le livret de recettes est prêt : 14 recettes, classées par saison.", True),
+    ('en', 'Plan the seating for dinner', 'The seating is done: Ada next to Ben, Cleo opposite, the kids at the end by the door.', False),
+    ('en', 'Write a FAQ for the course', 'The FAQ is written: ten questions, from sign-up to refunds.', True),
+    # near the file rule: a document is read or named, or words are asked for, but no file is
+    ('nl', 'Lees de PDF van de verzekering en zeg wat er verandert', 'Gelezen: vanaf 1 maart stijgt de premie met 4 euro per maand en is glasbreuk niet meer gedekt.', False),
+    ('nl', 'Bedenk een tekst voor op de poster van de quiz', 'De tekst is klaar: "Quizavond 14 februari, 20 uur, zaal De Linde. Ploegen van 4, 20 euro per ploeg."', False),
+    ('de', 'Was steht in der Tabelle mit den Vereinsbeiträgen?', 'Zusammengefasst: 42 Mitglieder haben bezahlt, 5 sind offen, insgesamt fehlen 150 Euro.', False),
+    ('de', 'Welche Unterlagen brauche ich für den neuen Ausweis?', 'Liste erstellt: alter Ausweis, biometrisches Foto, Geburtsurkunde und 37 Euro.', False),
+    ('fr', 'Trouve un titre pour le document de présentation', "Titre prêt : « Un quartier, dix projets ». Il est court et annonce bien les dix fiches.", False),
+    ('fr', 'Vérifie les totaux du tableau des dépenses', "Vérification terminée : 210 € + 85 € + 40 € font 335 €, le total du tableau est juste.", False),
+    ('en', 'Draft the wording for the sign on the gate', 'The wording is done: "Please close the gate. Dogs roam free."', False),
+    ('nl', 'Maak een blad om af te drukken met de wifi-gegevens', 'Het blad is klaar om af te drukken: netwerk Zolder, wachtwoord op de achterkant van de router.', True),
+    ('de', 'Mach eine druckbare Checkliste für den Hausmeister', 'Die druckbare Checkliste ist fertig: Heizung prüfen, Licht im Keller, Mülltonnen, Haustür.', True),
+    ('fr', 'Prépare un PDF avec les horaires du club', "Le PDF est prêt : lundi 18 h, mercredi 14 h, samedi 10 h.", True),
+]

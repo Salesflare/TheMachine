@@ -11,7 +11,7 @@ values a newer message changed, and other people's rules mixed in.
         --model gpt-6-luna --main main_history_notes.py --out result.json
 
 Each Machine is loaded into a fresh store the way the connectors store messages, and every connection gets its first
-pass through the app's own `history_notes.run`. `--main` runs main's `history_notes.py` on the same store.
+pass through the app's own `history_notes.run`. `--main` runs main's `machine/learning/history_notes.py` on the same store.
 
 ## Result (2026-12-12, gpt-6-luna, three runs each, totals over the three)
 

@@ -1,10 +1,12 @@
 """Read-only Inbox search, using the Inbox's thread identity and the existing message word index."""
+import heapq
+import itertools
 import json
 import re
 import time
 import unicodedata
 
-import check_now
+from machine.todos import check_now
 import message_seal
 from machine import own_addresses
 import timeutil
@@ -33,19 +35,30 @@ def _routing(group, row=''):
     return 'COALESCE(' + ','.join(f"NULLIF(NULLIF({THREAD_SQL[k].replace('metadata', row + 'metadata')},''),0)" for k in check_now.THREAD_FIELDS[group]) + f", 'event:' || {row}id)"
 
 
-NAME_SQL = f"""
-    WITH candidates AS MATERIALIZED (
-        SELECT id,account_id,occurred_at,kind IN (SELECT value FROM json_each(:mail)) AS mail,
-               CAST(CASE WHEN kind IN (SELECT value FROM json_each(:mail)) THEN {_routing('email')}
-                         ELSE {_routing('chat')} END AS TEXT) AS thread
-        FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(:accounts))
-             AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY id DESC LIMIT :events
-    ), heads AS (
-        SELECT CAST(substr(max(occurred_at || printf('%020d',id)),-20) AS INTEGER) AS head
-        FROM candidates GROUP BY account_id,mail,thread ORDER BY max(occurred_at || printf('%020d',id)) DESC LIMIT :heads
-    )
-    SELECT {COLUMNS} FROM heads CROSS JOIN events ON id=head ORDER BY occurred_at DESC,id DESC
+# One connection's messages, newest first by its (account_id, occurred_at) index: read only until enough conversations
+# are found (newest_heads)
+ROUTED = f"""
+    SELECT occurred_at,id,kind IN (SELECT value FROM json_each(:mail)) AS mail,
+           CAST(CASE WHEN kind IN (SELECT value FROM json_each(:mail)) THEN {_routing('email')}
+                     ELSE {_routing('chat')} END AS TEXT) AS thread
+    FROM events WHERE account_id=:account AND deleted=0 AND kind IN (SELECT value FROM json_each(:kinds))
+    ORDER BY occurred_at DESC,id DESC
 """
+HEADS = f'SELECT {COLUMNS} FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC'
+
+
+def newest_heads(db, ids, kinds):
+    """The newest message of each of the NAME_HEADS conversations written in last, looking at NAME_EVENTS messages at most."""
+    def walk(account):
+        return ((r['occurred_at'], r['id'], account, r['mail'], r['thread'])
+                for r in db.execute(ROUTED, {'account': account, 'kinds': json.dumps(kinds), 'mail': MAIL_KINDS}))
+    heads = {}
+    for _, event, *thread in itertools.islice(heapq.merge(*map(walk, dict.fromkeys(ids)), key=lambda r: r[:2], reverse=True), NAME_EVENTS):
+        heads.setdefault(tuple(thread), event)
+        if len(heads) >= NAME_HEADS:
+            break
+    return db.execute(HEADS, (json.dumps(list(heads.values())),)).fetchall()
+
 
 # The newest matches of each conversation, so one busy chat leaves room for the others; a few of each, as the newest can
 # be an automated message the Inbox leaves out
@@ -113,10 +126,8 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
         now = time.monotonic()
         if cache is not None and (saved := cache.get(marker)) and saved[0] > now:
             return saved[1]
-        ids, kinds_json = json.dumps(ids), json.dumps(kinds)
         heads, seen = [], set()
-        for row in db.execute(NAME_SQL, {'accounts': ids, 'kinds': kinds_json, 'events': NAME_EVENTS, 'heads': NAME_HEADS,
-                                         'mail': MAIL_KINDS}):
+        for row in newest_heads(db, ids, kinds):
             meta = _meta(row)
             if not last_word(row['kind'], meta, row['title']):
                 if not (found := _latest(db, row)):
@@ -194,7 +205,7 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
 
     names, messages = hits(picked, kinds, RESULTS)
     if not names and not messages and (area or channel):
-        return {**empty, 'elsewhere': any(hits([a['id'] for a in accounts], KINDS, 1, first_only=True, keep=lambda *_: True))}
+        return {**empty, 'elsewhere': any(hits(*inbox.inbox_filters(accounts, '', ''), 1, first_only=True, keep=lambda *_: True))}
     items = []
     for row, meta, key, _ in names + messages:
         saved = inbox_state.get(db, thread_id(key))

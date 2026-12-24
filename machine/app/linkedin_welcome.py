@@ -1,9 +1,9 @@
-"""The LinkedIn welcome's card on the LinkedIn connection (linkedin_welcome.py): the owner writes the three texts, picks
+"""The LinkedIn welcome's card on the LinkedIn connection (machine/people/linkedin_welcome.py): the owner writes the three texts, picks
 the daily cap and the key connection that adds people, approves exactly that once, and pauses, resumes or stops it. A
 mixin of assistant.App (APP_MIXINS). Each action is the owner's own, on the dashboard, never an agent's or a connected
 AI's call. Only while the config flag "linkedin_welcome" is on."""
 import ai_access
-import linkedin_welcome
+from machine.people import linkedin_welcome
 
 from machine import feature_flags
 from machine.owner_error import OwnerError

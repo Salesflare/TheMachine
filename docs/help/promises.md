@@ -3,7 +3,7 @@ title: Promises
 area: cards
 summary: What you said you'd do, and what others promised you. Kept track of by itself.
 covers: promises
-code: dashboard.html, assistant.py, refunds.py
+code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
 ---
 Keep track of what you promised and what others promised you. Your Machine spots promises in your messages by itself.

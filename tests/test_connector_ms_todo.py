@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 
 import abilities
-import activity_log
+from machine.runs import activity_log
 from connectors import ms_todo
 from machine.cards import asked_snooze_time
 from machine.main import App, Store
@@ -23,8 +23,8 @@ import onboarding
 from pinned import pinned
 import sources
 from test_connectors import Response
-import task_sync
-import todo_areas
+from machine.todos import task_sync
+from machine import todo_areas
 
 NOW = '2026-12-04T09:00:00+00:00'
 EMAIL = 'owner@example.test'
@@ -528,7 +528,7 @@ class MicrosoftToDo(unittest.TestCase):
         """Microsoft To Do keeps the date as sent and drops the time, whatever the time zone: a UTC time showed the next
         or the previous day. Read back, that day is The Machine's own, so the to-do keeps its due day and time."""
         for zone, due_at, day in (('America/Los_Angeles', '2026-12-11T01:30+00:00', '2026-12-10'), ('Asia/Tokyo', '2026-12-09T23:30+00:00', '2026-12-10')):
-            with self.subTest(zone=zone), patch('timeutil.local_tz', return_value=ZoneInfo(zone)), patch('task_sync.local_tz', return_value=ZoneInfo(zone)), \
+            with self.subTest(zone=zone), patch('timeutil.local_tz', return_value=ZoneInfo(zone)), patch('machine.todos.task_sync.local_tz', return_value=ZoneInfo(zone)), \
                     patch('machine.store.decisions.local_tz', return_value=ZoneInfo(zone)):
                 sid = self.new_todo('Call ' + zone, due=day, due_at=due_at)
                 self.sync()

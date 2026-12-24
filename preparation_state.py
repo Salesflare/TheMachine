@@ -7,7 +7,7 @@ import uuid
 import i18n
 import journal_scrub
 import message_seal
-from machine import action_basis, todo_states
+from machine import action_basis, answer_size, todo_states
 
 TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 
@@ -52,7 +52,7 @@ SIGNIN_REASONS = {'auth_failed','auth_missing'}
 AUTO_RETRIES = 2
 AUTO_RETRY_BACKOFF = (60, 900)
 FAILED_BEFORE = ('ai_run_failed', 'ai_run_timed_out', 'run_ended_without_preparation', 'completion_unconfirmed', 'ai_run_interrupted',
-                 'prompt_too_long', 'invalid_attachments', 'invalid_request')
+                 'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_cannot')
 MAX_SOURCE_EVENTS = 500  # a run with more inputs can't establish shareable skill provenance
 
 
@@ -76,6 +76,22 @@ def run_basis(db, job):
     return json.dumps(basis, ensure_ascii=False)
 
 
+# Which tools a run called (tool_server_use.used), read without the calls' own rows and all they carried
+CALLS_INDEX = 'CREATE INDEX IF NOT EXISTS preparation_calls_tool ON preparation_calls(job_id,tool)'
+
+
+def calls_index(connect):
+    """The index on the calls there are already, once: beside the running service (serve.py), as with hundreds of MB of
+    them reading the disk takes 10 s. That is read first, holding up nobody; then making it holds up other writes for a
+    moment only. Until it is there the same question takes longer, with the same answer."""
+    with connect() as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='preparation_calls_tool'").fetchone():
+            return
+        db.execute('SELECT count(tool) FROM preparation_calls NOT INDEXED').fetchone()
+    with connect() as db:
+        db.execute(CALLS_INDEX)
+
+
 def initialize(db):
     db.executescript('''
       CREATE TABLE IF NOT EXISTS preparation_runs(
@@ -84,9 +100,12 @@ def initialize(db):
       CREATE TABLE IF NOT EXISTS preparation_calls(
         job_id TEXT NOT NULL,call_id TEXT NOT NULL,tool TEXT NOT NULL,params TEXT NOT NULL,
         result TEXT,error TEXT,started_at TEXT NOT NULL,finished_at TEXT,PRIMARY KEY(job_id,call_id));
+      CREATE INDEX IF NOT EXISTS preparation_runs_todo ON preparation_runs(suggestion_id);
       CREATE TABLE IF NOT EXISTS gateway_starts(
         job_id TEXT PRIMARY KEY,request TEXT NOT NULL,created_at TEXT NOT NULL);
     ''')
+    if not db.execute('SELECT 1 FROM preparation_calls LIMIT 1').fetchone():
+        db.execute(CALLS_INDEX)  # nothing to read; else calls_index makes it, once the service answers pages
     columns = {r['name'] for r in db.execute('PRAGMA table_info(preparations)')}
     if 'session_job_id' not in columns:
         db.execute('ALTER TABLE preparations ADD COLUMN session_job_id TEXT')
@@ -128,6 +147,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
     if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_note TEXT')
+    if 'words_asked' not in run_columns:  # when its result in words alone was asked about, once (machine/app/words_only.py)
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN words_asked TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -340,6 +361,11 @@ def prepared_ahead(db, run):
     return (kind == 'ahead' and not basis.get('resumed')) or (bool(run['early']) and kind not in OWNER_ASKED)
 
 
+def claim_words(db, job_id, stamp):
+    """Take the run's one question about its result in words alone (machine/app/words_only.py); False when it was asked."""
+    return db.execute('UPDATE preparation_runs SET words_asked=? WHERE job_id=? AND words_asked IS NULL', (stamp, job_id)).rowcount == 1
+
+
 def note_saved(db, job_id, stamp):
     """The run saved its result or blocker and ends by itself now. Kept on the run: its preparation's row moves on to
     the next one, sometimes in the same second (action_runs.stop_stale_runs)."""
@@ -410,6 +436,14 @@ def slack_parked(db, job_id, ended=False):
     turn is over."""
     return db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND slack_resume_at IS NOT NULL'
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
+
+
+def waits_for_result(db, job_id):
+    """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
+    on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
+    return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
 
 
 # A preparation still 'running' whose run has ended its turn and only waits for Slack (its save is held, or it carries on by
@@ -518,18 +552,19 @@ def hand_back_note(db, job_id):
 
 
 def forget_calls(db, job_ids=(), rowids=()):
-    """Tool calls an owner's delete reaches (experience.py): all of these jobs, and these rows. Returns how many."""
+    """Tool calls an owner's delete reaches (machine/runs/experience.py): all of these jobs, and these rows. Returns how many."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
         return 0
     gone = 0
-    for column, values in (('job_id', sorted(set(job_ids or ()))), ('rowid', sorted(set(rowids or ())))):
+    for sql, values in (('DELETE FROM preparation_calls WHERE job_id IN (SELECT value FROM json_each(?))', sorted(set(job_ids or ()))),
+                        ('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', sorted(set(rowids or ())))):
         for i in range(0, len(values), 500):
-            part = values[i:i + 500]
-            gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
+            gone += db.execute(sql, (json.dumps(values[i:i + 500]),)).rowcount
     return gone
 
 
 BODIES = ('params', 'result')  # what compaction compresses; `error` is a short line
+PUT_BODY = {'params': 'UPDATE preparation_calls SET params=? WHERE rowid=?', 'result': 'UPDATE preparation_calls SET result=? WHERE rowid=?'}
 
 
 def compact_calls(db, rowids, smallest=0):
@@ -548,7 +583,7 @@ def compact_calls(db, rowids, smallest=0):
             text = sealer.open(value)
             packed = sealer.seal_packed(text)
             if len(packed) < len(value) and sealer.open(packed) == text:
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (packed, rowid))
+                db.execute(PUT_BODY[column], (packed, rowid))
                 changed += 1
     return changed
 
@@ -563,7 +598,7 @@ def expand_calls(db, rowids):
     for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
         for column, value in zip(BODIES, values):
             if message_seal.is_packed(value):
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (sealer.seal(sealer.open(value)), rowid))
+                db.execute(PUT_BODY[column], (sealer.seal(sealer.open(value)), rowid))
                 changed += 1
     return changed
 
@@ -694,6 +729,28 @@ def call_action(params):
     return action if isinstance(action, str) else None
 
 
+def saving_run(db, suggestion_id, job_id, action='prepare'):
+    """The run a save (or `action`) counts for, given the id it carries. A run that goes on in a session (after a usage limit, a retry)
+    reads the ended run's message there too, and can take the id from that one: refused, its answer was lost and a retry
+    answered the owner a second time. Each call is recorded under the run that really makes it (tool_intent, in OpenClaw and in our own engine), so an
+    ended run's id counts for the to-do's present run only while that one has such a save open, in the same session.
+    Anything else keeps the id it came with, and is refused as before."""
+    now_on = db.execute("""SELECT p.job_id FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id
+        JOIN preparation_runs o ON o.job_id=? AND o.suggestion_id=p.suggestion_id AND o.session_job_id=r.session_job_id
+        WHERE p.suggestion_id=? AND p.job_id!=o.job_id AND p.status IN ('starting','running') AND r.finished_at IS NULL
+        AND o.finished_at IS NOT NULL""", (job_id, suggestion_id)).fetchone()
+    if not now_on:
+        return job_id
+    for call in db.execute("SELECT params FROM preparation_calls WHERE job_id=? AND tool='assistant_signals' AND finished_at IS NULL", (now_on['job_id'],)):
+        params = decoded(call['params'])
+        if call_action(params) != action:
+            continue
+        given = params.get('args') if isinstance(params.get('args'), dict) else params
+        if clipped(params) or given.get('job_id') == job_id:
+            return now_on['job_id']
+    return job_id
+
+
 def tool_result(db, args, stamp):
     db.execute('UPDATE preparation_calls SET result=?,error=?,finished_at=? WHERE job_id=? AND call_id=?',
                (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_id(db, args['call_id'])))
@@ -704,6 +761,7 @@ def tool_result(db, args, stamp):
 READ_ACTIONS = {'assistant_signals': {'status', 'events', 'preparation_history'},
                 'browser': {'status', 'snapshot', 'screenshot', 'tabs', 'console'}}
 PAGE = 24000
+HISTORY_ROOM = 60000  # of answer_size.FULL: a page as the agent gets it, with room for the instruction
 
 
 def decoded(value):
@@ -797,6 +855,8 @@ def history(db, job_id, offset=0, ref=None, *, mark=True):
         text = json.dumps([x for x in map(summary, calls) if x], ensure_ascii=False)
         instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.'
     offset=max(0,int(offset)); end=offset+PAGE
+    while end-offset>1000 and answer_size.size(text[offset:end])>answer_size.room(HISTORY_ROOM):
+        end-=(end-offset)//8  # its quotes and backslashes are escaped again on the way to the agent
     # Only the page that actually ends the history counts as having read it; mark=False: a start's own copy, which
     # counts once that start went (machine/app/start_status.py).
     if mark and ref is None and end>=len(text) and offset<max(len(text),1):

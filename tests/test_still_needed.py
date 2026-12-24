@@ -1,4 +1,4 @@
-"""Still needed? (still_needed.py): an open to-do nobody touched for a week asks once, with the weekly recap's Drop and
+"""Still needed? (machine/todos/still_needed.py): an open to-do nobody touched for a week asks once, with the weekly recap's Drop and
 Keep; Keep never asks again, Drop is Not needed, and no answer folds it out of the way instead of deleting it. Made-up
 to-dos only; nothing is sent."""
 import datetime as dt
@@ -10,14 +10,14 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import test_ux as ux
-import activity
-import still_needed
+from machine.runs import activity
+from machine.todos import still_needed
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 import machine.app.recap as machine_app_recap
 import machine.delivery.push as machine_delivery_push
 import machine.main as machine_main
-import recurring
+from machine.todos import recurring
 
 NOW = '2026-11-06T09:00:00+00:00'
 TZ = ZoneInfo('Europe/Brussels')

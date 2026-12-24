@@ -6,7 +6,7 @@ It is a draft ahead (Store.start_ahead) under a decision of its own, PREFIX with
 ahead in the day's room. No table of its own."""
 import json
 
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 import preparation_state
 from machine import todo_states
 from machine.store import ahead_hold, ahead_rank, cards

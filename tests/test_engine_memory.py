@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT)]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 import talk_live  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import memory  # noqa: E402
@@ -163,6 +163,27 @@ class Memory(unittest.TestCase):
             with self.subTest(settings=settings):
                 self.allow(settings)
                 self.assertEqual(len(self.ask('blue tiles')), sees)
+
+    def test_a_routine_that_a_message_started(self):
+        """It reads one side, Work or Personal; what was said in another run doesn't say which side that was."""
+        self.note('MEMORY.md', 'The blue tiles are in the shed.')
+        self.said('We picked the blue tiles.')
+        with self.connect() as db:
+            db.execute('CREATE TABLE routine_runs(id TEXT, events TEXT)')
+            db.executemany('INSERT INTO routine_runs VALUES(?,?)', [('message', '[7]'), ('clock', None), ('clock2', '[]')])
+        self.fill()
+        for kind, session, sources in (('routine', 'message', ['memory']), ('routine', 'nowhere', ['memory']), ('routine', 'clock', ['memory', 'sessions']),
+                                       ('routine', 'clock2', ['memory', 'sessions']), ('review', 'message', ['memory', 'sessions'])):
+            self.run_.kind, self.run_.session = SimpleNamespace(name=kind), session
+            self.assertEqual([r['source'] for r in self.answer('blue tiles')['results']], sources, (kind, session))
+            self.assertEqual(len(self.answer('blue tiles', corpus='sessions')['results']), len(sources) - 1)
+
+    def test_switched_off_is_off_for_reading_too(self):
+        self.note('MEMORY.md', 'hidden treasure')
+        self.assertIn('treasure', memory.do(self.run_, 'memory_get', {'path': 'MEMORY.md'}))
+        self.allow({'memory': {'search': {'enabled': False}}})
+        said = json.loads(memory.do(self.run_, 'memory_get', {'path': 'MEMORY.md'}))
+        self.assertEqual((said['text'], said['disabled']), ('', True))
 
     def test_nothing_outside_the_notes_is_read(self):
         (self.home / 'secret.md').write_text('hidden treasure', encoding='utf-8')

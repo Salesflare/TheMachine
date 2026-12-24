@@ -23,7 +23,7 @@ import json
 import re
 import sqlite3
 
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.shared_graph import core as shared_graph
 import timeutil
 from machine.kinds import CODING_SESSIONS
@@ -116,6 +116,7 @@ def find(db, words, caller=OWNER, kinds=KINDS, limit=10, also=None):
         hits = _phone_hits(db, words, kinds) if looks_like_phone(words) else graph.find(db, words, max(limit * 3, limit + 10), kinds, also=also)
     except sqlite3.OperationalError:
         return []  # no Graph yet
+    hits = labels.first(db, words, hits)
     return [r for r in hits if visible(graph.node_view(r), caller)][:limit]
 
 
@@ -131,7 +132,8 @@ def named(db, words, caller=OWNER, kinds=NAMED, also=None):
     for r in find(db, words, caller, kinds, 10, also):
         if set(said) <= set(re.findall(r'\w+', str(r['name'] or '').casefold())):
             return r
-    return None
+    hits = [r for i in labels.exact(db, words, kinds) if (r := graph.resolve(db, i['id'])) and visible(graph.node_view(r), caller)]
+    return hits[0] if len(hits) == 1 else None  # what they are to the owner ("accountant"); several have it: never one of them
 
 
 def record(db, ref, caller=OWNER, kinds=KINDS, also=None):
@@ -175,32 +177,40 @@ def held(db, rows, area=None):
     return {r['id'] for r in rows if is_held(r)}
 
 
-def held_check(db, area=None):
+def held_check(db, area=None, few=False, own=None):
     """held() as a check for one row at a time: row -> True when a connected AI never reads it. The Only you messages
-    and the thread calls are loaded once, on first use, so many rows cost one load."""
+    and the thread calls are loaded once, on first use, so many rows cost one load. few: a handful of rows, so each
+    one's thread is looked up by its key instead of loading every call of a long history. own (account ids): for the
+    owner's own to-do instead, which nobody else sees: what is kept from others is listed, only the other area's threads
+    are not, and a coding session only of these accounts."""
     loaded = {}
 
     def call(r):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
-            loaded['hidden'] = set(graph.hidden_event_ids(db))
+            loaded['hidden'] = set(graph.hidden_event_ids(db)) if own is None else set()
             loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
             try:
-                loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
+                loaded['calls'] = {} if few else {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
                 loaded['calls'] = {}  # no Shared Graph here
         meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         thread = shared_graph.thread_of(r['kind'], meta, r['id'])
+        if few and thread not in loaded['calls']:
+            try:
+                loaded['calls'][thread] = tuple(db.execute('SELECT verdict,hand FROM share_threads WHERE thread=?', (thread,)).fetchone() or (None, None))
+            except sqlite3.OperationalError:
+                loaded['calls'][thread] = (None, None)  # no Shared Graph here
         return thread, loaded['calls'].get(thread, (None, None))
 
     def check(r):
         if r['kind'] in CODING_SESSIONS:
-            return True
+            return own is None or r['account_id'] not in own
         thread, (verdict, hand) = call(r)
         if r['id'] in loaded['hidden'] or thread in loaded['threads']:
             return True
         # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
-        return (verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
+        return ((own is None and (verdict == 'sensitive' or hand == 'private')) or (verdict == 'personal' and area == 'work')
                 or (verdict in ('client', 'internal') and area == 'personal'))
     check.verdict = lambda r: call(r)[1][0]
     return check
@@ -314,7 +324,7 @@ def open_with(store, config, node_id, caller=OWNER, limit=10):
 
 def card_area(config, account_ids, pinned=None):
     """A to-do's area: Work when any of its accounts is Work, else Personal. pinned: its area column (Personal there is
-    Personal: the owner's own life on a work mailbox, todo_areas.py)."""
+    Personal: the owner's own life on a work mailbox, machine/todo_areas.py)."""
     if pinned == 'personal':
         return 'personal'
     ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else (account_ids or [])

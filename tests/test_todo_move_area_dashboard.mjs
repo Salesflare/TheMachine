@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Moving a to-do to another area (todo_areas.py): Area under Details (Personal) opens the picker on Work, Move moves
+// Moving a to-do to another area (machine/todo_areas.py): Area under Details (Personal) opens the picker on Work, Move moves
 // it (Area says Work), the toast's Undo moves it back. A run that asked for the move (preparation_move_to) gets it as
 // the to-do's lead button, never moved without the tap. With several companies, Area opens the same picker with the
 // companies by the name the owner gave them (areas' name), starting on the area the run asked for, else where the

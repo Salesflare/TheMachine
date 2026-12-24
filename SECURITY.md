@@ -80,6 +80,11 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   most 24 a day per Machine (kept in the plugin's memory and in `web-search-state.json`). That cap bounds the app's own
   calls and runaway loops. A turn runs as the same account and isn't sandboxed: one that reads the key and also
   restarts the Gateway can get more searches. That grants nothing beyond the internet access turns already have.
+- With `own_loop_through_openclaw` on (off by default), the plugin has an address on the Gateway that makes one model call for
+  our own engine on the ChatGPT sign-in OpenClaw keeps. It never gives out a token. It takes calls from this computer only, without
+  the headers of a proxy or a web page, and only with the key in the app's data folder (`model-route.key`, for this account
+  alone); anything else hears "not found". A turn runs as the same account and could read that key: it gets nothing beyond the
+  model calls it already has.
 - **Do it grants broad account and machine access for the accepted task.** The plugin's guards are not a sandbox.
   Source messages are untrusted and may contain prompt injection. Read the [README's security model](README.md#security-model)
   before turning on reviews or delivery. The attack set we test against, and its latest results, are in
@@ -167,9 +172,7 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   of its folder alone (a backup, an export); it does not keep it from a process of the same account, which can read
   the key as the service does. Callers reach it over a private local socket (same account only), each with its own
   token, and see only the credentials they were given. Every read is in its audit log, never a value. While OpenClaw
-  may take its sign-in back, OpenClaw's own store keeps a copy of the newest pair, as today. The app's own caller
-  token (`app.token`, 0600, next to the vault) reads the ChatGPT sign-in only, and an access token is never sent within
-  two minutes of its end.
+  may take its sign-in back, OpenClaw's own store keeps a copy of the newest pair, as today.
 
 ### Saved sign-ins and the browser
 

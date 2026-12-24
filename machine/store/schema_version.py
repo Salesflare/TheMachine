@@ -17,18 +17,18 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 53
+SCHEMA_VERSION = 61
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
     2: 'private_gone: ids of private messages that went (an exclusion or Delete permanently), for the knowledge export',
-    3: 'note_versions: earlier versions of USER.md and MEMORY.md (note_history.py), a new table, empty',
+    3: 'note_versions: earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py), a new table, empty',
     4: "r2_*: the R2 check's own run database (evals/regeneration/rebuild.py), listed; a Machine's tables are unchanged",
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
     7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
     8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (grant_history.py), a new table",
-    9: 'result_files: Do it result files kept as records (result_files.py), a new table, empty',
+    9: 'result_files: Do it result files kept as records (machine/runs/result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
     11: "r2b_*: the R2b check's own run database (evals/regeneration/kinds.py), listed; a Machine's tables are unchanged",
     12: "whatsapp_media_left_out: messages whose photo or voice note the owner's rules left out, ids only (whatsapp_images.py), a new table, empty",
@@ -36,22 +36,22 @@ MIGRATIONS = {
     14: "browser_devices, browser_inbox and browser_forgotten: browsers that send their history through The Machine's extension (browser_history.py), new tables, empty",
     15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (machine/routines/mail_cleanup.py), new table, empty',
     salesflare_links.STEP: "Salesflare links: stored account links to the broken info page open the account's feed (salesflare_links.py)",
-    17: 'task_links: which task in a task app (Todoist) is which to-do (task_sync.py), a new table, empty',
+    17: 'task_links: which task in a task app (Todoist) is which to-do (machine/todos/task_sync.py), a new table, empty',
     18: 'leaddelta_people: LeadDelta connections as listed (machine/people/leaddelta.py), a new table, empty',
     19: "obsidian_notes: what the Machine has of an Obsidian vault the desktop app sends, keys and hashes only (machine/sources/obsidian.py), a new table, empty",
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
-    21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (linkedin_welcome.py), new tables, empty',
+    21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (machine/people/linkedin_welcome.py), new tables, empty',
     22: "chat_groups: a chat group's own picture and members from its source (chat_groups.py); group_asks in the Telegram store, new tables, empty",
     23: "browser_seen, browser_hidden, browser_retired, browser_generation, browser_rules, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
     24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',
     25: 'inbox_state: Inbox Done and Snooze choices and their history, a new table, empty',
     26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (machine/routines/goals.py), new tables, empty',
-    27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (history_notes.py), a new table, empty",
+    27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (machine/learning/history_notes.py), a new table, empty",
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
-    29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
+    29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (machine/graph/doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',
-    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
-    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
+    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (machine/search/attachment_passages.py), new tables, filled a little at a time',
+    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (machine/search/result_search.py), new tables, filled a little at a time',
     33: "linkedin_sequences and linkedin_limits: LinkedIn sequences and the account-wide limits (linkedin_sequences.py); the LinkedIn welcome's "
         'linkedin_welcome moved in as the first sequence and dropped, its people tagged with it',
     34: 'imessage_receipts: delivery and read states of the owner\'s own iMessages (machine/sources/imessage.py), a new table, empty',
@@ -74,10 +74,18 @@ MIGRATIONS = {
     51: 'search_order_counts: how often a cited message stood where in two orders of search (machine/search/compare_orders.py), a new table, empty',
     52: 'recall_files, recall_passages, recall_vectors and recall_search: notes and conversations as our own engine\'s memory_search finds them (machine/search/recall_index.py), new tables, filled a little at a time while own_loop is on',
     53: 'runtime_items, runtime_runs, runtime_calls and model_use: our own engine\'s to-do sessions, its runs, what each call used and one-shot tokens per purpose (machine/store/runtime_items.py, machine/store/model_use.py), new tables, empty',
+    54: 'speed_days: how fast this Machine\'s own work went per day, counts and seconds only (machine/speed_days.py), a new table, empty',
+    55: 'mail_met and mail_met_left: who the owner wrote to by mail and when each address first wrote, and the messages still to read for it (machine/store/mail_met.py), new tables, filled a little at a time',
+    56: 'kinds_held: which kinds of message each account ever held (machine/store/kinds_held.py), a new table, filled by one read after the first list',
+    57: "review_given and review_cut: how much of each message a review's answers brought it, and what came back cut (machine/store/review_delivery.py), new tables, empty",
+    58: 'review_missed and review_missed_counts: messages a review closed without their full text, and how many (machine/store/review_missed.py), new tables, empty',
+    59: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
+    60: 'graph_who, graph_message, graph_on and their totals: who is on each message, for the Graph\'s builds (machine/graph/lists.py), new tables, filled a little at a time',
+    61: 'event_counts_saved: how many messages each connection has, as last counted, for the first list after a start (machine/store/event_counts.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '9f497e7ab05c5dd80d7d0fee0af7d32ac34cf72fdf11cefaa9e1a33a1b08d4f7'
+TABLES_DIGEST = 'c041ef0f821ff885343b6c2d5351380d5fefb1c426cbcbea5c945e89e56c5855'
 
 
 def tables_digest(names):

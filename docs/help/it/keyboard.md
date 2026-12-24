@@ -1,68 +1,76 @@
 ---
-title: Tastiera e tavolozza dei comandi
+title: Tastiera e palette dei comandi
 area: getting-started
-summary: Raggiungi tutto nella dashboard dalla tastiera: la tavolozza dei comandi, i tasti di navigazione, lo spostamento tra le attività e i tasti per un’attività.
+summary: Raggiungi tutto ciò che c’è nella dashboard usando la tastiera: la palette, i tasti di navigazione, gli spostamenti tra le attività e i tasti per gestire un’attività.
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 50f696f21c7ded6a
+translated: 6fb030048ca4553f
 ---
-## La tavolozza
+## La palette
 
-Premi `⌘K` su Mac, `Ctrl K` su Windows e Linux oppure `/` per aprire **Ricerca e comandi**. Digita una parte del nome di un’azione, una pagina, un’attività, una persona, un’organizzazione, un progetto o un messaggio. Se hai collegato Cronologia del browser, le pagine che hai visitato e le tue ricerche compaiono in Cronologia del browser. Usa i tasti freccia e Invio, oppure Esc per chiudere. I comandi recenti compaiono per primi. **Mostra tutti i risultati** apre tutti i messaggi corrispondenti.
+Premi `⌘K` su Mac, `Ctrl K` su Windows e Linux oppure `/` per aprire **Ricerca e comandi**. Digita parte di un nome: un’azione, una pagina, un’attività, una persona, un’organizzazione, un progetto o un messaggio. Se hai collegato la cronologia del browser, sotto Cronologia del browser vedrai le pagine visitate e le ricerche. Usa i tasti freccia e Invio, oppure Esc per chiudere. I comandi recenti compaiono per primi e **Vedi tutti i risultati** apre tutti i messaggi corrispondenti.
 
-Sul telefono, tocca l’icona di ricerca nella barra superiore.
+Sul telefono, tocca l’icona di ricerca nella barra in alto.
 
 ## Fai una domanda
 
-Digita una domanda, per esempio «cosa ha detto Kim del progetto pilota?», e sopra ai risultati compare una risposta breve basata sulla tua posta e sui tuoi messaggi, con un link a ogni messaggio usato. La risposta è nella lingua in cui fai la domanda e si basa solo sull’area che stai visualizzando (Tutto, Lavoro o Personale). Un nome o qualche parola chiave avviano una semplice ricerca.
+Digita una domanda, per esempio “cosa ha detto Kim sul progetto pilota?”, per vedere sopra i risultati una breve risposta basata sulle tue email e sui tuoi messaggi, con un link a ogni messaggio utilizzato. La risposta è nella lingua in cui fai la domanda e usa solo i contenuti dell’area che stai visualizzando (Tutto, Lavoro o Personale). Un nome o qualche parola chiave avvia una semplice ricerca: fino a tre parole mostrano solo i messaggi che contengono la maggior parte di quelle parole o termini dal significato simile.
 
-Quando le parole che digiti sembrano una domanda, il primo risultato è **Chiedi:** seguito dalla domanda. Premi Invio o toccalo per inviare subito la domanda. Gli altri risultati compaiono sotto.
+Se la frase sembra una domanda, il primo risultato sarà **Chiedi:** seguito dalla domanda. Premi Invio o toccalo per inviarla subito. Gli altri risultati compariranno sotto.
 
-Chiedi di una persona e di un periodo, per esempio «cosa ha detto Kim la settimana scorsa?», e verranno letti solo i messaggi inviati da quella persona o scambiati con lei in quei giorni, nel tuo fuso orario. Se non ha scritto nulla in quel periodo, te lo dice e mostra il suo messaggio più recente con la data.
+Chiedi di una persona e di un periodo, per esempio “cosa ha detto Kim la settimana scorsa?”, e la ricerca userà solo i messaggi inviati da quella persona o scambiati con lei in quei giorni, nel tuo fuso orario. Se in quel periodo non ha inviato nulla, te lo dice e mostra il suo messaggio più recente con la data.
 
-Chiedi informazioni su una delle tue caselle di posta o dei tuoi account di chat, per esempio «cosa c’è di nuovo nella mia posta personale?», indica il suo indirizzo oppure chiedi «cosa ha inviato Kim su WhatsApp?». Verranno letti solo i messaggi di quell’account, i più recenti se non specifichi altro. L’assistente sa come sta andando quella connessione, per esempio se in Connessioni serve il tuo intervento, quando è stata letta l’ultima volta e se la lettura è arrivata alla fine. Non la rilegge.
+Puoi anche indicare che rapporto hai con una persona, per esempio “cosa mi ha chiesto il mio commercialista?” o “cosa ha detto la nostra banca?”, in qualsiasi lingua. La persona viene identificata usando **Cosa rappresenta per te** nella sua pagina del [Graph](graph.md). Se fino a tre persone corrispondono, la risposta le distingue per nome. Se sono più di tre, ti chiede quale intendi.
 
-Chiedi informazioni su ciò che è appena arrivato, per esempio «è arrivata un’email 8 minuti fa nella mia casella di lavoro», e verrà letto tutto ciò che è arrivato lì da circa quel momento, indipendentemente da come lo descrivi. Un messaggio viene trovato non appena è stato letto, prima ancora che sia stato esaminato. I nomi corrispondono anche senza accenti e trattini: «Soren Kjaer» trova Søren Kjær.
+Nessuno ha ancora questa descrizione? Allora la ricerca esamina chi compare nei tuoi messaggi: “Probabilmente Ann Lee: …” se gli indizi sono chiari, ma senza darlo per certo. Se non riesce a identificarla, te lo dice e ti chiede chi è, mostrando le persone più probabili sotto la risposta. Scegline una: verrà salvata in **Cosa rappresenta per te** e la domanda riceverà una nuova risposta. Compaiono solo le persone con messaggi nell’area che stai visualizzando.
 
-Se non trova nulla sull’argomento, cerca anche nel resto dell’area che stai visualizzando e ti dice dove ha trovato le informazioni.
+Puoi fare domande su una delle tue caselle di posta o dei tuoi account di chat, per esempio “quali sono le novità nella mia posta personale?”, indicarne l’indirizzo oppure chiedere “cosa mi ha mandato Kim su WhatsApp?”. Verranno letti solo i messaggi di quell’account, a partire dai più recenti se non specifichi altro. La ricerca mostra anche lo stato della connessione, per esempio Serve il tuo intervento in Connessioni, quando è stata letta l’ultima volta e se la lettura è arrivata fino in fondo. Non la legge di nuovo.
 
-Se hai collegato Cronologia del browser, puoi chiedere informazioni sulla tua attività di navigazione, per esempio «cosa ho cercato su Google questa settimana?». Verranno lette solo le tue ricerche di quei giorni, ognuna con le pagine che hai aperto subito dopo, e la risposta riassumerà gli argomenti che hai approfondito. Se chiedi quali pagine hai letto, verranno lette quelle. Una pagina aperta più volte viene conteggiata una sola volta, qui come nella ricerca.
+Puoi chiedere dei messaggi appena arrivati, per esempio “è arrivata un’email 8 minuti fa nella mia casella di lavoro”, e verranno letti tutti i messaggi arrivati lì da quel momento circa, qualunque parola usi per indicarlo. Un messaggio viene trovato appena è stato letto, prima ancora di essere esaminato. I nomi corrispondono anche senza accenti e trattini: “Soren Kjaer” trova Søren Kjær.
 
-Se non hai collegato un indirizzo, te lo dice e ti invita ad aggiungerlo in Connessioni. Se hai selezionato Lavoro, le caselle di posta Personale non sono visibili, e viceversa.
+Se nell’area non trova nulla sull’argomento, cerca anche nel resto dell’area che stai visualizzando e ti dice dove ha trovato le informazioni.
 
-L’assistente legge anche ciò che la Machine conserva già sull’argomento: promesse aperte o chiuse negli ultimi 30 giorni, ciò che ha appreso, il riepilogo della persona, del progetto o dell’organizzazione di cui chiedi informazioni, le note delle riunioni, i documenti e i risultati precedenti dell’IA.
+Se hai collegato la cronologia del browser, puoi chiedere delle tue ricerche, per esempio “cosa ho cercato su Google questa settimana?”. Verranno lette solo le ricerche di quei giorni, insieme alle pagine aperte subito dopo ciascuna. La risposta riassume gli argomenti che hai approfondito. Se chiedi quali pagine hai letto, verranno lette quelle pagine. Una pagina aperta più volte viene conteggiata una sola volta, qui e nella ricerca.
 
-Ogni elemento usato nella risposta compare sotto, indicato in base al tipo, per esempio Promessa, Appreso, Riepilogo o Risultato IA, e apre la posizione in cui si trova. Viene letto solo ciò che corrisponde alla ricerca, nell’area che stai visualizzando.
+Se non hai collegato un indirizzo, te lo dice e ti invita ad aggiungerlo in Connessioni. Una casella di posta Personale non è visibile quando hai selezionato Lavoro, e viceversa.
 
-Chiedi com’era qualcosa, per esempio «quanto abbiamo pagato Initech a giugno?» o «prima del rinnovo», e verranno lette anche le informazioni apprese che non sono più valide, con la data in cui sono state apprese e quella in cui sono cambiate. Se sono cambiate più volte, vengono mostrate per prime le versioni note in quel periodo. Quelle sono le date in cui la Machine ha notato il cambiamento, non necessariamente quelle in cui l’informazione è diventata o ha smesso di essere vera. Le informazioni che hai rimosso non ricompaiono.
+La ricerca legge anche le informazioni che la Machine conserva già sull’argomento: promesse aperte o chiuse negli ultimi 30 giorni, ciò che ha appreso, il riepilogo della persona, del progetto o dell’organizzazione di cui chiedi, note delle riunioni, documenti e risultati precedenti dell’IA.
 
-Se la risposta non c’è o è solo parziale, l’assistente cerca una sola volta nelle tue caselle di posta dell’area che stai visualizzando, anche nei messaggi meno recenti, e risponde in base a ciò che trova, con un link a ogni messaggio. Cerca solo in Gmail e Outlook, mai in una Fleet. I messaggi meno recenti trovati servono da contesto, non creano nuove attività o promesse. Se non è stato possibile cercare in una casella, te lo dice.
+Ogni elemento usato nella risposta compare sotto di essa, con il relativo tipo (per esempio Promessa, Appreso, Riepilogo o Risultato dell’IA) e un link alla sua posizione. Vengono letti solo i contenuti corrispondenti nell’area che stai visualizzando.
 
-Se ci sono più persone con quel nome, ti dice a chi si riferisce. Se un’altra di loro ha scritto nelle ultime 3 ore, mostra i messaggi di entrambe. Gli altri messaggi letti compaiono in Messaggi. La domanda suggerita da una ricerca vuota riguarda solo le persone per cui ci sono messaggi. La risposta non invia nulla né aggiunge attività e richiede un modello (Impostazioni, Modello).
+Puoi chiedere com’era una certa situazione, per esempio “quanto abbiamo pagato Initech a giugno?” o “prima del rinnovo”. La ricerca include anche ciò che aveva appreso ma che non è più valido, con la data in cui l’ha appreso e quella in cui è cambiato. Se è cambiato più volte, mostra prima le versioni che conosceva in quel periodo. Sono le date in cui la Machine se n’è accorta, non necessariamente quelle in cui la situazione è diventata o ha smesso di essere vera. Ciò che hai eliminato non riappare.
 
-Se non ricevi una risposta, l’assistente ti spiega perché: il modello sta impiegando troppo tempo a rispondere (riprova tra un minuto), non è raggiungibile (controlla in Impostazioni, Modello) oppure hai fatto troppe domande in un’ora.
+Mentre legge i contenuti disponibili, la ricerca controlla una volta anche le tue caselle di posta dell’area che stai visualizzando, compresi i messaggi più vecchi. Non lo fa per domande sul funzionamento dell’app, per chiedere un conteggio o per consultare le attività e il calendario aperti. Se i contenuti disponibili bastano a rispondere, non aspetta i risultati delle caselle di posta e non conserva nulla da lì.
+
+Se trova solo una risposta parziale, la mostra per prima e la sostituisce con una risposta più completa se le caselle di posta aggiungono informazioni. Se non trova nulla, mostra **Sto cercando nelle tue caselle di posta…** e poi risponde usando i risultati, con un link a ciascuno. Cerca solo in Gmail e Outlook, mai nelle caselle di una Fleet. I messaggi più vecchi servono solo da contesto e non diventano nuove attività o promesse. Se non riesce a cercare in una casella, te lo dice.
+
+Se ci sono più persone con quel nome, ti dice a quale si riferisce. Se un’altra di loro ha scritto nelle ultime 3 ore, mostra i messaggi di entrambe.
+
+Gli altri messaggi compaiono sotto Messaggi solo se riguardano la tua domanda, provengono dalla persona di cui hai chiesto oppure risalgono ai giorni o alla casella che hai indicato. **Vedi tutti i risultati** mostra gli altri. La domanda suggerita quando la ricerca non trova nulla è l’unica per cui esistono messaggi. La risposta non invia nulla e non aggiunge attività. Serve un modello (Impostazioni, Modello).
+
+Se non ricevi una risposta, ti spiega perché: il modello è lento a rispondere in questo momento (riprova tra un minuto), non è raggiungibile (controlla in Impostazioni, Modello) oppure hai fatto troppe domande in un’ora.
 
 ## Scorciatoie
 
 Premi `?` per aprire **Scorciatoie da tastiera**, l’elenco completo per il tuo computer.
 
-- Vai a una pagina: `G`, poi `T` per Attività, `C` per Calendario, `R` per Routine, `P` per Persone, `O` per Organizzazioni, `J` per Progetti, `F` per Fleet, `L` per Apprendimento, `N` per Connessioni e `,` per Impostazioni. `G` seguito da `E` apre i risultati della ricerca dei messaggi.
-- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` avvia Parla o lo termina se è in corso. `J` e `K` (oppure `↓` e `↑`) permettono di spostarsi in un elenco. Invio apre l’elemento selezionato.
+- Vai a una pagina: `G` poi `T` Attività, `C` Calendario, `R` Routine, `P` Persone, `O` Organizzazioni, `J` Progetti, `F` Fleet, `L` Apprendimento, `N` Connessioni, `,` Impostazioni. `G` poi `E` apre i risultati della ricerca dei messaggi.
+- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` avvia Talk o lo termina se è in corso. `J` e `K` (oppure `↓` e `↑`) scorrono un elenco; Invio apre l’elemento selezionato.
 - Su un’attività: `E` la rinomina, `S` la posticipa, `D` la segna come completata, `R` apre la chat.
-- Nel Calendario: `T` va a oggi, `J` e `K` (oppure `→` e `←`) passano alla settimana o al mese successivi o precedenti. `A`, `W` e `M` passano rispettivamente alle viste Agenda, Settimana e Mese.
-- Su un computer, `⌘B` su Mac oppure `Ctrl B` su Windows e Linux riduce la barra laterale a icone e la ripristina.
+- Nel Calendario: `T` torna a oggi, `J` e `K` (oppure `→` e `←`) passano alla settimana o al mese successivo o precedente. `A`, `W` e `M` passano rispettivamente ad Agenda, Settimana e Mese.
+- Su un computer, `⌘B` su Mac o `Ctrl B` su Windows e Linux comprime la barra laterale mostrando solo le icone, e viceversa.
 
 I tasti non funzionano mentre digiti in un campo.
 
 ## Spostarsi
 
-- Quando apri una pagina con la tastiera, il focus va sul primo elemento.
-- `J` o `↓` passa all’attività successiva; `K` o `↑` a quella precedente. Anche l’inizio di un elenco chiuso è una tappa: premi Invio o `→` per aprirlo, `←` per richiuderlo.
-- Invio su un’attività apre la chat, pronta per scrivere. Esc esce dal campo e un altro Esc chiude la chat e torna all’attività. Se il campo è vuoto, basta un Esc per chiuderlo.
-- Esc chiude anche una finestra di dialogo, la tavolozza e l’elenco delle scorciatoie, riportando il focus al punto in cui si trovava.
-- Tab sposta il focus tra i pulsanti. L’elemento selezionato è evidenziato da un bordo.
+- Quando apri una pagina con la tastiera, il primo elemento riceve il focus.
+- `J` o `↓` passa all’attività successiva, `K` o `↑` a quella precedente. Anche l’inizio di un elenco compresso è una tappa: Invio o `→` lo apre, `←` lo comprime di nuovo.
+- Invio su un’attività apre la chat, pronta per scrivere. Esc sposta il focus fuori dal campo; premilo di nuovo per chiudere la chat e tornare all’attività. Se il campo è vuoto, basta un solo Esc per chiuderla.
+- Esc chiude anche una finestra di dialogo, la palette e l’elenco delle scorciatoie, riportando il focus alla posizione precedente.
+- Tab sposta il focus tra i pulsanti. L’elemento selezionato è evidenziato da un contorno.
 
-## Nessun tasto invia nulla
+## I tasti non inviano nulla
 
-Nessun tasto o elemento della tavolozza invia, approva o pubblica contenuti. Le voci come «Esamina l’email» aprono solo la bozza, così puoi leggerla, modificarla e inviarla con il pulsante dedicato. Le eccezioni mostrano prima la bozza completa: in [Esamina](cards.md), Invio la invia; nella finestra di invio, Ctrl+Enter (⌘Enter su Mac) preme **Invia ora**, anche mentre scrivi il messaggio.
+Nessun tasto o voce della palette invia, approva o pubblica qualcosa. Voci come “Esamina l’email” aprono solo la bozza, che puoi leggere, modificare e inviare con il pulsante dedicato. Le eccezioni mostrano prima la bozza completa: in [Esamina](cards.md) Invio la invia, mentre nella finestra di invio Ctrl+Invio (⌘Invio su Mac) preme **Invia ora**, anche mentre scrivi il messaggio.

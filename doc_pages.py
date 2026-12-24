@@ -14,7 +14,7 @@ edit) comes in as its own docs.* event, as before.
   (keeping it is a follow-up). Sheets, Slides and PDFs stay readable on demand only (read_text).
 - People: who owns a Google Doc and who edited it last (the file's owners and lastModifyingUser, from the read the text
   comes with), or who edited a Word file last (lastModifiedBy), the owner left out, as the event's `people`: the Graph
-  links the document to them (graph.touches) and through them to their organization; doc_links.py to projects. Never a
+  links the document to them (graph.touches) and through them to their organization; machine/graph/doc_links.py to projects. Never a
   sharer's list: no permissions are read.
 - Gone: a document deleted, trashed or no longer shared with the owner (Drive's changes say removed: deletion or lost
   access), or refused when read (404, 410, or Google's 403 for that file, never a quota's; in the live sync, history or

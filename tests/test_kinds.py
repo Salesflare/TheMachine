@@ -36,7 +36,7 @@ JS_KEY = re.compile(r"(?:^|[,{\s])'?([a-z_]+(?:\.[a-z_]+)?)'?\s*:")
 KIND_LISTS = {
     'ai_access.py': 1,
     'machine/routines/birthdays.py': 1,
-    'check_now.py': 4,
+    'machine/todos/check_now.py': 4,
     'connectors/docs.py': 2,
     'connectors/github.py': 2,
     'connectors/google_meet.py': 2,
@@ -46,11 +46,11 @@ KIND_LISTS = {
     'connectors/zoom.py': 2,
     'machine/search/embeddings.py': 1,
     'enrichment.py': 1,
-    'machine/fleet/core.py': 1,
+    'machine/fleet/contact.py': 1,
     'machine/fleet/learnings.py': 1,
     'machine/fleet/requests.py': 4,
     'follow_ups.py': 2,
-    'gap_note.py': 1,
+    'machine/todos/gap_note.py': 1,
     'machine/graph/core.py': 12,
     'machine/graph/board_reviews.py': 1,
     'machine/app/action_runs.py': 2,
@@ -85,9 +85,9 @@ KIND_LISTS = {
     'machine/web/handler.py': 2,
     'machine/routines/mail_cleanup.py': 1,
     'machine/meetings/meeting_mail.py': 2,
-    'meeting_notes.py': 3,
-    'meeting_prep.py': 1,
-    'missed_work.py': 3,
+    'machine/meetings/meeting_notes.py': 3,
+    'machine/briefings/prep.py': 1,
+    'machine/learning/missed_work.py': 3,
     'next_actions.py': 1,
     'machine/projects/about.py': 1,
     'sandbox/fixture.py': 2,
@@ -208,9 +208,9 @@ class Registry(unittest.TestCase):
         self.assertEqual({k for k, row in kinds.KINDS.items() if row['send'] and k not in follow_ups.CHANNEL_KINDS},
                          {'x.dm', 'x.mention', 'teams.message', 'docs.comment', 'docs.mention', 'docs.suggestion', 'notion.comment', 'notion.mention',
                           'imessage.message'})
-        self.assertEqual(tuple(kinds.SENDS), __import__('activity').SEND_KINDS)
+        self.assertEqual(tuple(kinds.SENDS), __import__('machine.runs.activity', fromlist=['x']).SEND_KINDS)
         self.assertEqual({k: s['name'] for k, s in kinds.SENDS.items()},
-                         {k: v for k, v in __import__('activity_log').MESSAGE_KINDS.items() if k in kinds.SENDS})
+                         {k: v for k, v in __import__('machine.runs.activity_log', fromlist=['x']).MESSAGE_KINDS.items() if k in kinds.SENDS})
         self.assertEqual(tuple(k for k, s in kinds.SENDS.items() if s['text_only']), next_actions.TEXT_KINDS)
         # The send lists that ask the registry now hold what they spelled out before it (PR 2 moved them)
         every = ('email', 'linkedin', 'slack', 'x', 'whatsapp', 'telegram', 'signal', 'imessage', 'intercom', 'teams', 'doc_reply')
@@ -241,7 +241,7 @@ class Registry(unittest.TestCase):
             'linkedin.message': 'LinkedIn', 'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'calendar',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram',
             'signal.message': 'Signal', 'imessage.message': 'iMessage', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
-        self.assertEqual(__import__('activity_log').MESSAGE_KINDS, {
+        self.assertEqual(__import__('machine.runs.activity_log', fromlist=['x']).MESSAGE_KINDS, {
             'email': 'Email', 'email_demo': 'Email', 'linkedin': 'LinkedIn', 'slack': 'Slack', 'x': 'X', 'whatsapp': 'WhatsApp',
             'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'intercom': 'Intercom', 'teams': 'Teams', 'doc_reply': 'Docs'})
         # The timeline groups that ask the registry now hold what they spelled out before it (PR 4 moved them)

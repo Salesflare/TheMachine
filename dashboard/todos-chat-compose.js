@@ -107,6 +107,7 @@ function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c
 // it doesn't do this, never asked again.
 let draftsOpen=true,chatCame=false;
 const chatOpened=id=>{const back=!chatCame&&/^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type||'');chatCame=true;
+ if(id)readyUp([id],true);  // whatever its next press is: Do it, Try again or their own words
  if(id&&draftsOpen&&!back)setTimeout(()=>{const s=cardOf(id);if(id!==chatId||document.hidden||s?.status!=='pending'||s.next_actions?.length)return;
   sharePost('draft_on_open',{id}).then(r=>{if(r?.on===false)draftsOpen=false;if(r?.started){refresh();if(id===chatId)chatPoll()}}).catch(()=>{})},1500)};
 const chatUrl=(hash='')=>location.pathname+location.search+hash;
@@ -189,7 +190,7 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  if(e.target.closest('[data-chat-drawer]')){e.target.closest('details')?.removeAttribute('open');drawerOpen();return}
  if(e.target.closest('.chat-menu-list button:not([data-mm-open],[data-mm-back])'))setTimeout(()=>$('#chat-menu')?.removeAttribute('open'));
  const scope=e.target.closest('.chat-side [data-scope]');if(scope){e.stopPropagation();scopeSet(scope.dataset.scope);return}
- const lg=e.target.closest('[data-learned-go],[data-learned-edit]');if(lg?.dataset.learnedNode){e.stopPropagation();recordFactShow(lg.dataset.learnedNode,Number(lg.dataset.learnedEdit)||null);return}if(lg){e.stopPropagation();const v=lg.dataset.learnedGo;lazyRun('learning',()=>lg.dataset.learnedEdit?learnedShow(Number(lg.dataset.learnedEdit),'fact',true):learnedShow(Number(v)||null,lg.dataset.what));return}
+ const lg=e.target.closest('[data-learned-go],[data-learned-edit]');if(lg?.dataset.learnedNode){e.stopPropagation();recordFactShow(lg.dataset.learnedNode,Number(lg.dataset.learnedEdit)||null);return}if(lg){e.stopPropagation();const v=lg.dataset.learnedGo;lazyRun('learning',()=>lazyRun('learnfacts',()=>lg.dataset.learnedEdit?learnedShow(Number(lg.dataset.learnedEdit),'fact',true):learnedShow(Number(v)||null,lg.dataset.what)));return}
  const fu=e.target.closest('[data-fixed-undo]');if(fu){e.stopPropagation();fu.disabled=true;try{await sharePost('learning_undo',{id:Number(fu.dataset.fixedUndo)});toast(window.t('Undone.'));if(chat)chat.cursor=null;await chatPoll();refresh()}catch(err){errCaught(err);fu.disabled=false;toast(err.message,true)}return}
  const lu=e.target.closest('[data-learned-undo]');if(lu){e.stopPropagation();lu.disabled=true;try{await sharePost('forget_fact',{id:Number(lu.dataset.learnedUndo),undo:true});toast('Removed from what I’ve learned.');if(chat)chat.cursor=null;await chatPoll();refresh()}catch(err){errCaught(err);lu.disabled=false;toast(err.message,true)}return}
  const rc=e.target.closest('[data-recipe-edit],[data-recipe-undo]');if(rc){e.stopPropagation();lazyRun('recipe',()=>recipeAct(rc));return}

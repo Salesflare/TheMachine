@@ -16,10 +16,11 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 from machine import key_files  # noqa: E402
 from machine.engine.tools import addresses, js, policy  # noqa: E402
 
+SAME = [kind for kind in policy.RULES if kind not in policy.NARROWER]
 READ = 'https://read.example/a?token=abc123'  # an address every case's run has read
 JOB = '.local/share/personal-assistant/agent-jobs/aj_0123456789abcdef'
 
@@ -160,14 +161,14 @@ class SameAsToday(unittest.TestCase):
 
     def test_every_call_in_every_kind(self):
         made = calls(self.home)
-        cases = [{'kind': kind, 'tool': tool, 'params': params, 'told': f'Look at {READ}.'} for kind in policy.RULES for tool, params in made]
+        cases = [{'kind': kind, 'tool': tool, 'params': params, 'told': f'Look at {READ}.'} for kind in SAME for tool, params in made]
         config = {'accounts': [{'email': 'me@acme.example'}, {'owner_emails': ['me@gmail.com']}], 'credentials': {'api': self.home + '/Private/api.env'}}
         answers = {(kind, bool(today['refused'])) for one, today, _ in self.same(cases, config) for kind in [one['kind']]}
-        self.assertEqual(len(answers), 2 * len(policy.RULES))  # each kind has calls that run and calls that don't
+        self.assertEqual(len(answers), 2 * len(SAME))  # each kind has calls that run and calls that don't
 
     def test_with_gbrain_and_a_search_provider(self):
         made = [(t, p) for t, p in calls(self.home)[:900] if t != 'exec']
-        cases = [{'kind': kind, 'tool': tool, 'params': params} for kind in policy.RULES for tool, params in made]
+        cases = [{'kind': kind, 'tool': tool, 'params': params} for kind in SAME for tool, params in made]
         found = self.same(cases, {'gbrain': {'on': True, 'consent_at': '2026-12-01'}, 'owner_emails': 'me@acme.example'}, web_search=True)
         self.assertEqual({one['kind'] for one, today, _ in found if one['tool'] == 'gbrain__search' and not today['refused']}, {'review', 'routine', 'preparation'})
 
@@ -190,7 +191,7 @@ class SameAsToday(unittest.TestCase):
         given = [(refused, *one) for refused in ('refused', 'allowed') for one in listed[refused] if len(one) == 2]  # a third: another workspace
         made = [(tool, params) for _, tool, params in given]
         made += [('tool_call', {'name': 'files__read', 'arguments': {'path': '~/.codex/auth.json'}})]  # the tool in it is asked about by its own name
-        cases = [{'kind': kind, 'tool': tool, 'params': params} for kind in policy.RULES for tool, params in made]
+        cases = [{'kind': kind, 'tool': tool, 'params': params} for kind in SAME for tool, params in made]
         self.env = {'CODEX_HOME': self.home + '/other-codex', 'OPENCLAW_CONFIG_PATH': self.home + '/settings/claw.json'}
         with mock.patch.dict(os.environ, HOME=self.home, OPENCLAW_STATE_DIR='', **self.env):
             on = self.same(cases, {'block_key_files': True})
@@ -218,6 +219,11 @@ class SameAsToday(unittest.TestCase):
 
 
 class Shape(unittest.TestCase):
+    def test_find_my_skills_only_reports_what_it_picked(self):
+        rules = policy.load('', {})
+        asked = [(policy.SIGNALS, {'action': a}) for a in (*policy.ACTIONS, 'accept', None)] + [(t, {'path': '~/a.md'}) for t in TOOLS if t not in policy.SEARCH_TOOLS]
+        self.assertEqual([params for tool, params in asked if not rules.decide('skills', tool, params, addresses.Seen()).refused], [{'action': 'skills_found'}])
+
     def test_a_kind_for_every_run_the_app_starts(self):
         self.assertEqual(set(policy.RULES), set(run_record.SESSIONS))
         for kind, prefix in run_record.SESSIONS.items():

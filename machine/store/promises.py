@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 
 import bounces
-import change_log
+from machine.runs import change_log
 import follow_ups
 from machine.graph import core as graph
 import i18n
@@ -17,7 +17,7 @@ import locale_prefs
 from machine import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
-from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
+from machine.store import action_outcomes, decision_rows, graph_identifiers, mail_met, todo_moves
 from machine.store.cards import awaiting_answer, awaiting_key, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.facts import SAME_ITEM_MAX
@@ -28,9 +28,9 @@ from machine.mail_quotes import PREFIX
 SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
               'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
-import memory_use
-import run_stamp
-import todo_areas
+from machine.learning import memory_use
+from machine.runs import run_stamp
+from machine import todo_areas
 from timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
 from machine.owner_error import OwnerError
@@ -320,7 +320,7 @@ def promise_text(p):
     t = i18n.t  # written once, when the card is made: in the owner's language then
     by = due and due != made.date() and locale_prefs.day_text(due)
     if p['direction'] == 'theirs' and p.get('refund') and due:
-        import refunds  # here, not at the top: it reads the store's review_wait
+        from machine.todos import refunds  # here, not at the top: it reads the store's review_wait
         refund = refunds.load(p['refund'])
         if refund:  # money back that didn't come in: "Chase the €42 refund from Acme"
             return refunds.text(p, refund, said, locale_prefs.day_text(due))
@@ -689,8 +689,8 @@ class PromisesStore:
             db.execute('BEGIN IMMEDIATE')
             event = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id=? AND deleted=0', (args.get('event_id'),)).fetchone()
             refund = None
-            if args.get('refund') is not None:  # money back, watched in plain code (refunds.py)
-                import refunds  # here, not at the top: it reads the store's review_wait
+            if args.get('refund') is not None:  # money back, watched in plain code (machine/todos/refunds.py)
+                from machine.todos import refunds  # here, not at the top: it reads the store's review_wait
                 if not event or event['kind'] not in (*OWN_KINDS, *refunds.MAIL_KINDS):
                     raise ValueError('event_id is the email or message that promises the refund')
                 today = dt.datetime.fromisoformat(now()).astimezone(local_tz()).date()
@@ -745,7 +745,7 @@ class PromisesStore:
                                 "run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
                                 (direction, who, what, due, check_at, event['id'], event['account_id'], encoded({**watch, 'promise': True}) if watch else None, stamp, stamp,
                                  int(direction == 'mine' and args.get('owner_step') is True), unverified, encoded(refund) if refund else None, area,
-                                 *run_stamp.stamp(db)))  # the review that read it (run_stamp.py)
+                                 *run_stamp.stamp(db)))  # the review that read it (machine/runs/run_stamp.py)
             card = cursor.rowcount and direction == 'mine' and refund is None and owed_unsure_card(db, dict(event))
             if card:
                 # The sent reply of a to-do kept open after an edit (keep_owed, UNSURE) promises this: the promise is that
@@ -833,7 +833,7 @@ class PromisesStore:
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
         until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
-        replaces (change_log.py). Returns the new check_at."""
+        replaces (machine/runs/change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)
@@ -1114,59 +1114,48 @@ class PromisesStore:
             # +account_id: found by its thread (events_thread_id), a few rows, not every email of the account
             later = ("SELECT 1 FROM events r WHERE +r.account_id=e.account_id AND r.kind='gmail.message' AND r.deleted=0 AND r.occurred_at>e.occurred_at "
                      "AND json_extract(r.metadata,'$.thread_id')=json_extract(e.metadata,'$.thread_id') AND instr(r.metadata,'\"SENT\"')>0")
-            # Who the owner wrote to and who wrote to them, in one pass over the email (as lower() and instr() in
-            # SQLite had them), for the checks below: a scan of every email per address took a minute on a big mailbox.
-            mail = {}
-            def scanned():
-                if not mail:
-                    mail.update(to=[], got=[], wrote={}, first={})
-                    for at, sent, to, frm in db.execute("SELECT occurred_at,instr(metadata,'\"SENT\"')>0,lower(json_extract(metadata,'$.to')),"
-                                                        "lower(json_extract(metadata,'$.from')) FROM events WHERE kind='gmail.message'"):
-                        if sent == 1 and to is not None:
-                            mail['to'].append(to)
-                        elif sent == 0 and frm is not None and isinstance(at, str):
-                            mail['got'].append((at, frm))
-                return mail
-            def writes_with(address):  # an email the owner sent with this address in To
-                m = scanned()
-                if address not in m['wrote']:
-                    m['wrote'][address] = any(address in to for to in m['to'])
-                return m['wrote'][address]
-            def wrote_before(address, at):  # an email from this address before at
-                m = scanned()
-                if address not in m['first']:
-                    m['first'][address] = min((t for t, frm in m['got'] if address in frm), default=None)
-                return isinstance(at, str) and m['first'][address] is not None and m['first'][address] < at
-            rows = db.execute("SELECT e.id,e.account_id,e.occurred_at,e.title,e.body,e.metadata, instr(e.metadata,'\"SENT\"')>0 mine FROM events e "
-                              "WHERE e.kind='gmail.message' AND e.deleted=0 AND e.history=0 AND e.occurred_at>? AND e.occurred_at<? "
-                              f"AND ((instr(e.metadata,'\"SENT\"')>0 AND e.occurred_at<? AND NOT EXISTS ({later})) "
-                              f"OR (instr(e.metadata,'\"SENT\"')=0 AND e.occurred_at>? AND NOT EXISTS ({later}))) "
-                              "ORDER BY e.occurred_at", (ago(21), ago(2), ago(4), ago(14))).fetchall()
-            for row in rows:
-                if row['id'] in done or row['id'] in carded or (row['mine'] and row['id'] in followed) or '?' not in new_text(row):
+            # as stored: who it is from and to and its labels are plain. Only a mail these leave in is opened, for its question.
+            plain = db.cursor()
+            plain.row_factory = None
+            rows = plain.execute("SELECT e.id,e.account_id,e.metadata, instr(e.metadata,'\"SENT\"')>0 mine FROM events e "
+                                 "WHERE e.kind='gmail.message' AND e.deleted=0 AND e.history=0 AND e.occurred_at>? AND e.occurred_at<? "
+                                 f"AND ((instr(e.metadata,'\"SENT\"')>0 AND e.occurred_at<? AND NOT EXISTS ({later})) "
+                                 f"OR (instr(e.metadata,'\"SENT\"')=0 AND e.occurred_at>? AND NOT EXISTS ({later}))) "
+                                 "ORDER BY e.occurred_at", (ago(21), ago(2), ago(4), ago(14))).fetchall()
+            asking = []  # (the mail, who asked or was asked, when the owner started its thread)
+            for event_id, account, stored, mine in rows:
+                if event_id in done or event_id in carded or (mine and event_id in followed):
                     continue
-                m = json.loads(row['metadata'])
-                if 'SENT' not in m.get('labels', []) and not row['mine']:
-                    sender = _address(m.get('from'))
-                    to = [x.lower() for x in re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))]
-                    automated = AUTOMATED_LABELS & set(m.get('labels', []))
-                    if not sender or sender in own or robot.match(sender) or automated or not own & set(to) or len(to) > 2:
-                        continue
-                    # Only people the owner writes with: no cold pitches or newsletters.
-                    if not writes_with(sender):
-                        continue
-                    found['asked'].append((row, sender))
-                elif row['mine']:
-                    to = [x.lower() for x in re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))]
+                m = json.loads(stored)
+                to = [x.lower() for x in mail_met.ADDRESS.findall(mail_senders.to_text(m))]
+                if mine:
                     people = [x for x in to if x not in own and not robot.match(x)]
-                    # Not outreach: in a thread the other person started, or to someone who had
-                    # written to the owner before the owner started this thread.
-                    first = db.execute("SELECT occurred_at,instr(metadata,'\"SENT\"')>0 mine FROM events WHERE +account_id=? AND kind='gmail.message' "
-                                       "AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,rowid LIMIT 1", (row['account_id'], m.get('thread_id'))).fetchone()
-                    if first and first['mine']:
-                        people = [x for x in people if wrote_before(x, first['occurred_at'])]
-                    if people and not someone_answered(db, row, people, own):
-                        found['sent'].append((row, ', '.join(people[:3])))
+                    if not people:
+                        continue
+                else:
+                    sender = _address(m.get('from'))
+                    if not sender or sender in own or robot.match(sender) or AUTOMATED_LABELS & set(m.get('labels', [])) or not own & set(to) or len(to) > 2:
+                        continue
+                    people = [sender]
+                row = db.execute("SELECT id,account_id,occurred_at,title,body,metadata,instr(metadata,'\"SENT\"')>0 mine FROM events WHERE id=?", (event_id,)).fetchone()
+                if '?' not in new_text(row):
+                    continue
+                first = db.execute("SELECT occurred_at,instr(metadata,'\"SENT\"')>0 mine FROM events WHERE +account_id=? AND kind='gmail.message' "
+                                   "AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,rowid LIMIT 1", (account, m.get('thread_id'))).fetchone() if mine else None
+                asking.append((row, people, first['occurred_at'] if first and first['mine'] else None))
+            met = mail_met.met(db, {x for row, people, started in asking if started or not row['mine'] for x in people})
+            for row, people, started in asking:
+                if not row['mine']:
+                    # Only people the owner writes with: no cold pitches or newsletters.
+                    if met[people[0]][0]:
+                        found['asked'].append((row, people[0]))
+                    continue
+                # Not outreach: in a thread the other person started, or to someone who had
+                # written to the owner before the owner started this thread.
+                if started:
+                    people = [x for x in people if met[x][1] is not None and met[x][1] < started]
+                if people and not someone_answered(db, row, people, own):
+                    found['sent'].append((row, ', '.join(people[:3])))
             day = lambda row: dt.datetime.fromisoformat(row['occurred_at']).astimezone(local_tz()).strftime('%a, %b %-d')
             waited = lambda row: days_since(row['occurred_at'], current)
             # Three or more emails sent the same day with the same subject pattern are outreach: left out.

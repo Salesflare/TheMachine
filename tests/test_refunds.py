@@ -1,4 +1,4 @@
-"""Refunds (refunds.py, docs/help/promises.md "Refunds"): money back a message promised the owner is kept as someone
+"""Refunds (machine/todos/refunds.py, docs/help/promises.md "Refunds"): money back a message promised the owner is kept as someone
 else's promise with its amount, who pays it and its day, checked against the message; plain code watches for the money
 back and, when it isn't in by that day, makes one quiet chase to-do with a draft to the contact. Money back closes it
 by itself. Made-up shops and amounts, no model and no live calls."""
@@ -14,7 +14,7 @@ import test_ux as ux
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 
-import refunds  # noqa: E402
+from machine.todos import refunds  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 
@@ -102,6 +102,12 @@ class Refunds(unittest.TestCase):
         with self.store.connect() as db:
             db.row_factory = None
             self.assertNotIn(b'A-1042', db.execute('SELECT refund FROM promises WHERE id=?', (pid,)).fetchone()[0])
+
+    def test_an_amount_written_with_its_currency_is_that_amount(self):
+        pid = self.record(refund={'amount': 'EUR 42.00', 'currency': 'EUR'})['id']
+        self.assertEqual(json.loads(self.promise(pid)['refund'])['amount'], '42.00')
+        with self.assertRaisesRegex(ValueError, 'refund amount and currency'):  # another currency than it says
+            self.record(refund={'amount': 'USD 42.00', 'currency': 'EUR'})
 
     def test_quality_or_nothing_amount_day_and_payer_must_show_in_the_message(self):
         with self.assertRaisesRegex(ValueError, 'refund amount and currency'):

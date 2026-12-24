@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import parked_fixes
+from machine.setup import parked_fixes
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.gateway as machine_sources_gateway

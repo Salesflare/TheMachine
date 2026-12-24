@@ -178,3 +178,6 @@ different items held back), each in a list of 3 to 12 removed items as the Machi
 after the prompt (`claude-cli/haiku` runs through Claude Code):
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/regeneration/same_item_calibrate.py MODEL [MODEL ...]
+
+`words_only_calibrate.py MODEL [EFFORT] [TIMES]` does the same for the check on a to-do's result that speaks of work that
+isn't there (`machine/app/words_only.py`), on `words_only_cases.py`: no right result may be sent back in any try.

@@ -10,7 +10,7 @@ from machine.sending import linear_writes
 import machine.main as machine_main
 import next_actions as n
 from machine.sending import teams_send
-import todo_areas
+from machine import todo_areas
 
 OTHER_LI = {'id': 'other-li', 'service': 'linkedin', 'boundary': 'work:linkedin'}
 SLACK = {'id': 'acme-slack', 'service': 'slack', 'boundary': 'work:Acme', 'user_id': 'UOWNER1'}

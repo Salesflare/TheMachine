@@ -6,7 +6,7 @@ import json
 from machine.graph.core import DECISION_WEIGHT, FLOOR, HALF_LIFE, fade, parse_time
 
 
-def weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union):
+def weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union):
     # The owner's decisions on cards: once per card, for the people it was directly about.
     decided = collections.defaultdict(float)
     cards = {}
@@ -28,7 +28,7 @@ def weigh_decisions(db, current, projects, direct_people, age, heat_day, strengt
             evidence = [int(i) for i in json.loads(card['event_ids'] or '[]')]
         except (ValueError, TypeError):
             evidence = []
-        for node in {n for e in evidence for n in direct_people.get(e, ())}:
+        for node in {n for e in evidence for n in messages.direct(e)}:
             decided[node] += fade(card['weight'], age(card['at'].date()), HALF_LIFE['person'])
         project_id = projects_by_name.get(str(card['project'] or '').casefold())
         if project_id and card['weight'] > 0:

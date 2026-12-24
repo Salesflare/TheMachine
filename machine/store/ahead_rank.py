@@ -4,12 +4,12 @@ import hashlib
 import json
 
 from machine.graph import core as graph
-import meeting_prep
-import notify
-import priority
+from machine.briefings import prep as meeting_prep
+from machine import notify
+from machine.todos import priority
 from machine.routines import reading_digest
-import run_record
-import still_needed
+from machine.runs import run_record
+from machine.todos import still_needed
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.store import ahead_hold
@@ -32,11 +32,11 @@ def busy(db, concurrency):
 
 def ranked(rows, db, current, lift=None):
     """Ordinary For you to-dos, using the same effective priority and order as the open list. `lift(db, rows)` adds
-    the goals' points (goals_app.goals_lift), never their text."""
+    the goals' points (machine.app.goals.goals_lift), never their text."""
     tz = local_tz()
     stamp = current.isoformat()
     for row in rows:
-        row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0)[1]
+        row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, card=row)[1]
     reopened = priority.reopened(db, rows)
     for row in rows:
         row['reopened_at'] = reopened.get(row['id'])
@@ -52,7 +52,7 @@ def ranked(rows, db, current, lift=None):
 
 def candidates(db, current, lift=None):
     """One ordinary to-do per slot. Ready and preparing to-dos still occupy their ranks."""
-    rows = [dict(r) for r in db.execute(f"""SELECT s.id,s.status,s.event_ids,s.created_at,s.importance,s.shape,s.urgent,s.due,s.due_at,
+    rows = [dict(r) for r in db.execute(f"""SELECT s.id,s.title,s.body,s.awaiting,s.status,s.event_ids,s.created_at,s.importance,s.shape,s.urgent,s.due,s.due_at,
         s.expires_at,s.outcome,s.handled_hint,s.dedupe_key
         FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}
         AND s.event_ids NOT IN ('[]','') AND s.owner_step=0 AND s.handled_hint IS NULL

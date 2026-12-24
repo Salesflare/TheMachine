@@ -2,9 +2,9 @@
 const routinesView=force=>lazyRun('routines',()=>routinesLoad(force));
 // A to-do a routine made says "From your routine X" (todos-cards.js routineSource), X a link to #routines/<id>: the
 // Routines page with that routine in view (routines-page.js rtReveal).
-let rtWant='';
-function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})$/.exec(location.hash);if(!m)return false;
- history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];if($('#routines').hidden)showTab('routines');else routinesView();return true}
+let rtWant='',rtWantWhen;  // rtWantWhen: with its Change when open (#routines/<id>/when)
+function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})(\/when)?$/.exec(location.hash);if(!m)return false;
+ history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];rtWantWhen=m[2];if($('#routines').hidden)showTab('routines');else routinesView();return true}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routines/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
  e.preventDefault();history.replaceState(null,'',location.pathname+location.search+a.getAttribute('href'));openRoutineLink()});
 // Pages (the living_pages experiment, pages.js): the list, or the page in the address (#pages/<number>), drawn once its
@@ -21,7 +21,7 @@ $('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.datase
  else if(t&&/^#calendar\?/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
 DESK.addEventListener?.('change',()=>{if(!$('#calendar').hidden&&lazyIn('calendar')){calPush(true);calShowNow()}});
 // Meeting apps with notes and transcripts: block id, API key, name (and its link's); their blocks (calNotesShow fills).
-// CAL_OURS: The Machine's own notes, with context (meeting_writer.py), next to the owner's and the apps', Notes only
+// CAL_OURS: The Machine's own notes, with context (machine/briefings/writer.py), next to the owner's and the apps', Notes only
 const CAL_APPS=[['zoom','zoom','Zoom'],['meet','google_meet','Google Meet','Google Docs'],['teams','teams','Teams'],['granola','granola','Granola'],['fireflies','fireflies','Fireflies'],['notion','notion','Notion']],CAL_OURS=['machine','machine'];
 for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APPS,CAL_OURS]){const i='cal-v-'+f+'-'+k;$('#cal-v-'+f+'-in').querySelector('.cal-v-nact').insertAdjacentHTML('beforebegin',
  `<div id="${i}" class="cal-v-src" hidden><div class="cal-v-nh"><span class="cal-v-from">${esc(n?t('From {}',n):t('The Machine, with context'))}</span><a id="${i}-open" class="cal-v-mail" hidden>${n?esc(t('Open in {} ↗',o)):''}</a></div><div id="${i}-body" class="cal-v-nb"></div><button type="button" id="${i}-more" class="cal-v-more" hidden>${esc(t('Show all'))}</button></div>`)}
@@ -157,7 +157,7 @@ if(b.dataset.unmerge){b.disabled=true;try{await sharePost('undo_merge',{suggesti
 if(b.dataset.smart){const a=taskActions(cardOf(id)).find(a=>a.revision===b.dataset.smart);if(!a){toast('That result changed. Use its current buttons.',true);return}if(SEND_KINDS.includes(a.kind)){if(b.dataset.sendAll)openSendAll(id);else openSend(id,b.dataset.smart);return}b.disabled=true;try{await sharePost('confirm_action',{suggestion_id:id,revision:b.dataset.smart,approval_id:crypto.randomUUID()});toast('I’ll prepare that next.');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.original||b.dataset.heldRead){openEmail(id,+b.dataset.heldRead).catch(e=>toast(e.message,true));return}
 if(b.dataset.evidence){openEvent(b.dataset.evidence,'');return}
-if(b.dataset.cardLearning){lazyRun('learning',()=>learnedShow(Number(b.dataset.cardLearning)));return}
+if(b.dataset.cardLearning){lazyRun('learning',()=>lazyRun('learnfacts',()=>learnedShow(Number(b.dataset.cardLearning))));return}
 if(b.dataset.takeCare){const c=cardOf(b.dataset.takeCare);b.closest('details')?.removeAttribute('open');lazyOpen('care',()=>careOpen(c.title,c.scope==='personal'?'personal':'work'));return}
 if(b.dataset.goalShow){lazyRun('learning',()=>lazyRun('goals',()=>goalOpen(b.dataset.goalShow)));return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)

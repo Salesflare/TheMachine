@@ -86,16 +86,19 @@ def handler(state, base, key, claude=False):
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            self.path = self.path.partition('?')[0]  # the program asks at /v1/messages?beta=true
             side = self.path.partition('/v1/')[0].removesuffix('/label')  # runs side by side each have their own: --relay http://127.0.0.1:18080/a
             if self.path == side + '/label':
                 state.labels[side] = (str(body['label']), time.time())  # the press: a run's times count from here
                 return self.reply(200, {})
             path = '/messages' if claude else '/responses'
             if not self.path.endswith(path) or claude != str(body.get('model')).startswith('claude-') or state.unit == 'dollars' and body.get('model') not in PRICES:
+                with (state.folder / 'refused.jsonl').open('a') as handle:
+                    handle.write(json.dumps({'path': self.path, 'model': body.get('model')}) + '\n')
                 return self.reply(404, {'error': {'message': 'not here'}})
-            size = len(json.dumps([body.get('instructions'), body.get('tools'), body.get('input')], ensure_ascii=False)) * 2 // 7  # tokens, never less than it turned out in the pilot
+            size = len(json.dumps([body.get('instructions'), body.get('tools'), body.get('input'), body.get('system'), body.get('messages')], ensure_ascii=False)) * 2 // 7  # tokens, never less than it turned out in the pilot
             if state.unit == 'dollars':  # the longest answer: what it may give, or for a model without that limit far more than any so far
-                size = dollars(body['model'], 0, size * (1.75 if claude else 1), 0, body.get('max_tokens') or body.get('max_output_tokens') or 16000)
+                size = dollars(body['model'], 0, size * (2 if claude else 1), 0, body.get('max_tokens') or body.get('max_output_tokens') or 16000)
             admitted = state.admit(size, side)
             if not admitted:
                 return self.reply(403, {'error': {'message': 'eval stopped: ' + state.stopped}})
@@ -108,7 +111,9 @@ def handler(state, base, key, claude=False):
             (state.folder / 'bodies' / f'{n:05d}.json').write_text(json.dumps(body, ensure_ascii=False))
             sent = {'Content-Type': 'application/json', **({'x-api-key': key} if claude else {'Authorization': key})}
             if claude:
-                sent.update({k: self.headers[k] for k in ('anthropic-version', 'anthropic-beta') if self.headers[k]})
+                sent['anthropic-version'] = self.headers['anthropic-version'] or '2023-06-01'
+                if betas := ','.join(b for b in (self.headers['anthropic-beta'] or '').split(',') if b.strip() and 'oauth' not in b):  # ours is a key, not a sign-in
+                    sent['anthropic-beta'] = betas
             upstream = http.client.HTTPSConnection(url.netloc, timeout=300)
             try:
                 upstream.request('POST', url.path + path, json.dumps(body).encode(), sent)
@@ -147,10 +152,12 @@ def handler(state, base, key, claude=False):
                 upstream.close()
                 self.close_connection = True
                 read, written = (usage.get('cache_read_input_tokens') or 0, usage.get('cache_creation_input_tokens') or 0) if claude else ((usage.get('input_tokens_details') or {}).get('cached_tokens') or 0, 0)
+                hour = ((usage.get('cache_creation') or {}).get('ephemeral_1h_input_tokens') or 0) if claude else 0  # kept an hour: twice the input price, not 1.25 times
                 fresh, output = usage.get('input_tokens') or 0, usage.get('output_tokens') or 0  # Claude's counts without the cached ones
                 state.done({'n': n, 'label': label, 'model': body.get('model'), 'began': begun - pressed, 'ended': time.time() - pressed, 'first': first, 'seconds': time.time() - begun, 'status': status, 'failed': failed,
+                            'tools': sorted(t.get('name') or t.get('type') for t in body.get('tools') or ()),  # what this call really offered the model
                             'input': fresh + read + written if claude else fresh, 'cached': read, 'output': output,
-                            **({'written': written, 'dollars': dollars(body['model'], fresh if claude else fresh - read, written, read, output)} if body.get('model') in PRICES else {})}, size)
+                            **({'written': written, 'written for an hour': hour, 'dollars': dollars(body['model'], fresh if claude else fresh - read, written - hour, read, output) + dollars(body['model'], hour * 2, 0, 0, 0)} if body.get('model') in PRICES else {})}, size)
     return Handler
 
 

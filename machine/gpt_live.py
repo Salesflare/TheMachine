@@ -100,7 +100,6 @@ def instructions(title, language, now, zone, languages):
         '"let me check" or "I’ll look".',
         'When the app gives you a text to read word for word, read all of it exactly as written: that is the one time you read aloud. When it '
         'gives you a question to ask, ask it, then stop. Reading a draft again is for the backend too, every time: never read one from memory.',
-        'When you are told something new came in, mention it once, when neither of you is in the middle of something.',
     ])
 
 
@@ -237,7 +236,9 @@ def answered(out):
     return {**out, 'tell': tell.format(n=out.get('undo_seconds', '')) + left, 'told': TOLD_NOTE}
 
 
-# What the page tells the voice between turns: plain words to pass on, since they are said, not followed
+# What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
+# pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close')
 NOTES = {'queued': talk_live.QUEUED_NOTE, 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
@@ -245,6 +246,19 @@ NOTES = {'queued': talk_live.QUEUED_NOTE, 'again': 'Ask them to say that again, 
          'sent': 'It was sent, at {at}.', 'did': 'It went through, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
+
+
+
+def sent_log(entries):
+    """What the page sent the voice, for the log: when (seconds into the conversation), the kind (a tool's name for its answer)
+    and the to-do. Only kinds and ids known here: never words, whatever the page passes."""
+    known, out = {*SENT_KINDS, *(tool['name'] for tool in talk_live.TOOLS + talk_live.MAIN_TOOLS)}, []
+    for entry in entries[:200] if isinstance(entries, list) else ():
+        if isinstance(entry, list) and len(entry) == 3 and type(entry[0]) is int:
+            at, kind, sid = entry
+            out.append('%.1f %s' % (at / 1000, kind if isinstance(kind, str) and kind in known else 'other')
+                       + (' ' + sid if isinstance(sid, str) and re.fullmatch(r'[a-f0-9]{16}', sid) else ''))
+    return ', '.join(out)
 
 
 class Direct:

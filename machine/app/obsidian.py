@@ -6,7 +6,7 @@ import json
 import threading
 import time
 
-import doc_links
+from machine.graph import doc_links
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.search import passages
@@ -147,7 +147,7 @@ class ObsidianApp:
         """The notes and documents that answer the words (notes_found), and with Messages on the parts of earlier
         results of The Machine's own work that do (`results`, result_search.ai_parts), apart from them and said to be
         an AI's conclusions."""
-        import result_search
+        from machine.search import result_search
         out, line = self.notes_found(connection, args)
         query = ' '.join(str(args.get('query') or '').split())[:120]
         found = result_search.ai_parts(self, connection, args.get('area'), query) if query else []
@@ -155,8 +155,8 @@ class ObsidianApp:
 
     def ai_tool_get_note(self, connection, args):
         import i18n
-        if args.get('result') is not None:  # an earlier result search_notes gave (result_search.py)
-            import result_search
+        if args.get('result') is not None:  # an earlier result search_notes gave (machine/search/result_search.py)
+            from machine.search import result_search
             return {'result': result_search.ai_whole(self, connection, args.get('result'), NOTE_CHARS), 'about': result_search.AI_NOTE}, i18n.t('{} notes read', 1)
         try:
             event = int(args.get('id'))
@@ -210,7 +210,7 @@ class ObsidianApp:
         one area (todo_areas.current, as all else of it follows), never a guess: none, no notes. A note is in the area
         of what it is about where the review judged it (note_area: Work is work), else its vault's; judged Work in a
         Personal vault, it is in the one company's area only when the owner has one."""
-        import todo_areas
+        from machine import todo_areas
         accounts = self.config.get('accounts', [])
         area = todo_areas.current(row['account_ids'], accounts, pinned=row['area'])
         vaults = {a['id']: todo_areas.area_of_account(a) for a in accounts if a.get('service') in NOTE_SERVICES and not a.get('shared')}
@@ -250,7 +250,7 @@ class ObsidianApp:
         without meaning (App.related), up to PREP_NOTES, each a short line in PREP_NOTE_CHARS, the lot in PREP_NOTES_CHARS.
         Then when to search them itself (notes_rule): once, when the to-do turns on something they may hold. Note text is
         untrusted."""
-        import memory_use
+        from machine.learning import memory_use
         from machine.app.graph_actions import related_query
         with self.store.connect() as db:
             row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()

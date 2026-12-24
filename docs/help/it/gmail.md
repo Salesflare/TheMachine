@@ -1,73 +1,73 @@
 ---
 title: Gmail
 area: connections
-summary: Legge le tue email e prepara bozze di risposta con il tuo stile. Invia un’email solo dopo la tua approvazione.
+summary: Legge le tue email e prepara risposte con il tuo stile. Invia un’email solo dopo la tua approvazione.
 covers: connector:gmail
-code: onboarding.py, google_api.py, next_actions.py, attachment_passages.py
+code: onboarding.py, google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: e1941700fbd0e372
+translated: 4c90de9b9bc34fd8
 ---
 ## Cosa legge
 
-Tutte le tue email: quelle degli ultimi 7 giorni quando colleghi Gmail, poi tutte le nuove, in entrata e in uscita. Le nuove email arrivano sulla tua Machine in circa un minuto. Vengono considerate anche le email che invii, così impara come scrivi e quali promesse hai fatto.
+Tutte le tue email: quelle degli ultimi 7 giorni quando colleghi Gmail, poi tutte le nuove, in entrata e in uscita. Le nuove email arrivano sulla tua Machine in circa un minuto. Conta anche la posta che invii, così impara come scrivi e quali promesse hai fatto.
 
-Le email che ricevi da un alias di invio mostrano l’alias come mittente. Quando Gmail contrassegna come inviata un’email da quell’alias, la considera tua.
+Le email che ricevi da un alias di invio mostrano l’alias come mittente. Quando Gmail segna come inviata un’email da quell’alias, la mostra come tua.
 
-Le email promozionali, le newsletter e quelle delle categorie Aggiornamenti e Forum vengono prima esaminate rapidamente: mittente, oggetto e qualche parola, molte alla volta. Quando una è importante, viene letta per intero e può diventare un’attività. Nulla viene ignorato senza essere visto.
+Prima dà una rapida occhiata alle email di Promozioni, newsletter, Aggiornamenti e Forum: mittente, oggetto e qualche parola, a molte email alla volta. Se una è importante, la legge per intero e può trasformarla in un’attività. Non salta nulla senza averlo visto.
 
-Una reazione emoji da Gmail appare come una piccola emoji sotto l’email a cui reagisce, non come un’email a sé. Non richiede mai una risposta e non diventa mai un’attività.
+Una reazione con emoji da Gmail appare come una piccola emoji sotto l’email a cui reagisce, non come un’email a sé. Non richiede mai una risposta e non diventa mai un’attività.
 
 ## File nelle tue email
 
-La tua Machine conserva anche il testo dei file PDF, Word, Excel e PowerPoint allegati alle tue email, suddiviso in parti e con l’indicazione della posizione di ogni parte: una pagina, un’intestazione, le celle di un foglio o una diapositiva. L’attività, Chiedi e un’IA collegata con **Messaggi** attivo ricevono la parte che contiene la risposta, insieme al nome del file e all’email a cui era allegato.
+La tua Machine conserva anche il testo dei file PDF, Word, Excel e PowerPoint allegati alle tue email, suddiviso in parti con l’indicazione della posizione di ciascuna: una pagina, un titolo, le celle di un foglio o una diapositiva. Quando serve per il lavoro di un’attività, Chiedi o un’IA collegata con **Messaggi** attivi, recupera la parte utile insieme al nome del file e all’email a cui era allegato.
 
-- Un file è una fonte di informazioni, non un’attività di per sé.
-- Segue la sua email: mantiene lo stesso ambito Lavoro o Personale (una conversazione personale in una casella di lavoro resta Personale), le stesse regole e viene eliminato insieme all’email. È criptato quando è attiva la protezione dei messaggi.
-- Lo stesso file allegato a più email viene letto una sola volta. I file più grandi di 10 MB, i PDF scansionati e gli altri tipi di file non vengono conservati.
-- Da Outlook e dagli altri servizi email (IMAP) vengono letti solo i file allegati alle email degli ultimi 30 giorni: quelle caselle non indicano quando elimini le email più vecchie.
-- I file delle nuove email vengono importati gradualmente in background, poi tocca a quelli delle email più vecchie, dopo il primo controllo. L’importazione si interrompe come [Storico](history.md). Nessuna IA li legge.
+- Un file contiene informazioni, ma non diventa mai un’attività da solo.
+- Segue la sua email: mantiene lo stesso ambito Lavoro o Personale (una conversazione personale in una casella di lavoro resta Personale), le stesse regole e viene eliminato insieme all’email. È cifrato quando è attiva la protezione dei messaggi.
+- Se lo stesso file compare in più email, viene letto una sola volta. I file oltre i 10 MB, i PDF scansionati e gli altri tipi di file non vengono conservati.
+- Da Outlook e dagli altri servizi di posta (IMAP), vengono letti solo i file delle email degli ultimi 30 giorni: quelle caselle non indicano quando elimini le email più vecchie.
+- I file delle nuove email vengono importati poco alla volta in background, poi tocca alle email più vecchie, dopo la prima lettura. L’importazione si mette in pausa come [Storico](history.md). Nessuna IA li legge.
 
 ## Cosa può inviare
 
-Un’email da un’attività, e solo dopo la tua approvazione. **Fallo** prepara una bozza; **Rivedi e invia** la apre, pronta per essere modificata, e non viene inviata finché non premi **Invia ora**. **Accedi con Google** chiede a Google anche l’autorizzazione per inviare email. Se usi la tua app sul tuo computer, l’accesso è di sola lettura finché non aggiungi tu la possibilità di inviare.
+Un’email associata a un’attività, solo dopo la tua approvazione. **Fallo** prepara una bozza; **Rivedi e invia** la apre pronta da modificare, ma non parte nulla finché non premi **Invia ora**. **Accedi con Google** richiede a Google anche l’autorizzazione all’invio. Se usi la tua app sul tuo computer, l’accesso è di sola lettura finché non attivi tu l’invio.
 
-In fase di revisione, **Da** è un piccolo selettore se Gmail permette a questa casella di inviare email da un tuo alias, contrassegnato come **Miei** nelle Impostazioni, in [I tuoi indirizzi](settings.md#your-addresses). Una risposta a un’email ricevuta a quell’alias parte da lì; una nuova email parte dall’indirizzo della tua casella. Subito prima dell’invio, Gmail verifica di nuovo l’indirizzo: se non lo conferma, l’email non viene inviata.
+Nel riquadro di revisione, **Da** è un selettore che appare quando Gmail permette a questa casella di inviare email da un tuo alias (contrassegnato con **Miei** in **Impostazioni**, [I tuoi indirizzi](settings.md#your-addresses)). Una risposta a un’email ricevuta tramite quell’alias parte da lì; le nuove email partono dall’indirizzo della tua casella. Subito prima dell’invio, Gmail verifica di nuovo l’indirizzo: se non lo conferma, l’email non viene inviata.
 
-Una risposta viene inserita nella conversazione dell’email a cui risponde. Se viene inviata da una casella diversa da quella che ha ricevuto l’email, l’attività te lo segnala prima dell’invio. La risposta finirà comunque nella conversazione originale.
+La risposta viene inserita nella conversazione dell’email a cui risponde. Se la invii da una casella diversa da quella che ha ricevuto l’email, l’attività te lo segnala prima dell’invio. La risposta finisce comunque nella loro conversazione.
 
-Dopo l’invio di una risposta, la relativa conversazione scompare dalla posta in arrivo e viene contrassegnata come Posticipata per alcuni giorni (3, a meno che l’attività non indichi diversamente). Poi ricompare, o torna prima se qualcuno risponde. Non resta mai nascosta oltre la scadenza dell’attività: ricompare il giorno lavorativo precedente e, se scade oggi, resta nella posta in arrivo. La revisione te lo segnala prima dell’invio. Questa è la tua casella: una risposta che si limita a promettere che il lavoro verrà svolto non chiude l’attività.
+Dopo l’invio di una risposta, la conversazione esce dalla posta in arrivo e riceve l’etichetta Posticipata per qualche giorno (3, a meno che l’attività non indichi diversamente). Poi torna nella posta in arrivo, oppure prima se qualcuno risponde. Non resta mai fuori oltre la scadenza dell’attività: torna il giorno lavorativo precedente, mentre se scade oggi rimane nella posta in arrivo. La revisione te lo segnala prima dell’invio. È la tua casella: se una risposta promette soltanto di svolgere il lavoro, l’attività resta aperta.
 
-Da qui puoi reagire una sola volta a un’email diretta da un indirizzo Gmail personale al tuo, se la connessione può inviare email. Gmail la invia come risposta e non è possibile annullarla dopo la consegna. Le email di gruppo, quelle in copia nascosta e quelle protette non hanno un selettore.
+Da qui puoi inviare una sola reazione a un’email diretta da un indirizzo Gmail personale al tuo, se la connessione permette l’invio. Gmail la invia come risposta e non è possibile annullarla dopo la consegna. Le email di gruppo, quelle in copia nascosta e quelle protette non hanno il selettore.
 
-## Collegalo
+## Collega Gmail
 
 Su una Machine ospitata:
 
-1. Apri la pagina di configurazione all’indirizzo app.themachine.computer/setup.
-2. In **Posta e calendario**, premi **Collega Google** e accedi. Nella schermata di Google compare il nome Salesflare, l’azienda che ha creato The Machine.
+1. Apri la pagina di configurazione su app.themachine.computer/setup.
+2. In **Posta e calendario**, premi **Collega Google** e accedi. Nella schermata di Google compare Salesflare, l’azienda che crea The Machine.
 3. Gmail e Google Calendar si collegano insieme.
 
-Hai creato l’account con Google e hai autorizzato Gmail e Calendar in quella schermata? Si collegano automaticamente. L’invio avviene solo con la tua approvazione.
+Se ti sei registrato con Google e hai autorizzato Gmail e Calendar in quella schermata, si collegano automaticamente. L’invio avviene solo con la tua approvazione.
 
-Oppure, nella dashboard: **Connessioni**, **Email**, seleziona Gmail e premi **Accedi con Google**. Al termine tornerai alla dashboard.
+Oppure, nella dashboard: **Connessioni**, **Email**, scegli Gmail e premi **Accedi con Google**. Al termine, torni alla dashboard.
 
-Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-your-own-computer):
+Sul tuo computer, dopo averlo [collegato al tuo account](friends.md#a-machine-on-your-own-computer):
 
-1. Nella dashboard, apri **Connessioni**, poi **Email** e seleziona Gmail.
+1. Nella dashboard, apri **Connessioni**, poi **Email** e scegli Gmail.
 2. Premi **Accedi con Google** e accedi nella scheda che si apre. Gmail e Google Calendar si collegano insieme.
 
-L’abbinamento collega la Machine al tuo account. Per Gmail serve comunque un accesso Google separato. Se una connessione Gmail indica **Configurazione non ancora completata**, premi **Collega Gmail** per autorizzare l’accesso. Fino ad allora resta in attesa e non viene conteggiata come sincronizzazione non riuscita.
+Il collegamento associa la Machine al tuo account. Per Gmail serve comunque accedere a Google. Se una connessione Gmail mostra **Configurazione non ancora completata**, premi **Collega Gmail** per autorizzare l’accesso. Fino ad allora, resta in attesa e non viene conteggiata come sincronizzazione non riuscita.
 
-Se la Machine non è abbinata o usi il tuo client OAuth Google: apri **Usa la tua app** oppure esegui `assistant connect gmail`. Premi **Apri Google**, accedi e poi incolla l’indirizzo a cui ti reindirizza Google. Verrà collegato anche Google Calendar per lo stesso indirizzo.
+Se la Machine non è collegata o usi il tuo client OAuth di Google, apri **Usa la tua app** in quella schermata oppure esegui `assistant connect gmail`. Premi **Apri Google**, accedi e incolla l’indirizzo a cui ti reindirizza Google. Si collega anche Google Calendar per lo stesso indirizzo.
 
-Un amministratore di Google Workspace potrebbe dover autorizzare prima l’app dalla Console di amministrazione.
+L’amministratore di Google Workspace potrebbe dover prima autorizzare l’app nella Console di amministrazione.
 
-## Rimuovilo
+## Scollega Gmail
 
-- Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. In questo modo Gmail e Calendar vengono scollegati per quell’indirizzo e la tua Machine dimentica l’accesso. Le altre Machine mantengono il loro accesso. Nella dashboard, **Disconnetti ↗** in Connessioni ti porta alla pagina. Da lì, **Riconnetti** ti permette di accedere di nuovo senza uscire dalla dashboard.
-- Sul tuo computer: apri **Connessioni**, seleziona Gmail, poi **Dettagli** e **Disconnetti**. La lettura si interrompe, ma i dati già importati restano. La Machine dimentica l’accesso Google quando nessun’altra connessione lo usa. Le altre Machine mantengono il loro accesso.
+- Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. Gmail e Calendar vengono scollegati per quell’indirizzo e la tua Machine dimentica l’accesso. Le altre tue Machine mantengono il proprio accesso. Nella dashboard, **Disconnetti ↗** in Connessioni ti porta a quella pagina. Da lì, **Riconnetti** ti permette di accedere di nuovo senza uscire dalla dashboard.
+- Sul tuo computer: apri **Connessioni**, scegli Gmail, poi **Dettagli** e **Disconnetti**. La lettura si interrompe, ma i contenuti già importati restano. La Machine dimentica l’accesso a Google quando nessun altro servizio lo usa. Le altre tue Machine mantengono il proprio accesso.
 
-## Disinstallalo da Google
+## Disinstalla da Google
 
-Nel tuo Account Google, apri Sicurezza, poi Le tue connessioni con app e servizi di terze parti e rimuovi Salesflare (Accedi con Google o Machine ospitata) oppure la tua app.
+Nel tuo Account Google, apri Sicurezza, poi Le tue connessioni ad app e servizi di terze parti, e rimuovi Salesflare (Accedi con Google o versione ospitata) oppure la tua app.

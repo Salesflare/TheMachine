@@ -10,7 +10,7 @@ only: the page words them, in the owner's language and time format. Read only.""
 import datetime as dt
 import json
 
-import task_sync
+from machine.todos import task_sync
 from machine import todo_states
 from machine.store import inbox_threads
 from machine.store.decision_rows import AI, OWNER
