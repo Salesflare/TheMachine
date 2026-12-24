@@ -1518,7 +1518,7 @@ class InstallerTest(unittest.TestCase):
         (self.bin / 'openclaw').chmod(0o755)
         ran.clear(); said.clear()
         which = lambda name: str(self.bin / name) if name == 'openclaw' else None
-        with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(settings)}), mock.patch.object(installer, 'run', side_effect=run), \
+        with mock.patch.dict(os.environ, {'HOME': str(self.home), 'OPENCLAW_CONFIG_PATH': str(settings)}), mock.patch.object(installer, 'run', side_effect=run), \
              mock.patch.object(installer.shutil, 'which', side_effect=which):
             installer.offer_openclaw(UI([True]))
             self.assertEqual(ran[:1], [[str(self.bin / 'openclaw'), 'channels', 'add', '--channel', 'telegram']], said)
