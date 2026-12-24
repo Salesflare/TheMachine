@@ -54,6 +54,7 @@ Stripe connected through a service whose one key opens other apps too can't be s
 ## Remove it
 
 - In the dashboard: **Connections**, open Stripe, **Details**, then **Disconnect**. What it already brought in stays.
+  Connect the same account again and it goes on where it was: nothing comes in twice.
 - On a hosted Machine you can also press **Remove** next to it on your setup page.
 - Shared with a Fleet: **Stop sharing** on the Fleet tab first.
 

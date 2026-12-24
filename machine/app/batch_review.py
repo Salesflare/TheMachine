@@ -62,7 +62,7 @@ from machine.runs import note_history
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
-from machine import model_reply
+from machine import model_reply, todo_states
 from machine.app import review_loop
 from machine.faults import fault_frames
 from machine.store import review_saves
@@ -201,9 +201,23 @@ def message_ids(item):
     return set(ids_in(item.get('event_ids'))) | ({int(item['event_id'])} if str(item.get('event_id') or '').isdigit() else set())
 
 
+def nothing_left(todo):
+    """Whether a to-do of the answer says itself that no step is left (still_to_do null): then it is none. Without the
+    key it is judged as before."""
+    return 'still_to_do' in todo and str(todo['still_to_do'] or '').strip().lower() in ('', 'null', 'none')
+
+
+def no_todo_lines(answer):
+    """The answer's no_todo lines, with one for each message of a new to-do that says nothing is left: its title is the
+    why, unless the answer gives that message a line of its own."""
+    settled = [{'event_id': i, 'why': t.get('title')} for t in entries(answer, 'todos') if nothing_left(t) and not t.get('card_id')
+               for i in ids_in(t.get('event_ids'))]
+    return [*settled, *entries(answer, 'no_todo')]
+
+
 def explained(answer):
     """The message ids the answer gives a no_todo with a why for (as Answers.add keeps them)."""
-    return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
+    return {int(e['event_id']) for e in no_todo_lines(answer) if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
 
 
 def batched_run(db, run_id):
@@ -296,8 +310,8 @@ class Answers:
         wrong = malformed(answer)
         if wrong:  # before anything is left out: fixed words only (key and field), never the answer's text
             raise MalformedAnswer(wrong)
-        for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
-            for entry in entries(answer, key):
+        for lines, into in ((no_todo_lines(answer), self.no_todo), (entries(answer, 'replies'), self.replies)):
+            for entry in lines:
                 if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
                     into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why'])}
         for entry in entries(answer, 'team'):
@@ -647,6 +661,11 @@ class BatchReviewApp:
         for todo in entries(answer, 'todos'):
             args = picked(todo, TODO_KEYS)
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
+            if nothing_left(todo):  # no to-do: its line is why (no_todo_lines). An open one is never rewritten to say so
+                if args.get('card_id') and self.batch_open(args['card_id']):
+                    told.append(f"to-do {args['card_id']}: not changed, still_to_do says nothing is left. When these messages show it done, "
+                                'add it to handled with the reason; otherwise leave it.')
+                continue
             if 'newer_checked' in args:
                 args['newer_checked'] = ids_in(args['newer_checked'])
             since = now()
@@ -686,6 +705,10 @@ class BatchReviewApp:
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
+
+    def batch_open(self, card_id):
+        with self.store.connect() as db:
+            return bool(db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}", (str(card_id),)).fetchone())
 
     def batch_role_node(self, event_id, who=None):
         """The Graph node a role is for: who (an address or graph identifier the message names), else the message's

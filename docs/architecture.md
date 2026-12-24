@@ -241,7 +241,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   (suggest with done_check, looks_handled, promise with a refund, remember_fact, handoff_on_it, graph for a role a
   message shows, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
   or Personal, Work Fleet sharing, the proposal log and the run record stay where they are. A batch with a meeting's
-  notes or transcript gets the meeting notes rule; the room for messages counts that rule and the list's commas, so
+  notes or transcript gets the meeting notes rule. Each to-do names the step that is still open (`still_to_do`); one
+  that says none is left is not made, its messages get that as their line, and an open to-do is never rewritten to say
+  so (`nothing_left` in `machine/app/batch_review.py`; `evals/nothing-left`). The room for messages counts that rule and the list's commas, so
   a call filled to its last character still fits the limit. A clipped body is read page by page, up to 30,000 characters
   for the claim; one that doesn't fit what is left waits for the next run, unreviewed, and a run with a body longer than
   that hands its claim to an agent turn in the same run, no failure: a message is never judged on part of its body.

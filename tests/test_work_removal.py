@@ -555,6 +555,20 @@ class Removal(unittest.TestCase):
         self.assertIn(first, {a['id'] for a in self.leave()['accounts']})
         self.assertEqual(self.left(first), 0)
 
+    def test_the_same_account_gets_its_numbered_id_back_and_another_never_does(self):
+        """Its first id held someone else's history, so it got a number: connected again it goes on there, each time."""
+        self.store.commit_page('acme-slack', {}, [event('acme-slack', 'older', 'whose')])
+        mine = self.slack('T2', 'work:Acme')
+        self.assertEqual(mine, 'acme-slack-2')
+        for _ in range(3):
+            self.disconnect(mine)
+            self.assertEqual(self.slack('T2', 'work:Acme'), mine)
+        self.disconnect(mine)
+        other = self.slack('T9', 'work:Acme')
+        self.assertNotIn(other, (mine, 'acme-slack'))
+        self.assertEqual(self.slack('T2', 'work:Acme'), mine)  # also with another one connected meanwhile
+        self.assertEqual(self.left(mine), 1)  # what it read again is the message it had
+
     def test_an_account_connected_before_this_was_kept_leaves_its_history_and_is_named(self):
         """Its id may hold an older account's messages: nobody can tell, so all of it stays."""
         config = json.loads(self.path.read_text())
