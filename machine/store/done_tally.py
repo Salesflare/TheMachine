@@ -83,18 +83,18 @@ def seed(db):
 
 def owner_dones(db, since):
     """[(closed_at, in one click)] of the to-dos the owner finished since `since` (ISO text, UTC)."""
-    rows = db.execute(
-        "SELECT d.created_at at,d.id did,s.id sid FROM suggestions s JOIN decisions d ON d.id=s.closed_decision_id "
+    rows = json.loads(db.execute(  # in one row, as each row lets the background work go first
+        "SELECT json_group_array(json_array(d.created_at,d.id,s.id)) FROM suggestions s JOIN decisions d ON d.id=s.closed_decision_id "
         "WHERE s.status=? AND d.created_at>=? AND d.choice='complete' AND (d.actor='owner' OR d.id LIKE 'sent:%' AND EXISTS("
         "SELECT 1 FROM action_jobs j JOIN decisions a ON a.id=j.approval_id WHERE j.id=substr(d.id,6) AND a.actor='owner'))",
-        (todo_states.COMPLETED, since)).fetchall()
+        (todo_states.COMPLETED, since)).fetchone()[0])
     have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     out = []
-    for r in rows:
-        sent = str(r['did']).startswith('sent:')
-        changed = sent and (db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='other' AND actor='owner' LIMIT 1", (r['sid'],)).fetchone()
-                            or 'draft_edits' in have and db.execute("SELECT 1 FROM draft_edits WHERE suggestion_id=? AND source!='agent' LIMIT 1", (r['sid'],)).fetchone())
-        out.append((r['at'], sent and not changed))
+    for at, did, sid in rows:
+        sent = str(did).startswith('sent:')
+        changed = sent and (db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='other' AND actor='owner' LIMIT 1", (sid,)).fetchone()
+                            or 'draft_edits' in have and db.execute("SELECT 1 FROM draft_edits WHERE suggestion_id=? AND source!='agent' LIMIT 1", (sid,)).fetchone())
+        out.append((at, sent and not changed))
     return out
 
 
