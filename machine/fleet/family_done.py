@@ -139,8 +139,8 @@ def sources(db, card):
     found, texts, senders = [], [str(card['title'] or ''), str(card['body'] or '')], []
     step = str(card['next_action'] or '') if 'next_action' in card.keys() else ''
     if ids:
-        for event in db.execute(f"SELECT kind,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                'ORDER BY occurred_at DESC', tuple(ids)):
+        for event in db.execute("SELECT kind,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) "
+                                'ORDER BY occurred_at DESC', (json.dumps(list(ids)),)):
             if event['kind'] == 'gmail.message':
                 metadata = json.loads(event['metadata'] or '{}')
                 message_id = str(metadata.get('message-id') or '').strip().strip('<>').lower()

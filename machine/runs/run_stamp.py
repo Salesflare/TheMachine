@@ -327,7 +327,7 @@ def resolve(db, run_id, attempt):
     keys = ('attempt', 'asked_provider', 'asked_model', 'asked_effort', 'provider', 'model', 'effort', 'basis', 'fallback', 'status', 'fail_reason')
     try_row = db.execute(f"SELECT {','.join(keys)} FROM run_attempts WHERE run_id=? AND attempt=?", (str(run_id), attempt)).fetchone()
     named = [r for r in run_record.input_rows(db, run_id) if r['kind'] == 'instructions']  # packed or not
-    texts = dict(db.execute(f"SELECT hash,text FROM prompt_parts WHERE hash IN ({','.join('?' * len(named))})", [r['version'] for r in named]).fetchall()) if named else {}
+    texts = dict(db.execute('SELECT hash,text FROM prompt_parts WHERE hash IN (SELECT value FROM json_each(?))', (json.dumps([r['version'] for r in named]),)).fetchall()) if named else {}
     parts = [{'name': r['ref'], 'hash': r['version'], 'text': texts.get(r['version'])} for r in named]
     return {'run': dict(zip(('id', 'kind', 'code_version', 'status', 'started_at', 'finished_at'), run)),
             'attempt': dict(zip(keys, try_row)) if try_row else None, 'instructions': parts, 'inputs': run_record.inputs(db, run_id)}

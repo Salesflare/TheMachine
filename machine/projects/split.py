@@ -356,11 +356,11 @@ def _move(db, found, keys, pid, new, new_name, now, steps):
                     db.executemany("INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'owner',?)",
                                    [(e, new, now) for e in item['events']])
                 continue
-            marks = ','.join('?' * len(item['events']))
-            gone = [list(r) for r in db.execute(f'SELECT event_id,project_id,source,created_at FROM event_projects WHERE project_id=? AND event_id IN ({marks})',
-                                                (pid, *item['events']))]
+            asked = (pid, json.dumps(list(item['events'])))
+            gone = [list(r) for r in db.execute('SELECT event_id,project_id,source,created_at FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))',
+                                                asked)]
             steps['labels'] += gone
-            db.execute(f'DELETE FROM event_projects WHERE project_id=? AND event_id IN ({marks})', (pid, *item['events']))
+            db.execute('DELETE FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))', asked)
             if new:
                 db.executemany("INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'owner',?)",
                                [(e, new, now) for e in item['events']])

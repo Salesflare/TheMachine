@@ -390,7 +390,7 @@ class App(*APP_MIXINS):
         elif via and not accounts:  # a task by email can land on an install with only personal accounts
             accounts = [a['id'] for a in self.config.get('accounts', [])]
         with self.store.connect() as db:
-            own = [r['account_id'] for r in db.execute(f"SELECT account_id FROM events WHERE id IN ({','.join('?' * len(evidence)) or 'NULL'})", evidence)]
+            own = [r['account_id'] for r in db.execute("SELECT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(evidence)),))]
         account = next((a for a in own if a in accounts), accounts[0] if accounts else None)
         if not account:
             raise ValueError('this Machine has no account' if family else 'this Machine has no work account')

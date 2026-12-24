@@ -429,8 +429,8 @@ def _promises(db, pid, today):
     if not ids:
         return []
     try:
-        return db.execute(f"SELECT id,direction,who,what,due,status,suggestion_id,event_id FROM promises WHERE event_id IN ({','.join('?' * len(ids))}) "
-                          "AND status IN ('open','carded') AND due IS NOT NULL AND substr(due,1,10)<? ORDER BY due", (*ids, today)).fetchall()
+        return db.execute("SELECT id,direction,who,what,due,status,suggestion_id,event_id FROM promises WHERE event_id IN (SELECT value FROM json_each(?)) "
+                          "AND status IN ('open','carded') AND due IS NOT NULL AND substr(due,1,10)<? ORDER BY due", (json.dumps(list(ids)), today)).fetchall()
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables
 
