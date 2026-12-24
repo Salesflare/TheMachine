@@ -809,7 +809,7 @@ class WorkersApp:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)
             self.error_reports_step()
-            self.pacing_send()  # how often background work paced, counts only (pacing.py)
+            self.pacing_send()  # how often background work paced, counts only (machine/upkeep/pacing.py)
         self.apply_skill_clusters()  # a Create skill tapped on Telegram
         self.summary_step()  # people's summaries, when their evidence changed (machine/people/person_summary.py)
         self.about_step()  # project descriptions, when their evidence changed (machine/projects/about.py)

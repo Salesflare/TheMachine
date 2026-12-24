@@ -34,7 +34,7 @@ from machine.store import action_effects, decision_rows, send_later, sent_echo, 
 from machine.text import encoded
 from machine.timing import StepCpu, rounds
 import next_actions
-import parked_fixes
+from machine.setup import parked_fixes
 import preparation_state
 from machine.sending import imessage_send
 from machine.sending import intercom_send

@@ -481,7 +481,7 @@ def desktop_release(tag):
 
 # Where an update sets aside the Machine's own commits that don't apply on a release (and uncommitted changes that
 # are in its way): one ref per commit, so nothing is lost and the service brings each back to the owner as a to-do
-# (parked_fixes.py, which names the same folder).
+# (machine/setup/parked_fixes.py, which names the same folder).
 PARKED = 'refs/machine/parked/'
 STASH_NOTE = 'Uncommitted changes set aside by an update'
 NAMED = ('-c', 'user.name=m', '-c', 'user.email=m@localhost')  # for git runs that make a commit

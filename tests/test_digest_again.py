@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import notify
+from machine import notify
 import sources
 import timeutil
 from machine.app import notifications

@@ -6,7 +6,7 @@ import http.client, io, json, re, subprocess, tempfile, threading, unittest
 from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
-import notify
+from machine import notify
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 from machine.fleet import core as fleet

@@ -58,7 +58,7 @@ import sqlite3
 import uuid
 
 from machine.todos import recurring
-import routine_changes
+from machine.routines import changes as routine_changes
 from machine.routines import recipe as routine_recipe
 from machine.routines import triggers as routine_triggers
 from machine.routines import secondhand

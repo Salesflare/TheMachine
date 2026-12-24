@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A routine's to-do whose note holds for the routine's next runs too (routine_changes.py): it offers Also change the
+// A routine's to-do whose note holds for the routine's next runs too (machine/routines/changes.py): it offers Also change the
 // routine; that shows what changes in the routine's words (Now / New, only the part that differs) and saves nothing
 // until Change it (routine_change_save), which says "Changed the routine …". Keep it as is drops the offer
 // (routine_change_keep). A to-do without an offer, or a closed one, shows none.

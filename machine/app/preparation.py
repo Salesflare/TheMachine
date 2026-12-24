@@ -69,11 +69,11 @@ from machine.runs import run_stamp
 import model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
-import parked_fixes
+from machine.setup import parked_fixes
 import preparation_state
 from machine.app import shop_todos
 from machine.todos import recurring
-import routine_changes
+from machine.routines import changes as routine_changes
 import talk_live
 from timeutil import local_tz, now
 from machine import todo_areas
@@ -586,7 +586,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def routine_change_lines(self, job):
         """A run on the owner's note on a routine's to-do: the routine's words and when to offer a lasting change of them
-        (routine_changes.py). Empty for any other run."""
+        (machine/routines/changes.py). Empty for any other run."""
         try:
             with self.store.connect() as db:
                 return routine_changes.prompt_lines(db, job)

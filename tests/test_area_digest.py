@@ -4,7 +4,7 @@ worth listing; only on the owner's own dashboard. The morning digest doesn't car
 import tempfile, unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import notify
+from machine import notify
 from machine.routines import reading_digest
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt

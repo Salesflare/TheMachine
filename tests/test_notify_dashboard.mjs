@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings, Notifications (notify.py): a switch per kind and channel (Telegram only when it's set up, Email for every
+// Settings, Notifications (machine/notify.py): a switch per kind and channel (Telegram only when it's set up, Email for every
 // kind), saved at once; Preview shows the digest on the page; Work hours sit in the same tab. The page tells the Machine
 // whether it is in use, like Slack: visible, in focus and touched in the last 10 minutes; in the background or idle it
 // is not (notify_active). Push is two columns, Phone and Desktop: a kind of device with none yet has its switches

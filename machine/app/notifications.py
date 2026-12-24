@@ -19,7 +19,7 @@ from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
 from machine.store.facts import suggestion_scope
 from machine.store.promises import promise_text
-import notify
+from machine import notify
 import security_levels
 from machine.todos import still_needed
 from machine import todo_areas
@@ -90,7 +90,7 @@ class NotificationsApp:
         return self.area_digests()
 
     def notify_action(self, name, args, owner_dashboard=False):
-        # Settings, Notifications (notify.py)
+        # Settings, Notifications (machine/notify.py)
         if not owner_dashboard:
             raise OwnerError('Notifications are set in the dashboard')
         if name == 'notify_active':  # a page says whether it is in use (visible, in focus, touched lately) or not
@@ -534,7 +534,7 @@ class NotificationsApp:
         LOG.info('app push registered platform=%s', platform)
         return {'registered': True, 'id': device, 'platform': platform, 'label': label}
 
-    # -- notifications (notify.py): Settings, Notifications and the morning digest
+    # -- notifications (machine/notify.py): Settings, Notifications and the morning digest
     def notify_on(self, kind, channel):
         with self.store.connect() as db:
             return notify.allowed(db, kind, channel)

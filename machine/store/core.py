@@ -69,7 +69,7 @@ from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
 import trip_notes
-import pacing
+from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
 import portable
@@ -576,7 +576,7 @@ class StoreCore:
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
-            pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
+            pacing.ensure(db)  # how often background work paced (machine/upkeep/pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)

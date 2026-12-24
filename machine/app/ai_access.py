@@ -46,7 +46,7 @@ import locale_prefs
 import meeting_titles
 import model_check
 import next_actions
-import notify
+from machine import notify
 from machine.fleet import pairing
 from machine.people import person_summary
 from machine.projects import about as project_about
@@ -1151,9 +1151,9 @@ class AiApp:
             i18n.t('To {}: “{}”', ', '.join(to)[:80], subject[:80])
 
     def ai_tool_start_linkedin_welcome(self, connection, args):
-        """One person into the owner's LinkedIn welcome (linkedin_welcome.py): only from the key connection the owner
+        """One person into the owner's LinkedIn welcome (machine/people/linkedin_welcome.py): only from the key connection the owner
         picked on its card, and while it runs as approved. Once per profile, whatever happened to them before."""
-        import linkedin_welcome  # noqa: PLC0415
+        from machine.people import linkedin_welcome  # noqa: PLC0415
         name = ' '.join(str(args.get('name') or '').split())[:200]
         slug = linkedin_welcome.slug_of(args.get('linkedin_url'))
         if not name or not slug:

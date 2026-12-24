@@ -841,7 +841,7 @@ def load_devices(store, base):
     """An owner in use has the apps: a phone with the mobile app (only its row: its token lives with the control plane,
     so nothing is ever woken) and the desktop app, which has looked once. Settings, Notifications then has a Phone and a
     Desktop column to switch, and the setup to-do's two app rows are done."""
-    import notify
+    from machine import notify
     with store.connect() as db:
         notify.app_device_add(db, 'sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base))
     store.note_desktop_app()

@@ -17,7 +17,7 @@ a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
 from machine.learning import missed_work  # noqa: E402
-import notify  # noqa: E402
+from machine import notify  # noqa: E402
 import timeutil  # noqa: E402
 from machine import night_pause  # noqa: E402
 from machine.store.review import claim_weight  # noqa: E402

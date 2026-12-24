@@ -147,7 +147,7 @@ from machine.app.missed_work import MissedWorkApp
 import next_actions
 from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
-import notify
+from machine import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
 from machine.app.routine_chat import RoutineChatApp

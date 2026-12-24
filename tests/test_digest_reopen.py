@@ -5,7 +5,7 @@ Every send here is a fake: no push service or mail server is reached."""
 import tempfile, unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import notify
+from machine import notify
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.actions as machine_actions

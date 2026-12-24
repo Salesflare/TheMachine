@@ -86,7 +86,7 @@ from machine import own_addresses
 from machine.todos import priority
 from machine.todos import recurring
 from machine.runs import result_files
-import routine_changes
+from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
 from machine.routines import offers as routine_offers
 import shared_connectors
@@ -786,7 +786,7 @@ class ViewsStore(ConversationStore):
         proposed = skills.for_task(db, suggestion['id']) if not pre or 'skills' not in pre or suggestion['id'] in pre['skills'] else None
         if proposed:
             extra['proposed_skill'] = proposed
-        # A routine's to-do whose note holds for its next runs too: Also change the routine (routine_changes.py). Read only
+        # A routine's to-do whose note holds for its next runs too: Also change the routine (machine/routines/changes.py). Read only
         # for a routine's to-do, so other cards cost no query.
         if suggestion.get('status') not in todo_states.CLOSED and any(json.loads(r['metadata'] or '{}').get('routine') for r in rows):
             change=routine_changes.view(db,suggestion['id'])
@@ -1439,7 +1439,7 @@ class ViewsStore(ConversationStore):
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
             if account.get('service') == 'linkedin' and not account.get('shared') and (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
-                channel_health = {'li_welcome': True}  # the welcome's card (linkedin_welcome.py), or its sequences while that flag is on
+                channel_health = {'li_welcome': True}  # the welcome's card (machine/people/linkedin_welcome.py), or its sequences while that flag is on
             if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (machine/people/leaddelta.py)
                 from machine.people import leaddelta as leaddelta_people
                 found = leaddelta_people.counts(db, account['id'])

@@ -48,7 +48,7 @@ from machine.store import events as event_store
 import error_feed
 from models import background_model, openclaw_model, small_model
 from machine.todos import recurring
-import routine_changes
+from machine.routines import changes as routine_changes
 import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
@@ -244,7 +244,7 @@ class RoutinesApp:
         return self.routines_view(row['id'])
 
     def routine_change_action(self, name, args, owner_dashboard):
-        """A to-do's offer to change its routine (routine_changes.py): routine_change_save takes the new words, only on the
+        """A to-do's offer to change its routine (machine/routines/changes.py): routine_change_save takes the new words, only on the
         owner's confirm; routine_change_keep leaves the routine as it is."""
         if not owner_dashboard:
             raise ValueError('Routines are changed by the owner, on the dashboard')

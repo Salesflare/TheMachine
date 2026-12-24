@@ -13,7 +13,7 @@ import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
 import machine.delivery.push as machine_delivery_push
 import machine.main as machine_main
-import notify
+from machine import notify
 import machine.store.decisions as machine_store_decisions
 from test_honest_status import GMAIL, SLACK, email
 

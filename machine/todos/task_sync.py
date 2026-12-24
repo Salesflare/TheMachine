@@ -737,7 +737,7 @@ def layout(db, service, account_id, places, digest_at='08:30'):
     meta}]}} (GROUPS). Needs you as For you lists them (notify.open_order); Waiting and Later by when each is back,
     the date its copy shows (to_push 'park'). A copy whose to-do looks done, is closed, or is done there stands in
     none: it stays where it is. places: {project or list id: side} of The Machine's own there. Ids and metadata only."""
-    import notify  # noqa: PLC0415 - notify's imports reach this module
+    from machine import notify  # noqa: PLC0415 - notify's imports reach this module
     out = {}
     rows = db.execute(f'SELECT l.external_id,s.id,s.status,s.due,s.due_at,s.created_at,s.snoozed_until,s.outcome,s.handled_hint,s.deliver_after,'
                       f's.id IN {for_you()} AS for_you,e.metadata AS task_meta FROM task_links l JOIN suggestions s ON s.id=l.suggestion_id '

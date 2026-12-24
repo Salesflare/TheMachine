@@ -1,6 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'routinetodos', with todos-cleanup.js): todos-cards.js draws it through
 // lazyIn('routinetodos'), nothing until it's in.
-// Also change the routine (routine_changes.py): what changes in its words; saved only on Change it. On the card, and in
+// Also change the routine (machine/routines/changes.py): what changes in its words; saved only on Change it. On the card, and in
 // its chat under the reply that made it (todos-chat-thread.js chatLog).
 const routineChangeOpen=new Set(),routineChangePart=(k,w,gone)=>w?html`<p class="rt-part"><span>${k}</span>${gone?html`<del translate="no">${w}</del>`:html`<ins translate="no">${w}</ins>`}</p>`:'';
 const routineChangeBlock=(s,c=s.routine_change)=>!c||closed(s)?'':routineChangeOpen.has(s.id)?html`<div class="change-editor" role="group" aria-label="${t('Change the routine {}?',c.name)}"><p>${htmlT('Change the routine {}?',html`<b translate="no">${c.name}</b>`)}</p>${routineChangePart(t('Now'),c.old,1)}${routineChangePart(t('New'),c.new)}<div class="actions"><button class="primary" data-rt-change="${s.id}" data-save="1">${t('Change it')}</button><button class="ghost" data-rt-change="${s.id}" data-save="">${t('Keep it as is')}</button></div></div>`

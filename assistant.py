@@ -56,7 +56,7 @@ import github_route
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import own_addresses
-import parked_fixes
+from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
@@ -64,7 +64,7 @@ import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
-import notify
+from machine import notify
 from machine.todos import clear_pace
 from machine import todo_areas
 from machine.sources import mail_attachments
@@ -125,7 +125,7 @@ import follow_ups
 import bounces
 from machine.todos import recurring
 from machine.todos import still_needed
-import pacing
+from machine.upkeep import pacing
 import portable
 import service
 import dashboard_parts

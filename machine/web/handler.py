@@ -79,7 +79,7 @@ from machine.web.serving import (
 )
 import meeting_notes
 import next_actions
-import notify
+from machine import notify
 from machine.people import places
 from machine.todos import priority
 from machine.people import record_log

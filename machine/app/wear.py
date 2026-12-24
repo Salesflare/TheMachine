@@ -51,7 +51,7 @@ from machine.meetings import meeting_mail
 import meeting_notes
 import meeting_prep
 import meeting_writer
-import notify
+from machine import notify
 from machine.todos import priority
 from machine.todos import still_needed
 import voice_input

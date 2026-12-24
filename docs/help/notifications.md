@@ -3,7 +3,7 @@ title: Notifications
 area: settings
 summary: What reaches you, where and when: only what can't wait buzzes, the rest is in one morning summary.
 covers: settings:notify
-code: notify.py, dashboard.html, assistant.py, sw.js
+code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
 ---

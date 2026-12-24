@@ -1,11 +1,11 @@
-"""Notifications (notify.py): per kind and channel, quiet while the owner is at the dashboard, and the morning digest.
+"""Notifications (machine/notify.py): per kind and channel, quiet while the owner is at the dashboard, and the morning digest.
 Every send here is a fake: no push service, Telegram or mail server is reached."""
 import io, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import assistant as a
-import notify
+from machine import notify
 import timeutil
 from pinned import pinned  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
@@ -874,7 +874,7 @@ class DurableQueue(Notifications):
 
 
 class OwnTables(unittest.TestCase):
-    """notify.py writes its own tables (the digest of each day, the held pushes); assistant.py calls it."""
+    """machine/notify.py writes its own tables (the digest of each day, the held pushes); assistant.py calls it."""
     def test_digest_once_a_day_and_held_pushes_dropped(self):
         import sqlite3
         db = sqlite3.connect(':memory:', isolation_level=None)

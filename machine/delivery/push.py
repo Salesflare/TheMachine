@@ -22,7 +22,7 @@ from machine.sources.connectors import HOSTED_SIGNINS
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, sender_domain_in  # noqa: F401  (setup hints; assistant.py, tests)
 from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
-import notify
+from machine import notify
 import qr
 import security_levels
 from sources import credential

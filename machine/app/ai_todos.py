@@ -5,7 +5,7 @@ import sqlite3
 
 import ai_access
 from machine.graph import core as graph
-import notify
+from machine import notify
 from machine.todos import priority
 import timeutil
 from machine import todo_states

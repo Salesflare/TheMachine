@@ -12,7 +12,7 @@ import json
 
 import i18n
 import model_check
-import notify
+from machine import notify
 from machine import claude_signin
 from machine.config import LOG
 from machine.credentials import enabled as broker_enabled

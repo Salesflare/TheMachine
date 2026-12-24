@@ -20,7 +20,7 @@ import meeting_notes
 import meeting_titles
 import meeting_writer
 from machine import owner_name
-import notify
+from machine import notify
 from models import background_model, has_model
 from sources import CALENDAR_SERVICES, credential, gog_read
 from timeutil import local_tz, now

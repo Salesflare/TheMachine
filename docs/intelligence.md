@@ -2421,7 +2421,7 @@ check (`error_feed.allowed`) or it never goes.
 
 Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
 
-**Pacing.** Under the same switch, `pacing.py` counts how often background work has to pace (`model_budget.pause`): per
+**Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs
 waited. Once a day the finished days go over the Network (`POST /errors` with `{"action": "pacing", ...}`) for a card on
 the control plane's /admin. Counts and minutes only; job ids stay on the Machine. The owner sees nothing new.

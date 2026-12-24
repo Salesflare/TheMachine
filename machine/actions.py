@@ -550,7 +550,7 @@ BACKUP_ACTIONS = {
 }
 OWNER_ACTIONS |= BACKUP_ACTIONS
 # Routines (machine/app/routines.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
-# OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (routine_changes.py). The owner's own, from the
+# OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (machine/routines/changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
 ROUTINE_ACTIONS = {
     'birthdays_facebook',

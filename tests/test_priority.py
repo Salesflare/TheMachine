@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import notify
+from machine import notify
 from machine.todos import priority
 import timeutil
 import machine.main as machine_main

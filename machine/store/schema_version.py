@@ -40,7 +40,7 @@ MIGRATIONS = {
     18: 'leaddelta_people: LeadDelta connections as listed (machine/people/leaddelta.py), a new table, empty',
     19: "obsidian_notes: what the Machine has of an Obsidian vault the desktop app sends, keys and hashes only (machine/sources/obsidian.py), a new table, empty",
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
-    21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (linkedin_welcome.py), new tables, empty',
+    21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (machine/people/linkedin_welcome.py), new tables, empty',
     22: "chat_groups: a chat group's own picture and members from its source (chat_groups.py); group_asks in the Telegram store, new tables, empty",
     23: "browser_seen, browser_hidden, browser_retired, browser_generation, browser_rules, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
     24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',

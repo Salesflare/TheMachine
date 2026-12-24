@@ -32,7 +32,7 @@ from machine.store import first_pass, review_wait
 from machine.store.first_look import FirstLookStore
 from machine.store.profile import recap_day
 from machine.text import encoded
-import notify
+from machine import notify
 import security_levels
 from machine.todos import still_needed
 import team_learnings

@@ -32,7 +32,8 @@ def card_routine(db, suggestion_id):
     ids = [int(i) for i in json.loads(row['event_ids'] or '[]')][:20] if row else []
     if not ids or not _ready(db):
         return None
-    for event in db.execute("SELECT metadata FROM events WHERE kind='routine.draft' AND id IN (" + ','.join('?' * len(ids)) + ')', ids):
+    for event in db.execute("SELECT metadata FROM events WHERE kind='routine.draft' AND id IN (SELECT value FROM json_each(?))",
+                            (json.dumps(ids),)):
         found = db.execute("SELECT * FROM routines WHERE id=? AND state IN ('on','paused')",
                            (str(json.loads(event['metadata'] or '{}').get('routine') or ''),)).fetchone()
         if found:

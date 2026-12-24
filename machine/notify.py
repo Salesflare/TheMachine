@@ -58,6 +58,8 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.text import code_text
 
+LAYER = 2  # which kinds reach the owner on which channel, and the digests
+
 LOG = logging.getLogger('personal-assistant')
 
 KINDS = ('todo', 'result', 'reminder', 'digest', 'evening')

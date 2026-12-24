@@ -10,7 +10,7 @@ from unittest.mock import patch
 import assistant as a
 from machine.fleet import meet
 import meeting_prep
-import notify
+from machine import notify
 import security_levels
 from machine.delivery import desk
 from machine.sources.calendar import calendar_event
