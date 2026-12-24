@@ -35,6 +35,6 @@ Los contactos y las tareas pendientes también se incluyen en hojas de cálculo 
 
 ## Qué no se incluye
 
-Nunca se incluyen contraseñas, claves ni datos de inicio de sesión. Tampoco se incluyen los datos, ajustes ni fotos de tus compañeros de equipo. Para trasladar tu Machine completa, consulta [Pasar a otro ordenador](moving.md).
+Nunca se incluyen contraseñas, claves ni datos de inicio de sesión. Tampoco se incluyen los datos, ajustes ni fotos de tus compañeros de equipo. Para trasladar tu Machine completa, consulta [Trasladar a otro ordenador](moving.md).
 
 Para desarrolladores: [el formato de archivo](https://github.com/Salesflare/TheMachine/blob/main/docs/knowledge-export.md).

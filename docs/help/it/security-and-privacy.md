@@ -18,7 +18,7 @@ translated: e86d26184149753c
 - Apprendimenti per il team, a meno che tu non li disattivi: di tanto in tanto, alcuni consigli generali, niente di personale, vengono controllati prima di essere condivisi. Vedi [Condividere gli apprendimenti](share-learnings.md).
 - Segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, vengono segnalati il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Vedi [Segnalazioni di errore](error-reports.md).
 - Conteggi di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, come le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; la velocità di apertura del dashboard (solo tempi di caricamento, per telefono o computer, app o browser); e la velocità del lavoro svolto dalla tua Machine (alcuni numeri al giorno: quante volte e per quanto tempo, e solo un’indicazione approssimativa del fatto che gestisca pochi o molti messaggi).
-- Porta i tuoi dati con te o eliminali: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i suoi backup con un solo pulsante. Vedi [Annullare o eliminare](cancel-and-delete.md).
+- Porta i tuoi dati con te o eliminali: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i suoi backup con un solo pulsante. Vedi [Annulla o elimina](cancel-and-delete.md).
 - Ogni accesso del nostro team viene registrato: ogni volta che qualcuno legge la segnalazione o i log della tua Machine ospitata. Chi possiede una Fleet e gli amministratori possono vederli in **Movimenti**. Vedi [Fleet](fleet.md).
 
 ## Backup
@@ -33,7 +33,7 @@ Quando ripristini una Machine ospitata, restano eliminate o disattivate anche le
 
 Il registro non include gli ultimi 30 minuti prima della perdita di un server, un ripristino limitato (scelto dall’assistenza quando non è possibile usare tutto il registro) o le connessioni rimosse dopo una modifica della chiave.
 
-I backup sono una rete di sicurezza, quindi conserva una copia personale di ciò che non vuoi perdere: **Tutto**, in **Impostazioni** › **Generale** › **Esporta**. Vedi [Sposta su un altro computer](moving.md).
+I backup sono una rete di sicurezza, quindi conserva una copia personale di ciò che non vuoi perdere: **Tutto**, in **Impostazioni** › **Generale** › **Esporta**. Vedi [Trasferire su un altro computer](moving.md).
 
 Sul tuo computer, attiva **Backup** in **Impostazioni** › **Generale** › **Esporta**. Ogni notte, una copia crittografata viene inviata a un altro disco o server che scegli tu, e noi non ne conserviamo nessuna. La chiave di recupero viene mostrata una sola volta: stampala o salvala lontano da questo computer. Senza di essa, non è possibile aprire il backup.
 

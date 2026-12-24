@@ -138,7 +138,7 @@ Puoi chiedere informazioni sulla riunione nella sua chat o aggiungere quello che
 
 Quando è attiva, se un riepilogo di lavoro contiene informazioni precedenti e qualcosa da definire, scegli **Esercitati con questa riunione**. Se vuoi, aggiungi un obiettivo. Digita o usa il microfono, controlla il testo e tocca **Rispondi**. Una simulazione ti pone fino a tre domande basate sul riepilogo e sulle tue risposte. Non sa cosa pensa nessuno. Se è disponibile una voce locale, dopo aver usato il microfono può leggere le domande ad alta voce.
 
-Quando [Conversazione dal vivo](talk-live.md) è configurato, scegli **Esercitati a voce** per fare le prove a voce. La parte simulata parla per prima e reagisce a quello che dici, per un massimo di 10 minuti. Le sue battute sono contrassegnate come **Simulazione**. Ciò che dici non viene salvato nella chat dell’attività.
+Quando [Parla dal vivo](talk-live.md) è configurato, scegli **Esercitati a voce** per fare le prove a voce. La parte simulata parla per prima e reagisce a quello che dici, per un massimo di 10 minuti. Le sue battute sono contrassegnate come **Simulazione**. Ciò che dici non viene salvato nella chat dell’attività.
 
 Dopo una risposta, scegli **Ricevi feedback** per scoprire un’occasione mancata e ricevere una risposta migliore, se il riepilogo contiene informazioni sufficienti. Le prove usano le impostazioni del modello e dell’input vocale. Non possono approvare nulla, inviare messaggi, fare promesse o insegnare a The Machine. Chiudi per scartare la prova. Per le modifiche che vuoi conservare, usa la chat normale.
 

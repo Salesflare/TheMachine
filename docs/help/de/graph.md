@@ -9,7 +9,7 @@ translated: 9477221e7cf2bbb4
 ---
 Deine Machine erstellt anhand deiner Nachrichten, Meetings und Entscheidungen eine Übersicht darüber, mit wem du zu tun hast und was gerade ansteht. Du musst nichts einrichten, und alles bleibt auf deiner Machine.
 
-- [Personen](people.md): alle, mit denen du in Kontakt bist, jeweils mit einer Zusammenfassung und einem Verlauf.
+- [Menschen](people.md): alle, mit denen du in Kontakt bist, jeweils mit einer Zusammenfassung und einem Verlauf.
 - [Organisationen](organizations.md): die Unternehmen, für die sie arbeiten, mit den dazugehörigen Personen und Projekten.
 - [Projekte](projects.md): was gerade ansteht, auf Boards mit Phasen, ähnlich wie Deals in einem CRM.
 

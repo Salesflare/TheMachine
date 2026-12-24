@@ -1,138 +1,138 @@
 ---
 title: Wear OS-app voor horloges
 area: getting-started
-summary: Voeg to-do’s toe met je stem, krijg direct antwoord, praat met The Machine, neem meetingnotities op en luister de hele dag (experiment) vanaf een Wear OS-horloge.
+summary: Voeg to-do's met je stem toe, krijg direct antwoord, praat met The Machine, neem meetingnotities op en luister de hele dag (een experiment) vanaf een Wear OS-horloge.
 covers: wear-os
-code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
+code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f0720e7bb5b379dc
+translated: 5a5114887bf3f15e
 ---
-De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login van je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of erop in te loggen.
+De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
-Je Machine bewaart nooit je adres, cookies of inloggegevens op het horloge. Alle verzoeken gaan via Google's Wearable Data Layer van het horloge naar de telefoonapp. De telefoon communiceert met je Machine.
+De Machine bewaart geen adres, cookies of inloggegevens op je horloge. Elk verzoek gaat via Google's Wearable Data Layer van het horloge naar de telefoonapp. Je telefoon maakt verbinding met je Machine.
 
 ## Instellen
 
-1. Installeer The Machine vanuit Google Play op je Android-telefoon en log in.
+1. Installeer The Machine op je Android-telefoon via Google Play en log in.
 2. Open Google Play op je Wear OS-horloge en installeer The Machine onder Apps op je telefoon.
-3. Je to-do’s komen vanzelf van je telefoon binnen, zonder dat je de telefoonapp hoeft te openen. Tot de eerste to-do’s binnenkomen, toont het horloge **Bijwerken…**.
-4. Optioneel: voeg de tegel **Een to-do toevoegen**, de tegel **Praten**, de tegel **To-do's**, de complicatie **To-do's** op je wijzerplaat en de tegel **The Machine** toe (de kleine Machine hieronder).
+3. Je to-do's komen vanzelf binnen vanaf je telefoon, zonder dat je de telefoonapp hoeft te openen. Tot de eerste to-do's binnenkomen, zie je **Bijwerken…** op je horloge.
+4. Optioneel: voeg de tegel **Een to-do toevoegen**, de tegel **Praten**, de tegel **To-do's**, de complicatie **To-do's** aan je wijzerplaat en de tegel **The Machine** toe (de kleine Machine, verderop).
 
-## Een to-do toevoegen met je stem
+## Een to-do met je stem toevoegen
 
-**Een to-do toevoegen** is de eerste knop op het hoofdscherm van je horloge en heeft een eigen tegel. Druk erop en zeg wat er moet gebeuren. Het horloge luistert meteen. Zodra je stopt met praten, voegt je Machine het als to-do toe, net als met **Nieuwe to-do** in de app. **Toegevoegd** toont de titel. Je kunt de to-do enkele minuten lang met **Ongedaan maken** verwijderen, alsof je hem nooit hebt toegevoegd. Druk op **Toetsenbord** om in plaats daarvan te typen. De eerste keer vraagt het horloge om toegang tot de microfoon.
+**Een to-do toevoegen** is de eerste knop op het hoofdscherm van je horloge en heeft een eigen tegel. Druk erop en zeg wat er moet gebeuren. Je horloge luistert meteen. Zodra je stopt met praten, voegt je Machine het toe als to-do, net als **Nieuwe to-do** in de app. **Toegevoegd** toont de titel. Een paar minuten lang kun je met **Ongedaan maken** de to-do verwijderen alsof je hem nooit hebt toegevoegd. Wil je liever typen, druk dan op **Toetsenbord**. De eerste keer vraagt je horloge om toegang tot de microfoon.
 
-Als je telefoon niet in de buurt is, bewaart het horloge de to-do. Je Machine ontvangt hem zodra je telefoon weer in de buurt is.
+Als je telefoon niet in de buurt is, bewaart je horloge de to-do. Zodra je telefoon weer in de buurt is, stuurt het horloge de to-do naar je Machine.
 
 ## Direct antwoord
 
-Stel The Machine in als de digitale assistent-app van je horloge voor lang indrukken. Houd de knop lang ingedrukt en stel je vraag. Een paar veelgestelde vragen krijgen binnen ongeveer een seconde antwoord op basis van de to-do’s en meetings die al op je horloge staan, zonder AI-verzoek:
+Stel The Machine in als de digitale assistent-app op je horloge die je met lang indrukken opent. Houd de knop lang ingedrukt en stel je vraag. Een paar veelvoorkomende vragen worden in ongeveer een seconde beantwoord op basis van de to-do's en meetings die al op je horloge staan, zonder AI-verzoek:
 
-- 'Wat staat er op mijn lijst?': hoeveel to-do’s er onder **Voor jou** staan en de eerste drie.
-- 'Wat komt hierna?': de bovenste to-do onder **Voor jou**.
-- 'Is er iets dringends?': to-do’s met een deadline vandaag of een verlopen deadline.
-- 'Wat is mijn volgende meeting?': de volgende meeting binnen 24 uur en het tijdstip ervan.
+- 'Wat staat er op mijn lijst?': het aantal to-do's in **Voor jou** en de eerste drie.
+- 'Wat staat er hierna op de planning?': de bovenste to-do in **Voor jou**.
+- 'Is er iets dringends?': to-do's met een deadline vandaag of een verlopen deadline.
+- 'Wanneer is mijn volgende meeting?': de eerstvolgende meeting binnen 24 uur en het tijdstip.
 - 'Voeg … toe aan mijn lijst' of 'Herinner me eraan om …': voegt een to-do toe, net als **Een to-do toevoegen**.
 
-Het horloge herkent deze vragen in de taal die het zelf gebruikt. Tik op een to-do in het antwoord om die te openen, of tik op **Praten** om verder te gaan. Bij alle andere vragen start **Praten** meteen. Stel je vraag daar opnieuw. Als je dezelfde vragen stelt via **Een to-do toevoegen**, krijg je antwoord in plaats van dat ze een to-do worden.
+Je horloge herkent deze vragen in de eigen taal. Tik op een to-do in het antwoord om die te openen, of tik op **Praten** om verder te gaan. Als je iets anders vraagt, start **Praten** meteen. Stel je vraag daar opnieuw. Als je dezelfde vraag stelt via **Een to-do toevoegen**, krijg je het antwoord in plaats van dat er een to-do wordt aangemaakt.
 
 ## Live praten vanaf je pols
 
-Tik op **Praten** op het hoofdscherm of op de tegel **Praten**, of stel de assistent voor lang indrukken een andere vraag om de volledige zijbalk voor Praten te starten. Die loopt de to-do’s onder **Voor jou** een voor een langs, leest concepten voor en bewerkt ze, snoozet en markeert to-do’s als gedaan, voegt to-do’s toe, zoekt mensen, projecten, meetings en beloftes op, onthoudt eerdere gesprekken en ondersteunt 'doe het' en 'meld een bug'. Lees [Live praten](talk-live.md#on-your-watch).
+Tik op **Praten** op het hoofdscherm of op de tegel **Praten**. Je kunt ook iets anders vragen aan de assistent die je met lang indrukken opent. Zo start de volledige zijbalkfunctie Praten. Die loopt **Voor jou** stap voor stap door, leest concepten voor en past ze aan, snoozet ze, markeert ze als gedaan, voegt to-do's toe, zoekt personen, projecten, meetings en beloftes op, onthoudt eerdere gesprekken en ondersteunt 'doe het' en 'meld een bug'. Lees [Live praten](talk-live.md#on-your-watch).
 
-Als een andere app The Machine opent, wacht Praten tot je op **Praten** tikt.
+Als een andere app The Machine opent, wacht Praten totdat je op **Praten** tikt.
 
-Open een to-do op je horloge en tik op **Praten** om alleen over die to-do te praten (maximaal 10 minuten; Praten in de zijbalk duurt maximaal 30 minuten en telt in de laatste minuut af).
+Open een to-do op je horloge en tik op **Praten** om alleen over die to-do te praten (maximaal 10 minuten; Praten in de zijbalk duurt maximaal 30 minuten en toont een aftelling in de laatste minuut).
 
-Audio wordt opgenomen met de microfoon en luidspreker van je horloge, of met verbonden Bluetooth-oortjes als die beschikbaar zijn, en wordt via je gekoppelde Android-telefoon gestreamd. Praat erdoorheen om te onderbreken. De microfoon van het horloge staat alleen aan als **Live** actief is en het geluid niet gedempt is. Audio wordt nooit opgeslagen. Een actieve taak houdt Praten gaande als het scherm uit is. Als je afscheid neemt, wordt de sessie beëindigd.
+Je horloge gebruikt de microfoon en luidspreker, of een verbonden Bluetooth-koptelefoon als die beschikbaar is. De audio wordt via je gekoppelde Android-telefoon gestreamd. Praat gewoon door om te onderbreken. De microfoon van je horloge staat alleen aan wanneer **Live** is ingeschakeld en het geluid niet is gedempt. Audio wordt nooit opgeslagen. Een actieve activiteit houdt Praten gaande wanneer het scherm uit is. Als je afscheid neemt, wordt Praten beëindigd.
 
-Als de verbinding met je telefoon even wegvalt, toont het horloge **Opnieuw verbinden…** en wordt dezelfde sessie hervat. Als Praten al openstaat op je computer, biedt het horloge **Daar stoppen en hier starten** aan.
+Als de verbinding met je telefoon even wegvalt, toont je horloge **Opnieuw verbinden…** en wordt hetzelfde gesprek hervat. Als Praten al openstaat op je computer, biedt je horloge **Daar stoppen en hier starten** aan.
 
-Versturen met je stem volgt dezelfde regels als je Machine: het hele concept wordt voorgelezen (ontvangers, Cc, Bcc, onderwerp, bestanden en tekst), alleen een duidelijk 'ja' verstuurt het bericht, **Ongedaan maken** telt af op het horlogescherm en met je stem, en concepten die te lang zijn wachten tot je telefoonscherm of computerscherm beschikbaar is.
+Berichten met je stem versturen volgt dezelfde regels als op je Machine: het volledige concept wordt hardop voorgelezen (ontvangers, Cc, Bcc, onderwerp, bestanden en tekst), alleen een duidelijk 'ja' verstuurt het bericht en **Ongedaan maken** telt af op het horlogescherm en met je stem. Concepten die te lang zijn, wachten tot je het scherm van je telefoon of computer gebruikt.
 
-Het horloge toont geen concepten en markeert ze niet als gelezen. Je kunt concepten zelf lezen op je telefoon of computer.
+Je horloge toont geen concepten en markeert ze niet als gelezen. Je kunt concepten zelf lezen op je telefoon of computer.
 
-## To-do’s om je pols
+## To-do's om je pols
 
-Voeg de complicatie **To-do's** toe aan je wijzerplaat om te zien hoeveel to-do’s er onder **Voor jou** staan. Dat is hetzelfde aantal als bij **Voor jou** in de app. Tik erop om de horloge-app te openen. De tegel **To-do's** toont de titels van de eerste 3 to-do’s. De horloge-app toont alle to-do’s onder **Voor jou** in de volgorde van de app. Verzoeken vanuit je Fleet en to-do’s na de eerste 100 blijven op je telefoon. Onderaan de lijst staat hoeveel het er zijn.
+Voeg de complicatie **To-do's** toe aan je wijzerplaat om te zien hoeveel to-do's er in **Voor jou** staan. Het aantal is hetzelfde als bij **Voor jou** in de app. Tik erop om de horloge-app te openen. De tegel **To-do's** toont de titels van de drie bovenste to-do's. De horloge-app toont alles in **Voor jou**, in dezelfde volgorde als in de app. Verzoeken vanuit je Fleet en to-do's na de eerste 100 blijven op je telefoon. Onderaan de lijst staat hoeveel het er zijn.
 
-Tik op een to-do om de titel, samenvatting van één regel en deadline te lezen ('Morgen deadline', 'Deadline do'). Tik daarna op **Praten**, **Als gedaan markeren** of **Snoozen**. Er is geen knop om rechtstreeks vanaf het horloge iets te versturen. Versturen kan alleen via het voorlezen en bevestigen in Praten, of vanaf je telefoon of computer.
+Tik op een to-do om de titel, een samenvatting van één regel en de deadline te lezen ('Morgen deadline', 'Do deadline'). Tik daarna op **Praten**, **Als gedaan markeren** of **Snoozen**. Je kunt niet rechtstreeks versturen vanaf je horloge. Versturen kan alleen via het voorlezen en bevestigen in Praten, of vanaf je telefoon of computer.
 
-Om de batterij te sparen, controleert het horloge niet volgens een timer of er updates zijn. De telefoon stuurt nieuwe to-do’s door wanneer je Machine een update verstuurt, na een actie en elke 15 minuten zolang er een horloge gekoppeld is, ook als de telefoonapp gesloten is. Als je de horloge-app, tegel of complicatie opent en de to-do’s ouder zijn, vraagt het horloge je telefoon om nieuwe to-do’s.
+Om batterij te besparen, controleert je horloge niet op vaste tijden of er updates zijn. Je telefoon stuurt nieuwe to-do's naar het horloge zodra je Machine een update verstuurt, na een actie en elke 15 minuten zolang er een horloge is gekoppeld, zelfs als de telefoonapp is gesloten. Als je de horloge-app, tegel of complicatie opent en de to-do's ouder zijn, vraagt je horloge om nieuwe to-do's op je telefoon.
 
 ## De kleine Machine
 
-Voeg de tegel **The Machine** toe om de robot van je Machine om je pols te zien. Het ledgezicht laat zien hoe het gaat: rustig met een aantal dingen die je aandacht nodig hebben, af en toe denkend terwijl je Machine aan een **Doe het** werkt, blij als alles gedaan is, en slapend als je telefoon is uitgelogd of nog niet heeft geantwoord. Tik erop om de horloge-app te openen.
+Voeg de tegel **The Machine** toe om de robot van je Machine om je pols te zien. Zijn ledgezicht laat zien hoe het gaat: kalm met een aantal dingen die aandacht nodig hebben, af en toe nadenkend terwijl hij aan **Doe het** werkt, blij als alles is gedaan en slapend als je telefoon is uitgelogd of nog niet heeft gereageerd. Tik erop om de horloge-app te openen.
 
-Als de robot in slaap valt omdat je telefoon niet heeft geantwoord, probeert hij het vanzelf opnieuw en wordt hij wakker zodra je telefoon antwoordt. Je hoeft de app niet te openen.
+Als hij in slaap valt omdat je telefoon niet reageerde, probeert hij het vanzelf opnieuw en wordt hij wakker zodra je telefoon reageert. Je hoeft de app niet te openen.
 
-Op andere wijzerplaten is onze complicatie **To-do's**: het aantal dingen dat je aandacht nodig heeft. Die werkt op elke wijzerplaat.
+Op andere wijzerplaten is onze complicatie **To-do's**: het aantal dingen dat aandacht nodig heeft. Die werkt op elke wijzerplaat.
 
 ### De wijzerplaat van The Machine
 
-Op Wear OS 6 heeft de horloge-app een eigen wijzerplaat. Die staat in de lijst met wijzerplaten zodra de app is geïnstalleerd, maar je wijzerplaat verandert pas als je die zelf kiest. Tik op **De wijzerplaat van The Machine gebruiken** onderaan de horloge-app, of houd je wijzerplaat ingedrukt en kies **The Machine**. Wear OS vraagt één keer of de app je wijzerplaat mag wijzigen. Als je nee hebt gezegd, kies je de wijzerplaat via de lijst.
+Op Wear OS 6 heeft de horloge-app een eigen wijzerplaat. Die verschijnt in de lijst met wijzerplaten zodra je de app installeert, maar je wijzerplaat verandert niet vanzelf. Daarvoor moet je hem zelf kiezen. Tik op **De wijzerplaat van The Machine gebruiken** onderaan in de horloge-app, of houd je wijzerplaat ingedrukt en kies **The Machine**. Wear OS vraagt één keer of de app je wijzerplaat mag aanpassen. Als je nee hebt gezegd, kies je de wijzerplaat zelf uit de lijst.
 
-De knop wordt alleen getoond zolang je deze wijzerplaat nog niet hebt gekozen.
+De knop wordt alleen getoond als je deze wijzerplaat nog niet gebruikt.
 
-De wijzerplaat toont de tijd en datum, de kleine Machine in het midden met een badge voor wat je aandacht nodig heeft, en onderaan de batterijstatus. The Machine is onderdeel van de wijzerplaat, geen vervangbare complicatie. Tik erop om de horloge-app te openen. Als alles gedaan is, juicht The Machine en rust daarna uit om de batterij te sparen.
+De wijzerplaat toont de tijd en datum, de kleine Machine in het midden met een badge voor wat aandacht nodig heeft en onderaan je batterijniveau. The Machine is onderdeel van de wijzerplaat en geen complicatie die je kunt vervangen. Tik erop om de horloge-app te openen. Als alles is gedaan, viert hij dat en daarna rust hij uit om batterij te besparen.
 
-Als iets je aandacht nodig heeft, neemt The Machine steeds één houding aan en beweegt hij een beetje wanneer je naar je horloge kijkt: zwaaien, lezen, rekken, koffie drinken of naar muziek luisteren. Elke drie minuten neemt hij een andere houding aan. Later op de avond gaapt hij en kiest hij rustige houdingen. In het weekend komt er een vlinder langs.
+Als iets aandacht nodig heeft, neemt hij steeds één houding aan en beweegt hij een beetje wanneer je naar je horloge kijkt: zwaaien, lezen, rekken, koffie drinken of naar muziek luisteren. Elke drie minuten neemt hij een andere houding aan. Laat op de avond gaapt hij en kiest hij rustige houdingen. In het weekend komt er een vlinder langs.
 
-Als je Machine aan een **Doe het** werkt, is hij af en toe aan het werk: typen, nadenken of de krant lezen. Het aantal blijft staan. De animatie stopt als het werk klaar is, of na 10 minuten als het langer duurt.
+Als je Machine aan **Doe het** werkt, is hij af en toe aan het werk: hij typt, denkt na of leest de krant. Het aantal blijft staan. Hij stopt zodra het werk klaar is, of na 10 minuten als het langer duurt.
 
-De twee ringen aan de zijkanten kun je zelf kiezen. Ze staan standaard op het weer (of het aantal stappen als er geen weergegevens zijn) en je hartslag. Houd de wijzerplaat ingedrukt en tik op **Aanpassen** om ze te wijzigen. Tik op een ring om de bijbehorende app te openen. De hartslagring opent de hartslagapp van je horloge.
+Je kiest zelf wat de twee ringen aan de zijkanten tonen. Standaard tonen ze het weer (of je stappen als er geen weergegevens zijn) en je hartslag. Houd de wijzerplaat ingedrukt en tik op **Aanpassen** om de ringen te wijzigen. Tik op een ring om de bijbehorende app te openen. De hartslagring opent de hartslagapp van je horloge.
 
-Op een scherm dat altijd aanstaat, wordt de wijzerplaat grijs en gedimd: geen gloed, kleur of beweging. De kleine Machine behoudt zijn houding en stemming: rustig met zijn aantal, juichend of slapend. De tijd, batterij, ringen en het aantal to-do’s blijven bijgewerkt.
+Op een scherm dat altijd aan staat, wordt de wijzerplaat grijs en donker: zonder gloed, kleur of beweging. De kleine Machine behoudt zijn houding en stemming: kalm met zijn aantal, juichend of slapend. De tijd, batterij, ringen en het aantal to-do's blijven bijgewerkt.
 
 ## Meetingnotities opnemen
 
-Tik op **Meeting opnemen** op je horloge (of op de tegel **Praten**). Het scherm herinnert je eraan om de mensen in de meeting te vertellen dat de opname aanstaat. De opname begint pas als je op **Opname starten** drukt.
+Tik op **Meeting opnemen** op je horloge (of op de tegel **Praten**). Op het scherm staat een herinnering om de mensen in de meeting te vertellen dat de opname aanstaat. De opname begint pas nadat je op **Opname starten** tikt.
 
-Tijdens het opnemen toont het horloge een live timer, de knoppen **Pauzeren** en **Stoppen**, en een actieve indicator op de wijzerplaat. Je kunt maximaal 2 uur opnemen. Met **Pauzeren** zet je de microfoon uit en stopt de timer. Met **Hervatten** ga je verder met dezelfde opname.
+Tijdens de opname toont je horloge een timer die live meeloopt, de knoppen **Pauzeren** en **Stoppen**, en een indicator op de wijzerplaat. Je kunt maximaal 2 uur opnemen. Met **Pauzeren** zet je de microfoon uit en stopt de timer. Met **Hervatten** ga je verder met dezelfde opname.
 
-Was de batterij van het horloge leeg, is het opnieuw opgestart of is het tussendoor bijgewerkt? De notities worden gemaakt op basis van wat er tot dan toe is opgenomen, tot maximaal de laatste halve minuut. Dat gebeurt zodra het horloge weer aanstaat en in de buurt van je telefoon is. Open The Machine op het horloge om de opname meteen te versturen.
+Is de batterij van je horloge leeggeraakt, is het opnieuw opgestart of is het tussendoor bijgewerkt? De notities worden gemaakt op basis van wat er tot dat moment is opgenomen (maximaal de laatste halve minuut). Dat gebeurt zodra je horloge weer aanstaat en in de buurt van je telefoon is. Open The Machine op je horloge om de opname meteen te versturen.
 
-Audio wordt in fragmenten van 30 seconden naar je telefoon gestreamd. Je Machine zet die om naar tekst zoals bij [spraakinput](voice-input.md), koppelt ze aan de agenda-meeting waarmee ze overlappen en maakt meetingnotities en vervolgto-do’s. Als meerdere meetings overlappen, gaat een meeting met andere mensen voor een meeting die je alleen hebt. Een meeting met een Zoom-, Meet- of Teams-link gaat voor een meeting zonder link. Als er geen duidelijke meeting is, worden de notities als persoonlijk opgeslagen.
+De audio wordt in fragmenten van 30 seconden naar je telefoon gestreamd. Je Machine schrijft de audio uit zoals beschreven bij [Spraakinvoer](voice-input.md), koppelt de opname aan de meeting in je agenda waarmee die overlapt en maakt meetingnotities en opvolgto-do's. Als er meerdere meetings overlappen, krijgt een meeting met andere mensen voorrang op een meeting waar je alleen aan deelneemt. Een meeting met een Zoom-, Meet- of Teams-link krijgt voorrang op een meeting zonder link. Als er geen duidelijke meeting is, worden de notities opgeslagen als persoonlijk.
 
-Als de notities klaar zijn, tonen je telefoon en horloge **Notities klaar**. Een to-do met de titel **Notities van je opname van 14:02** (of **Notities van** gevolgd door de naam van de meeting) bevat de volledige samenvatting. Met **Notities lezen** open je de notities. Een vervolgstap waar niemand anders mee aan de slag gaat, wordt aan jou toegewezen.
+Als de notities klaar zijn, tonen je telefoon en horloge **Notities klaar**. Er wordt een to-do aangemaakt met de titel **Notities van je opname van 14:02** (of **Notities van** gevolgd door de naam van de meeting) en de volledige samenvatting. Met **Notities lezen** open je de notities. Een volgende stap waar niemand anders mee aan de slag is gegaan, wordt aan jou toegewezen.
 
-Audio wordt van zowel het horloge als de telefoon verwijderd zodra je Machine bevestigt dat hij elk fragment heeft ontvangen. Er wordt niets gedeeld met derden buiten de AI-provider die op je Machine is ingesteld.
+De audio wordt van zowel je horloge als je telefoon verwijderd zodra je Machine bevestigt dat hij elk fragment heeft ontvangen. Er wordt niets gedeeld met derden buiten de AI-provider die je op je Machine hebt ingesteld.
 
 ## De hele dag luisteren
 
-Dit is een experiment dat standaard uitstaat. Je kunt het zelf inschakelen met `"wear_listen_all_day": true` in de `config.json` van je Machine. Het is nergens anders beschikbaar. Daarna staat **De hele dag luisteren** op het hoofdscherm van je horloge.
+Dit is een experiment dat standaard uitstaat. Je kunt het zelf inschakelen met `"wear_listen_all_day": true` in de `config.json` van je Machine. Het is nergens anders beschikbaar. Daarna toont het hoofdscherm van je horloge **De hele dag luisteren**.
 
-Als het horloge luistert, staat **De hele dag aan het luisteren** bovenaan het hoofdscherm met een rode stip. Op de wijzerplaat staat het pictogram voor een actieve sessie. Tik één keer om te pauzeren en de microfoon uit te zetten. Met **Stoppen met luisteren** beëindig je de sessie.
+Wanneer je horloge luistert, staat **De hele dag aan het luisteren** bovenaan het hoofdscherm, met een rode stip. Ook toont de wijzerplaat het pictogram voor een actieve opname. Met één tik pauzeer je het luisteren en zet je de microfoon uit. Met **Stoppen met luisteren** beëindig je het luisteren.
 
-Het horloge bewaart alleen stemmen: geluid met de toonhoogte van iemand die praat, waarbij de toonhoogte beweegt zoals bij een stem. Elk spraakfragment wordt naar je Machine gestuurd zodra er een minuut stilte is of de opname 10 minuten duurt. Een fragment tijdens een agendameeting wordt toegevoegd aan de notities van die meeting.
+Je horloge bewaart alleen stemmen: geluid met de toonhoogte van iemand die praat en de toonhoogtewisselingen van een stem. Elk spraakfragment, dat eindigt na een minuut stilte of na 10 minuten, wordt naar je Machine gestuurd. Een fragment tijdens een meeting in je agenda wordt toegevoegd aan de notities van die meeting.
 
-De rest wordt stilletjes bewaard als gesprekken. Fragmenten die maar een paar minuten uit elkaar liggen, worden samengevoegd tot één gesprek, met één transcript en één set notities. Ze worden gebruikt voor zoekopdrachten, je Graph en geheugen, net als je andere bronnen, maar maken geen to-do met de titel 'Notities van je opname'. Alleen een echte vervolgstap wordt een to-do, bijvoorbeeld iets wat je hebt beloofd of wat iemand je heeft gevraagd. Het gesprek is dan de bron.
+De rest wordt stilletjes bewaard als gesprekken. Fragmenten die een paar minuten of korter na elkaar zijn opgenomen, worden samengevoegd tot één gesprek met één transcriptie en één set notities. Ze zijn beschikbaar in Zoeken, je Graph en je geheugen, net als je andere bronnen, maar er wordt geen to-do 'Notities van je opname' van gemaakt. Alleen een echte vervolgstap wordt een to-do, bijvoorbeeld iets wat je hebt beloofd of iemand je heeft gevraagd. Het gesprek wordt dan als bron toegevoegd.
 
-Stilte, geluiden zoals geritsel, voetstappen of verkeer, een constant gezoem zoals van een ventilator of koelkast en korte geluiden verlaten het horloge nooit. Dat geldt ook voor fragmenten met maar een beetje stemgeluid en muziek met nauwelijks pauzes, zoals veel popmuziek. Praten op tv of praten met zachte muziek op de achtergrond wordt bewaard. Praten boven muziek uit die bijna even luid is, wordt misschien niet bewaard. De audio van elk fragment wordt van het horloge en de telefoon verwijderd zodra je Machine het heeft ontvangen.
+Stilte, geluiden zoals geritsel, voetstappen of verkeer, een constant gezoem zoals van een ventilator of koelkast en korte geluiden verlaten je horloge nooit. Dat geldt ook voor fragmenten met maar een beetje stemgeluid en muziek met bijna geen stiltes, zoals veel popmuziek. Gesprekken op tv en gesprekken met zacht afgespeelde muziek op de achtergrond worden bewaard. Een gesprek boven muziek die bijna even hard staat, wordt mogelijk niet bewaard. De audio van elk fragment wordt van je horloge en telefoon verwijderd zodra je Machine het heeft ontvangen.
 
-Na een app-update, het opnieuw opstarten van het horloge of als het horloge de app stopt om geheugen te besparen, kan Android een app de microfoon niet zelf weer laten inschakelen. Het horloge toont dan **Luisteren gestopt na een update** (of na een herstart) op de wijzerplaat en bij de meldingen. Tik één keer om opnieuw te beginnen met luisteren. Als je het luisteren zelf hebt gepauzeerd of gestopt, blijft dat zo en wordt er niets getoond.
+Na een app-update, een herstart van je horloge of als je horloge de app stopt om geheugen te besparen, kan Android de microfoon niet automatisch weer inschakelen. Je horloge toont dan **Luisteren gestopt na een update** (of na een herstart) op de wijzerplaat en in meldingen. Met één tik start je het luisteren opnieuw. Als je het luisteren hebt gepauzeerd of gestopt, blijft dat zo en wordt er niets getoond.
 
-Een actieve microfoon kost batterij. Daarom neemt het horloge bij stilte alleen korte stukjes op: een halve seconde luisteren, elke 5 seconden, met de microfoon uit en het horloge tussendoor in slaapstand. Zodra het een mogelijk stemgeluid hoort, blijft de microfoon aan tot het spraakfragment is afgelopen. Daardoor mis je meestal de eerste 2 of 3 seconden van een gesprek, soms tot ongeveer 5 seconden. Korte opmerkingen werden sowieso niet bewaard.
+Een open microfoon kost batterij. Daarom neemt je horloge alleen af en toe geluid op als het stil is: elke 5 seconden luistert het een halve seconde, met de microfoon uit en het horloge tussendoor in slaapstand. Zodra het iets hoort dat een stem kan zijn, blijft de microfoon aan totdat het spraakfragment is afgelopen. Daardoor mis je meestal de eerste 2 of 3 seconden van een gesprek, soms wel 5 seconden. Korte opmerkingen werden toch al niet bewaard.
 
-De microfoon gaat ook vanzelf uit als je het horloge afdoet, de bedtijdmodus of theatermodus aanstaat. Het hoofdscherm toont dan **Niet om de pols: microfoon uit** of **Bedtijd: microfoon uit**. Zodra je het horloge weer omdoet, gaat het luisteren vanzelf verder. Niet elk horloge laat apps weten wanneer je het afdoet.
+De microfoon wordt ook automatisch uitgezet als je het horloge niet om je pols hebt, in bedtijdmodus of in theatermodus. Het hoofdscherm toont dan **Niet om je pols: microfoon uit** of **Bedtijd: microfoon uit**. Zodra je het horloge weer omdoet, gaat het luisteren automatisch verder. Niet elk horloge laat apps weten wanneer je het afdoet.
 
-Om minder data te versturen, comprimeert het horloge de audio tot ongeveer een tiende van de oorspronkelijke grootte (met een bijgewerkte telefoonapp). Het verstuurt de audio om de paar minuten in batches in plaats van elke 30 seconden, en meteen wanneer het horloge wordt opgeladen. Daardoor zijn de notities een paar minuten later beschikbaar.
+Om minder data te versturen, verkleint je horloge de audio tot ongeveer een tiende van het oorspronkelijke formaat (met een bijgewerkte telefoonapp). Het verstuurt de audio in bundels om de paar minuten in plaats van elke 30 seconden, en meteen wanneer het horloge wordt opgeladen. Daardoor zijn de notities een paar minuten later klaar.
 
-Een tweede experiment, `"listen_richer_notes": true`, zorgt voor uitgebreidere notities. Een fragment wordt alleen gekoppeld aan een meeting waar je naartoe gaat, nooit aan een meeting die je hebt geweigerd, aan een meeting van een collega op een gedeelde agenda waarvoor je niet bent uitgenodigd, of aan een focusblok. Als die meeting een eigen transcript heeft, bijvoorbeeld van Google Meet, Zoom of een andere meetingapp, worden de notities na afloop van de meeting op basis daarvan gemaakt.
+Een tweede experiment, `"listen_richer_notes": true`, maakt de notities uitgebreider. Een fragment wordt alleen gekoppeld aan een meeting waaraan je deelneemt, nooit aan een meeting die je hebt geweigerd, een meeting van een collega op een gedeelde agenda waaraan je zelf niet deelneemt of een focusblok. Als er een eigen transcriptie van die meeting is, bijvoorbeeld van Google Meet, Zoom of een andere meetingapp, worden de notities na afloop van de meeting op basis daarvan geschreven.
 
-Als dit experiment aanstaat, krijgt een gesprek buiten een meeting een korte titel die vertelt waar het over ging, in plaats van 'Gesprek'.
+Als dit experiment aanstaat, krijgt een gesprek buiten een meeting een korte titel die het onderwerp beschrijft, in plaats van 'Gesprek'.
 
-Een derde experiment, `"listen_voice_labels": true`, geeft aan wie wat heeft gezegd. Je Machine herkent de sprekers zelf. Jouw bijdragen worden weergegeven als 'Jij', die van anderen als 'Spreker 2', 'Spreker 3' enzovoort. De notities koppelen elke belofte aan degene die die heeft gedaan. Als de genodigden van de meeting of een hardop genoemde naam duidelijk maken om wie het gaat, gebruiken de notities die naam.
+Een derde experiment, `"listen_voice_labels": true`, geeft aan wie wat heeft gezegd. Je Machine maakt zelf onderscheid tussen de sprekers: jouw bijdragen worden weergegeven als 'Jij', die van anderen als 'Spreker 2', 'Spreker 3' enzovoort. De notities koppelen elke belofte aan degene die hem heeft gedaan. Als duidelijk is wie iemand is op basis van de gastenlijst of een naam die hardop wordt gezegd, gebruiken de notities die naam.
 
-Je Machine leert je stem alleen van je eigen spraakinvoer. Gebruik die eerst in totaal ongeveer een minuut. Wat je Machine leert, blijft op je Machine. Met **Instellingen**, **Algemeen**, **Je stem** en **Verwijderen** laat je je Machine dit vergeten. Andere sprekers worden alleen verwerkt zolang een fragment wordt verwerkt en nooit opgeslagen. Hiervoor verlaat er geen audio je Machine. De sprekerlabels kunnen soms verkeerd zijn, vooral bij korte opmerkingen.
+Je Machine leert je stem alleen kennen via je eigen spraakinvoer. Gebruik die eerst in totaal ongeveer een minuut. Wat je Machine leert, blijft op je Machine. Met **Instellingen**, **Algemeen**, **Je stem**, **Verwijderen** wis je die gegevens. Andere sprekers worden alleen bewaard tijdens de verwerking van een fragment en nooit opgeslagen. Hiervoor verlaat geen audio je Machine. De sprekerlabels kunnen soms onjuist zijn, vooral bij korte opmerkingen.
 
-Onder **Stoppen met luisteren** toont het horloge het batterijverbruik per uur zodra het 15 minuten heeft geluisterd. Daarna toont het het batterijniveau bij de start en nu. Tijd aan de oplader telt niet mee. De meting begint opnieuw zodra je het horloge van de oplader haalt. Nadat je stopt, blijft de laatste meting staan. Vertel de mensen om je heen wanneer luisteren aanstaat.
+Onder **Stoppen met luisteren** toont je horloge na 15 minuten het batterijverbruik per uur. Daarna toont het het batterijniveau toen het luisteren begon en het huidige niveau. De tijd aan de oplader telt niet mee: de meting begint opnieuw zodra je het horloge van de oplader haalt. Nadat je het luisteren stopt, blijft de laatste meting staan. Vertel de mensen om je heen wanneer het luisteren aanstaat.
 
 ## Als je telefoon niet in de buurt is
 
-Als je telefoon niet in de buurt is, toont het horloge **Telefoon niet verbonden**. Voor live **Praten** heb je je telefoon nodig. De sessie start pas als de verbinding is hersteld. Acties zoals **Een to-do toevoegen**, **Als gedaan markeren**, **Snoozen** en opgenomen meetingfragmenten worden privé op het horloge bewaard en automatisch verstuurd zodra je telefoon weer verbinding heeft. Als je Machine niet bereikbaar is, blijven ze in de wachtrij staan en probeert het horloge het opnieuw.
+Als je telefoon niet in de buurt is, toont je horloge **Telefoon niet verbonden**. Voor live **Praten** is je telefoon nodig. Praten start pas zodra de verbinding is hersteld. Acties zoals **Een to-do toevoegen**, **Als gedaan markeren** en **Snoozen**, en opgenomen meetingfragmenten, blijven privé in de wachtrij op je horloge staan. Zodra je telefoon weer verbinding heeft, worden ze automatisch verstuurd. Als je Machine niet bereikbaar is, blijven ze in de wachtrij staan en wordt het opnieuw geprobeerd.
 
-Een opname die nog moet worden verstuurd, wordt nooit automatisch verwijderd. Bij **Meeting opnemen** staat de opname in een lijst met **Nu versturen** en **Weggooien**.
+Een opname die nog moet worden verstuurd, wordt nooit automatisch verwijderd. **Meeting opnemen** toont de opname met **Nu versturen** en **Weggooien**.
 
-Alles wat in de wachtrij staat, hoort bij de Machine waarop je telefoon was ingelogd toen je het maakte. Als je telefoon nu is ingelogd op een andere Machine, verwijdert het horloge de items en vertelt het je dat, in plaats van ze daarheen te sturen.
+Alles wat in de wachtrij staat, hoort bij de Machine waarop je telefoon was ingelogd toen je het maakte. Als je telefoon nu op een andere Machine is ingelogd, verwijdert je horloge het uit de wachtrij en laat het je dat weten, in plaats van het naar die andere Machine te versturen.

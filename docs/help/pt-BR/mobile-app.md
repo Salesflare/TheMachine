@@ -84,7 +84,7 @@ Se o app fechar durante a gravação, o trecho gravado até aquele momento é ma
 
 ## Relógio Wear OS
 
-O app para Android vem com um app complementar para Wear OS 4 ou posterior, sem precisar fazer outro login. Ele oferece acesso completo a [Converse ao vivo](talk-live.md#on-your-watch) no pulso, uma complicação, um bloco e uma lista de tarefas (**Conversar**, **Marcar como feita** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [App para relógios Wear OS](wear-os.md).
+O app para Android vem com um app complementar para Wear OS 4 ou posterior, sem precisar fazer outro login. Ele oferece acesso completo a [Converse ao vivo](talk-live.md#on-your-watch) no pulso, uma complicação, um bloco e uma lista de tarefas (**Conversar**, **Marcar como feita** e **Adiar**), além da gravação de notas de reunião. Saiba mais em [App de relógio para Wear OS](wear-os.md).
 
 ## Compartilhar com a The Machine
 
