@@ -240,6 +240,26 @@ class WhoseMatter(unittest.TestCase):
         self.suggest(app, 'Send Group 437 the rail color', [asked], dedupe_key='other')
         self.assertEqual(self.todos(app)[right][0], 'Send Group 437 the rail color')
 
+    def test_a_review_that_is_silent_after_a_refused_save_is_asked(self):
+        app = self.shop()
+        app.config['review_who_next'] = True
+        first = self.mail(app, 'm1', 'Person 207 <p207@group207.example>', 'Notes', 'What does the plinth cost?')
+        old = self.suggest(app, 'Send Group 207 the plinth price', [first])['id']
+        begin = lambda: app.store.begin_analysis(['mail'], 120, 's', 'r')
+        end = lambda claim, ids, **more: app.store.finish_analysis(claim['analysis_id'], 'Reviewed', 's', 'r', ids, **more)
+        end(begin(), [first])
+        for n, answer in ((267, 'suggest'), (268, 'nobody'), (269, 'silent')):
+            with self.subTest(answer=answer):
+                asked = self.mail(app, f'm{n}', f'Person {n} <p{n}@group{n}.example>', 'Notes', 'What does the plinth cost?')
+                claim = begin()
+                with self.assertRaisesRegex(ValueError, 'someone else'):
+                    self.suggest(app, 'Send Group 207 the plinth price', [asked], card_id=old)
+                with self.assertRaisesRegex(ValueError, 'your save for it was refused.*Notes'):
+                    end(claim, [asked])
+                if answer == 'suggest':
+                    self.suggest(app, f'Send Group {n} the plinth price', [asked])
+                self.assertEqual(end(claim, [asked], no_todo=[{'event_id': asked, 'why': 'Nothing asked', 'next': 'nobody'}] if answer == 'nobody' else None)['status'], 'complete')
+
     def test_new_words_that_name_others_with_a_reason_are_saved(self):
         app = self.shop()
         lin = self.mail(app, 'm1', 'Lin Alder <lin@alder.example>', 'Our order', 'When does it ship?')

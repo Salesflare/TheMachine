@@ -1,5 +1,5 @@
 """One question before a review with tools ends (Store.second_look, flag review_who_next): the messages it was given and left
-without an answer, asked about once and all together, and once more for one put down to a to-do about someone else. Every reason is read from what the review saved and wrote down, no words
+without an answer, asked about once and all together, and once more for what can't be meant (left, asked). Every reason is read from what the review saved and wrote down, no words
 are judged and no model is called. It only asks: "nothing to do" is as good an answer, and the next finish is taken as it is."""
 import datetime as dt
 import json
@@ -16,6 +16,7 @@ SAVED = ('SELECT 1 FROM ref_suggestion_events WHERE ref=?', 'SELECT 1 FROM promi
 # reason: what the review is told of it
 REASONS = {
     'left_out': 'left out of reviewed_ids',
+    'refused': 'your save for it was refused, as it was about someone else, and nothing says what this message itself needs',
     'not_saved': 'saving a to-do for it failed, and nothing was decided since',
     'owner_next': 'no to-do, while your line says the owner acts next or names a to-do that is not open',
     'no_answer': 'nothing saved and no line about it',
@@ -145,6 +146,8 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
         ask(event_id, 'others_todo', line)
     for event_id, line in owner_next(db, batch - (asked or set()), no_todo).items():  # said twice, it is meant
         ask(event_id, 'owner_next', line)
+    for event_id in sorted({i['id'] for i in items if i.get('refused') and i.get('asked_next') != 'refused'} & batch - saved - answered):  # the app's own word (Store.refused_save)
+        ask(event_id, 'refused')
     if asked is not None:
         return found
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
