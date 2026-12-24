@@ -1,38 +1,38 @@
 ---
 title: Google Calendar
 area: connections
-summary: Le tue riunioni, per prepararti e fare seguito. Non cambia nulla se non tocchi nulla.
+summary: Le tue riunioni, così puoi prepararti e fare seguito. Non cambia nulla se non tocchi un pulsante.
 covers: connector:calendar
-code: onboarding.py, google_api.py
+code: onboarding.py, machine/sources/google_api.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 61cfc2dcb28df876
+translated: b0a93849ef62743a
 ---
 ## Cosa legge
 
-I tuoi eventi degli ultimi 7 giorni e dei prossimi 30 giorni, incluse le occorrenze degli eventi ricorrenti. Li trovi nella scheda [Calendario](calendar.md) e aiutano a creare attività relative a una riunione. I file allegati a un invito vengono conservati solo con il titolo e il link.
+I tuoi eventi dai 7 giorni passati ai 30 giorni successivi, con gli eventi ricorrenti inclusi. Li trovi nella scheda [Calendario](calendar.md) e aiutano a creare attività relative a una riunione. I file allegati a un invito vengono conservati solo come titolo e link.
 
 ## Cosa può fare
 
 Niente da sola. Non risponde mai a un invito e invita solo le persone che indichi tu.
 
-Se l’accesso consente di modificare i calendari, puoi aggiungere, modificare o eliminare un evento senza invitati, sul tuo calendario o su un calendario condiviso che puoi modificare. Devi confermare ogni modifica con un tocco, nel [Calendario](calendar.md) o su un’attività che offre questa opzione. Un accesso tramite **Collega Google** consente solo la lettura.
+Se l’accesso consente di modificare i calendari, puoi aggiungere, modificare o eliminare un evento senza invitati, nel tuo calendario o in uno condiviso che puoi modificare. Ogni modifica richiede un tuo tocco: in [Calendario](calendar.md) o su un’attività che offre questa opzione. Un accesso avviato con **Collega Google** consente solo la lettura.
 
-Sul tuo calendario puoi anche invitare persone dal modulo del [Calendario](calendar.md). Il pulsante indica quante persone riceveranno un invito e, quando lo tocchi, Google invia gli inviti. Un’attività non invita mai nessuno.
+Nel tuo calendario puoi anche invitare persone dal modulo di [Calendario](calendar.md). Il pulsante indica quante persone riceveranno un invito e Google invia gli inviti quando lo tocchi. Un’attività non invita mai nessuno.
 
-## Collega
+## Collegarlo
 
-Su una Machine ospitata si collega insieme a Gmail: nella pagina di configurazione, sotto **Mail e Calendario**, premi **Collega Google**.
+Su una Machine ospitata, si collega insieme a Gmail: nella pagina di configurazione, sotto **Posta e calendario**, premi **Collega Google**.
 
 Sul tuo computer, dopo averla [associata al tuo account](friends.md#a-machine-on-your-own-computer), apri **Connessioni**, poi **Calendario**, seleziona Google Calendar e premi **Accedi con Google**. Si collega insieme a Gmail.
 
 Con la tua app: esegui `assistant connect calendar` oppure apri **Usa la tua app**. Ti chiede quale calendario leggere.
 
-## Rimuovilo
+## Rimuoverlo
 
 - Su una Machine ospitata: premi **Disconnetti** accanto all’indirizzo nella pagina di configurazione. Gmail e Calendar verranno rimossi per quell’indirizzo.
-- Sul tuo computer: apri **Connessioni**, seleziona il calendario, premi **Dettagli**, poi **Disconnetti**.
+- Sul tuo computer: apri **Connessioni**, seleziona il calendario, poi **Dettagli** e **Disconnetti**.
 
-## Disinstallalo da Google
+## Disinstallarlo da Google
 
 Nel tuo Account Google, apri Sicurezza, poi Le tue connessioni ad app e servizi di terze parti e rimuovi l’app. Vedi [Gmail](gmail.md).

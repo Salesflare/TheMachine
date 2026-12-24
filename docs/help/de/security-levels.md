@@ -1,11 +1,11 @@
 ---
 title: Sicherheitsstufen
 area: security
-summary: Mit einem Schalter legst du Standard oder Vorsichtig als Sicherheits- und Datenschutzeinstellung fest. Der Admin einer Work Fleet wählt eine Stufe für die Fleet aus.
+summary: Mit einem Schalter legst du fest, ob deine Sicherheits- und Datenschutzeinstellungen auf Standard oder Vorsichtig stehen. Für eine Work Fleet wählt der Admin die Stufe aus.
 covers: settings:security
-code: security_levels.py, dashboard.html, machine/fleet/core.py
+code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: 6010c104c76304f6
+translated: ca550d1a400d70ab
 ---
 ## Zwei Stufen
 
@@ -14,34 +14,34 @@ translated: 6010c104c76304f6
 - **Standard**: die heutigen Standardeinstellungen. Es ändert sich nichts.
 - **Vorsichtig**: strengere Einstellungen, wenn du weniger auf deinem Handy und weniger geteilt haben möchtest.
 
-Eine Stufe ist ein Ausgangspunkt. Änderst du danach eine Einstellung, wird **Eigene** angezeigt. Wähl erneut eine Stufe aus, um die Einstellungen zurückzusetzen.
+Eine Stufe ist ein Ausgangspunkt. Änderst du danach eine Einstellung, wird die Stufe als **Eigene** angezeigt. Wähle erneut eine Stufe aus, um die Einstellungen zurückzusetzen.
 
-## Was sich mit Vorsichtig für dich ändert
+## Was sich für dich mit „Vorsichtig“ ändert
 
-- **Text in Benachrichtigungen** ist ausgeschaltet: In einer Benachrichtigung steht „Neue Aufgabe“ oder „Bereit“, nicht der Inhalt der Aufgabe.
-- **Speichern von Anmeldungen anbieten** ist ausgeschaltet. Gespeicherte Anmeldungen für angemeldete Websites bleiben erhalten, bis du auf **Alle gespeicherten Anmeldungen vergessen** tippst.
-- **Arbeitskontakte nachschlagen**, **Anbieten, Erkenntnisse zu teilen** und **Fragen an die Hilfe teilen** sind ausgeschaltet.
-- **Prüfen, welche meiner Kontakte eine Machine haben** und **Leute, die meine E-Mail-Adresse haben, dürfen mich finden** sind ausgeschaltet.
-- **Was andere Machines meine Machine fragen dürfen** ist auf **Aus** gesetzt: Es ist keine Terminplanung mit anderen Machines möglich. Weitere Informationen findest du unter [Freunde und das Network](friends.md#scheduling-with-other-machines).
-- In einer Familie wirst du zuerst gefragt, bevor freie und belegte Zeiten abgefragt werden. Bei Freunden wird der Kontext des Treffens abgelehnt.
+- **Text in Benachrichtigungen** ist deaktiviert: Eine Benachrichtigung sagt „Neue Aufgabe“ oder „Bereit“, aber nicht, was in der Aufgabe steht.
+- **Speichern von Anmeldungen anbieten** ist deaktiviert. Gespeicherte Anmeldungen für Websites bleiben erhalten, bis du auf **Alle gespeicherten Anmeldungen vergessen** tippst.
+- **Arbeitskontakte nachschlagen**, **Anbieten, Erkenntnisse zu teilen** und **Fragen an die Hilfe teilen** sind deaktiviert.
+- **Prüfen, welche meiner Kontakte eine Machine haben** und **Leute, die meine E-Mail-Adresse haben, dürfen mich finden** sind deaktiviert.
+- **Was andere Machines meine Machine fragen dürfen** ist auf **Aus** gestellt: Es findet keine Terminplanung mit anderen Machines statt. Mehr dazu unter [Freunde und das Network](friends.md#scheduling-with-other-machines).
+- In einer Familie wirst du zuerst gefragt, bevor deine Verfügbarkeitszeiten geteilt werden. Bei Freunden wird der Besprechungskontext abgelehnt.
 
-Bei Vorsichtig bleibt dein Verlauf wie bei Standard erhalten: Wie deine Machine gearbeitet hat, bleibt gespeichert, bis du löschst, worauf es sich bezieht. Der Verlauf ist genauso auf dem Datenträger geschützt.
+Mit „Vorsichtig“ bleibt dein Verlauf genauso wie mit „Standard“ erhalten: So bleibt gespeichert, wie deine Machine ihre Aufgaben erledigt hat, bis du löschst, worauf sich der Verlauf bezieht. Er ist auf der Festplatte auf dieselbe Weise geschützt.
 
-## Die Sicherheitsstufe einer Work Fleet
+## Die Stufe einer Work Fleet
 
-Der Inhaber der Fleet oder ein Admin wählt die Stufe in den Fleet-Einstellungen aus: Öffne **Einstellungen** › **Konto** und tippe auf **Fleet**. Alle in der Fleet sehen die Einstellung. Bei Vorsichtig gilt:
+Der Inhaber der Fleet oder ein Admin wählt die Stufe in den Fleet-Einstellungen aus: Öffne **Einstellungen** › **Konto** und tippe auf **Fleet**. Alle Mitglieder der Fleet sehen die Stufe. Bei „Vorsichtig“ gilt:
 
-- Antworten an Teammitglieder werden erst nach deiner Bestätigung versendet, ohne Namen und nur über Personen aus deinen Arbeitskonten.
-- Vorstellungen und Übergaben warten ebenfalls auf deine Freigabe.
+- Antworten an Teammitglieder warten auf deine Zustimmung, enthalten keine Namen und beziehen sich nur auf Personen aus deinen Arbeitskonten.
+- Auch Kontaktvorstellungen und Übergaben warten auf deine Zustimmung.
 - Der Team Graph teilt E-Mail-Adressen von Kunden, aber keine Anhänge.
 - Benachrichtigungen zu Arbeitsaufgaben enthalten keinen Text.
 - Arbeitskontakte werden nicht nachgeschlagen.
-- Deine Machine prüft deine Kontakte nicht im Network und macht dich nicht über deine E-Mail-Adresse auffindbar, es sei denn, du hast das selbst aktiviert.
-- Alle müssen sich alle 7 Tage neu anmelden.
+- Deine Machine prüft deine Kontakte im Network nicht und macht dich nicht per E-Mail auffindbar, es sei denn, du hast das selbst aktiviert.
+- Alle müssen sich alle 7 Tage erneut anmelden.
 - Ein Einladungslink funktioniert nur für die E-Mail-Adresse, an die er gesendet wurde.
 
-Mitglieder können strengere Einstellungen als die Fleet wählen, aber keine weniger strengen. Die eigenen Einstellungen bleiben gespeichert und gelten wieder, wenn die Fleet zu Standard zurückkehrt.
+Mitglieder können strengere Einstellungen als die Fleet wählen, aber keine weniger strengen. Ihre eigenen Einstellungen bleiben erhalten und gelten wieder, wenn die Fleet zu „Standard“ zurückkehrt.
 
 ## In beiden Stufen gleich
 
-Nichts wird ohne deine Zustimmung weitergegeben. **Ausführen** und Programmieragenten funktionieren wie gewohnt. Für die Anmeldung ist immer ein Authentifizierungscode oder ein Passkey erforderlich.
+Nichts wird ohne deine Zustimmung weitergegeben. Bei „Ausführen“ und bei Coding-Agenten ändert sich nichts. Für die Anmeldung ist immer ein Authenticator-Code oder ein Passkey erforderlich.

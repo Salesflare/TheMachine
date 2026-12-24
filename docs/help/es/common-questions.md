@@ -43,7 +43,7 @@ Compártela con un compañero: en la tarea, abre **…** y pulsa **Pasar…**. N
 
 - **Un compañero**: se la pasas y pasa a ser suya cuando la acepta. Solo recibe esa tarea. Consulta [Traspasos](handoffs.md).
 - **Pedir revisión**: la revisa y edita el borrador, pero sigue siendo tuya. Tu Fleet familiar puede revisar las tareas personales. Consulta [Pedir revisión](ask-to-review.md).
-- **Un compañero** y luego **Por correo**: para alguien que no usa The Machine, con una página donde puede responder si quieres. Consulta [Páginas de tarea](task-pages.md).
+- **Un compañero** y luego **Por correo**: para alguien que no usa The Machine, con una página donde puede responder si quieres. Consulta [Páginas de tareas](task-pages.md).
 
 Para pedirle a tu Fleet familiar que haga algo, usa su panel en la pestaña **Fleet**.
 

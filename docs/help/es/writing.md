@@ -1,43 +1,43 @@
 ---
 title: Redacción
 area: settings
-summary: Tus firmas de correo y unas líneas por canal sobre cómo escribes. Los borradores las siguen.
+summary: Tus firmas de correo y unas líneas sobre cómo escribes en cada canal. Los borradores las siguen.
 covers: settings:writing
-code: dashboard.html, machine/sending/signatures.py, authorship.py, machine/learning/loop.py
+code: dashboard.html, machine/sending/signatures.py, machine/authorship.py, machine/learning/loop.py
 order: 3
 keywords: tone, style, voice, write like me, sound like me, my style, wording, formal, informal
-translated: 5f49f911e58fd33d
+translated: 82e30297e2a9a95d
 ---
 ## Firmas
 
-En **Ajustes**, **Redacción**, cada cuenta de correo tiene una firma para los mensajes que envías. **Importar de Gmail** importa la firma de Gmail; para Outlook, **Buscar en correo enviado** la busca entre tus mensajes enviados. Cámbiala como quieras y pulsa **Guardar**, que aparece en cuanto haces algún cambio.
+En **Ajustes**, **Redacción**, cada cuenta de correo tiene una firma para los mensajes que envías. **Importar de Gmail** usa la firma de Gmail; en Outlook, **Buscar en correo enviado** la busca entre tus mensajes enviados. Modifícala como quieras y pulsa **Guardar**, que aparece en cuanto haces algún cambio.
 
 ## Cómo escribes
 
-Unas líneas para cada canal, como Correo o Slack, y una para todos. Los borradores las siguen. Se actualizan automáticamente a partir de tus mensajes, notas y ediciones. Cambia alguna y pulsa **Guardar**, o **Quitar**.
+Unas pocas líneas por canal, como Correo o Slack, y otra para todos los canales. Los borradores las siguen. Se actualizan automáticamente a partir de tus mensajes, notas y cambios. Modifica una y pulsa **Guardar**, o **Quitar**.
 
-Hasta que aprende cómo escribes, los borradores son sencillos: frases cortas, palabras cotidianas y una longitud similar a la del mensaje al que responden. Cuando escribes de forma más extensa o formal, prevalecen tus indicaciones.
+Hasta que aprende cómo escribes, los borradores son sencillos: frases cortas, palabras cotidianas y una extensión parecida a la del mensaje al que responden. Si escribes de forma más extensa o formal, tus líneas tienen prioridad.
 
-Una respuesta por chat, como en WhatsApp, Telegram, Slack o Teams, tiene una longitud similar a la de tus mensajes recientes con esa persona, cuando ya has escrito suficientes mensajes con ella. Si no hay mensajes de referencia, se limita a una o dos frases.
+Una respuesta de chat, como en WhatsApp, Telegram, Slack o Teams, tiene una extensión parecida a la de tus mensajes recientes en ese chat, si ya has escrito suficientes mensajes a esa persona. Si no hay mensajes que tomar como referencia, la respuesta se limita a una o dos líneas.
 
-La forma más rápida de enseñarle: edita un borrador antes de enviarlo. Aprende de los cambios que haces.
+La forma más rápida de enseñarle es editar un borrador antes de enviarlo. Aprende de lo que cambiaste.
 
-Solo aprende de lo que escribes tú. Para el correo, consulta tus mensajes enviados. Un borrador enviado tal cual nunca cuenta como algo que hayas escrito tú, aunque hayas elegido la alternativa preparada.
+Solo aprende de lo que escribes tú. Para el correo, consulta tus mensajes enviados. Un borrador que se envía tal cual nunca cuenta como algo que hayas escrito tú, aunque hayas elegido la alternativa preparada.
 
-¿Ya habías usado OpenClaw? Los borradores leen su `USER.md`, no `AGENTS.md` ni `SOUL.md`. Deja las reglas sobre el resultado de los borradores en `USER.md` o indícalas con **Pedir cambios**.
+¿Ya usabas OpenClaw? Los borradores consultan su `USER.md`, no `AGENTS.md` ni `SOUL.md`. Mantén las reglas sobre cómo deben quedar los borradores en `USER.md` o indícalas con **Pedir cambios**.
 
 ### Sigue aprendiendo
 
-Unas dos veces al día, cuando hay suficientes novedades, revisa los borradores que has cambiado, las tareas que has descartado o pospuesto y las correcciones del chat de una tarea. Después, hace algunos pequeños ajustes a tu forma de escribir, tus reglas y tus datos. Estas revisiones se pausan cuando te acercas a los límites de tu plan.
+Más o menos dos veces al día, cuando hay suficientes novedades, revisa los borradores que modificaste, las tareas que descartaste o pospusiste y las correcciones en el chat de una tarea. Después, hace pequeños cambios en tu forma de escribir, tus reglas y tus datos. Estas revisiones se pausan cuando te queda poco margen en los límites de tu plan.
 
-**Aprendizaje**, **Cambios** muestra cada actualización y el motivo. **Deshacer** la revierte. Las frases que escribiste tú se mantienen tal cual.
+**Aprendizaje**, **Cambios** muestra cada actualización y el motivo. **Deshacer** la revierte. Las líneas que escribiste tú se mantienen tal como las escribiste.
 
-### Cuando una indicación no es correcta
+### Si una línea no está bien
 
 Corrígela donde la veas:
 
-- En **Ajustes**, **Redacción**, cambia las palabras del cuadro de ese canal y pulsa **Guardar**. A partir de entonces, se mantendrá tu forma de expresarlo.
-- O indícalo en el chat de cualquier tarea, por ejemplo: «Solo escribo en minúscula la primera letra de las frases, no los nombres». El chat muestra **Guardado en Cómo escribes**, con la opción **Editar**.
-- **Aprendizaje**, **Lo que he aprendido** también incluye todas las indicaciones, cada una con la opción **Editar**.
+- En **Ajustes**, **Redacción**, cambia el texto en el cuadro de ese canal y pulsa **Guardar**. A partir de entonces, se mantiene tu forma de expresarlo.
+- O indícalo en el chat de cualquier tarea, por ejemplo: «Solo escribo en minúscula el inicio de las frases, no los nombres». En el chat aparece **Guardado en Cómo escribes**, con la opción **Editar**.
+- **Aprendizaje**, **Lo que he aprendido** también muestra todas las líneas, cada una con la opción **Editar**.
 
-Sé precisa: los borradores siguen las indicaciones al pie de la letra. «En minúscula» a secas también convierte los nombres a minúsculas; «las frases empiezan en minúscula, los nombres mantienen las mayúsculas» no. Las costumbres se aplican solo a su canal, así que una costumbre del chat nunca afecta a tus correos.
+Sé precisa: los borradores siguen las líneas al pie de la letra. «Escribir en minúscula» a secas también pone los nombres en minúscula; «las frases empiezan en minúscula y los nombres mantienen las mayúsculas» no. Los hábitos se quedan en su canal, así que un hábito del chat nunca afecta a tus correos.
