@@ -12,7 +12,9 @@ the rest of The Machine; each keeps the terms listed below.
 `handoff.svg` is The Machine's hand-off icon.
 `shop.svg` is a bag outline drawn for The Machine's Shop connection.
 `imessage.svg` is a speech bubble drawn for The Machine's iMessage connection, not Apple's icon (iMessage is a trademark of Apple Inc. and only names the service).
-`google_doc_page.svg` and `word_page.svg` are page outlines drawn for The Machine: a kept Google Doc and a kept Word file on a record's Documents.
+`google_doc_page.svg` and `word_page.svg` are page outlines drawn for The Machine: a Google Doc and a Word file on a record's Documents.
+`sheet_file.svg`, `slides_file.svg` and `pdf_file.svg` are the same page for a spreadsheet, slides and any other file; `figma.svg` is an outline drawn
+for The Machine after Figma's logo (a trademark of Figma, Inc.; it only names the service).
 
 ## Simple Icons (CC0 1.0)
 

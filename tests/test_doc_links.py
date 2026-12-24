@@ -111,7 +111,7 @@ class Base(unittest.TestCase):
 
     def listed(self, node):
         with self.store.connect() as db:
-            return [d['title'] for d in doc_links.for_record(db, node, CONFIG)]
+            return [d['title'] or 'In: ' + d['in'] for d in doc_links.for_record(db, node, CONFIG)]
 
 
 class DocLinks(Base):
@@ -138,7 +138,7 @@ class DocLinks(Base):
             graph.label(db, [self.id(db, 'm6')], 'Home move', 'review', NOW.isoformat())
         self.step()
         self.assertNotIn((self.doc_id(FILE_W), self.personal, doc_links.DOC_LINK), self.links())
-        self.assertEqual(self.listed(f'project:{self.personal}'), ['Pilot'])
+        self.assertEqual(self.listed(f'project:{self.personal}'), ['In: Move', 'Pilot'])  # by its own mail, without the Work document's name
 
     def test_a_person_and_their_organization_list_their_docs_on_their_side_only(self):
         with self.store.connect() as db:

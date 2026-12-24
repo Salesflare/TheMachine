@@ -23,7 +23,7 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
   left out of the pick on a Machine where it is off.
-- service (optional): a source that must be connected for the morning's pick.
+- service (optional): a source that must be connected for the morning's pick, or several, of which one is enough.
 - action (optional): {'label': the button, 'run': a command id of the dashboard's palette (dashboard/shell-keys.js
   ACTIONS, like 'go-routines'), or 'search' for Search}. tests/test_whats_new.py checks it exists.
 - feature (optional): the id of a feature in Try next's catalog (machine/app/try_next.py CATALOG) this entry is about,
@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'docs-between-you', 'date': '2026-12-24', 'weight': 2, 'service': ('gmail', 'outlook', 'imap', 'slack', 'whatsapp', 'teams'), 'title': 'The documents between you',
+     'text': 'A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs, and your notes about them.',
+     'action': {'label': 'Open People', 'run': 'go-people'}, 'art': 'files'},
     {'id': 'voice-notes-included', 'date': '2026-12-23', 'weight': 2, 'flag': 'whatsapp_voice_included', 'service': 'whatsapp', 'title': 'WhatsApp voice notes, written out',
      'text': 'Turn on Read photos and voice notes for WhatsApp, and I write down what a voice note says.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'voicenote'},
@@ -262,7 +265,7 @@ ENTRIES = [
     {'id': 'linkedin-x-reactions', 'date': '2026-12-13', 'weight': 1, 'title': 'Reactions on LinkedIn and X messages',
      'text': 'Emoji reactions on your LinkedIn messages and X direct messages now show on the message, like in Slack and Teams.',
      'art': 'rxpick'},
-    {'id': 'docs-on-records', 'date': '2026-12-13', 'weight': 2, 'title': 'Docs on people and projects',
+    {'id': 'docs-on-records', 'date': '2026-12-13', 'weight': 2, 'service': 'docs', 'title': 'Docs on people and projects',
      'text': 'A person, company or project now lists the Google Docs and Word files that belong to it, and its to-dos use them.',
      'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'files'},
     {'id': 'todo-priority', 'date': '2026-12-13', 'weight': 2, 'title': 'What matters most comes first',
@@ -648,7 +651,7 @@ def problems(entry):
         found.append("flag: a config key, like 'linkedin_sequences'")
     if 'feature' in entry and not re.fullmatch(r'[a-z][a-z0-9-]*', str(entry['feature'])):
         found.append("feature: a Try next catalog id, like 'watch-app'")
-    if 'service' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['service'])):
+    if 'service' in entry and not all(re.fullmatch(r'[a-z][a-z0-9_]*', str(s)) for s in _services(entry)):
         found.append("service: a source name, like 'linkedin'")
     action = entry.get('action')
     if action is not None and not (isinstance(action, dict) and action.get('label') and action.get('run')):
@@ -718,6 +721,11 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
 
 
+def _services(entry):
+    asked = entry.get('service') or ()
+    return (asked,) if isinstance(asked, str) else asked
+
+
 def applies(entries, team=False, model=None, config=None):
     """The entries this Machine can use at all: for the team only in a Work Fleet, for hosted only on a Machine we host,
     for one model only where it is the main one, for own AI only without Included AI, with their source connected and
@@ -725,7 +733,7 @@ def applies(entries, team=False, model=None, config=None):
     services = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
     return [e for e in entries
             if (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and e.get('model') in (None, model_id(model))
-            and _for_ai(e, model) and e.get('service') in {None, *services}
+            and _for_ai(e, model) and (not e.get('service') or services & set(_services(e)))
             and (not e.get('flag') or feature_flags.on(config, e['flag']))]
 
 

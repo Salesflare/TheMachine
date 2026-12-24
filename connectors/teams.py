@@ -49,6 +49,7 @@ from machine import google_links
 import timeutil
 import urllib.parse
 
+from machine.sources import doc_shared
 from machine.text import without_tags
 
 KINDS = {'teams.message': 'Teams message', 'teams.notes': 'Teams notes', 'teams.transcript': 'Teams transcript'}
@@ -385,6 +386,10 @@ def message_event(account, chat, raw, members, me):
                 'importance': raw.get('importance') if raw.get('importance') in ('high', 'urgent') else None,
                 'edited_at': raw.get('lastEditedDateTime'), 'source_url': link, 'truncated': len(body) > BODY_CHARS,
                 **({'join_url': chat['join_url']} if chat.get('join_url') else {})}
+    named = [] if gone else [{'title': str(a.get('name') or '')[:200], 'url': str(a['contentUrl'])[:2000]} for a in attachments
+                             if a.get('contentType') == 'reference' and str(a.get('contentUrl') or '').startswith('https://')]
+    if named:  # the files it shares, where they are (machine/sources/doc_shared.py)
+        metadata[doc_shared.DOCUMENTS] = named[:doc_shared.LISTED]
     if isinstance(raw.get('reactions'), list):
         known = {'like': '👍', 'heart': '❤️', 'laugh': '😂', 'surprised': '😮', 'sad': '😢', 'angry': '😠'}
         counts = {}
