@@ -5,9 +5,9 @@ The line between history and signal is one column, events.history. A history row
 look, to-do, promise or "new" count ever sees it. Only a live read whose event says `signal` (the owner's own fresh
 edit of a Notion page that history brought in: connectors/notion.py) turns that row into a signal, reviewed as news. What reads signals by time instead of by review (the Graph, local
 embeddings, bounces, Possibly slipped, the setup hints) reads only rows that match SIGNAL. Search, a thread, a message
-and the Calendar read both. A model reads history only where a search finds it, for booking details (trip_notes.py), once for how the owner works
+and the Calendar read both. A model reads history only where a search finds it, for booking details (machine/knowledge/trip_notes.py), once for how the owner works
 (the mail they wrote themselves, machine/learning/history_notes.py) and
-in a meeting briefing (meeting_prep.py, earlier_notes.py); bringing it in is a plain read of the source.
+in a meeting briefing (machine/briefings/prep.py, machine/briefings/earlier_notes.py); bringing it in is a plain read of the source.
 
 The backfill's own place is history_backfill: one row per connection, with where its walk back in time is (`state`,
 the source's cursor), how many rows it kept, the oldest one so far, and when it reached its depth (done_at). Each step

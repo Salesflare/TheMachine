@@ -269,7 +269,7 @@ class Removal(unittest.TestCase):
         self.assertFalse(folder.exists())
 
     def test_a_task_imported_as_a_work_to_do_goes_with_the_companys_data_and_the_task_app_stays(self):
-        import task_sync
+        from machine.todos import task_sync
         tasks = {'id': 'todoist', 'service': 'todoist', 'email': 'alex@gmail.com', 'boundary': 'work:Acme'}
         self.config['accounts'].append(tasks)
         self.path.write_text(json.dumps(self.config))

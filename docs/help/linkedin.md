@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
 ---
 ## What it reads

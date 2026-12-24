@@ -434,7 +434,7 @@ class Releases(unittest.TestCase):
         self.assertFalse((self.app / self.backup('notes.md')).exists())
 
     def test_the_service_reads_the_same_folder(self):
-        import parked_fixes
+        from machine.setup import parked_fixes
         self.assertEqual(parked_fixes.PARKED, release.PARKED)
 
     def test_install_waits_while_something_runs_and_then_installs(self):

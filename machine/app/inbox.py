@@ -37,12 +37,12 @@ import json
 import uuid
 
 import chat_groups
-import check_now
+from machine.todos import check_now
 from machine.graph import core as graph
 import i18n
 from machine import mail_senders
 from machine import own_addresses
-import still_needed
+from machine.todos import still_needed
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
 from machine import reply_target

@@ -21,7 +21,7 @@ import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
-from machine.graph import apart, core as graph, fill, gather, lists, publish as graph_publish, setup  # noqa: E402
+from machine.graph import apart, core as graph, fill, gather, held, lists, publish as graph_publish, setup  # noqa: E402
 from machine.sources import phone_chats  # noqa: E402
 
 NOW = g.NOW.isoformat()
@@ -125,7 +125,7 @@ class Filling(Base):
         self.assertIs(apart.fill(self.store, g.CONFIG, NOW, 60), True)
         built = apart.run(self.store, g.CONFIG, NOW, set(), {}, history=True, lock_last=True)
         self.assertTrue(built['from_lists'])
-        self.assertEqual(apart.check(self.store, g.CONFIG, NOW, set(), {}, built['mark'], DAY, 'full'), {})
+        self.assertEqual(apart.check(self.store, g.CONFIG, NOW, set(), {}, DAY, 'full'), {})
         self.assertSame(want)
         with self.store.connect() as db:
             self.assertFalse(fill.check_due(db, DAY)[0])  # once a day
@@ -243,8 +243,9 @@ class Merged(Base):
             db.commit()
             db.isolation_level = None
             again = lambda lists: graph.build(db, g.CONFIG, NOW, history=True, lock_last=False, tries=1, lists=lists)
-            mark = again(how == 'full')['mark']
-            return fill.compare(db, again, mark) if how == 'compare' else fill.check(db, again, mark, DAY)
+            again(how == 'full')
+            both = lambda: held.both(db, g.CONFIG, NOW)
+            return both() if how == 'compare' else fill.check(db, both, again, DAY)
 
     def test_a_project_message_where_nobody_counts_joins_nobody(self):
         self.one_name()
@@ -294,7 +295,7 @@ class Checked(Base):
             db.isolation_level = None
             built = graph.build(db, g.CONFIG, NOW, history=True)
             self.assertTrue(built['from_lists'])
-            differs = fill.check(db, lambda lists: graph.build(db, g.CONFIG, NOW, history=True, lists=lists), built['mark'], DAY)
+            differs = fill.check(db, lambda: held.both(db, g.CONFIG, NOW), lambda lists: graph.build(db, g.CONFIG, NOW, history=True, lists=lists), DAY)
             self.assertGreater(differs['graph_nodes'], 0)
             self.assertTrue(all(isinstance(n, int) for n in differs.values()))
             self.assertTrue(fill.wanted(db))
@@ -303,6 +304,80 @@ class Checked(Base):
         self.assertTrue(g.build(self.store)['from_lists'])
         self.assertSame(want)
 
+    def test_mail_that_comes_in_all_the_time_holds_no_check_up(self):
+        """Before the snapshot, while the messages are read and while the lists are: both sides are of one moment."""
+        self.fill()
+        g.build(self.store)
+        came, identities = [], gather.Gathered.identities
+
+        def mail(real):
+            def then(*args, **more):
+                came.append(1)
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(len(came)), g.OWNER)])
+                fill.some(self.store.connect, g.CONFIG, NOW, 5)
+                return real(*args, **more)
+            return then
+        for wrong in (False, True):
+            with self.store.connect() as db:
+                if wrong:
+                    db.execute('UPDATE graph_days SET units=units*3 WHERE n=(SELECT n FROM graph_flags WHERE signals>0 ORDER BY signals DESC LIMIT 1)')
+                db.commit()
+                db.isolation_level = None
+                before = [tuple(r) for r in db.execute('SELECT * FROM graph_nodes ORDER BY id')]
+                with mock.patch.object(gather.Gathered, 'identities', mail(identities)), mock.patch.object(graph, '_signals', mail(graph._signals)):
+                    differs = held.both(db, g.CONFIG, NOW)
+                self.assertEqual(set(differs) & {'graph_nodes'}, {'graph_nodes'} if wrong else set())
+                self.assertEqual([tuple(r) for r in db.execute('SELECT * FROM graph_nodes ORDER BY id')], before)
+                self.assertFalse(db.in_transaction or setup.temp_tables(db))
+            if not wrong:
+                self.assertEqual(differs, {})
+        self.assertEqual(len(came), 4)
+        caught_up, more = fill.catch_up, [3]
+
+        def then_one_more(*args):  # a mail right after the lists were brought up to date, more[0] times
+            done = caught_up(*args)
+            more[0] -= 1
+            if more[0] >= 0:
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(5), g.OWNER)])
+            return done
+        with self.store.connect() as db, mock.patch.object(fill, 'catch_up', then_one_more):
+            db.commit()
+            db.isolation_level = None
+            self.assertIn('graph_nodes', held.both(db, g.CONFIG, NOW))
+            more[0] = 10 ** 6
+            self.assertIsNone(held.both(db, g.CONFIG, NOW))
+
+    def test_it_stops_when_too_much_is_written_beside_it(self):
+        self.fill()
+        g.build(self.store)
+        real = graph._signals
+
+        def meanwhile(*args):
+            with self.store.connect() as other:
+                other.execute('CREATE TABLE much(b)')
+                other.execute('INSERT INTO much VALUES(randomblob(3000000))')
+            return real(*args)
+        with self.store.connect() as db, mock.patch.object(graph, '_signals', meanwhile):
+            db.commit()
+            db.isolation_level = None
+            with mock.patch.object(held, 'LOG_MOST', 2 ** 20):
+                self.assertIsNone(held.both(db, g.CONFIG, NOW))
+            self.assertFalse(db.in_transaction or setup.temp_tables(db))
+        with self.store.connect() as db:
+            db.commit()
+            db.isolation_level = None
+            self.assertEqual(held.both(db, g.CONFIG, NOW), {})
+
+    def test_rows_an_earlier_build_left_wrong_are_found(self):
+        self.fill()
+        g.build(self.store)
+        with self.store.connect() as db:
+            db.execute('DELETE FROM graph_events WHERE (node_id,event_id)=(SELECT node_id,event_id FROM graph_events ORDER BY 1,2 LIMIT 1)')
+            state = lists.state(db)
+            lists.set_state(db, {**state, 'published': gather.published_mark(db)})
+            db.commit()
+            db.isolation_level = None
+            self.assertEqual(held.both(db, g.CONFIG, NOW), {'graph_events': 1})
 
     def part(self, seconds=60):
         with self.store.connect() as db:
@@ -367,6 +442,7 @@ class Switch(Base):
         self.path.write_text(json.dumps({**{k: v for k, v in g.CONFIG.items() if k in setup.IDENTITY}, **({} if value is None else {'graph_lists': value})}))
 
     def build(self):
+        self.app.__dict__.pop('graph_checked_at', None)
         return GraphActionsApp.graph_build(self.app, apart=True)
 
     def works_on_a_todo(self, status):
@@ -387,13 +463,13 @@ class Switch(Base):
         self.fill()
         self.set('compare')
         with self.assertLogs('personal-assistant', 'INFO') as log:
-            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+            GraphActionsApp.graph_check(self.app, self.build() and NOW)
         self.assertIn('graph lists checked how=compare equal', '\n'.join(log.output))
         with self.store.connect() as db:
             db.execute('UPDATE graph_days SET units=units*3')
         want = g.outputs(self.store)
         with self.assertLogs('personal-assistant', 'ERROR') as log:
-            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+            GraphActionsApp.graph_check(self.app, self.build() and NOW)
         self.assertRegex(log.output[-1], r'how=compare .*graph_nodes=\d+')
         self.assertSame(want)
 
@@ -402,7 +478,7 @@ class Switch(Base):
         self.works_on_a_todo('running')
         with mock.patch.object(graph_actions.openclaw_cli, 'SLOTS', 1), mock.patch.object(apart, '_child') as child:
             GraphActionsApp.graph_fill(self.app)
-            GraphActionsApp.graph_check(self.app, {}, {}, NOW)
+            GraphActionsApp.graph_check(self.app, NOW)
         child.assert_not_called()
         self.assertIsNone(apart.fill(self.store, g.CONFIG, NOW, 60, yields=True))  # one that starts just after: the child stops
         with self.store.connect() as db:
@@ -429,7 +505,7 @@ class Switch(Base):
         built = self.build()
         timeutil.pin(g.NOW + g.dt.timedelta(seconds=5))
         with self.assertLogs('personal-assistant', 'INFO') as log:
-            GraphActionsApp.graph_check(self.app, built['mark'], built, self.app.graph_mark[3])
+            GraphActionsApp.graph_check(self.app, self.app.graph_mark[3])
         self.assertIn('how=compare equal', '\n'.join(log.output))
 
     def test_a_review_left_behind_when_reviews_were_turned_off_holds_nothing_up(self):
@@ -456,12 +532,12 @@ class Switch(Base):
         with mock.patch.dict(g.CONFIG, {'accounts': []}):
             self.fill()
         g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
-        GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+        GraphActionsApp.graph_check(self.app, self.build() and NOW)
         with self.store.connect() as db:
             self.assertTrue(fill.wanted(db))
         self.fill()
         with self.assertLogs('personal-assistant', 'INFO') as log:
-            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+            GraphActionsApp.graph_check(self.app, self.build() and NOW)
         self.assertIn('how=compare equal', '\n'.join(log.output))
 
     def test_nothing_is_filled_without_room_on_the_disk(self):
@@ -473,13 +549,43 @@ class Switch(Base):
         child.assert_not_called()
         self.assertEqual(len(log.output), 1)
 
+    def test_compare_checks_at_most_once_an_hour(self):
+        self.set('compare')
+        self.fill()
+        self.build()
+        with mock.patch.object(apart, 'check', return_value=None) as check, mock.patch.object(graph_actions.time, 'monotonic', return_value=10_000) as at:
+            for moment, answer, times in ((10_000, None, 1), (10_010, {}, 2), (13_500, {}, 2), (13_620, {}, 3)):  # one that could not be done: after the next build
+                at.return_value, check.return_value = moment, answer
+                GraphActionsApp.graph_check(self.app, NOW)
+                self.assertEqual(check.call_count, times)
+
+    def test_a_day_without_a_check_is_said_once(self):
+        self.set('compare')
+        self.fill()
+        self.build()
+
+        def rounds(hours, answer):
+            for hour in hours:
+                timeutil.pin(g.NOW + g.dt.timedelta(hours=hour))
+                self.app.__dict__.pop('graph_checked_at', None)
+                with mock.patch.object(graph_actions, 'local_tz', return_value=g.dt.timezone.utc), mock.patch.object(apart, 'check', return_value=answer):
+                    GraphActionsApp.graph_check(self.app, NOW)
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            rounds((0,), {})  # done
+            rounds((1, 12, 23, 24, 25, 47), None)
+        self.assertEqual([line for line in log.output if 'WARNING' in line], ['WARNING:personal-assistant:graph lists not checked for a day how=compare missed=4'])
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            rounds((48,), {})
+            rounds((60, 73), None)
+        self.assertIn('missed=2', log.output[-1])
+
     def test_a_check_that_would_not_fit_goes_in_parts(self):
         self.set('on')
         self.fill()
         built = self.build()
         for memory, how in ((64 * 10 ** 9, 'full'), (10 ** 6, 'part'), (None, 'part')):
             with mock.patch.object(graph_actions.openclaw_cli, 'memory_bytes', return_value=memory), mock.patch.object(apart, '_child', return_value={}) as child:
-                GraphActionsApp.graph_check(self.app, built['mark'], built, NOW)
+                GraphActionsApp.graph_check(self.app, NOW)
             self.assertEqual(child.call_args.args[1]['how'], how)
 
 

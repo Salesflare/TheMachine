@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Still needed? on the dashboard (dashboard/todos-rows.js, still_needed.py): a to-do untouched for a week asks once
+// Still needed? on the dashboard (dashboard/todos-rows.js, machine/todos/still_needed.py): a to-do untouched for a week asks once
 // with Not needed and Keep, on the to-do and in its chat. Not needed is the to-do's own (with Undo), Keep posts recap_decide. One with
 // no answer for another week sits folded in Coming back later, under its own heading, and leaves the open lists. Made up.
 const dashboard=await dashboardPage();

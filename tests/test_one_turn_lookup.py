@@ -479,7 +479,7 @@ class Lookups(unittest.TestCase):
                 self.setUp()
                 self.since(meeting('c1', 'work-cal', '2026-11-20T13:00:00+00:00', '2026-11-20T13:30:00+00:00', 'Order review with Tobias', **extra))
                 if name == 'private':  # as the owner keeps one to themselves
-                    patcher = patch('meeting_titles.shown', lambda db, meetings, area: {i: None for i in meetings})
+                    patcher = patch('machine.briefings.titles.shown', lambda db, meetings, area: {i: None for i in meetings})
                     patcher.start()
                     self.addCleanup(patcher.stop)
                 self.assertEqual(self.do(draft()), [])
@@ -562,6 +562,7 @@ class Asked(unittest.TestCase):
         self.assertEqual(one_turn_lookup.asked({'messages': ['a  b', 'a b', 3, ''], 'people': 'Tobias', 'days': ['2026-12-15', 'tomorrow'], 'files': ['x']}),
                          [('messages', 'a b'), ('day', '2026-12-15')])
         self.assertEqual(one_turn_lookup.asked(['a']), [])
+        self.assertEqual(one_turn_lookup.asked({'ids': ['12', 13, 'x', '12', True]}), [('ids', [12, 13])])  # an id in quotes is one too
         many = one_turn_lookup.asked({'messages': [str(n) for n in range(9)], 'days': [(dt.date(2026, 12, 1) + dt.timedelta(n)).isoformat() for n in range(20)]})
         self.assertEqual(len(many), one_turn_lookup.MOST + one_turn_lookup.DAYS)
 

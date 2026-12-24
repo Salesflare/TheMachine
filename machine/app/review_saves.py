@@ -15,7 +15,7 @@ from machine.store import proposals
 from machine.store.review import bulk_kind
 from machine.mail_senders import automated
 from machine.store import done_checks, outcomes, whose_matter
-import todo_areas
+from machine import todo_areas
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -155,7 +155,7 @@ class ReviewSavesApp:
         company=args.get('company') or None  # mail for another of the owner's companies: the to-do goes there (owner_companies)
         if company is not None:
             source_accounts=set(todo_areas.company_accounts(company,self.config['accounts']))
-        # the owner's own life (family, friends, home), also on a work mailbox: Personal from the start (todo_areas.py)
+        # the owner's own life (family, friends, home), also on a work mailbox: Personal from the start (machine/todo_areas.py)
         personal=company is None and (args.get('personal') is True or bool(args.get('family_with')))
         work=not personal and any(a['id'] in source_accounts and a.get('boundary','').startswith('work:') for a in self.config['accounts'])
         if not args.get('card_id') and not str(args.get('mail_asks') or '').strip() and self.automated_only(args['event_ids']):
@@ -190,7 +190,7 @@ class ReviewSavesApp:
                                    waiting_on=undated_card(args.get('waiting_on') or None)[0][0],
                                    # the organization the matter is about, in the review's word; none said is none (never from who is on it)
                                    org=str(args.get('org') or ''),
-                                   # how much it matters and how time changes that: for its order only (priority.py), never urgency
+                                   # how much it matters and how time changes that: for its order only (machine/todos/priority.py), never urgency
                                    importance=args.get('importance'), shape=args.get('shape'))
         if isinstance(saved, dict) and own_note:
             saved['own_todo'] = own_note

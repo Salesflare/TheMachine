@@ -53,7 +53,7 @@ import grant_history
 from machine.learning import kept_lessons
 import portable
 import sources
-import task_sync
+from machine.todos import task_sync
 import timeutil
 from machine import stamps
 from machine.bot import jobs as bot_jobs
@@ -297,7 +297,7 @@ def _leaving(db, account_ids):
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
-    # A task app's task (task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
+    # A task app's task (machine/todos/task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
     # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data
     tasks = {r[0] for r in db.execute('SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?))',
                                       (json.dumps([task_sync.kind_of(s) for s in task_sync.SERVICES]),))} - events

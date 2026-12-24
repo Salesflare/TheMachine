@@ -3,7 +3,7 @@ notification in a small bubble instead of that computer's browser or installed a
 
 It has no channel of its own: the robot asks api/status every half minute anyway (look=1), says which desk it is and
 whether it may speak (desk=, up=1), and gets what waits for it with the answer. Whether something notifies at all is
-decided before this (deliver.py, notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
+decided before this (deliver.py, machine/notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
 owner turned off. Here only where it shows: a notification that would buzz, of one to-do, goes to the desks that are up
 and not to the browsers of those computers. Phones and other computers get theirs as ever.
 
@@ -26,9 +26,9 @@ import sqlite3
 import threading
 
 from machine.fleet import meet
-import meeting_notes
-import meeting_prep
-import notify
+from machine.meetings import meeting_notes
+from machine.briefings import prep as meeting_prep
+from machine import notify
 import security_levels
 from machine import services
 from machine.sources.calendar import calendar_owned
@@ -296,7 +296,7 @@ def noted(db, current, video, accounts):
 
 
 def meeting(db, current, owner, gone):
-    """The next meeting The Machine wrote a briefing for (meeting_prep.py) that starts within SOON, for the robot to
+    """The next meeting The Machine wrote a briefing for (machine/briefings/prep.py) that starts within SOON, for the robot to
     say: {'id': its briefing to-do, 'event', 'at', 'who', 'others', 'title', 'join'}, or None. Off with Desktop for
     reminders. who: the first guest from outside by first name, with how many others; title: the meeting's own name. Both
     '' when there is none, and with notification text off. join: a known video service's

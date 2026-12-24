@@ -24,10 +24,10 @@ import time
 
 import ai_access
 from machine.graph import core as graph
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 import preparation_state
-import todo_areas
-import todo_org
+from machine import todo_areas
+from machine.todos import org as todo_org
 from machine.mail_senders import recipients, to_people
 from machine.app import message_reads
 from machine.shared_graph.private import with_fleet

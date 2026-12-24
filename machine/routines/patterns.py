@@ -19,7 +19,7 @@ least MIN_FORWARDS in FORWARD_WEEKS weeks, in three different weeks). Forwards a
 were sent from: a candidate is one account's (`account`), so Work and Personal never mix. Nothing here
 judges what it means: the routines worker hands the strongest new candidate to one sorting run a day (machine/app/routines.py),
 where the model says whether it is a routine worth having (with a real preview run), a recurring to-do, or nothing. A
-to-do the owner closes on a rhythm is recurring.py's (find_offers), never a candidate here.
+to-do the owner closes on a rhythm is machine/todos/recurring.py's (find_offers), never a candidate here.
 
 Everything stays on the Machine: candidates are computed from its own database each time and only their evidence goes
 into the owner's own model run. `why` is what the suggestion says about its evidence, as numbers (the dashboard
@@ -31,7 +31,7 @@ import re
 from collections import Counter, namedtuple
 
 from machine.text import unquoted
-import recurring
+from machine.todos import recurring
 
 LOOK_DAYS = 120  # how far back asks and sent mail are looked at
 DIGEST_WEEKS = 6  # how far back newsletters and channels are looked at
@@ -452,7 +452,7 @@ def find(db, today, tz, owner_ids=()):
 
 def candidates(db, today, tz, owner_ids=(), skip=()):
     """Every new candidate, not in skip (origins and offer keys asked before), strongest first: by kind (KINDS), then by
-    how often. A candidate whose to-do titles a recurring to-do series or offer already has is recurring.py's."""
+    how often. A candidate whose to-do titles a recurring to-do series or offer already has is machine/todos/recurring.py's."""
     return available(db, find(db, today, tz, owner_ids), skip)
 
 

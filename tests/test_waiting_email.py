@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
-import notify
+from machine import notify
 import served
 from machine.delivery import desk, push
 from machine.delivery.telegram import DeliveryNotSent

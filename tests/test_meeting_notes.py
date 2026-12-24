@@ -1,4 +1,4 @@
-"""A meeting's Notes and Transcript (meeting_notes.py): two fields, each pasted or uploaded by the owner on the meeting in
+"""A meeting's Notes and Transcript (machine/meetings/meeting_notes.py): two fields, each pasted or uploaded by the owner on the meeting in
 the Calendar, or saved by a Do it run. They live on the meeting's own calendar account as meeting.notes and
 meeting.transcript signals, are reviewed and used like Zoom's, show on the meeting next to Zoom's (never over them), and
 go to the team only as the meeting does. A signal review only reads them. Notes saved before the two were apart move
@@ -13,8 +13,8 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('notes_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import meeting_notes  # noqa: E402
-import meeting_titles  # noqa: E402
+from machine.meetings import meeting_notes  # noqa: E402
+from machine.briefings import titles as meeting_titles  # noqa: E402
 from machine.sending import calendar_writes  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402

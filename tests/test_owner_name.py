@@ -12,7 +12,7 @@ from machine import owner_name
 from machine.app import preparation
 from machine.export import knowledge
 import machine.main as machine_main
-import notify
+from machine import notify
 from machine import own_addresses
 from machine.routines import subscriptions
 from machine.app.subscriptions import SubscriptionsTemplate

@@ -11,7 +11,7 @@ import file_writes
 from machine.sources import google_files
 import google_links
 import timeutil
-import todo_areas
+from machine import todo_areas
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_texts, doc_write_files, docs_files_offered, load_connector
 from sources import SourceError
 from machine.owner_error import OwnerError

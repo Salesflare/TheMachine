@@ -30,7 +30,7 @@ SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that messa
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 from machine.learning import memory_use
 from machine.runs import run_stamp
-import todo_areas
+from machine import todo_areas
 from timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
 from machine.owner_error import OwnerError
@@ -320,7 +320,7 @@ def promise_text(p):
     t = i18n.t  # written once, when the card is made: in the owner's language then
     by = due and due != made.date() and locale_prefs.day_text(due)
     if p['direction'] == 'theirs' and p.get('refund') and due:
-        import refunds  # here, not at the top: it reads the store's review_wait
+        from machine.todos import refunds  # here, not at the top: it reads the store's review_wait
         refund = refunds.load(p['refund'])
         if refund:  # money back that didn't come in: "Chase the €42 refund from Acme"
             return refunds.text(p, refund, said, locale_prefs.day_text(due))
@@ -689,8 +689,8 @@ class PromisesStore:
             db.execute('BEGIN IMMEDIATE')
             event = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id=? AND deleted=0', (args.get('event_id'),)).fetchone()
             refund = None
-            if args.get('refund') is not None:  # money back, watched in plain code (refunds.py)
-                import refunds  # here, not at the top: it reads the store's review_wait
+            if args.get('refund') is not None:  # money back, watched in plain code (machine/todos/refunds.py)
+                from machine.todos import refunds  # here, not at the top: it reads the store's review_wait
                 if not event or event['kind'] not in (*OWN_KINDS, *refunds.MAIL_KINDS):
                     raise ValueError('event_id is the email or message that promises the refund')
                 today = dt.datetime.fromisoformat(now()).astimezone(local_tz()).date()

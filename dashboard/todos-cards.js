@@ -168,7 +168,7 @@ const changeBar=(id,s,q,ask,b)=>html`<textarea id="${id}" spellcheck="true" auto
 const cardWho=s=>{const a=s?.next_actions||(s?.next_action?.kind==='menu'?s.next_action.actions:s?.next_action?[s.next_action]:[]);
  return (Array.isArray(a)?a:[]).flatMap(x=>[x?.to_name,x?.to_email,...[x?.to,x?.cc].flatMap(v=>Array.isArray(v)?v:[v])]).filter(v=>typeof v==='string'&&v).join(' ')};
 // Handed to someone: the card waits for their reply and closes when they answer.
-// What we don't know (gap_note.py): one quiet line when the last word with the person is old or unanswered, from synced
+// What we don't know (machine/todos/gap_note.py): one quiet line when the last word with the person is old or unanswered, from synced
 // signals only, and the channels they may have answered on that aren't synced here. A fresh conversation gets none.
 const gapOr=list=>andList(list,'disjunction');
 // The message from someone else the draft or decision follows (based_on: a teammate's input in Slack, another thread): one
@@ -183,7 +183,7 @@ const basedOnLine=s=>{const b=s.based_on;if(!b||typeof b!=='object')return '';
 const explainLabels={short:q=>t('Kept it short: “{}”',q),timing:q=>t('Chose the timing: “{}”',q),channel:q=>t('Chose the channel: “{}”',q),omit:q=>t('Left something out: “{}”',q),format:q=>t('Chose the format: “{}”',q),recipient:q=>t('Chose who to ask: “{}”',q),order:q=>t('Chose what comes first: “{}”',q)};
 const explanationLine=s=>{const x=s.explanation;if(s.status!=='prepared'||!x||!explainLabels[x.choice])return '';
  return html`<p class="note gap-line based-on card-explanation"><button type="button" class="link"${x.kind==='message'?html` data-evidence="${x.id}"`:html` data-card-learning="${x.id}"`}>${explainLabels[x.choice](x.quote)}</button></p>`};
-// gap_note.py ELSEWHERE
+// machine/todos/gap_note.py ELSEWHERE
 const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  if(!g||closed(s)||s.status==='snoozed'||hint||w.delegated||s.follow_up||withTeammate(s))return '';
  const via=g.channel==='email'?t('email'):g.channel,more=g.unsynced?.length?' '+t('They may have replied on {} (not synced).',gapOr(g.unsynced)):'';
@@ -603,7 +603,7 @@ async function cardProjectPick(id,anchor){const inChat=!!anchor.closest('.chat-m
   try{const r=await sharePost('card_project',{suggestion_id:id,project:v});
    const t=(state.suggestions||[]).find(x=>x.id===id);if(t){t.project_node=r.project;t.project=r.project?.name||null}box.remove();toast(r.project?'On '+r.project.name+'.':'Off its project.');if(typeof render==='function')render()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-card-project]');if(!b)return;e.preventDefault();cardProjectPick(b.dataset.cardProject,b)});
-// A to-do's area (todo_areas.py): a tap on its area chip opens a small picker; Move moves it, with Undo on the toast.
+// A to-do's area (machine/todo_areas.py): a tap on its area chip opens a small picker; Move moves it, with Undo on the toast.
 // Its accounts become that area's, so what it may read and send from follows. A run that stopped to ask for a move (preparation_move_to) gets it as the to-do's lead button.
 // A company by the name Connections shows (Work · Acme), from api/status areas: only real companies, never a profile's
 // own source (todo_areas.companies). The picker starts on the area the run asked for, else where the to-do's people

@@ -16,7 +16,7 @@ from machine.app import preparation
 
 ROOT = Path(__file__).parent.parent
 SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'github_route.py',
-           'parked_fixes.py')
+           'machine/setup/parked_fixes.py')
 CONFIG = {'accounts': [
     {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@example.com', 'boundary': 'work:Example'},
     {'id': 'work-slack', 'service': 'slack', 'boundary': 'work:Example'}, {'id': 'work-linkedin', 'service': 'linkedin'},

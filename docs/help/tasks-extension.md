@@ -3,7 +3,7 @@ title: The Machine: Tasks
 area: connections
 summary: A browser extension that puts The Machine on your tasks in Todoist, Microsoft To Do and Google Tasks on the web.
 covers: tasks-extension
-code: extension/tasks/content.js, extension/tasks/popover.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, task_sync.py
+code: extension/tasks/content.js, extension/tasks/popover.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, machine/todos/task_sync.py
 keywords: chrome, edge, extension, todoist, microsoft to do, google tasks, button, hand over
 ---
 ## What it does

@@ -1,10 +1,10 @@
-"""Runs the made-up meetings in cases.json through The Machine's meeting notes (meeting_writer.py: its prompt with the
+"""Runs the made-up meetings in cases.json through The Machine's meeting notes (machine/briefings/writer.py: its prompt with the
 meeting's context, and the notes it renders) and through what the owner had before (main's writer: from a transcript
 alone, only when there were no notes; else the app's notes as they came), with a real model, and has a model check
 each against what was said, what was agreed and which shared file disagrees. Names misheard by the transcriber are
 counted by plain code. No store, nothing is saved or sent.
 
-    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/meeting-notes/run.py --model <model> --old <main's meeting_writer.py> [--runs 1] [--out <file>]
+    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/meeting-notes/run.py --model <model> --old <main's machine/briefings/writer.py> [--runs 1] [--out <file>]
 
 README.md has what the cases test."""
 import argparse
@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
-import meeting_writer  # noqa: E402
+from machine.briefings import writer as meeting_writer  # noqa: E402
 
 OWNER = 'Robin Hale'
 JUDGE = ('Below are what was said in a meeting (its transcript or the notes its app took), the files shared around it, and '
@@ -130,7 +130,7 @@ def main():
     parser.add_argument('--model', default='gpt-6.1-sol')
     parser.add_argument('--effort', default='low')
     parser.add_argument('--judge-effort', default='medium')
-    parser.add_argument('--old', required=True, help="main's meeting_writer.py")
+    parser.add_argument('--old', required=True, help="main's machine/briefings/writer.py")
     parser.add_argument('--runs', type=int, default=1)
     parser.add_argument('--out')
     args = parser.parse_args()

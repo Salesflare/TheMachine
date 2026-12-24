@@ -49,7 +49,7 @@ class CalendarApp:
         return self.meeting_notes(args, owner_dashboard)
 
     def meeting_notes_write_action(self, name, args, owner_dashboard):
-        # Try again on a meeting in the Calendar whose notes The Machine couldn't write (meeting_writer.py)
+        # Try again on a meeting in the Calendar whose notes The Machine couldn't write (machine/briefings/writer.py)
         if not owner_dashboard:
             raise OwnerError('Only the owner asks for notes to be written, in the Calendar')
         return self.meeting_write(args)

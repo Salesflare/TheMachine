@@ -1,5 +1,5 @@
 """One web search on the owner's own ChatGPT or Claude sign-in, where no search provider is set up in OpenClaw: for the
-briefing before a first meeting (meeting_prep.py) and the Discoveries template's topics (machine/routines/discoveries.py), nothing else. On unless config.json's `meeting_prep_signin_search`
+briefing before a first meeting (machine/briefings/prep.py) and the Discoveries template's topics (machine/routines/discoveries.py), nothing else. On unless config.json's `meeting_prep_signin_search`
 is false: a key that isn't there is an owner who never touched it (the control plane drops the key, never writes false),
 so only an owner's own false turns it off. Look up work contacts off (enrichment.people_on) stops it too.
 

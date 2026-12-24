@@ -8,7 +8,7 @@ import json
 from zoneinfo import ZoneInfo
 
 import ai_access
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 from machine.shared_graph import private as shared_graph_private
 import timeutil
 from pinned import pinned

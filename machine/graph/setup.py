@@ -126,6 +126,12 @@ def temp_tables(db):
                                              "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY rowid")]
 
 
+def drop(db, made):
+    """Those of temp_tables, newest first: a view before what it reads."""
+    for kind, name in reversed(made):
+        db.execute(f'DROP {kind.upper()} IF EXISTS temp."' + name.replace('"', '""') + '"')  # what sqlite_master lists
+
+
 def end(db, temps):
     """However a try ends (published, Outdated, an error; graph._build_in lifts its own guard): its transaction closed, and the temp tables and views it made dropped, also those an unlocked try committed before its
     publish check, so the next try starts clean. Foreign keys are off while they go: whatever order they were made in
@@ -137,8 +143,7 @@ def end(db, temps):
         keys = db.execute('PRAGMA foreign_keys').fetchone()[0]
         db.execute('PRAGMA foreign_keys=OFF')  # no transaction is open here, so it takes effect
         try:
-            for kind, name in reversed(made):  # a view before what it reads
-                db.execute(f'DROP {kind.upper()} IF EXISTS temp."' + name.replace('"', '""') + '"')  # what sqlite_master lists
+            drop(db, made)
         finally:
             db.execute(f'PRAGMA foreign_keys={1 if keys else 0}')
 

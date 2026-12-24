@@ -17,14 +17,14 @@ from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
-import doc_links
-from machine.search import embeddings
+from machine.graph import doc_links
+from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
 from machine.people import forgotten_people
-import gap_note
+from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
 from machine.graph import apart as graph_apart, fill as graph_fill, labels
@@ -55,7 +55,7 @@ from machine.store.review import bulk_kind, own_message, review_view
 from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
-import meeting_notes
+from machine.meetings import meeting_notes
 from machine.learning import memory_use
 from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
@@ -73,6 +73,7 @@ from machine.owner_error import OwnerError
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
 GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
+GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
@@ -774,7 +775,7 @@ class GraphActionsApp:
             self.graph_build()
 
     def doc_links_step(self):
-        """Kept documents onto their projects (doc_links.py), before a build. A failure only logs: the build goes on."""
+        """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
         try:
             with self.store.connect() as db:
                 return doc_links.step(db, self.config, now())
@@ -817,35 +818,44 @@ class GraphActionsApp:
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
 
-    def graph_check(self, mark, built, at):
+    def graph_check(self, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; after each one with graph_lists on compare. mark, built, at: that build's, and its now: a meeting begun since is no
-        difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose."""
-        saved, day = getattr(self, 'config_path', None), None
+        night; once an hour with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
+        and once when none could be done for a day."""
+        saved, differs, how = getattr(self, 'config_path', None), None, ''
         try:
             mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
-                if mode == 'off' or local.hour < 5 or messages is None or gives_way and apart.running(db, self.config):
+                if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
                     return
             if mode == 'compare':
+                if time.monotonic() - self.__dict__.get('graph_checked_at', -GRAPH_CHECKED_SECONDS) < GRAPH_CHECKED_SECONDS:
+                    return
                 how = 'compare'
-            elif not due:
-                return
             else:
                 fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
                 how = 'full' if fits else 'part'
-                if fits and not built.get('from_lists'):
-                    return  # the next one
-            differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), mark, day, how, saved=saved, yields=gives_way)
+            began = time.monotonic()
+            with self.store.connect() as db:
+                busy = gives_way and apart.running(db, self.config)
+            if not busy:
+                differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), day, how, saved=saved, yields=gives_way)
             if differs is not None:
+                self.graph_checked_at = time.monotonic()
                 LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
                         ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
+                speed_days.note('graph_check', time.monotonic() - began)
         except (graph_apart.Busy, graph_apart.Stopped):
             pass  # after the next one
         except Exception as error:  # noqa: BLE001 - the build before it stands
             LOG.error('graph check error=%s', type(error).__name__)
+        if how:
+            with contextlib.suppress(Exception), self.store.connect() as db:
+                db.isolation_level = None
+                if missed := graph_fill.noted_check(db, differs is not None, now()):
+                    LOG.warning('graph lists not checked for a day how=%s missed=%s', how, missed)
 
     def graph_fill(self):
         """Between two builds: some seconds of filling what builds read who is on each message from, while any is left. Only
@@ -1106,7 +1116,7 @@ class GraphActionsApp:
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
-                    self.graph_check(mark[1], summary, mark[3])
+                    self.graph_check(mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
@@ -1129,7 +1139,7 @@ class GraphActionsApp:
                 wait = 1800
 
     def gap_lines(self, suggestion_id):
-        """What isn't known about the people on a task, from synced signals only (gap_note.py), for a preparation."""
+        """What isn't known about the people on a task, from synced signals only (machine/todos/gap_note.py), for a preparation."""
         with self.store.connect() as db:
             row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []
@@ -1173,6 +1183,13 @@ class GraphActionsApp:
                     'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
+        """The "Possibly related" list and, when a run's searches name files too, which languages the owner's messages are in
+        (measured together only: without the files the sentence missed its mark)."""
+        both=self.config.get(languages.CONFIG) is True and self.config.get(attachment_passages.IN_SEARCH) is True
+        spoken=languages.of_area(self,self.lookup_side(suggestion_id)) if both else []
+        return self.related_found(suggestion_id,limit)+(languages.SEARCH.format(names=languages.named(spoken)) if spoken else '')
+
+    def related_found(self, suggestion_id, limit=8):
         """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence."""
         with self.store.connect() as db:
             row=db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()

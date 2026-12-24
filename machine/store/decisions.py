@@ -20,7 +20,7 @@ import follow_ups
 import grant_history
 import i18n
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, notify_again
 from machine.cards import (
     ask_blocked,
@@ -51,9 +51,9 @@ import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
 from machine.skills import core as skills
-import task_sync
+from machine.todos import task_sync
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine import todo_kinds, todo_states
 from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
@@ -1381,7 +1381,7 @@ class DecisionsStore:
         return closed
 
     def follow_tasks(self, service='todoist', undo_hours=24, accounts=None):
-        """To-dos tied to a task in a task app (task_sync.py) follow what the owner did there, once per change of the
+        """To-dos tied to a task in a task app (machine/todos/task_sync.py) follow what the owner did there, once per change of the
         task: done there closes the to-do ("Done in Todoist", Undo for a day; not while a send of it is under way);
         reopened there, or a repeating one closed that way and due again, reopens it; a new title or due date there is
         the to-do's (their edit wins; the review's title waits behind it). A repeating task's date moving on is only a
@@ -2412,7 +2412,7 @@ class DecisionsStore:
 
     def preparation_blocked(self, suggestion_id, job_id, reason, details=None, note_kind=None, questions=None, move_to=None, use_event_ids=None,
                             connect=None):
-        """A run that can't go on. move_to: it needs the to-do in another of the owner's areas (todo_areas.py), such as Work
+        """A run that can't go on. move_to: it needs the to-do in another of the owner's areas (machine/todo_areas.py), such as Work
         to send from the company's mailbox. The to-do offers the move for the owner's tap (move_card), and carries on after
         it; it moves by itself when the owner added it without an area (owner_area_open) or the messages it came from are
         all in that area, or it came from no one's (a routine's draft) (follows_sources). use_event_ids: collected messages from another area it needs (up to 5, not

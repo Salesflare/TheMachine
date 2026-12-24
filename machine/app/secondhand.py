@@ -40,7 +40,7 @@ import models
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.routines import secondhand
-import todo_areas
+from machine import todo_areas
 import timeutil
 import whatsapp_images
 from machine.browser import browser_lease_script, browser_link

@@ -12,7 +12,7 @@ from machine.delivery import telegram_bot
 from machine.delivery.push import QUICK, QUICK_LABELS, QUICK_OPENS, quick_kind, strip_result_links
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
 from machine.text import code_text, encoded, fenced_parts
-import notify
+from machine import notify
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link

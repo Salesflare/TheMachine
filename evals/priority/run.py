@@ -1,4 +1,4 @@
-"""Effective priority (priority.py) against today's order on the frozen held-out set: does the open list put what
+"""Effective priority (machine/todos/priority.py) against today's order on the frozen held-out set: does the open list put what
 matters first, and keep important work out of Older, as the days pass without news? Throwaway stores; nothing is sent.
 README.md has the set and the bar.
 
@@ -81,8 +81,8 @@ def due_soon(card, today):
 
 def placed(app, cards, stamp, after):
     """The item ids in the order the owner sees them at stamp: For you, then Older."""
-    import priority
-    import still_needed
+    from machine.todos import priority
+    from machine.todos import still_needed
     current = dt.datetime.fromisoformat(stamp)
     today = current.date()
     live = []

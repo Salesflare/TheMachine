@@ -3,7 +3,7 @@ title: Google Tasks
 area: connections
 summary: Bring your open Google Tasks into The Machine, and see your to-dos there too. Done on either side is done on both.
 covers: connector:google_tasks
-code: connectors/google_tasks.py, task_sync.py, machine/app/task_sync.py
+code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
 ---
 ## Move your tasks

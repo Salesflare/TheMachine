@@ -44,7 +44,7 @@ from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text, storable
-import meeting_notes
+from machine.meetings import meeting_notes
 import message_seal
 from machine.search import newest, passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
@@ -452,7 +452,7 @@ class EventsStore:
 
     def migrate_ticktick_events(self, account):
         """Refile the self-built connector's evidence in place. To-do attachments all point to these same IDs."""
-        import task_sync
+        from machine.todos import task_sync
         from connectors.ticktick import identifier, key_of
 
         with self.connect() as db:

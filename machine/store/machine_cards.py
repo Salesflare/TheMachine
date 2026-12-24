@@ -1,4 +1,4 @@
-"""The Machine's own to-dos, a Store mixin: changes an update set aside (parked_fixes.py) and problems in the
+"""The Machine's own to-dos, a Store mixin: changes an update set aside (machine/setup/parked_fixes.py) and problems in the
 computer's own logs (machine/system_logs.py), a changed bridge the nightly update could not put in
 (machine/bridge_wait.py) and a backup that keeps failing (machine/backup_watch.py). Each goes through machine_card, which
 writes it; one about something that is over closes itself (close_by_itself). Do it on one from the logs runs only its one safe fix (machine_fix), never an AI run. Redo it on a fix an update set aside (parked_redo)
@@ -8,7 +8,7 @@ import hashlib
 import json
 
 import ms_graph
-import parked_fixes
+from machine.setup import parked_fixes
 from machine import backup_watch, bridge_wait
 from machine import system_logs
 from machine import update_watch

@@ -6,7 +6,7 @@ import tempfile, unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import datetime as dt
-import notify
+from machine import notify
 from seams import patch_everywhere  # noqa: E402
 import machine.app.recap as machine_app_recap
 import machine.main as machine_main

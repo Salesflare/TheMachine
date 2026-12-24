@@ -1,7 +1,7 @@
 """A question typed into Messages search, on made-up data: an English question about a booking whose code sits in a
 Dutch mail. The word match leaves out the question's own words; the best match by words stays in the first three
 results even when meaning ranks other "discount code" chats above it; a phone's preview of a message found in full shows
-once, as the message, and repeated previews once; and Ask (search_ask.py) reads that mail, so its answer cites it."""
+once, as the message, and repeated previews once; and Ask (machine/search/ask.py) reads that mail, so its answer cites it."""
 import json
 import re
 import unittest
@@ -10,7 +10,7 @@ from unittest.mock import patch
 import test_embeddings as te
 
 emb = te.emb
-import search_ask  # noqa: E402
+from machine.search import ask as search_ask  # noqa: E402
 from machine.text import fold_previews  # noqa: E402
 
 QUESTION = "what's the regenboog discount code?"

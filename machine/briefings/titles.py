@@ -19,7 +19,7 @@ import sqlite3
 import ai_access
 import journal_scrub
 from machine.knowledge import core as knowledge
-from machine.fleet import meet
+from machine.meetings.video_links import join_link  # noqa: F401 (with the titles it goes out with)
 
 SOURCE = 'calendar'
 PRIVATE = 'taken (private)'  # what a to-do's run reads instead of a title it may not have
@@ -98,9 +98,3 @@ def private_rows(db, rows, side, own=()):
 def mark(text):
     """A meeting title (or its place or a guest's invite name) as it goes to a connected AI: other people's text."""
     return ai_access.untrusted(text, SOURCE)
-
-
-def join_link(metadata):
-    """The link that joins a meeting's call (meet.video_link) from its call and location fields; None without one."""
-    metadata = metadata if isinstance(metadata, dict) else {}
-    return meet.video_link(' '.join(str(metadata.get(k) or '') for k in ('video', 'location')))

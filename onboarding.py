@@ -1053,7 +1053,7 @@ def new_account(config, service, account_id=None, ui=None):
         if service in ('whatsapp', 'telegram', 'signal') and getattr(ui, 'marks', False):
             account['boundary'] = ask_boundary(ui, account['boundary'])
             mark(account, ui)
-    elif service in BOTH or setup_of(service).get('boundary') == 'workspace':  # a task app: Work and Personal alike (task_sync.py)
+    elif service in BOTH or setup_of(service).get('boundary') == 'workspace':  # a task app: Work and Personal alike (machine/todos/task_sync.py)
         account['boundary'] = (options[0] if options else 'personal:me') if service in BOTH else 'work'  # an area the owner has; a workspace: named by its check
     elif same or options:
         # Work (which company) or personal: the owner's own choice, which a Work Fleet's removal follows

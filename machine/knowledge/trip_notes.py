@@ -5,7 +5,7 @@ copies each mail's bookings into trip_bookings (sealed at rest, message_seal.DER
 round reads only new mail. A mail without structured data that looks like a booking (bookings.looks_booked) waits in
 trip_pending instead, for TripsApp.trip_extract_step to read with a small model call (bookings.extract_prompt), a few
 mails per call; what it finds goes into trip_bookings the same way (answered). Event tickets are kept there too, for
-event_notes.py. drafts() then builds the trips from all of them, and NotesApp.trip_notes_step hands those to
+machine/knowledge/event_notes.py. drafts() then builds the trips from all of them, and NotesApp.trip_notes_step hands those to
 note_pages.sync, which keeps the owner's own edits, moves and deletes on top.
 
 How bookings become trips, in plain code:
@@ -22,7 +22,7 @@ How bookings become trips, in plain code:
   mail is read in.
 - Each booking is a line at its own time, in the owner's language, with its code, seat, address and arrival time, and
   the mail it came from. A stay, a rental car and a parking also get a line when they end. A ticket for something
-  during the trip goes on it too (event_notes.py leaves it out of Events).
+  during the trip goes on it too (machine/knowledge/event_notes.py leaves it out of Events).
 - Gaps, while the trip is still ahead or under way, and only when real (gaps): a night between the stays of a trip
   that has stays, and no ride, transfer, car or taxi between a flight and the stay, or the stay and the flight home.
 - A trip whose bookings were all canceled goes. One whose mail aged out of the mailbox stays.
@@ -40,7 +40,7 @@ from i18n import t
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
 import timeutil
-import todo_areas
+from machine import todo_areas
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS trip_bookings(event_id INTEGER PRIMARY KEY,account_id TEXT NOT NULL,occurred_at TEXT NOT NULL,rows TEXT NOT NULL);
@@ -580,7 +580,7 @@ def _spare(db, key):
 
 def _tickets(db):
     try:
-        import event_notes
+        from machine.knowledge import event_notes
         return event_notes.tickets(db)[0]
     except Exception:  # noqa: BLE001 - tickets are extra on a trip; the trip comes without them
         return []

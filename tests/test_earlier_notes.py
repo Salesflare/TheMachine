@@ -1,13 +1,13 @@
-"""A meeting briefing reads the notes of earlier meetings with the same people (earlier_notes.py, meeting_prep.py): matched
+"""A meeting briefing reads the notes of earlier meetings with the same people (machine/briefings/earlier_notes.py, machine/briefings/prep.py): matched
 as people, within one area, newest first and bounded, with what happened since; a line from them names its meeting by
 code, and nothing is said when there is nothing. Made-up people and events only."""
 import datetime as dt
 import json
 import unittest
 
-import earlier_notes
+from machine.briefings import earlier_notes
 from machine.graph import core as graph
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine.store import graph_history
 from seams import patch_everywhere
 from test_meeting_prep import ANSWER, ME, MONDAY, SAM, MeetingPrep as Base, meeting

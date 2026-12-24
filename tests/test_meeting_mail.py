@@ -194,7 +194,7 @@ class MeetingMail(unittest.TestCase):
             self.assertIsNone(meeting_mail.mail_meeting(db, far))
 
     def test_a_meeting_whose_notes_are_only_linked_shows_where_they_are(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         self.joined(self.ONLY_LINKED, '2026-10-27T14:47:00+00:00', notes_url=self.LINK, verified_sender=True)
         with self.store.connect() as db:
             found = meeting_notes.read(db, self.ids['intro'])
@@ -204,7 +204,7 @@ class MeetingMail(unittest.TestCase):
             self.assertNotIn('notes_link', meeting_notes.read(db, self.ids['standup']))
 
     def test_a_notes_mail_with_the_summary_in_it_is_the_meetings_notes_until_zoom_has_its_record(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         body = self.ONLY_LINKED.replace('View in Zoom\n', 'View in Zoom\nHint: turn on auto-start.\nMeeting summary\nQuick recap\n'
                                         'The team agreed on the pilot.\nNext steps\nOwner sends the plan.\nView in Zoom\nAI can make mistakes.\n')
         self.joined(body, '2026-10-27T14:47:00+00:00', notes_url=self.LINK, verified_sender=True)
@@ -230,7 +230,7 @@ class MeetingMail(unittest.TestCase):
             self.assertIsNone(meeting_mail.mail_meeting(db, meeting_mail._full(db, self.ids['lunch-mail'])))
 
     def test_a_notes_mail_whose_sender_was_not_verified_stays_a_mail(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         body = self.ONLY_LINKED.replace('View in Zoom\n', 'Meeting summary\nThey agreed.\nView in Zoom\n')
         self.joined(body, '2026-10-27T14:47:00+00:00', notes_url=self.LINK)
         with self.store.connect() as db:
@@ -239,7 +239,7 @@ class MeetingMail(unittest.TestCase):
         self.assertNotIn('notes_link', found)
 
     def test_zoom_mail_that_is_no_notes_mail_brings_no_link(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         self.joined('Your cloud recording is now available.\nTopic:\nIntro call\nTime:\n10/27/2026 10:03 AM', '2026-10-27T14:47:00+00:00', verified_sender=True)
         with self.store.connect() as db:
             found = meeting_notes.read(db, self.ids['intro'])

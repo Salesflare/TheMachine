@@ -33,7 +33,7 @@ import sqlite3
 import i18n
 import locale_prefs
 from machine.meetings import meeting_mail
-import meeting_notes
+from machine.meetings import meeting_notes
 from machine.search import passages
 from machine.owner_error import OwnerError
 from machine.text import ellipsis

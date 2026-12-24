@@ -30,7 +30,7 @@ _spec.loader.exec_module(onboarding)
 onboarding._assistant = assistant
 from machine.ai import reach as ai_reach  # noqa: E402
 import google_pair  # noqa: E402
-import notify  # noqa: E402
+from machine import notify  # noqa: E402
 from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 import service  # noqa: E402
@@ -444,7 +444,7 @@ def preview_progress(run, cards):
 
 
 def cmd_check(config, args):
-    """Check now: every source reads now and a check of what came in starts (check_now.py). --wait follows it."""
+    """Check now: every source reads now and a check of what came in starts (machine/todos/check_now.py). --wait follows it."""
     found = call(config, 'check_now')
     view = found.get('check') or {}
     while args.wait and view.get('phase'):

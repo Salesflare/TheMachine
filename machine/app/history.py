@@ -29,11 +29,11 @@ from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
 import bounces
-import check_now
+from machine.todos import check_now
 import doc_pages
 from machine.search import embeddings
 from machine.graph import core as graph
-import trip_notes
+from machine.knowledge import trip_notes
 from machine.store import graph_history
 from machine.store import history, mail_met, mail_spacing
 from machine.owner_error import OwnerError
@@ -47,7 +47,7 @@ from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 
 LOG = logging.getLogger('personal-assistant')
 

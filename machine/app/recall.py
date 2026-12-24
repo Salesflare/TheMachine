@@ -11,7 +11,7 @@ from machine.search import attachment_passages
 from machine.search import embeddings
 from machine.learning import memory_use
 from machine.search import result_search
-import search_ask
+from machine.search import ask as search_ask
 from machine.app import ask_memory
 from machine.app import retained_facts
 from machine.app import senders

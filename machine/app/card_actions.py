@@ -34,7 +34,7 @@ import preparation_state
 from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
@@ -42,9 +42,9 @@ from machine.store import decision_rows, done_checks, message_view, outcomes, se
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 from machine.engine import sessions as own_sessions
-import recurring
+from machine.todos import recurring
 from machine.runs import result_files
-import routine_changes
+from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 import task_invites
 import journal_scrub
@@ -869,7 +869,7 @@ class CardActionsApp:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}
         if name == 'card_rename':
             return self.store.rename_card(args.get('suggestion_id'), args.get('title'), args.get('reset') is True, args.get('decision_id'))
-        if name == 'card_move':  # More, Move to Work (todo_areas.py); undo: the move its toast's Undo takes back
+        if name == 'card_move':  # More, Move to Work (machine/todo_areas.py); undo: the move its toast's Undo takes back
             return self.store.move_card(args.get('suggestion_id'), args.get('area'), args.get('decision_id'), undo=args.get('undo'))
         if name == 'card_report_seen':  # Just done, Got it: the owner saw what their confirmed steps did
             return self.store.report_seen(args.get('ids'))

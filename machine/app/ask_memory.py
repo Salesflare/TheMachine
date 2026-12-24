@@ -1,4 +1,4 @@
-"""What Ask reads besides messages (search_ask.py): the promises the Machine tracks, what it learned, its summary of a
+"""What Ask reads besides messages (machine/search/ask.py): the promises the Machine tracks, what it learned, its summary of a
 person, organization or project, and meeting notes. Each is a block of the `ask` purpose (machine/app/recall.py), so
 it is fitted to the prompt's budget and logged like the rest (machine/learning/memory_use.py).
 
@@ -29,7 +29,7 @@ import re
 import sqlite3
 
 from machine.search import attachment_passages
-import doc_links
+from machine.graph import doc_links
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph

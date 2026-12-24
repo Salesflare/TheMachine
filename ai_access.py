@@ -587,7 +587,7 @@ FLAGGED_WORDS['list_events'] = ('promises, team briefs', 'promises, calendar, te
 # (machine/app/obsidian.py ai_note_accounts), in the connection's area as to-dos are
 FLAGGED['search_notes'] = FLAGGED['get_note'] = 'service:obsidian|notion|docs'
 FLAGGED_WORDS['search_notes'] = ('team briefs and people in their Graph', 'team briefs, notes and people in their Graph')
-# The LinkedIn welcome (linkedin_welcome.py): the one thing a connection can start that sends by itself, with the texts
+# The LinkedIn welcome (machine/people/linkedin_welcome.py): the one thing a connection can start that sends by itself, with the texts
 # the owner approved once on the LinkedIn card. Refused but from the key connection picked there, and while it is on.
 FLAGGED['start_linkedin_welcome'] = 'linkedin_welcome'
 FLAGGED_WORDS['start_linkedin_welcome'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',

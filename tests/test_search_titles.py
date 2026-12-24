@@ -10,7 +10,7 @@ import urllib.parse
 import test_embeddings as te
 
 emb = te.emb
-import meeting_notes  # noqa: E402
+from machine.meetings import meeting_notes  # noqa: E402
 from connectors import notion  # noqa: E402
 from machine.web.handler import make_handler  # noqa: E402
 

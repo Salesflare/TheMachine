@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'settings'): Settings, Notifications and Model's panel, drawn once Settings is in.
-// Settings, Notifications (notify.py): each kind by channel, this device, the digest time and quiet hours. The app
+// Settings, Notifications (machine/notify.py): each kind by channel, this device, the digest time and quiet hours. The app
 // icon's badge is the To-dos count (appBadge in shell-render.js). While this page is in front of them, it tells the Machine so no
 // push goes out (a heartbeat a minute; the Machine forgets it after two).
 // Off on this device, and a test, from their buttons (settings-device.js)
@@ -44,7 +44,7 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  const app=phone&&n.app_push_ready?(!window.machinePhone?(mine?'':'old'):phonePush==='blocked'?'blocked':mine&&phonePush!=='prompt'?'':'off'):'';
  const device=phone?(app==='blocked'?'Notifications are off for The Machine.':app==='off'?'Push is off here.':mine?'Push is on here.':!n.app_push_ready?'Notifications in the app need The Machine Network. The app works without them.':'To get notifications, allow them for The Machine in the phone’s settings.')
   :desktopApp?'Choose in the app’s Settings: the robot or notifications.':on?'Push is on here.':!can?'This browser can’t show push here.':n.push_devices?t(['Push is off here, on for {} other device.','Push is off here, on for {} other devices.'],n.push_devices):'Push is off here.';
- // Phones with the mobile app (notify.py, app_push): each with Remove, which stops its notifications
+ // Phones with the mobile app (machine/notify.py, app_push): each with Remove, which stops its notifications
  const phones=(n.app_devices||[]).filter(p=>p!==mine).map(p=>html`<div><span class="grow"><strong>${p.label}</strong><small>Phone with the app</small></span><button type="button" data-app-remove="${p.id}">Remove</button></div>`);
  // Which column this device is: the apps by what they are, a browser by its User-Agent as the Machine reads it
  // (desk.computer 'other', notify.device_kind)

@@ -68,6 +68,14 @@ class Assignment(unittest.TestCase):
         self.assertEqual(machine_store_review.intercom_assignment({'admin_assignee_id': '51'}, set(), {'owner@example.com'}), 'unknown')
 
 
+    def test_the_owners_own_last_message_says_answered(self):
+        mine = ({'42'}, {'owner@example.com'})
+        last = lambda admin, by='admin': machine_store_review.intercom_assignment(
+            {'admin_assignee_id': '42', 'last_author_type': by, 'last_admin_id': admin}, *mine)
+        self.assertEqual((last('42'), last('51'), last('', 'user')), ('answered', 'owner', 'owner'))
+        self.assertIn('a step that message leaves open', machine_store_review.INTERCOM_ASSIGNED['answered'])
+
+
 class Store(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -95,6 +103,20 @@ class Store(unittest.TestCase):
             view = machine_store_review.review_view(row, assigned=self.store.intercom_assignments(db, [row])[1])
         self.assertIn('Assigned in Intercom to Sam, not the owner', view['assigned'])
         self.assertFalse({'admin_assignee_id', 'assignee_email', 'admin_emails', 'assignee_name'} & set(view.get('metadata', {})))
+
+    def test_two_customers_of_one_inbox_are_two_matters_whatever_project_the_review_names(self):
+        other = conversation('42')
+        other.update(id='8', title='Refund', source={'body': '<p>Please refund me</p>', 'author': {'type': 'user', 'email': 'kim@other.example', 'name': 'Kim'}})
+        self.sync(conversation('42'), other)
+        first = self.store.suggest('c7', 'Answer Casey about export', 'Casey asks whether they can export.', [1], project='Customer support', match=True)
+        second = self.store.suggest('c8', 'Refund Kim', 'Kim asks for a refund.', [2], project='Customer support', match=True)
+        self.assertNotEqual(first['id'], second['id'])
+        # the same customer in a new conversation is still asked about: it may be the same matter
+        again = conversation('42')
+        again.update(id='9', title='Export, again')
+        self.sync(again)
+        with self.assertRaisesRegex(ValueError, 'Not saved yet'):
+            self.store.suggest('c9', 'Help Casey export', 'Casey asks again.', [3], project='Customer support', match=True)
 
     def test_the_owners_unassigned_and_team_inbox_conversations_make_to_dos(self):
         for n, raw in enumerate((conversation('42'), conversation(None), conversation(None, team='9'))):

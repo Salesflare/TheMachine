@@ -296,7 +296,7 @@ class Fleet(unittest.TestCase):
         start = self.calendar_event('work', 'cal-own', ['owner@acme.example', 'notary@notary.example'])
         card = self.card('pending', 'cal-own')
         with self.store.connect() as db:
-            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card,))  # Move to Personal (todo_areas.py)
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card,))  # Move to Personal (machine/todo_areas.py)
         self.fleet.set_meta('ask_meetings', True)
         self.assertEqual(self.fleet.meeting_round(), 0)
         self.assertNotIn('notary.example', json.dumps(self.relay.calls))
@@ -555,7 +555,7 @@ class Fleet(unittest.TestCase):
         self.assertEqual(fleet.dashboard_address({'dashboard_host': 'a.example', 'dashboard_path': '/assistant/'}), 'https://a.example/assistant/')
 
     def test_a_task_app_never_reaches_the_directory_or_a_work_share(self):
-        # Work and personal alike (task_sync.py): its address can be a personal one, whatever boundary it was given
+        # Work and personal alike (machine/todos/task_sync.py): its address can be a personal one, whatever boundary it was given
         for service in ('todoist', 'ms_todo', 'google_tasks'):
             with self.subTest(service=service):
                 tasks = {'id': 'tasks', 'service': service, 'email': 'me@private.example', 'boundary': 'work:Acme'}

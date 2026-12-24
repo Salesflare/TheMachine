@@ -176,7 +176,7 @@ def _adds(action):
 
 
 def _one_series(db, sid, other):
-    """Both occurrences of one recurring to-do (recurring.py): doing it again is the point."""
+    """Both occurrences of one recurring to-do (machine/todos/recurring.py): doing it again is the point."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recurring_cards'").fetchone():
         return False
     return bool(db.execute('SELECT 1 FROM recurring_cards a JOIN recurring_cards b ON a.series_id=b.series_id '

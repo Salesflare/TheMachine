@@ -69,7 +69,7 @@ def window_kind(label):
 
 def pause(usage, now_s=None, first=False, signals=False):
     """None when a background turn may start now; else why not: {'window': '5h'|'week', 'provider', 'used', 'until',
-    'threshold'} (`until` an epoch second, None when unknown; `threshold` the percent it paused at). Counted by pacing.py.
+    'threshold'} (`until` an epoch second, None when unknown; `threshold` the percent it paused at). Counted by machine/upkeep/pacing.py.
     `signals`: a review of new signals, which the weekly window holds only at WEEK_CAP (the 5-hour one as usual)."""
     now_s = time.time() if now_s is None else now_s
     for entry in usage or []:

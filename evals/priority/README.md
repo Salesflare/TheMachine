@@ -1,6 +1,6 @@
 # Effective priority
 
-Do the review's two optional words (importance, shape) and the tiers worked out from them in code (priority.py) put
+Do the review's two optional words (importance, shape) and the tiers worked out from them in code (machine/todos/priority.py) put
 what matters first in the open lists, and keep important work out of Older, as days pass without news? Against
 today's order: due by tomorrow, a goal it helps, newest first, then the people weight; Older after a week without news.
 

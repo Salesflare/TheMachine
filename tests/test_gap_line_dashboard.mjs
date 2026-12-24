@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// What we don't know (gap_note.py): a to-do about someone shows one quiet line when the last word with them is old or
+// What we don't know (machine/todos/gap_note.py): a to-do about someone shows one quiet line when the last word with them is old or
 // was the owner's own with no reply, and the channels they may have answered on that aren't synced. The service sends
 // `gap` only when it helps; a to-do without it, a snoozed or done one, or one waiting on a handoff shows no line.
 // A calendar clash (machine/meetings/calendar_clashes.py) shows the other side in the same lines: two, then how many more.

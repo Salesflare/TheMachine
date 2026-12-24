@@ -29,7 +29,7 @@ import i18n
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.routines import subscriptions
-import todo_areas
+from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.store import outcomes

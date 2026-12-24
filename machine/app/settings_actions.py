@@ -23,7 +23,7 @@ from machine.delivery.push import setup_hints
 from machine.sources.scope_check import scope_hints
 from machine.store import review_missed
 from machine.model_usage import telegram_on, usage_status, use_model_reset
-import notify
+from machine import notify
 from machine import own_addresses
 import security_levels
 import team_learnings

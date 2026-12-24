@@ -2,7 +2,7 @@
 has a name, an area, the LinkedIn account it sends from, its own limits and send hours, who may add people, and ordered
 steps: a connection request (with an optional note) or a message, each with a condition (always, only if connected,
 only if not connected) and a timing (right away, or minutes, hours or days after the step before or after they
-accept). The LinkedIn welcome (linkedin_welcome.py) is one of them: the preset "Welcome new sign-ups".
+accept). The LinkedIn welcome (machine/people/linkedin_welcome.py) is one of them: the preset "Welcome new sign-ups".
 
 Nothing is written by a model here: each step sends one of the owner's approved texts with only {first_name}, {name},
 {company} and {personal_line} filled in. A person whose text would miss one of them is stopped with that reason, never

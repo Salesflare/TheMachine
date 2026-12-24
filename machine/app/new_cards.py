@@ -24,7 +24,7 @@ import next_actions
 from machine import own_addresses
 from sources import mail_account, MAIL_SERVICES
 from timeutil import now
-import todo_areas
+from machine import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
 

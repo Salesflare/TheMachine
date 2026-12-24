@@ -15,7 +15,7 @@ from unittest.mock import patch
 import assistant as a
 from machine import timing
 from machine.web.serving import dashboard_csrf
-import notify
+from machine import notify
 from seams import patch_everywhere
 import served
 import timeutil

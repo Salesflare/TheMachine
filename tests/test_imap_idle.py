@@ -8,7 +8,7 @@ import threading
 import time
 from unittest import mock
 
-import check_now
+from machine.todos import check_now
 from machine.sources import imap_mail
 import machine.app.check_now as machine_check_now
 import machine.main as machine_main

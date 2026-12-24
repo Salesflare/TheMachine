@@ -60,7 +60,7 @@ from machine.store.machine_cards import parked_redo
 from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine.learning import memory_use
 from machine.runs import note_history
 from machine.search import result_search
@@ -69,14 +69,14 @@ from machine.runs import run_stamp
 import model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
-import parked_fixes
+from machine.setup import parked_fixes
 import preparation_state
 from machine.app import shop_todos
-import recurring
-import routine_changes
+from machine.todos import recurring
+from machine.routines import changes as routine_changes
 import talk_live
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -114,7 +114,7 @@ def evidence_line(config, account_ids, sources=(), long=False):
 
 
 def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=False):
-    """The run's line about the to-do's area (todo_areas.py) and asking the owner to move it, when they have another.
+    """The run's line about the to-do's area (machine/todo_areas.py) and asking the owner to move it, when they have another.
     sources: [(event_id, account_id)] of the messages the to-do came from. owner_started: the owner tapped Do it, Try
     again or a move on it, which covers those messages and their threads wherever they live (another company's
     mailbox, one labeled Personal); searching for or pulling in anything else still follows the area. unplaced: the owner
@@ -586,7 +586,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def routine_change_lines(self, job):
         """A run on the owner's note on a routine's to-do: the routine's words and when to offer a lasting change of them
-        (routine_changes.py). Empty for any other run."""
+        (machine/routines/changes.py). Empty for any other run."""
         try:
             with self.store.connect() as db:
                 return routine_changes.prompt_lines(db, job)
@@ -1174,7 +1174,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.mark('style')
         rules=memory.text('rules')
         start.mark('rules')
-        try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (gap_note.py)
+        try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (machine/todos/gap_note.py)
         except Exception as error:LOG.error('gap note error=%s',type(error).__name__);gaps=''
         start.mark('gaps')
         model=request.get('model') or openclaw_model(self.config)
@@ -1232,7 +1232,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
-        try:  # a recurring to-do: how the previous one went (recurring.py)
+        try:  # a recurring to-do: how the previous one went (machine/todos/recurring.py)
             with self.store.connect() as db:start.add('recurring',recurring.prep_lines(db,job['suggestion_id'],today=getattr(self,'recurring_today',lambda:None)()),start_message.NEWER)
         except Exception as error:LOG.error('recurring lines error=%s',type(error).__name__)
         try:  # a recurring to-do: its way of doing it, kept from earlier runs (recurring.method_lines)

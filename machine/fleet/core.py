@@ -691,7 +691,7 @@ def work_accounts(config):
     """The accounts whose people a Fleet may hear about: the work ones (boundary work:...). An install without
     boundaries counts everything but personal ones."""
     # Browser history (machine/sources/browser_history.py) never goes to a Fleet or the Shared Graph, Work or not; nor
-    # does a task app (Work and personal alike, task_sync.py): its address and tasks can be personal, whatever its boundary
+    # does a task app (Work and personal alike, machine/todos/task_sync.py): its address and tasks can be personal, whatever its boundary
     accounts = [a for a in config.get('accounts', []) if a.get('service') != 'browser' and a.get('service') not in TASK_APPS]
     work = [a['id'] for a in accounts if str(a.get('boundary') or '').startswith('work:')]
     return work or [a['id'] for a in accounts if not str(a.get('boundary') or '').startswith('personal:')]
@@ -3741,7 +3741,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         Work Fleet, also not with learnings shared before it became Careful."""
         row = db.execute('SELECT title,body,account_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         ids = set(json.loads(row['account_ids'] or '[]')) if row else set()
-        if not ids or row['area'] == 'personal':  # Personal (todo_areas.py), also on a work mailbox
+        if not ids or row['area'] == 'personal':  # Personal (machine/todo_areas.py), also on a work mailbox
             return None, row
         return next((ref for ref in self.work_fleets() if self.level(ref) != 'careful' and ids <= set(self.fleet_accounts(ref))), None), row
 

@@ -3,7 +3,7 @@ import json
 import re
 
 import i18n
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 import talk_live
 from machine import model_reply
 

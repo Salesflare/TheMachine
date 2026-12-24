@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-from machine.search import embeddings
+from machine.search import attachment_passages, embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
@@ -21,8 +21,8 @@ from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
-import meeting_prep
-import meeting_titles
+from machine.briefings import prep as meeting_prep
+from machine.briefings import titles as meeting_titles
 from machine.learning import memory_use
 import model_check
 from machine.runs import run_stamp
@@ -62,7 +62,7 @@ from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS,
 from machine.text import clamp, encoded, fold_previews
 from models import has_model
 import next_actions
-import notify
+from machine import notify
 from machine.shared_graph import core as shared_graph
 from machine import answer_size
 from machine import chatgpt_plan
@@ -1402,6 +1402,18 @@ class ReviewApp:
             return meeting_titles.private_rows(db, rows, side, set(json.loads(own or '[]')))
 
     def events_action(self, name, args, owner_dashboard=False):
+        """signals_action, and with a to-do run's search by words the parts of email files that answer it (attachment_passages.for_search)."""
+        result = self.signals_action(name, args, owner_dashboard)
+        asked = str(args.get('query') or '').strip()
+        if asked and name in ('events', 'related') and args.get('_prep_run') and isinstance(result, dict) and not args.get('mailbox') \
+                and (name == 'related' or args.get('event_ids') is None) and not args.get('kinds') and not (args.get('body_offset') or args.get('row_offset')):
+            wanted = args.get('account_ids')
+            files = attachment_passages.for_search(self, args['_prep_run'], browser_history.readable(self.config['accounts']) if wanted in ('all', ['all']) else wanted or [], asked)
+            if files:
+                result = {**result, 'email_files': files}
+        return result
+
+    def signals_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
         if name == 'events' and args.get('skill_reads') is not None and not owner_dashboard:

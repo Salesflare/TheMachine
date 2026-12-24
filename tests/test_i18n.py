@@ -249,7 +249,7 @@ class ServerTextTest(unittest.TestCase):
         self.assertEqual(i18n.t('Language'), 'Language')
 
     def test_the_digest_reads_in_the_owners_language(self):
-        import notify
+        from machine import notify
         locale_prefs.configure({'language': 'nl'})
         out = notify.compose([{'at': '2026-10-27T09:00', 'title': 'Standup', 'guests': []}], [{'title': 'A'}], [{'title': 'B'}, {'title': 'C'}],
                              name='Robin', total=14)

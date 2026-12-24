@@ -19,7 +19,7 @@ import message_seal
 from machine.runs import result_files
 from machine.search import result_search
 from machine.runs import run_record
-import search_ask
+from machine.search import ask as search_ask
 import timeutil
 
 REPORT = ('# CRM vendor research\n\nThree vendors fit a ten-person sales team. Pipedrive is the cheapest at 15 per seat. '

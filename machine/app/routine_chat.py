@@ -6,7 +6,7 @@ changes, pauses, resumes, stops and runs the owner's routines (machine/routines/
 tool (assistant_signals routines); neither lets one make an OpenClaw job for this.
 
 Who does the work each time decides what it becomes, and the run says it (who): The Machine does it (look up, watch, sum
-up, draft): a routine. The owner does it themselves (pay, call, water the plants): a recurring to-do (recurring.py), on
+up, draft): a routine. The owner does it themselves (pay, call, water the plants): a recurring to-do (machine/todos/recurring.py), on
 this to-do or a new one. The owner asked for exactly this, so it is on at once, without a test run or a second question.
 
 What it answers is read back from what was saved, with the rhythm and dates as the owner reads them. The to-do's chat draws
@@ -30,7 +30,7 @@ from machine.store import cards
 from machine.text import clamp
 from models import background_model, small_model
 import preparation_state
-import recurring
+from machine.todos import recurring
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

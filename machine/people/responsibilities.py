@@ -9,7 +9,7 @@ import uuid
 from machine.routines import goals
 import message_seal
 import timeutil
-import todo_areas
+from machine import todo_areas
 from ai_access import untrusted
 from machine import kinds, services, todo_states
 from machine.owner_error import OwnerError

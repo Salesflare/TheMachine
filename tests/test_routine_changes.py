@@ -1,4 +1,4 @@
-"""A lasting change to a routine from the owner's note on one of its to-dos (routine_changes.py): the run on the note
+"""A lasting change to a routine from the owner's note on one of its to-dos (machine/routines/changes.py): the run on the note
 reads the routine's words, offers new ones only when it judges the note lasting (routine_change on prepare), the to-do
 shows what changes, and the routine takes them only on the owner's Change it (Edit's path), with a chat line. Kept as
 is or stale (the routine edited since): nothing changes."""
@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import routine_changes  # noqa: E402
+from machine.routines import changes as routine_changes  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 
 T = dt.datetime

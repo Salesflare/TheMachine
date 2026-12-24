@@ -442,7 +442,7 @@ class Protected(unittest.TestCase):
         self.assertEqual(json.loads(row['before'])['state'], rows)
 
     def test_a_waiting_notification_keeps_its_to_do_title_sealed_and_sends_it_readable(self):
-        import notify
+        from machine import notify
         store = machine_main.Store(self.path, protect=True)
         title = f'Reply about {CANARY}'
         with store.connect() as db:
@@ -474,7 +474,7 @@ class Protected(unittest.TestCase):
         self.assertEqual([line['title'] for line in lines], [title])
 
     def test_an_update_seals_the_notifications_a_sealed_machine_already_kept_plain(self):
-        import notify
+        from machine import notify
         store = machine_main.Store(self.path, protect=True)
         with sqlite3.connect(self.path) as raw:  # as the version before left it: the tables there, without guards, the rows plain
             for statement in (notify.SCHEMA, notify.DIGESTS, notify.QUEUE, notify.APP_DEVICES, notify.APP_LINES_TABLE):
@@ -1018,9 +1018,9 @@ ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
-    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
+    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
     'machine.projects.success',
-    'recurring', 'machine.routines.core', 'machine.runs.run_stamp', 'team_learnings')}
+    'machine.routines.core', 'machine.runs.run_stamp', 'machine.todos.recurring', 'team_learnings')}
 
 
 def source_modules():
@@ -1097,7 +1097,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         come from, and those are checked below); a sealed column given another name in a subquery or view and read by
         that name; SQL put together from pieces in different statements; sandbox/, scripts/ and the other databases'
         modules, which source_modules leaves out. A text column sealed whole (events.title) has its own test below."""
-        import check_now
+        from machine.todos import check_now
         from machine.learning import missed_work
         import sealed_sql_scan
         from machine.store import conversation, events as event_store, message_view, review_last_look, thread_rows, voices

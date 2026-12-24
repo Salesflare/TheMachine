@@ -1,4 +1,4 @@
-"""Meeting prep (meeting_prep.py): before a meeting with people from outside, one briefing to-do from what the
+"""Meeting prep (machine/briefings/prep.py): before a meeting with people from outside, one briefing to-do from what the
 Machine already has, written in one background turn, or nothing when there is nothing useful. Once per meeting, also
 after a move or a dismissal. Made-up people and events only."""
 import datetime as dt
@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import enrichment
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 import talk_live
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search

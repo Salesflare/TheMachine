@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import notify
+from machine import notify
 from seams import patch_everywhere  # noqa: E402
 import machine.app.recap as machine_app_recap
 from machine.cards import NOT_FOR_OWNER_SQL

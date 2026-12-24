@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A routine's to-do whose chat message holds for the routine's next runs (routine_changes.py) offers Also change the
+// A routine's to-do whose chat message holds for the routine's next runs (machine/routines/changes.py) offers Also change the
 // routine in its chat too, not only on the card: the same offer (routineChangeBlock, the card's data and actions) right
 // under the reply of the run that made it, before the owner's next message. It opens Now / New in place, saves only on
 // Change it (routine_change_save), and the chat then says "Changed the routine …" (no "You"). Keep it as is

@@ -809,7 +809,7 @@ class WorkersApp:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)
             self.error_reports_step()
-            self.pacing_send()  # how often background work paced, counts only (pacing.py)
+            self.pacing_send()  # how often background work paced, counts only (machine/upkeep/pacing.py)
         self.apply_skill_clusters()  # a Create skill tapped on Telegram
         self.summary_step()  # people's summaries, when their evidence changed (machine/people/person_summary.py)
         self.about_step()  # project descriptions, when their evidence changed (machine/projects/about.py)
@@ -823,10 +823,10 @@ class WorkersApp:
             self.experiments_step()  # experiments on goals: proposals closed or grown old (machine/experiments)
         except Exception as error:
             LOG.warning('experiments step error=%s', type(error).__name__)
-        self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (meeting_prep.py)
-        self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (meeting_writer.py)
+        self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (machine/briefings/prep.py)
+        self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
-        self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (trip_notes.py, event_notes.py)
+        self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:
             LOG.info('style learned voices=%s replies=%s', seeded, learned)
 

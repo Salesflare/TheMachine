@@ -12,7 +12,7 @@ over the past WEEK. Quality or nothing: below the bar there is no offer, and an 
 Each template is offered at most once: Turn it on adds the template's routine as Templates' Add does (it runs once now;
 nothing is sent, unsubscribed or moved until the owner confirms on its to-do), No thanks never offers it again, and a
 template the owner ever had (on, paused or stopped) is never offered. One offer shows at a time, and the "Make this a recurring to-do?"
-offer (recurring.py) goes first.
+offer (machine/todos/recurring.py) goes first.
 
 Table (this module owns it): routine_offers, one row per template: its count, open, added or declined."""
 import datetime as dt

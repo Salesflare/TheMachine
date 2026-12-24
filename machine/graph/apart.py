@@ -52,10 +52,10 @@ def fill(store, config, now, seconds, saved=None, yields=False):
                            'saved': None if saved is None else str(saved)}) or {}).get('filled')
 
 
-def check(store, config, now, team, kin, mark, day, how, saved=None, yields=False):
-    """The lists held against the messages (machine/graph/fill.py check, compare, check_part: how), in a child process:
-    {table: rows} that differed, None when nothing was compared. mark: the last build's. yields, raises: as fill."""
-    return (_child(store, {'config': config, 'now': now, 'team': set(team or ()), 'kin': kin, 'mark': mark, 'check': day, 'how': how, 'yields': yields,
+def check(store, config, now, team, kin, day, how, saved=None, yields=False):
+    """The lists held against the messages (how: full or part, machine/graph/fill.py check and check_part; compare, machine/graph/held.py), in a child process:
+    {table: rows} that differed, None when they could not be. yields, raises: as fill."""
+    return (_child(store, {'config': config, 'now': now, 'team': set(team or ()), 'kin': kin, 'check': day, 'how': how, 'yields': yields,
                            'saved': None if saved is None else str(saved)}) or {}).get('differs')
 
 
@@ -111,7 +111,7 @@ class SlowWrites(logging.Handler):
 
 def build(db, request):
     """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}; or what fill or check asked for."""
-    from machine.graph import core as graph, fill, setup
+    from machine.graph import core as graph, fill, held, setup
     if request.get('fill'):
         return {'filled': fill.some(fill.on(db), setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['fill'])}
     what = (db, request['config'], request['now'], request['team'], request['kin'])
@@ -119,7 +119,8 @@ def build(db, request):
         if request['how'] == 'part':
             return {'differs': fill.check_part(db, setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['check'])}
         again = lambda lists: graph.build(*what, history=True, lock_last=False, tries=1, saved=request.get('saved'), lists=lists)
-        return {'differs': fill.compare(db, again, request['mark']) if request['how'] == 'compare' else fill.check(db, again, request['mark'], request['check'])}
+        both = lambda: held.both(db, setup.owner_config(request['config'], request.get('saved'))[0], *what[2:])
+        return {'differs': both() if request['how'] == 'compare' else fill.check(db, both, again, request['check'])}
     try:
         built = graph.build(*what, history=request['history'], lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'),
                             lists=request['lists'])

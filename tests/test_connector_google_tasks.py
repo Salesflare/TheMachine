@@ -19,8 +19,8 @@ import onboarding
 from pinned import pinned
 import sources
 from test_connectors import Response
-import task_sync
-import todo_areas
+from machine.todos import task_sync
+from machine import todo_areas
 from machine.store import facts
 
 NOW = '2026-12-04T09:00:00+00:00'

@@ -239,9 +239,9 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
 
 
 def load_pages(store, config, base):
-    """Pages (living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
+    """Pages (machine/knowledge/living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
     import math
-    import living_pages
+    from machine.knowledge import living_pages
     from machine.knowledge import page_shape
     from connectors import rankshift
     from machine.experiments import questions
@@ -528,9 +528,9 @@ def load_history(db, base):
 
 
 def load_recurring(store, config, base):
-    """A to-do that repeats (recurring.py): the weekly numbers, every Monday, made the way New to-do makes one, with the way
+    """A to-do that repeats (machine/todos/recurring.py): the weekly numbers, every Monday, made the way New to-do makes one, with the way
     it is done kept for the next one."""
-    import recurring
+    from machine.todos import recurring
     account = next((a['id'] for a in config['accounts'] if str(a.get('boundary') or '').startswith('work:')), None)
     if not account:
         return
@@ -681,10 +681,10 @@ def load_trips(db, base):
     from machine.knowledge import note_pages
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
-    # A trip from booking mail (trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
+    # A trip from booking mail (machine/knowledge/trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
     # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
-    import trip_notes
+    from machine.knowledge import trip_notes
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,
                                                 'from': dep, 'to': arr, 'number': 'LX ' + number, 'by': 'Skylink Air'}
     mails = [('trip:flights', 'Your flights to Lisbon', 'booking@skylink-air.example', 'Skylink Air', 2 * 24 * 60,
@@ -708,9 +708,9 @@ def load_trips(db, base):
                                      'message-id': f'<{key.replace(":", ".")}@mail.example>', 'bookings': rows,
                                      'source_url': f'https://mail.example/#inbox/t-{key.replace(":", "-")}'}}
                        for key, subject, sender, name, minutes, rows in mails], base)
-    # Events from ticket mail (event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
+    # Events from ticket mail (machine/knowledge/event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
     # pay, and a two-day conference on the work mailbox
-    import event_notes
+    from machine.knowledge import event_notes
     show = lambda code, at, until=None, **more: {'type': 'event', 'code': code, 'status': 'confirmed', 'start': at, **({'end': until} if until else {}), **more}
     concert = {'name': 'Northern Lights Live', 'where': 'Riverside Arena, Antwerp', 'by': 'Example Tickets'}
     mails = [('event:concert', 'home-gmail', 'Your tickets for Northern Lights Live', 'orders@tickets.example', 'Example Tickets', 5 * 24 * 60,
@@ -841,7 +841,7 @@ def load_devices(store, base):
     """An owner in use has the apps: a phone with the mobile app (only its row: its token lives with the control plane,
     so nothing is ever woken) and the desktop app, which has looked once. Settings, Notifications then has a Phone and a
     Desktop column to switch, and the setup to-do's two app rows are done."""
-    import notify
+    from machine import notify
     with store.connect() as db:
         notify.app_device_add(db, 'sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base))
     store.note_desktop_app()
@@ -1059,9 +1059,9 @@ def load_skills(db, states, fixture, base):
 
 
 def load_briefing(db, base):
-    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (meeting_prep.py)."""
+    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (machine/briefings/prep.py)."""
     import i18n
-    import meeting_prep
+    from machine.briefings import prep as meeting_prep
     ids = insert_events(db, [{'key': 'briefing:call', 'account_id': 'work-calendar', 'kind': 'calendar.event', 'minutes_ago': -1500, 'title': 'Intro call with Aldermoss',
                               'body': 'Video call with Thea Marchetti.',
                               'metadata': {'attendees': ['alex@lumenlabs.example', 'thea@aldermoss.example'], 'organizer': 'alex@lumenlabs.example', 'start_minutes_ago': -1500,
@@ -1168,7 +1168,7 @@ def load_cards(db, fixture, ids, base):
         db.execute('INSERT OR IGNORE INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (p['direction'], p['who'], p['what'], due, (base + dt.timedelta(days=p['due_days'] or 1)).isoformat(), ids[p['event']], account,
                     p['status'], stamp(2 * 24 * 60, base), stamp(60, base)))
-    # Still needed? as a quiet week leaves it (still_needed.py): asked a week ago without an answer (folded), and asked today
+    # Still needed? as a quiet week leaves it (machine/todos/still_needed.py): asked a week ago without an answer (folded), and asked today
     import assistant
     for days in (8, 0):
         assistant.Store.still_needed_ask(db, (base - dt.timedelta(days=days)).isoformat())

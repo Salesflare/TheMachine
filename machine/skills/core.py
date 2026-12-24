@@ -383,7 +383,7 @@ def for_task(db, task):
 
 
 def drop_task_proposal(db, task):
-    """A to-do that keeps its own way of doing it (a repeating one's method, recurring.py) offers no Create skill for the
+    """A to-do that keeps its own way of doing it (a repeating one's method, machine/todos/recurring.py) offers no Create skill for the
     same work: a new skill its run proposed for it on its own, still waiting, goes. One the owner asked for in that run's
     message (asked), and an update to one of the owner's skills, stay."""
     try:

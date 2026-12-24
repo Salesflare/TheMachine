@@ -1,4 +1,4 @@
-// Recurring to-dos (recurring.py, docs/help/recurring.md): a to-do that comes back on a rhythm. One short line on the
+// Recurring to-dos (machine/todos/recurring.py, docs/help/recurring.md): a to-do that comes back on a rhythm. One short line on the
 // to-do ("Repeats monthly on the first Monday", and "missed 1" when dates passed while it stayed open), a tap on it to
 // change, skip or stop; Repeat… in its … menu; Repeats in New to-do; "repeat every month" or "stop repeating" in the chat of one that repeats; and the
 // one-time "Make this a recurring to-do?" above the list. Nothing is made or sent without the owner's tap.
@@ -6,7 +6,7 @@ const REPEAT_ICON=html`<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><p
 // Whole lines, built here: "Monthly on the first Monday" .. "Repeats monthly on the last Sunday" (gender, case)
 const RP_NTH={1:'first',2:'second',3:'third',4:'fourth','-1':'last'},RP_DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const rpNthLine=(p,nth,d)=>t(`${p} on the ${RP_NTH[nth]} ${RP_DAY[d.getDay()]}`);
-// The Nth or last workday of the month (Monday to Friday, without the owner's public holidays; recurring.py)
+// The Nth or last workday of the month (Monday to Friday, without the owner's public holidays; machine/todos/recurring.py)
 const REPEAT_WORKDAY={1:'Repeats on the 1st workday of the month',2:'Repeats on the 2nd workday of the month',3:'Repeats on the 3rd workday of the month',4:'Repeats on the 4th workday of the month',5:'Repeats on the 5th workday of the month','-1':'Repeats on the last workday of the month'};
 const REPEAT_WORKDAY_OPTION={1:'Monthly on the 1st workday',2:'Monthly on the 2nd workday',3:'Monthly on the 3rd workday',4:'Monthly on the 4th workday',5:'Monthly on the 5th workday','-1':'Monthly on the last workday'};
 const rpDate=iso=>new Date(String(iso).slice(0,10)+'T12:00');

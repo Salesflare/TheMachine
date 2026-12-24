@@ -1,4 +1,4 @@
-"""Event notes from ticket mail (machine/meetings/bookings.py, event_notes.py, NotesApp.trip_notes_step): a ticket's structured data read
+"""Event notes from ticket mail (machine/meetings/bookings.py, machine/knowledge/event_notes.py, NotesApp.trip_notes_step): a ticket's structured data read
 at sync, one dated note per event under Events with every order for it, a band in Calendar, the to-do from the ticket
 mail, cancellations, and the area of the mailbox. Made-up mail only; nothing is sent, no Gateway, no model."""
 import base64

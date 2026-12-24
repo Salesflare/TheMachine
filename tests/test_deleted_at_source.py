@@ -138,7 +138,7 @@ class Shapes(tev.Base):
     def test_what_was_learned_stays_without_the_words_it_quoted(self):
         """D4: a role, an organization and a trip learned from a message stay; the line each quoted goes, a booking
         mail's text waiting for the model is not read any more, and the message's title goes with its body."""
-        import trip_notes
+        from machine.knowledge import trip_notes
         self.commit(mail('msg-0003'), mail('msg-0004'))
         gone, kept = self.event_id('msg-0003'), self.event_id('msg-0004')
         with self.store.connect() as db:

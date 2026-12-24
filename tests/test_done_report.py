@@ -8,7 +8,7 @@ import test_preparation as p
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.delivery.push as machine_delivery_push
-import notify
+from machine import notify
 
 STEP = {'kind': 'finish', 'label': 'Submit issue', 'url': 'https://tracker.invalid/new',
         'instructions': 'File ONE issue in acme/app titled "Show every linked account". Return its link.',

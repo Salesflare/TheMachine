@@ -12,7 +12,7 @@ Two ways in:
   date and a code, plain code) is read by a small model call instead (extract_prompt, TripsApp.trip_extract_step), a
   few mails per call, its answer checked field by field (parse, checked) into the same rows.
 
-A trip (trip_notes.py) is built from the travel rows, an event (event_notes.py) from the event rows (name: the event;
+A trip (machine/knowledge/trip_notes.py) is built from the travel rows, an event (machine/knowledge/event_notes.py) from the event rows (name: the event;
 where: its venue and town; guests: how many seats). A reservation without a start time is left out.
 
 A row: {type, code, status, start, end, from, to, name, number, by, seat, ticket, guests, where, address}; type is one

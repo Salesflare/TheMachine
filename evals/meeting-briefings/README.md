@@ -2,7 +2,7 @@
 
 Made-up meetings whose guests were in an earlier meeting with notes, first meetings and meetings that repeat: what a
 briefing tells of them, and that it tells nothing that is wrong or settled since. `run.py` stores the meetings, notes, mail, promises and done to-dos the way their
-source does, builds the real briefing (`meeting_prep.py`, `earlier_notes.py`) with a model, and has the model check it
+source does, builds the real briefing (`machine/briefings/prep.py`, `machine/briefings/earlier_notes.py`) with a model, and has the model check it
 against the statements it should and must not hold, and for statements the case doesn't support. No to-do is made and
 nothing is sent. Every person, company and address is made up. Languages: English, Dutch, French, German, Spanish,
 Portuguese, Japanese.

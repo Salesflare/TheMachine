@@ -1,10 +1,10 @@
 """Someone asked about by what they are to the owner, when nobody has that label ("my plumber"): who it may be from the messages, never as
-sure, and the likely people to pick from (search_ask.py, machine/app/search_ask.py search_ask_maybe)."""
+sure, and the likely people to pick from (machine/search/ask.py, machine/app/search_ask.py search_ask_maybe)."""
 import json
 import re
 import unittest
 
-import search_ask
+from machine.search import ask as search_ask
 import test_graph as tg
 from machine.graph import core as graph
 from test_search_ask import PersonAndDays, SearchAsk, home_chat, work_mail

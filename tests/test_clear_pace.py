@@ -1,10 +1,10 @@
-"""Time to clear (clear_pace.py): the owner's own pace from their dashboard decisions, with a default, and the line the
+"""Time to clear (machine/todos/clear_pace.py): the owner's own pace from their dashboard decisions, with a default, and the line the
 To-dos header and the morning digest share ("4 ready · about 2 min"). Made-up decisions only."""
 import datetime as dt
 import sqlite3
 import unittest
 
-import clear_pace
+from machine.todos import clear_pace
 import i18n
 
 UTC = dt.timezone.utc

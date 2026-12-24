@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import search_ask
+from machine.search import ask as search_ask
 import test_embeddings as te
 from machine.graph import core as graph
 import machine.main as machine_main

@@ -1,4 +1,4 @@
-"""How often background work paces (pacing.py): one stretch per window pacing, its highest threshold, how long it lasted
+"""How often background work paces (machine/upkeep/pacing.py): one stretch per window pacing, its highest threshold, how long it lasted
 and how many distinct jobs waited; once a day the finished days go with the error reports, as counts and minutes only,
 and nothing when Send error reports is off. The Network is a stand-in here."""
 import datetime as dt
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import error_feed
 import model_budget
-import pacing
+from machine.upkeep import pacing
 
 T0 = dt.datetime(2026, 10, 26, 9, 0, tzinfo=dt.timezone.utc).timestamp()
 

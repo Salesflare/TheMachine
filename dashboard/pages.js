@@ -1,4 +1,4 @@
-// Pages (living_pages.py, its own sidebar item): a page the owner shapes by saying it (the field at the bottom) or by hand
+// Pages (machine/knowledge/living_pages.py, its own sidebar item): a page the owner shapes by saying it (the field at the bottom) or by hand
 // (both pages-change.js). Its blocks (pages-blocks.js) say what to show; their numbers come with the page and are never typed
 // over. Every change goes through pgDo and comes back as the whole page, with Undo. Those two parts load with this one.
 // Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
