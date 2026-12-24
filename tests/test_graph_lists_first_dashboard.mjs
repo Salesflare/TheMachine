@@ -39,6 +39,8 @@ try{
  assert.deepEqual(await page.locator('#project-form [name="board"] option').allTextContents(),['No board','Partner listings','+ New board']);
  assert.ok(asked.includes('pick')&&!asked.includes('all'));
  await page.evaluate(()=>document.querySelector('#project-dialog').close());
+ // The palette knows the boards by name before Projects was opened
+ assert.deepEqual(await page.evaluate(()=>crmBoards().map(b=>b.name)),['Partner listings']);
  // Projects: Loading until its boards are in
  let go;hold=new Promise(r=>go=r);await sub('projects');await panel('projects').getByText('Loading…').waitFor();
  go();hold=null;await panel('projects').getByText('Paperkite').first().waitFor();

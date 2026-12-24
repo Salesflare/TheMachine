@@ -17,7 +17,7 @@ const crmQuery=list=>list==='warmup'?'':Object.entries(crmF(crmPaneOf(list))).fi
 const crmKey=(list,sort)=>`graph:${list}:${sort}${crmQuery(list)?':'+crmQuery(list):''}${crmTeam()&&list==='projects'?':'+teamPickOf(graphLocal?.projects||[]):''}`;  /* the team's Mine / Needs me / All is its own page */
 const crmCount=pane=>Object.values(crmF(pane)).filter(v=>v!==''&&v!=null).length;
 const crmSet=(pane,f)=>{describeNote=null;const team=crmTeam(),all=team?teamFilters:crmFilters;all[pane]=Object.fromEntries(Object.entries(f).filter(([,v])=>v!==''&&v!=null));try{localStorage.setItem(team?'graph-team-filters':'graph-filters',JSON.stringify(all))}catch{}graphTabsPaint(pane);if(pane==='projects')boardRedraw()};
-const crmBoards=()=>(graphMineBoards||(graphBoards.length?graphBoards:graphBoardList)).filter(b=>!b.team);
+const crmBoards=()=>(graphMineBoards||graphBoards||[]).filter(b=>!b.team);
 const ownerName=id=>id==='me'?'you':graphOwners.find(m=>m.id===id)?.name||'a teammate';
 // The Mine tab is the owner's own Graph, so it has no Mine button (Filter has Owner). The Team tab's projects have
 // Mine, Needs me and All, the same choice on the List and the Board.
