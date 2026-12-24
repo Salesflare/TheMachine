@@ -321,8 +321,7 @@ def catalog(config, *, waiting=()):
     found = []
     for name in sources():
         service = SERVICES.get(name, name)
-        if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'):
-            continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
+        if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'): continue  # hosted: Docs waits until its account page offers the consent (assistant.docs_offered)  # noqa: E701
         if service in ('google_meet', 'google_tasks', 'search_console') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: these wait until its control plane has their own sign-in (Search Console has none yet)
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \

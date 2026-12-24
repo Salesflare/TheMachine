@@ -8,7 +8,6 @@ fifty small reads; the line compares with the one from just before its request. 
 import collections
 import os
 import re
-import resource
 import threading
 import time
 
