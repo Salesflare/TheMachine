@@ -1,6 +1,7 @@
 """Made-up data for the Machine Core benchmarks: fills a real app database through the app's own store code.
 
     python3 bench/core/data.py small|medium|large|stress FOLDER [--seed 7] [--rows N] [--no-todos]
+    python3 bench/core/data.py no-statistics FOLDER      an older store, made with ANALYZE, as a real Machine's: without
 
 The same size and seed give the same messages, people and threads every time. The clock is pinned at NOW, so a store
 made last week still holds "yesterday's" mail: every benchmark that opens it calls clock() first.
@@ -19,11 +20,13 @@ From Python:  import data; store, config = data.open_store(folder)   (made earli
               store, config = data.make(folder, 'small', seed=7)"""
 import argparse
 import bisect
+import contextlib
 import datetime as dt
 import hashlib
 import json
 import os
 import random
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -440,8 +443,7 @@ def finish(store, settings, maker, made, with_todos=True):
         with store.connect() as db:
             db.isolation_level = None
             graph.build(db, settings, NOW.isoformat(), history=True)
-    with store.connect() as db:
-        db.execute('ANALYZE')
+    with store.connect() as db:  # no ANALYZE: a real Machine has no statistics, and SQLite plans some queries far worse without
         made['people'] = len(maker.people)
         made['rows'] = {k: n for k, n in db.execute('SELECT kind,count(*) FROM events GROUP BY kind')}
         made['signals'] = db.execute('SELECT count(*) FROM events WHERE history=0').fetchone()[0]
@@ -451,6 +453,18 @@ def finish(store, settings, maker, made, with_todos=True):
     made.update(size=size, seed=maker.seed, version=VERSION, megabytes=(folder / 'events.sqlite').stat().st_size >> 20)
     (folder / 'made.json').write_text(json.dumps(made, indent=1))
     return store
+
+
+def no_statistics(folder):
+    """A store made before (or by hand) as a real Machine's is: without SQLite's statistics. Nothing may have it open."""
+    with contextlib.closing(sqlite3.connect(Path(folder) / 'events.sqlite')) as db:
+        gone = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE name IN ('sqlite_stat1','sqlite_stat4')")]
+        if 'sqlite_stat1' in gone:
+            db.execute('DROP TABLE sqlite_stat1')
+        if 'sqlite_stat4' in gone:
+            db.execute('DROP TABLE sqlite_stat4')
+        db.commit()
+    return bool(gone)
 
 
 def open_store(folder):
@@ -467,11 +481,13 @@ def open_store(folder):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('size', choices=SIZES)
+    parser.add_argument('size', choices=[*SIZES, 'no-statistics'], help='no-statistics: only take them out of the store there')
     parser.add_argument('folder')
     parser.add_argument('--seed', type=int, default=7)
     parser.add_argument('--rows', type=int)
     parser.add_argument('--no-todos', action='store_true')
     args = parser.parse_args()
+    if args.size == 'no-statistics':
+        raise SystemExit('taken out' if no_statistics(args.folder) else 'there were none')
     make(Path(args.folder).resolve(), args.size, args.seed, args.rows, not args.no_todos, lambda line: print(line, flush=True))
     print((Path(args.folder) / 'made.json').read_text())
