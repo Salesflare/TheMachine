@@ -1,7 +1,6 @@
 """A name in a statement (machine/table_names.py): only a table or column that database has, quoted whatever is in it,
 and what goes over every table (removing accounts, merging one, forgetting copied history, OpenClaw's databases in an
 export) also reaches one added later, whatever its name."""
-import ast
 import shutil
 import sqlite3
 import tempfile
@@ -14,7 +13,6 @@ from machine import table_names
 from machine.export import home
 from machine.store import events as event_store
 
-ROOT = Path(__file__).resolve().parent.parent
 ODD = 'new "notes" {marks} {}; DROP TABLE plain; --'  # quotes, spaces, SQL and the places' own marks
 COLUMN = 'a "b", c=1 {table}'
 
@@ -55,20 +53,6 @@ class Names(unittest.TestCase):
         self.assertEqual(table_names.sql(self.db, 'SELECT * FROM here.{table}', 'other', schema='here'), 'SELECT * FROM here."other"')
         with self.assertRaises(ValueError):  # one the other database has
             table_names.sql(self.db, 'SELECT * FROM here.{table}', 'plain', schema='here')
-
-    def test_the_statement_itself_is_written_out(self):
-        """What a caller gives as text is in the code as it runs: put together there, the names' check would mean nothing."""
-        calls = 0
-        for path in [*ROOT.glob('*.py'), *(ROOT / 'machine').rglob('*.py'), *(ROOT / 'sandbox').rglob('*.py')]:
-            source = path.read_text(encoding='utf-8')
-            if 'table_names.sql(' not in source:
-                continue
-            for node in ast.walk(ast.parse(source)):
-                if isinstance(node, ast.Call) and ast.unparse(node.func) == 'table_names.sql':
-                    calls += 1
-                    counted = path.name == 'stamps.py' and ast.unparse(node.args[1]) == 'text'  # one of stamps.COUNTED, made when it loads
-                    self.assertTrue(counted or isinstance(node.args[1], ast.Constant), f'{path.name}:{node.lineno}')
-        self.assertGreater(calls, 10)
 
 
 class EveryTable(unittest.TestCase):

@@ -1158,7 +1158,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
                 for table, column, plain in message_seal.sealed_columns(db):
                     if plain is None:
                         columns.setdefault(column, set()).add(table)
-                others = {column: {'sqlite_master', 'json_each', 'json_tree'} for column in columns}
+                others = {column: {'sqlite_master', 'pragma_table_info', 'json_each', 'json_tree'} for column in columns}
                 for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')").fetchall():
                     for row in db.execute(f'PRAGMA table_info({table})').fetchall():
                         if row[1] in columns and table not in columns[row[1]]:

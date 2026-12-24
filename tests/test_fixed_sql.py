@@ -160,6 +160,20 @@ class FixedSql(unittest.TestCase):
         self.assertEqual(wrong, [], HINT)
         self.assertEqual(set(STAYS) - stays, set(), 'fixed text now, or gone: take it out of STAYS')
 
+    def test_a_statement_with_a_tables_name_in_it_is_written_out_where_it_is_asked(self):
+        """machine/table_names.py: what a caller gives as text is in the code as it runs: put together there, the names' check would mean nothing."""
+        calls = 0
+        for path in [*ROOT.glob('*.py'), *(ROOT / 'machine').rglob('*.py'), *(ROOT / 'sandbox').rglob('*.py')]:
+            source = path.read_text(encoding='utf-8')
+            if 'table_names.sql(' not in source:
+                continue
+            for node in ast.walk(ast.parse(source)):
+                if isinstance(node, ast.Call) and ast.unparse(node.func) == 'table_names.sql':
+                    calls += 1
+                    counted = path.name == 'stamps.py' and ast.unparse(node.args[1]) == 'text'  # one of stamps.COUNTED, made when it loads
+                    self.assertTrue(counted or isinstance(node.args[1], ast.Constant), f'{path.name}:{node.lineno}')
+        self.assertGreater(calls, 10)
+
     def test_the_check_sees_each_way(self):
         def seen(body):
             return [part for _, _, part in put_together('def f(db, ids, table):\n    ' + body)]
