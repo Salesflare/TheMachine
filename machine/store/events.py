@@ -41,7 +41,7 @@ from machine.sources.gmail import machine_notice
 from machine.sources import phone_chats
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
+from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo, thread_rows
 from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
@@ -125,6 +125,11 @@ def _meta(value):
 
 
 THREAD_KEYS = ('thread_id', 'channel_id', 'chat_id', 'conversation_id')  # message_seal.PLAIN_METADATA: matched in SQL
+# conversation_ids' queries: by key, side, and whether the conversation is short enough to find by its key (thread_rows.plus)
+_AROUND_SIDES = {'before': (' AND (occurred_at<? OR (occurred_at=? AND id<?))', 'DESC'), 'after': (' AND (occurred_at>? OR (occurred_at=? AND id>?))', 'ASC'), None: ('', 'DESC')}
+_AROUND_SQL = {(key, side, short): f"SELECT id FROM events WHERE {plus}account_id=? AND {plus}kind=? AND deleted=0 AND json_extract(metadata,'$.{key}')=? "
+               f'AND occurred_at BETWEEN ? AND ?{beside} ORDER BY occurred_at {order},id {order} LIMIT ?'
+               for key in THREAD_KEYS for side, (beside, order) in _AROUND_SIDES.items() for short, plus in ((True, '+'), (False, ''))}
 
 
 def conversation_ids(db, row, start, end, limit, side=None):
@@ -137,15 +142,10 @@ def conversation_ids(db, row, start, end, limit, side=None):
     plain = next((k for k in THREAD_KEYS if meta.get(k)), None)
     if not plain:
         return []
-    sql = (f"SELECT id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.{plain}')=? "
-           'AND occurred_at BETWEEN ? AND ?')
-    args = [row['account_id'], row['kind'], str(meta[plain]), start, end]
-    order = 'DESC'
-    if side in ('before', 'after'):
-        sign, order = ('<', 'DESC') if side == 'before' else ('>', 'ASC')
-        sql += f' AND (occurred_at{sign}? OR (occurred_at=? AND id{sign}?))'
-        args += [row['occurred_at'], row['occurred_at'], row['id']]
-    return [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*args, int(limit)))]
+    side = side if side in _AROUND_SIDES else None
+    at = (row['occurred_at'], row['occurred_at'], row['id']) if side else ()
+    sql = _AROUND_SQL[plain, side, thread_rows.short(db, plain, str(meta[plain]))]
+    return [r[0] for r in db.execute(sql, (row['account_id'], row['kind'], str(meta[plain]), start, end, *at, int(limit)))]
 
 
 WITHHELD = {'title': None, 'body': None, 'metadata': '{}'}
