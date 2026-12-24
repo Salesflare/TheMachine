@@ -65,9 +65,17 @@ class Settings:
         there = OURS.get(name, name)
         return there in self.closed or any(not rule(there) for rule in self.rules)
 
+    def held(self, name):
+        """Only held back here, not switched off by the owner: OpenClaw has it."""
+        return self.off(name) and not self.off_there(name)
+
+    def why(self, name):
+        """The settings that hold it back here, by their name."""
+        return sorted(setting for setting, tools in self.unmapped.items() if tools is None or name in tools)
+
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
-        if self.openclaw and hand_over.NAME in names:  # held back here: a run that turns out to need it is handed over (tools/hand_over.py)
+        if hand_over.NAME in names:  # held back here: the first call to it hands the run over, or says that it is off (tools/hand_over.py instead)
             there.discard('browser')
         kept = {setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools)}
         if not kept and 'assistant_signals' in there and self.off('assistant_signals'):

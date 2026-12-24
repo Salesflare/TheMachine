@@ -54,7 +54,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     offered = '\n'.join(filter(None, (switched.skills, skill_list.elsewhere(switched.skills_there, hand_over.NAME in has)))) if switched and 'read' in has else ''
-    return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
+    return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has - ({hand_over.BROWSER} if hand_over.stands_in(kind, switched) else set())) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
 class Run:

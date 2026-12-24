@@ -52,13 +52,16 @@ def _named(kind, name):
 def tools_for(kind, owner_choices=None):
     """What the model is told it has: [{'name', 'description', 'parameters'}], in the same order every time, for the prompt
     cache: the tools the kind names (a name, or `linear__*`), less what is off in owner_choices (owner_settings.of)."""
-    return [tool for module in MODULES for tool in module.tools(kind.name, owner_choices)
-            if _named(kind, tool['name']) and not (owner_choices and owner_choices.off(tool['name']))]
+    stand_in = hand_over.stands_in(kind, owner_choices)
+    return [tool for module in MODULES for tool in ([hand_over.STAND_IN] if module is browser and stand_in else module.tools(kind.name, owner_choices))
+            if _named(kind, tool['name']) and (tool is hand_over.STAND_IN or not (owner_choices and owner_choices.off(tool['name'])))]
 
 
 def together(run, name, arguments):
     """Whether this call only looks: it may run beside others asked for in the same answer."""
     name, arguments = _unwrapped(name, arguments)
+    if name == hand_over.BROWSER and hand_over.stands_in(run.kind, switched(run)):
+        return False
     module = _module(run, name)
     try:
         return module is None or module.looks(name, gate.parsed(arguments))
@@ -69,6 +72,15 @@ def together(run, name, arguments):
 def call(run, call_id, name, arguments):
     """One tool call of the model's: decided on, written down and done. Returns the text the model gets."""
     name, arguments = _unwrapped(name, arguments)
+    if name == hand_over.BROWSER and hand_over.stands_in(run.kind, switched(run)):
+        if not switched(run).openclaw:  # nobody to hand it to
+            return json.dumps({'error': hand_over.OFF.format(', '.join(switched(run).why('browser')))}, ensure_ascii=False)
+        try:
+            asked = gate.parsed(arguments)
+        except gate.Refused as refused:
+            return json.dumps({'error': str(refused)}, ensure_ascii=False)
+        notes = asked.pop('notes', None)
+        name, arguments = hand_over.NAME, json.dumps(hand_over.instead(notes, browser.kept_call(run, asked)), ensure_ascii=False)
     return gate.call(run, call_id, name, arguments, _module(run, name))
 
 
