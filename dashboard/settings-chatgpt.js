@@ -1,7 +1,7 @@
 // Settings, Model: The Machine's own ChatGPT sign-in (machine/app/chatgpt_own.py), under the model's panel. Only where the
 // Machine offers it (state.chatgpt_own). OpenAI's page opens in a tab of its own; its words, button and usage link are the
 // ones OpenAI asks apps to use. The second choice, work it does by itself, shows once signed in and starts off.
-// Its style comes with it; its button's is in shell-chatgpt-ask.css
+// Its style comes with it; its button's is in shell-chatgpt-ask.js
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
 @media(max-width:560px){#chatgpt-own .cg-go{margin-top:var(--sp-2)}}
 #chatgpt-own .settings-list>div{flex-wrap:wrap}

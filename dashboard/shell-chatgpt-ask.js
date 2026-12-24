@@ -2,6 +2,20 @@
 // here (state.chatgpt_own.move, machine/app/chatgpt_own.py): one card at the top of To-dos, then that the switch is on its way.
 // Not while no sign-in answers at all: Needs you says that, and can't be put away.
 // Later puts it away for a week, a few times, and Settings, Model (settings-chatgpt.js, which starts a sign-in through cgStart too) keeps offering it.
+// Its style comes with it, with the sign-in's button, here and in Settings: dark with the logo, as OpenAI asks
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}
+.cg-go .ai-mark{flex:none;width:16px;height:16px;color:inherit}
+.cg-ask{display:flex;align-items:center;flex-wrap:wrap;gap:14px 16px;padding:16px 20px 16px calc(var(--head-text) - 1px)}
+.cg-said{flex:1 1 20em;min-width:0;display:grid;gap:4px;font-size:var(--fs-md);line-height:1.45}
+.cg-said strong{color:var(--text);font-weight:var(--fw-strong)}
+.cg-said span{color:var(--muted)}
+.cg-said small{color:var(--muted);font-size:var(--fs-sm)}
+.cg-acts{flex:none;display:flex;align-items:center;gap:16px}
+.cg-acts .cg-go{min-height:36px;margin:0;padding:0 16px;font-size:var(--fs-sm);white-space:nowrap}
+.cg-ask .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+@media(max-width:560px){.cg-ask{padding-right:16px}.cg-acts{flex-basis:100%}.cg-acts .cg-go{min-height:40px}}
+`}));
 const cgHere=['127.0.0.1','localhost'].includes(location.hostname),cgInApp=()=>!!(window.machineDesktop?.signIn||window.machinePhone?.signIn);
 // A work plan has one setting that only its admin can change; personal plans never read about it. Where the plan isn't known, only after a try
 const CG_ADMIN='https://admin.openai.com/external-access?app=dynamic_agent&view=scopes';let cgTried=false;
