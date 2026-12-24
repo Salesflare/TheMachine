@@ -17,7 +17,8 @@ from pathlib import Path
 from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import browser_owner, browser_start, hand_over, memory, search, skill_list
+from machine.engine.tools import browser_owner, browser_start, hand_over, lookups, mcp_settings, memory, search, skill_list
+from machine.sources import live_lookup
 
 LAYER = 3
 BROWSER, NO_BROWSER = 'own_loop_browser', 'own_loop_browser is off'  # until our browser tool waits well for an owner who types in it: a to-do that needs one is handed over
@@ -31,7 +32,7 @@ PROFILES = {'full': None, 'minimal': ('gateway',), 'coding': (*FILES, *RUNTIME, 
             'messaging': ('message', 'gateway', 'bundle-mcp')}
 SAME = {'bash': 'exec', 'image': 'view_image', 'automations': 'cron'}  # OpenClaw's other names
 OURS = {'ls': 'read', 'browser_fast_step': 'browser'}  # ours, for what it goes by there
-OWN = ('tool_search', hand_over.NAME)  # ours alone: one names the tools the run has, the other gives the to-do to OpenClaw
+OWN = ('tool_search', lookups.NAME, hand_over.NAME)  # ours alone: what the run has, the owner's own connections, and giving the to-do to OpenClaw
 # Settings that take nothing from a run's tools, or nothing we have
 FREE = {'profile', 'allow', 'alsoAllow', 'deny', 'web', 'exec', 'fs', 'sandbox', 'codeMode', 'toolSearch', 'loopDetection', 'media', 'updatePlan', 'agentToAgent', 'sessions',
         'sessions_spawn', 'subagents', 'openclaw', 'github', 'elevated', 'message', 'links', 'experimental'}
@@ -47,6 +48,7 @@ class Settings:
     def __init__(self):
         self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
+        self.lookups = []  # (service, id) of the connections of The Machine's own it can look things up in (tools/lookups.py)
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.skills_there = []  # and the names of those only OpenClaw can open
         self.lends = []  # those with variables or a key of their own, for the run's commands (tools/skill_env.py)
@@ -88,6 +90,7 @@ def of(config, way=None, skills=True):
     out = Settings()
     out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
     state = openclaw_gateway.state_dir(config)
+    out.lookups = [(a['service'], str(a['id'])) for a in live_lookup.accounts(config)]
     try:
         found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except FileNotFoundError:
@@ -95,7 +98,7 @@ def of(config, way=None, skills=True):
     except (OSError, ValueError):
         found = None
     try:
-        _read(out, found)
+        _read(out, found, config)
         if not feature_flags.on(config, BROWSER):
             out.unmapped[NO_BROWSER] = ('browser',)
         cant = '' if out.off('browser') else browser_owner.never(config, found)
@@ -118,7 +121,7 @@ def of(config, way=None, skills=True):
     return out
 
 
-def _read(out, found):
+def _read(out, found, config):
     if not isinstance(found, dict) or '$include' in found:
         out.unmapped['openclaw.json'] = None
         return
@@ -145,7 +148,8 @@ def _read(out, found):
         out.rules.append(_one_of([*PROFILES[profile], *(more[0] if more else ())]))
     if 'bundle-mcp' in (_part(found, 'plugins').get('deny') or ()):  # OpenClaw's plugin for them
         out.rules.append(lambda tool: '__' not in tool)
-    out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
+    out.tool_servers = sorted(mcp_settings.known_as(config, name) for name, server in _part(_part(found, 'mcp'), 'servers').items()
+                              if isinstance(server, dict) and server.get('enabled') is not False and not live_lookup.needless(config, server))
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')
     for key in browser_start.unfollowed(_part(found, 'browser').get('ssrfPolicy')):

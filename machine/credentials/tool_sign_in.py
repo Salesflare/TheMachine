@@ -10,6 +10,7 @@ renewal at a time across processes, and the new pair is on disk before anything 
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -26,6 +27,7 @@ from machine.credentials.vault import VaultError
 
 OWN, LOCK = 'tool_sign_ins', 'tool-sign-ins.lock'  # its key in the vault's document, and its lock
 NAME = 'The Machine'
+HOME = 'tool-sign-in'  # under the dashboard's own address (machine/web/handler.py)
 MARGIN = 90       # seconds an access token must still be good for
 AGAIN = 60        # and between two tries to renew one, when the server doesn't answer
 USUAL = 3600      # how long one lasts where the server doesn't say
@@ -99,7 +101,7 @@ def found(url, opener=None):
     """Who signs people in for this server: {'authorize', 'token', 'register', 'issuer', 'resource', 'scope'}."""
     path = urllib.parse.urlsplit(url).path
     _, _, head = ask(url, body={'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, headers={'Accept': 'application/json, text/event-stream'}, opener=opener)
-    said = dict(re.findall(r'(\w+)="([^"]*)"', head.get('WWW-Authenticate') or ''))
+    said = dict(re.findall(r'\b(\w{1,60})="([^"]*)"', (head.get('WWW-Authenticate') or '')[:8000]))
     about = first([u for u in (said.get('resource_metadata'), known(url, 'oauth-protected-resource', path), known(url, 'oauth-protected-resource')) if u],
                   'authorization_servers', opener)
     if about.get('resource') and not covers(about['resource'], url):
@@ -137,7 +139,7 @@ def register(ways, redirect, opener=None):
     if not ways['register']:
         raise Refused('no_registration')
     status, answer, _ = ask(ways['register'], body={'client_name': NAME, 'redirect_uris': [redirect], 'grant_types': ['authorization_code', 'refresh_token'],
-                                                    'response_types': ['code'], 'application_type': 'native', 'token_endpoint_auth_method': 'none'}, opener=opener)
+                                                    'response_types': ['code'], 'application_type': 'web' if redirect.startswith('https:') else 'native', 'token_endpoint_auth_method': 'none'}, opener=opener)
     if status not in (200, 201) or not isinstance(answer.get('client_id'), str):
         raise Refused('no_registration')
     secret = answer.get('client_secret') if answer.get('token_endpoint_auth_method') != 'none' else ''
@@ -174,6 +176,13 @@ def _save(store, name, record):
         kept = {**(doc.get(OWN) or {}), name: record}
         doc[OWN] = {k: v for k, v in kept.items() if v}
         store.write(doc)
+
+
+def title(config, name):
+    """What the owner calls the account behind a tool server (`tool_server_names`), or ''."""
+    named = (config or {}).get('tool_server_names')
+    called = named.get(name) if isinstance(named, dict) else None
+    return ' '.join(called.split())[:60] if isinstance(called, str) else ''
 
 
 def record_of(config, name, url):
@@ -238,19 +247,25 @@ def forget(config, name):
 
 class Attempt:
     """One sign-in: `url` is what the owner's browser opens, `outcome` how it ended. The one before stays until this one is whole.
-    away: the browser is on another device, and the owner brings the address back."""
+    away: the browser is on another device, and the owner brings the address back. home: the dashboard's own https address for it (HOME), where
+    the tool's page sends that browser itself; a tool that takes no such address gets the other way."""
 
-    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time):
+    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home=''):
         self.config, self.name, self.at, self.opener, self.now, self.away = config, name, url, opener, now, away
         self.outcome, self.done, self.taking = None, threading.Event(), threading.Lock()
         self.state, self.verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         self.ways = found(url, opener)
-        self.server = None if away else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
-        self.redirect = f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
+        self.home, self.client = home, None
+        if home and self.ways['register']:
+            with contextlib.suppress(Refused):
+                self.redirect, self.client = home, register(self.ways, home, opener)
+        self.home = home if self.client else ''
+        self.server = None if away or self.home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
+        self.redirect = self.home or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
             own = given if isinstance(given, dict) else {}
             # a client the owner set up there by hand only where new ones can't make themselves known: it was made for OpenClaw
-            self.client = register(self.ways, self.redirect, opener) if self.ways['register'] or not own.get('clientId') else (own['clientId'], str(own.get('clientSecret') or ''))
+            self.client = self.client or register(self.ways, self.redirect, opener) if self.ways['register'] or not own.get('clientId') else (own['clientId'], str(own.get('clientSecret') or ''))
         except Refused:
             if self.server:
                 self.server.server_close()

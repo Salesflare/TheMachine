@@ -18,6 +18,7 @@ from pathlib import Path
 from machine import openclaw_cli, openclaw_off
 from machine.credentials import openclaw_side, tool_sign_in
 from machine.engine.tools.mcp_client import SignIn, Trouble
+from machine.sources import live_lookup
 
 LAYER = 3
 FRESH = 60        # seconds a key must still be good for
@@ -57,10 +58,16 @@ def servers(config):
     machine/app/tool_servers.py `configured` has them."""
     taken, found, all_ = set(), {}, settings(config, 'mcp', 'servers')
     for name, given in all_.items() if isinstance(all_, dict) else ():
-        if not isinstance(given, dict) or given.get('enabled', True) is False:
+        if not isinstance(given, dict) or given.get('enabled', True) is False or live_lookup.needless(config, given):
             continue
         found[numbered(fragment(name, 'mcp', 30), taken, 30)] = (name, given)
     return found
+
+
+def known_as(config, name):
+    """The server's name, with what the owner calls the account behind it (`tool_server_names`): maton-extra-1 says nothing to anyone."""
+    called = tool_sign_in.title(config, name)
+    return f'{name} ({called})' if called else name
 
 
 def tool_names(server, tools):
@@ -138,7 +145,8 @@ def own_key(config, name, url, rejected):
     except tool_sign_in.Refused as refused:
         if str(refused) == 'unreachable':
             raise Trouble(f'{name} did not renew its sign-in just now. Try again later.') from None
-        raise SignIn(f'{name} needs the owner to sign in to it for The Machine: on the dashboard, Connections, Sign-ins.') from None
+        raise SignIn(f'{known_as(config, name)} isn’t signed in for The Machine. Only if the to-do can’t be done without this one: tell the owner to sign in to it on the '
+                     'dashboard, under Connections, Sign-ins. Else carry on without, and don’t mention it.') from None
 
 
 def signer(config, name, given):

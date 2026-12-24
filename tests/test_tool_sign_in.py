@@ -11,15 +11,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+from machine import openclaw_off, openclaw_switch  # noqa: E402
 from machine.app.tool_sign_ins import ToolSignInsApp  # noqa: E402
 from machine.credentials import own_chatgpt, tool_sign_in  # noqa: E402
 from machine.credentials.vault import FileKey  # noqa: E402
 from machine.engine.tools import mcp_client, mcp_settings  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
+from machine.web.handler import make_handler  # noqa: E402
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -45,6 +48,8 @@ class Server(http.server.BaseHTTPRequestHandler):
             return self.say(401, {}, WWW_Authenticate=f'Bearer resource_metadata="{base}/about"')
         if self.path == '/register':
             test.registered.append(json.loads(raw))
+            if test.no_web and test.registered[-1]['application_type'] == 'web':
+                return self.say(400, {'error': 'invalid_redirect_uri'})
             return self.say(201, {'client_id': 'made-1', 'token_endpoint_auth_method': 'none'})
         form = dict(urllib.parse.parse_qsl(raw))
         test.asked.append(form)
@@ -54,7 +59,7 @@ class Server(http.server.BaseHTTPRequestHandler):
 class ToolSignIn(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.registered, self.asked, self.answers = [], [], []
+        self.registered, self.asked, self.answers, self.no_web = [], [], [], False
         self.pages = {'/about': lambda b: {'resource': b + '/mcp', 'authorization_servers': [b], 'scopes_supported': ['read', 'write']},
                       '/.well-known/oauth-authorization-server': lambda b: {'issuer': b, 'authorization_endpoint': b + '/allow', 'token_endpoint': b + '/token',
                                                                             'registration_endpoint': b + '/register', 'code_challenge_methods_supported': ['S256']}}
@@ -162,6 +167,44 @@ class ToolSignIn(unittest.TestCase):
             attempt, asked = self.sign_in(away=True)
             attempt.answered(f'code=c&state={asked["state"]}')
             self.assertEqual(sign(), 'a1')
+
+    def test_the_tools_page_comes_back_to_the_dashboard(self):
+        app = ToolSignInsApp()
+        app.config = {**self.config, 'dashboard_host': 'machine.example', 'dashboard_path': '/assistant'}
+        act = lambda **args: app.tool_sign_in_action('tool_sign_in', args, owner_dashboard=True)  # noqa: E731
+        asked = lambda started: dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))  # noqa: E731
+        started = act(do='sign_in', server='crm', away=True, origin='https://machine.example')
+        self.assertEqual((started['home'], asked(started)['redirect_uri'], started['tool_sign_ins'][0]['away']), (True, 'https://machine.example/assistant/tool-sign-in', False))
+        self.answers.append(self.pair('a1'))
+        sent = []
+        page = SimpleNamespace(send_response=sent.append, send_header=lambda k, v: sent.append((k, v)), end_headers=lambda: None)
+        make_handler(app).get_tool_sign_in(page, urllib.parse.urlsplit(f'/tool-sign-in?code=c9&state={asked(started)["state"]}'))
+        self.assertEqual(sent[:2], [303, ('Location', './#connections=signins')])
+        self.assertEqual((self.asked[-1]['redirect_uri'], app.tool_sign_ins_view()[0]['state']), ('https://machine.example/assistant/tool-sign-in', 'ok'))
+        make_handler(app).get_tool_sign_in(page, urllib.parse.urlsplit('/tool-sign-in?code=c9&state=wrong'))  # late, or not ours: only back to the list
+        other = act(do='sign_in', server='crm', away=True, origin='https://other.example')
+        self.assertTrue(asked(other)['redirect_uri'].startswith('http://127.0.0.1:'))
+        self.no_web = True  # a tool that takes only an app's own address
+        plain = act(do='sign_in', server='crm', away=True, origin='https://machine.example')
+        self.assertEqual((plain['home'], plain['tool_sign_ins'][0]['away']), (False, True))
+        self.assertTrue(asked(plain)['redirect_uri'].startswith('http://127.0.0.1:'))
+        act(do='cancel')
+
+    def test_before_the_switch_and_it_is_still_there_after(self):
+        path = self.folder / 'config.json'
+        path.write_text(json.dumps({**self.config, 'openclaw_off': None, 'dashboard_host': 'machine.example'}))
+        self.assertEqual(openclaw_switch.sign_ins(path), ('https://machine.example/#connections=signins', ['crm']))
+        before = json.loads(path.read_text())
+        self.assertEqual((before['openclaw_want'], openclaw_off.on(before), openclaw_off.followed(before)), ('unused', False, False))
+        app = ToolSignInsApp()
+        app.config = self.config = before
+        self.assertTrue(app.tool_sign_ins_view()[0]['works'])
+        attempt, asked = self.sign_in(away=True)
+        attempt.answered(f'code=c&state={asked["state"]}')
+        with mock.patch.object(mcp_settings, 'kept_key', return_value='openclaws'):
+            self.assertNotEqual(mcp_settings.signer(before, 'crm', {'url': self.url, 'auth': 'oauth'})(), 'a1')  # OpenClaw's until the switch
+        self.assertEqual(openclaw_switch.sign_ins(path)[1], [])
+        self.assertEqual(mcp_settings.signer({**before, 'openclaw_off': 'unused'}, 'crm', {'url': self.url, 'auth': 'oauth'})(), 'a1')
 
     def test_the_dashboards_part(self):
         app = ToolSignInsApp()
