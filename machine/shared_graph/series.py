@@ -9,6 +9,7 @@ import array
 import json
 import os
 import threading
+import time
 
 from machine import stamps
 
@@ -41,7 +42,7 @@ def _at(db):
     return (mark[0], file.st_dev, file.st_ino), mark[1]
 
 
-def _read(db, at, before):
+def _read(db, at, before, pause):
     from machine.shared_graph import private  # noqa: PLC0415 - it asks this module
     cursor = db.cursor()
     cursor.row_factory = None  # as stored: nothing is opened to see what changed
@@ -57,6 +58,8 @@ def _read(db, at, before):
     said = {event: had[event][1] for event, text in zip(ids, texts) if event in had and had[event][0] == text}
     new = [event for event in ids if event not in said]
     for start in range(0, len(new), SLICE):
+        if start and pause:
+            time.sleep(pause)  # a page that needs none of this goes first
         for e in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + SLICE]),)):
             metadata = json.loads(e['metadata'] or '{}')
             unit = private.unit_of(e['kind'], metadata, e['id'])
@@ -72,20 +75,20 @@ def _read(db, at, before):
     return _Kept(at, ids, texts, which, entries)
 
 
-def _kept(db):
+def _kept(db, pause=0):
     at = _at(db)
     if at is None:
         return None
     with _LOCK:  # who asks meanwhile waits for the one read, in place of a second
         kept = _NOW['kept']
         if kept is None or kept.at != at:
-            kept = _NOW['kept'] = _read(db, at, kept)
+            kept = _NOW['kept'] = _read(db, at, kept, pause)
         return kept
 
 
 def ahead(db):
     """Read ahead of the first page that asks (SharedGraph.graph_ready)."""
-    _kept(db)
+    _kept(db, 0.02)
 
 
 def private_on(scope, db, units):
