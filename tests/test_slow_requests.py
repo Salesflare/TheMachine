@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import assistant as a
 from machine import busy_threads, timing
+from machine.app import status
 from machine.store import review
 from seams import flag_off, patch_everywhere  # noqa: E402
 import served  # noqa: E402
@@ -324,6 +325,25 @@ class SlowRequests(unittest.TestCase):
         self.assertGreaterEqual(float(busy['ended']), 0.1, line)  # the collector is over by then
         self.assertRegex(line, r' read=\d+MB busy=\S+ app_wait=\d+\.\ds')
         self.assertNotIn('sam', line)
+
+    def test_a_slow_list_says_which_part_took_what(self):
+        """Beside its seconds: what it computed, read from the disk, had back from swap; never what was in it."""
+        self.app.status_kept(20)
+        with patch.object(status, 'LIST_SLOW', 0.2), patch.object(type(self.app.store), 'promises', side_effect=lambda *_: time.sleep(0.3) or []), \
+                self.assertLogs(a.LOG, 'INFO') as logged:
+            self.app.__dict__.pop('_status_kept', None)
+            self.app.status_kept(20)
+        line = next(x for x in logged.output if 'to-do list built slowly' in x)
+        self.assertRegex(line, r'seconds=\d+\.\ds cpu=\d+\.\ds read=\d+MB faults=\d+ no_core=\d+\.\ds swapped=\d+MB parts=promises:0\.[3-9]/0\.\d/\d+/\d+,')
+
+    def test_a_part_that_comes_twice_is_added_up_and_nothing_is_timed_outside(self):
+        busy_threads.part('nobody times this')
+        with busy_threads.Parts() as parts:
+            for name in ('cards', 'rest', 'cards'):
+                busy_threads.part(name); time.sleep(0.05)
+        self.assertGreaterEqual(parts.took['cards'][0], 0.1)
+        self.assertEqual(set(parts.took), {'start', 'cards', 'rest'})
+        self.assertIsNone(busy_threads._parts.going)
 
     def test_a_thread_is_named_by_a_fixed_word(self):
         for name, word in {'Thread-12 (graph_worker)': 'graph_worker', 'history': 'history', 'Thread-3': 'thread', 'sync-17': 'sync', '9': 'other'}.items():
