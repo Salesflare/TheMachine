@@ -105,13 +105,13 @@ before the next build; until then they hold numbers only.
 Names, joins, weights and the people pass over everyone cost about 0.8 ms per person and build, whatever came in. So a build
 from the lists can make again only whom a change concerns (`machine/graph/part.py`); everyone else keeps their rows. That is
 `graph_lists: changed`; on `on`, the default, builds still go over everyone, and none of what follows is there: no table, no
-trigger, no note (`machine/graph/follow.py` makes them before the first build on `changed` and takes them away after it).
+trigger, no note (`machine/graph/follow.py` makes them before the first build on `changed` and takes them away within a minute of another setting).
 
 **Whom.** Everyone who is or was on a message that changed (`graph_who_due`), and everyone the owner, a review, a look-up or
 the CRM said something else of (`graph_about`, noted by triggers: the table and one of 4,096 groups of ids, never whom; the
 build takes everyone of that group). With them, whoever those can touch: the same full name or
 LinkedIn profile, a phone number in a mail, a domain that looks like theirs, the small projects a name on a work and a personal
-contact shares, and a chat and an address that may be one person's: only when the address is written in a chat, or a meeting
+contact shares, two of one name who were both with somebody now joined or told apart, and a chat and an address that may be one person's: only when the address is written in a chat, or a meeting
 with it was made in the week after a message in that chat.
 
 **What the others are asked.** `graph_person` keeps per person what the passes ask of somebody who is not made again: their
@@ -122,7 +122,7 @@ everyone in it from those rows.
 **In doubt, more people.** When a pass comes upon somebody outside who would change too (a name just too common now, a
 question that falls off the list of 300, a project that says something else of them), the build starts again with them. After
 six tries, or past one in ten people, it goes over everyone. So do the first build of a day (strengths fade once a day), other
-settings, and a change to anything not followed (`FOLLOWED` in `part.py`). A merge by the owner moves
+settings, messages read by an older version, which notes nobody, and a change to anything not followed (`FOLLOWED` in `part.py`). A merge by the owner moves
 those people's rows at once (`machine/graph/fold.py`); that is said of them alone, so the next build stays a small one.
 
 **Checked.** After the daily check, what a build of only the people a change concerns would write is held against one over
@@ -131,7 +131,7 @@ check against the messages goes in parts. `graph_lists: changed-checked` does so
 differs is counted in the log, by table (`graph lists checked how=changed`), and a build over everyone follows at once.
 
 **Deleted.** With the last message of a person, or the last with a name of theirs, their row is emptied in the transaction that
-deletes it, by a trigger; the next build then goes over everyone, because whom they touched is no longer known. When more than
+deletes it, by a trigger, and once more after each piece a build writes, for what went since that build read the messages; the next build then goes over everyone, because whom they touched is no longer known. When more than
 500 messages changed since the last build (an account is removed), a deletion takes every row instead: working out whom each one
 leaves without a message would hold the write lock too long. Of someone
 deleted for good every row, mark and note goes, also when an older version does it: they go whenever the lists are emptied.

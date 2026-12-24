@@ -254,7 +254,7 @@ class Lists:
         them, before or after, and every message read again (one that decides how others count brings those along)."""
         self.wrote, self.said_of = {}, set()
         todo, done, people, pairs, more = set(ids), set(), set(), collections.Counter(), [0, 0]
-        counted = bool(state(self.db).get('counted'))
+        counted = still_counted(state(self.db))
         while todo:
             batch, todo = todo, set()
             messages = self.read(batch)
@@ -276,11 +276,10 @@ class Lists:
                     self.wrote.pop(n, None)
                     todo |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&32768', (n,))}
         self.add_pairs(pairs)
-        if any(more) and (at := state(self.db)).get('counted'):
-            set_state(self.db, {**at, 'counted': [n + m for n, m in zip(at['counted'], more)]})
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
         had = state(self.db)
-        set_state(self.db, {**had, 'read': had.get('read', 0) + 1})  # a build that computes meanwhile starts again (gather.Gathered.stale)
+        read = had.get('read', 0) + 1  # a build that computes meanwhile starts again (gather.Gathered.stale)
+        set_state(self.db, {**had, 'read': read, **({'counted': [*(n + m for n, m in zip(counted, more)), read]} if counted else {})})
         follow.concern(self.db, people | self.said_of)
         return people, done
 
@@ -469,6 +468,13 @@ class Lists:
 
     def add_pairs(self, change):
         _add(self.db, 'graph_pairs', {k: [v] for k, v in change.items()})
+
+
+def still_counted(state):
+    """counted, as the lists' state has it, None when it has none or a release that keeps none read messages since: which
+    one was last read is in it."""
+    had = state.get('counted')
+    return tuple(had[:2]) if had and had[2:] == [state.get('read')] else None
 
 
 def counted(db):

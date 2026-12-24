@@ -14,6 +14,7 @@ all people, and whenever this module can't tell."""
 import collections
 import datetime as dt
 import hashlib
+import itertools
 import json
 import logging
 import sqlite3
@@ -269,7 +270,8 @@ def same_since(db, table):
 def of(g, config, kin, before, wider):
     """The part this build makes again, None for everyone. before: the change counters it is computed from (setup.counters);
     wider: who the tries before came upon."""
-    had, g.wiped = lists.state(g.db).get(KEPT), follow.wiped(g.db) if follow.following(g.db) else None
+    state, g.wiped = lists.state(g.db), follow.wiped(g.db) if follow.following(g.db) else None
+    had = state.get(KEPT) if lists.still_counted(state) else None  # else a release that notes nobody read messages since
     if not had or entities.on(config) or wider is None or before is None or any(had.get(k) != v for k, v in state_now(g, config, kin).items()):
         return None
     if any(before.get(t) != had['mark'].get(t) for t in {*before, *had['mark']} - FOLLOWED - set(had['watched'])) or set(had['watched']) - set(follow.watched(g.db)):
@@ -674,9 +676,29 @@ class Part:
     def name_of(self, node):
         return (self.row_of(node) or {}).get('name')
 
+    def regrouped(self):
+        """Two outside the part who may be one go by the people both were with (same_person.likely_same). When somebody here is
+        joined or told apart, those two were with the same person now, or no longer: they are asked about again."""
+        now = {frozenset(ids) for node, ids in self.union.members.items() if node in self.fresh}
+        moved = {i for ids in now ^ {frozenset(self.stored.rows[n]['ids']) for n in self.old} if len(ids) > 1 for i in ids}
+        met = set()
+        for n in {self.who.number(i, make=False) for i in moved} - {None}:
+            met |= {r[0] for r in self.stored.plain.execute(
+                'SELECT DISTINCT p.n FROM graph_on o JOIN graph_on p ON p.event_id=o.event_id AND p.bits&1 WHERE o.n=? AND o.bits&1 AND o.bits&8', (n,))}
+        near, alike = set(), collections.defaultdict(list)
+        for chunk in lists.chunks(met):
+            near |= {r[0] for r in self.stored.plain.execute('SELECT n FROM graph_find WHERE mark IN (SELECT value FROM json_each(?))', (json.dumps(chunk),))}
+        for node, row in self.others(near).items():
+            for key in set(_bucket((row.get('alike') or {}).get('words'))):
+                alike[key].append((node, row['alike']['words']))
+        wrong = {node for people in alike.values() for a, b in itertools.combinations(people, 2) if name_match(a[1], b[1]) for node in (a[0], b[0])}
+        if wrong:
+            raise Wider(wrong)
+
     def check_same(self, rows, nodes, partners):
         """rows: every pair with somebody of the part, or one of partners, as asked now. Returns those of the part; who else is
         asked about something else than before is made again too."""
+        self.regrouped()
         names = {n[0]: n[2] for n in nodes}
         was = {self.stored.rows[n]['node'] for n in self.old}
         mine, about, kept = self.fresh, {*was, *names, *partners}, self.stored.read({0})
@@ -822,26 +844,31 @@ def write(g, changed, made, domains, weights, config, kin, part, noted, mark):
     of = {**state_now(g, config, kin), 'mark': {k: v for k, v in (mark or {}).items() if k not in FOLLOWED}, 'watched': follow.watched(db), 'weights': weights}
     rows, others = list(changed.items()), {k: v for k, v in lists.state(db).items() if k not in (KEPT, WRITING)}
 
+    def put(made, gone):
+        stored.write(made, gone)
+        follow.emptied_since(db)
+
     def last():
-        stored.write({}, _gone(g, stored, made))
+        put({}, _gone(g, stored, made))
         follow.filled_again(db, g.wiped)
         follow.keep(db, (), (), [(g.who.mark('k:' + key), g.who.number('g:' + domain)) for domain in domains for key in lookalike._keys(domain)], ())
         lists.set_state(db, {**{k: v for k, v in lists.state(db).items() if k != WRITING}, **({KEPT: of} if mark else {})})
     if part or len(rows) <= PIECE:
         lists.set_state(db, others)
-        stored.write(dict(rows), ())
+        put(dict(rows), ())
         last()
         return None
     whose = f'{noted}{due}{about}{mark}'
     lists.set_state(db, {**others, WRITING: whose})  # stopped before the last piece: the next build is over everyone
+    ours = lambda state: (state.get(WRITING), state.get('read'), follow.wiped(db)) == (whose, others.get('read'), g.wiped)
 
     def rest():
         for start in range(0, len(rows) + 1, PIECE):
             db.execute('BEGIN IMMEDIATE')
             try:
-                if lists.state(db).get(WRITING) != whose:  # someone was deleted for good, or another build published: none of this
+                if not ours(lists.state(db)):  # someone was deleted for good, every row went, or another build read or published: none of this
                     return
-                stored.write(dict(rows[start:start + PIECE]), ())
+                put(dict(rows[start:start + PIECE]), ())
                 if start + PIECE > len(rows):
                     last()
                 db.execute('COMMIT')

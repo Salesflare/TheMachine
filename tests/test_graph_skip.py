@@ -10,7 +10,7 @@ from machine.graph import core as graph
 import graph_golden
 import machine.app.graph_actions as graph_actions
 import machine.main as machine_main
-from machine.graph import setup as graph_setup
+from machine.graph import follow, setup as graph_setup
 import test_graph as tg
 from test_graph import CONFIG, NOW, chat, mail
 
@@ -195,6 +195,36 @@ class Skip(unittest.TestCase):
         self.assertEqual(builds, [(30, True), (750, False), (750 + graph_actions.GRAPH_EVERY_SECONDS, True)])
         self.assertEqual(graph_actions.GRAPH_EVERY_SECONDS, 1800)
 
+
+    def test_back_on_everyone_nothing_is_noted_any_more(self):
+        """The first moment after a start, and within a minute of the setting changed, also while no build is due."""
+        self.fixture()
+        app, there = self.app, []
+
+        def follows():
+            with self.store.connect() as db:
+                db.commit()
+                follow.follow(db)
+
+        class Dirty:
+            def wait(self, timeout):
+                with app.store.connect() as db:
+                    there.append(follow.following(db))
+                app.config['graph_lists'] = 'changed' if len(there) == 1 else 'on'
+                if len(there) in (1, 2):
+                    follows()
+                return False
+            def set(self): pass
+            def clear(self): pass
+        follows()
+        app.config = {**app.config, 'graph_lists': 'on'}
+        app.graph_dirty, app.stop = Dirty(), type('S', (), {'is_set': lambda s: len(there) == 4, 'wait': lambda s, t: False})()
+        app.graph_freshness, app.graph_fill = (lambda: 1), (lambda: None)
+        app.graph_resumed = lambda: 1700  # nothing to build for half an hour
+        app.graph_build = lambda **_: self.fail('built')
+        with patch.object(graph_actions.work_removal, 'prune', lambda config: None):
+            app.graph_worker()
+        self.assertEqual(there, [False, True, False, False])
 
     def test_a_slow_build_says_what_started_it(self):
         clock, builds, fleets, app = [0.0], [], [1], self.app
