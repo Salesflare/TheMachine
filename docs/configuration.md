@@ -395,8 +395,10 @@ is packed is skipped. One that can't be read (a container left it as another use
 `assistant backup status` say how many there are; an export names each one. A database or config.json that can't be read
 fails the run. A sparse file keeps its holes, so its copy takes only the space it really uses. Before a run copies
 anything it checks that the copies fit on the disk the data folder is on (a database is always copied, other files only
-from another file system). When they don't, it stops, and Settings, `assistant backup status` and the to-do below say
-how much free space it needs.
+from another file system). When the repository is a folder on this computer, what it grows by (about what the last night
+added) has to fit too, and 1 GB always stays free. It looks again before each file it copies. When something doesn't
+fit, it stops and removes its copies, and Settings, `assistant backup status` and the to-do below say how much free
+space it needs. It also removes the old data no snapshot needs any more, so the next try may fit.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
@@ -445,8 +447,10 @@ again, and its row says so. And a connected AI moved to the other area
 is off until you turn it on again.
 
 **What is kept:** 7 daily, 5 weekly, 12 monthly and every yearly snapshot, the newest 3 before-change snapshots of
-each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
-snapshot's database is restored into a private folder and read, then shredded.
+each kind and the newest 3 journals. About once a week the data none of them needs any more is pruned. Once a month
+restic reads a twelfth of the repository and the newest snapshot's main database is restored into a private folder and
+read, then shredded. A database of 64 MB or more goes in cut into pieces of 32 KB, so a night adds about what changed in
+it; a restore puts it together again. An app from before this can't restore such a snapshot: use the newest version.
 
 **Connections and exclusions in the journal:** it also holds the connections there are, those whose messages are
 kept and the Work Fleets left, as keyed hashes, and the exclusion rules, sealed. The key comes from the message key,
