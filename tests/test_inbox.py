@@ -549,7 +549,8 @@ class Inbox(unittest.TestCase):
         self.assertNotIn('todo', self.rows()['Invoice'])
         me = self.page(show='me')
         self.assertEqual((me['items'], me['counts']['me']), ([], 0))
-        self.assertEqual(self.store.close_looks_done(), [sid])
+        with pinned('2026-11-11T12:00:00+00:00'):  # a day after its planned notification
+            self.assertEqual(self.store.close_looks_done(), [sid])
         closed = self.rows()['Invoice']
         self.assertNotIn('todo', closed)
         self.assertNotIn('title', closed)

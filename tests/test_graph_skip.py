@@ -258,6 +258,34 @@ class Skip(unittest.TestCase):
             app.graph_worker()
         self.assertEqual([line.split('why=')[1].split()[0] for line in logs.output if 'graph build' in line], ['start', 'change', 'retry', 'fleets', 'history', 'timed'])
 
+    def test_a_slow_build_says_who_asked_and_what_it_waited_for(self):
+        clock, tries, app = [0.0], [], self.app
+
+        def edit():
+            app.graph_dirty.set()
+
+        def build(**_):
+            tries.append(clock[0])
+            clock[0] += 14
+            if len(tries) == 1:
+                edit()  # during this one: the next one's
+                raise graph_actions.graph_apart.Busy('openclaw', 0)
+            if len(tries) == 3:
+                app.stop.over = True
+            if len(tries) == 2:
+                app.graph_later()
+            return {'took_ms': 20_000}
+        app.graph_dirty = graph_actions.graph_asked.Asked()
+        app.stop = type('S', (), {'over': False, 'is_set': lambda s: s.over, 'wait': lambda s, t: False})()
+        app.graph_freshness, app.own_addresses_fetch, app.history_graph_step, app.graph_build = (lambda: 1), (lambda: None), (lambda: False), build
+        app.graph_ready = lambda: None
+        edit(); edit()
+        with patch.object(graph_actions.time, 'monotonic', lambda: clock[0]), patch.object(graph_actions.work_removal, 'prune', lambda config: None), \
+                patch.object(graph_actions.peak_work, 'programs', lambda: ['fleet_graph']), self.assertLogs(graph_actions.LOG, 'INFO') as logs:
+            app.graph_worker()
+        said = [line.split('graph build slow ')[1].split(' total_ms')[0] for line in logs.output if 'graph build slow' in line]
+        self.assertEqual(said, ['why=retry asked=edit:3 waited=14s for=fleet_graph', 'why=change asked=build'])
+
 
 if __name__ == '__main__':
     unittest.main()
