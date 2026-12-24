@@ -478,7 +478,7 @@ class Switch(Here):
         self.units.return_value = [UNIT, 'openclaw-gateway-two.service']
         self.refused(self.off, 'openclaw-gateway-two.service, ' + UNIT)
         self.units.return_value = []
-        self.refused(self.off, 'systemd')
+        self.refused(self.off, 'background service')
         self.assertEqual(self.ran, [])
         self.as_it_was()
 
@@ -686,7 +686,7 @@ class Switch(Here):
         self.follow('off')
         self.ai('plan')
         whole, answers = openclaw_switch.engine, [['not yet'], ['not yet']]
-        with mock.patch.object(openclaw_switch, 'engine', lambda config, lean=False, unused=False: answers.pop(0) if lean and answers else whole(config, lean)):
+        with mock.patch.object(openclaw_switch, 'engine', lambda config, lean=False, unused=False, untried=True: answers.pop(0) if lean and answers else whole(config, lean)):
             self.assertEqual(self.follow('off')['is'], 'lean')
 
     def test_what_cannot_be_off_stays_on_and_says_why(self):
@@ -726,6 +726,15 @@ class Switch(Here):
         with mock.patch.object(openclaw_switch, 'begin', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             self.follow('on')
         self.assertEqual((self.follow('on')['is'], self.gateway), ('on', 'active'))
+
+    def test_a_new_model_is_tried_before_openclaw_would_come_back_for_it(self):
+        self.follow('off')
+        self.ran.clear()
+        tried = []
+        with mock.patch.object(openclaw_switch, 'proves', side_effect=lambda config: tried.append(1) or []), \
+                mock.patch.object(openclaw_switch, 'engine', lambda *a: [] if tried else ['hasn’t tried it yet']):
+            self.assertEqual(self.follow('off')['is'], 'off')
+        self.assertEqual(self.ran, [])
 
     def test_an_openclaw_the_owner_keeps_is_never_followed(self):
         config = {**self.config, 'openclaw_off': 'unused'}
