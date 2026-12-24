@@ -94,7 +94,7 @@ class DiscoverTemplate(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if error:
-                self.routine_failed(db, run['id'], error, self.routines_stamp())
+                routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=error)
             else:
                 routines.report(db, run['id'], text=text, nothing=text is None, why=why, stamp=self.routines_stamp())
 

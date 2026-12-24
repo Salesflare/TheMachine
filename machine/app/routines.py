@@ -318,11 +318,12 @@ class RoutinesApp:
         self.routines_wake().set()
         return self.routines_view()
 
-    def routine_failed(self, db, run_id, error, stamp, why=None):
-        """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work."""
+    def routine_failed(self, db, run_id, error, stamp):
+        """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
+        Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
         if routines.again(db, run_id, error, self.routines_now()):
             LOG.info('routine run tried again later error=%s', error)
-        elif routines.finish(db, run_id, 'failed', stamp, why=why, error=error):
+        elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)
 
     def routine_accept_action(self, name, args, owner_dashboard):
