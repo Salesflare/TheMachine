@@ -151,6 +151,12 @@ class GraphOpen(unittest.TestCase):
             self.app.graph_ready()
             judge.assert_called()
 
+    def test_an_error_ahead_of_a_page_never_stops_the_graph_worker(self):
+        self.app.stop, self.app.fleet = threading.Event(), None
+        with patch.object(card_lead, 'judge', side_effect=AttributeError):
+            self.app.graph_ready()
+        self.assertEqual(self.judged(self.app.graph_ready), 2)
+
     def test_nothing_is_made_ahead_beside_a_do_it_or_a_review(self):
         self.app.stop, self.app.fleet = threading.Event(), None
         with patch('machine.apart.running', return_value=True):

@@ -1175,13 +1175,13 @@ class GraphActionsApp:
                     if apart.running(db, self.config):
                         return
                     card_lead.judge(db, ids[start:start + GRAPH_READY_SLICE])
-            if self.fleet:
+            if getattr(self, 'fleet', None):
                 with self.store.connect() as db:
                     if apart.running(db, self.config):
                         return
                     self.fleet.graph_ready(db)
             self.graph_ready_at = at
-        except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the page works it out itself, as before
+        except Exception as error:  # noqa: BLE001 - the page works it out itself, as before, and the Graph's builds go on
             LOG.info('graph ready error=%s', type(error).__name__)
 
     def gap_lines(self, suggestion_id):
