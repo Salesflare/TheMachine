@@ -22,7 +22,7 @@ import hashlib
 import json
 
 from machine.graph import core as graph
-from machine.graph import identities
+from machine.graph import follow, identities
 from machine.graph.projects import UNNAMED_KINDS
 from machine.graph.reading import Reader
 from machine.graph.units import PAIR_UNIT, units
@@ -82,6 +82,7 @@ TABLES = (
 OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due')
 DAYS = ('units', 'live', 'owner', 'them', 'met', 'seen', 'live_owner', 'live_them', 'live_met', 'dated', 'signals', 'history')
 FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals', 'sender')
+FIRST_MAIL = 'SELECT at,event_id FROM graph_on WHERE n=? AND bits&1 AND bits&131072 ORDER BY at LIMIT 1'
 
 
 def micros(at):
@@ -119,8 +120,10 @@ class Who:
 
     def read(self, numbers):
         """Several at once, for text."""
+        plain = self.db.cursor()
+        plain.row_factory = None  # opened here
         for chunk in chunks([n for n in numbers if n not in self.texts]):
-            for n, who in self.db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL AND n IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
+            for n, who in plain.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL AND n IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
                 text = self.sealer.open(who) if self.sealer else who
                 if text is not None:
                     self.texts[n], self.numbers[text] = text, n
@@ -249,8 +252,9 @@ class Lists:
     def apply(self, ids):
         """These messages as they are now, in place of what the lists have of them. Returns {person's number} on any of
         them, before or after, and every message read again (one that decides how others count brings those along)."""
-        self.wrote = {}
-        todo, done, people, pairs = set(ids), set(), set(), collections.Counter()
+        self.wrote, self.said_of = {}, set()
+        todo, done, people, pairs, more = set(ids), set(), set(), collections.Counter(), [0, 0]
+        counted = bool(state(self.db).get('counted'))
         while todo:
             batch, todo = todo, set()
             messages = self.read(batch)
@@ -260,20 +264,35 @@ class Lists:
             copies, again = self.copies(batch, messages)
             todo |= again - done
             new = {m[0]: self.rows(m, m[0] in copies, unsubscribes) for m in messages}
-            before = {}
+            before, count = {}, self.counts(batch) if counted else (0, 0)
             self.pairs(batch, self.root, -1, pairs)
             changed = self.replace(batch, new, before)
             self.pairs(batch, self.root, 1, pairs)
             people |= changed
+            if counted:
+                more = [now - was + m for now, was, m in zip(self.counts(batch), count, more)]
             for n, had in before.items():  # the owner wrote to them for the first time, or no longer: their own mail counts another way
                 if bool(had) != bool(self._written_now(n)):
                     self.wrote.pop(n, None)
                     todo |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&32768', (n,))}
         self.add_pairs(pairs)
+        if any(more) and (at := state(self.db)).get('counted'):
+            set_state(self.db, {**at, 'counted': [n + m for n, m in zip(at['counted'], more)]})
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
         had = state(self.db)
         set_state(self.db, {**had, 'read': had.get('read', 0) + 1})  # a build that computes meanwhile starts again (gather.Gathered.stale)
+        follow.concern(self.db, people | self.said_of)
         return people, done
+
+    def counts(self, ids):
+        """[signals, history rows that count] among these messages."""
+        out = [0, 0]
+        for chunk in chunks(ids):
+            for i, n in enumerate(self.db.execute(
+                    'SELECT total(m.bits&8!=0),total(m.bits&8=0 AND EXISTS(SELECT 1 FROM graph_on o WHERE o.event_id=m.event_id AND o.bits&1)) '
+                    'FROM graph_message m WHERE m.event_id IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)).fetchone()):
+                out[i] += int(n)
+        return out
 
     def published(self, roots, had, pairs):
         """What the next build starts from: {number: (its person's first number, the node it is published as)} in place of
@@ -350,7 +369,9 @@ class Lists:
                 change['own'][tuple(numbers[i:i + 3])] += sign
         db.executemany('DELETE FROM graph_message WHERE event_id=?', [(i,) for i in batch if i not in new])
         db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy,chat,own) VALUES(?,?,?,?,?,?,?,?,?,?,?)', own)
-        gone = {r[0] for c in chunks(batch) for r in db.execute('SELECT event_id FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))}
+        gone = [tuple(r) for c in chunks(batch) for r in db.execute('SELECT event_id,key FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))]
+        self.said_of |= {key for _, key in gone} | {self.who.number(key) for _, _, says in new.values() for _, key, _ in says}
+        gone = {e for e, _ in gone}
         db.executemany('DELETE FROM graph_says WHERE event_id=?', [(i,) for i in gone])
         db.executemany('INSERT INTO graph_says(event_id,seq,what,key,value,at) VALUES(?,?,?,?,?,?)',
                        [(event_id, seq, what, self.who.number(key), self.who.number('name:' + value), row[0])
@@ -450,10 +471,17 @@ class Lists:
         _add(self.db, 'graph_pairs', {k: [v] for k, v in change.items()})
 
 
+def counted(db):
+    """(signals, history rows that count), over all of them."""
+    return tuple(map(int, db.execute('SELECT total(bits&8!=0),total(bits&8=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&1)) FROM graph_message').fetchone()))
+
+
 def own_evidence(db, config, who):
     """own_addresses.evidence, from the lists: names only for the addresses that may be the owner's."""
     text = lambda n: who.text(n)
-    rows = lambda what: db.execute('SELECT address,name FROM graph_own WHERE what=?', (TOLD.index(what),)).fetchall()
+    plain = db.cursor()
+    plain.row_factory = None  # numbers only
+    rows = lambda what: plain.execute('SELECT address,name FROM graph_own WHERE what=?', (TOLD.index(what),)).fetchall()
     told = [(what, a, n) for what in ('sent_by', 'sent', 'owner', 'calendar') for a, n in rows(what)]
     who.read({x for _, *pair in told for x in pair if x})
     named = lambda found: [(what, text(a)[6:], text(n).removeprefix('name:') if n else None) for what, a, n in found
@@ -463,7 +491,7 @@ def own_evidence(db, config, who):
              for (a,) in db.execute('SELECT address FROM graph_own WHERE what=? AND name=?', (TOLD.index('called'), n))}
     asked |= {a for _, a, _ in told} | {n for e in own_addresses.candidates(db, config) if (n := who.number('email:' + e, make=False))}
     told += [(what, a, n) for what in ('names', 'called', 'received') for one in asked
-             for a, n in db.execute('SELECT address,name FROM graph_own WHERE what=? AND address=?', (TOLD.index(what), one))]
+             for a, n in plain.execute('SELECT address,name FROM graph_own WHERE what=? AND address=?', (TOLD.index(what), one)).fetchall()]
     who.read({x for _, *pair in told for x in pair if x})
     return own_addresses.gathered(config, named(told))
 
@@ -529,3 +557,8 @@ def empty(db):
                     'DELETE FROM graph_talks', 'DELETE FROM graph_flags', 'DELETE FROM graph_says', 'DELETE FROM graph_pairs', 'DELETE FROM graph_own',
                     'DELETE FROM graph_root', 'DELETE FROM graph_due', 'DELETE FROM graph_who', 'DELETE FROM graph_lists'):
             db.execute(sql)
+
+
+def unrooted(db, nodes):
+    """These people of the Graph are somebody else from now on, whoever that is: the next build finds all their messages changed."""
+    db.executemany('UPDATE graph_root SET node=-1 WHERE node=?', [(n,) for n in nodes])

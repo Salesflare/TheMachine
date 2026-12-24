@@ -27,7 +27,7 @@ from machine.people import forgotten_people
 from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
-from machine.graph import apart as graph_apart, fill as graph_fill, labels
+from machine.graph import apart as graph_apart, fill as graph_fill, follow as graph_follow, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -73,7 +73,7 @@ from machine.owner_error import OwnerError
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
 GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
-GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare: each makes the whole Graph twice
+GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare or changed-checked: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
@@ -795,7 +795,8 @@ class GraphActionsApp:
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
         saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
-        lists = graph_fill.mode(self.config, saved) == 'on'
+        mode = graph_fill.mode(self.config, saved)
+        lists = mode in ('on', *graph_fill.CHANGED)
         inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
@@ -805,6 +806,8 @@ class GraphActionsApp:
         self.graph_mark = self.graph_kept = None
         with self.store.connect() as db:
             graph_resume.clear(db)  # stopped from here on: the next start builds
+            db.commit()
+            (graph_follow.follow if mode in graph_fill.CHANGED else graph_follow.unfollow)(db)
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
             self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved, lists=lists)) if apart else None
@@ -820,20 +823,21 @@ class GraphActionsApp:
 
     def graph_check(self, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; once an hour with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
-        and once when none could be done for a day."""
+        night; once an hour with graph_lists on compare, and on changed-checked, there never beside a Do it or a review.
+        at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review.
+        Only counts are logged, never whose; and once when none could be done for a day."""
         saved, differs, how = getattr(self, 'config_path', None), None, ''
         try:
             mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
-                if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
+                if mode == 'off' or local.hour < 5 or messages is None or mode not in ('compare', 'changed-checked') and not due:
                     return
-            if mode == 'compare':
+            if mode == 'compare' or not due:
                 if time.monotonic() - self.__dict__.get('graph_checked_at', -GRAPH_CHECKED_SECONDS) < GRAPH_CHECKED_SECONDS:
                     return
-                how = 'compare'
+                how, gives_way = ('compare', gives_way) if mode == 'compare' else ('changed', True)
             else:
                 fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
                 how = 'full' if fits else 'part'

@@ -6,11 +6,14 @@ import json
 import re
 
 
-def event_and_unnamed_rows(db, nodes, links, kept, messages, project_events, unnamed):
+def event_and_unnamed_rows(db, nodes, links, kept, messages, project_events, unnamed, part=None):
     from machine.people.crm import decorate  # organizations folded into the one they are part of, and who owns each record
     nodes, links = decorate(db, nodes, links)
     kept |= {n[0] for n in nodes}
     names_of = {n[0]: n[2] for n in nodes}
+    for p in () if part is None else {p for _, people, _ in unnamed for p in people} - names_of.keys():
+        if p in kept:
+            names_of[p] = part.name_of(p)
     unnamed_rows = []
     for group, people, last in unnamed:
         unnamed_rows.append((min(group), json.dumps(sorted(group)), json.dumps([names_of[p] for p in people if p in names_of][:4]),

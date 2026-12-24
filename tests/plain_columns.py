@@ -22,7 +22,7 @@ CODE_NAME = re.compile(
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
-graph_says.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
+graph_says.what graph_about.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome

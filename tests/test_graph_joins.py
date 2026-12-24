@@ -272,9 +272,9 @@ class Joins(unittest.TestCase):
         self.add(mail(2, 'Jan Peeters <jan@client.example>', 'sam@acme.example', cc='Jan Peeters <jan@home.example>'))
         before, after, real = [], [], joins.join_identities
 
-        def spy(db, per_event, gone, names, keys, *args):
+        def spy(db, per_event, gone, names, keys, *args, **how):
             before.append(sorted(k for k in keys.named_on if k[0] == 'message'))
-            out = real(db, per_event, gone, names, keys, *args)
+            out = real(db, per_event, gone, names, keys, *args, **how)
             after.append(keys.named_on)
             return out
         with mock.patch.object(joins, 'join_identities', spy):
