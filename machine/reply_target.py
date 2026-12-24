@@ -6,7 +6,7 @@ import re
 
 from machine import mail_senders
 import next_actions
-from shared_connectors import received
+from machine.shared_accounts import received
 from machine.slack_names import SOMEONE_ON_SLACK
 from machine.kinds import KINDS
 

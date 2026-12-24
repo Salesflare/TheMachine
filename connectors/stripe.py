@@ -37,7 +37,7 @@ import urllib.request
 
 import i18n
 import locale_prefs
-from shared_connectors import received
+from machine.shared_accounts import received
 
 KINDS = {'stripe.event': 'Stripe'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in

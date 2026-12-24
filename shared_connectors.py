@@ -38,6 +38,7 @@ import i18n
 from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
+from machine.shared_accounts import intercom_signin, received  # noqa: F401 (this module hands them out too)
 
 LOG = logging.getLogger('personal-assistant')
 # name: the field the Fleet tab shows. lapses: a signed-in Stripe account's token is an access token for an hour (its
@@ -59,10 +60,6 @@ TRANSPORTS = ('api', 'broker')
 INTERCOM_READ = 'intercom_read'
 
 
-def intercom_signin(account):
-    return account.get('service') == 'intercom' and bool(account.get('intercom_oauth') or account.get('reply_credential'))
-
-
 def intercom_revoke(read_only, legacy):
     if read_only:
         return i18n.t('In Intercom, go to Settings, Apps, Installed apps and uninstall The Machine (Read Only). Your own replies still work.')
@@ -80,13 +77,6 @@ def lasts(account):
     """Whether a token this account's share sends keeps working after its holder leaves: a pasted key does (so a holder
     who leaves asks for a replace), a sign-in's access token ('broker') runs out within the hour (SHAREABLE)."""
     return account.get('transport') != 'broker'
-
-
-def received(account):
-    """A connector that came from a Fleet grant: someone else's sign-in. The owner's own one that they share with a
-    Fleet (shared.origin) is not: it stays theirs to reconnect."""
-    shared = account.get('shared')
-    return bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
 
 
 # Whose a payment account's trouble is, said on each of its signals for the review: without it, a failed payment reads as an

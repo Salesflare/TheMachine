@@ -29,7 +29,7 @@ from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
 import next_actions
-from shared_connectors import intercom_signin
+from machine.shared_accounts import intercom_signin
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 from machine import todo_areas

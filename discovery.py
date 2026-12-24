@@ -37,12 +37,12 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-import re
 import secrets
 import timeutil
 
 from machine.store.graph_history import live
 from machine.owner_error import OwnerError
+from machine.phone_numbers import PHONE, number  # noqa: F401 (handed out as discovery.<name> too)
 
 # The Network's group (cloud/discovery.py has the same): RFC 3526's 2048-bit MODP prime, its subgroup of squares.
 P = int(
@@ -54,7 +54,6 @@ P = int(
     '15728E5A8AACAA68FFFFFFFFFFFFFFFF', 16)
 BYTES = (P.bit_length() + 7) // 8
 Q = (P - 1) // 2
-PHONE = re.compile(r'\+[1-9]\d{6,14}')
 MAX_NUMBERS = 500            # the strongest contacts' numbers checked in one lookup (with MAX_CONTACTS within the Network's daily budget)
 MAX_OWN_NUMBERS = 5          # the owner's own numbers they can be found by (the Network's limit)
 MAX_CONTACTS = 1000          # the strongest contacts checked in one lookup (the Network's limit)
@@ -132,16 +131,6 @@ def tokens(raised, a):
         return [phone_token(hexed(pow(int(str(x), 16), inverse, P))) for x in raised]
     except ValueError:
         return None
-
-
-def number(value, code=None):
-    """value in E.164 (+15550100), or None: with its country code (+, 00), else in the owner's region (code)."""
-    import crm_fixes
-    text = str(value or '').strip()
-    if not text:
-        return None
-    found = crm_fixes.phone(text, code)
-    return found if found and PHONE.fullmatch(found) else None
 
 
 def now():
@@ -326,7 +315,7 @@ class Discovery:
         inbox by its name (info@, sales@, support@: own_addresses.ROLE), a mailbox shared from a Fleet, an address a
         Fleet teammate also has, and one the owner or the Machine marked as the team's or shared (Settings, Account)."""
         from machine import own_addresses as known
-        from shared_connectors import received  # noqa: PLC0415
+        from machine.shared_accounts import received  # noqa: PLC0415
         out = {e for e in self.own_addresses() if known.role_like(e)}
         out |= {normal(a.get('email')) for a in self.config.get('accounts', []) if isinstance(a, dict) and received(a)}
         out |= self.fleet_mates()[1]

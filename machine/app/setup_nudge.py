@@ -25,7 +25,7 @@ from pathlib import Path
 import i18n
 from machine import mail_senders
 from machine import own_addresses
-from shared_connectors import received
+from machine.shared_accounts import received
 import timeutil
 from machine import kinds, services
 from machine.sources.mail_senders import HINT_MAILS, only_in, sender_domain_in

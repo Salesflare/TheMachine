@@ -59,7 +59,7 @@ def envelope(device, item, clock):
     return entry
 
 
-# How many digits a national number has after its calling code, per crm_fixes.CALLING code: a national number that
+# How many digits a national number has after its calling code, per phone_numbers.CALLING code: a national number that
 # reads to another length there is no number of that country, so it gets no E.164 rather than a wrong one
 NATIONAL = {'32': (8, 9), '31': (9, 9), '33': (9, 9), '49': (6, 13), '44': (9, 10), '353': (7, 9), '34': (9, 9), '351': (9, 9),
             '39': (6, 11), '41': (9, 9), '43': (4, 13), '352': (4, 11), '45': (8, 8), '46': (7, 9), '47': (8, 8), '358': (5, 12),
@@ -70,23 +70,23 @@ NATIONAL = {'32': (8, 9), '31': (9, 9), '33': (9, 9), '49': (6, 13), '44': (9, 1
 
 def calling_code(config, country=''):
     """The calling code a number without one is read in: the call's own country, else the owner's region. A call
-    whose country has no code here (crm_fixes.CALLING) has none: the owner's region would read it wrong."""
-    import crm_fixes
+    whose country has no code here (phone_numbers.CALLING) has none: the owner's region would read it wrong."""
+    from machine import phone_numbers  # noqa: PLC0415
     country = str(country or '').upper()
-    return crm_fixes.CALLING.get(country) if country else crm_fixes.calling_code(config)
+    return phone_numbers.CALLING.get(country) if country else phone_numbers.calling_code(config)
 
 
 def e164(number, config, country=''):
     """The number in E.164, or None when it can't be read for sure: a national number (no + or 00) is read in the
     call's country, else the owner's region, and only when its length fits there (NATIONAL)."""
-    import discovery
+    from machine import phone_numbers  # noqa: PLC0415
     if not number:
         return None
     digits = re.sub(r'\D', '', re.sub(r'\(0\)', '', number))
     if number.strip().startswith('+') or digits.startswith('00'):
-        return discovery.number(number)
+        return phone_numbers.number(number)
     code = calling_code(config, country)
-    found = discovery.number(number, code) if code else None
+    found = phone_numbers.number(number, code) if code else None
     low, high = NATIONAL.get(code, (1, 15))
     return found if found and low <= len(found) - 1 - len(code) <= high else None
 

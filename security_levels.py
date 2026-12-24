@@ -41,29 +41,36 @@ OWN_PREFS = ('notify_text', 'save_logins', 'meet_asks')  # kept in security_pref
 # that Careful stored before is left in security_prefs and read by nothing.
 
 
-def _get(db, sql, args=()):
+READS = {
+    'pref': 'SELECT value FROM security_prefs WHERE key=?',
+    'offer': "SELECT value FROM team_learning_prefs WHERE key='offer'",
+    'help_topics': "SELECT value FROM team_learning_prefs WHERE key='help_topics'",
+    'people': "SELECT value FROM enrich_prefs WHERE key='people'",
+    'directory': "SELECT value FROM fleet_meta WHERE key='directory'",
+    'rule': 'SELECT rule FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?',
+    'network': "SELECT value FROM fleet_meta WHERE key='network'",
+}
+
+
+def _get(db, what, args=()):
     try:
-        row = db.execute(sql, args).fetchone()
+        row = db.execute(READS[what], args).fetchone()
     except sqlite3.Error:
         return None
     return row[0] if row else None
-
-
-def _put(db, sql, args):
-    db.execute(sql, args)
 
 
 def pref(db, key):
     """One of the owner's own settings, as its stored value ('on'/'off', or a choice such as meet_asks')."""
     default = OWN[key][0]
     if key in OWN_PREFS:
-        value = _get(db, 'SELECT value FROM security_prefs WHERE key=?', (key,))
+        value = _get(db, 'pref', (key,))
         return value if value in OWN[key] else default
     if key == 'learnings':
-        return 'off' if _get(db, "SELECT value FROM team_learning_prefs WHERE key='offer'") == 'off' else 'on'
+        return 'off' if _get(db, 'offer') == 'off' else 'on'
     if key == 'help_topics':
-        return 'off' if _get(db, "SELECT value FROM team_learning_prefs WHERE key='help_topics'") == 'off' else 'on'
-    return 'off' if _get(db, "SELECT value FROM enrich_prefs WHERE key='people'") == 'off' else 'on'
+        return 'off' if _get(db, 'help_topics') == 'off' else 'on'
+    return 'off' if _get(db, 'people') == 'off' else 'on'
 
 
 def set_pref(db, key, value, keep=False):
@@ -71,26 +78,26 @@ def set_pref(db, key, value, keep=False):
         raise ValueError('Unknown setting')
     if key in OWN_PREFS:
         db.execute(SCHEMA)
-        _put(db, 'INSERT INTO security_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
+        db.execute('INSERT INTO security_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
     elif key == 'learnings':
         db.execute('CREATE TABLE IF NOT EXISTS team_learning_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
-        _put(db, "INSERT INTO team_learning_prefs(key,value) VALUES('offer',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
+        db.execute("INSERT INTO team_learning_prefs(key,value) VALUES('offer',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
         if value == 'off':  # and Send learnings automatically with it: back on means asking each time again
-            _put(db, "INSERT INTO team_learning_prefs(key,value) VALUES('auto','off') ON CONFLICT(key) DO UPDATE SET value=excluded.value", ())
-            _put(db, "DELETE FROM team_learning_prefs WHERE key='auto_personal'", ())  # and an earlier choice with it
+            db.execute("INSERT INTO team_learning_prefs(key,value) VALUES('auto','off') ON CONFLICT(key) DO UPDATE SET value=excluded.value", ())
+            db.execute("DELETE FROM team_learning_prefs WHERE key='auto_personal'", ())  # and an earlier choice with it
     elif key == 'help_topics':
         import help_topics
         help_topics.set_on(db, value == 'on', keep=keep)  # off also deletes what waits to be sent, unless keep
     else:
         db.execute('CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
-        _put(db, "INSERT INTO enrich_prefs(key,value) VALUES('people',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
+        db.execute("INSERT INTO enrich_prefs(key,value) VALUES('people',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
     grant_history.note(db, 'security', 'owner', 'security_levels.set_pref')  # a record only (grant_history.py)
 
 
 # -- the directory: Work Fleets and their level
 def directory(db):
     try:
-        raw = _get(db, "SELECT value FROM fleet_meta WHERE key='directory'")
+        raw = _get(db, 'directory')
         found = json.loads(raw) if raw else {}
     except ValueError:
         found = {}
@@ -136,7 +143,7 @@ def clamp(level, rule, details):
 
 # -- the owner's own level
 def _rule(db, ref, kind, default):
-    return _get(db, 'SELECT rule FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, ALL, kind)) or default
+    return _get(db, 'rule', (ref, ALL, kind)) or default
 
 
 def current(db):
@@ -183,13 +190,13 @@ def apply(db, level):
 def network_follow(db):
     """The Network's discovery switches follow the level again: the owner's earlier choice is let go, and the Machine's
     next Network round (discovery.Discovery.network_defaults) sets them to the level's default."""
-    raw = _get(db, "SELECT value FROM fleet_meta WHERE key='network'")
+    raw = _get(db, 'network')
     try:
         found = json.loads(raw) if raw else None
     except ValueError:
         found = None
     if isinstance(found, dict):
-        _put(db, "UPDATE fleet_meta SET value=? WHERE key='network'", (json.dumps({**found, 'chosen': []}),))
+        db.execute("UPDATE fleet_meta SET value=? WHERE key='network'", (json.dumps({**found, 'chosen': []}),))
 
 
 def view(db):

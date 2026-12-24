@@ -24,19 +24,16 @@ within 48 hours (CLEAR_HOURS). The owner's own addresses are never flagged.
 Tables (CREATE TABLE IF NOT EXISTS only, beside the old ones)."""
 from __future__ import annotations
 
-import base64
 import datetime as dt
-import email.parser
-import email.policy
-import email.utils
 import hashlib
 import json
-import re
 
 from machine import own_addresses
 from machine import mail_quotes, stamps
+from machine.bounce_reports import (ADDRESS, address_of, addresses_in, from_event, kind_of, parse_time, read_report, structured,  # noqa: F401
+                                    system_rule_senders, system_sender)  # (handed out as bounces.<name> too)
 from machine.store import event_pages
-from machine.text import mime_parts, same_text
+from machine.text import same_text
 from timeutil import now
 
 SCHEMA = '''
@@ -54,13 +51,6 @@ SOFT_TIMES = 3           # soft bounces of one address that make it count
 SOFT_DAYS = 7            # ...spread over at least this many days
 CLEAR_HOURS = 48         # a send this long ago with no bounce since: the address works again
 PER_PASS = 2000          # new messages read per pass
-MAIL_KINDS = ('gmail.message',)
-SOFT_PERMANENT = ('2.2', '3.4')  # x.2.2 mailbox full, x.3.4 message too large: about this message, not the address
-SYSTEM = re.compile(r'^(?:mailer-daemon|mail-daemon|postmaster|microsoftexchange[0-9a-f]{32})@', re.I)
-STATUS = re.compile(r'^([245])\.(\d{1,3})\.(\d{1,3})$')
-ADDRESS = re.compile(r'(?:(?<![A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-])[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]+|[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]{1,64})@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
-CODE = re.compile(r'\b([245]\.\d{1,3}\.\d{1,3})\b')
-FIELD = re.compile(r'^(final-recipient|original-recipient|action|status|diagnostic-code)\s*:\s*(.*)$', re.I)
 
 
 def ensure(db):
@@ -89,177 +79,6 @@ def _table(db):
     except AttributeError:  # a plain sqlite3 connection: asked each time
         pass
     return found
-
-
-def parse_time(value):
-    when = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-    return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
-
-
-def address_of(value):
-    found = [a.strip().lower() for _, a in email.utils.getaddresses([str(value or '')]) if ADDRESS.fullmatch(a.strip())]
-    return found[0] if found else ''
-
-
-def addresses_in(value):
-    if isinstance(value, list):
-        value = ', '.join(map(str, value))
-    return [a.strip().lower() for _, a in email.utils.getaddresses([str(value or '')]) if ADDRESS.fullmatch(a.strip())]
-
-
-def system_sender(value):
-    """A mail system's own sender (mailer-daemon, postmaster, Exchange's): who sends delivery reports."""
-    return bool(SYSTEM.match(address_of(value)))
-
-
-def system_rule_senders(rule):
-    """The mail-system addresses (or local-part prefixes) named in a sender filter."""
-    return [s for v in rule.get('senders') or () if (s := str(v).strip().lower())
-            and re.fullmatch(r'[a-z0-9._+@-]+', s) and SYSTEM.match(s if '@' in s else s + '@')]
-
-
-def kind_of(status, action=''):
-    """'hard', 'soft' or None from a report's Status (x.y.z) and Action."""
-    action = str(action or '').strip().lower()
-    found = STATUS.match(str(status or '').strip())
-    if action in ('delivered', 'relayed', 'expanded'):
-        return None
-    if action == 'delayed':
-        return 'soft'
-    if not found:
-        return 'hard' if action == 'failed' else None
-    if found[1] == '2':
-        return None
-    if found[1] == '4' or f'{found[2]}.{found[3]}' in SOFT_PERMANENT:
-        return 'soft'
-    return 'hard'
-
-
-def _recipient(value):
-    """An address from a Final-Recipient or Original-Recipient field ("rfc822; sam@example.com")."""
-    value = str(value or '').split(';', 1)[-1].strip().strip('<>')
-    return value.lower() if ADDRESS.fullmatch(value) else ''
-
-
-def report_fields(text):
-    """[{'address', 'action', 'status'}] from a delivery-status body: header blocks, one per recipient."""
-    out, block = [], {}
-
-    def flush():
-        address = _recipient(block.get('final-recipient')) or _recipient(block.get('original-recipient'))
-        if address:
-            out.append({'address': address, 'action': (block.get('action') or '').strip().lower(), 'status': (block.get('status') or '').split()[0] if block.get('status') else ''})
-
-    for line in str(text or '').replace('\r', '').split('\n'):
-        if not line.strip():
-            flush()
-            block = {}
-            continue
-        found = FIELD.match(line.strip())
-        if found:
-            name = found[1].lower()
-            if name in ('final-recipient', 'original-recipient') and block.get(name):
-                flush()  # a new recipient without a blank line in between (a report's text as shown)
-                block = {}
-            block[name] = found[2]
-    flush()
-    seen, unique = set(), []
-    for item in out:
-        if item['address'] not in seen:
-            seen.add(item['address'])
-            unique.append(item)
-    return unique
-
-
-def _data(part):
-    data = (part.get('body') or {}).get('data') or ''
-    try:
-        return base64.urlsafe_b64decode(data + '=' * (-len(data) % 4)).decode('utf-8', errors='replace')
-    except ValueError:
-        return ''
-
-
-def _headers(part):
-    return {h.get('name', '').lower(): str(h.get('value', '')) for h in part.get('headers') or ()}
-
-
-def read_report(payload):
-    """What a delivery report says, from Gmail's "full" payload (Outlook's comes in the same shape, ms_graph.payload):
-    {'recipients': [{'address', 'kind', 'status'}], 'original_id', 'via'} or None when the message is no report."""
-    payload = payload or {}
-    top = _headers(payload)
-    report = 'multipart/report' in top.get('content-type', '').lower() and 'delivery-status' in top.get('content-type', '').lower()
-    fields, original, texts = [], '', []
-
-    for part in mime_parts(payload):
-        mime = str(part.get('mimeType') or '').lower()
-        if mime in ('message/delivery-status', 'message/global-delivery-status'):
-            report = True
-            if part.get('parts'):  # parsed into header blocks (Outlook's MIME, ms_graph.payload)
-                fields.extend(report_fields('\n\n'.join('\n'.join(f"{h.get('name')}: {h.get('value')}" for h in p.get('headers') or ()) for p in part['parts'])))
-            fields.extend(report_fields(_data(part)))
-        elif mime in ('message/rfc822', 'text/rfc822-headers', 'message/global', 'message/global-headers') and not original:
-            inner = _headers(part.get('parts', [{}])[0]) if part.get('parts') else {}
-            if not inner.get('message-id') and _data(part):
-                inner = {k.lower(): str(v) for k, v in email.parser.HeaderParser(policy=email.policy.compat32).parsestr(_data(part)).items()}
-            original = (inner.get('message-id') or '').strip()
-        elif mime == 'text/plain' and not part.get('filename'):
-            texts.append(_data(part))
-    failed = addresses_in(top.get('x-failed-recipients', ''))
-    if not report and not failed:
-        return None
-    recipients = []
-    for f in fields:
-        kind = kind_of(f['status'], f['action'])
-        if kind:
-            recipients.append({'address': f['address'], 'kind': kind, 'status': f['status'] or None})
-    for address in failed:  # only permanent failures are named here
-        if not any(r['address'] == address for r in recipients):
-            recipients.append({'address': address, 'kind': 'hard', 'status': None})
-    via = 'report' if fields else 'header' if failed else 'text'
-    if not recipients and not fields:
-        recipients = from_text('\n'.join(texts), loose=True)  # a report with no recipient fields: its text, for the address only
-    if not original:
-        original = (top.get('in-reply-to') or '').strip() or next(reversed((top.get('references') or '').split()), '')
-    return {'recipients': recipients, 'original_id': original or None, 'via': via} if recipients else None
-
-
-def from_text(text, loose=False):
-    """The fallback when a report's structure can't be read: its fields as the text shows them. loose (only for a
-    message whose structure says it is a report): else the addresses the text names, with the first status code in it."""
-    found = report_fields(text)
-    if found:
-        return [{'address': f['address'], 'kind': k, 'status': f['status'] or None} for f in found for k in [kind_of(f['status'], f['action'])] if k]
-    if not loose:
-        return []
-    codes = CODE.findall(str(text or ''))
-    kind = kind_of(codes[0]) if codes else None
-    if not kind:
-        return []
-    return [{'address': a.lower(), 'kind': kind, 'status': codes[0]} for a in dict.fromkeys(ADDRESS.findall(str(text or '')))][:3]
-
-
-def from_event(event):
-    """A collected message as a report: its own reading (metadata 'bounce', from the structure at collection), or for
-    one collected before that, its text when it comes from a mail system's sender. None for anything else."""
-    m = event['metadata'] if isinstance(event['metadata'], dict) else json.loads(event['metadata'] or '{}')
-    if event['kind'] not in MAIL_KINDS or 'SENT' in (m.get('labels') or ()):
-        return None
-    if isinstance(m.get('bounce'), dict):
-        return m['bounce']
-    if not system_sender(m.get('from')):
-        return None
-    recipients = from_text(event['body'] or '')
-    if not recipients:
-        return None
-    return {'recipients': recipients, 'original_id': (m.get('in-reply-to') or '').strip() or None, 'via': 'text'}
-
-
-def structured(event):
-    """Only collector-proven reports may survive a filter. Never use the legacy text fallback here."""
-    m = event['metadata']
-    return (event['kind'] in MAIL_KINDS and not event.get('deleted') and 'SENT' not in (m.get('labels') or ())
-            and isinstance(m.get('bounce'), dict))
 
 
 def filtered(db, config, events, *, historical=False):
@@ -395,10 +214,10 @@ def copied_due(db, open_flags, own, limit):
     copies, rows = [], []
     if since:
         own = sorted({str(o).lower() for o in own if o})
-        mine = ''.join(" OR instr(lower(json_extract(metadata,'$.from')),?)>0" for _ in own)
         by = '+' if last else ''  # after the first look: by id, only the new ones
         rows = db.execute(f"SELECT id,occurred_at,version,metadata FROM events WHERE id>? AND {by}kind='gmail.message' AND deleted=0 AND {by}occurred_at>? "
-                          f"AND (instr(metadata,'\"SENT\"')>0{mine}) ORDER BY id LIMIT ?", (last, min(since.values()), *own, limit)).fetchall()
+                          f"AND (instr(metadata,'\"SENT\"')>0 OR EXISTS (SELECT 1 FROM json_each(?) o "
+                          "WHERE instr(lower(json_extract(metadata,'$.from')),o.value)>0)) ORDER BY id LIMIT ?", (last, min(since.values()), json.dumps(own), limit)).fetchall()
         for r in rows:
             m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata'] or {}
             for address in set(addresses_in(m.get('cc'))) & since.keys():
@@ -502,7 +321,7 @@ def _mail_about(db, flags, pending_copies, seen):
     for i in range(0, len(wanted), 500):
         part = wanted[i:i + 500]
         rows += db.execute("SELECT id,occurred_at,metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN "
-                           f"({','.join('?' * len(part))})", part).fetchall()
+                           '(SELECT value FROM json_each(?))', (json.dumps(part),)).fetchall()
     for r in sorted(rows, key=lambda r: r['occurred_at']):
         for address in sorted(seen['mail'].get(r['id'], set()) | copies.get(r['id'], set())):
             if address in since and r['occurred_at'] > since[address]:
@@ -517,9 +336,8 @@ def flags(db, addresses):
     wanted = sorted({str(a).lower() for a in addresses if a})
     if not wanted or not _table(db):
         return {}
-    marks = ','.join('?' for _ in wanted)
     return {r['address']: {'at': r['bounced_at'], 'kind': r['kind'], 'status': r['status'], 'event_id': r['event_id']}
-            for r in db.execute(f'SELECT * FROM email_bounces WHERE cleared_at IS NULL AND address IN ({marks})', wanted)}
+            for r in db.execute('SELECT * FROM email_bounces WHERE cleared_at IS NULL AND address IN (SELECT value FROM json_each(?))', (json.dumps(wanted),))}
 
 
 def bounce_event_ids(db, ids):
@@ -527,7 +345,7 @@ def bounce_event_ids(db, ids):
     ids = [int(i) for i in ids]
     if not ids or not _table(db):
         return set()
-    return {r[0] for r in db.execute(f"SELECT DISTINCT event_id FROM email_bounce_events WHERE event_id IN ({','.join('?' * len(ids))})", ids)}
+    return {r[0] for r in db.execute('SELECT DISTINCT event_id FROM email_bounce_events WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
 
 
 def person_emails(db, address):
@@ -754,8 +572,7 @@ def requeue_lookup(db, address):
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='person_profiles'").fetchone():
             return 0
         ids = ['email:' + a for a in person_emails(db, address)]
-        marks = ','.join('?' for _ in ids)
-        return db.execute(f"UPDATE person_profiles SET fetched_at='1970-01-01T00:00:00+00:00' WHERE identifier IN ({marks}) AND status<>'error'", ids).rowcount
+        return db.execute("UPDATE person_profiles SET fetched_at='1970-01-01T00:00:00+00:00' WHERE identifier IN (SELECT value FROM json_each(?)) AND status<>'error'", (json.dumps(ids),)).rowcount
     except Exception:  # noqa: BLE001 - a lookup is a bonus, never a reason to fail
         return 0
 

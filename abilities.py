@@ -16,8 +16,7 @@ of connection (labels: "Read mail", "Send emails you approve")."""
 from __future__ import annotations
 from machine import services
 from machine.owner_error import OwnerError
-from shared_connectors import received
-from machine.todos import task_sync
+from machine.shared_accounts import received
 from timeutil import now
 
 SIGNALS, ACTIONS = 'signals', 'actions'
@@ -25,6 +24,7 @@ OWN_READS = 'Read its updates'  # Brings in signals' words for a connector the o
 ABILITIES = (SIGNALS, ACTIONS)
 REPLY_SERVICES = ('slack', 'whatsapp', 'telegram', 'signal', 'imessage', 'linkedin', 'x', 'teams')
 DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply to a comment and a write after the owner's OK (doc_writes.py)
+TASK_APPS = services.of(flag='both')  # their sync copies to-dos there and closes them (machine/todos/task_sync.py)
 OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its vault's notes, written after their OK)
 
 
@@ -37,7 +37,7 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or service in OPT_IN and (account.get('transport') != 'obsidian-sync' or account.get('adopted')) or service == 'linear' or service in task_sync.SERVICES
+                or service in DOC_SERVICES or service in OPT_IN and (account.get('transport') != 'obsidian-sync' or account.get('adopted')) or service == 'linear' or service in TASK_APPS
                 or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 
@@ -49,7 +49,7 @@ def switchable(account):
     if len(has) < 2:
         return []
     service = account.get('service', 'gmail')
-    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', *OPT_IN) or service in task_sync.SERVICES else list(ABILITIES)
+    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', *OPT_IN) or service in TASK_APPS else list(ABILITIES)
 
 
 def capable(account):
@@ -109,7 +109,7 @@ def check(account, values):
     out = {a: None if values[a] else False for a in ABILITIES}
     if account.get('service') in OPT_IN:
         out[ACTIONS] = values[ACTIONS]  # stored as it is: on only when turned on
-    if account.get('service') in task_sync.SERVICES and values[ACTIONS] and not actions_on(account):
+    if account.get('service') in TASK_APPS and values[ACTIONS] and not actions_on(account):
         out['writes_since'] = now()
     return out
 
