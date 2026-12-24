@@ -7,26 +7,35 @@ import os
 import sqlite3
 
 from machine import own_addresses
-from machine.graph import core as graph, fill, gather, publish, setup
+from machine.graph import core as graph, fill, gather, part, publish, setup
 
 TRIES = 50  # to have every message in the lists at the start of a snapshot
 LOG_MOST = 500 * 2 ** 20  # bytes SQLite's log may grow meanwhile: it can't be used again while the snapshot is open
 
 
-def both(db, config, now, team=(), kin=None):
+def both(db, config, now, team=(), kin=None, some=False):
     """{table: how many rows a build from the lists would write otherwise than one from the messages}, None when the lists are
-    not filled, a message came in each time just before the snapshot, or too much is written meanwhile (LOG_MOST)."""
+    not filled, a message came in each time just before the snapshot, or too much is written meanwhile (LOG_MOST). some: a build
+    of only the people a change concerns (machine/graph/part.py), held against one over everyone, both from the lists."""
     temps = set(setup.temp_tables(db))
     try:
         if not _snapshot(db, config, now):
             return None
         too_long = _log_too_long(db)
         db.set_progress_handler(too_long, 100_000)  # every few milliseconds of SQL: what it stops may be taken for a missing table, so asked again below
-        gathered = gather.Gathered(db)
-        owner = fill.owner_of(db, config, gathered.evidence(db, config))
-        made = lambda *side: graph._build_in(db, config, now, team, kin, False, history=True, snapshot=side)
-        want = _would_write(db, made(*_from_messages(db, config, now), None), temps)
-        have = _would_write(db, made(owner, None, gathered), temps)
+        clean = lambda: setup.drop(db, [t for t in setup.temp_tables(db) if t not in temps])
+
+        def side(lists, some=False, every=False):
+            def make(wider):
+                gathered = gather.Gathered(db, every=every) if lists else None
+                signals = None if lists else graph._signals(db, (graph.parse_time(now) - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat(), config)
+                owner = fill.owner_of(db, config, gathered.evidence(db, config) if lists else own_addresses.evidence(config, signals))
+                compared, kept = graph._build_in(db, config, now, team, kin, False, True, wider=wider, snapshot=(owner, signals, gathered))
+                return _would_write(db, {**compared, **({'graph_person': part.would_keep(gathered, *kept[:2])} if kept else {})})
+            made = part.widening(make, clean, some)
+            clean()
+            return made
+        want, have = side(some, every=True), side(True, some)
         return None if too_long() else {table: n for table in want if (n := _differ(want[table], have[table]))}
     except graph.Outdated:  # the messages say another address is the owner's than the lists do
         return None
@@ -58,18 +67,12 @@ def _log_too_long(db):
     return lambda: size() > most
 
 
-def _from_messages(db, config, now):
-    signals = graph._signals(db, (graph.parse_time(now) - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat(), config)
-    return fill.owner_of(db, config, own_addresses.evidence(config, signals)), signals
-
-
-def _would_write(db, compared, temps):
-    """{table: ({keys that go}, {key: row that comes or changes})}; the temporary tables go, the snapshot stays."""
-    out = {table: (set(gone), {row[:publish.TABLES[table][0]]: row for row in (*there, *new)}) for table, (gone, there, new) in compared.items()}
+def _would_write(db, compared):
+    """{table: ({keys that go}, {key: row that comes or changes})}."""
+    out = {table: (set(gone), {row[:publish.TABLES.get(table, (1,))[0]]: row for row in (*there, *new)}) for table, (gone, there, new) in compared.items()}
     for table, gone, new in (('graph_events', 'SELECT node_id,event_id FROM temp.gone_graph_events', 'SELECT * FROM temp.new_graph_events'),
                              ('graph_history_events', 'SELECT node_id,event_id FROM temp.gone_history_events', 'SELECT * FROM temp.new_history_events')):
         out[table] = {tuple(r) for r in db.execute(gone)}, {tuple(r)[:2]: tuple(r) for r in db.execute(new)}
-    setup.drop(db, [t for t in setup.temp_tables(db) if t not in temps])
     return out
 
 

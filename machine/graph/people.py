@@ -31,31 +31,45 @@ def company_now(group, domains, wrote):
 def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed, kept,
                  node_events, mailings, appears, kin, thread_sides, on_projects, project_side, accounts,
                  side_of_account, headlines, live_roles, next_meeting, manual_people, history_events, live, joined, wrote,
-                 call_only=frozenset()):
+                 call_only=frozenset(), part=None):
     # Write.
     today = fade_day(current, tz)
     nodes, links, members = [], [], collections.defaultdict(list)
     inboxes = collections.defaultdict(list)  # domain -> [(node, strength)] of its shared inboxes: they count for the organization
     named = {r['node_id']: r['name'] for r in db.execute('SELECT node_id,name FROM graph_names')}
+    ids = None if part is None else json.dumps(sorted(part.fresh))
+
+    def rows(everyone, some):  # part: of its people only
+        return db.execute(everyone) if ids is None else db.execute(some, (ids,))
     role_rows = {r['identifier']: dict(r) for r in db.execute('SELECT * FROM person_roles')}
     said = {i: (r['role'] or None, 'owner' if r['source'] == 'owner' else 'review') for i, r in role_rows.items()}
     related = db.execute("SELECT a,b,relation,source FROM graph_relations ORDER BY source='owner',created_at,a,b").fetchall()
     profiles = {}
-    for r in db.execute("SELECT domain,profile,status FROM org_profiles WHERE profile IS NOT NULL AND status!='wrong'").fetchall():
+    for r in db.execute("SELECT domain,profile,status FROM org_profiles WHERE profile IS NOT NULL AND status!='wrong'").fetchall() if part is None else ():
         found = enrichment.usable(r['domain'], json.loads(r['profile']))  # one saved before the check: dropped before (_drop_unusable_profiles)
         if found:
             profiles[r['domain']] = found
+    if part is not None:
+        profiles = part.org_profiles(enrichment.usable)
     wrong = {r[0] for r in db.execute("SELECT domain FROM org_profiles WHERE status='wrong'")}
-    looked_up = {r['identifier']: r['profile'] for r in db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL")}
-    photos = {r['identifier']: r['key'] for r in db.execute('SELECT identifier,key FROM person_photos')}
+    looked_up = {r['identifier']: r['profile'] for r in rows("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL",
+                                                                 "SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL "
+                                                                 'AND identifier IN (SELECT value FROM json_each(?))')}
+    photos = {r['identifier']: r['key'] for r in rows('SELECT identifier,key FROM person_photos', 'SELECT identifier,key FROM person_photos '
+                                                            "WHERE identifier IN (SELECT value FROM json_each(?)) OR identifier>='logo:' AND identifier<'logo;'")}
     site_logos = {i[5:]: k for i, k in photos.items() if i.startswith('logo:')}  # from an organization's own website (enrichment.site_logos_step)
-    facts = enrichment.people_facts(db)  # what connectors read about them (job title, place, links, time zone)
+    facts = enrichment.people_facts(db, ids=None if part is None else part.fresh)  # what connectors read about them (job title, place, links, time zone)
     edits = {r['domain']: json.loads(r['fields']) for r in db.execute('SELECT domain,fields FROM org_edits')}
-    person_edits = {r['identifier']: json.loads(r['fields']) for r in db.execute('SELECT identifier,fields FROM person_edits ORDER BY updated_at,identifier')}
-    stated_rows = {r['identifier']: dict(r) for r in db.execute('SELECT * FROM person_orgs')}
+    person_edits = {r['identifier']: json.loads(r['fields']) for r in rows(
+        'SELECT identifier,fields FROM person_edits ORDER BY updated_at,identifier',
+        'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?)) ORDER BY updated_at,identifier')}
+    stated_rows = {r['identifier']: dict(r) for r in rows('SELECT * FROM person_orgs', 'SELECT * FROM person_orgs WHERE identifier IN (SELECT value FROM json_each(?))')}
     stated = {}  # person node -> the statement of where they work, when no work address says it
     named_orgs = collections.defaultdict(list)
     surnames, firsts = {n.split()[-1] for n in owner.names if len(n.split()) >= 2}, {n.split()[0].casefold() for c in names.values() for n in c if n and len(n.split()) >= 2}
+    if part is not None:
+        part.firsts.mine |= firsts
+        firsts = part.firsts
     alike = {}  # person node -> what "Same person?" compares: name words, company domains, role
     for node, value in sorted(strength.items()):  # in node order, those a decision or the owner added too
         if value < FLOOR:

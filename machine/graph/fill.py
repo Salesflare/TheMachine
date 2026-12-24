@@ -16,7 +16,7 @@ import logging
 import sqlite3
 import time
 
-from machine.graph import core as graph, lists, setup
+from machine.graph import core as graph, lists, part, setup
 from machine.graph.identities import Rules
 
 LOG = logging.getLogger('personal-assistant')
@@ -161,13 +161,13 @@ def _own_key(db):
     return had is None or had == lists.Who(db).mark('key')
 
 
-def step(db, config, now):
-    """One piece, in the caller's transaction. True when there may be more."""
+def step(db, config, now, known=None):
+    """One piece, in the caller's transaction. True when there may be more. known: _lists, read in it just now."""
     ensure(db)
     gone = _gone(db)
     if not _own_key(db) or lists.state(db).get('gone', gone) != gone:
         empty(db)
-    it, wanted = _lists(db, config, now)
+    it, wanted = known or _lists(db, config, now)
     state = lists.state(db)
     if state.get('with') != wanted:
         _everything(db)
@@ -199,10 +199,11 @@ def some(connect, config, now, seconds=STEP_SECONDS):
 
 
 def ready(db, config, now):
-    """Whether a build may read the lists: every message was read, as they would be read now."""
+    """Whether a build may read the lists: every message was read, as they would be read now. Then _lists' answer."""
     if not graph._table(db, 'graph_lists') or not _own_key(db) or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone():
         return False
-    return lists.state(db).get('with') == _lists(db, config, now)[1]
+    known = _lists(db, config, now)
+    return lists.state(db).get('with') == known[1] and known
 
 
 def due(db, now):
@@ -220,17 +221,18 @@ def due(db, now):
 def catch_up(connect, config, now, pieces=200):
     """Before a build: the lists as the messages are now. False when they can't be used (never filled, or not up to date
     after so many pieces): the build reads the messages."""
-    with connect() as db:
-        if not ready(db, config, now):
-            if not wanted(db):  # made with other settings, or under another key: filled again from here on
-                _everything(db)
-            return False
-        due(db, now)
     try:
+        with connect() as db:
+            if not (known := ready(db, config, now)):
+                if not wanted(db):  # made with other settings, or under another key: filled again from here on
+                    _everything(db)
+                return False
+            due(db, now)
+            step(db, config, now, known)
         for _ in range(pieces):
             with connect() as db:
                 if not step(db, config, now):
-                    return ready(db, config, now)
+                    return True  # nothing left to read, and with these settings (step)
     except sqlite3.IntegrityError:  # rows that contradict each other: made again from the messages
         LOG.error('graph lists made again reason=integrity')
         with connect() as db:
@@ -243,8 +245,12 @@ def wanted(db):
     return not graph._table(db, 'graph_lists') or not lists.state(db) or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone() is not None
 
 
+CHANGED = ('changed', 'changed-checked')
+
+
 def mode(config, path):
-    """config.json's graph_lists as it is now, no restart needed: 'on' without one; 'compare': builds read the messages, and
+    """config.json's graph_lists as it is now, no restart needed: 'on' without one: from the lists, over everyone;
+    'changed': only the people a change concerns (machine/graph/part.py), 'changed-checked': also held against everyone every hour; 'compare': builds read the messages, and
     the lists are only held against them (compare); 'off' and anything else: builds read the messages and nothing is
     filled. What changes meanwhile is noted either way, so on again goes on from there."""
     try:
@@ -253,7 +259,7 @@ def mode(config, path):
     except (OSError, ValueError, TypeError):
         pass
     value = (config or {}).get('graph_lists', 'on')
-    return value if value in ('on', 'compare') else 'on' if value is True else 'off'
+    return value if value in ('on', *CHANGED, 'compare') else 'on' if value is True else 'off'
 
 
 def check_due(db, day):
@@ -289,6 +295,23 @@ def noted_check(db, done, at):
         warn, had['said'] = long and not had.get('said'), long
         lists.set_state(db, {**state, 'held': had})
     return had['missed'] if warn else None
+
+
+def check_changed(db, both, build):
+    """What builds of only the people a change concerns left, against one over everyone (both: machine/graph/held.py, some): {table:
+    rows} that differ; the next build is over everyone then, and made at once. None when they could not be held against each other."""
+    differs = both()
+    try:
+        if differs:
+            build(True)  # a chat may have waited for whom the Graph came to know by name only just now
+            differs = both()
+        if differs:
+            with _piece(db):
+                lists.set_state(db, {k: v for k, v in lists.state(db).items() if k != part.KEPT})
+            build(True)
+    except graph.Outdated:  # an edit came in: the next build does it
+        pass
+    return differs
 
 
 def _checked(db, differs, day, **more):

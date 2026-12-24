@@ -19,9 +19,11 @@ an address the owner was in touch with before (mail both ways, or a meeting) joi
 the surname on both (never between a work contact and a personal chat, where a full name is no proof either:
 machine/graph/join_keys.py), or their company named in the chat by the owner. Else it is a question. A guest's "accepted" is no proof:
 booking tools set it for whoever is typed in."""
+import bisect
 import collections
 import datetime as dt
 import json
+import operator
 import re
 
 from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
@@ -49,7 +51,7 @@ class Read:
     """What this module asks of the messages a build read (per_event). machine/graph/gather.py answers the same from the lists."""
 
     def __init__(self, per_event, senders):
-        self.per_event, self.senders = per_event, senders
+        self.per_event, self.senders, self.booked = per_event, senders, {}
         self.known = {i for *_, found in per_event.values() for i, *_ in found}
 
     def mails(self, identifier, limit):
@@ -67,8 +69,8 @@ class Read:
         return chats, {c: h[2] for c, h in headlines.items()}
 
     def made(self, wanted, own_domains):
-        """({address: its first mail}, [(address, event, created, updated)] of meetings with that address as the only
-        guest from outside own_domains, and no series), for the wanted addresses."""
+        """[(address, event, when it was made: when_made)] of the meetings with one of the wanted addresses as the only guest
+        from outside own_domains, and no series."""
         mail, meetings = {}, []
         for event_id, (kind, at, _, m, found) in self.per_event.items():
             if kind == 'gmail.message':
@@ -79,7 +81,7 @@ class Read:
                 guests = [i for i, _, _, role in found if role == 'met' and i.rsplit('@', 1)[-1] not in own_domains]
                 if len(guests) == 1 and guests[0] in wanted:
                     meetings.append((guests[0], event_id, m.get('created'), m.get('updated')))
-        return mail, meetings
+        return [(i, event_id, at) for i, event_id, created, updated in meetings if (at := when_made(created, updated, mail.get(i)))]
 
     def met_before(self, identifier, before):
         return any(at < before and any(i == identifier and role == 'met' for i, _, _, role in found) for _, at, _, _, found in self.per_event.values())
@@ -91,49 +93,38 @@ class Read:
                 yield from (i for i, _, _, role in found if role != 'seen')
 
 
-def find(db, read, union, keys, best, booking_links=()):
+def find(db, read, union, keys, best, booking_links=(), part=None):
     """([(chat identity, address identity, 'written' or 'booking')] to join, {(chat identity, address identity): why}
     to ask), for pairs that are not one person yet."""
-    proof = _Proof(db, read, union, keys, best, booking_links)
+    proof = _Proof(db, read, union, keys, best, booking_links, part)
     return proof.found() if proof.fitting else ([], {})
+
+
+def written(body):
+    """The addresses in a chat message, not what was read off a picture."""
+    return {a.lower().strip('.-') for a in ADDRESS.findall(body.partition(MARK)[0])} if '@' in body else set()
+
+
+def when_made(created, updated, mailed):
+    """When a meeting was made: the calendar's own time of it, else the first mail with its guest when it was last changed no
+    earlier than that (a booking page mails its confirmation)."""
+    try:
+        return parse_time(created) if created else min(mailed, parse_time(updated)) if updated and mailed else None
+    except (TypeError, ValueError):
+        return None
 
 
 def local_words(address):
     return [w for w in re.split(r'[^a-z]+', address.lower().partition('@')[0].partition('+')[0]) if w]
 
 
-class _Proof:
-    def __init__(self, db, read, union, keys, best, booking_links):
-        self.db, self.read, self.union, self.keys, self.best = db, read, union, keys, best
-        self.links = tuple(re.sub(r'(?i)^https?://(www\.)?', '', str(u)).rstrip('/').casefold() for u in booking_links or () if u)
-        self.chats, self.headlines = read.chats()
-        seen = read.known
-        named = {c: w for c in self.chats if (w := name_words(best(c), c)) and len(w[0]) >= 2 and ' '.join(w) not in keys.owner.names}
-        self.names = {i: w for i in seen if (w := name_words(best(i), i) if best(i) else [])}
-        self.firsts = {w[0] for w in (*named.values(), *self.names.values())}
-        self.chat_words = named
-        by_first = collections.defaultdict(lambda: collections.defaultdict(list))  # first name -> whole name -> its chats
-        for c, w in named.items():
-            by_first[w[0]][tuple(w)].append(c)
-        # address -> [(chat, whether the surname agrees too)]: the same first name and no other surname
-        self.fitting = collections.defaultdict(list)
-        for i in seen:
-            if not i.startswith('email:') or keys.owner.has(i) or i.rsplit('@', 1)[-1] in keys.owner.domains or keys.shared(i):
-                continue
-            found = []
-            for first in self._firsts_of(i):
-                for words, chats in by_first.get(first, {}).items():  # a name is held against an address once, however many chats carry it
-                    if fits := self._fits(words, i):
-                        found += [(c, fits == 'full') for c in chats if union.find(c) != union.find(i) and not self._other_chat(c, i)]
-            if found:
-                self.fitting[i] = sorted(found)  # in chat order, whatever order they were found in
-        self._known_orgs = None
+class Fits:
+    """names: address -> the words of its name; firsts: the first names people go by."""
 
-    def _firsts_of(self, identifier):
-        words, local = self.names.get(identifier), local_words(identifier[6:])
-        return {words[0]} if words else {local[0][:n] for n in range(2, len(local[0]) + 1)} & self.firsts if local else set()
+    def __init__(self, names, firsts):
+        self.names, self.firsts = names, firsts
 
-    def _fits(self, chat, identifier):
+    def fits(self, chat, identifier):
         """'full' (the surname agrees too), 'first' or None (another name, or the address has another surname)."""
         words, local = self.names.get(identifier), local_words(identifier[6:])
         first, surname, joined = chat[0], chat[-1] if len(chat) >= 2 and len(chat[-1]) >= 2 else '', ''.join(local)
@@ -152,6 +143,40 @@ class _Proof:
                 return None  # anna@ is not Ann, sam.wu@ and samwu@ are not Sam Lee
         label = enrichment.registrable(identifier.rsplit('@', 1)[-1]).split('.')[0]
         return 'full' if len(surname) >= 4 and surname in label else 'first'
+
+
+class _Proof(Fits):
+    def __init__(self, db, read, union, keys, best, booking_links, part=None):
+        self.db, self.read, self.union, self.keys, self.best, self.part = db, read, union, keys, best, part
+        self.links = tuple(re.sub(r'(?i)^https?://(www\.)?', '', str(u)).rstrip('/').casefold() for u in booking_links or () if u)
+        self.chats, self.headlines = read.chats()
+        seen = read.known
+        named = {c: w for c in self.chats if (w := name_words(best(c), c)) and len(w[0]) >= 2 and ' '.join(w) not in keys.owner.names}
+        self.names = {i: w for i in seen if (w := name_words(best(i), i) if best(i) else [])}
+        self.firsts = {w[0] for w in (*named.values(), *self.names.values())} if part is None else part.chat_firsts
+        if part is not None:
+            part.chat_firsts.mine |= {w[0] for w in (*named.values(), *self.names.values())}
+        self.chat_words = named
+        by_first = collections.defaultdict(lambda: collections.defaultdict(list))  # first name -> whole name -> its chats
+        for c, w in named.items():
+            by_first[w[0]][tuple(w)].append(c)
+        # address -> [(chat, whether the surname agrees too)]: the same first name and no other surname
+        self.fitting = collections.defaultdict(list)
+        for i in seen:
+            if not i.startswith('email:') or keys.owner.has(i) or i.rsplit('@', 1)[-1] in keys.owner.domains or keys.shared(i):
+                continue
+            found = []
+            for first in self._firsts_of(i):
+                for words, chats in by_first.get(first, {}).items():  # a name is held against an address once, however many chats carry it
+                    if fits := self.fits(words, i):
+                        found += [(c, fits == 'full') for c in chats if union.find(c) != union.find(i) and not self._other_chat(c, i)]
+            if found:
+                self.fitting[i] = sorted(found)  # in chat order, whatever order they were found in
+        self._known_orgs = None
+
+    def _firsts_of(self, identifier):
+        words, local = self.names.get(identifier), local_words(identifier[6:])
+        return {words[0]} if words else {local[0][:n] for n in range(2, len(local[0]) + 1)} & self.firsts if local else set()
 
     def _other_chat(self, chat, identifier):
         """The address' person already has another chat on the same service: theirs is known."""
@@ -198,8 +223,7 @@ class _Proof:
         return sure, ask
 
     def _addresses_in(self, events):
-        return {e: {a.lower().strip('.-') for a in ADDRESS.findall(body.partition(MARK)[0])}  # not what was read off a picture
-                for e, body in self._bodies(sorted(events)).items() if '@' in body}
+        return {e: written(body) for e, body in self._bodies(sorted(events)).items() if '@' in body}
 
     def _bodies(self, ids):
         out = {}
@@ -212,27 +236,18 @@ class _Proof:
 
     def _made(self):
         """[(address identity, event, when the meeting was made)] of the owner's meetings with one guest from outside
-        and no series. When: the calendar's own time of making it, else the first mail with that address when the
-        meeting was last changed no earlier than that (a booking page mails its confirmation)."""
-        mail, meetings = self.read.made(self.fitting, self.keys.owner.domains)
-        out = []
-        for identifier, event_id, created, updated in meetings:
-            try:
-                made = parse_time(created) if created else None
-                if made is None and updated and identifier in mail:
-                    made = min(mail[identifier], parse_time(updated))
-            except (TypeError, ValueError):
-                made = None
-            if made:
-                out.append((identifier, event_id, made))
-        return out
+        and no series."""
+        return self.read.made(self.fitting, self.keys.owner.domains)
 
     def _booked(self):
         """(chat, address) -> [(when the link was sent or None, when the meeting was made, the surname agrees too)]."""
-        hits = []
+        hits, when = [], operator.itemgetter(0)
+        for said in self.chats.values():
+            said.sort()
         for identifier, meeting, made in self._made():
             for c, full in self.fitting[identifier]:
-                near = [(at, e, mine) for at, e, mine in self.chats[c] if dt.timedelta(0) <= made - at <= SURE]
+                said = self.chats[c]
+                near = said[bisect.bisect_left(said, made - SURE, key=when):bisect.bisect_right(said, made, key=when)]
                 if near:
                     hits.append((c, identifier, meeting, made, full, near))
         bodies = self._bodies(sorted({e for *_, near in hits for _, e, mine in near if mine} | {h[2] for h in hits}))
@@ -253,10 +268,11 @@ class _Proof:
         for (c, identifier), found in sorted(pairs.items()):
             linked, made, full = max(found, key=lambda f: (bool(f[0]), f[1]))
             agrees = full or self._company(c, identifier, made)
-            alone = len(booked_for[self.union.find(c)]) == 1 and not self._rivals(c, identifier, made)
-            if not agrees and not (linked and alone and made - linked <= ASK):
+            if not agrees and not (linked and made - linked <= ASK):
                 continue  # a first name and a busy week: nothing to ask
-            if not linked and not alone:
+            self.read.booked[c] = self.chat_words[c][0]  # from here on, others of that first name decide too
+            alone = len(booked_for[self.union.find(c)]) == 1 and not self._rivals(c, identifier, made)
+            if not alone and not (agrees and linked):
                 continue
             yield c, identifier, bool(agrees and linked and alone and not self._works_elsewhere(c, identifier)
                                       and self._more_than_their_word(c, identifier, full, linked))
@@ -316,18 +332,33 @@ class _Proof:
         return any(i.startswith('email:') and i.rsplit('@', 1)[-1] not in self.keys.freemail | {domain}
                    for i in self.union.members[self.union.find(chat)])
 
+    def _words(self, i):
+        return self.chat_words.get(i) or self.names.get(i) or local_words(i[6:])[:1] if i.startswith('email:') else self.chat_words.get(i)
+
+    def _first_word(self, i):
+        return (self._words(i) or ('',))[0]
+
     def _rivals(self, chat, identifier, made):
         """Whether anyone else in touch with the owner in those days could be who booked: the same first name, no other
         surname, and not known at another company's address."""
         mine = {self.union.find(chat), self.union.find(identifier)}
         domain, names = identifier.rsplit('@', 1)[-1], self.names.get(identifier) or self.chat_words[chat][:1]
-        for i in self.read.between(made - SURE, made):
-            if self.union.find(i) in mine:
+        others = self.part.of_first(names[0]) if self.part is not None else {}
+        if self.part is None:
+            there = self.read.between(made - SURE, made)
+        else:
+            mine_too = {i for i in {*self.chat_words, *self.names, *self.part.fresh} if self._first_word(i) == names[0]}
+            there = self.read.seen_between(sorted({*others, *mine_too}), made - SURE, made)
+        for i in there:
+            if i in others:
+                words, members = others[i]
+            elif self.union.find(i) in mine:
                 continue
-            words = self.chat_words.get(i) or self.names.get(i) or local_words(i[6:])[:1] if i.startswith('email:') else self.chat_words.get(i)
+            else:
+                words = self._words(i)
+                members = self.union.members[self.union.find(i)]
             if words and words[0] == names[0] and name_match(words, names) and not any(
-                    x.startswith('email:') and x.rsplit('@', 1)[-1] not in self.keys.freemail | {domain}
-                    for x in self.union.members[self.union.find(i)]):
+                    x.startswith('email:') and x.rsplit('@', 1)[-1] not in self.keys.freemail | {domain} for x in members):
                 return True
         return False
 
