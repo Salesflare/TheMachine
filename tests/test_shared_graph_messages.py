@@ -340,6 +340,44 @@ class Messages(unittest.TestCase):
         self.assertEqual(self.opened(), 0)  # the new mail was opened there
         self.assertIn('gm:t-1', self.ask()[1][0])
 
+    def test_every_file_a_question_runs_through_is_part_of_the_rules(self):
+        self.accounts.append('wa')
+        at, ran, root = random.Random(1), set(), str(messages.ROOT)
+        with self.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example')
+            forgotten_people.remember_private(db, {'gone@far.example'}, AT)
+        self.add(*(self.random_message(at) for _ in range(120)), self.message('cal', 'calendar.event', attendees=[{'email': 'room-1@resource.calendar.google.com', 'displayName': 'Room 1'}]))
+
+        def follow(frame, what, arg):
+            ran.add(frame.f_code.co_filename)
+        with self.store.connect() as db:
+            scope = self.scope(db)
+            graph.bulk.cache_clear()
+            sys.setprofile(follow)
+            try:
+                scope.private_units, 'gm:t-1' in scope.automated
+            finally:
+                sys.setprofile(None)
+        ran = {str(Path(f).resolve().relative_to(root)) for f in ran if f.startswith(root)}
+        self.assertIn('machine/graph/core.py', ran)
+        self.assertEqual({f for f in ran if not f.startswith('tests/')} - set(messages.RULE_FILES), set())
+
+    def test_who_is_private_is_worked_out_again_after_a_join_or_a_deletion(self):
+        """A scope is kept between requests until one of its tables changes: also those of people who are not in the Graph."""
+        from machine import stamps
+        from machine.shared_graph import kept
+        def now():
+            with self.store.connect() as db:
+                return stamps.stamp(db, kept.SCOPE_TABLES)
+        at = [now()]
+        self.change("INSERT INTO graph_merges(a,b,same,created_at) VALUES('email:new@far.example','email:old@far.example',1,?)", AT)
+        at.append(now())
+        with self.store.connect() as db:
+            forgotten_people.remember_private(db, {'gone@far.example'}, AT)
+        at.append(now())
+        self.assertNotIn(None, at)
+        self.assertEqual(len(set(map(repr, at))), 3)
+
     def test_the_rules_have_one_mark_in_every_process(self):
         told = subprocess.run([sys.executable, '-c', 'from machine.shared_graph import messages; print(messages.RULES.hex(), messages.thread_mark("gm:t-1"))'],
                               capture_output=True, text=True, cwd=Path(messages.__file__).resolve().parents[2], check=True).stdout.split()
