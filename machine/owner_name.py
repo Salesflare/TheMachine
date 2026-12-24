@@ -175,7 +175,7 @@ def sent_name(db, account_id, address):
     from machine.mail_senders import addresses
     from machine.people_names import person_name
     names = collections.Counter()
-    for r in db.execute("SELECT json_extract(metadata,'$.from') FROM (SELECT metadata FROM events WHERE account_id=? AND kind='gmail.message' AND "
+    for r in db.execute("SELECT json_extract(metadata,'$.from') FROM (SELECT metadata FROM events WHERE account_id=? AND +kind='gmail.message' AND "  # +kind: scope_check.people_written_to
                         "deleted=0 ORDER BY occurred_at DESC LIMIT ?) WHERE instr(metadata,'\"SENT\"')>0 LIMIT ?", (account_id, MAIL_LOOKED_AT, SENT_LOOKED_AT)):
         for name, sender in addresses(r[0])[:1]:
             if sender == address and name:
