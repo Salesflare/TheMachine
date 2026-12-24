@@ -202,7 +202,7 @@ class SecondhandTemplate(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if state == 'failed':
-                routines.finish(db, run['id'], 'failed', self.routines_stamp(), why=why, error=error)
+                self.routine_failed(db, run['id'], error, self.routines_stamp(), why)
             else:
                 routines.report(db, run['id'], text=text, nothing=state == 'nothing', why=why, stamp=self.routines_stamp())
 

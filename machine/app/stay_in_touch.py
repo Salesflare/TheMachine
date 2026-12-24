@@ -108,7 +108,7 @@ class StayInTouch(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if found is None:
-                routines.finish(db, run['id'], 'failed', stamp, error='no_result' if text else 'runtime_error')
+                self.routine_failed(db, run['id'], 'no_result' if text else 'runtime_error', stamp)
                 return
             if not test:  # read: the same material isn't read again for a while, or till the day the model named
                 again = stay_in_touch.later(text, picked, timeutil.local_day(timeutil.clock()))

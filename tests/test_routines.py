@@ -16,6 +16,7 @@ import machine.main as machine_main
 
 from machine.routines import core as rt  # noqa: E402
 from machine.app import routines as routines_app  # noqa: E402
+from machine.owner_error import OwnerError  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, ROUTINE_ACTIONS  # noqa: E402
 from machine.prompts import bias  # noqa: E402
 
@@ -205,7 +206,105 @@ class Runs(unittest.TestCase):
         self.answer['stop'] = {'status': 'timed_out', 'error': 'runtime_timeout'}
         self.app.routines_step()
         self.assertEqual(self.sent[-1]['action'], 'stop')
-        self.assertEqual(self.app.routines_view()['routines'][0]['runs'][0]['why'], 'It took too long.')
+        self.assertEqual(self.app.routines_view()['routines'][0]['runs'][0]['why'], 'It tries again at 07:02.')
+
+    def ends(self, error, at):
+        """The turn that is going ends with this error at that time."""
+        self.now = at
+        self.answer['status'] = {'status': 'lost' if error == 'runtime_lost' else 'error', 'error': error}
+        self.app.routines_step()
+        self.answer['status'] = {'status': 'pending'}
+
+    def shown(self):
+        run = self.app.routines_view()['routines'][0]['runs'][0]
+        self.assertFalse({'error', 'retry_at'} & set(run))
+        return run['state'], run['why']
+
+    def test_a_run_that_was_cut_off_is_tried_again_that_day_with_longer_pauses(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 7, 1)
+        self.app.routines_step()
+        ids = [self.runs()[0]['id']]
+        for error, at, then in (('runtime_lost', (7, 5), (7, 6)), ('connection_error', (7, 7), (7, 17)), ('rate_limited', (7, 20), (7, 50)), ('provider_error', (8, 0), (10, 0))):
+            self.ends(error, T(2026, 11, 9, *at))
+            self.assertEqual(self.shown(), ('failed', f'It tries again at {then[0]:02}:{then[1]:02}.'))
+            starts = len(self.starts())
+            self.now = T(2026, 11, 9, *then) - dt.timedelta(minutes=1)
+            self.app.routines_step()
+            self.assertEqual(len(self.starts()), starts)  # not before its time
+            self.now = T(2026, 11, 9, *then)
+            self.app.routines_step()
+            self.assertEqual(len(self.starts()), starts + 1)
+            run, = self.runs()  # still the one run of its date
+            self.assertEqual((run['state'], run['period'], run['id'] in ids), ('running', '2026-11-09', False))
+            ids.append(run['id'])
+        for old in ids[:-1]:  # a turn that was only thought to be over
+            with self.assertRaises(ValueError):
+                self.app.action('routine_result', {'text': 'Twice', '_routine_session': f'agent:main:assistant-review-routine-{old}'})
+        self.app.action('routine_result', {'text': 'Once', '_routine_session': f'agent:main:assistant-review-routine-{ids[-1]}'})
+        self.assertEqual([(r['state'], r['result'], r['error']) for r in self.runs()], [('ready', 'Once', None)])
+
+    def test_it_stops_trying_when_its_tries_or_its_day_are_over(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 7, 1)
+        self.app.routines_step()
+        for hour in (8, 10, 12, 14):
+            self.ends('runtime_error', T(2026, 11, 9, hour))
+            self.now = T(2026, 11, 9, hour + 2)
+            self.app.routines_step()
+        self.ends('runtime_error', T(2026, 11, 9, 17))
+        self.assertEqual(self.shown(), ('failed', 'Something went wrong. It tries again next time.'))
+        self.now = T(2026, 11, 10, 7, 1)  # its next date: a run of its own
+        self.app.routines_step()
+        self.assertEqual([(r['period'], r['state']) for r in self.runs()], [('2026-11-09', 'failed'), ('2026-11-10', 'running')])
+        self.ends('connection_error', T(2026, 11, 10, 23, 59, 30))  # tomorrow is another run's
+        self.assertEqual(self.runs()[-1]['state'], 'failed')
+
+    def test_a_try_that_never_got_its_turn_ends_with_its_day_and_a_paused_routine_tries_no_more(self):
+        rid = self.make('every day at 7 tell me what changed in my deals')
+        for day, change in ((9, None), (10, 'pause')):
+            self.now = T(2026, 11, day, 7, 1)
+            self.app.routines_step()
+            self.ends('usage_limited', T(2026, 11, day, 7, 5))
+            starts = len(self.starts())
+            if change:
+                self.act('routine_state', id=rid, to=change)
+            self.paused = 'usage'  # the limit still holds
+            self.now = T(2026, 11, day, 23) if change else T(2026, 11, day + 1, 0, 1)
+            self.app.routines_step()
+            self.paused = None
+            self.assertEqual((len(self.starts()), self.runs()[-1]['state'], self.runs()[-1]['error']), (starts, 'failed', 'usage_limited'))
+
+    def test_what_another_try_would_not_change_is_over_at_once(self):
+        self.make('every day at 7 tell me what changed in my deals')
+        for day, error in ((9, 'no_result'), (10, 'auth_failed'), (11, 'prompt_too_long')):
+            self.now = T(2026, 11, day, 7, 1)
+            self.app.routines_step()
+            self.ends(error, T(2026, 11, day, 7, 5))
+            self.assertEqual(self.runs()[-1]['state'], 'failed', error)
+
+    def test_run_now_and_run_again_start_the_same_run_at_once(self):
+        rid = self.make('every day at 7 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 7, 1)
+        self.app.routines_step()
+        for name in ('routine_run_now', 'routine_run_again'):
+            with self.assertRaisesRegex(OwnerError, 'running already'):
+                self.act(name, id=rid)
+        self.ends('runtime_lost', T(2026, 11, 9, 7, 5))
+        self.act('routine_run_now', id=rid)
+        self.app.routines_step()
+        self.assertEqual((len(self.starts()), len(self.runs())), (2, 1))
+        self.ends('no_result', T(2026, 11, 9, 7, 9))
+        self.assertEqual(self.runs()[0]['state'], 'failed')
+        self.act('routine_run_again', id=rid)
+        self.app.routines_step()
+        run, = self.runs()
+        self.assertEqual((len(self.starts()), run['state'], run['period'], run['error']), (3, 'running', '2026-11-09', None))
+        self.app.action('routine_result', {'text': 'Once', '_routine_session': f'agent:main:assistant-review-routine-{run["id"]}'})
+        with self.assertRaisesRegex(OwnerError, 'nothing to run again'):
+            self.act('routine_run_again', id=rid)
+        with self.assertRaises(ValueError):
+            self.act('routine_run_again', owner=False, id=rid)
 
     def test_it_waits_for_the_budget_and_runs_one_at_a_time(self):
         self.make('every day at 7 tell me what changed in my deals')
