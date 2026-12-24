@@ -29,7 +29,7 @@ MEETING_RULE = ('Meeting notes and transcripts (kinds ' + ', '.join(MEETING_RECO
 # teammate's forwarded recap is plain mail with no meeting hint, so this conditional rule never reaches it
 
 ANSWER = '''{
- "todos": [{"event_ids": [ids, the main message first], "still_to_do": "the step someone still has to take, or null when nothing is left", "card_id": "an existing to-do's suggestion_id, when it is the same matter",
+ "todos": [{"event_ids": [ids, the main message first], "card_id": "an existing to-do's suggestion_id, when it is the same matter",
    "title": "...", "body": "...", "personal": false, "due": "YYYY-MM-DD", "when": "now | YYYY-MM-DD", "urgent": false, "importance": "high | low", "shape": "rising | fading",
    "prepare_ahead": false, "owner_step": false, "waiting_on": "...", "project": "...", "org": "...", "done_when": "...",
    "done_check": {"url": "...", "expect": ["..."]}, "bill": {"payee", "invoice", "amount"}, "asks": ["..."], "expires_at": "...", "expires_what": "...", "mail_asks": "...",

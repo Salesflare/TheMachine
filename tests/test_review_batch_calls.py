@@ -225,33 +225,6 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(len(self.rows('SELECT id FROM suggestions')), 1)
         self.assertIn(ids['three'], json.loads(self.rows('SELECT event_ids FROM suggestions')[0]['event_ids']))
 
-    def test_a_to_do_that_says_nothing_is_left_is_never_made(self):
-        ids = self.commit(message('one', 'Certificate', 'It could not be renewed'), message('two', 'Certificate', 'Renewed after all'),
-                          message('three', 'Contract', 'Can you sign it?'))
-        model = Model({'todos': [{'event_ids': [ids['one'], ids['two']], 'still_to_do': None, 'title': 'Certificate renewed after all', 'body': 'It is fine.'},
-                                 {'event_ids': [ids['three']], 'still_to_do': 'the owner signs', 'title': 'Sign the contract', 'body': 'Sam asks.'}]})
-        result, _ = self.review(model)
-        self.assertEqual((result, len(model.prompts)), ('ok', 1))  # no second call
-        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Sign the contract'])
-        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
-        said = batch_review.no_todo_lines({'todos': [{'event_ids': [1, 2], 'still_to_do': None, 'title': 'Renewed'}], 'no_todo': [{'event_id': 2, 'why': 'Fixed'}]})
-        self.assertEqual({e['event_id']: e['why'] for e in said}, {1: 'Renewed', 2: 'Fixed'})  # its own line goes before the title
-
-    def test_an_open_to_do_is_never_rewritten_to_say_nothing_is_left(self):
-        ids = self.commit(message('one', 'Certificate', 'It could not be renewed'))
-        self.review(Model({'todos': [{'event_ids': [ids['one']], 'still_to_do': 'check the DNS', 'title': 'Check the DNS settings', 'body': 'It failed.'}]}))
-        card = self.rows('SELECT id FROM suggestions')[0]['id']
-        self.app.config['review_worker']['gap_seconds'] = 0
-        ids = self.commit(message('two', 'Certificate', 'Renewed after all'))
-        model = Model({'todos': [{'event_ids': [ids['two']], 'card_id': card, 'still_to_do': None, 'title': 'No action needed', 'body': 'Renewed.'}]},
-                      {'handled': [{'suggestion_id': card, 'reason': 'the certificate was renewed', 'event_ids': [ids['two']]}]})
-        with patch_everywhere(a, 'now', return_value=(dt.datetime.fromisoformat(a.now()) + dt.timedelta(minutes=30)).isoformat()):
-            self.review(model)
-        self.assertIn('nothing is left', model.prompts[1])
-        row = self.rows('SELECT title,handled_hint FROM suggestions')[0]
-        self.assertEqual(row['title'], 'Check the DNS settings')
-        self.assertTrue(row['handled_hint'])
-
     def test_a_refused_to_do_is_told_back_and_answered_again(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
         calls = []
