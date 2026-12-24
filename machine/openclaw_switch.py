@@ -580,10 +580,10 @@ def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep)
     keep(path, to='unused', unit=unit, done=True)
 
 
-def used_again(path, config, run, sleep):
+def used_again(path, config, run, sleep, force=False):
     """back(), from unused: our bridge goes in as it is now, and the app uses OpenClaw again."""
     openclaw_cli.closed = False
-    if openclaw_off.unused(config) and (reasons := seen(config, running_here)):
+    if openclaw_off.unused(config) and not force and (reasons := seen(config, running_here)):
         raise Refused(reasons)
     keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'})
     if command(config, run, 'plugins', 'install', '--link', '--force', '--accept-capabilities', str(BRIDGE), timeout=300).returncode or \
@@ -630,19 +630,20 @@ def bot_token(config):
     return bool(telegram_bot.token(config))
 
 
-def back(path, run=onboarding.run, sleep=time.sleep, **wait):
-    """All of OpenClaw again. The app uses it only once the Gateway answers; until then it works on without. One that was cut off goes on."""
+def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
+    """All of OpenClaw again. The app uses it only once the Gateway answers; until then it works on without. One that was cut off goes on.
+    force: also while work goes on, which is cut off then."""
     config, last = onboarding.load(path), kept(path)
     had(config)
     if openclaw_off.unused(config) or 'unused' in (last.get('to'), last.get('from')):
-        return used_again(path, config, run, sleep)
+        return used_again(path, config, run, sleep, force)
     if not openclaw_off.on(config) and (last.get('to') != 'back' or last.get('done')):
         return
     unit, enabled = last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
     slimmed = files(config)[1].exists()
-    if openclaw_off.on(config) and (reasons := seen(config, running_here)):  # its model calls go through a lean one, and its browser closes
+    if openclaw_off.on(config) and not force and (reasons := seen(config, running_here)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
     ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
@@ -672,10 +673,10 @@ def here(config):
     return 'never' if openclaw_off.never(config) else 'lean' if openclaw_off.lean(config) else 'unused' if openclaw_off.unused(config) else 'off' if openclaw_off.on(config) else 'on'
 
 
-def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
+def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sleep, **wait):
     """What a hosted Machine is told to be (`want`: 'off', 'lean' or 'on'), again every few minutes and after each change of its AI. It goes as
     far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
-    never stays without anyone who does it. act=False: only look. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
+    never stays without anyone who does it. act=False: only look. force, with 'on': back now, whatever runs. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
     'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting'}."""
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
@@ -686,7 +687,7 @@ def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
         why, act = ['The owner keeps OpenClaw for themselves here (assistant openclaw unused).'], False
     if act:
         try:
-            why = toward(path, want, run, sleep, wait)
+            why = toward(path, want, run, sleep, wait, force)
         except Refused as refused:
             why, undone_ = refused.reasons, refused.undone
     config, last = onboarding.load(path), kept(path)
@@ -696,7 +697,7 @@ def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
             'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config)}
 
 
-def toward(path, want, run, sleep, wait):
+def toward(path, want, run, sleep, wait, force=False):
     """follow's changes. Why it isn't what was asked; [] when it is."""
     config, last = onboarding.load(path), kept(path)
     if (config.get(openclaw_off.WANT) or 'on') != want:  # first: from here on work that nobody can do waits instead of failing
@@ -711,7 +712,7 @@ def toward(path, want, run, sleep, wait):
         turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
         now = cut
     elif cut or now != 'on' and (want == 'on' or why):
-        back(path, run, sleep=sleep, **wait)
+        back(path, run, sleep=sleep, force=force and want == 'on', **wait)
         now, anew = 'on', True
     if want == 'on':
         return []

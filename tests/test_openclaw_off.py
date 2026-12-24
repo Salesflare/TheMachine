@@ -714,6 +714,12 @@ class Switch(Here):
         self.sql("INSERT INTO review_runs VALUES('one','recovering','2999-01-01T00:00:00+00:00','openclaw_unavailable','2026-01-01T00:00:00+00:00')")
         self.assertEqual(self.follow('off')['is'], 'on')
 
+    def test_forced_back_does_not_wait_for_what_runs(self):
+        self.follow('off')
+        self.sql("INSERT INTO preparations(status) VALUES('running')")
+        self.assertEqual(self.follow('on')['is'], 'off')
+        self.assertEqual(self.follow('on', force=True)['is'], 'on')
+
     def test_a_gateway_somebody_started_stops_again(self):
         self.follow('off')
         self.gateway = 'active'
