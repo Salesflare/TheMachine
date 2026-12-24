@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import email.utils
+import json
+
+from machine import table_names
 
 # The sources a setup hint may suggest when their mail keeps coming in: (service, label, sender domains)
 HINT_SOURCES = (('github', 'GitHub', ('github.com',)), ('slack', 'Slack', ('slack.com',)),
@@ -26,14 +29,19 @@ def only_in(accounts):
     return f" AND account_id IN ({','.join('?' * len(accounts))})", tuple(sorted(accounts))
 
 
+# By account and time (table_names.ACCOUNTS): without the account SQLite read every message on the Machine for each service
+MAILS_FROM = """SELECT *,json_extract(metadata,'$.from') AS sender FROM events
+ WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND history=0 AND occurred_at>=:since AND +kind IN ('gmail.message','ms_graph.message')
+ AND EXISTS (SELECT 1 FROM json_each(:like) WHERE lower(json_extract(metadata,'$.from')) LIKE value)
+ ORDER BY occurred_at DESC LIMIT :most"""
+
+
 def mails_from(db, domains, since, enough, accounts=None, *, visible=None):
     """How many mails since `since` came from one of these domains (sender_domain_in), counting up to `enough`; only in
     these accounts' mail when given."""
-    only, ids = only_in(accounts)
-    like = ' OR '.join("lower(json_extract(metadata,'$.from')) LIKE ?" for _ in domains)
-    rows = db.execute(f"SELECT *,json_extract(metadata,'$.from') AS sender FROM events WHERE kind IN ('gmail.message','ms_graph.message') AND history=0 "
-                      f"AND occurred_at>=? AND ({like}){only}" + (' ORDER BY occurred_at DESC LIMIT 400' if visible is not None else ''),
-                      (since, *[f'%@%{d}%' for d in domains], *ids))
+    ids = [r[0] for r in db.execute(table_names.ACCOUNTS[1:-1])] if accounts is None else sorted(accounts)
+    rows = db.execute(MAILS_FROM, {'accounts': json.dumps(ids), 'since': since, 'like': json.dumps([f'%@%{d}%' for d in domains]),
+                                   'most': -1 if visible is None else 400})
     found = 0
     for row in rows:  # the LIKE only narrows: the sender's own domain must be the service's (not x.com in fedex.com)
         found += sender_domain_in(row['sender'], domains) and (visible is None or visible(row))
