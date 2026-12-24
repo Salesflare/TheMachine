@@ -15,7 +15,7 @@ const boards=[{id:1,name:'Alpha testers',stages,side:false,visibility:'team',pro
  by:'review',at:day(3),event_id:105,first:false,days:3,no_reply_days:0,org:{name:'Ember labs',logo:null}}]}];
 // Ada's whole page waits until the test lets it go. Only hers: a record fetched ahead (a pointer over a board tile, which
 // under load can come late) answers at once, so it never takes the place of hers in the queue.
-const held=[],release=()=>{for(const r of held.splice(0))r()};let wholeAsked=0,headAsked=0,fuAsked=0;
+const held=[],release=()=>{for(const r of held.splice(0))r()};const asked=async page=>{for(const end=Date.now()+10000;!held.length&&Date.now()<end;)await page.waitForTimeout(25)};let wholeAsked=0,headAsked=0,fuAsked=0;
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
@@ -61,7 +61,7 @@ try{
   if(shotDir)await page.screenshot({path:`${shotDir}/whole-${tag}.png`});
   // A quiet refresh asks only for the whole page
   const h2=headAsked,w2=wholeAsked;const quiet=page.evaluate(()=>people(graphNode,true));quiet.catch(()=>{});
-  for(const end=Date.now()+10000;!held.length&&Date.now()<end;)await page.waitForTimeout(25);release();await quiet;
+  await asked(page);release();await quiet;
   assert.deepEqual([headAsked-h2,wholeAsked-w2],[0,1],tag);
   // A finger (or a resting pointer) on a row asks for the whole page before the click: while that is still on its way the head comes first too
   await page.evaluate(()=>showTab('people','people'));await page.locator('#people-view .person-page').waitFor({state:'detached'});
@@ -72,7 +72,7 @@ try{
   // ...and when it is already here, it is drawn at once and no head is asked for
   await page.evaluate(()=>showTab('people','people'));await page.locator('#people-view .person-page').waitFor({state:'detached'});
   const h4=headAsked;await page.evaluate(()=>{graphPeek.clear();graphPeekStart('person:a')});
-  for(const end=Date.now()+10000;!held.length&&Date.now()<end;)await page.waitForTimeout(25);release();
+  await asked(page);release();
   await page.waitForFunction(()=>graphPeek.get('person:a')?.here);await page.evaluate(()=>{people('person:a')});
   await page.locator('#people-view .graph-timeline',{hasText:'Pricing for the pilot'}).waitFor();assert.equal(headAsked-h4,0,tag);
   await context.close()}
