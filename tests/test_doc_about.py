@@ -9,7 +9,7 @@ from unittest import mock
 from pathlib import Path
 
 import machine.main as machine_main
-from machine import kinds
+from machine import kinds, stamps
 from machine.graph import about_rules, core as graph, doc_about, doc_links
 
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -107,6 +107,40 @@ class Kept(unittest.TestCase):
             db.execute('DROP TABLE doc_about_state')
             doc_about.ensure(db)
         self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 3)
+
+    def test_with_nothing_changed_the_names_are_not_worked_out_again(self):
+        def looked():
+            """What a step with the notes read long ago does: how many it read, and whether it worked out the names."""
+            with mock.patch.object(doc_about, 'records', wraps=doc_about.records) as records:
+                return doc_about.step(self.store, CONFIG, pause=0), records.call_count
+
+        def old():
+            with self.store.connect() as db:
+                db.execute("UPDATE doc_about_state SET read_at='2020-01-01'")
+        old()
+        self.assertEqual([looked(), looked()], [(0, 1)] * 2)  # tables without their counters: worked out each time
+        with self.store.connect() as db:
+            stamps.watch(db, ('projects', 'project_people'))
+            stamps.watch_graph_who(db)
+            stamps.watch_graph_shared(db)
+        self.assertEqual([looked(), looked()], [(0, 1), (0, 0)])
+        changes = ("UPDATE graph_nodes SET name='Ann Marshall' WHERE id='email:%s'" % ANN,
+                   "INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('email:new@harbor.example','person','Nora Quist','{}',1,1)",
+                   "INSERT INTO projects(name,created_at) VALUES('Harbor rollout','2026-12-01')")
+        for change in changes:
+            with self.store.connect() as db:
+                db.execute(change)
+            self.assertEqual(looked()[1], 1, change)
+            old()
+            looked()
+        self.assertEqual(looked(), (0, 0))
+        with self.store.connect() as db:  # one read against older names comes of age, nothing else changed
+            db.execute("UPDATE doc_about_state SET names_hash='older' WHERE event_id=(SELECT min(event_id) FROM doc_about_state)")
+        self.assertEqual(looked(), (1, 1))
+        old()
+        looked()
+        with mock.patch.object(doc_about, 'LOOK_AGAIN', 0):
+            self.assertEqual(looked(), (0, 1))
 
     def test_a_document_changed_while_it_is_read_is_read_again(self):
         self.store.commit_page('wnotes', {}, [page(5, 'Bread for Ann Marsh')])
