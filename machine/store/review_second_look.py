@@ -1,5 +1,5 @@
 """One question before a review with tools ends (Store.second_look, flag review_who_next): the messages it was given and left
-without an answer, asked about once and all together. Every reason is read from what the review saved and wrote down, no words
+without an answer, asked about once and all together, and once more for one put down to a to-do about someone else. Every reason is read from what the review saved and wrote down, no words
 are judged and no model is called. It only asks: "nothing to do" is as good an answer, and the next finish is taken as it is."""
 import datetime as dt
 import json
@@ -20,8 +20,10 @@ REASONS = {
     'owner_next': 'no to-do, while your line says the owner acts next or names a to-do that is not open',
     'no_answer': 'nothing saved and no line about it',
     'open_todo': 'newer than an open to-do of the same conversation, which still says what it said before',
+    'others_todo': 'the to-do your line names is about someone else. If another open to-do says it already, name that one; if none does and '
+                   'its own sender needs something from the owner, suggest a new to-do for them, without that card_id',
 }
-ASK = ('Not finished yet: one look back, asked once.\n{left}\nDecide each on what the message says. Nothing to do is as good an answer as a '
+ASK = ('Not finished yet: one look back.\n{left}\nDecide each on what the message says. Nothing to do is as good an answer as a '
        'to-do: then give it a no_todo line with who acts next, and leave it at that. Save only what the owner really needs: suggest for a new '
        'matter; for an open to-do, suggest with its card_id when the message changes what is asked, card_id and waiting_on when the owner did '
        'their part and someone else is next, or looks_handled when it is over. Then finish again, with every message you judged in reviewed_ids.')
@@ -42,6 +44,18 @@ def owner_next(db, batch, no_todo):
         card = db.execute('SELECT status FROM suggestions WHERE id=?', (who,)).fetchone()
         if not (card and card['status'] in todo_states.OPEN) and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED):
             found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]})"
+    return found
+
+
+def others_todo(db, batch, no_todo, about_other):
+    """The no_todo lines that name an open to-do about someone else, where another customer asks the same thing in the same words
+    (2026-12-24). about_other(card_id, event_id): machine/store/whose_matter.py's word. {event_id: that to-do, in words}"""
+    found = {}
+    for line in _lines(no_todo):
+        event_id, card_id = int(line['event_id']), str(line.get('next') or '').strip()
+        card = event_id in batch and db.execute('SELECT id,title,status FROM suggestions WHERE id=?', (card_id,)).fetchone()
+        if card and card['status'] in todo_states.OPEN and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED) and about_other(card['id'], event_id):
+            found[event_id] = f"your line names to-do {card['id']} \"{str(card['title'] or '')[:80]}\""
     return found
 
 
@@ -111,8 +125,9 @@ def _untouched(db, row):
     return None
 
 
-def left(db, items, reviewed_ids, no_todo, replies, since, hidden=()):
-    """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about."""
+def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, again=False):
+    """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about. again: it was asked before, so
+    only what it can't have meant is."""
     batch = {i['id'] for i in items if not i.get('excluded')} - set(hidden)
     if not batch:
         return {}
@@ -126,6 +141,10 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=()):
     def ask(event_id, reason, more=''):
         if event_id in rows:
             found.setdefault(event_id, (reason, f"{event_id} \"{str(rows[event_id]['title'] or '')[:80]}\"" + (f': {more}' if more else '')))
+    for event_id, line in others_todo(db, batch, no_todo, about_other).items():
+        ask(event_id, 'others_todo', line)
+    if again:
+        return found
     for event_id, line in owner_next(db, batch, no_todo).items():
         ask(event_id, 'owner_next', line)
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):

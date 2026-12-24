@@ -40,7 +40,7 @@ class Side:
     """Who a set of messages is from, to and about: outsiders by every id and name known, and colleagues apart."""
     def __init__(self, db, rows, owner):
         from machine.store.cards import thread_keys  # cards.py may ask here too
-        self.ids, self.orgs, self.names, self.colleagues, self.threads, self.numbers = set(), set(), [], set(), set(), set()
+        self.ids, self.orgs, self.names, self.org_names, self.colleagues, self.threads, self.numbers = set(), set(), [], set(), set(), set(), set()
         self.threads |= thread_keys(rows)
         self.text = ''
         for r in rows:
@@ -68,6 +68,7 @@ class Side:
         self.names += [n for n in (name, node and node['name'], node and node['org_name']) if n]
         if node and node['org']:
             self.orgs.add(node['org'])
+            self.org_names.add(node['org_name'])
         if domain and domain not in FREEMAIL:
             self.orgs.add(enrichment.registrable(domain))
 
@@ -81,9 +82,22 @@ def named(names, others, text):
                for name in names for w in name_words(name) - shared)
 
 
-def same_names(a, b):
-    """Whether two lists hold one name, or a part of it: "Lena" and "Lena Frisk"."""
-    return any(x and y and (x <= y or y <= x) for x in map(name_words, a) for y in map(name_words, b))
+def alike(a, b):
+    """Whether one name is the other, or a part of it: "Lena" and "Lena Frisk", "L. Frisk" and "Lena Frisk"; not "Lena B"
+    and "Lena K", nor "Unit 7" and "Unit 67"."""
+    if not name_words(a) & name_words(b):
+        return False
+    short, long = sorted((set(folding.words(person_name(n))) for n in (a, b)), key=len)
+    begins = lambda x, y: len(x) == 1 and x.isalpha() and y.startswith(x)
+    return all(any(x == y or begins(x, y) or begins(y, x) for y in long) for x in short)
+
+
+def same_names(todo, proof):
+    """Whether two sides hold one person's or organization's name. One word alone ("Lena", "Support") says nothing between
+    two organizations: each has its own. The same full name at two addresses is one person."""
+    apart = todo.orgs and proof.orgs  # not the same ones: someone_else asked that first
+    whole = lambda side, name: name in side.org_names or len(folding.words(person_name(name))) > 1
+    return any(alike(x, y) and (not apart or whole(todo, x) and whole(proof, y)) for x in todo.names for y in proof.names)
 
 
 def called(orgs, text):
@@ -117,7 +131,7 @@ def someone_else(db, card, event_ids, config, colleagues=True):
         return False
     words = f"{card['title']}\n{card['body']}"
     return not (todo.threads & proof.threads or todo.ids & proof.ids or todo.orgs & proof.orgs
-                or str(card['project'] or '').lower() in projects or same_names(todo.names, proof.names)
+                or str(card['project'] or '').lower() in projects or same_names(todo, proof)
                 or numbers(f'{words}\n{todo.text}') & proof.numbers
                 or named(todo.names, proof.names, proof.text) or called(todo.orgs, proof.text)
                 or named(proof.names, todo.names, words) or called(proof.orgs, words))
