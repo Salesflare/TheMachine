@@ -36,6 +36,18 @@ On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth logi
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
+## Choose your AI on your own computer
+
+On a computer of your own, without OpenClaw, **Settings**, **Model** is where you choose the AI. **To-dos** says **Choose your AI** until there is one.
+
+- **Continue with ChatGPT**: your ChatGPT plan. Turn on **Also for work it does by itself** too, or your Machine only works when you ask it to.
+- **Use Claude**: your Claude plan, through Claude Code on your Machine's computer. Install it there and sign in first.
+- **API key**: from Anthropic, OpenAI, Google Gemini, Mistral or OpenRouter. Pick the provider, paste the key and press **Use this key**. You pay the provider for what your Machine uses. The key stays on that computer and is never shown again.
+
+Your Machine tries a new choice with a short question first. No answer? Then it says why and keeps the AI it had.
+
+In a terminal, `assistant ai` does the same.
+
 ## Straight to ChatGPT
 
 On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
@@ -94,7 +106,7 @@ If the limit is reached before your first look, To-dos says so, and the first lo
 
 A free-tier key's limits are too low for your Machine, and waiting doesn't fix that. When a free-tier key, or a Gemini key that can't take one short test, hits its limit, **Needs you** says "Your AI key keeps hitting its limits, as free-tier keys do." Use a key with billing turned on. On a hosted Machine, **Pick your AI** opens Your AI, and **Use Included AI** switches over in one press.
 
-If your AI doesn't answer its short test in time, or OpenClaw is still starting, To-dos says "Your AI didn’t answer yet. It tries again in a few minutes." There is nothing to do: the test runs again by itself.
+If your AI doesn't answer its short test in time, or is still starting, To-dos says "Your AI didn’t answer yet. It tries again in a few minutes." There is nothing to do: the test runs again by itself.
 
 If your AI provider refuses your API key or its billing before your first look, for example because the key was deleted, the first look waits. **Needs you** says "Your API key stopped working. Check its credits, add a new key or use another AI."
 

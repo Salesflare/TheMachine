@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -206,6 +207,21 @@ class Words(Home):
         self.assertNotIn('openclaw', json.dumps(shown).lower())
         self.assertEqual([s['service'] for s in offered if 'openclaw' in str((s['form'] or {}).get('note')).lower() and s['service'] != 'android'], [])
         self.assertIn('gateway', [source['service'] for source in onboarding.catalog({})])
+
+    def test_a_help_page_names_it_only_for_someone_who_has_it(self):
+        # A page is the same on every Machine: a line with the word says itself who it is for, or stands under a heading that does
+        has = re.compile(r'\b(?:if|used|using|with|through|when)\b[^.?:]*OpenClaw|OpenClaw[^.]*if you (?:have|connected)|without OpenClaw', re.I)
+        for path in sorted((ROOT / 'docs/help').glob('*.md')):
+            under, led, front = '', '', path.read_text().split('---\n', 2)
+            for line in front[2].splitlines():
+                under = line if line.startswith('#') else under
+                led = '' if line.startswith('#') else line if line.endswith(':') else led
+                if 'openclaw' in line.lower() and 'OpenClaw' not in under + led:
+                    self.assertRegex(line, has, f'{path.name}: say who this is for, or leave OpenClaw out')
+        for page in ('README.md', 'docs/getting-started.md', 'docs/help/self-hosted-setup.md', 'install.ps1'):
+            for line in (ROOT / page).read_text().splitlines():
+                if re.search(r'git clone|^cd |^## .*OpenClaw', line):
+                    self.assertNotIn('openclaw', line.lower(), page)
 
     def test_what_a_terminal_says(self):
         for service in ('linkedin', 'x', 'android'):

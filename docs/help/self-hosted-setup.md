@@ -10,8 +10,8 @@ Run The Machine on your own computer for free. It's open source (AGPL), and your
 
 ## What it needs
 
-- OpenClaw 2026.11.10 or newer, the open-source agent The Machine runs on. The installer offers to install it.
-- Python 3.12 or newer, and Node.js 24 (24.22.1 or newer) or 26.12.1 or newer, not 25.
+- An AI: your ChatGPT or Claude plan, or an API key.
+- Python 3.12 or newer, and Node.js 24 (24.16 or newer) or 26.1 or newer, not 25.
 - Tailscale, to reach your dashboard from your phone.
 - A normal user account, not root.
 
@@ -19,12 +19,14 @@ Run The Machine on your own computer for free. It's open source (AGPL), and your
 
 On Linux or macOS (macOS is in beta):
 
-1. `git clone https://github.com/Salesflare/TheMachine.git ~/.openclaw/workspace/tools/personal-assistant`
-2. `cd ~/.openclaw/workspace/tools/personal-assistant && ./install.sh`
+1. `git clone https://github.com/Salesflare/TheMachine.git ~/.the-machine/app`
+2. `cd ~/.the-machine/app && ./install.sh`
 
 On Windows (beta), it runs inside WSL2. In PowerShell, run `irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex`. It sets up WSL2 with Ubuntu and everything the app needs, then runs `./install.sh`.
 
-Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again.
+Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again. Otherwise you choose your AI in the dashboard: see [Choose your AI](model.md#choose-your-ai-on-your-own-computer).
+
+Using OpenClaw on that computer already? Your Machine then works with it, and takes its model and sign-in from there.
 
 The installer finds your accounts, connects them one by one, and shows a preview of last week before anything turns on.
 

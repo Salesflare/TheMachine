@@ -6,8 +6,7 @@ The short way: install it (step 1), open the dashboard, pair the Machine with yo
 
 ## Before you start
 
-- [ ] **OpenClaw** 2026.11.10 or later, with the Gateway running. Telegram is optional: with a bot, check that it answers you in Telegram; without one, to-dos reach you through the dashboard app (see Phone notifications below). No OpenClaw yet? Skip this one: the installer offers to install it and walks you through its setup (step 1).
-- [ ] **Node.js** 24.22.1+ (24.x) or 26.12.1+, and **Python 3.12+**.
+- [ ] **Node.js** 24.16+ (24.x) or 26.1+, and **Python 3.12+**.
 - [ ] **Tailscale** on this machine and your phone, logged in (`sudo tailscale up`), for the dashboard.
 - [ ] Your own user account, not root. Linux: a systemd user session (a normal login; over SSH that works too). macOS: you are signed in to the desktop. Windows: see [Windows](#windows-beta).
 - [ ] Gmail, Google Calendar and Outlook need nothing extra: once the Machine is paired with your account, **Sign in with Google** or **Sign in with Microsoft** in the dashboard connects them ([step 2](#2-connect-your-sources)). Other sources, any time later: `wacli` for WhatsApp, the OpenClaw Android app paired as a node for phone notifications ([how](#pairing-your-android-phone)), [Sign in with Slack](help/slack.md) and [Sign in with Zoom](help/zoom.md), a Salesflare API key, `gh` for GitHub. Only the terminal way for Gmail needs `gog` with your own OAuth client.
@@ -15,26 +14,24 @@ The short way: install it (step 1), open the dashboard, pair the Machine with yo
 ## 1. Install
 
 ```bash
-git clone https://github.com/Salesflare/TheMachine.git ~/.openclaw/workspace/tools/personal-assistant
-cd ~/.openclaw/workspace/tools/personal-assistant
+git clone https://github.com/Salesflare/TheMachine.git ~/.the-machine/app
+cd ~/.the-machine/app
 ./install.sh
 ```
 
-The installer first moves the checkout to the newest signed release and checks its signature, so you never run unreleased code from main. Without OpenClaw, it then offers to install it.
+The installer first moves the checkout to the newest signed release and checks its signature, so you never run unreleased code from main. The Machine's own engine, the part that runs your AI, is fetched and checked against the checksums in that release.
 
-Signed in to Claude Code on this computer? Then it asks whether your Machine may use it, and sets OpenClaw up by itself: no other model to pick. Signed out, it offers to start `claude auth login` first. This needs a paid Claude plan or an API key in Claude Code. See [Your Claude plan](models.md#your-claude-plan).
+Signed in to Claude Code on this computer? Then it asks whether your Machine may use it. Signed out, it offers to start `claude auth login` first. This needs a paid Claude plan or an API key in Claude Code. See [Your Claude plan](models.md#your-claude-plan).
 
-Otherwise it starts OpenClaw's own setup and tells you what to pick there:
+Otherwise paste an Anthropic API key, or press Enter and choose your AI in the dashboard, under **Settings**, **Model**: your ChatGPT plan, your Claude plan, or a key from Anthropic, OpenAI, Google, Mistral or OpenRouter. `assistant ai` does the same in a terminal. A new choice is tried with one short question and kept only when that is answered. Keys go into a folder only you can read (`~/.local/share/personal-assistant/ai`).
 
-- your model provider;
-- yes to running the Gateway as a service;
-- optionally, Telegram as a channel. Skip it to use the dashboard app's notifications instead.
+**OpenClaw already on this computer?** The Machine works with it as before: it takes its model and sign-in, and adds a bridge to its Gateway.
 
-For Telegram you make a bot first: message @BotFather, send /newbot, choose a name, find a free username ending in "bot", and paste the token it gives you. Check: your bot answers you in Telegram.
+For Telegram, with OpenClaw, you make a bot first: message @BotFather, send /newbot, choose a name, find a free username ending in "bot", and paste the token it gives you. Check: your bot answers you in Telegram.
 
 The wizard fills in what it can find, so most questions only need Enter:
 
-- **Telegram ID (optional):** press Enter to skip Telegram. Otherwise taken from OpenClaw (your owner entry or approved senders). If OpenClaw doesn't know you yet, the installer asks you to message your bot, reads your ID from the pairing request and offers to approve it.
+- **Telegram ID (optional, only with OpenClaw):** press Enter to skip Telegram. Otherwise taken from OpenClaw (your owner entry or approved senders). If OpenClaw doesn't know you yet, the installer asks you to message your bot, reads your ID from the pairing request and offers to approve it.
 - **Tailscale login and dashboard host:** from `tailscale status` (on a tagged machine, type the login you use on your phone).
 - **Company:** from your email address; answer "personal" if these are private accounts.
 - **Sources:** suggested from what is installed and linked here (gog, a linked WhatsApp, a paired Android phone).
@@ -42,11 +39,11 @@ The wizard fills in what it can find, so most questions only need Enter:
 
 ### macOS (beta)
 
-The same three commands. Get the prerequisites with [Homebrew](https://brew.sh): `brew install python@3.12 node@24 git`, plus `brew install gogcli` only for the terminal way to Gmail and Calendar, and the [Tailscale app](https://tailscale.com/download/mac). The service runs as a launchd agent (`~/Library/LaunchAgents/computer.themachine.assistant.plist`) that starts at login; its log is in `~/Library/Logs/TheMachine/assistant.log`. OpenClaw's Gateway runs as its own launchd agent (`openclaw gateway install`). Not on macOS yet: the browser viewer (`--browser-viewer`) and the Gateway log source.
+The same three commands. Get the prerequisites with [Homebrew](https://brew.sh): `brew install python@3.12 node@24 git`, plus `brew install gogcli` only for the terminal way to Gmail and Calendar, and the [Tailscale app](https://tailscale.com/download/mac). The service runs as a launchd agent (`~/Library/LaunchAgents/computer.themachine.assistant.plist`) that starts at login; its log is in `~/Library/Logs/TheMachine/assistant.log`. An OpenClaw you have keeps its Gateway in a launchd agent of its own. Not on macOS yet: the browser viewer (`--browser-viewer`) and the Gateway log source.
 
 ### Windows (beta)
 
-The Machine runs inside WSL2 (Linux), next to OpenClaw's Gateway, which OpenClaw also recommends on Windows. In PowerShell:
+The Machine runs inside WSL2 (Linux). In PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex

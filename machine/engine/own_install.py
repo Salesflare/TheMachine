@@ -42,7 +42,7 @@ def offer_ai(config, ui, claude):
     try:
         choice = {'provider': 'claude'} if claude(ui) else None
         if not choice:
-            ui.say('\nYour Machine needs an AI. You can use an Anthropic API key: ' + own_ai.KEYS['anthropic'])
+            ui.say('\nYour Machine needs an AI. ChatGPT, or another provider\'s key: choose it in the dashboard, under Settings, Model. Or use an Anthropic API key here: ' + own_ai.KEYS['anthropic'])
             key = ui.secret('Paste the key (it doesn\'t show; Enter skips this)')
             choice = {'provider': 'anthropic', 'key': key} if key else None
         if choice:
@@ -52,8 +52,8 @@ def offer_ai(config, ui, claude):
         return ui.say(f'  ✗ {refused}\n    Try again: assistant ai')
     except (KeyboardInterrupt, EOFError):
         pass
-    ui.say('\n  No AI chosen yet. Choose one later: assistant ai')
+    ui.say('\n  No AI chosen yet. Choose one in the dashboard, under Settings, Model.')
 
 
 def next_step(config):
-    return ['  - Choose your AI: assistant ai'] if openclaw_off.never(config) and not own_ai.chosen(config) else []
+    return ['  - Choose your AI in the dashboard: Settings, Model (or: assistant ai)'] if openclaw_off.never(config) and not own_ai.chosen(config) else []
