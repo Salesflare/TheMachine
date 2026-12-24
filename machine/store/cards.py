@@ -15,12 +15,12 @@ import deletion_reach
 from machine.fleet import family_done
 from machine.graph import card_lead, core as graph
 import i18n
-import todo_org
+from machine.todos import org as todo_org
 import locale_prefs
 from machine import mail_senders
 from machine.meetings import meeting_mail
 import meeting_prep
-import priority
+from machine.todos import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine import notify_again
 from machine.cards import current_title, delivery_time, group_sender
@@ -34,8 +34,8 @@ from machine.sources.connectors import connector_broken, connector_services, loa
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
 from timeutil import local_tz, now
-import task_sync
-import todo_areas
+from machine.todos import task_sync
+from machine import todo_areas
 from machine import names, todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
 from machine.store import proposals, row_sides, whose_matter
@@ -723,7 +723,7 @@ class CardsStore:
         quiet: a new card is not sent by itself (delivery not_sent); a ping about it already went (the team brief's summary).
         hold: with ahead, its draft waits until reviews have caught up (ahead_hold.py); the card itself goes as any other.
         importance ('high', 'low') and shape ('rising', 'fading'): the review's words for its effective priority
-        (priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
+        (machine/todos/priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
         if _db is None:
             with self.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -853,7 +853,7 @@ class CardsStore:
                     db.execute('UPDATE suggestions SET expires_at=?,expires_what=? WHERE id=?', (*expiry, target['id']))
                 if org is not None and not saved.get('attached'):  # the review's latest word on what it is about
                     db.execute('UPDATE suggestions SET org=? WHERE id=?', (org, target['id']))
-                if (importance or shape) and not saved.get('attached'):  # its latest word on how much it matters (priority.py)
+                if (importance or shape) and not saved.get('attached'):  # its latest word on how much it matters (machine/todos/priority.py)
                     db.execute('UPDATE suggestions SET importance=coalesce(?,importance),shape=coalesce(?,shape) WHERE id=?', (importance, shape, target['id']))
                 return saved
             if due:
@@ -1231,7 +1231,7 @@ class CardsStore:
     def attach_flagged_task(self, row, then, side=None):
         """Tie a flagged task to an open to-do for its Outlook thread, adding the task as evidence. A closed one stays
         closed: the open task gets a to-do of its own. side: the task is in The Machine's own Work or Personal list
-        (task_sync.py), so only a to-do on that side takes it; one on the other side leaves it a to-do of its own."""
+        (machine/todos/task_sync.py), so only a to-do on that side takes it; one on the other side leaves it a to-do of its own."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             card = same_thread_card(db, [row])
@@ -1262,7 +1262,7 @@ class CardsStore:
         words are a title they gave elsewhere (a task of theirs in a task app): it stays, the review's waits behind it.
         then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link).
         placed: (account ids, area) it is pinned to, as a move is: a task app's own account (its evidence) never
-        decides its area (task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
+        decides its area (machine/todos/task_sync.py). suggestion_id: the id it takes (16 hex characters), else a new one."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1360,7 +1360,7 @@ class CardsStore:
             return rename_in(db, suggestion_id, title, reset, decision_id, source)
 
     def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None, pinned_only=False, check=None, then=None):
-        """The owner moves a to-do to another of their areas (todo_areas.py): Personal to Work at their company, or back.
+        """The owner moves a to-do to another of their areas (machine/todo_areas.py): Personal to Work at their company, or back.
         Its accounts become that area's, so what it may read and send from, its Work or Personal label, timing, sharing
         and handoffs all follow; the messages it came from stay where they are. undo: the decision id of the move to take
         back (its toast's Undo), which puts its accounts back as they were. A to-do whose run stopped to ask for this
@@ -1404,7 +1404,7 @@ class CardsStore:
                 from machine.sources.coding_chats import ACCOUNT_IDS
                 private = ACCOUNT_IDS.intersection(json.loads(row['account_ids'] or '[]'))
                 ids, pinned = sorted(private) if private else todo_areas.accounts_in(area, accounts), area
-                # a task app holds every area (task_sync.py): it never joins one by its setting
+                # a task app holds every area (machine/todos/task_sync.py): it never joins one by its setting
                 ids = [i for i in ids if not any(a['id'] == i and a.get('service') in task_sync.SERVICES for a in accounts)] or ids
                 if not ids:
                     raise OwnerError('Pick one of your areas')

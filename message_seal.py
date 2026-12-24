@@ -120,7 +120,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
-           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (recurring.py)
+           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (machine/todos/recurring.py)
            'outcomes': ('note',),  # the line the judging code had on what came of an action (machine/store/action_outcomes.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
@@ -132,7 +132,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (machine/routines/goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (machine/routines/core.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
-           'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
+           'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (machine/routines/changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
@@ -161,7 +161,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'ai_event_outbox': ('body',),  # an event for a connected AI: to-do titles, why, promise text (machine/ai/events.py)
            'ai_event_subs': ('secret', 'old_secret'),  # the AI's key that signs what it is sent (machine/ai/events.py)
            'ai_writes': ('changes',),  # a connected AI's Graph change, before and after, for its Undo (ai_access.py)
-           # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
+           # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (machine/notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
            'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)

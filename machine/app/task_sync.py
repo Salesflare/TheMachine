@@ -27,9 +27,9 @@ from machine.store import decision_rows, proposals
 from machine.store.core import checkpoint
 import next_actions
 import talk_live
-import task_sync
+from machine.todos import task_sync
 from timeutil import WORK_HOURS, local_tz, now
-import todo_areas
+from machine import todo_areas
 
 TASK_SURFACE = 'tasks_extension'
 TASK_SEEN = 'draft_on_tasks'

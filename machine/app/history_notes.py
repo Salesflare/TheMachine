@@ -12,7 +12,7 @@ import logging
 import threading
 
 import chat_model
-import check_now
+from machine.todos import check_now
 import help_chat
 import model_service
 from machine.learning import history_notes

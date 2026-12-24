@@ -1,4 +1,4 @@
-"""How much model use the background work may take (model_budget.py, pacing.py): usage limits, the fallback model,
+"""How much model use the background work may take (model_budget.py, machine/upkeep/pacing.py): usage limits, the fallback model,
 the pauses of background turns, reviews and a board's look through the history, and that look's ranking
 (backfill_scores, backfill_text). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
@@ -20,7 +20,7 @@ import model_check
 import model_fallback
 import preparation_state
 from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
-import pacing
+from machine.upkeep import pacing
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -207,7 +207,7 @@ class ModelPacingApp:
         usage limit holds everything; the budget (model_budget.pause) holds background work only, `first` for the
         first look and its first draft, `signals` for a review of new signals (the week holds it only at WEEK_CAP). A sign-in that reports no usage windows (an API key) is never paused here,
         nor one with a working fallback billed apart (fallback_covers): OpenClaw moves to it once the limit is reached.
-        Each budget check is counted (pacing.py): how often background work paces, how long, how many jobs (`job`,
+        Each budget check is counted (machine/upkeep/pacing.py): how often background work paces, how long, how many jobs (`job`,
         an id that stays here) waited."""
         explicit = model is not None
         covered = None if explicit else self.fallback_covers()
@@ -339,7 +339,7 @@ class ModelPacingApp:
 
     def history_paced(self):
         """A board's look through the history keeps the daily share of the week (model_budget.pause without `signals`),
-        also when it rides along with a review of new signals. Not counted in pacing.py: the review's own check is."""
+        also when it rides along with a review of new signals. Not counted in machine/upkeep/pacing.py: the review's own check is."""
         return bool(model_budget.pause(self.paced_usage()))
 
     def model_room(self, most=80):

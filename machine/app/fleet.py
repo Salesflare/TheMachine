@@ -34,7 +34,7 @@ from machine.faults import code_version, restart_self, running_release
 from machine.model_usage import telegram_on
 from machine.sources.connectors import CONNECTOR_HELPERS, load_connector, writable_calendars
 from machine.store.review import own_message
-import notify
+from machine import notify
 import security_levels
 from shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph

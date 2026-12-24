@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 import i18n
 import locale_prefs
-import notify
+from machine import notify
 from machine.delivery import deliver
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt

@@ -158,7 +158,7 @@ def moved(before, now, watch):
 
 def todos(db, config, words, clock=None):
     """The titles of the owner's Personal to-dos of late that have one of these words."""
-    import todo_areas
+    from machine import todo_areas
     since = ((clock or timeutil.clock()) - dt.timedelta(days=fqs.DAYS)).isoformat()
     out = []
     for r in db.execute('SELECT title,account_ids,area FROM suggestions WHERE created_at>=? ORDER BY created_at DESC LIMIT 500', (since,)):
@@ -275,7 +275,7 @@ def window(text, words, room):
 
 def items(rows, body, mine, asker, words):
     """matter()'s rows as the second turn reads them, masked: the threads and the order whole, the rest around its words."""
-    import search_ask
+    from machine.search import ask as search_ask
     out, used = [], 0
     for row, how in rows:
         s = search_ask.sources([row], body, 1, mine)[0]

@@ -45,7 +45,7 @@ import uuid
 
 import i18n
 import timeutil
-import todo_areas
+from machine import todo_areas
 from ai_access import untrusted
 from machine import feature_flags, todo_states
 from machine.owner_error import OwnerError

@@ -8,7 +8,7 @@ import test_graph as tg
 import test_search_ask as ts
 
 graph = tg.graph
-import search_ask  # noqa: E402
+from machine.search import ask as search_ask  # noqa: E402
 from machine.graph import labels  # noqa: E402
 
 RELATION = {'question': True, 'person': 'my landlord', 'called': 'relation', 'said_by': 'both', 'from': None, 'to': None, 'about': 'boiler check'}

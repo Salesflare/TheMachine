@@ -18,7 +18,7 @@ import next_actions
 import preparation_state
 from machine.routines import reorder
 from machine.routines import reorder_checkout
-import todo_areas
+from machine import todo_areas
 from connectors import shop
 from machine import owner_name, todo_states
 from machine.app import handled_check

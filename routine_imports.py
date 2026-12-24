@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-import recurring
+from machine.todos import recurring
 
 PROMPT_MAX = 12000  # what a run sees of a job's prompt: its start and its end, where later corrections go
 # Token-like strings never reach a run: keys, bearer tokens, long opaque strings

@@ -9,7 +9,7 @@ import re
 
 import ai_access
 from machine.shared_graph import private as shared_graph_private
-import notify
+from machine import notify
 import security_levels
 from pinned import pinned
 from test_ai_access import LISTED, Base, a

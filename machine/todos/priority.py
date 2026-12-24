@@ -8,7 +8,7 @@ The review that makes or updates a to-do adds at most two words, and only when t
 - shape, how time changes it: 'rising' (waiting makes it worse: an unanswered client, a price that goes up) or
   'fading' (it loses its point: an invitation, a casual catch-up, an offer); left out, it stays as it is (steady).
 
-Neither is urgency: `urgent` still says only that a notification can't wait (notify.py), and nothing here changes when
+Neither is urgency: `urgent` still says only that a notification can't wait (machine/notify.py), and nothing here changes when
 or whether anyone is notified.
 
 points() adds up, for an open to-do: its importance, an open promise of the owner's on it (committed: their own
@@ -26,7 +26,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-import still_needed
+from machine.todos import still_needed
 from machine import todo_states
 
 IMPORTANCE = ('high', 'low')  # left out: ordinary

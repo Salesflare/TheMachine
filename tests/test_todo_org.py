@@ -5,7 +5,7 @@ where someone on it works: their employer, or a project organization the Machine
 import unittest
 
 import enrichment
-import todo_org
+from machine.todos import org as todo_org
 
 import test_graph as tg
 from test_graph import NOW, graph, mail

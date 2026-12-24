@@ -136,7 +136,7 @@ def _work_projects(db, ids, mine):
 
 def _work_sources(db, ids, config):
     """Of these events, the ones a Work to-do came from (not Personal by its accounts or its own pin)."""
-    import todo_areas
+    from machine import todo_areas
     out = set()
     for r in db.execute('SELECT j.value event,s.account_ids,s.area FROM suggestions s,json_each(s.event_ids) j WHERE j.value IN '
                         '(SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):
@@ -215,7 +215,7 @@ def mask(text):
 
 def sources(rows, body=lambda text: text, mine=None):
     """The messages as the model reads them, masked and cut: [{'id', 'kind', 'title', 'from', 'at', 'text'}]."""
-    import search_ask
+    from machine.search import ask as search_ask
     found = search_ask.sources(rows, body, SOURCES, mine)
     out = []
     for s, row in zip(found, rows):

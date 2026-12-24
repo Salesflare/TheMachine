@@ -31,7 +31,7 @@ from machine import own_addresses
 from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
-import todo_areas
+from machine import todo_areas
 from machine import todo_states
 from machine.kinds import TO_PERSON
 from machine.owner_error import OwnerError

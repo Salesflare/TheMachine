@@ -3,7 +3,7 @@ notification in a small bubble instead of that computer's browser or installed a
 
 It has no channel of its own: the robot asks api/status every half minute anyway (look=1), says which desk it is and
 whether it may speak (desk=, up=1), and gets what waits for it with the answer. Whether something notifies at all is
-decided before this (deliver.py, notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
+decided before this (deliver.py, machine/notify.py, push_send): hours, the day's cap, calm, a dashboard in use, the kinds the
 owner turned off. Here only where it shows: a notification that would buzz, of one to-do, goes to the desks that are up
 and not to the browsers of those computers. Phones and other computers get theirs as ever.
 
@@ -28,7 +28,7 @@ import threading
 from machine.fleet import meet
 import meeting_notes
 import meeting_prep
-import notify
+from machine import notify
 import security_levels
 from machine import services
 from machine.sources.calendar import calendar_owned

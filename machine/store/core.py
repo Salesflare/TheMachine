@@ -69,18 +69,18 @@ from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
 import trip_notes
-import pacing
+from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
 import portable
 import preparation_state
-import recurring
+from machine.todos import recurring
 from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
 import task_pages
-import task_sync
+from machine.todos import task_sync
 import team_learnings
 from timeutil import now
 import voice_input
@@ -347,7 +347,7 @@ class StoreCore:
                 db.execute('ALTER TABLE suggestions ADD COLUMN feedback_kind TEXT')
             if 'urgent' not in columns:
                 db.execute('ALTER TABLE suggestions ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0')
-            # importance ('high', 'low') and shape ('rising', 'fading'): the review's words for effective priority (priority.py)
+            # importance ('high', 'low') and shape ('rising', 'fading'): the review's words for effective priority (machine/todos/priority.py)
             for column in ['deliver_after', 'source_line', 'due_at', 'importance', 'shape']:  # due_at: a due time, when the owner gave one (New to-do)
                 if column not in columns:
                     db.execute('ALTER TABLE suggestions ADD COLUMN '+column+' TEXT')
@@ -576,7 +576,7 @@ class StoreCore:
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
-            pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
+            pacing.ensure(db)  # how often background work paced (machine/upkeep/pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
@@ -585,7 +585,7 @@ class StoreCore:
             help_topics.ensure(db)  # what help was asked about (help_topics.py)
             send_later.ensure(db)  # messages that wait for their time (machine/store/send_later.py)
             ahead_hold.ensure(db)  # drafts ahead that wait while reviews are far behind (machine/store/ahead_hold.py)
-            task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
+            task_sync.ensure(db)  # which task in a task app is which to-do (machine/todos/task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             inbox_state.ensure(db)
             inbox_areas.ensure(db)  # the owner's Work or Personal per Inbox conversation (machine/store/inbox_areas.py)
@@ -616,7 +616,7 @@ class StoreCore:
             if 'unverified' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
                 db.execute('ALTER TABLE promises ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0')  # from a sender the owner doesn't know (promises.unknown_sender)
             if 'refund' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
-                db.execute('ALTER TABLE promises ADD COLUMN refund TEXT')  # money back owed to the owner (refunds.py), sealed
+                db.execute('ALTER TABLE promises ADD COLUMN refund TEXT')  # money back owed to the owner (machine/todos/refunds.py), sealed
             if 'area' not in {r['name'] for r in db.execute('PRAGMA table_info(promises)')}:
                 db.execute('ALTER TABLE promises ADD COLUMN area TEXT')  # the review's company or personal, for its to-do (todo_areas.said)
             job_columns = {r['name'] for r in db.execute('PRAGMA table_info(action_jobs)')}
@@ -752,7 +752,7 @@ class StoreCore:
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
-            recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
+            recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
@@ -788,7 +788,7 @@ class StoreCore:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project TEXT')
             # Who set a to-do's project: 'review' (or NULL, from before 2026-10-27), 'auto' (graph.link_cards: its thread or
             # people are on it) or 'owner' (by hand, also "no project"), which nothing automatic changes again.
-            # A to-do the owner moved to another area (todo_areas.py): that area, so a later signal from the old one doesn't
+            # A to-do the owner moved to another area (machine/todo_areas.py): that area, so a later signal from the old one doesn't
             # pull it back; card_moves keeps what each move changed, for its event line and Undo.
             if 'area' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN area TEXT')

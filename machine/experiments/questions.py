@@ -99,7 +99,7 @@ def history_read(db, account_id, brand, question_ids, first):
 
 def brands(db, config, area):
     """[(account id, brand)] with questions kept, on this side (work or personal) and still connected."""
-    import todo_areas
+    from machine import todo_areas
     if not has(db):
         return []
     mine = {a['id'] for a in config.get('accounts', []) if a.get('service') in SOURCES and a.get('enabled', True)
@@ -112,7 +112,7 @@ def site(db, config, account_id, brand):
     Another side's or company's mail never counts."""
     from machine.graph import core as graph
     from machine import own_addresses
-    import todo_areas
+    from machine import todo_areas
     areas = {a['id']: todo_areas.area_of_account(a) or '' for a in config.get('accounts', [])}
     side, _, company = areas.get(account_id, '').partition(':')
     mail = set()

@@ -3,7 +3,7 @@ title: Todoist
 area: connections
 summary: Your Todoist tasks that matter now become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.
 covers: connector:todoist
-code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
+code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
 ---
 ## What it reads

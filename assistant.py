@@ -48,15 +48,15 @@ from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 import abilities
 import bug_queue
-import check_now
+from machine.todos import check_now
 from machine.search import embeddings
 import gbrain
-import gap_note
+from machine.todos import gap_note
 import github_route
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import own_addresses
-import parked_fixes
+from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
@@ -64,9 +64,9 @@ import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
-import notify
-import clear_pace
-import todo_areas
+from machine import notify
+from machine.todos import clear_pace
+from machine import todo_areas
 from machine.sources import mail_attachments
 import message_seal
 import enrichment
@@ -123,9 +123,9 @@ import model_fallback
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401
 import follow_ups
 import bounces
-import recurring
-import still_needed
-import pacing
+from machine.todos import recurring
+from machine.todos import still_needed
+from machine.upkeep import pacing
 import portable
 import service
 import dashboard_parts

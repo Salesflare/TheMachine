@@ -19,7 +19,7 @@ import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import next_actions
-import notify
+from machine import notify
 import timeutil
 
 fleet_requests = fleet.fleet_requests

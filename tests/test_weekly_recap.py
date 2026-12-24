@@ -20,7 +20,7 @@ import machine.app.recap as machine_app_recap
 import machine.delivery.push as machine_delivery_push
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
-import notify
+from machine import notify
 import security_levels
 import threading
 

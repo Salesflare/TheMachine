@@ -1,4 +1,4 @@
-"""Refunds (refunds.py, docs/help/promises.md "Refunds"): money back a message promised the owner is kept as someone
+"""Refunds (machine/todos/refunds.py, docs/help/promises.md "Refunds"): money back a message promised the owner is kept as someone
 else's promise with its amount, who pays it and its day, checked against the message; plain code watches for the money
 back and, when it isn't in by that day, makes one quiet chase to-do with a draft to the contact. Money back closes it
 by itself. Made-up shops and amounts, no model and no live calls."""
@@ -14,7 +14,7 @@ import test_ux as ux
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 
-import refunds  # noqa: E402
+from machine.todos import refunds  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 

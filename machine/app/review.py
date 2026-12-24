@@ -62,7 +62,7 @@ from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS,
 from machine.text import clamp, encoded, fold_previews
 from models import has_model
 import next_actions
-import notify
+from machine import notify
 from machine.shared_graph import core as shared_graph
 from machine import answer_size
 from machine import chatgpt_plan

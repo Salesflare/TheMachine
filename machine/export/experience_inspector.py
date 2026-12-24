@@ -33,7 +33,7 @@ from machine.runs import experience as kept
 from machine.learning import memory_use
 import message_seal
 import next_actions
-import notify
+from machine import notify
 import retention
 from machine.runs import run_record
 import timeutil

@@ -15,7 +15,7 @@ import machine.sources.gmail as machine_sources_gmail
 import machine.store.decisions as machine_store_decisions
 import machine.store.review as machine_store_review
 import sources
-import todo_areas
+from machine import todo_areas
 
 import ms_graph  # noqa: E402
 

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import check_now
+from machine.todos import check_now
 import machine.main as machine_main
 from machine.sources import live_arrival
 from machine.sources import telegram as telegram_source

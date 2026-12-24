@@ -24,7 +24,7 @@ from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
 from machine.people import forgotten_people
-import gap_note
+from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
 from machine.graph import apart as graph_apart, fill as graph_fill, labels
@@ -1135,7 +1135,7 @@ class GraphActionsApp:
                 wait = 1800
 
     def gap_lines(self, suggestion_id):
-        """What isn't known about the people on a task, from synced signals only (gap_note.py), for a preparation."""
+        """What isn't known about the people on a task, from synced signals only (machine/todos/gap_note.py), for a preparation."""
         with self.store.connect() as db:
             row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []

@@ -215,7 +215,7 @@ def mine(row, metadata, primary):
 
 def area_of(account):
     """'Personal', the company of a Work area, or None (the Machine itself, an account never placed)."""
-    import todo_areas
+    from machine import todo_areas
     area = todo_areas.area_of_account(account or {})
     return None if area is None else 'Personal' if area == todo_areas.PERSONAL else todo_areas.name(area)
 

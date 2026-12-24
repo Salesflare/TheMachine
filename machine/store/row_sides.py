@@ -8,7 +8,7 @@ messages and what was learned from them would change sides after the fact. So ea
 - `events.side`: the side of the account the signal came in on, as config.json labeled that account when it was
   written (graph.account_side: its scope, else its boundary). NULL: an account that was never placed, or one no longer
   in config.json. It says where a signal came in, not what it is about: a work matter on a personal channel is Work
-  by meaning, and that is decided for its to-do (todo_areas.py), never from this column.
+  by meaning, and that is decided for its to-do (machine/todo_areas.py), never from this column.
 - `facts.written_side`: the side of what a fact was written from: the area a connected AI, a note from older email
   or the learning loop gave it (`facts.side`), else its to-do's (facts.suggestion_scope). NULL: written from nothing
   placed (a chat note, an import, a fact the owner added on a page).

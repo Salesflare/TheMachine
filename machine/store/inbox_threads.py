@@ -3,7 +3,7 @@ import hashlib
 import json
 
 import bounces
-import check_now
+from machine.todos import check_now
 import follow_ups
 from machine import mail_senders
 from machine.shared_graph import private as shared_graph_private

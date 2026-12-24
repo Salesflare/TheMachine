@@ -65,13 +65,13 @@ def sending_account(config, account_ids):
     one of the to-do's own accounts that sends mail, else one in its area (that company's for a Work to-do, any Work
     one when its company has none, a personal one for a Personal to-do), else their first mailbox. A to-do from
     Intercom or Slack has no mailbox of its own, so it sends from the owner's usual one. None when they have none."""
-    import todo_areas
+    from machine import todo_areas
     mail = [a for a in config.get('accounts', []) if mail_account(a)]
     own = set(account_ids or ())
     areas = {todo_areas.area_of_account(a) for a in config.get('accounts', []) if a['id'] in own} - {None}
     work = any(x != todo_areas.PERSONAL for x in areas)
     side = lambda a: todo_areas.area_of_account(a) or ''
-    # In Personal, a mailbox set up as personal comes before a company one only labeled so (todo_areas.py)
+    # In Personal, a mailbox set up as personal comes before a company one only labeled so (machine/todo_areas.py)
     native = lambda a: side(a) != todo_areas.PERSONAL or str(a.get('boundary') or '').startswith('personal:')
     for pick in (lambda a: a['id'] in own, lambda a: side(a) in areas and native(a), lambda a: side(a) in areas,
                  (lambda a: side(a).startswith('work:')) if work else (lambda a: side(a) == todo_areas.PERSONAL and native(a)),
@@ -84,7 +84,7 @@ def sending_account(config, account_ids):
 
 def reply_home(account, value, replied):
     """A reply goes where its thread lives: from the mailbox the email it answers (in_reply_to, one of the to-do's own
-    emails: replied) came in on, whatever the to-do's area (todo_areas.py). Work or Personal decides filtering and
+    emails: replied) came in on, whatever the to-do's area (machine/todo_areas.py). Work or Personal decides filtering and
     sharing, never the reply channel: a work matter that came in on a personal mailbox replies from there, a family one on
     a work mailbox too, also after the owner moved it. True when this account holds that email. Only where it is sent
     from follows the thread: the to-do stays in its area for sharing and the Fleet."""

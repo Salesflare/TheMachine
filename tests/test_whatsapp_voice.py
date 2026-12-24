@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from machine.graph import core as graph
-import check_now
+from machine.todos import check_now
 from machine.runs import run_stamp
 import sources
 import timeutil

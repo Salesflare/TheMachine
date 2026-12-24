@@ -6,7 +6,7 @@ import re
 import time
 import unicodedata
 
-import check_now
+from machine.todos import check_now
 import message_seal
 from machine import own_addresses
 import timeutil

@@ -36,7 +36,7 @@ JS_KEY = re.compile(r"(?:^|[,{\s])'?([a-z_]+(?:\.[a-z_]+)?)'?\s*:")
 KIND_LISTS = {
     'ai_access.py': 1,
     'machine/routines/birthdays.py': 1,
-    'check_now.py': 4,
+    'machine/todos/check_now.py': 4,
     'connectors/docs.py': 2,
     'connectors/github.py': 2,
     'connectors/google_meet.py': 2,
@@ -50,7 +50,7 @@ KIND_LISTS = {
     'machine/fleet/learnings.py': 1,
     'machine/fleet/requests.py': 4,
     'follow_ups.py': 2,
-    'gap_note.py': 1,
+    'machine/todos/gap_note.py': 1,
     'machine/graph/core.py': 12,
     'machine/graph/board_reviews.py': 1,
     'machine/app/action_runs.py': 2,

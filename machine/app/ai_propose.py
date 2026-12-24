@@ -10,8 +10,8 @@ import datetime as dt
 
 import i18n
 import locale_prefs
-import notify
-import recurring
+from machine import notify
+from machine.todos import recurring
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers

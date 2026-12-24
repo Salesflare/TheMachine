@@ -20,8 +20,8 @@ from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold
 from machine.telegram_cache import read_cache
-import notify
-import still_needed
+from machine import notify
+from machine.todos import still_needed
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import todo_kinds, todo_states
 import timeutil

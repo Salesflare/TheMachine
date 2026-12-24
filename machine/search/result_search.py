@@ -338,7 +338,7 @@ def prep_room(notes, room):
 def prep_lines(app, suggestion_id, room):
     """The earlier results that bear on a to-do, for its preparation (recall.py, block results): of to-dos in its one
     area, never its own, the ones on its people or project first, by its title's and messages' words."""
-    import todo_areas  # noqa: PLC0415
+    from machine import todo_areas  # noqa: PLC0415
     from machine.search.embeddings import related_query  # noqa: PLC0415
     if room <= 0:
         return ''
@@ -369,7 +369,7 @@ def routine_lines(app, asked, room):
     started it, those of the companies (todo_areas) of the accounts it works in (asked['scope'], as its reads and its
     draft account), else those of Work: a scheduled run's draft goes out from a work account more often than not,
     and the owner's own life stays out of it."""
-    import todo_areas  # noqa: PLC0415
+    from machine import todo_areas  # noqa: PLC0415
     if room <= 0:
         return ''
     query = ' '.join(x for x in (asked.get('title'), asked.get('text')) if x)[:400]

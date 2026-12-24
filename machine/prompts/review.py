@@ -49,7 +49,7 @@ FACT_FROM_WORDS = ('A fact or rule from the owner\'s words is only what those wo
 # Who does a step: the review's owner_step rule, also the stalled-project check's (project_stall.check_prompt)
 ONLY_OWNER = 'in person or offline (go somewhere, pick something up, attend, meet, hand something over, sign on paper)'
 TOOLS_DO = 'write, send, look up, book or order online, fill in a form'
-# How much a to-do matters and how time changes that, for its order only (priority.py): both reviews' words
+# How much a to-do matters and how time changes that, for its order only (machine/todos/priority.py): both reviews' words
 PRIORITY_RULE = ('importance: high when it matters whatever the date (money, a client or deal at stake, family, health, a legal step), '
                  'low when it is only nice to have; shape: rising when waiting makes it worse, fading when it loses its point with time '
                  '(an invitation, a casual catch-up); leave either out when neither fits. Neither is urgent, which only says a '

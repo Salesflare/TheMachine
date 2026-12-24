@@ -25,7 +25,7 @@ from machine.store.decisions import handoff_wait, skill_update_after
 from machine.store.voices import sentences
 from machine.store import outcomes, runtime_items, todo_moves
 from machine import todo_states
-import recurring
+from machine.todos import recurring
 from machine.skills import core as skills_module
 from machine.skills import core as skills
 import journal_scrub

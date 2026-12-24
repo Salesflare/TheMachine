@@ -9,7 +9,7 @@ import json
 import machine.main as machine_main
 import machine.store.facts as machine_store_facts
 
-import todo_areas  # noqa: E402
+from machine import todo_areas  # noqa: E402
 
 ACCOUNTS = [{'id': 'gateway', 'service': 'gateway', 'boundary': 'owner:system'},
             {'id': 'work-mail', 'service': 'gmail', 'email': 'robin@acme.example', 'boundary': 'work:Acme'},

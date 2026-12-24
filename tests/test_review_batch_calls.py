@@ -420,7 +420,7 @@ class BatchedReview(unittest.TestCase):
     def test_a_refund_is_asked_for_and_kept_on_its_promise(self):
         ids = self.commit(message('one', 'Your refund', 'We refunded EUR 42 for order A-1001. It reaches your account within 5-10 business days.',
                                   sender='help@shop.example'))
-        import refunds
+        from machine.todos import refunds
         due = refunds._day(self.rows('SELECT occurred_at FROM events')[0]['occurred_at'])
         for _ in range(10):  # the 10th business day after the message's day
             due += dt.timedelta(days=1)

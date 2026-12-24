@@ -41,7 +41,7 @@ import urllib.parse
 
 import ai_access
 from machine.graph import core as graph
-import todo_areas
+from machine import todo_areas
 from machine import model_reply, todo_states
 from machine.store import row_sides
 from machine.store.facts import ai_fact_by, suggestion_scope

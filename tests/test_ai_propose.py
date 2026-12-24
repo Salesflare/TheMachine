@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
-import notify
+from machine import notify
 from machine.routines import offers as routine_offers
 from machine.routines import core as routines
 import timeutil

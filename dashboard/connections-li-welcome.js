@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'liwelcome'): the LinkedIn welcome on the LinkedIn card (linkedin_welcome.py,
+// A lazy part (dashboard_parts.LAZY 'liwelcome'): the LinkedIn welcome on the LinkedIn card (machine/people/linkedin_welcome.py,
 // machine/app/linkedin_welcome.py), there while the config flag linkedin_welcome is on. connections-cards.js draws it
 // only once this part is in (lazyIn('liwelcome'), else lazyRun). With the flag linkedin_sequences on, the view says so
 // and the card shows LinkedIn sequences instead (the 'lsq' part, connections-li-seq.js).

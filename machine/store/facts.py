@@ -21,7 +21,7 @@ from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
 from timeutil import now
-import todo_areas
+from machine import todo_areas
 from machine.owner_error import OwnerError
 
 
@@ -296,7 +296,7 @@ def suggestion_scope(account_ids, accounts, area=None):
 
     An account's optional `scope` ("work" or "personal") sets its label; without one, a work boundary
     means work. `scope: personal` on a work-boundary account keeps work timing but labels it personal.
-    area: the to-do's area column; a to-do pinned Personal (todo_areas.py: its own life, on a work mailbox) is personal."""
+    area: the to-do's area column; a to-do pinned Personal (machine/todo_areas.py: its own life, on a work mailbox) is personal."""
     if area == todo_areas.PERSONAL:
         return 'personal'
     if area == todo_areas.WORK:  # pinned Work with no Work account (todo_areas.current)

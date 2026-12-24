@@ -28,7 +28,7 @@ from machine.routines import birthdays_facebook
 import browser_login
 import enrichment
 import i18n
-import todo_areas
+from machine import todo_areas
 from machine.browser import browser_lease_script
 from machine import todo_states
 from machine.owner_error import OwnerError

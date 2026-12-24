@@ -393,7 +393,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn(BODY, self.received(self.mem))
 
     def test_a_task_app_is_never_shared_even_set_to_work_at_the_company(self):
-        # it holds Personal tasks too (task_sync.py): like a personal connection, no switch and never on
+        # it holds Personal tasks too (machine/todos/task_sync.py): like a personal connection, no switch and never on
         self.own.config['accounts'] += [{'id': 'tasks', 'email': 'own1@acme.example', 'service': 'google_tasks', 'boundary': 'work:Acme'}]
         conns = {c['id']: c for c in self.own.sharing()[0]['connections']}
         self.assertEqual((conns['tasks']['on'], conns['tasks']['personal'], conns['work']['on']), (False, True, True))

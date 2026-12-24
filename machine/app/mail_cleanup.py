@@ -51,7 +51,7 @@ import next_actions
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-import todo_areas
+from machine import todo_areas
 from machine.routines import unsubscribe_page
 from enrichment import _Pinned
 from machine.browser import browser_lease_script

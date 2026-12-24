@@ -1,4 +1,4 @@
-"""Asks the questions in cases*.json in Ask from search (search_ask.py, machine/app/search_ask.py) on a made-up Machine, with
+"""Asks the questions in cases*.json in Ask from search (machine/search/ask.py, machine/app/search_ask.py) on a made-up Machine, with
 a real model, and has a second model grade each answer. Throwaway store, nothing is sent.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/ask-questions/run.py --model <model> --judge <model> [--runs 2] [--root <another checkout>]
@@ -108,7 +108,7 @@ def machine(world, folder, lang):
 
 
 def one(case, world, folder, args):
-    import search_ask
+    from machine.search import ask as search_ask
     app = machine(world, folder, case['lang'])
     turns, prompts, replies, used, judging, scopes, scoped = [], [], [], [], [], [], app.search_ask_scoped
 

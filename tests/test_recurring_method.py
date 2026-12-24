@@ -1,4 +1,4 @@
-"""A repeating to-do keeps its own way of doing it (recurring.py, method): the run gives it on prepare, the next one's
+"""A repeating to-do keeps its own way of doing it (machine/todos/recurring.py, method): the run gives it on prepare, the next one's
 preparation follows it without being coached again, the to-do's chat shows one quiet line with Edit and Undo (the
 owner's alone), Undo goes back to the way before, and a to-do that keeps its way offers no Create skill for the same
 work. It never sends anything: nothing is queued. All local, made-up data."""
@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import recurring as r  # noqa: E402
+from machine.todos import recurring as r  # noqa: E402
 from machine.skills import core as skills  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 

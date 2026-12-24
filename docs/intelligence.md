@@ -824,7 +824,7 @@ is one sealed row (`experiments`) and one to-do.
 
 ### Effective priority
 
-Which open to-dos come ahead (`priority.py`), worked out in code each time the list is read: no model call of its own,
+Which open to-dos come ahead (`machine/todos/priority.py`), worked out in code each time the list is read: no model call of its own,
 no setting, and nothing the owner sets by hand.
 
 - The review that makes or updates a to-do may add two words, only when they apply: `importance` (high: it matters
@@ -2421,7 +2421,7 @@ check (`error_feed.allowed`) or it never goes.
 
 Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
 
-**Pacing.** Under the same switch, `pacing.py` counts how often background work has to pace (`model_budget.pause`): per
+**Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs
 waited. Once a day the finished days go over the Network (`POST /errors` with `{"action": "pacing", ...}`) for a card on
 the control plane's /admin. Counts and minutes only; job ids stay on the Machine. The owner sees nothing new.

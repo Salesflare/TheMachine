@@ -36,7 +36,7 @@ from machine.sources.connectors import (connector_says, docs_files_offered, docs
 from machine.text import clamp
 import message_seal
 import model_check
-import notify
+from machine import notify
 from models import claude_plan_route, main_model, model_ready
 from sources import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
 from timeutil import clock, now
