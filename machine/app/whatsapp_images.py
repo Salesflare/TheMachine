@@ -2,8 +2,8 @@
 
 The Read photos switch on a WhatsApp connection (whatsapp_photos), and the worker that fetches each noted photo
 read-only through wacli, keeps it and has the Machine's model read it, then joins what it read to its message
-(whatsapp_images.py). The same worker writes voice notes down under the same switches, keeping only the text
-(whatsapp_voice.py). App gives it the WhatsApp source (whatsapp_source), the message's update (whatsapp_media_event,
+(machine/sources/whatsapp_images.py). The same worker writes voice notes down under the same switches, keeping only the text
+(machine/sources/whatsapp_voice.py). App gives it the WhatsApp source (whatsapp_source), the message's update (whatsapp_media_event,
 whatsapp_media_left) and the usage check every background turn makes (background_pause)."""
 import datetime as dt
 import logging
@@ -16,8 +16,8 @@ from machine.runs import run_stamp
 from machine.voice import voice_input
 from machine.ai import photo_reading
 from machine.voice import voice_notes
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 from machine import openclaw_cli
 from machine.faults import loop_failed
 from machine.sources.reading import SourceError
@@ -324,7 +324,7 @@ class WhatsAppImagesApp:
                 found.append(ref)
         return found
 
-    # --- voice notes (whatsapp_voice.py): the same switches, only the text kept ---------------------------------------
+    # --- voice notes (machine/sources/whatsapp_voice.py): the same switches, only the text kept ---------------------------------------
 
     def whatsapp_voice_ready(self, run=openclaw_cli.try_run):
         """What writes voice notes down here (voice_notes.way), kept 10 minutes; None when nothing does. While another

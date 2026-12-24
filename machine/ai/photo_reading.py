@@ -10,7 +10,7 @@ from pathlib import Path
 import claude_print
 from machine import feature_flags, openclaw_cli
 from machine.sources import enrichment
-import whatsapp_images
+from machine.sources import whatsapp_images
 
 
 class SignedOut(Exception):

@@ -12,7 +12,7 @@ import test_fleet
 import test_follow_ups
 import test_whatsapp_images
 import test_whatsapp_voice
-import whatsapp_images
+from machine.sources import whatsapp_images
 
 
 class LookBeforeLock(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Read photos on WhatsApp (whatsapp_images.py, machine/app/whatsapp_images.py): off until the owner turns it on, work chats
+"""Read photos on WhatsApp (machine/sources/whatsapp_images.py, machine/app/whatsapp_images.py): off until the owner turns it on, work chats
 unless personal chats are on too, a photo kept like an email attachment (sealed, gone with its message), what it says
 joined to its message as content, and the dashboard's view. Made-up images; wacli and the model are always faked, so
 nothing reaches WhatsApp."""
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import message_seal
 from machine.runs import run_stamp
 from machine.ai import photo_reading
-import whatsapp_images as w
+from machine.sources import whatsapp_images as w
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp

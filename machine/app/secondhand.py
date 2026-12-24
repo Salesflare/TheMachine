@@ -43,7 +43,7 @@ from machine.routines import secondhand
 from machine import todo_areas
 import timeutil
 from machine.ai import photo_reading
-import whatsapp_images
+from machine.sources import whatsapp_images
 from machine.browser import browser_lease_script, browser_link
 from machine.owner_error import OwnerError
 from machine.store import outcomes

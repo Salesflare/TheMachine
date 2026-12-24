@@ -692,7 +692,7 @@
  "team_learnings.py": {
   "ensure": 4
  },
- "whatsapp_images.py": {
+ "machine/sources/whatsapp_images.py": {
   "waiting": 2
  },
  "work_removal.py": {

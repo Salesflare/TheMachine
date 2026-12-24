@@ -84,8 +84,8 @@ from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 import timeutil
 
 

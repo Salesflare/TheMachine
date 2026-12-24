@@ -85,7 +85,7 @@ import retention
 from machine import chat_files
 from machine import talk_live
 from machine.voice import voice_input
-import whatsapp_images
+from machine.sources import whatsapp_images
 from machine import security_levels
 from machine.skills import core as skills
 from machine.fleet import handoff_mail

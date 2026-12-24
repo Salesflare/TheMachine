@@ -3,7 +3,7 @@ title: WhatsApp
 area: connections
 summary: Your WhatsApp chats, read as a linked device. Replies only after you approve.
 covers: connector:whatsapp
-code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
+code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
 ---
 ## What it reads

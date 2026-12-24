@@ -87,8 +87,8 @@ from machine.todos import task_sync
 from machine.sources.reading import SourceError
 from timeutil import now
 from machine.voice import voice_input
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
 
 
@@ -1125,7 +1125,7 @@ def make_handler(app):
             except (BrokenPipeError, ConnectionResetError):self.close_connection = True
 
         def get_api_whatsapp_photo(self, path):
-            # a WhatsApp photo the Machine kept (whatsapp_images.py)
+            # a WhatsApp photo the Machine kept (machine/sources/whatsapp_images.py)
             try:
                 with app.store.connect() as db:
                     data, mime = whatsapp_images.data_of(db, app.config, urllib.parse.parse_qs(path.query).get('id', [''])[0])

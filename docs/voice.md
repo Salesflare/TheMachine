@@ -58,7 +58,7 @@ On Included AI, WhatsApp voice notes go through the control plane instead, whate
 or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation never goes there:
 it stays on the Machine.
 
-WhatsApp voice notes (`whatsapp_voice.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
+WhatsApp voice notes (`machine/voice/voice_notes.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
 the same lower priority, never the local engine: it has no decoder for their Ogg Opus. OpenClaw names no cause when one
 fails, so a clip that fails waits 5 minutes, then 30 minutes, 2 hours and 6 hours, while the others go on. A failure
 costs it a try only when it is clearly its own: since its last one, at least 3 other clips went through, and 4 times as

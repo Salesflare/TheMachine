@@ -16,7 +16,7 @@ import help_chat  # noqa: E402
 import model_key  # noqa: E402
 import model_service  # noqa: E402
 from machine.ai import photo_reading  # noqa: E402
-import whatsapp_images  # noqa: E402
+from machine.sources import whatsapp_images  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from model_direct import Down  # noqa: E402

@@ -1,4 +1,4 @@
-"""WhatsApp voice notes written down (whatsapp_voice.py, machine.app.whatsapp_images.whatsapp_voice_step): the photos' switches
+"""WhatsApp voice notes written down (machine/sources/whatsapp_voice.py, machine.app.whatsapp_images.whatsapp_voice_step): the photos' switches
 and chat rule, only voice notes after the switch went on, the audio only in a private folder while it is written down,
 the text sealed and joined to its message as content, bounded, and gone with every deletion. Made-up audio; wacli and
 OpenClaw's transcription are always faked, so nothing reaches WhatsApp or a model."""
@@ -19,10 +19,10 @@ from machine.todos import check_now
 from machine.runs import run_stamp
 from machine.sources import reading as sources
 import timeutil
-import whatsapp_images
+from machine.sources import whatsapp_images
 from machine.app import whatsapp_images as whatsapp_images_app
 from machine.voice import voice_notes
-import whatsapp_voice as v
+from machine.sources import whatsapp_voice as v
 from machine import openclaw_cli
 import work_removal
 import machine.main as machine_main

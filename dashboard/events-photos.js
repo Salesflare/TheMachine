@@ -1,4 +1,4 @@
-// WhatsApp photos the Machine read (whatsapp_images.py): a thumbnail where its message shows (a to-do, its chat,
+// WhatsApp photos the Machine read (machine/sources/whatsapp_images.py): a thumbnail where its message shows (a to-do, its chat,
 // Messages), and a tap opens it large in its own dialog over the rest. Small ones come inline (data:), the rest from
 // api/whatsapp-photo; only those two, never another link. On a WhatsApp connection: Read photos (off until the owner
 // turns it on, work chats) and Also in personal chats. Its own style sheet (dashboard.html stays small enough to scan).

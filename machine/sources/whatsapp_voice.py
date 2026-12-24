@@ -1,6 +1,6 @@
 """Voice notes in WhatsApp chats, written down as text: what was said joins its message, and the audio is never kept.
 
-The switches are the photos' (whatsapp_images.py): per WhatsApp connection, Read photos and voice notes, plus Also in
+The switches are the photos' (machine/sources/whatsapp_images.py): per WhatsApp connection, Read photos and voice notes, plus Also in
 personal chats, and the same work or personal rule per chat (whatsapp_images.wanted, chat_side). Only voice notes that
 arrive after the switch went on (whatsapp_images.voice_since): turning it on never goes back through older ones.
 
@@ -36,7 +36,7 @@ import i18n
 from machine.sources import mail_attachments
 from machine import run_call, voice_prefs
 import timeutil
-import whatsapp_images
+from machine.sources import whatsapp_images
 
 VOICE_BYTES = 3 * 1024 * 1024  # WhatsApp records voice notes at about 16 to 32 kbps: well over MAX_SECONDS of it
 MAX_SECONDS = 600              # longer ones stay as they were

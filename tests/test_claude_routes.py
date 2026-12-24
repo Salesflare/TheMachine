@@ -20,7 +20,7 @@ import model_check
 import models
 import timeutil
 from machine.ai import photo_reading
-import whatsapp_images
+from machine.sources import whatsapp_images
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine import claude_signin, openclaw_cli

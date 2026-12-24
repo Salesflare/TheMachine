@@ -31,7 +31,7 @@ in the runs' private folder (mail_attachments.open_root), and goes right after.
 The dashboard shows a photo where its message shows (a to-do's messages, Messages) and on the to-do it is the
 source of: small ones come inline (INLINE_BYTES), the rest from /api/whatsapp-photo, and a tap opens it large.
 
-The same switches write voice notes down (whatsapp_voice.py), from the moment the switch is on (voice_since)."""
+The same switches write voice notes down (machine/sources/whatsapp_voice.py), from the moment the switch is on (voice_since)."""
 from __future__ import annotations
 
 import base64
@@ -82,7 +82,7 @@ def ensure(db):
     run_call.columns(db, 'whatsapp_photos')  # the call that read it (read_done; machine/runs/run_stamp.py, 2026-11-29)
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
-    # since when the switch is on: voice notes are written down only from then on (whatsapp_voice.py). One already on
+    # since when the switch is on: voice notes are written down only from then on (machine/sources/whatsapp_voice.py). One already on
     # before the column came starts now, so no older voice note is taken in.
     if 'voice_since' not in {r[1] for r in db.execute('PRAGMA table_info(whatsapp_photo_prefs)')}:
         db.execute('ALTER TABLE whatsapp_photo_prefs ADD COLUMN voice_since TEXT')
