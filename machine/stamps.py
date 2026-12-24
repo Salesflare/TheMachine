@@ -203,8 +203,7 @@ def watch_events_moved(db):
 EVENTS_TOLD = (
     "CREATE TRIGGER IF NOT EXISTS stamp_events_told_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) BEGIN "
     "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
-    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_update AFTER UPDATE OF id,kind,title,body,metadata ON events WHEN old.id IS NOT new.id "
-    "OR old.kind IS NOT new.kind OR old.title IS NOT new.title OR old.body IS NOT new.body OR old.metadata IS NOT new.metadata BEGIN "
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_update AFTER UPDATE OF id,kind,title,body,metadata ON events BEGIN "
     "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
     "CREATE TRIGGER IF NOT EXISTS stamp_events_told_delete AFTER DELETE ON events BEGIN "
     "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
