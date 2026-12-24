@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('review_split_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -15,6 +15,10 @@ import model_check  # noqa: E402
 from machine.store import review_split  # noqa: E402
 from machine.store.first_look import note_model_check  # noqa: E402
 T = dt.datetime(2026, 11, 27, 8, 0, tzinfo=dt.timezone.utc)
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Model:

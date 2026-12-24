@@ -8,7 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 from machine.store.review import NotFinished  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('waiting_followup_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -25,6 +25,10 @@ def chat(days_ago, phone, name, body, mine=False):
             'title': name, 'body': body, 'deleted': False,
             'metadata': {'chat_id': phone + '@s.whatsapp.net', 'chat_name': name, 'from_me': mine, 'from': 'You' if mine else name,
                          'sender_id': None if mine else phone + '@s.whatsapp.net'}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class WaitingFollowUp(unittest.TestCase):

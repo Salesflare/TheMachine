@@ -15,6 +15,7 @@ from machine.engine.kinds import once, rules
 from machine.store import runtime_items
 from machine.store.review import REVIEW_SESSION_PREFIX
 from test_own_loop import FakeModel, calls, says
+from seams import flag_off  # noqa: E402
 
 START = {'kind': 'review', 'action': 'start', 'message': 'Review'}
 
@@ -22,6 +23,10 @@ START = {'kind': 'review', 'action': 'start', 'message': 'Review'}
 def claimed(body):
     """The answer to begin_analysis in what the model is sent."""
     return next(json.loads(i['output']) for i in body['input'] if i['type'] == 'function_call_output' and 'analysis_id' in i['output'])
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Reviews(test_own_loop.Base):

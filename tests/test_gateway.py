@@ -3,7 +3,7 @@ import contextlib,datetime as dt,json,sqlite3,tempfile,unittest
 import hashlib
 import hmac
 from unittest.mock import patch
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 from machine.search import embeddings
 import machine.main as machine_main
 from machine.prompts import batch_review, review
@@ -29,6 +29,11 @@ def opened(path):
     stays open until the garbage collector runs, and Windows can't remove the test's temporary folder."""
     with contextlib.closing(sqlite3.connect(path)) as db, db:
         yield db
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
+
 
 class FakeJournal:
  def __init__(self):self.entries=[];self.calls=[]

@@ -12,6 +12,7 @@ import machine.store.review as review
 from machine.store import review_catch_up as catch_up
 import review_backlog
 import timeutil
+from seams import flag_off  # noqa: E402
 
 ME = 'owner@example.com'
 NOW = dt.datetime(2026, 11, 24, 12, 0, tzinfo=dt.timezone.utc)
@@ -19,6 +20,10 @@ NOW = dt.datetime(2026, 11, 24, 12, 0, tzinfo=dt.timezone.utc)
 
 def ago(hours):
     return (NOW - dt.timedelta(hours=hours)).isoformat()
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class CatchUp(unittest.TestCase):

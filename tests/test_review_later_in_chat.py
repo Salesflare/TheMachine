@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import unittest
 
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 import review_day
 
 a = review_day.load()
@@ -26,6 +26,10 @@ def chat(n, text, mine, at, chat_id='111@s.whatsapp.net'):
             'title': 'Robin Example', 'body': text, 'deleted': False,
             'metadata': {'chat_id': chat_id, 'chat_name': 'Robin Example', 'from': 'You' if mine else 'Robin Example',
                          'from_me': mine, 'sender_display': 'You' if mine else 'Robin Example'}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class LaterInChat(unittest.TestCase):
