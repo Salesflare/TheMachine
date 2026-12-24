@@ -35,6 +35,7 @@ from machine import openclaw_lean  # noqa: E402
 from machine.engine import host, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
+import test_engine_documents  # noqa: E402
 import test_own_loop  # noqa: E402
 from test_own_loop import FakeModel, calls, says  # noqa: E402
 
@@ -302,7 +303,6 @@ class ThroughOpenClaw(test_own_loop.Base):
 
     def test_a_picture_in_a_chat(self):
         """From the owner's message to OpenAI: the file they added, as the app keeps it, and one the model reads itself."""
-        self.config = {**self.gateway.config, 'database': str(self.folder / 'events.sqlite')}
         (Path(self.gateway.config['openclaw_workspace']) / 'other.png').write_bytes(test_engine_documents.png(50, 60))
         fake = FakeModel([test_engine_documents.reads('other.png')], [says('A lamp and a chair.')])
         self.assertEqual(self.chat(fake)['status'], 'ok')
