@@ -747,7 +747,8 @@ class Pages(unittest.TestCase):
         for self.controlled, words in ((True, 'The owner has taken control'), (None, 'can’t be seen now whether')):
             for call in ({'action': 'act', 'kind': 'type', 'ref': name, 'text': 'Ada'}, {'action': 'click', 'ref': name}, {'action': 'act', 'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'},
                          {'action': 'navigate', 'url': self.origin + '/plain'}, {'action': 'open', 'url': self.origin + '/plain'}, {'action': 'close'}, {'action': 'press', 'key': 'Tab'}):
-                self.assertIn(words, self.b.call(call))
+                with mock.patch.object(browser, 'THEIRS', 0):  # it gives up at once
+                    self.assertIn(words, self.b.call(call))
             said = self.do('snapshot')
             self.assertTrue('Full name' in said and 'Ada' not in said and 'ran' not in self.b.tab.title, said)
         self.controlled = False
@@ -762,6 +763,24 @@ class Pages(unittest.TestCase):
         self.controlled = False
         self.assertNotIn('sent', self.do('snapshot').lower().replace('send', ''))
         self.assertIn('= "Ada"', self.act('type', ref=name, text='Ada') + self.do('snapshot'))
+
+    def test_a_step_waits_while_a_gateway_starts(self):
+        """OpenClaw comes back, or someone starts it by hand: for half a minute nobody can say who has control."""
+        self.open('/form')
+        name, asked = self.ref('"Full name"'), []
+
+        def starting():
+            asked.append(1)
+            return None if len(asked) < 4 else False
+        with mock.patch.object(browser, 'UNSEEN', 0.01), mock.patch.object(self.b, 'owner', starting):
+            said = self.b.call({'action': 'act', 'kind': 'type', 'ref': name, 'text': 'Ada'})
+            self.assertIn('Not done yet', said)  # it first reads the page again: the owner can have been there
+            self.assertNotIn('Ada', said)
+            asked.clear()
+            self.assertIn('Plain', self.b.call({'action': 'open', 'url': self.origin + '/plain'}))  # nothing to read again: done after the wait
+        self.b.stopped = lambda: True
+        with mock.patch.object(browser, 'UNSEEN', 0.01), mock.patch.object(self.b, 'owner', lambda: None):
+            self.assertIn('over', self.b.call({'action': 'open', 'url': self.origin + '/form'}))
 
     def test_after_control_is_given_back_the_next_run_is_told(self):
         """It reads in the history only that control was taken (Try again), and once took that for how it still was."""
