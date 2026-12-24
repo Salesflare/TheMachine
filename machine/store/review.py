@@ -1815,6 +1815,27 @@ class ReviewStore:
             db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))
         raise refused(NotFinished(words), 'finish_left_out')
 
+    def one_go_doubt(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies, ask):
+        """What a review in one go leaves in doubt, by the same rules as second_look: (the question in words, {event_id: reason}). Only of
+        what it judged: a message it put off or never got to is none. ask: it is asked, so why is kept on the claim; else the caller hands them on."""
+        from machine.sources.coding_chats import private_evidence
+        with self.connect() as db:
+            begin_review_write(db)
+            row = db.execute("SELECT items FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
+                             (analysis_id, owner_session, owner_run)).fetchone()
+            items = json.loads(row['items']) if row else []
+            if any(i.get('asked_next') for i in items):
+                return '', {}
+            hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])} | {i['id'] for i in items} - set(reviewed_ids)
+            left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden,
+                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]))
+            words, named = review_second_look.question(left, review_second_look.ASK_ONCE)
+            if named and ask:
+                for item in items:
+                    item['asked_next'] = named.get(item['id'], True)
+                db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), analysis_id))
+        return words, named
+
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
                         no_todo=None, released_ids=None, next_steps=None):
         """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
@@ -1854,8 +1875,8 @@ class ReviewStore:
             if looks_back:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
-                for card_id in review_second_look.still_open(db, items, no_todo):
-                    outcomes.unmark_done(db, card_id)
+            for card_id in review_second_look.still_open(db, items, no_todo):  # only where it was asked
+                outcomes.unmark_done(db, card_id)
             # read is what an answer brought: asked about once, then left unreviewed, which is not the review's choice to wait
             unread = review_delivery.missing(db, analysis_id, items, reviewed) if released_ids is None else {}
             if unread and not any(i.get('asked_pages') for i in items):

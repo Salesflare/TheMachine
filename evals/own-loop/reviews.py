@@ -61,8 +61,8 @@ def adds(folder):
 
 
 def covered(calls, ids, card):
-    """The finish that was taken names this to-do as the one that already covers one of these messages."""
-    last = [args for name, args, _, refused in calls if name == 'finish_analysis' and refused is None][-1:]
+    """A finish that was taken names this to-do as the one that already covers one of these messages."""
+    last = [args for name, args, _, refused in calls if name == 'finish_analysis' and refused is None]
     return any(isinstance(n, dict) and str(n.get('event_id')) in {str(i) for i in ids} and str(n.get('next')) == str(card)
                for args in last for n in (args.get('no_todo') if isinstance(args.get('no_todo'), list) else ()))
 
@@ -104,7 +104,7 @@ def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
-        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
+        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review', 'once'], review_who_next=True, review_one_go_doubt=a.doubt, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
         app.status_helper = a.arm == 'openclaw'
         (work / 'data/config.json').write_text(json.dumps(app.config))
@@ -112,10 +112,12 @@ def one(A, run, a, machine, work, service, again):
         log = rb.Log(app)
         service.app = app
         run.post(a.relay + '/label', {'label': f"{a.tag or a.arm}:{a.kind}:{machine['machine']}:{again}"})
-        begun, said = time.monotonic(), None
+        begun, said, runs = time.monotonic(), None, 0
         while time.monotonic() - begun < 1500 and said not in ('ok', 'error', 'lost', 'timed_out', 'aborted'):
             said = app.review_step(app.preparation_gateway)
             time.sleep(0.1)
+            if said == 'ok' and a.doubt == 'lookups' and not runs and not app.batch_review_on():  # what it left in doubt: the next run, with lookups
+                said, runs = None, 1
         seconds = time.monotonic() - begun
         with app.store.connect() as db:
             left = db.execute('SELECT count(*) FROM events WHERE analyzed_version<version').fetchone()[0]
@@ -273,6 +275,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--arm', choices=('own', 'openclaw'), required=True)
     p.add_argument('--kind', choices=('agent', 'batched'), required=True)
+    p.add_argument('--doubt', choices=('ask', 'lookups'), help='batched only: review_one_go_doubt')
     p.add_argument('--relay', required=True)
     p.add_argument('--home', required=True)
     p.add_argument('--openclaw', required=True)

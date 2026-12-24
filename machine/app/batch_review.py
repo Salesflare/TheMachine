@@ -300,7 +300,7 @@ class Answers:
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
             for entry in entries(answer, key):
                 if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
-                    into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why'])}
+                    into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why']), **({'next': str(entry['next'])} if key == 'no_todo' and entry.get('next') else {})}
         for entry in entries(answer, 'team'):
             # a verdict shared_graph.judge can't take is no verdict: that thread stays the owner's until a review judges it
             if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and entry.get('share') in shared_graph.VERDICTS:
@@ -397,7 +397,7 @@ class BatchReviewApp:
             memory_use.record(self.store, 'review', memory_rows, run_id)  # what this run read of what was learned
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
-                run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+                run_stamp.given(db, run_id, [('review.batch_instructions', instructions(self.one_go_doubt_on() is not None))], started)
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
@@ -492,7 +492,8 @@ class BatchReviewApp:
         status = self.action('status', {'_review_session': session})
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
-                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
+                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
+                       who_next=not first_look and self.one_go_doubt_on() is not None)
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
@@ -521,6 +522,8 @@ class BatchReviewApp:
                 continue
             self.batch_part(part, model, answers, run_id, session, accounts, (status, claim, context), deadline)
         self.batch_saved_boards(answers)
+        if context.get('who_next') and clock() < deadline:
+            self.batch_doubt(model, answers, run_id, session, (accounts, views, ids, status, claim, context, room, host), deadline)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
             done = self.action('finish_analysis', args)
@@ -536,6 +539,31 @@ class BatchReviewApp:
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
+
+    def one_go_doubt_on(self):
+        """What happens to the messages a review in one go leaves in doubt (Store.one_go_doubt), by the setting review_one_go_doubt: 'ask' asks
+        it once, 'lookups' leaves them to a review with lookups, None (the default) nothing."""
+        return {'ask': 'ask', 'lookups': 'lookups'}.get(str(self.config.get('review_one_go_doubt') or ''))
+
+    def batch_doubt(self, model, answers, run_id, session, read, deadline):
+        """The messages this review leaves in doubt: asked about once, with those messages alone, or released for a review with lookups that
+        starts next. A question that fails costs the review nothing: what it said stays."""
+        accounts, views, ids, status, claim, context, room, host = read
+        said, how = answers.finish(claim['analysis_id'], ids, host), self.one_go_doubt_on()
+        words, named = self.store.one_go_doubt(claim['analysis_id'], session, run_id, said['reviewed_ids'], said['no_todo'], said.get('replies'), how == 'ask')
+        if not named:
+            return
+        LOG.info('batch review in doubt messages=%s how=%s', len(named), how)
+        if how == 'lookups':
+            answers.released |= set(named)
+            self._batch_agent_next = True
+            return
+        part = chunks([v for v in views if v.get('id') in named], chars=min(BATCH_CHARS, room - len(follow_up([words]))))[0]
+        try:
+            self.batch_round(batch_prompt(accounts, part, status, claim, **context), model, set(named), answers, run_id, session, accounts, told=[words], deadline=deadline)
+            self.batch_saved_boards(answers)
+        except Exception as error:  # noqa: BLE001 (never a finish lost over a question)
+            LOG.warning('batch review look back failed error=%s', type(error).__name__)
 
     def batch_saved_boards(self, answers):
         """A move onto a board the owner doesn't have is left out: there is nothing to move. A Trello or Shortcut message

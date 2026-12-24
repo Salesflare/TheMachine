@@ -36,6 +36,12 @@ ASK = ('Not finished yet: one look back.\n{left}\nDecide each on what the messag
        'matter; for an open to-do, suggest with its card_id when the message changes what is asked, card_id and waiting_on when the owner did '
        'their part and someone else is next, or looks_handled when it is over. Then finish again, with every message you judged in reviewed_ids.')
 
+# The same for a review in one go (machine/app/batch_review.py), in the words of its answer; what follows it is batch_review.follow_up's
+ASK_ONCE = ('One look back.\n{left}\nDecide each on what the message says. Nothing to do is as good an answer as a to-do: then give it a no_todo line with '
+            'who acts next, and leave it at that. Add only what the owner really needs: todos for a new matter; for an open to-do, todos with its '
+            'card_id when the message changes what is asked, card_id and waiting_on when the owner did their part and someone else is next, or '
+            'handled when it is over.')
+
 
 def _lines(no_todo):
     return [n for n in no_todo if isinstance(n, dict) and str(n.get('event_id') or '').isdigit()] if isinstance(no_todo, list) else []
@@ -236,7 +242,7 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
     return found
 
 
-def question(found):
+def question(found, ask=ASK):
     """(the words, {event_id: reason} of those named)"""
     parts, named = [], {}
     for reason, means in REASONS.items():
@@ -244,7 +250,7 @@ def question(found):
         named.update(dict.fromkeys(ids, reason))
         if ids:
             parts.append(f"- {means}: " + '; '.join(found[i][1] for i in ids))
-    return ASK.format(left='\n'.join(parts)), named
+    return ask.format(left='\n'.join(parts)), named
 
 
 def since():
