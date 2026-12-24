@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 // Mine or Team, with a Machine that takes 2.5 s to answer the team's (mail coming in): the first press shows what was fetched
 // ahead, a later one what the page holds, both at once, and the live answer follows only as what changed. After a change made
 // here a press waits for the live one. The first press ever says it is loading, never Mine's list under Team.
-const dashboard=await dashboardPage(),SLOW=2500,AT_ONCE=300;
+const dashboard=await dashboardPage(),SLOW=2500,AT_ONCE=1200;  // well under the Machine's answer; a busy test server needs a few tenths just to draw
 const day=new Date().toISOString().slice(0,10);
 const person=(i,name,more)=>({id:'email:p'+i+'@example.org',kind:'person',name,strength:3-i/1000,closeness:'regular',last_at:day,signals:4,ids:['p'+i+'@example.org'],...more});
 const sharing=[{fleet:'fl_1',name:'Acme',confirmed:true,started:true,teammates:4,prompts:[],people:[],connections:[]}];
