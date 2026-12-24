@@ -115,6 +115,45 @@ class Stripe(Base):
         # Names come from the event when it has one; otherwise one cached lookup, only for relevant events.
         self.assertEqual(sum(1 for path, _ in source.calls if path.startswith('v1/customers/')), 1)
 
+    def test_connected_again_the_same_events_are_the_messages_already_here(self):
+        """Disconnected and connected again (here, or by an uninstall and install at Stripe): the same account goes on where
+        it was, under its own id, so nothing comes in twice, and a to-do already handled neither comes back nor is made again."""
+        import onboarding
+        path = Path(self.tmp.name) / 'config.json'
+        path.write_text(json.dumps({'database': str(Path(self.tmp.name) / 'test.sqlite3'), 'accounts': []}))
+
+        def connect(stripe_account):
+            config = onboarding.load(path)
+            account = onboarding.new_account(config, 'stripe', ui=onboarding.AnswersUI({}))
+            account.update(stripe_account=stripe_account, transport='broker')
+            config['accounts'].append(account)
+            onboarding.save(path, config)
+            return account
+
+        def read(account, events):
+            source = FakeStripe(events, account['stripe_account'])
+            source.account = account
+            return stripe.sync(self.store, {'bootstrap_days': 30000}, account, H, source)
+        read(connect('acct_other'), [{**STRIPE_EVENTS[-1], 'id': 'evt_other'}])  # the first id holds another account's history
+        onboarding.disconnect(path, 'billing')
+        first = connect('acct_1')
+        read(first, STRIPE_EVENTS)
+        with self.store.connect() as db:
+            failed = db.execute("SELECT id FROM events WHERE source_id='evt_1'").fetchone()[0]
+            db.execute('UPDATE events SET analyzed_version=version')
+        todo = self.store.suggest('failed', 'Follow up on the failed payment', 'It failed.', [failed], 'now', '08:30')['id']
+        self.store.decide(todo, 'complete', '', 'done-1', 'dashboard')
+        later = {**STRIPE_EVENTS[-1], 'id': 'evt_6', 'created': 1792000600}  # while it was away
+        for events in (STRIPE_EVENTS, [later, *STRIPE_EVENTS]):
+            onboarding.disconnect(path, first['id'])
+            again = connect('acct_1')
+            self.assertEqual(again['id'], first['id'])
+            read(again, events)
+        with self.store.connect() as db:
+            rows = [tuple(r) for r in db.execute('SELECT source_id,version,analyzed_version<version FROM events WHERE account_id=? ORDER BY occurred_at', (first['id'],))]
+            self.assertEqual(rows, [('evt_1', 1, 0), ('evt_3', 1, 0), ('evt_5', 1, 0), ('evt_6', 1, 1)])  # only the new one is reviewed
+            self.assertEqual([tuple(r) for r in db.execute('SELECT id,status FROM suggestions')], [(todo, 'completed')])
+
     def dispute(self, charge):
         """The stored dispute, and the paths read, when Stripe answers its charge with this (or raises it)."""
         event = {'id': 'evt_d', 'type': 'charge.dispute.created', 'created': 1792000600, 'livemode': True,

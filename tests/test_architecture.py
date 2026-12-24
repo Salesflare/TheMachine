@@ -1114,6 +1114,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # readings is added here on purpose, with its deletion and sharing rules.
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
+                        'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 
@@ -1386,7 +1387,7 @@ MODEL_RUN_SITES = {
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
     'machine/app/draft_first.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
-    'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
+    'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/workers.py': 1,
     'machine/app/shop_todos.py': 1, 'model_fallback.py': 1,
 }

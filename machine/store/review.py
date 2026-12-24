@@ -29,7 +29,7 @@ from machine.sources.calendar import all_day_span, calendar_owned, calendar_owne
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
-from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
+from machine.store import event_versions, evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 from machine import own_addresses
@@ -103,7 +103,8 @@ TEAM_INBOX_RULE = ('Mail to {}, an address the owner marked as the team\'s: othe
 
 
 # Who an Intercom conversation is assigned to, for the review (Store.intercom_assignments): a teammate's is context only.
-INTERCOM_ASSIGNED = {'owner': 'Assigned to the owner in Intercom', 'nobody': 'Not assigned to anyone in Intercom yet',
+INTERCOM_ASSIGNED = {'owner': 'Assigned to the owner in Intercom, so asked of the owner: a to-do, unless it was answered or solved since, here or in another message of the batch',
+                     'nobody': 'Not assigned to anyone in Intercom yet',
                      'team': 'In a team inbox in Intercom, no one assigned yet: the team picks it up (Whose it is)',
                      'unknown': 'Assigned to someone in Intercom; whether that is the owner isn\'t known yet'}
 
@@ -344,15 +345,32 @@ def attachment_evidence(kind, metadata):
     return []
 
 
+CHANGED_ONLY = ('The Machine had this long note already. The body is only what is new or changed in it since, with a line around each part: '
+                'judge that, it is all there is to judge here. Read the whole note with events only when the change makes no sense without it.')
+
+
+def changed_notes(db, rows):
+    """{id: the changed lines} of the owner's long notes that were here before (event_versions.changed_lines), when they fit
+    where the note's start would be shown: that start is the same as last time, and the change may be far below it."""
+    found = {}
+    for row in rows:
+        if note_source(row['kind']) and not row.get('deleted') and not row.get('history') and len(row['body']) > REVIEW_PREVIEW_CHARS:
+            changed = event_versions.changed_lines(db, row)
+            if changed is not None and len(changed) <= REVIEW_PREVIEW_CHARS:
+                found[row['id']] = changed
+    return found
+
+
 def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief=False, owner_in_thread=False, team_inbox=None, assigned=None,
-                passage=None, owner_ids=(), later=None):
+                passage=None, owner_ids=(), later=None, changed=None):
     """What a reviewer needs from a signal, without sync bookkeeping. brief: bulk mail as a title line (bulk_kind).
     owner_ids: the owner's Slack user ids; a message they sent says so (owner_wrote, by own_message), so a chat's title
     (the other side's name) never reads as its sender (the review prompt's OWNER_WROTE).
     team_inbox: the team address it only went to (team_only). assigned: who an Intercom conversation is assigned to
     (intercom_assignment). passage: where a search by meaning matched in a long body (embeddings.Hit.start): a body
     that doesn't fit is shown from there instead of from its start (body_matched, with body_offset as for any part).
-    later: the chat's messages after it, not in the batch (Store.conversation_later)."""
+    later: the chat's messages after it, not in the batch (Store.conversation_later).
+    changed: a long note's changed lines, shown in place of its start (changed_notes)."""
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
     if row['kind'] == 'gateway.alert':
         # Journal lines can contain tool arguments or private chat text. Keep them in the local health record.
@@ -370,12 +388,16 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
         caption = message_view.chat_caption(row['kind'], row['body'], metadata)
         text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
     text = text or UNREADABLE.get(metadata.get('unreadable'), '')
+    if changed is not None:
+        text = changed or '[Lines were only taken out, or spacing changed: nothing new in it.]'
     matched = bool(passage) and not offset and len(text) > preview
     offset = passage if matched else offset
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'], 'occurred_at': row['occurred_at'],
             'title': clamp(row['title']), 'body': text[offset:offset + preview]}
     if row['kind'] in OWNER_WROTE_KINDS and own_message({**row, 'metadata': metadata}, owner_ids):
         view['owner_wrote'] = True
+    if changed is not None:
+        view['changed_only'] = CHANGED_ONLY
     if matched:
         view['body_matched'] = True
     if offset or len(text) > offset + preview:
@@ -1662,12 +1684,13 @@ class ReviewStore:
         with self.connect() as db:
             assigned = self.intercom_assignments(db, rows)
             waits = waiting_cards(db, rows, self.owner_user_ids)
+            changed = changed_notes(db, rows)
         # A chat's earlier message that a newer one here shows in full: one line next to it (in_conversation)
         within = in_conversation([r for r in rows if r['id'] not in replies and r['id'] not in waits and not hints.get(r['id'])], shown)
         rows = [x for r in rows if r['id'] not in within for x in [r, *(e for e in rows if within.get(e['id']) == r['id'])]]
         views = [conversation_view(r, within[r['id']]) if r['id'] in within else
                               {**review_view(r, earlier=context.get(r['id']), brief=True, owner_in_thread=r['id'] in owned, team_inbox=teams.get(r['id']),
-                                             assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids, later=later.get(r['id'])),
+                                             assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids, later=later.get(r['id']), changed=changed.get(r['id'])),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
                                **hints.get(r['id'], {})} for r in rows]
@@ -1702,10 +1725,11 @@ class ReviewStore:
         with self.connect() as db:
             assigned = self.intercom_assignments(db, [rows[i] for i in ids if i in rows])
             waits = waiting_cards(db, [rows[i] for i in ids if i in rows], self.owner_user_ids)
+            changed = changed_notes(db, [rows[i] for i in ids if i in rows])
         within = {i['id']: i['with'] for i in items if i.get('with')}  # as review_claim offered them (in_conversation)
         views = [conversation_view(rows[i], within[i]) if i in within else
                  {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i),
-                                owner_ids=self.owner_user_ids, later=later.get(i)),
+                                owner_ids=self.owner_user_ids, later=later.get(i), changed=changed.get(i)),
                   **({'answers_your_card': replies[i]} if i in replies else {}),
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]

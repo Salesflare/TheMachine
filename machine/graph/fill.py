@@ -23,6 +23,7 @@ LOG = logging.getLogger('personal-assistant')
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
+BREATH = 0.12  # between two pieces: a waiting writer looks again every 0.1 second at most (SQLite), so it gets its turn
 CHECK_SECONDS = 60  # of check_part, a day
 PEOPLE = 50  # added up again at a time
 
@@ -193,7 +194,7 @@ def some(connect, config, now, seconds=STEP_SECONDS):
         with connect() as db:
             if not step(db, config, now):
                 return True
-        time.sleep(0.02)
+        time.sleep(BREATH)
     return False
 
 
@@ -309,7 +310,7 @@ def check_part(db, config, now, day, seconds=CHECK_SECONDS):
     while time.monotonic() < end and not differs:
         differs += _messages_again(db, config, now, at)
         differs += _people_again(db, config, now, at)
-        time.sleep(0.02)
+        time.sleep(BREATH)
     _checked(db, differs, day, part=at)
     return dict(differs)
 

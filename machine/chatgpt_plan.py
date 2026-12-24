@@ -48,7 +48,7 @@ OWN = frozenset('''
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
     opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_item search_answer search_plan secondhand
-    shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
+    settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())
 OPTIONAL = {'prompt_cache_key', 'text'}  # left out from then on when OpenAI says it doesn't take one of these

@@ -32,7 +32,7 @@
 | `compact_experience` | `true` | With message contents protected, Do it tool calls older than 90 days on a closed to-do are compressed before sealing, and an old run's inputs are packed into one row, a little each night. Lossless: readers, deletes and export read both forms. `false`: each night expands them again ([Retention](operations.md#retention-and-local-copies)) |
 | `entity_ids` | `false` | A permanent id for each person and organization, kept through every rebuild of the Graph, with a log of each join and split, also next to the name on promises, notes, to-dos and a record's history, and a to-do's project by its id ([Permanent ids](intelligence.md#permanent-ids)). Nothing reads it yet. Turning it off again stops the writing and keeps the rows; Delete permanently and Work Fleet removal reach them either way |
 | `journal_scrub` | `true` | Keys, tokens, passwords, one-time codes and the signature of temporary signed links are replaced with `[redacted:secret]`, `[redacted:code]` or `[redacted:signature]` as Do it tool calls, what runs read and the turns of The Machine's own record of a run are stored; the rest is kept as written. `false`: stored as written. It doesn't cover the working copy The Machine's own engine keeps of a to-do's session (sealed, and deleted 30 days after its last turn once the to-do is closed): that always loses keys, tokens, passwords and one-time codes, and always keeps links whole. Rows from before stay as they are; `assistant journal-scan` counts what they hold ([Retention](operations.md#retention-and-local-copies)) |
-| `left_accounts` | none | Written by The Machine: the accounts you disconnected, each with its id, service, who it is there (address, workspace, user) and Work or Personal marking (no secret, no message), so leaving a Work Fleet later can tell whose history it is ([Leaving a Work Fleet](fleet.md)) |
+| `left_accounts` | none | Written by The Machine: the accounts you disconnected, each with its id, service, who it is there (address, workspace, user) and Work or Personal marking (no secret, no message), so leaving a Work Fleet later can tell whose history it is ([Leaving a Work Fleet](fleet.md)), and the same account connected again gets its id back: it reads on from where it was, and nothing comes in twice |
 | `keep_own_lessons` | `true` | Leaving a Work Fleet: the few lessons that are only about how you work and name nothing of the company wait 7 days for you to keep or remove, their source deleted either way; unsure, deleted. `false`: everything learned from that work is deleted ([Leaving a Work Fleet](fleet.md#lessons-about-how-you-work)) |
 | `own_transcript` | `true` | The Machine keeps its own record of each AI run in its database: the run, each model try (what was asked, and what ran when the runtime says so, else `unknown`), what the prompt was given, and for a to-do the conversation: the start message, your chat messages, the replies and a run's steps. Hidden model reasoning is never stored. A to-do's chat reads its ended runs from it (`own_transcript_reads`). `false`: nothing is written ([what is kept](intelligence.md#the-machines-own-record-of-a-run)) |
 | `own_transcript_reads` | `true` | A to-do's chat reads its ended runs from that record instead of OpenClaw's session, so it loads with the Gateway gone. A run from before its steps were kept reads them from the session while the Gateway answers. A running run still reads the session. `false`: the session, as before. Needs `own_transcript` |
@@ -395,8 +395,10 @@ is packed is skipped. One that can't be read (a container left it as another use
 `assistant backup status` say how many there are; an export names each one. A database or config.json that can't be read
 fails the run. A sparse file keeps its holes, so its copy takes only the space it really uses. Before a run copies
 anything it checks that the copies fit on the disk the data folder is on (a database is always copied, other files only
-from another file system). When they don't, it stops, and Settings, `assistant backup status` and the to-do below say
-how much free space it needs.
+from another file system). When the repository is a folder on this computer, what it grows by (about what the last night
+added) has to fit too, and 1 GB always stays free. It looks again before each file it copies. When something doesn't
+fit, it stops and removes its copies, and Settings, `assistant backup status` and the to-do below say how much free
+space it needs. It also removes the old data no snapshot needs any more, so the next try may fit.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
@@ -445,8 +447,10 @@ again, and its row says so. And a connected AI moved to the other area
 is off until you turn it on again.
 
 **What is kept:** 7 daily, 5 weekly, 12 monthly and every yearly snapshot, the newest 3 before-change snapshots of
-each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
-snapshot's database is restored into a private folder and read, then shredded.
+each kind and the newest 3 journals. About once a week the data none of them needs any more is pruned. Once a month
+restic reads a twelfth of the repository and the newest snapshot's main database is restored into a private folder and
+read, then shredded. A database of 64 MB or more goes in cut into pieces of 32 KB, so a night adds about what changed in
+it; a restore puts it together again. An app from before this can't restore such a snapshot: use the newest version.
 
 **Connections and exclusions in the journal:** it also holds the connections there are, those whose messages are
 kept and the Work Fleets left, as keyed hashes, and the exclusion rules, sealed. The key comes from the message key,

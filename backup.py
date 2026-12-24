@@ -7,11 +7,13 @@ to write down, print or store, and sets config.json `backup` ({"on": true, "repo
 - every night at the quiet hour (retention.quiet), a restic snapshot of what a full export holds (moving.plan):
   databases copied consistently and still sealed, settings, keys and tokens, the workspace, connectors built here,
   OpenClaw's settings and conversations. The message key itself is never in it: only its copy sealed with the
-  recovery key (message_seal.RECOVERY_NAME);
+  recovery key (message_seal.RECOVERY_NAME). A large database goes in cut into pieces (_cut), so a night adds what
+  changed in it, not most of it again;
 - copies of a database made before a change (retention.before_change) become snapshots of their own first; on the
   disk only the newest of each kind stays;
 - restic keeps 7 daily, 5 weekly, 12 monthly and every yearly snapshot (POLICY), the newest 3 before-change
   snapshots of each kind and the newest 3 journals;
+- once a week the data no snapshot needs any more is pruned (_clean_up), also when a night found too little room;
 - once a month a restore check: restic reads a twelfth of the repository's data (all of it over a year), and the
   newest snapshot's main database is restored into a private folder, checked and read with this Machine's message
   key, then shredded;
@@ -66,8 +68,11 @@ POLICY = ('--keep-daily', '7', '--keep-weekly', '5', '--keep-monthly', '12', '--
 KEEP_BEFORE = 3       # before-change snapshots of each kind
 KEEP_JOURNALS = 3
 CHECK_DAYS = 28       # a restore check about once a month
+PRUNE_DAYS = 7        # what no snapshot needs any more goes about once a week
+REPACK = '2G'         # at most this much written again by one prune, which takes that much room first
 RUNS = 60             # runs remembered in state.json
-ROOM, SPARE = 1.1, 200 << 20  # free space to put a snapshot together: what is copied and a tenth, and 200 MB
+ROOM, SPARE = 1.1, 1 << 30  # free space a run needs: what it writes and a tenth, and 1 GB that always stays free
+PIECE, CUT_FROM = 32 << 10, 64 << 20  # a database from CUT_FROM bytes goes into a snapshot in files of PIECE bytes
 TIMEOUT = 6 * 3600    # one restic command at most
 PASSWORD_NAME = 'repository.password'
 ENV_NAME = 'restic.env'
@@ -167,7 +172,7 @@ class Restic:
                 found = json.loads(line)
                 if isinstance(found, dict) and found.get('message_type') == 'summary':
                     return {'id': found.get('snapshot_id'), 'bytes': found.get('total_bytes_processed'),
-                            'added': found.get('data_added')}
+                            'added': found.get('data_added'), 'stored': found.get('data_added_packed')}
         raise BackupError('restic backup said nothing about the snapshot it made')
 
     def snapshots(self, tag=None):
@@ -189,8 +194,8 @@ class Restic:
         half hour (another computer's)."""
         self.run('unlock', timeout=600)
 
-    def prune(self):
-        self.run('prune')
+    def prune(self, repack=REPACK):
+        self.run('prune', '--max-repack-size', repack)
 
     def check(self, subset):
         self.run('check', '--read-data-subset', subset)
@@ -997,13 +1002,46 @@ def to_copy(items, place):
     return total
 
 
+def growth(database, items):
+    """About how much the repository grows tonight: what the last night stored, or all of it the first time."""
+    last = load_state(database).get(NIGHTLY) or {}
+    known = last.get('stored') or last.get('added')
+    if known:
+        return known
+    total = 0
+    for _, path, _ in items:
+        with contextlib.suppress(OSError):
+            total += portable.allocated(path.stat())
+    return total
+
+
+def _room(config, database, items, place):
+    """NoRoom when the copies, and what the repository grows by when it is a folder on this computer, don't fit. Returns
+    (what the run needs free on this disk, what has to stay free of it once everything is copied)."""
+    grows, keep = growth(database, items) * ROOM, SPARE
+    repository = Path(settings(config)['repository'])
+    if repository.is_dir():
+        if repository.stat().st_dev == place.stat().st_dev:
+            keep += grows
+        elif shutil.disk_usage(repository).free < grows + SPARE:
+            raise NoRoom(_gb(grows + SPARE))
+    needs = to_copy(items, place) * ROOM + keep
+    if shutil.disk_usage(place).free < needs:
+        raise NoRoom(_gb(needs))
+    return needs, keep
+
+
+def _gb(size):
+    return f'{math.ceil(size / (1 << 30) * 10) / 10} GB'
+
+
 def _clear(place):
     """The folder a snapshot is put together in, emptied: the links only unlinked (shredding one would overwrite the
     live file), the copies shredded."""
     with contextlib.suppress(FileNotFoundError):
         shutil.rmtree(place / 'export')
     for name in ('copies', 'meta'):
-        portable.shred_tree(place / name)
+        portable.shred_tree(place / name, at_once=True)
 
 
 def clear_leftover(config):
@@ -1031,6 +1069,51 @@ def clear_leftover(config):
         return False
 
 
+def _piece(folder, n):
+    return folder / f'{n // 1000:06d}' / f'{n % 1000:03d}'
+
+
+def _cut(path):
+    """A staged database as a folder of PIECE-sized files in its place. A database changes in small spots all over the
+    file; restic stores again every chunk (about a megabyte) with one such spot in it, but only the piece when each is a
+    file of its own. From the end, each part zeroed and given back once it is cut: no room for a second copy is needed."""
+    folder = path.with_name(path.name + '.pieces')
+    folder.mkdir(mode=0o700)
+    step = 1000 * PIECE
+    with open(path, 'r+b') as data:
+        size = os.fstat(data.fileno()).st_size
+        for start in range((size - 1) // step * step, -1, -step):
+            _piece(folder, start // PIECE).parent.mkdir(mode=0o700)
+            data.seek(start)
+            for n in range(start // PIECE, (min(start + step, size) + PIECE - 1) // PIECE):
+                _piece(folder, n).write_bytes(data.read(PIECE))
+            data.seek(start)
+            data.write(bytes(min(step, size - start)))
+            data.flush()
+            os.fsync(data.fileno())
+            data.truncate(start)
+    path.unlink()
+    return size
+
+
+def _join(copies, cut):
+    """The databases a restored snapshot has in pieces (backup.json's `cut`: name and size) made whole again."""
+    for entry, size in cut.items():
+        path = copies / entry
+        folder = path.with_name(path.name + '.pieces')
+        try:
+            with open(path, 'xb') as out:
+                for n in range((size + PIECE - 1) // PIECE):
+                    out.write(_piece(folder, n).read_bytes())
+                    _piece(folder, n).unlink()
+                whole = out.tell() == size
+        except FileNotFoundError:
+            whole = False
+        if not whole:
+            raise BackupError('A database in this snapshot is not complete')
+        shutil.rmtree(folder)
+
+
 def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None):
     """Put a snapshot together in `place`: export/ as a full export lays it out (hard links), copies/ the databases
     (consistent copies, still sealed) and any file that could not be linked, meta/ what a restore needs (backup.json,
@@ -1046,12 +1129,12 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     _clear(place)
     for name in ('export', 'copies', 'meta'):
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
-    entries, unreadable = [], []
+    entries, unreadable, cut = [], [], {}
     items = moving.plan(config_path, workspace, openclaw_home, home=home, unreadable=unreadable)
-    needs = to_copy(items, place) * ROOM + SPARE
-    if shutil.disk_usage(place).free < needs:
-        raise NoRoom(f'{math.ceil(needs / (1 << 30) * 10) / 10} GB')
+    needs, keep = _room(config, database, items, place)
     for kind, path, entry in items:
+        if shutil.disk_usage(place).free < to_copy([(kind, path, entry)], place) + keep:  # something else filled the disk meanwhile
+            raise NoRoom(_gb(needs))
         if not moving.reachable(kind, path, entry, unreadable):
             continue
         if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
@@ -1072,6 +1155,9 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
             if copied:
                 (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 os.replace(place / 'export' / entry, place / 'copies' / entry)
+        copy = place / 'copies' / entry
+        if kind != 'file' and copy.is_file() and copy.stat().st_size >= CUT_FROM:
+            cut[entry] = _cut(copy)
         entries.append(entry)
     store = Store(database)
     with store.connect() as db:
@@ -1080,7 +1166,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     if message_seal.recovery_path(database).is_file():
         shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
     meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent), 'unreadable': unreadable,
-            'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': len(entries),
+            'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': len(entries), 'cut': cut,
             'telegram': moving.telegram(openclaw_home), 'reconnect': moving.reconnect(config, True),
             'protected': message_seal.state(database)[0] is True, 'journal': journal_digest(found)}
     (place / 'meta' / 'backup.json').write_text(json.dumps(meta, indent=1))
@@ -1144,25 +1230,37 @@ def _nightly(config_path, database, now, restic, workspace, openclaw_home, home)
         before = snapshot_before_change(restic, database, now)
         meta = stage(config_path, place / 'snapshot', now, workspace, openclaw_home, home)
         made = restic.backup([place / 'snapshot'], [NIGHTLY])
+        # noted before the copies are cleared, which takes a while: a restart meanwhile doesn't lose the night
+        run = _note(database, NIGHTLY, True, now, snapshot=(made['id'] or '')[:12], bytes=made['bytes'], added=made['added'],
+                    stored=made.get('stored'), before_change=before, unreadable=len(meta['unreadable']))
+        if (load_state(database).get(JOURNAL) or {}).get('digest') != meta['journal']:  # the snapshot carries the newest journal: no separate push needed for it
+            _note(database, JOURNAL, True, now, digest=meta['journal'], snapshot=(made['id'] or '')[:12])
     except Exception as error:  # noqa: BLE001 - whatever it was: noted, so the next try waits
-        return _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error),
-                     **({'needs': error.needs} if isinstance(error, NoRoom) else {}))
+        run = _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error),
+                    **({'needs': error.needs} if isinstance(error, NoRoom) else {}))
     finally:
         _clear(place / 'snapshot')
         with contextlib.suppress(OSError):
             (place / 'snapshot').rmdir()
-    state = load_state(database)
-    state_journal = (state.get(JOURNAL) or {}).get('digest')
-    run = _note(database, NIGHTLY, True, now, snapshot=(made['id'] or '')[:12], bytes=made['bytes'], added=made['added'], before_change=before,
-                unreadable=len(meta['unreadable']))
-    if state_journal != meta['journal']:  # the snapshot carries the newest journal: no separate push needed for it
-        _note(database, JOURNAL, True, now, digest=meta['journal'], snapshot=(made['id'] or '')[:12])
-    try:  # after the snapshot is noted: a clean-up that fails neither hides it nor makes another one
+    if run['ok'] or run.get('needs'):  # after the snapshot is noted: a clean-up that fails neither hides it nor makes another one
+        _clean_up(database, now, restic, full=not run['ok'])
+    return run
+
+
+def _clean_up(database, now, restic, full=False):
+    """The keep policy, and once a week the data no snapshot needs any more. `full`: tonight's didn't fit, so what can
+    go without writing anything goes now, for the next try."""
+    last = (load_state(database).get('clean-up') or {}).get('at')
+    try:
         restic.forget(NIGHTLY, *POLICY)
         restic.forget(BEFORE, '--keep-last', str(KEEP_BEFORE), group_by='tags')
+        if full:
+            restic.prune(repack='0')
+        elif not last or _since(now, last) >= dt.timedelta(days=PRUNE_DAYS):
+            restic.prune()
+            _note(database, 'clean-up', True, now)
     except BackupError as error:
         _note(database, 'clean-up', False, now, error=str(error))
-    return run
 
 
 def push_journal(config_path, now, restic=None):
@@ -1196,7 +1294,7 @@ def push_journal(config_path, now, restic=None):
 def check(config_path, now, restic=None):
     """The monthly restore check: restic reads a twelfth of the repository's data (another twelfth each month), and
     the newest snapshot's main database is restored into a private folder next to the data folder, checked, and
-    read with this Machine's message key; then shredded. Unused data is pruned after."""
+    read with this Machine's message key; then shredded."""
     config = json.loads(Path(config_path).expanduser().read_text())
     database = Path(config['database']).expanduser()
     restic = restic or restic_for(database, config)
@@ -1214,10 +1312,18 @@ def _check(database, now, restic):
         newest = snaps[-1]
         work = Path(portable.private_dir(folder(database), 'check-'))
         root = newest['paths'][0]
-        restic.restore(f'{newest["id"]}:{root}', work)
+        # only what is read here, never the whole snapshot: that can be larger than the room there is
+        restic.restore(f'{newest["id"]}:{root}/meta', work / 'meta')
         meta = json.loads((work / 'meta' / 'backup.json').read_text())
-        entry = 'data/' + Path(meta['database']).name
-        copy = work / 'copies' / entry
+        name = Path(meta['database']).name
+        cut = (meta.get('cut') or {}).get('data/' + name)
+        needs = database.stat().st_size * ROOM + SPARE
+        if shutil.disk_usage(work).free < needs:
+            raise NoRoom(_gb(needs))
+        restic.restore(f'{newest["id"]}:{root}/copies/data', work / 'copies', include='/' + name + ('.pieces' if cut else ''))
+        if cut:
+            _join(work / 'copies', {name: cut})
+        copy = work / 'copies' / name
         with contextlib.closing(sqlite3.connect(copy, factory=message_seal.Connection)) as db:
             if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                 raise BackupError('The restored database failed its check')
@@ -1233,7 +1339,6 @@ def _check(database, now, restic):
         recovery = (message_seal.recovery_info(database) or {}).get('id')
         sealed = (work / 'meta' / message_seal.RECOVERY_NAME)
         same = sealed.is_file() and json.loads(sealed.read_text()).get('id') == recovery
-        restic.prune()
     except (BackupError, OSError, sqlite3.Error, ValueError, KeyError, IndexError) as error:
         return _note(database, 'check', False, now, error=str(error) if isinstance(error, BackupError) else type(error).__name__)
     finally:
@@ -1480,6 +1585,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         tree = work / 'restored'
         restic.restore(f'{picked["id"]}:{picked["paths"][0]}', tree)
         meta = json.loads((tree / 'meta' / 'backup.json').read_text())
+        _join(tree / 'copies', meta.get('cut') or {})
         found, why = _read_journal((tree / 'meta' / 'journal.json').read_text)
         # a newer journal than the snapshot's own (a later night's, or one sent since): deletions and revocations made since
         later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],

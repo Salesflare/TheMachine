@@ -27,6 +27,9 @@ OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recov
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
 TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
+BLIND = ("(You can't be shown the pictures that came with this: {}. The model in use here can't read pictures, whatever is said above about images in this "
+         "message. Say so in the first sentence of your answer, and ask the owner to type what matters in them. Don't open or search for them, or for what may be "
+         "in them, and don't guess. Of the rest, do what the owner's own words are enough for.)")
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
@@ -213,7 +216,10 @@ class Runner:
         if session != job and not said and not run.before:
             said = sessions.LOST
         run.attached, left = documents.attached(request)
-        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message'], TOO_BIG.format(', '.join(left)) if left else '') if t)
+        blind = bool(run.attached) and not reads_pictures(self.app.config, way)
+        if blind:  # said once and plainly, or it goes looking for them with its tools
+            run.attached, left = [], [one['fileName'] for one in request['attachments']]
+        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message'], (BLIND if blind else TOO_BIG).format(', '.join(left)) if left else '') if t)
         try:
             self.ask(run, run.message, images=run.attached)
         except (OSError, RuntimeError) as error:

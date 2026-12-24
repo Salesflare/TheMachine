@@ -21,7 +21,8 @@ itself with the same rules and plan() (obsidian_local.py).
   reviews read it as evidence, never as instructions, and connected AIs get it inside <untrusted>.
 - Reviewed or context: the first full read of a vault is context (reviewed), so connecting a vault of thousands of
   notes costs no model call; after it, a note changed in the last FRESH_DAYS is reviewed (an unchecked task in it can
-  become a to-do), an older one that only moved is context.
+  become a to-do), an older one that only moved is context, and so is one in a program's folder inside a vault the
+  Machine reads itself (obsidian_local.PROGRAM): found by searches, never news by itself.
 - Read only: nothing is ever written into the vault, and the Machine has no way to ask for it.
 - What stays on the computer: .obsidian/ and every other hidden folder, the trash, files that aren't Markdown, notes
   over the app's size cap and the folders the owner leaves out in Settings (the app's checks; clean_path checks the
@@ -190,7 +191,7 @@ def plan(db, account, state, ops, vault, done, now_ms):
                 raise Refused('too_many_notes')
             count += 1
         have[key] = op['hash']
-        events[key] = event_of(account, op, vault, reviewed=not state.get('baseline') or op['mtime_ms'] < fresh_from)
+        events[key] = event_of(account, op, vault, reviewed=not state.get('baseline') or op['mtime_ms'] < fresh_from or bool(op.get('context')))
         changes.append((key, op['hash']))
     if done:
         state['baseline'] = True

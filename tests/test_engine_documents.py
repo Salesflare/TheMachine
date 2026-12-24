@@ -1,11 +1,15 @@
 """A picture and a document that `read` gave in a run: what the model gets, what is kept of it, and what a fold, a later run and a
 run without one see."""
 import base64
+import contextlib
+import dataclasses
 import json
+import sqlite3
 import time
 import unittest
 from unittest import mock
 
+import chat_files
 import message_seal
 import models
 from machine.engine import runner
@@ -25,6 +29,27 @@ GONE = 'The picture is no longer here'
 
 def reads(path, n=1):
     return {'type': 'function_call', 'call_id': f'read_{n}', 'name': 'read', 'arguments': json.dumps({'path': path})}
+
+
+def chat(test, app, words='What is on this?'):
+    """The owner's message with a picture, all the way: kept as the app keeps it, given to the run as the app does. Its receipt; None: OpenClaw's."""
+    config = {**app.config, 'database': str(test.folder / 'chat/events.sqlite')}
+    (test.folder / 'chat').mkdir()
+    with contextlib.closing(sqlite3.connect(config['database'])) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute('CREATE TABLE suggestions(id)')
+        db.execute('CREATE TABLE todo_private_notes(id,suggestion_id,withdrawn_at)')
+        db.execute("INSERT INTO suggestions VALUES('s1')")
+        chat_files.initialize(db)
+        chat_files.save_bytes(db, config, 's1', 'photo.png', PNG, '2026-12-24T09:00:00+00:00')
+        db.execute("UPDATE chat_files SET decision_id='d1'")
+        images, lines = chat_files.for_run(db, config, 'd1', test.job, 's1')
+    test.assertEqual(len(images), 1)
+    runs, start = runner.Runner(app, test.engine), {'action': 'start', 'job_id': test.job, 'session_job_id': test.job, 'message': words + lines, 'attachments': images, 'background': False}
+    if not runs.takes(start):
+        return None
+    runs.handle(start)
+    return test.wait(runs)
 
 
 class Whole(test_own_loop.Base):
@@ -104,7 +129,21 @@ class Whole(test_own_loop.Base):
         fake = FakeModel([says('No picture here.')])
         self.assertEqual(self.attached(fake, sees=False, openclaw_off=True)['status'], 'ok')
         sent = json.dumps(fake.asked[0])
-        self.assertEqual(('input_image' in sent, 'What is this?' in sent), (False, True))
+        self.assertEqual(('input_image' in sent, 'What is this?' in sent, runner.BLIND.format('photo.png') in fake.asked[0]['input'][-1]['content'][0]['text']), (False, True, True))
+        self.assertNotIn("shown the picture here", sent)  # once is enough
+
+    def test_a_chat_on_a_chatgpt_sign_in_of_our_own(self):
+        """Its model isn't given pictures yet: OpenClaw's while that is there, and without it the model hears so and the picture stays here."""
+        fake = FakeModel([says("I can't see it.")])
+        app = self.app(fake)
+        way = dataclasses.replace(fake.route, api='chatgpt', provider='openai', client='made-up')
+        with mock.patch.object(runner, 'route', lambda *a, **k: way):
+            self.assertIsNone(chat(self, app))
+            (self.folder / 'chat').rename(self.folder / 'before')
+            app.config['openclaw_off'] = True
+            self.assertEqual(chat(self, app)['status'], 'ok')
+        sent = json.dumps(fake.asked[0])
+        self.assertEqual((len(fake.asked), SENT[:60] in sent, runner.BLIND.format('photo.png')[:60] in fake.asked[0]['input'][-1]['content'][0]['text']), (1, False, True))
 
     def test_the_sides_of_each_kind(self):
         jpeg = b'\xff\xd8\xff\xe0\x00\x04ab\xff\xc2\x00\x11\x08' + (900).to_bytes(2, 'big') + (700).to_bytes(2, 'big') + b'\x00' * 9
