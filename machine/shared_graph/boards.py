@@ -135,7 +135,7 @@ class TeamBoards:
             return
         sg.ensure(db)
         self.team_graph(db)
-        self.scopes(db)
+        self.held_back(db)  # and the sharing rules (scopes)
         self._mine_shared(db)
         logos.pictures(db)
 

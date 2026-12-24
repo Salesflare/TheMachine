@@ -269,7 +269,7 @@ def canon(value):
 
 def keyed(key, value):
     """A keyed hash: an address or domain as teammates' Machines can match it and the Network can't enumerate it."""
-    return hmac.new(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), hashlib.sha256).hexdigest()[:32]
+    return hmac.digest(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), 'sha256').hex()[:32]
 
 
 # ---------------------------------------------------------------- blobs
