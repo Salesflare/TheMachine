@@ -72,6 +72,7 @@ TABLES = (
     'at INTEGER NOT NULL,PRIMARY KEY(event_id,seq)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_says_key ON graph_says(key,what,at,event_id,value)',
     'CREATE TABLE IF NOT EXISTS graph_pairs(a INTEGER NOT NULL,b INTEGER NOT NULL,day INTEGER NOT NULL,steps INTEGER NOT NULL,PRIMARY KEY(a,b,day)) WITHOUT ROWID',
+    'CREATE INDEX IF NOT EXISTS graph_pairs_b ON graph_pairs(b)',
     'CREATE TABLE IF NOT EXISTS graph_own(what INTEGER NOT NULL,address INTEGER NOT NULL,name INTEGER NOT NULL,c INTEGER NOT NULL,'
     'PRIMARY KEY(what,address,name)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_own_name ON graph_own(what,name)',
@@ -79,7 +80,7 @@ TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_due(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_lists(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL)',
 )
-OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due')
+OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due', 'graph_person', 'graph_find', 'graph_who_due')
 DAYS = ('units', 'live', 'owner', 'them', 'met', 'seen', 'live_owner', 'live_them', 'live_met', 'dated', 'signals', 'history')
 FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals', 'sender')
 
@@ -249,8 +250,8 @@ class Lists:
     def apply(self, ids):
         """These messages as they are now, in place of what the lists have of them. Returns {person's number} on any of
         them, before or after, and every message read again (one that decides how others count brings those along)."""
-        self.wrote = {}
-        todo, done, people, pairs = set(ids), set(), set(), collections.Counter()
+        self.wrote, self.said_of = {}, set()
+        todo, done, people, pairs, more = set(ids), set(), set(), collections.Counter(), [0, 0]
         while todo:
             batch, todo = todo, set()
             messages = self.read(batch)
@@ -260,18 +261,33 @@ class Lists:
             copies, again = self.copies(batch, messages)
             todo |= again - done
             new = {m[0]: self.rows(m, m[0] in copies, unsubscribes) for m in messages}
-            before = {}
+            before, count = {}, self.counts(batch)
             self.pairs(batch, self.root, -1, pairs)
             changed = self.replace(batch, new, before)
             self.pairs(batch, self.root, 1, pairs)
             people |= changed
+            more = [now - was + m for now, was, m in zip(self.counts(batch), count, more)]
             for n, had in before.items():  # the owner wrote to them for the first time, or no longer: their own mail counts another way
                 if bool(had) != bool(self._written_now(n)):
                     self.wrote.pop(n, None)
                     todo |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&32768', (n,))}
         self.add_pairs(pairs)
+        if any(more) and (at := state(self.db)).get('counted'):
+            set_state(self.db, {**at, 'counted': [n + m for n, m in zip(at['counted'], more)]})
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
+        from machine.graph import part  # it imports this module
+        part.concern(self.db, people | self.said_of)
         return people, done
+
+    def counts(self, ids):
+        """[signals, history rows that count] among these messages."""
+        out = [0, 0]
+        for chunk in chunks(ids):
+            for i, n in enumerate(self.db.execute(
+                    'SELECT total(m.bits&8!=0),total(m.bits&8=0 AND EXISTS(SELECT 1 FROM graph_on o WHERE o.event_id=m.event_id AND o.bits&1)) '
+                    'FROM graph_message m WHERE m.event_id IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)).fetchone()):
+                out[i] += int(n)
+        return out
 
     def published(self, roots, had, pairs):
         """What the next build starts from: {number: (its person's first number, the node it is published as)} in place of
@@ -348,7 +364,9 @@ class Lists:
                 change['own'][tuple(numbers[i:i + 3])] += sign
         db.executemany('DELETE FROM graph_message WHERE event_id=?', [(i,) for i in batch if i not in new])
         db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy,chat,own) VALUES(?,?,?,?,?,?,?,?,?,?,?)', own)
-        gone = {r[0] for c in chunks(batch) for r in db.execute('SELECT event_id FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))}
+        gone = [tuple(r) for c in chunks(batch) for r in db.execute('SELECT event_id,key FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))]
+        self.said_of |= {key for _, key in gone} | {self.who.number(key) for _, _, says in new.values() for _, key, _ in says}
+        gone = {e for e, _ in gone}
         db.executemany('DELETE FROM graph_says WHERE event_id=?', [(i,) for i in gone])
         db.executemany('INSERT INTO graph_says(event_id,seq,what,key,value,at) VALUES(?,?,?,?,?,?)',
                        [(event_id, seq, what, self.who.number(key), self.who.number('name:' + value), row[0])
@@ -448,6 +466,11 @@ class Lists:
         _add(self.db, 'graph_pairs', {k: [v] for k, v in change.items()})
 
 
+def counted(db):
+    """(signals, history rows that count), over all of them."""
+    return tuple(map(int, db.execute('SELECT total(bits&8!=0),total(bits&8=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&1)) FROM graph_message').fetchone()))
+
+
 def own_evidence(db, config, who):
     """own_addresses.evidence, from the lists: names only for the addresses that may be the owner's."""
     text = lambda n: who.text(n)
@@ -507,8 +530,11 @@ def _add(db, table, rows):
 
 def ensure(db):
     """The tables, and the triggers that say which messages changed (once events exists)."""
-    for sql in TABLES:
+    from machine.graph import part  # it imports this module
+    for sql in TABLES[:-1]:
         db.execute(sql)
+    part.ensure(db)
+    db.execute(TABLES[-1])
 
 
 def state(db):
@@ -522,6 +548,8 @@ def set_state(db, value):
 
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
+    from machine.graph import part  # it imports this module
+    part.empty(db)
     if graph._table(db, 'graph_lists'):  # the last one ensure makes
         for sql in ('DELETE FROM graph_message', 'DELETE FROM graph_on', 'DELETE FROM graph_days', 'DELETE FROM graph_names_on', 'DELETE FROM graph_accounts',
                     'DELETE FROM graph_talks', 'DELETE FROM graph_flags', 'DELETE FROM graph_says', 'DELETE FROM graph_pairs', 'DELETE FROM graph_own',

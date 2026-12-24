@@ -446,6 +446,7 @@ OTHER_WRITERS = {
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
     'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
+    'graph_touched': {'machine/graph/part.py'},  # its triggers on a message's words and projects, made with graph_about's; fill.py imports it
     'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest

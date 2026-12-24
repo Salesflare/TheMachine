@@ -867,19 +867,33 @@ def _drop_unusable_profiles(db):
 def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
-    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message; 'compare' only says how many
+    the lists of who is on each message (machine/graph/fill.py) once they are ready, of only the people a change concerns where that can be; 'everyone': of everyone; False reads every message; 'compare' only says how many
     rows a build from the lists would write now, and writes none."""
-    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    from machine.graph import part, setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
-        return _build_in(db, config, now, team, kin, locked, history, still, lists)
+        wider = set() if lists in (True, 'compare') else None
+        for tried in range(part.WIDER + 1):
+            try:
+                return _build_in(db, config, now, team, kin, locked, history, still, lists, wider if tried < part.WIDER else None)
+            except part.Wider as more:  # it came upon people it would change too: with them, or over everyone
+                wider = None if more.people is None or wider is None else wider | more.people
+            except (Outdated, sqlite3.Error):
+                raise
+            except Exception as error:  # noqa: BLE001 - only some people could not be made: everyone, from the lists still
+                if locked or wider is None or tried == part.WIDER:
+                    raise
+                import logging
+                logging.getLogger('personal-assistant').error('graph build of the changed people failed, everyone made again error=%s', type(error).__name__)
+                wider = None
+            setup.end(db, temps)
     finally:
         setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, wider=None):
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
     from machine.graph import chat_proof
@@ -896,7 +910,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
     from machine.graph.laps import Laps
-    from machine.graph import fill, gather, kept as graph_kept, setup
+    from machine.graph import fill, gather, kept as graph_kept, part as parts, setup
     started = timeutil.clock()
     lap = Laps()
     current = parse_time(now)
@@ -904,8 +918,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
     signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
     # brought up to date after the mark and the fence were read: what comes from here on, this build may have or not, and the next one runs
-    gathered = gather.Gathered(db, every=lists == 'compare') if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
-    if lists == 'compare' and not gathered:
+    gathered = gather.Gathered(db, every=lists in ('compare', 'whole')) if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
+    if lists in ('compare', 'whole') and not gathered:
         raise Outdated()
     signals = None if gathered else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
@@ -925,10 +939,11 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         lap('setup')
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past) if not gathered else gathered.identities(db, owner, config, current))
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past) if not gathered else gathered.identities(db, owner, config, current, kin, before, wider))
+        part = gathered.part if gathered else None  # only the people a change concerns (machine/graph/part.py), None: everyone
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, gathered or chat_proof.Read(per_event, senders), gone, names, keys, senders,
-                                                                                   (config.get('booking_links') or {}).values()))
+                                                                                   (config.get('booking_links') or {}).values(), part=part))
         del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
         keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -936,8 +951,10 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         messages = gathered or Messages(signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events)
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
          unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age))
-        lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union))
+        decided = lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union, part))
         side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
+        if part:
+            part.check_work(project_people, project_people_last, on_projects, project_side, decided)
         if not gathered:
             messages.signals = messages.per_event = None
         del per_event, signal_events, signals  # sides is their last reader: every event's entry and fields go before the people and publish passes
@@ -945,24 +962,26 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                              kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
                                              accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
-                                             history_events, live, joined, wrote, call_only))
+                                             history_events, live, joined, wrote, call_only, part))
         org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
                                                                       named, paying_names, profiles, said_orgs, inboxes, mailings,
-                                                                      nodes, stated, strength))
+                                                                      nodes, stated, strength, part, (last_day, live, history_events)))
         # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
         lap('lookalikes', lookalike.mark(nodes, messages.first_seen(strength), owner.domains, FREEMAIL,
-                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
+                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, gathered.paying(union.parent) if gathered else set(paying_names)))  # no review role, no "Same person?"
         same_rows, nodes, kept = lap('same_person', find_same_people(messages, project_people, alike, union, infos,
-                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked, part))
         messages.event_people = None
         del event_people
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
                                                wrong, current, projects, project_events, tz, age, kept, project_people,
                                                project_people_last))
-        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
+        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes, part))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
-            db, nodes, links, kept, messages, project_events, unnamed))
+            db, nodes, links, kept, messages, project_events, unnamed, part))
+        described = parts.of_build(gathered, union, nodes, strength, live, last_day, history_events, alike, members, inboxes, named_orgs, stated, org_name,
+                                   (project_people, project_people_last, on_projects, project_side, decided)) if gathered and lists != 'everyone' and not entities.on(config) else None
         if not locked:  # staged on this connection, still inside the read snapshot: a person at a time, each one's signals gone after
             graph_publish.stage_events(db, event_rows)
             graph_history.stage(db, history_rows)
@@ -971,7 +990,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             del node_events, history_events, direct_people
         hidden = mailings.hidden(nodes)
         if not locked:  # what the publish will write, found in the snapshot too
-            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows))
+            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
@@ -992,9 +1011,20 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     holds = not locked and graph_publish.holds(before, pre)
     if gathered and not holds:
         raise Outdated()  # it made only the rows that differ from what was there
-    if lists == 'compare':
-        db.execute('ROLLBACK')
-        return {'wrote': graph_publish.found(db, compared), 'from_lists': True}
+    noted = parts.noted(db)
+    if lists in ('compare', 'whole'):  # the Graph stays as it is; what the lists' own builds leave each other is written when nothing differed
+        wrote = graph_publish.found(db, compared)
+        if described and lists == 'whole' and (n := parts.differing(gathered, *described[:2])):
+            wrote['graph_person'] = n
+        if wrote or not described or lists == 'whole':
+            db.execute('ROLLBACK')
+        else:
+            gathered.published(db)
+            rest = parts.write(gathered, *described, config, kin, part, noted, setup.mark(before, pre, setup.counters(db)))
+            db.execute('COMMIT')
+            if rest:
+                rest()
+        return {'wrote': wrote, 'from_lists': True, 'again': len(part.people_now) if part else None}
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
@@ -1006,21 +1036,31 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
-    mailings.publish(db, hidden)  # Hidden senders, under People
+    mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
     if gathered:
         gathered.published(db)
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
+    rest = None
+    if described:
+        rest = parts.write(gathered, *described, config, kin, part, noted, mark)
+    elif not gathered:
+        parts.published(db, noted, pre, setup.counters(db))
+    elif lists == 'everyone':
+        parts.empty(db)  # nothing kept for a build of only some, and no notes for one
     fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
     if still and not still():  # config.json's owner changed since this try read it (setup.build): all of it rolled back
         raise Outdated()
     db.execute('COMMIT')
     lap('publish')
-    return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
-            'links': len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
+    if rest:
+        rest()
+        lap('kept')
+    return {'mark': mark,'people': db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] if part else sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
+            'links': db.execute('SELECT count(*) FROM graph_links').fetchone()[0] if part else len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': db.execute('SELECT count(*) FROM graph_same').fetchone()[0] if part else len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
-            'passes_ms': lap.ms, 'from_lists': bool(gathered), 'wrote': wrote, **({'entities': stable} if stable else {})}
+            'passes_ms': lap.ms, 'from_lists': bool(gathered), 'again': len(part.people_now) if part else None, 'wrote': wrote, **({'entities': stable} if stable else {})}
 
 
 # Reading.
@@ -3833,7 +3873,7 @@ def delete_person(db, node_id, config, now):
     if not row:
         raise ValueError('Unknown person')
     info = json.loads(row['info'] or '{}')
-    from machine.graph import fill  # noqa: PLC0415 - a cycle at import time (it imports graph)
+    from machine.graph import fill, part  # noqa: PLC0415 - a cycle at import time (they import graph)
     ids = sorted({str(i) for i in info.get('identifiers') or ()} | {row['id']})
     for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall():  # aliases joined by hand
         if r['a'] in ids or r['b'] in ids:
@@ -3946,6 +3986,7 @@ def delete_person(db, node_id, config, now):
     # Every other row tied to them, their messages or their notes (inventory.LINKS)
     for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
         deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)
+    part.empty(db)  # what their going itself noted
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
 
 

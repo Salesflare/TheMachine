@@ -4,6 +4,7 @@ A build used to empty graph_nodes, graph_links, graph_events, graph_unnamed and 
 under the write lock: seconds on a busy Machine, and every request that writes (Done, a sync, a merge) waited that long.
 Most rows are the same from one build to the next, so only the rows that are new, changed or gone are written now;
 what the tables hold afterwards is the same as before. Finding those rows happens before the lock (compare)."""
+import json
 
 # table: (how many lead columns are the key, its SELECT, DELETE and INSERT), written out: no SQL is put together
 TABLES = {
@@ -73,16 +74,28 @@ def _staged_events(db, rows):
     return out
 
 
-def differences(db, table, rows):
+# The rows of some only (machine/graph/part.py): with these ids, or one of them at either end
+SOME = {
+    'graph_same': 'SELECT a,b,why,score FROM graph_same WHERE a IN (SELECT value FROM json_each(:some)) UNION '
+                  'SELECT a,b,why,score FROM graph_same WHERE b IN (SELECT value FROM json_each(:some))',
+    'graph_nodes': 'SELECT id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(:some)) UNION '
+                   "SELECT id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info FROM graph_nodes WHERE id>='project:' AND id<'project;'",
+    'graph_links': 'SELECT a,b,kind,strength,last_at FROM graph_links WHERE a IN (SELECT value FROM json_each(:some)) UNION '
+                   'SELECT a,b,kind,strength,last_at FROM graph_links WHERE b IN (SELECT value FROM json_each(:some)) UNION '
+                   "SELECT a,b,kind,strength,last_at FROM graph_links WHERE b>='project:' AND b<'project;'",
+}
+
+
+def differences(db, table, rows, some=None):
     """(keys gone, rows to change in place, rows to insert) to make `table` hold exactly `rows` (INSERT OR REPLACE order: a
-    later row with the same key wins). Reads only."""
+    later row with the same key wins). Reads only. some: ids, when rows has only what is theirs (SOME)."""
     keyed, select, _, _ = TABLES[table]
     new = {}
     for row in rows:
         row = tuple(_same(v) for v in row)
         new[row[:keyed]] = row
     gone, held = [], set()
-    for row in db.execute(select):  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
+    for row in db.execute(select) if some is None or table not in SOME else db.execute(SOME[table], {'some': json.dumps(sorted(some))}):  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
         row = tuple(row)
         key = row[:keyed]
         if key not in new:
@@ -133,13 +146,14 @@ EVENTS_COMPARED_SOME = (  # a build that made only the rows of the messages in t
 )
 
 
-def compare(db, same_rows, nodes, links, unnamed_rows, some=False):
+def compare(db, same_rows, nodes, links, unnamed_rows, some=False, scope=None):
     """What publish would write ({table: differences}; the staged event links' in temporary tables), found in the build's
     read snapshot: a big Graph's rows are read and compared before the write lock, not under it. It holds for as long as
-    nobody else changed a table (holds). some: only the messages in temp.changed_events were made again."""
+    nobody else changed a table (holds). some: only the messages in temp.changed_events were made again; scope: {table: whose rows were}."""
+    scope = scope or {}
     for sql in EVENTS_COMPARED_SOME if some else EVENTS_COMPARED:
         db.execute(sql)
-    return {table: differences(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes),
+    return {table: differences(db, table, rows, scope.get(table)) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes),
                                                                     ('graph_links', links), ('graph_unnamed', unnamed_rows))}
 
 

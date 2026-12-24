@@ -92,7 +92,7 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
             except graph.Outdated:
                 raise
             except Exception as error:  # noqa: BLE001 - the lists could not be written (a full disk) or read: rolled back, and the messages say the same
-                if locked or lists is not True:
+                if locked or lists not in (True, 'everyone'):
                     raise
                 logging.getLogger('personal-assistant').error('graph build with the lists failed, made again from the messages error=%s', type(error).__name__)
                 built = one(False)
@@ -155,6 +155,9 @@ def _fenced(db, locked, fence, ours, still=None):
 def unusable_profiles(db):
     """Organization profiles saved before the check (a shared host's domain, another company): their domains."""
     import enrichment
+    from machine.graph import part  # noqa: PLC0415 - a cycle at import time (it imports graph)
+    if part.same_since(db, 'org_profiles'):
+        return []  # none changed since a build looked
     return [r['domain'] for r in db.execute("SELECT domain,profile FROM org_profiles WHERE profile IS NOT NULL AND status='found'").fetchall()
             if not enrichment.usable(r['domain'], json.loads(r['profile']))]
 

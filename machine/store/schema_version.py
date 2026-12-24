@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 61
+SCHEMA_VERSION = 62
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -82,10 +82,11 @@ MIGRATIONS = {
     59: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
     60: 'graph_who, graph_message, graph_on and their totals: who is on each message, for the Graph\'s builds (machine/graph/lists.py), new tables, filled a little at a time',
     61: 'event_counts_saved: how many messages each connection has, as last counted, for the first list after a start (machine/store/event_counts.py), a new table, empty',
+    62: 'graph_person, graph_find, graph_who_due and graph_about: per person what a Graph build of only the changed people asks of the others (machine/graph/part.py), new tables, filled by the next build',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'c041ef0f821ff885343b6c2d5351380d5fefb1c426cbcbea5c945e89e56c5855'
+TABLES_DIGEST = '24179d09dc11bd71090b9a919b4d8e0983b8dc9c83e343a4708167565f16326a'
 
 
 def tables_digest(names):

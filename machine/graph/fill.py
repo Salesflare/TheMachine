@@ -16,7 +16,7 @@ import logging
 import sqlite3
 import time
 
-from machine.graph import core as graph, lists, setup
+from machine.graph import core as graph, lists, part, setup
 from machine.graph.identities import Rules
 
 LOG = logging.getLogger('personal-assistant')
@@ -243,7 +243,8 @@ def wanted(db):
 
 
 def mode(config, path):
-    """config.json's graph_lists as it is now, no restart needed: 'on' without one; 'compare': builds read the messages, and
+    """config.json's graph_lists as it is now, no restart needed: 'on' without one: from the lists, over everyone;
+    'changed': only the people a change concerns (machine/graph/part.py); 'compare': builds read the messages, and
     the lists are only held against them (compare); 'off' and anything else: builds read the messages and nothing is
     filled. What changes meanwhile is noted either way, so on again goes on from there."""
     try:
@@ -252,7 +253,7 @@ def mode(config, path):
     except (OSError, ValueError, TypeError):
         pass
     value = (config or {}).get('graph_lists', 'on')
-    return value if value in ('on', 'compare') else 'on' if value is True else 'off'
+    return value if value in ('on', 'changed', 'compare') else 'on' if value is True else 'off'
 
 
 def check_due(db, day):
@@ -285,10 +286,23 @@ def compare(db, build, mark):
     if not setup.unchanged(db, mark):
         return None
     try:
-        differs = build('compare')['wrote']
+        first = build('compare')
+        differs = first['wrote']
+        if first['again'] is not None and not differs:  # only the people a change concerns were made: is everyone else right too?
+            differs = build('whole')['wrote']
+        if differs:
+            more = build(False)
+            mark = more['mark']
+            if more['wrote']:  # the build before itself changed what decides this one (whom the Graph knows by name): from there
+                differs = {table: n for table, n in build('whole')['wrote'].items() if table != 'graph_person'}  # those rows are of before it
     except graph.Outdated:
         return None
-    return differs if setup.unchanged(db, mark) else None
+    if not setup.unchanged(db, mark):
+        return None
+    if differs:  # the next one starts with everyone
+        with _piece(db):
+            lists.set_state(db, {k: v for k, v in lists.state(db).items() if k != part.KEPT})
+    return differs
 
 
 def _checked(db, differs, day, **more):

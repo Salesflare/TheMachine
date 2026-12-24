@@ -2,6 +2,7 @@
 reading every message, after every kind of change; filled a little at a time; and nothing of whom the owner deleted stays."""
 import ast
 import contextlib
+import itertools
 import json
 import random
 import re
@@ -21,7 +22,7 @@ import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
-from machine.graph import apart, core as graph, fill, gather, lists, setup  # noqa: E402
+from machine.graph import apart, core as graph, fill, gather, lists, part, setup  # noqa: E402
 from machine.sources import phone_chats  # noqa: E402
 
 NOW = g.NOW.isoformat()
@@ -151,16 +152,16 @@ class Filling(Base):
     def test_a_list_that_can_not_be_written_or_read_never_fails_a_build(self):
         self.fill()
         full = sqlite3.OperationalError('database or disk is full')
-        for where, name, error in ((fill, 'due', full), (lists.Lists, 'apply', full), (gather.Gathered, 'contact', KeyError('x'))):
-            with self.subTest(fails=name):
+        for how, (where, name, error) in itertools.product((True, 'everyone'), ((fill, 'due', full), (lists.Lists, 'apply', full), (gather.Gathered, 'contact', KeyError('x')))):
+            with self.subTest(fails=name, lists=how):
                 g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
                 want = self.from_messages()
                 with mock.patch.object(where, name, side_effect=error), self.assertLogs('personal-assistant', 'ERROR') as log:
-                    self.assertFalse(g.build(self.store)['from_lists'])
+                    self.assertFalse(g.build(self.store, lists=how)['from_lists'])
                 self.assertNotIn('late.example', str(log.output))
                 self.assertSame(want)
                 want = self.from_messages()
-                self.assertTrue(g.build(self.store)['from_lists'])  # nothing half done stayed
+                self.assertTrue(g.build(self.store, lists=how)['from_lists'])  # nothing half done stayed
                 self.assertSame(want)
 
     def test_a_childs_failure_with_the_lists_reaches_the_log(self):
@@ -269,6 +270,7 @@ class Checked(Base):
         g.build(self.store)
         with self.store.connect() as db:
             db.execute('UPDATE graph_days SET units=units*3 WHERE n=(SELECT n FROM graph_flags WHERE signals>0 ORDER BY signals DESC LIMIT 1)')
+            part.concern(db, [db.execute('SELECT n FROM graph_flags WHERE signals>0 ORDER BY signals DESC LIMIT 1').fetchone()[0]])  # a build reads only who changed
         with self.store.connect() as db:
             db.commit()
             db.isolation_level = None
@@ -300,10 +302,11 @@ class Checked(Base):
                 self.assertFalse(fill.check_due(db, DAY)[0])
             self.assertTrue(at['message'] and at['person'])
             with self.store.connect() as db:
-                every = {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in lists.OF_MESSAGES}
+                every = {table: [tuple(r) for r in db.execute(f'SELECT * FROM {table}')] for table in lists.OF_MESSAGES}
             self.assertEqual(self.part(5), {})  # round and round: everyone and everything at least once
             with self.store.connect() as db:
-                self.assertEqual({table: db.execute(f'SELECT * FROM {table}').fetchall() for table in lists.OF_MESSAGES}, every)
+                for table in set(lists.OF_MESSAGES) - {'graph_who_due'}:  # notes of whom a chat read again is about, no list
+                    self.assertEqual([tuple(r) for r in db.execute(f'SELECT * FROM {table}')], every[table], table)
 
     def test_in_parts_it_finds_a_wrong_total_and_a_wrong_message(self):
         for table, wrong in (('graph_days', 'UPDATE graph_days SET units=units+1 WHERE n=(SELECT max(n) FROM graph_days)'),
@@ -355,13 +358,26 @@ class Switch(Base):
 
     def test_off_ignores_the_lists_and_on_again_goes_on_from_there(self):
         self.fill()
-        for value, used in ((None, True), ('off', False), ('on', True), (False, False), ('typo', False), ('compare', False), ('on', True)):
+        for value, used in ((None, True), ('off', False), ('on', True), (False, False), ('typo', False), ('compare', False), ('changed', True), ('on', True)):
             with self.subTest(value=value):
                 self.set(value)
                 g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
                 want = self.from_messages()
                 self.assertEqual(self.build()['from_lists'], used)
                 self.assertSame(want)
+
+    def test_only_changed_makes_only_some_people_again(self):
+        self.fill()
+        for value, some in (('on', False), ('on', False), ('changed', False), ('changed', True), ('on', False), ('changed', False), ('changed', True)):
+            with self.subTest(value=value):
+                self.set(value)
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
+                want = self.from_messages()
+                self.assertEqual(self.build()['again'] is not None, some)
+                self.assertSame(want)
+                with self.store.connect() as db:
+                    kept = [db.execute(sql).fetchone() is not None for sql in ('SELECT 1 FROM graph_person', 'SELECT 1 FROM graph_who_due', 'SELECT 1 FROM graph_about')]
+                self.assertEqual(kept, [value == 'changed', False, False])
 
     def test_compare_says_what_differs_and_writes_none_of_it(self):
         self.fill()
@@ -467,7 +483,7 @@ class Written(unittest.TestCase):
     def test_the_sql_is_fixed_text(self):
         """No SQL is put together from parts; bits are in it as numbers, which are the constants' own."""
         self.assertEqual(phone_chats.KIND, 'android.notification')
-        for module in (fill, gather, lists):
+        for module in (fill, gather, lists, part):
             tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
             for node in ast.walk(tree):
                 if isinstance(node, (ast.JoinedStr, ast.BinOp)):

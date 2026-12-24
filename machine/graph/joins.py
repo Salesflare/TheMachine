@@ -11,20 +11,22 @@ from machine.graph.core import Union, linkedin_key, most_seen, person_name, plai
 from machine.graph import chat_proof
 
 
-def join_identities(db, read, gone, names, keys, senders, booking_links=(), known=None):
+def join_identities(db, read, gone, names, keys, senders, booking_links=(), known=None, part=None):
     """read: what the messages say (chat_proof.Read); senders and read.mails: core.signature_pairs. known: the
-    identifiers on any message, all of read's by default."""
+    identifiers on any message, all of read's by default. part: only these people (machine/graph/part.py)."""
+    mine = lambda identifier: part is None or identifier in part.fresh
     merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at,a,b").fetchall()
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
     # owner's own merge (machine/people/lookalike.py): the imitation would read as the real contact
-    union = Union((frozenset((r['a'], r['b'])) for r in merges if not r['same']), refuse=lookalike.apart_people)
+    apart = {frozenset((r['a'], r['b'])) for r in merges if not r['same']}
+    union = Union(apart, refuse=lookalike.apart_people) if part is None else part.joined(apart, lookalike.apart_people)
     known = set(read.known if known is None else known)
     for identifier in sorted(known):
         union.find(identifier)
     for r in merges:
         if r['same'] and not gone(r['a']) and not gone(r['b']):
             union.join(r['a'], r['b'], 'owner' if r['source'] == 'owner' else 'agent')
-    for r in db.execute('SELECT identifier,name,email FROM identity_names ORDER BY identifier'):
+    for r in db.execute('SELECT identifier,name,email FROM identity_names ORDER BY identifier') if part is None else part.directory():
         if gone(r['identifier']) or (r['email'] and gone('email:' + r['email'].lower())):
             continue
         if r['name']:
@@ -34,9 +36,9 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
 
     # People the owner added by hand (an address, or none yet): in the graph from the start, as known identities.
     manual = db.execute('SELECT identifier,kind,name FROM manual_nodes').fetchall()
-    manual_people = [r['identifier'] for r in manual if r['kind'] == 'person' and not gone(r['identifier'])]
+    manual_people = [r['identifier'] for r in manual if r['kind'] == 'person' and mine(r['identifier']) and not gone(r['identifier'])]
     for r in manual:
-        if r['kind'] == 'person' and not gone(r['identifier']):
+        if r['kind'] == 'person' and mine(r['identifier']) and not gone(r['identifier']):
             known.add(r['identifier'])
             union.find(r['identifier'])
             names[r['identifier']][person_name(r['name']) or r['name']] += 5
@@ -50,13 +52,15 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
-    for r in db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):
+    for r in () if part is not None else db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):
         try:
             url = linkedin_key(json.loads(r['profile']).get('linkedin_url')) if r['identifier'] in known else None
         except (ValueError, AttributeError):
             url = None
         if url:
             by_profile[url].add(r['identifier'])
+    for identifier, url in read.urls(known).items() if part is not None else ():
+        by_profile[url].add(identifier)
     for url, group in sorted(by_profile.items()):
         group = sorted(group, key=lambda i: (not i.startswith('email:'), i))
         for other in group[1:]:
@@ -77,7 +81,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
     keys.join_names(db, union, known, best)
     # An address their own chat shows is theirs: they wrote it there, or booked with it from the link the owner sent there.
-    sure, asked = chat_proof.find(db, read, union, keys, best, booking_links)
+    sure, asked = chat_proof.find(db, read, union, keys, best, booking_links, part)
     for chat, address, why in sure:
         union.join(address, chat, why)
     joined = collections.defaultdict(list)

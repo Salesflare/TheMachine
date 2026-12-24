@@ -17,7 +17,8 @@ from test_graph import CONFIG, NOW, chat, mail
 SETTINGS = {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}
 # What a build may read without a counter of its own: SQLite's and JSON's own, the counters themselves, and events,
 # counted by events_shared (what a message shows, not the review's bookkeeping on it)
-UNCOUNTED = {'sqlite_master', 'json_each', 'json_tree', 'pragma_table_info', 'data_stamps', 'graph_edits', 'events'}
+UNCOUNTED = {'sqlite_master', 'json_each', 'json_tree', 'pragma_table_info', 'data_stamps', 'graph_edits', 'events',
+             'graph_lists', 'graph_who_due', 'graph_about'}  # what a build left, and what changed since the last build (machine/graph/part.py): follows the inputs' own changes
 
 
 def meeting(days_ago, *emails):

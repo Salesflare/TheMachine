@@ -6,9 +6,10 @@ import json
 import math
 import types
 
-from machine.graph import chat_proof, core as graph, fill, join_keys, lists, setup
+from machine.graph import chat_proof, core as graph, fill, join_keys, lists, part as parts, setup
 from machine.graph.identities import Rules, count_name
 from machine.graph.lists import HEADLINE, LIVE, MEETING, ONCE  # the other bits are in the SQL, as numbers
+from machine.graph.same_person import PROJECT_EVIDENCE
 from machine.graph.strength import PAIR_UNIT
 from machine.graph.units import FIXED, UNIT, day_age, fade_day, faded_days, units
 from machine import mail_senders
@@ -27,6 +28,17 @@ class Keys(join_keys.Keys):
     def __init__(self, found, config, owner):
         super().__init__(config, owner, graph.plain_name, graph.account_side, graph.FREEMAIL)
         self.found, self.signals = found, Earliest(found)
+
+    def joined(self, ids):
+        labels = self._labels
+        super().joined(ids)
+        self._labels = labels  # small_of, for the next build
+
+    def small_of(self, ids):
+        """{identifier: the projects it is on that are small enough for agree}."""
+        known = self.labels(self.found.db)
+        small = lambda i: sorted(p for p in self.on_projects((i,), known) if known['weights'].get(p, 1.0) >= PROJECT_EVIDENCE)
+        return {i: found for i in ids if (found := small(i))}
 
     def together(self):
         """The same full name on two identities in one message, then in one conversation (join_keys.Keys.together)."""
@@ -76,24 +88,28 @@ class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
     def __init__(self, db, every=False):
-        self.every = every  # everyone's rows, not only those of what changed since the last build from the lists
-        self.db, self._on, self._labelled = db, {}, None
+        self.every = every  # everyone's rows, not only those of what changed since the last build from the lists (unless it is a part's)
+        self.db, self._on, self._labelled, self._written = db, {}, None, {}
+        self._days, self._made, self.booked = {}, {}, {}  # booked: chat -> the first name of a pair a meeting speaks for (chat_proof)
         self.nodes, self.some_rows = None, False
-        self.read, self.past = db.execute('SELECT total(bits&8!=0),total(bits&8=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&1)) '
-                                          'FROM graph_message').fetchone()
-        self.read, self.past = int(self.read), int(self.past)
+        self.read, self.past = (None if every else lists.state(db).get('counted')) or lists.counted(db)
 
     def evidence(self, db, config):
         return lists.own_evidence(db, config, lists.Who(db))
 
-    def identities(self, db, owner, config, current):
-        """read_identities' answer."""
+    def identities(self, db, owner, config, current, kin=None, before=None, wider=None):
+        """read_identities' answer. before, wider: of only the people a change concerns, when it can be told (part.of)."""
         self.rules = Rules(db, owner)
         self.it = it = lists.Lists(db, owner, self.rules, config, current)
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
         if lists.state(db).get('with') != fill.made_with(db, it):
             raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
         self.cap = units(graph.DAY_CAP)
+        self.names, self.raw, self.config = None, {}, config
+        self.noted = parts.noted(db)
+        self.keys = Keys(self, config, owner)
+        self.met_before_this = lambda address, mailed: ()  # part.Part.met_before, once there is one
+        self.part = parts.of(self, config, kin, before, wider)
         self._identities(config)
         return (self.rules.kept, self.mailings, self.listed, self.rules.warmup, self.rules.gone, None, self.names, self.x_names, self.crm_names,
                 self.paying_names, self.said_orgs, self.appears, None, self.headlines, self.keys, self.senders, self.wrote, self.call_only)
@@ -107,33 +123,52 @@ class Gathered:
         cursor.row_factory = None
         return cursor.execute(sql)
 
+    def rows(self, every, some, *more):
+        """The rows of everyone, or of the part's people only (some reads their numbers from json_each(?))."""
+        if self.part is None:
+            yield from self.plain(every)
+            return
+        cursor = self.db.cursor()
+        cursor.row_factory = None
+        for chunk in lists.chunks(more[0] if more else self.mine):
+            yield from cursor.execute(some, (json.dumps(chunk),))
+
     def _identities(self, config):
         id_ = self.id
-        flags = {r[0]: r[1:] for r in self.plain('SELECT n,written,listed,list_id,headline,calls,signals,sender FROM graph_flags')}
+        self.mine = None if self.part is None else sorted(n for i in self.part.fresh if (n := self.number(i)) is not None)
+        flags = {r[0]: r[1:] for r in self.rows('SELECT n,written,listed,list_id,headline,calls,signals,sender FROM graph_flags',
+                                                'SELECT n,written,listed,list_id,headline,calls,signals,sender FROM graph_flags WHERE n IN (SELECT value FROM json_each(?))')}
         self.numbers = {n for n, f in flags.items() if f[4] or f[5]}  # on some message that counts
-        names = list(self.plain('SELECT n,name,c FROM graph_names_on'))
+        names = list(self.rows('SELECT n,name,c FROM graph_names_on', 'SELECT n,name,c FROM graph_names_on WHERE n IN (SELECT value FROM json_each(?))'))
         self.who.read({*flags, *(r[1] for r in names)})
         self.known = {id_(n) for n in self.numbers} - {None}
         self.listed = {id_(n) for n, f in flags.items() if f[1]}
         self.headlines = {id_(n) for n, f in flags.items() if f[3]}
         self.call_only = {id_(n) for n, f in flags.items() if f[4] and not f[5]}
         self.senders = {id_(n): n for n, f in flags.items() if f[6]}
-        self.names, self.said_orgs = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
-        self.keys = keys = Keys(self, config, self.owner)
+        self.names, self.said_orgs, self.said_by = (collections.defaultdict(collections.Counter) for _ in range(3))
+        keys = self.keys
+        keys.only = None if self.part is None else self.part.fresh
         keys.lists |= {id_(n) for n, f in flags.items() if f[2]}
         self.named = collections.defaultdict(lambda: collections.defaultdict(set))  # person's number -> full name -> its names' numbers
         for n, name, c in names:
             identifier, text = id_(n), id_(name).removeprefix('name:')
             count_name(self.names, self.said_orgs, identifier, text, c)
+            if identifier.startswith('email:') and identifier.rsplit('@', 1)[1] in self.said_orgs and '@' not in text and (
+                    org := graph.org_from_name(text, identifier.rsplit('@', 1)[1])):
+                self.said_by[identifier][org] += c
             full = keys.carries(identifier, text)
             if full:
                 self.named[n][full].add(name)
-        for n, account, crm in self.plain('SELECT n,account,crm FROM graph_accounts'):
+        for n, account, crm in self.rows('SELECT n,account,crm FROM graph_accounts', 'SELECT n,account,crm FROM graph_accounts WHERE n IN (SELECT value FROM json_each(?))'):
             keys.seen(id_(n), 'work' if crm else keys.side_of_account.get(account or None))
         self._says()
         self.wrote = {}
-        for n, last, checked in self.plain('SELECT t.n,(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&4096),'
-                                          '(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&8192) FROM graph_flags t WHERE t.sender+t.written+t.signals>0'):
+        for n, last, checked in self.rows('SELECT t.n,(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&4096),'
+                                          '(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&8192) FROM graph_flags t WHERE t.sender+t.written+t.signals>0',
+                                          'SELECT t.n,(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&4096),'
+                                          '(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&8192) FROM graph_flags t '
+                                          'WHERE t.sender+t.written+t.signals>0 AND t.n IN (SELECT value FROM json_each(?))'):
             if last is not None:
                 self.wrote[id_(n)] = [lists.moment(last), None if checked is None else lists.moment(checked)]
         self._mailings()
@@ -141,7 +176,7 @@ class Gathered:
     def _says(self):
         """The latest name a CRM or Stripe has for a domain, an X handle, and where someone shows up."""
         self.appears, latest = collections.defaultdict(set), {'crm': {}, 'paying': {}, 'x': {}}
-        rows = self.db.execute('SELECT what,key,value,at,event_id FROM graph_says').fetchall()
+        rows = list(self.rows('SELECT what,key,value,at,event_id FROM graph_says', 'SELECT what,key,value,at,event_id FROM graph_says WHERE key IN (SELECT value FROM json_each(?))'))
         self.who.read({n for r in rows for n in (r[1], r[2])})
         for what, key, value, at, event_id in rows:
             key, value = self.id(key), self.id(value).removeprefix('name:')
@@ -150,13 +185,91 @@ class Gathered:
             else:
                 latest[what][key] = max(latest[what].get(key, ((), '')), ((at, event_id), value))
         self.crm_names, self.paying_names, self.x_names = ({k: v for k, (_, v) in latest[w].items()} for w in ('crm', 'paying', 'x'))
+        if self.part is not None:
+            self.crm_names, self.paying_names, self.x_names = (parts.Answers(lambda key, what=what: self._latest(what, key)) for what in ('crm', 'paying', 'x'))
+            mine, self.said_orgs = self.said_orgs, parts.Answers(self._said)
+            self.said_mine = mine
+
+    def _latest(self, what, key):
+        n = self.number(key)
+        rows = [] if n is None else self.db.execute('SELECT at,event_id,value FROM graph_says WHERE key=? AND what=?', (n, what)).fetchall()
+        return max(((r[0], r[1]), self.id(r[2]).removeprefix('name:')) for r in rows)[1] if rows else None
+
+    def _said(self, domain):
+        """The names a domain's senders give their company, those outside the part as last kept."""
+        out = collections.Counter(self.said_mine.get(domain))
+        for row in self.part.others(self.part.stored.find('q', domain)).values():
+            out.update(row['said'][domain])
+        return out or None
+
+    def paying(self, identifiers):
+        """Domains that pay the owner: all, or of these people."""
+        return set(self.paying_names) if self.part is None else {d for i in identifiers if '@' in i and (d := i.rsplit('@', 1)[1]) in self.paying_names}
+
+    def said_of(self, ids):
+        """{domain: {company: how often}} that these identifiers' names say."""
+        out = collections.defaultdict(collections.Counter)
+        for i in ids:
+            if i in self.said_by:
+                out[i.rsplit('@', 1)[1]].update(self.said_by[i])
+        return out
+
+    def names_of(self, ids):
+        """{identifier: (the name it goes by, every full name it goes by or carries)}, with what the directory and the owner
+        say, as the joins have it; asked before those too (part.Part.reach)."""
+        ids = set(ids)
+        if self.names is None:
+            self._raw(ids - self.raw.keys())
+        out = {}
+        for i in ids:
+            names = (self.raw if self.names is None else self.names).get(i)
+            carried = self.carried_raw[i] if self.names is None else self.keys.carried.get(i, ())
+            if names or carried:
+                best = next(iter(graph.most_seen(names or {})), None)
+                out[i] = (best, {*carried, *([graph.plain_name(best)] if best else ())} - {None})
+        return out
+
+    def _raw(self, ids):
+        if not self.raw:
+            self.carried_raw = collections.defaultdict(set)
+        names, nothing = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+        number_of = {n: i for i in ids if (n := self.number(i)) is not None}
+        rows = []
+        cursor = self.db.cursor()
+        cursor.row_factory = None
+        for chunk in lists.chunks(number_of):
+            rows += cursor.execute('SELECT n,name,c FROM graph_names_on WHERE n IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)).fetchall()
+        self.who.read({r[1] for r in rows})
+        for n, name, c in rows:
+            text = self.id(name).removeprefix('name:')
+            count_name(names, nothing, number_of[n], text, c)
+            if '@' not in text and (full := graph.plain_name(text)):
+                self.carried_raw[number_of[n]].add(full)
+        for chunk in lists.chunks(ids):
+            for i, name, email in cursor.execute('SELECT identifier,name,email FROM identity_names WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
+                if name and not (email and self.rules.gone('email:' + email.lower())):
+                    names[i][graph.person_name(name)] += 3
+            for i, name in cursor.execute("SELECT identifier,name FROM manual_nodes WHERE kind='person' AND identifier IN (SELECT value FROM json_each(?))", (json.dumps(chunk),)):
+                names[i][graph.person_name(name) or name] += 5
+        self.raw.update({i: names.get(i) or {} for i in ids})
+
+    def urls(self, ids):
+        """{identifier: the LinkedIn profile a lookup found for it}."""
+        out = {}
+        for chunk in lists.chunks(ids):
+            for i, url in self.db.execute("SELECT identifier,json_extract(profile,'$.linkedin_url') FROM person_profiles WHERE status='found' AND profile IS NOT NULL "
+                                          'AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
+                if key := graph.linkedin_key(url):
+                    out[i] = key
+        return out
 
     def _mailings(self):
         today = fade_day(self.current, self.tz)
         self.mailings = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(self.tz).date(), lambda n: n,
                                             lambda days: faded_days(days, today, graph.HALF_LIFE['person'], math.inf))
         why_of = {v: k for k, v in lists.SAID.items()}
-        rows = list(self.plain('SELECT n,at,units,name,why FROM graph_on WHERE bits&16384 ORDER BY n,at'))
+        rows = list(self.rows('SELECT n,at,units,name,why FROM graph_on WHERE bits&16384 ORDER BY n,at',
+                              'SELECT n,at,units,name,why FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&16384 ORDER BY n,at'))
         self.who.read({r[0] for r in rows} | {r[3] for r in rows if r[3]})
         for n, at, unit, name, why in rows:
             self.mailings.add([(self.id(n), self.id(name).removeprefix('name:') if name else None, unit, None)], why_of[why], lists.moment(at))
@@ -187,19 +300,20 @@ class Gathered:
 
     def named_together(self, full, group, thread):
         """The identities of group that carry this full name in one message (or, thread, one exact conversation)."""
-        where = collections.defaultdict(set)
+        where, cursor = collections.defaultdict(set), self.db.cursor()
+        cursor.row_factory = None
         sql = NAMED_IN_A_TALK if thread else NAMED_ON_A_MESSAGE
         for identifier in group:
             n = self.number(identifier)
             names = json.dumps(sorted(self.named[n][full]))
-            for (key,) in self.db.execute(sql, (n, names)):
+            for (key,) in cursor.execute(sql, (n, names)):
                 where[key].add(identifier)
         return {frozenset(v) for v in where.values() if len(v) > 1}
 
     def mails(self, identifier, limit):
         """The latest signals an address wrote (signature_pairs)."""
         return [r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&2048 ORDER BY at DESC,event_id DESC LIMIT ?',
-                                              (self.senders[identifier], limit))]
+                                              (self.number(identifier), limit))]
 
     def chats(self):
         """chat_proof.Read.chats."""
@@ -214,19 +328,63 @@ class Gathered:
         found = self._metadata(latest.values())
         return chats, {c: found[e]['headline'] for c, e in latest.items() if found.get(e, {}).get('headline')}
 
+    def written_in(self, chat):
+        """The addresses written in a person's own chat, by either; never one of someone deleted for good."""
+        if chat not in self._written:
+            events = [r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&4 AND role IN (0,1)', (self.number(chat),))]
+            found = {a for chunk in lists.chunks(events) for (body,) in self.db.execute('SELECT body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(chunk),))
+                     for a in chat_proof.written(str(body or ''))}
+            self._written[chat] = {i for a in found if not self.rules.gone(i := 'email:' + a)}
+        return self._written[chat]
+
+    def days_in(self, chat):
+        """The days with a message in a person's own chat, and the week after each: when a meeting may have been booked from it."""
+        if chat not in self._days:
+            on = [r[0] for r in self.db.execute('SELECT DISTINCT at/86400000000 FROM graph_on WHERE n=? AND bits&4 AND role IN (0,1)', (self.number(chat),))]
+            self._days[chat] = {d + later for d in on for later in range(chat_proof.SURE.days + 1)}
+        return self._days[chat]
+
     def made(self, wanted, own_domains):
         """chat_proof.Read.made."""
-        mail, meetings = {}, []
-        for i in sorted(wanted):
-            n = self.number(i)
-            row = self.db.execute('SELECT at FROM graph_on WHERE n=? AND bits&1 AND bits&131072 ORDER BY at LIMIT 1', (n,)).fetchone()
-            if row:
-                mail[i] = lists.moment(row[0])
-            for (event_id,) in self.db.execute('SELECT DISTINCT event_id FROM graph_on WHERE n=? AND bits&1 AND bits&524288 AND role=2', (n,)):
-                if [x for x, role in self.on(event_id) if role == 2 and x.rsplit('@', 1)[-1] not in own_domains] == [i]:
-                    meetings.append((i, event_id))
-        found = self._metadata(e for _, e in meetings)
-        return mail, [(i, e, found[e].get('created'), found[e].get('updated')) for i, e in meetings if e in found]
+        self._meetings_of(wanted, own_domains)
+        return [(i, event_id, lists.moment(at)) for i in sorted(wanted) for event_id, at in self._made[i][1]]
+
+    def _meetings_of(self, wanted, own_domains):
+        """Into _made, {address: [their first mail, [[event, when it was made]]]}, in lists.micros; what did not change as last kept."""
+        own = {}  # person's number -> whether at a domain of the owner's
+        for chunk in lists.chunks(sorted(set(wanted) - self._made.keys())):
+            meetings = []
+            for i in chunk:
+                n, guests = self.number(i), collections.defaultdict(set)
+                for event_id, guest in self.db.execute('SELECT o.event_id,p.n FROM graph_on o CROSS JOIN graph_on p ON p.event_id=o.event_id WHERE o.n=? AND o.bits&1 '
+                                                       'AND o.bits&524288 AND o.role=2 AND p.bits&1 AND p.role=2', (n,)):
+                    guests[event_id].add(guest)
+                self._made[i] = [None, []]
+                if guests:
+                    self.who.read(new := set().union(*guests.values()) - own.keys())
+                    own.update({g: self.id(g).rsplit('@', 1)[-1] in own_domains for g in new})
+                    row = self.db.execute('SELECT at FROM graph_on WHERE n=? AND bits&1 AND bits&131072 ORDER BY at LIMIT 1', (n,)).fetchone()
+                    self._made[i][0] = row and row[0]
+                    alone = [e for e in sorted(guests) if [g for g in guests[e] if not own[g]] == [n]]
+                    kept = dict(self.met_before_this(i, self._made[i][0]))
+                    self._made[i][1] = [[e, kept[e]] for e in alone if e in kept]
+                    meetings += [(i, e) for e in alone if e not in kept]
+            for some in lists.chunks(meetings):
+                found = self._metadata(e for _, e in some)
+                for i, e in some:
+                    if e in found and (at := chat_proof.when_made(found[e].get('created'), found[e].get('updated'), self._made[i][0] and lists.moment(self._made[i][0]))):
+                        self._made[i][1].append([e, lists.micros(at)])
+            for i in chunk:
+                self._made[i][1].sort()
+
+    def met(self, addresses):
+        """{address: _made} of those with such meetings."""
+        self._meetings_of(addresses, self.owner.domains)
+        return {i: self._made[i] for i in addresses if self._made[i][1]}
+
+    def due(self, events):
+        """Which of these messages came or changed since the last build."""
+        return {r[0] for chunk in lists.chunks(events) for r in self.db.execute('SELECT event_id FROM graph_due WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(chunk),))}
 
     def met_before(self, identifier, before):
         return self.db.execute('SELECT 1 FROM graph_on WHERE n=? AND at<? AND role=2 AND bits&1 LIMIT 1',
@@ -291,7 +449,9 @@ class Gathered:
 
     def with_any(self, people, until):
         out = set()
-        for n, node in self.node_of.items():
+        members = self.node_of.items() if self.part is None else ((n, p) for p in people for i in (self.union.find(p), *self.union.members[self.union.find(p)])
+                                                                 if (n := self.number(i)) is not None)
+        for n, node in members:
             if node in people:
                 out |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&1 AND bits&8 AND NOT bits&262144 AND at<=?',
                                                       (n, lists.micros(until)))}
@@ -308,7 +468,7 @@ class Gathered:
     def in_talks(self, sides):
         """(person, conversation) for who was in contact in these conversations."""
         marks = {self.who.mark(thread): thread for thread in sides}
-        for n, talk in self.plain('SELECT n,talk FROM graph_talks'):
+        for n, talk in self.rows('SELECT n,talk FROM graph_talks', 'SELECT n,talk FROM graph_talks WHERE n IN (SELECT value FROM json_each(?))'):
             if talk in marks and n in self.node_of:
                 yield self.node_of[n], marks[talk]
 
@@ -342,7 +502,7 @@ class Gathered:
 
     def contact(self, union):
         """weigh_contact's answer (machine/graph/strength.py) for the joined people."""
-        self.union, find = union, union.find
+        self.union, find, self.node_of_others = union, union.find, {}
         today = fade_day(self.current, self.tz)
         node_of = {n: find(self.id(n)) for n in self.numbers}
         self.node_of, faded = node_of, {}
@@ -361,8 +521,9 @@ class Gathered:
             if f is None:
                 f = faded[day] = graph.fade(1.0, day_age(today, dates[day]), graph.HALF_LIFE['person'])
             return round(min(self.cap, n) / UNIT * f * FIXED)
-        for n, day, unit, live, o, t, m, s, lo, lt, lm, dated, sig, hist in self.plain(
-                'SELECT n,day,units,live,owner,them,met,seen,live_owner,live_them,live_met,dated,signals,history FROM graph_days'):
+        for n, day, unit, live, o, t, m, s, lo, lt, lm, dated, sig, hist in self.rows(
+                'SELECT n,day,units,live,owner,them,met,seen,live_owner,live_them,live_met,dated,signals,history FROM graph_days',
+                'SELECT n,day,units,live,owner,them,met,seen,live_owner,live_them,live_met,dated,signals,history FROM graph_days WHERE n IN (SELECT value FROM json_each(?))'):
             node = node_of.get(n)
             if node is None:
                 continue
@@ -391,7 +552,7 @@ class Gathered:
         for sums, store in ((total, out.strength), (live_total, out.live)):
             for node in sorted(sums):
                 store[node] = sums[node] / FIXED
-        for n, account in self.plain('SELECT n,account FROM graph_accounts WHERE past>0'):
+        for n, account in self.rows('SELECT n,account FROM graph_accounts WHERE past>0', 'SELECT n,account FROM graph_accounts WHERE n IN (SELECT value FROM json_each(?)) AND past>0'):
             if n in node_of:
                 out.accounts[node_of[n]].add(account or None)
         coming = self.db.execute('SELECT o.n,o.at,o.event_id,o.role,o.bits FROM graph_message m CROSS JOIN graph_on o ON o.event_id=m.event_id '
@@ -423,18 +584,24 @@ class Gathered:
             'SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1', (json.dumps(chunk),))}
         change = collections.Counter()
         self.it.pairs(moved_events, self.it.root, -1, change)
-        self.it.pairs(moved_events, lambda n: self.root.get(n, n), 1, change)
+        self.it.pairs(moved_events, lambda n: self.root.get(n) or (n if self.part is None else self.it.root(n)), 1, change)
         self.pairs_moved = dict(change)
         fades, last, total, cap = {}, {}, collections.defaultdict(int), PAIR_UNIT // 2
 
+        mine = None if self.part is None else {root for n in self.mine for root in (self.it.root(n), self.root.get(n, n))}
+
+        def kept_pairs():
+            yield from self.rows('SELECT a,b,day,steps FROM graph_pairs', 'SELECT a,b,day,steps FROM graph_pairs WHERE a IN (SELECT value FROM json_each(?))', mine)
+            if mine is not None:  # a pair of two of them came with its first one
+                yield from (r for r in self.rows('', 'SELECT a,b,day,steps FROM graph_pairs WHERE b IN (SELECT value FROM json_each(?))', mine) if r[0] not in mine)
+
         def rows():
-            cursor = self.db.cursor()
-            cursor.row_factory = None
-            for a, b, day, steps in cursor.execute('SELECT a,b,day,steps FROM graph_pairs'):
+            for a, b, day, steps in kept_pairs():
                 yield a, b, day, steps + change.pop((a, b, day), 0)
             yield from ((*k, v) for k, v in change.items())  # what is left: pairs no row has yet
+        node_of = self.node_for if self.part is not None else node_of.get
         for a, b, day, steps in rows():
-            one, other = node_of.get(a), node_of.get(b)
+            one, other = node_of(a), node_of(b)
             if steps and one in kept and other in kept:
                 pair = (one, other) if one < other else (other, one)
                 f = fades.get(day)
@@ -456,10 +623,10 @@ class Gathered:
         since and those of anyone who is now somebody else's, another's or nobody. Every message without such a build."""
         who = self.who
         self.nodes = {n: who.number(node, make=False) or 0 if node in kept else 0 for n, node in self.node_of.items()}
-        had = {n: (root, node) for n, root, node in self.db.execute('SELECT n,root,node FROM graph_root')}
+        had = {n: (root, node) for n, root, node in self.rows('SELECT n,root,node FROM graph_root', 'SELECT n,root,node FROM graph_root WHERE n IN (SELECT value FROM json_each(?))')}
         self.roots = {n: (self.root[n], self.nodes[n]) for n in self.node_of if self.root[n] != n or self.nodes[n]}
         self.had = had
-        self.some_rows = not self.every and lists.state(self.db).get('published') == published_mark(self.db)
+        self.some_rows = self.part is not None or not self.every and lists.state(self.db).get('published') == published_mark(self.db)
         self.db.execute('CREATE TEMP TABLE changed_events(event_id INTEGER PRIMARY KEY)')
         if not self.some_rows:
             self.db.execute('INSERT INTO temp.changed_events SELECT event_id FROM graph_message')
@@ -472,7 +639,7 @@ class Gathered:
     def published(self, db):
         """In the publish: what the next build starts from."""
         self.it.published(self.roots, self.had, self.pairs_moved)
-        lists.set_state(db, {**lists.state(db), 'published': published_mark(db)})
+        lists.set_state(db, {**lists.state(db), 'published': published_mark(db), 'counted': [self.read, self.past]})
 
     def _rows(self, kept, live):
         """Everyone kept with the changed messages, two of their identities on one message once."""
@@ -485,10 +652,18 @@ class Gathered:
             if event_id != last:
                 yield from ((node, last, when, 0, direct) for node, direct in on.items())
                 last, on, when = event_id, {}, graph.parse_time(at).isoformat()
-            node = self.node_of[n]
+            node = self.node_for(n)
             if node in kept:
                 on[node] = max(on.get(node, 0), int(role != 3))
         yield from ((node, last, when, 0, direct) for node, direct in on.items())
+
+    def node_for(self, n):
+        """The person of a number, outside the part too."""
+        node = self.node_of.get(n)
+        if node is None:
+            text = self.id(n)
+            node = self.node_of_others.setdefault(n, self.union.find(text) if text else None)
+        return node
 
     def _distinct(self, group):
         ns = json.dumps(sorted(n for n in (self.number(i) for i in group) if n is not None))

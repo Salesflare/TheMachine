@@ -109,13 +109,13 @@ class ChatProof(unittest.TestCase):
         from machine.graph import chat_proof
         self.add(*(said(30, 'Hi', conv=f'c{n}') for n in range(1, 8)), *(wrote(30, 'Hi', phone=f'0000000004{n}') for n in range(5)),
                  mail(20, 'Robin Vale <robin@lumio.example>', ME['email']), mail(20, 'Robin Ray <robin.ray@client.example>', ME['email']))
-        held, real, found = [], chat_proof._Proof._fits, []
+        held, real, found = [], chat_proof._Proof.fits, []
         init = chat_proof._Proof.__init__
 
         def keep(proof, *args):
             init(proof, *args)
             found.append(proof)
-        with mock.patch.object(chat_proof._Proof, '_fits', lambda s, chat, i: held.append((tuple(chat), i)) or real(s, chat, i)), \
+        with mock.patch.object(chat_proof._Proof, 'fits', lambda s, chat, i: held.append((tuple(chat), i)) or real(s, chat, i)), \
                 mock.patch.object(chat_proof._Proof, '__init__', keep):
             self.build()
         self.assertEqual(sorted(held), [(('robin', 'vale'), 'email:robin.ray@client.example'), (('robin', 'vale'), MAIL)])

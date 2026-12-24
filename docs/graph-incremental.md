@@ -65,7 +65,7 @@ A build reads small lists instead of every message (`machine/graph/lists.py`, `f
    sender) keeps a row for its sender with no weight: when the owner writes to them, those mails are read again.
    Addresses and names are in one place only (`graph_who`), sealed, found by a keyed mark.
 3. **The passes** are the full build's own. Where one asks about single messages, it asks an object that answers from the
-   messages (`messages.py`) or from the lists (`gather.py`). All people are still joined and weighed on each build.
+   messages (`messages.py`) or from the lists (`gather.py`). Which people are joined and weighed: below.
 4. **Publish.** Only the rows of changed messages, and of people who became somebody else's, are made and compared.
 
 **Filling.** A Machine without lists fills them between two builds, in a process of its own and never beside a build:
@@ -96,7 +96,31 @@ the messages until then. No list keeps a hash of them; `forgotten_people` alone 
 Fleet empties the lists too. A message deleted at its source is taken out of the totals
 before the next build; until then they hold numbers only.
 
-## Next: only the people a change touches
+## Only the people a change concerns
 
-Names, joins, weights and the people pass still go over everyone. A new name can change a join, a name read from an
-address or a lookalike for people it never wrote to, so those need an index per name and per domain first.
+Names, joins, weights and the people pass over everyone cost about 0.8 ms per person and build, whatever came in. So a build
+from the lists can make again only whom a change concerns (`machine/graph/part.py`); everyone else keeps their rows. That is
+`graph_lists: changed`; on `on`, the default, builds still go over everyone and keep nothing for it.
+
+**Whom.** Everyone who is or was on a message that changed (`graph_who_due`), and everyone the owner, a review, a look-up or
+the CRM said something else of (`graph_about`, noted by triggers). With them, whoever those can touch: the same full name or
+LinkedIn profile, a phone number in a mail, a domain that looks like theirs, the small projects a name on a work and a personal
+contact shares, and a chat and an address that may be one person's: only when the address is written in a chat, or a meeting
+with it was made in the week after a message in that chat.
+
+**What the others are asked.** `graph_person` keeps per person what the passes ask of somebody who is not made again: their
+identifiers and names, their exact strength, their organization, their small projects, when their meetings were made, what
+"Same person?" compares. Sealed, one row each, found by keyed marks (`graph_find`). An organization that is made again adds up
+everyone in it from those rows.
+
+**In doubt, more people.** When a pass comes upon somebody outside who would change too (a name just too common now, a
+question that falls off the list of 300, a project that says something else of them), the build starts again with them. After
+six tries, or past one in ten people, it goes over everyone. So do the first build of a day (strengths fade once a day), other
+settings, and a change to anything not followed (`FOLLOWED` in `part.py`).
+
+**Checked.** With `graph_lists` on `compare`, builds read the messages, and three things are held against them: the few people
+of the change, then everyone from the lists, then every kept row. The daily check compares with the messages as before.
+
+**Deleted for good.** Their row, its marks and every note go in the transaction that deletes them, with the rest of the lists.
+
+Still over everyone: projects and to-dos (small tables), and the first build of a day. That one could go in pieces.

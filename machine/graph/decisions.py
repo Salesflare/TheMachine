@@ -6,7 +6,8 @@ import json
 from machine.graph.core import DECISION_WEIGHT, FLOOR, HALF_LIFE, fade, parse_time
 
 
-def weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union):
+def weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union, part=None):
+    """Returns {person: what the owner's decisions add}, everyone's; part: only these people's strengths are being made."""
     # The owner's decisions on cards: once per card, for the people it was directly about.
     decided = collections.defaultdict(float)
     cards = {}
@@ -34,9 +35,12 @@ def weigh_decisions(db, current, projects, messages, age, heat_day, strength, li
         if project_id and card['weight'] > 0:
             heat_day[(project_id, card['at'].date())] += card['weight']
     for node, weight in decided.items():
+        if part is not None and node not in part.fresh:
+            continue
         strength[node] = max(0.0, strength[node] + weight)
         live[node] = max(0.0, live[node] + weight)
     for identifier in manual_people:  # added by hand: shown even before the first message
         node = union.find(identifier)
         strength[node] = max(strength[node], FLOOR)
         live[node] = max(live[node], FLOOR)
+    return decided

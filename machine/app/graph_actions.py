@@ -794,7 +794,7 @@ class GraphActionsApp:
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
         saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
-        lists = graph_fill.mode(self.config, saved) == 'on'
+        lists = {'on': 'everyone', 'changed': True}.get(graph_fill.mode(self.config, saved), False)
         inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
