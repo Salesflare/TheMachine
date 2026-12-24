@@ -288,6 +288,12 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(release.whats_new_problems(source(drawn + drawn[-1:]), before), ['four: id used twice'])
         self.assertEqual(release.whats_new_problems('ENTRIES = [x for x in y]\n', before), ['ENTRIES is not a plain list'])
 
+    def test_the_documents_lines_only_show_where_they_can_be_true(self):
+        lines = [e for e in whats_new.ENTRIES if e['id'] in ('docs-between-you', 'docs-on-records')]
+        for service, ids in ((None, []), ('docs', ['docs-on-records']), ('whatsapp', ['docs-between-you']), ('gmail', ['docs-between-you'])):
+            config = {'accounts': [{'service': service}] if service else []}
+            self.assertEqual([e['id'] for e in whats_new.applies(lines, config=config)], ids, service)
+
     def test_the_shipped_entries_are_well_formed(self):
         ids = [e['id'] for e in whats_new.ENTRIES]
         self.assertEqual(len(ids), len(set(ids)))

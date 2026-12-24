@@ -75,6 +75,9 @@ try{
     await crop.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
     const p3=await crop.newPage();await p3.goto(base+'#graph/'+encodeURIComponent(node));const s3=p3.locator('#people-view .record-docs');await s3.waitFor();
     await s3.scrollIntoViewIfNeeded();await s3.screenshot({path:`${shots}/${name}-${width}-${colorScheme}-3x.png`});await crop.close()}}
+  // An attachment opens the message it came in
+  if(width===1440){await page.goto(base+'#graph/'+encodeURIComponent(busy.id));const file=page.locator('#people-view .record-docs button[data-quote-event="23"]');await file.waitFor();
+   const asked=page.waitForRequest(r=>/\/api\/.*\b23\b/.test(r.url())||/\b23\b/.test(r.postData()||''),{timeout:10000});await file.click();await asked}
   // No docs, no section
   await page.goto(base+'#graph/'+encodeURIComponent(bare.id));await page.locator('#people-view .person-page').waitFor();
   assert.equal(await page.locator('#people-view .record-docs').count(),0);
