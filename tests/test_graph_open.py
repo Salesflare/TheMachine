@@ -157,6 +157,34 @@ class GraphOpen(unittest.TestCase):
             self.app.graph_ready()
         self.assertEqual(self.judged(self.app.graph_ready), 2)
 
+    def test_the_lists_come_without_the_boards_and_all_else_is_the_same(self):
+        """People and Organizations ask for part=lists; every other part is as in the whole answer, which has the boards."""
+        import http.client
+        import served
+        from machine.graph import boards
+        self.run_sql("INSERT INTO boards(id,name,stages,source,created_at) VALUES(1,'Partners','[{\"name\":\"Lead\"}]','owner',?)", tg.at(1))
+        self.run_sql("INSERT INTO projects(id,name,created_at,board_id,stage,value) VALUES(1,'Globex deal',?,1,'Lead',10)", tg.at(1))
+        with self.store.connect() as db, patch.object(boards.graph, 'boards') as made:
+            self.assertEqual(boards.board_list(db), [{'id': 1, 'name': 'Partners', 'side': True, 'visibility': 'team', 'default': False,
+                                                      'stages': [{'name': 'Lead'}, {'name': graph.STALLED, 'side': True}], 'deal': True}])
+            made.assert_not_called()
+        self.app.token, self.app.owner_token, self.app.stop = 'test-token', 'owner-key', threading.Event()
+        self.app.config = {**self.app.config, 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
+        port = served.serve(self)
+
+        def get(path):
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+            conn.request('GET', path, headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            answer = json.loads(conn.getresponse().read())
+            conn.close()
+            return answer
+        whole, lists, pick = get('/api/graph'), get('/api/graph?part=lists'), get('/api/graph?part=pick')
+        apart = {'boards', 'board_suggestions', 'project_names', 'person_names'}
+        self.assertEqual(set(whole) - set(lists), apart)
+        self.assertEqual({k: v for k, v in lists.items() if k != '_token'}, {k: v for k, v in whole.items() if k not in apart | {'_token'}})
+        self.assertEqual(pick, {'board_list': whole['board_list'], 'person_names': whole['person_names']})
+        self.assertEqual([b['name'] for b in whole['boards']], ['Partners'])
+
     def test_nothing_is_made_ahead_beside_a_do_it_or_a_review(self):
         self.app.stop, self.app.fleet = threading.Event(), None
         with patch('machine.apart.running', return_value=True):

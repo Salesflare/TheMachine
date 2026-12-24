@@ -29,7 +29,7 @@ from machine.search import embeddings
 from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
-from machine.graph import updates as graph_updates
+from machine.graph import boards as graph_boards, updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
@@ -219,6 +219,22 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 def record_word(node):
     """'person', 'org' or 'project': a Graph record's kind by its id, for the slow-request line."""
     return {'org': 'org', 'project': 'project'}.get(node.partition(':')[0], 'person')
+
+
+def board_sharing(app, db, boards):
+    """On each board: who it is shared with by name (Share board…), and what stays with the owner on one the team sees."""
+    names = app.fleet.member_names()
+    shared_graph.ensure(db)
+    for b in boards:
+        b['shared_with'] = [{'fleet': f, 'member': m, 'name': names.get((f, m), 'A teammate')}
+                            for f, m in shared_graph.shared_with(db, 'board', b['id'])] if b['visibility'] == 'people' else []
+    went = app.fleet.projects_went(db, [p['id'] for b in boards if b['visibility'] in ('team', 'people') for p in b['projects']])
+    for b in boards:  # kept private, or someone of their own life
+        if went is not None and b['visibility'] in ('team', 'people'):
+            for p in b['projects']:
+                if p['id'] not in went:
+                    p['held'] = True
+            b['held'] = sum(1 for p in b['projects'] if p.get('held'))
 
 
 def make_handler(app):
@@ -975,15 +991,24 @@ def make_handler(app):
                             found['shared_with_team'] = app.fleet.record_shared(db, node)
                     team.pop('rows', None)
                     self.output(200, found)
-                else:
-                    found = app.graph_action({'limit': 15})
+                elif params.get('part', [''])[0] == 'pick':  # what a dialog about a project or a person picks from
                     with app.store.connect() as db:
-                        found['boards'] = graph.boards(db, now())  # the Projects board view
-                        found['board_suggestions'] = graph.board_suggestions(db)  # "Start a board for …?", saved by the owner or not
-                        found['project_names'] = [{'id': 'project:' + str(r['id']), 'name': r['name'], 'board_id': r['board_id']} for r in db.execute(
-                            'SELECT id,name,board_id FROM projects WHERE closed_at IS NULL ORDER BY name COLLATE NOCASE LIMIT 2000')]  # the board editor's picker
-                        found['person_names'] = [{'id': r['id'], 'name': r['name']} for r in db.execute(
-                            "SELECT id,name FROM graph_nodes WHERE kind='person' AND name<>'' ORDER BY strength DESC LIMIT 1500")]  # the project dialog's people picker
+                        self.output(200, {'board_list': graph_boards.board_list(db), 'person_names': graph_boards.person_names(db)})
+                else:
+                    # part=lists: People or Organizations is on screen, so without every project of every board (most of
+                    # the time and of the answer) and the pickers' names. Projects, and a page from before, ask for it all.
+                    lists = params.get('part', [''])[0] == 'lists'
+                    view_is('mine_lists' if lists else 'mine')
+                    with phase('graph_lists'):
+                        found = app.graph_action({'limit': 15})
+                    with app.store.connect() as db:
+                        found['board_list'] = graph_boards.board_list(db)
+                        if not lists:
+                            with phase('graph_boards'):
+                                found['boards'] = graph.boards(db, now())  # the Projects board view
+                            found['board_suggestions'] = graph.board_suggestions(db)  # "Start a board for …?", saved by the owner or not
+                            found['project_names'] = graph_boards.project_names(db)  # the board editor's picker
+                            found['person_names'] = graph_boards.person_names(db)  # the project dialog's people picker
                         found['org_doubles'] = crm.org_doubles(db, 12)  # "Same organization?"
                         found['last_import'] = crm_import.last(db)  # "Undo last import"
                         found['crm_fields'] = crm_fields.fields(db)  # the owner's own fields per record type
@@ -1002,18 +1027,8 @@ def make_handler(app):
                                 LOG.info('contacts in error=%s', type(error).__name__)
                             try:
                                 found['sharing'] = app.fleet.sharing()  # the Shared Graph: Mine or Team, and when sharing starts
-                                names = app.fleet.member_names()
-                                shared_graph.ensure(db)
-                                for b in found['boards']:  # who a board is shared with by name (Share board…)
-                                    b['shared_with'] = [{'fleet': f, 'member': m, 'name': names.get((f, m), 'A teammate')}
-                                                        for f, m in shared_graph.shared_with(db, 'board', b['id'])] if b['visibility'] == 'people' else []
-                                went = app.fleet.projects_went(db, [p['id'] for b in found['boards'] if b['visibility'] in ('team', 'people') for p in b['projects']])
-                                for b in found['boards']:  # what stays with the owner on a board the team sees: kept private, or someone of their own life
-                                    if went is not None and b['visibility'] in ('team', 'people'):
-                                        for p in b['projects']:
-                                            if p['id'] not in went:
-                                                p['held'] = True
-                                        b['held'] = sum(1 for p in b['projects'] if p.get('held'))
+                                if not lists:
+                                    board_sharing(app, db, found['boards'])
                                 found['teammates'] = [{'fleet': f, 'member': m, 'name': name} for (f, m), name in
                                                       sorted(app.fleet.graph_teammates().items(), key=lambda x: x[1].lower())]
                             except (sqlite3.Error, ValueError, KeyError, TypeError):
