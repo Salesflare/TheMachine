@@ -97,7 +97,7 @@ def seed(A, machine, folder, embeddings_url, backfill=False):
         claim = store.begin_analysis(accounts, 120, A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
         if not claim.get('analysis_id'):
             break
-        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
+        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed', released_ids=[])  # not asked back: these are seeded as reviewed
     if embeddings_url:
         from machine.search import embeddings
         embeddings.backfill(store.connect, app.config['embeddings'], out=lambda *a: None)
