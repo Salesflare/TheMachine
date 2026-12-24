@@ -35,7 +35,8 @@ try{
  const open=async(phone,clock)=>{
   const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1235,height:900},isMobile:phone,hasTouch:phone,locale:'en-US'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  await context.addInitScript(()=>{Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false});let away=false;Document.prototype.hasFocus=()=>!away;
+  await context.addInitScript(()=>{let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647; // the flakes fall in the same places every run: by chance none showed on a phone
+   Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false});let away=false;Document.prototype.hasFocus=()=>!away;
    self.leave=on=>{away=on;dispatchEvent(new Event(on?'blur':'focus'))};
    self.flakes=self.reads=0;const draw=CanvasRenderingContext2D.prototype.drawImage,style=getComputedStyle;
    CanvasRenderingContext2D.prototype.drawImage=function(...a){if(this.canvas.className.startsWith('snow'))self.flakes++;return draw.apply(this,a)};self.getComputedStyle=(...a)=>{self.reads++;return style(...a)};
