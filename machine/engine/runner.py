@@ -98,6 +98,9 @@ class Run:
             tools.close(self, self.blocked)
 
 
+MOST_OUT = 16_000  # tokens of one answer
+
+
 class Runner:
     """The runs of this app. app: action(name, args), store and config, as App has them. engine: the program (host.Host)."""
 
@@ -242,7 +245,8 @@ class Runner:
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
-                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
+                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True,
+                'max_output': min(MOST_OUT, way.window // 4)}  # a session is folded at 70% of a context: its answer has to fit too
         run.read = checks.given(told)
         engine = self.engine_of(run)
         engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))

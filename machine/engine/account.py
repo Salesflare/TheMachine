@@ -23,6 +23,7 @@ import model_direct
 import model_fallback
 import model_key
 from machine.engine import route as routes
+from machine.engine import trial
 
 LOG = logging.getLogger('personal-assistant')
 SECONDS = 15
@@ -171,6 +172,10 @@ def listing(config, opener=None, run=subprocess.run):
 def check(config, model=None, ask=None):
     """(ok, error) of one tiny turn on that model alone, for model_check.probe while `own_loop` is on. ask: once.run's shape."""
     ask = ask or importlib.import_module('machine.engine.kinds.once').run
+    ref = str(model or model_fallback.configured(config)[0] or '').split('@', 1)[0]
+    new = routes.untried(config, *ref.split('/', 1)) if '/' in ref else None
+    if new and (failed := trial.run(config, new)):
+        return False, WORDS.get(failed) or trial.why(failed)
     try:
         return bool(ask(config, model_fallback.PROMPT, model, timeout=model_fallback.TIMEOUT)), None
     except model_direct.Down as down:

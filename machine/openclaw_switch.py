@@ -8,6 +8,7 @@ again and lets the app use it only once it answers. lean() keeps it running with
 model calls of our own engine alone. OpenClaw's own settings wait next to them meanwhile (BEFORE, GIVEN), and what the owner
 changes in between stays."""
 import contextlib
+import dataclasses
 import datetime as dt
 import json
 import sqlite3
@@ -49,9 +50,10 @@ class Refused(Exception):
         self.reasons = reasons
 
 
-def needs(config, now=None, lean=False):
-    """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
+def needs(config, now=None, lean=False, untried=True):
+    """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it. untried False: leaves
+    out the models that only have to prove themselves first (proves)."""
+    return [*engine(config, lean, untried), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
 
 
 def seen(config, look):
@@ -63,12 +65,12 @@ def seen(config, look):
         return ['The Machine’s own database could not be read just now.']
 
 
-def engine(config, lean=False):
+def engine(config, lean=False, untried=True):
     """What our own engine can't do yet with this setup."""
     if not feature_flags.on(config, 'own_loop'):
         return ['The Machine’s own engine is off here, so OpenClaw does the AI work.']
     from machine.engine import host, kinds, release
-    from machine.engine.route import route
+    from machine.engine import route as routes
     from machine.engine.tools import owner_settings
     out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
     missing = [words for name, words in WORK.items() if not does(config, kinds, name)]
@@ -77,7 +79,11 @@ def engine(config, lean=False):
     refs = used_models(config)
     if not refs:
         out.append('No AI is chosen yet.')
-    ways = {ref: route(config, *ref.split('/', 1)) for ref in refs}
+    ways = {ref: routes.route(config, *ref.split('/', 1)) for ref in refs}
+    new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
+    if untried:
+        out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
+    ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
@@ -90,6 +96,14 @@ def engine(config, lean=False):
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out
+
+
+def proves(config, engine=None):
+    """The models used here that none of us tested, tried now (machine/engine/trial.py): a sentence for each that failed."""
+    from machine.engine import route as routes, trial
+    new = {ref: routes.untried(config, *ref.split('/', 1)) for ref in used_models(config)}
+    return [f'{ref} didn’t pass the short trial that The Machine’s own engine does first. {trial.why(failed)}'
+            for ref, way in new.items() if way and (failed := trial.run(config, way, engine))]
 
 
 def kept_from(config, way, kind, lean):
@@ -383,7 +397,7 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         was = last.get('was')
     else:
         found = [unit] if unit else openclaw_gateway.units(run)
-        reasons = (check or (lambda c: needs(c, lean=to is not True)))(config)
+        reasons = (check or (lambda c: needs(c, lean=to is not True, untried=False) or proves(c) or needs(c, lean=to is not True)))(config)
         if not found:
             reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a systemd service here, so it can’t be stopped or started from here.']
         elif len(found) > 1:
