@@ -551,6 +551,7 @@ def search(db, accounts, query, limit, **kw):
 PREP_FILES = 3          # a preparation's lines of email files
 PREP_FILE_CHARS = 280   # each line's excerpt
 PREP_FILES_CHARS = 1200  # all of them
+PREP_PARTS = 5000       # parts of files ranked for them; when more have one of the words, the rarest words choose
 
 
 def allowed(db, config, rows, parts, area=None):
@@ -593,7 +594,7 @@ def prep_lines(app, suggestion_id):
             query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
         else:
             query = related_query(row['title'], titles)
-        found = search(db, accounts, query, PREP_FILES * 2) if accounts and query else []
+        found = search(db, accounts, query, PREP_FILES * 2, most=PREP_PARTS) if accounts and query else []
     if not found:
         return ''
     rows = {r['id']: r for r in app.store.events(accounts, event_ids=sorted({p['event_id'] for p in found}), kinds=list(KINDS))}

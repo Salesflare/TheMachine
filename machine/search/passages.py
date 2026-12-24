@@ -371,12 +371,27 @@ def backfill(store, batch=BATCH):
 
 # ------------------------------------------------------------------------------------------------- finding
 
+def rarest(db, words, most):
+    """The rarest of these index words, as many as `most` parts have together; all of them when no more parts than that do,
+    and the one rarest when it alone has more."""
+    found = {w: db.execute('SELECT count(*) FROM (SELECT 1 FROM passage_search WHERE passage_search MATCH ? LIMIT ?)', (w, most + 1)).fetchone()[0] for w in words}
+    out = []
+    for w in sorted((w for w in words if found[w]), key=found.get):
+        most -= found[w]
+        if most < 0:
+            return out or [w]
+        out.append(w)
+    return words
+
+
 def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, linked=(), near=None, per_doc=PER_DOC,
-           visible=None, now=None, days=None, carrier=None, part_visible=None):
+           visible=None, now=None, days=None, carrier=None, part_visible=None, most=None):
     """[{event_id, id, seq, head, ref, text, score}] best first: the parts of the accounts' documents (KINDS, or
     `only_kinds`) that answer the query, by words (BM25), reranked (the module's note). event_ids: only these documents.
     linked: event ids tied to the records asked about (the Graph). near: {event id: closeness in meaning} when
-    embeddings are on. visible(row of the event): the caller's own gate (area, held), before any cut."""
+    embeddings are on. visible(row of the event): the caller's own gate (area, held), before any cut. most: for a question
+    nobody typed, which holds common words too: when more parts than this have one of its words, only the rarest words
+    choose, as many as have `most` parts together (rarest). All of them still weigh in the order."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
     sealer = getattr(db, 'sealer', None) if getattr(db, 'protected', False) else None
@@ -384,7 +399,8 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     if not terms:
         return []
     want = list(only_kinds or KINDS)
-    match = ' OR '.join('"' + t.replace('"', '""') + '"' for t in terms)
+    terms = ['"' + t.replace('"', '""') + '"' for t in terms]
+    chosen = rarest(db, terms, most) if most else terms
     columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
     joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
     # LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
@@ -394,7 +410,7 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
            "CROSS JOIN events e ON e.id=p.event_id "
            "WHERE e.deleted=0 "
            "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))")
-    args = [match, json.dumps(list(accounts)), json.dumps(want)]
+    args = [json.dumps(list(accounts)), json.dumps(want)]
     if event_ids is not None:
         ids = [int(i) for i in event_ids]
         if not ids:
@@ -404,22 +420,25 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     if days:
         sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
         args.extend(days)
-    ranked_ids = db.execute('SELECT p.id,p.event_id,hits.rank' + sql, args)
-    rows, carriers = [], {}
-    for i, event_id, rank in ranked_ids:
-        if carrier is not None:
-            if event_id not in carriers:
-                carriers[event_id] = carrier(event_id)
-            if not carriers[event_id]:
+    carriers = {}
+    for words in (chosen, terms)[:1 if chosen == terms else 2]:  # the rarest first; all of them when those name too few here
+        rows = []
+        for i, event_id, rank in db.execute('SELECT p.id,p.event_id,hits.rank' + sql, [' OR '.join(words), *args]):
+            if carrier is not None:
+                if event_id not in carriers:
+                    carriers[event_id] = carrier(event_id)
+                if not carriers[event_id]:
+                    continue
+            row = dict(db.execute('SELECT ' + columns + joins + ' WHERE p.id=?', (i,)).fetchone(), rank=rank)
+            if part_visible is not None and not part_visible(row, carriers.get(event_id)):
                 continue
-        row = dict(db.execute('SELECT ' + columns + joins + ' WHERE p.id=?', (i,)).fetchone(), rank=rank)
-        if part_visible is not None and not part_visible(row, carriers.get(event_id)):
-            continue
-        rows.append(row)
-        if len(rows) == POOL:
+            rows.append(row)
+            if len(rows) == POOL:
+                break
+        if visible is not None:
+            rows = [r for r in rows if visible(r)]
+        if len({r['event_id'] for r in rows}) >= limit:
             break
-    if visible is not None:
-        rows = [r for r in rows if visible(r)]
     out = []
     for score, r in ranked(rows, asked, 'event_id', {int(i) for i in linked or ()}, near, per_doc, limit):
         out.append({'event_id': r['event_id'], 'id': r['id'], 'seq': r['seq'], 'head': r['head'], 'ref': spot(r['spot']), 'text': r['text'],
