@@ -1,8 +1,8 @@
 /*@lazy*/
 /* The robot at work (todos-at-work.js, robot_at_work): beside a running to-do's Preparing line, and big in Talk with the
-   step under him. Each picture is a strip of frames, stepped through; the to-do is as high as without him. */
+   step under him. Each picture is a strip of frames, stepped through; he has the room of any other row. */
 @keyframes atwork{to{background-position-x:var(--aw-end)}}
-.aw-on .prep-main{position:relative;padding-left:50px;min-height:38px;align-content:center;box-sizing:border-box}
+.aw-on .prep-main{position:relative;padding-left:50px;min-height:38px;margin-top:-2px;align-content:center;box-sizing:border-box}
 /* The step, then its clock: the line under the title says Preparing already (without a step yet, this one does) */
 .aw-on .prep .prep-main>.steps{flex:0 1 auto;min-height:0}.aw-on .prep-main>.note{order:1}.aw-on .prep-main .steps li::before{content:none}
 .aw-on .prep-main:has(li) .prep-word{display:none}

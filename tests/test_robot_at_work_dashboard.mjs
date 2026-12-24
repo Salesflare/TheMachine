@@ -5,7 +5,7 @@ import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The robot at work (robot_at_work, dashboard/todos-at-work.js): beside a running to-do's Preparing line, doing what its
-// step says, and big in Talk with the step under him. The to-do is no taller than without him; he stands still off
+// step says, and big in Talk with the step under him. He has as much room as the other rows; he stands still off
 // the screen and with reduced motion; with the flag off nothing of him is there, and none of his pictures are asked for.
 const dashboard=await dashboardPage();
 const A='a1a1a1a1a1a1a1a1',B='b2b2b2b2b2b2b2b2',now=new Date().toISOString();
@@ -45,8 +45,10 @@ try{
   const withHim=await high(page);console.log(at,'height without',without,'with',withHim);
   if(SHOTS)await screenshot(page,`${SHOTS}/small-${w}-${scheme}.png`);
   withHim.forEach((x,i)=>assert.ok(x<=without[i]+24,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
-  const rows=await page.evaluate(id=>{const c=document.getElementById('task-'+id),box=n=>{const r=n.getBoundingClientRect();return [r.top,r.bottom]},p=c.querySelector('.prep-main');
-   const all=[...c.querySelectorAll('*')].filter(n=>n.checkVisibility()&&n.children.length===0&&n.textContent.trim()||n.tagName==='SUMMARY'||n.matches('button')).map(n=>[(n.textContent||'').trim().slice(0,20),...box(n)]);return {row:box(p),all}},A);console.log(JSON.stringify(rows));
+  // As much room above and below him as between the to-do's other rows
+  const gaps=await page.evaluate(id=>{const c=document.getElementById('task-'+id),at=(sel,text)=>[...c.querySelectorAll(sel)].find(n=>n.checkVisibility()&&n.textContent.trim()===text).getBoundingClientRect(),r=c.querySelector('.prep-main').getBoundingClientRect();
+   const body=at('*','They ask how many people come and whether we need the projector.'),read=at('a,button,summary,span','Read message'),more=at('summary,button,span','Details');return {rows:read.top-body.bottom,above:r.top-read.bottom,below:more.top-r.bottom}},A);console.log(at,JSON.stringify(gaps));
+  for(const side of ['above','below'])assert.ok(Math.abs(gaps[side]-gaps.rows)<=.5,`${at}: ${gaps[side]}px ${side} him, ${gaps.rows}px between the other rows`);
   assert.equal((await page.locator(`#task-${A}`).innerText()).match(/Preparing…/g).length,1,at+': said once');
   const cut=await page.evaluate(id=>{const l=document.querySelector(`#task-${id} .steps li`);return l.scrollWidth-l.clientWidth},B);assert.ok(cut<=0,`${at}: a long step shows whole (${cut}px cut)`);
   const wide=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(wide[0]<=wide[1],at);
