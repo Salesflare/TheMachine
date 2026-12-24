@@ -27,7 +27,7 @@ from machine.learning import memory_use
 import model_check
 from machine.runs import run_stamp
 from machine.app import claim_reply
-from machine.app.batch_review import batch_fits, batched_run
+from machine.app.batch_review import AGENT_PARTS, batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
@@ -60,7 +60,7 @@ from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_pha
 from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_PREVIEW_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
-from models import has_model
+from models import background_model, has_model, openclaw_model
 import next_actions
 from machine import notify
 from machine.shared_graph import core as shared_graph
@@ -755,6 +755,7 @@ class ReviewApp:
             # A Gateway restart ends a run without a terminal state for its id: the runner also checks the run is still
             # in its session, so a lost one ends now instead of after the timeout (a first look sat still for 35 minutes)
             request['probe'] = True
+        whys = []  # why it isn't batched (review_loop.WHY)
         offered_edits, batch = [], None  # batch: the extra lines a batched review gets (batch_review.py), when it goes that way
         if request['action'] == 'start':
             # A first look's run while the main model fails: on another AI the owner signed in that answered (model_check.py)
@@ -868,8 +869,11 @@ class ReviewApp:
                 except Exception as error:
                     LOG.error('fleet teammates error=%s', type(error).__name__)
             # Batched calls instead of an agent turn: every run with nothing to look up (batch_fits)
-            if self.batch_review_on() and batch_fits(parts, offered_edits, self.batch_owner_md()):
+            batched = self.batch_review_on()
+            if batched and batch_fits(parts, offered_edits, self.batch_owner_md()):
                 batch = '\n\n'.join(extra)
+            else:
+                whys = [*([] if batched else ['failed']), *(key for key in AGENT_PARTS if parts.get(key)), *(['learning'] if offered_edits else [])] or ['no_room']
         # Offering learning context is not delivery: a Gateway outage must leave it eligible on retry.
         if len(request.get('message') or '') > PROMPT_LIMIT:  # the runner would refuse it on every retry: say so and end the run
             if getattr(self, 'review_squeeze', 1.0) == 1.0:  # once, not on every smaller retry after it
@@ -879,13 +883,15 @@ class ReviewApp:
             # its own calls, ended here: a final receipt like the runner's (batch_review.py); None when the claim is
             # one only an agent turn takes: that turn starts below, in this run, and resumes the claim
             receipt = self.batch_review(run, request, whole_rows, {**parts, **whole}, batch)
-            batch = None if receipt is None else batch
+            if receipt is None:
+                batch, whys = None, [self.__dict__.pop('_batch_handed', 'no_room')]
         else:
             receipt = None
         if receipt is None:
             if request['action'] == 'start':  # what this start offers; a retry resends the first start's, with its own list
                 request['_offered'] = offered_edits
                 request['_memory'] = memory.rows()
+                self.review_begun(run['run_id'], whys, request)
             receipt = runner(request)
             offered_edits = request.get('_offered', offered_edits)
         result = receipt.get('status', 'unavailable')
@@ -913,6 +919,16 @@ class ReviewApp:
     def review_note_failed(self, error):
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""
         self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
+
+    def review_begun(self, run_id, whys, request):
+        """Why this run is an agent turn and on which kind of AI, kept for its report (review_loop.cause); never in its way."""
+        try:
+            ref = f"{request['provider']}/{request['model']}" if request.get('model') else '/'.join(background_model(self.config) or ()) or openclaw_model(self.config)
+            why = review_loop.begun(whys, review_loop.ai(self.config, ref))
+            with self.store.connect() as db:
+                db.execute('UPDATE review_runs SET agent_why=? WHERE run_id=?', (why, run_id))
+        except Exception as error:  # noqa: BLE001 (only a report hangs on it)
+            self.review_note_failed(error)
 
     def review_loop_noted(self, kind, message, function):
         with self.store.connect() as db:
@@ -1000,10 +1016,11 @@ class ReviewApp:
                 # batch would be reviewed again. A failure on the batch, marked so its next batched run defers what only an
                 # agent turn could read (batch_read), and an ERROR (review_loop.py)
                 unfinished = status == 'ok' and bool(self.review_read(lambda: review_loop.unfinished_claim(db, run['run_id']), None, notes))
+                cause = self.review_read(lambda: review_loop.cause(db, run['run_id']), '', notes) if unfinished or error == review_loop.UNFINISHED else ''
                 db.execute("UPDATE analyses SET status='retryable',last_error=CASE WHEN ? THEN ? ELSE coalesce(last_error,'run_interrupted') END,error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
                            (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
-                    notes.append(lambda: self.review_loop_noted('unfinished', 'review ended ok without finishing its batch, the batch goes again', 'review_end'))
+                    notes.append(lambda: self.review_loop_noted('unfinished', f'review end ok, not closed: {cause}', 'review_end'))
                 if resumed:
                     notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':
@@ -1019,7 +1036,7 @@ class ReviewApp:
                         'SELECT failures FROM analyses WHERE owner_run=? AND status=? LIMIT 1', (run['run_id'], 'retryable')).fetchone()), False, notes) else 'retry'
                     if reason not in SIGNIN_REASONS:
                         kind = error + ('.' + reason if reason else '')
-                        notes.append(lambda: self.store.record_error('review', kind, f'{phase or "runtime"} {after}', 'assistant.py', 'review_step'))
+                        notes.append(lambda: self.store.record_error('review', kind, f'{phase or "runtime"} {after}' + (f': {cause}' if cause else ''), 'assistant.py', 'review_step'))
                     # A generic runtime error may be a sign-in that lapsed since the AI's last check passed: checked again,
                     # so it shows with the provider's words, and its comeback restarts the reviews (model_check.py). A
                     # limit or a dropped connection says what it is already. A failure on the batch itself is checked too:
@@ -1311,6 +1328,19 @@ class ReviewApp:
     def finish_analysis_action(self, name, args, owner_dashboard=False):
         if args.get('_review_session'):  # a turn restart recovery resumed answers for its session's run (service_run)
             args = {**args, '_review_run': service_run(args['_review_session'], args.get('_review_run'))}
+        try:
+            return self.finish_analysis_now(args)
+        except Exception as error:
+            if args.get('_review_run'):  # why, for the report when the run stops after it (review_loop.cause)
+                said = f"{args['_review_run']} {review_loop.refusal(error)}"
+                try:
+                    with self.store.connect() as db:
+                        db.execute('UPDATE analyses SET refused=? WHERE id=? AND owner_run=?', (said, args.get('analysis_id'), args['_review_run']))
+                except sqlite3.Error as failed:
+                    LOG.warning('review refusal not kept error=%s', type(failed).__name__)
+            raise
+
+    def finish_analysis_now(self, args):
         if args.get('_review_run'):  # a review that got "Boards to suggest" or "Boards to sort" answers them before it finishes
             with self.store.connect() as db:
                 graph.board_check_answer(db, args['_review_run'], args.get('boards'))

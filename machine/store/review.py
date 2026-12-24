@@ -500,6 +500,12 @@ class NotFinished(ValueError):
     reviewer, who finishes again. A refusal that works as meant, never a fault (batch_review.batch_failed)."""
 
 
+def refused(error, code):
+    """This refusal of a finish with its fixed code, for the report when its run then stops (review_loop.REFUSED)."""
+    error.refusal = code
+    return error
+
+
 def not_in_batch(ids, items):
     """Which of these a finish has to leave out. A review also names earlier messages it read along the way; not told which
     ones were wrong, it sent the same list again until it gave up."""
@@ -1771,7 +1777,7 @@ class ReviewStore:
                     item['judged'] = True
             lines = review_second_look.lines(no_todo, replies, {*left, *hidden})
             db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))
-        raise NotFinished(words)
+        raise refused(NotFinished(words), 'finish_left_out')
 
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
                         no_todo=None, released_ids=None, next_steps=None):
@@ -1800,15 +1806,15 @@ class ReviewStore:
             if row['status'] == 'complete':
                 return {'status': 'complete', 'replayed': True}
             if row['owner_session'] and (row['owner_session'] != owner_session or row['owner_run'] != owner_run):
-                raise OwnerError('Finish only the review claimed by this session and run')
+                raise refused(OwnerError('Finish only the review claimed by this session and run'), 'finish_other_run')
             if row['status'] != 'running':
-                raise OwnerError('Analysis expired; begin a fresh review')
+                raise refused(OwnerError('Analysis expired; begin a fresh review'), 'finish_expired')
             items = json.loads(row['items'])
             private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             given, reviewed = reviewed, of_batch(reviewed, items, 'Reviewed')
             if given and not reviewed:  # none of them: more likely a wrong list than nothing judged
-                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(given, items))
+                raise refused(OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(given, items)), 'finish_not_in_batch')
             if looks_back:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
@@ -1819,7 +1825,7 @@ class ReviewStore:
                     item['asked_pages'] = True
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), analysis_id))
                 db.commit()
-                raise NotFinished(review_delivery.question(analysis_id, unread))
+                raise refused(NotFinished(review_delivery.question(analysis_id, unread)), 'finish_unread')
             released |= set(unread)
             reviewed -= set(unread)
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
@@ -1881,23 +1887,23 @@ class ReviewStore:
             waiting = [w for w in board_replies_waiting(db, [i['id'] for i in items if i['id'] in reviewed and not i.get('excluded')], self.owner_user_ids)
                        if w['id'] not in answered]
             if waiting:
-                raise NotFinished('Not finished yet. These replies from the other side, on a project on a board, have no open to-do: '
+                raise refused(NotFinished('Not finished yet. These replies from the other side, on a project on a board, have no open to-do: '
                                  + '; '.join(f"{w['id']} \"{w['title']}\" ({w['project']})" for w in waiting)
                                  + '. When one asks the owner something or proposes terms (a price or fee, a counteroffer, a condition, a date), '
                                    'save a to-do with suggest and prepare_ahead:true so the answer comes drafted, also when you expect the owner '
                                    'to say no: the decision is theirs. A stage, its next step or automated follow-ups never replace it. '
                                    'When one needs no answer (a thanks, a confirmation, a bounce, a decline that ends it), add it to '
-                                   'finish_analysis replies [{"event_id", "why"}]. Then finish again.')
+                                   'finish_analysis replies [{"event_id", "why"}]. Then finish again.'), 'finish_replies')
             # A message to or from the people an open to-do waits on (waiting_card) changes what it says: the owner's own
             # follow-up is the latest check-in it waits on, their answer brings it back or shows it done.
             unmoved = waiting_cards_unmoved(db, items, reviewed, answered)
             if unmoved:
-                raise NotFinished('Not finished yet. These messages are with the people an open to-do waits on, and the to-do still says what it '
+                raise refused(NotFinished('Not finished yet. These messages are with the people an open to-do waits on, and the to-do still says what it '
                                  'said before them: ' + '; '.join(f"to-do {u['card_id']} \"{u['title']}\": event_ids {u['event_ids']}" for u in unmoved)
                                  + '. When the owner followed up again and it still waits on them, suggest with its card_id, the newest message '
                                    'in event_ids and waiting_on naming that latest follow-up. When they answered, suggest with its card_id '
                                    '(it comes back) or call looks_handled when the answer shows it done. When a message is about something '
-                                   'else, add it to finish_analysis replies [{"event_id", "why"}]. Then finish again.')
+                                   'else, add it to finish_analysis replies [{"event_id", "why"}]. Then finish again.'), 'finish_waiting')
             # The first look's reviewer sorts what it read (FIRST_LOOK_READ), so its ending can say it back in counts. Optional
             # and never a reason to refuse: an unknown group or an id from outside the batch is left out.
             sorted_as = {}

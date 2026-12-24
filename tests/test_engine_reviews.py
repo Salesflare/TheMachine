@@ -243,6 +243,21 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.rows(app, 'SELECT status,last_error FROM analyses'), [('retryable', 'review_not_finished')])
         self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(1,)])
         self.assertFalse(runner.Runner(app, self.engine).takes({**START, 'job_id': 'next'}))
+        self.assertEqual(self.reported(app), ['agent_batch_failed ai_included finish_not_tried'])
+
+    def reported(self, app):
+        return [message.partition(': ')[2] for message, in self.rows(app, "SELECT message FROM error_feed WHERE kind='review_not_finished'")]
+
+    def test_every_finish_is_refused(self):
+        """It says it is done after each refusal: never a review that went well with its batch open."""
+        wrong = lambda handler, body: self.finishes(handler, body, reviewed_ids=[999999])
+        fake = FakeModel(self.BEGIN, wrong, [says('Done.')], wrong, [says('Done.')], wrong, [says('Done.')])
+        app = self.machine(fake)
+        self.assertEqual(self.review(app), 'error')
+        self.assertEqual(self.asked_open(fake), [0, 0, 0, 1, 1, 2, 2])
+        self.assertEqual(self.rows(app, 'SELECT status,last_error FROM analyses'), [('retryable', 'review_not_finished')])
+        self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(1,)])
+        self.assertEqual(self.reported(app), ['agent_batch_failed ai_included finish_not_in_batch'])
 
     def test_nothing_is_said_after_a_clean_end(self):
         for script in ((self.BEGIN, self.finishes), ([says('Nothing new.')],)):  # finished; or it never claimed any

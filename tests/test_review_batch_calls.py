@@ -765,6 +765,7 @@ class BatchedReview(unittest.TestCase):
         # 2026-12: an agent turn that couldn't reach its tools ended "Done." on a batch with a note too long to read
         # whole; the claim came back and was handed over again a minute later, about 35 times an hour, for hours
         ids = self.commit(message('long', 'Long note', 'word ' * 8000), message('short', 'Hello', 'Just saying hi'))
+        self.app.config['openclaw_config'] = str(Path(self.temp.name) / 'none.json')  # never this computer's AI
         with self.at(0):
             result, runner = self.review(Model(), Runner('admitted'))
         self.assertEqual((result, [r['action'] for r in runner.requests]), ('admitted', ['start']))
@@ -772,7 +773,8 @@ class BatchedReview(unittest.TestCase):
             result, runner = self.review(Model(), Runner('ok'))  # the agent turn ends ok, its claim unfinished
         self.assertEqual(result, 'ok')
         self.assertIn('review loop unfinished', '\n'.join(logs.output))
-        self.assertEqual([r['kind'] for r in self.rows('SELECT kind FROM error_feed')], ['ReviewLoop.unfinished'])
+        self.assertEqual(self.rows('SELECT kind,message FROM error_feed'),
+                         [{'kind': 'ReviewLoop.unfinished', 'message': 'review end ok, not closed: agent_body_unread ai_own finish_not_tried'}])
         self.assertEqual(self.rows('SELECT status,last_error,failures FROM analyses'),
                          [{'status': 'retryable', 'last_error': 'review_not_finished', 'failures': 1}])
         model = Model(lambda prompt: {'no_todo': [{'event_id': ids['short'], 'why': 'Just a hello'}]},
@@ -786,6 +788,34 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT status FROM analyses'), [{'status': 'complete'}])
         self.assertEqual(self.rows('SELECT source_id,deferrals,analyzed_version<version waiting FROM events ORDER BY source_id'),
                          [{'source_id': 'long', 'deferrals': 0, 'waiting': 0}, {'source_id': 'short', 'deferrals': 0, 'waiting': 0}])
+
+    def test_the_report_says_why_it_was_an_agent_turn_and_what_refused_its_finish(self):
+        from machine.app import review_loop
+        self.commit(message('one', 'Hello', 'Just saying hi'))
+        self.app.config['openclaw_config'] = str(Path(self.temp.name) / 'none.json')  # never this computer's AI
+        self.app.store.slipped = lambda run_id: 'Possibly slipped mail'
+
+        def turn(request):  # an agent turn whose finish names nothing of its batch, and that then stops
+            host = {'_review_session': 'agent:main:assistant-review-signals-' + request['job_id'], '_review_run': request['job_id']}
+            claim = self.app.action('begin_analysis', {'account_ids': ['work'], 'limit': 120, **host})
+            with self.assertRaisesRegex(ValueError, 'must belong to this batch'):
+                self.app.action('finish_analysis', {'analysis_id': claim['analysis_id'], 'reviewed_ids': [999], **host})
+            return {'status': 'ok'}
+        with self.assertLogs('personal-assistant', 'ERROR'):
+            self.assertEqual(self.review(Model(), turn)[0], 'ok')
+        self.assertEqual(self.rows('SELECT message FROM error_feed'), [{'message': 'review end ok, not closed: agent_slipped ai_own finish_not_in_batch'}])
+        with self.store.connect() as db:
+            db.execute('UPDATE review_runs SET agent_why=NULL')
+            db.execute("UPDATE analyses SET refused='another-run finish_shape'")  # an earlier run's refusal of the same claim
+            self.assertEqual(review_loop.cause(db, self.run_id()), 'agent_unknown finish_not_tried')
+
+    def test_which_kind_of_ai_a_report_names(self):
+        from machine.app import review_loop
+        with unittest.mock.patch.object(review_loop.chatgpt_plan, 'takes', side_effect=lambda config, ref: ref == 'openai/gpt-6.2-sol'), \
+                unittest.mock.patch.object(review_loop.models, 'oauth_configured', return_value=False), \
+                unittest.mock.patch.object(review_loop.models, 'claude_plan_route', return_value=True):
+            self.assertEqual([review_loop.ai({}, ref) for ref in ('included/gpt-6-luna', 'claude-cli/claude-opus-5-6', 'anthropic/claude-opus-5-6', 'openai/gpt-6.2-sol', 'ollama/local', None)],
+                             ['ai_included', 'ai_claude_plan', 'ai_claude_plan', 'ai_chatgpt_plan', 'ai_own', 'ai_own'])
 
     def test_the_same_claim_resumed_again_backs_off_by_its_attempts(self):
         from machine.app import review_loop
