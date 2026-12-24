@@ -1409,6 +1409,51 @@ class InstallerTest(unittest.TestCase):
         self.assertIn('npm install -g openclaw@2026.11.33', result.stdout)
         self.assertFalse(self.config.exists())
 
+    def test_an_update_goes_in_when_openclaw_is_gone_or_off(self):
+        self.assertEqual(self.install('--no-start').returncode, 0)
+        config = json.loads(self.config.read_text())
+        self.assertEqual(config['openclaw'], str(self.bin / 'openclaw'))
+        (self.bin / 'openclaw').unlink()
+        gone = self.install('--unattended')
+        self.assertEqual(gone.returncode, 0, gone.stdout + gone.stderr)
+        self.assertIn('openclaw: not found, so the AI work it does here waits', gone.stdout)
+        self.config.write_text(json.dumps({**config, 'openclaw_off': True}))
+        off = self.install('--unattended')
+        self.assertEqual(off.returncode, 0, off.stdout + off.stderr)
+        self.assertIn('openclaw: not used here', off.stdout)
+        self.assertNotIn('npm install', off.stdout)
+        self.assertEqual(json.loads(self.config.read_text())['openclaw'], config['openclaw'])  # `openclaw back` finds it once it is there again
+
+    def test_an_openclaw_outside_this_path_is_the_one_from_before(self):
+        self.assertEqual(self.install('--no-start').returncode, 0)
+        elsewhere = self.home / 'elsewhere'
+        elsewhere.mkdir()
+        (self.bin / 'openclaw').rename(elsewhere / 'openclaw')
+        with mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=self.config)):
+            self.config.write_text(json.dumps({'openclaw': str(elsewhere / 'openclaw')}))
+            self.assertEqual(installer.known_openclaw(), str(elsewhere / 'openclaw'))
+            for named in ('openclaw', str(self.bin / 'openclaw'), None):
+                self.config.write_text(json.dumps({'openclaw': named}))
+                self.assertIsNone(installer.known_openclaw())
+
+    def test_a_machine_that_works_without_openclaw_is_never_offered_it(self):
+        self.config.parent.mkdir(parents=True, exist_ok=True)
+        self.config.write_text(json.dumps({'openclaw_off': True}))
+        with mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=self.config)), mock.patch.object(installer.shutil, 'which', return_value=None):
+            ui = mock.Mock()
+            installer.offer_openclaw(ui)
+        self.assertEqual(ui.mock_calls, [])
+
+    def test_without_ssh_keygen_a_first_install_says_what_to_install(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import release
+        lines = []
+        with mock.patch.object(release, 'first_install', side_effect=release.CannotCheck('ssh-keygen is missing; install it.')), \
+                mock.patch.object(installer, 'HOSTED_AGENT', Path('/nonexistent')), mock.patch.object(installer.Path, 'exists', lambda path: path.name == '.git'), \
+                mock.patch.object(installer, 'say', lines.append):
+            self.assertIs(installer.to_signed_release(), False)
+        self.assertEqual(lines, ['ssh-keygen is missing; install it. Nothing was installed.'])  # not: go on without the check
+
     def test_without_openclaw_it_offers_to_install_it_and_walks_through_its_setup(self):
         settings = self.tmp / 'openclaw/openclaw.json'
         npm_prefix = self.tmp / 'root-owned'  # npm's global folder, not ours: install into ~/.local, never sudo
@@ -1650,11 +1695,10 @@ exit 0
         self.config.write_text('{')  # an error nobody foresaw has a part too
         self.assertEqual(self.install('--unattended').returncode, parts['config'])
         self.config.write_text(kept)
-        openclaw = (self.bin / 'openclaw').read_text()
-        (self.bin / 'openclaw').unlink()
-        self.assertEqual(self.install('--unattended').returncode, parts['openclaw'])
-        (self.bin / 'openclaw').write_text(openclaw)
-        (self.bin / 'openclaw').chmod(0o755)
+        package = self.tmp / 'lib/node_modules/openclaw'
+        package.rename(package.with_name('elsewhere'))
+        self.assertEqual(self.install('--unattended').returncode, parts['openclaw'])  # its program is there, the rest is not
+        package.with_name('elsewhere').rename(package)
         (self.bin / 'node').unlink()
         (self.bin / 'node').write_text('#!/bin/sh\necho v22.0.0\n')
         (self.bin / 'node').chmod(0o755)

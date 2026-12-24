@@ -54,6 +54,10 @@ class Refused(Exception):
     pass
 
 
+class CannotCheck(Refused):
+    """This computer lacks what a check needs; the message says what to install."""
+
+
 REPO = 'Salesflare/TheMachine'
 # The runs of .github/workflows/ci.yml on main's commits: a push to main, the nightly and weekly runs and a manual one.
 # A pull request's run tests its merge commit, not main's.
@@ -269,8 +273,12 @@ def signed_commit(raw: bytes, tag: str, signers: str) -> str:
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / 'signers').write_text(signers)
         (Path(tmp) / 'sig').write_bytes(signature)
-        result = subprocess.run(['ssh-keygen', '-Y', 'verify', '-f', str(Path(tmp) / 'signers'), '-I', PRINCIPAL, '-n', 'git',
-                                 '-s', str(Path(tmp) / 'sig')], input=payload, capture_output=True)
+        try:
+            result = subprocess.run(['ssh-keygen', '-Y', 'verify', '-f', str(Path(tmp) / 'signers'), '-I', PRINCIPAL, '-n', 'git',
+                                     '-s', str(Path(tmp) / 'sig')], input=payload, capture_output=True)
+        except FileNotFoundError:
+            raise CannotCheck('ssh-keygen is missing; it checks the release\'s signature. Install the OpenSSH client '
+                              '(Debian, Ubuntu: sudo apt install openssh-client), then try again.') from None
     if result.returncode:
         raise Refused(f'{tag} is not signed with the release key')
     return found.group(1)

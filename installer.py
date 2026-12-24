@@ -200,8 +200,17 @@ def openclaw_package_dir(binary, node=None):
     return None
 
 
+def known_openclaw():
+    """The OpenClaw an earlier install found, where this run's PATH doesn't lead to it (a timer's is short)."""
+    try:
+        found = json.loads(Paths().config.read_text()).get('openclaw')
+        return found if found and os.path.isabs(found) and os.access(found, os.X_OK) else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def check_prerequisites():
-    """Report what is there; return (ok, facts). Python, Node and OpenClaw are required."""
+    """Report what is there; return (ok, facts). Python and Node are required, and OpenClaw for a first install."""
     facts, ok = {}, True
     say('Checking prerequisites')
     py = sys.version_info[:2]
@@ -229,7 +238,7 @@ def check_prerequisites():
     if ok:  # what can still be missing for an update is OpenClaw
         nightly.at('openclaw')
 
-    openclaw = resolve_tool(shutil.which('openclaw'))
+    openclaw = resolve_tool(shutil.which('openclaw') or known_openclaw())
     want = required_openclaw()
     if openclaw:
         got = run([openclaw, '--version']).stdout
@@ -242,6 +251,8 @@ def check_prerequisites():
         facts['openclaw_version'] = have
     elif openclaw_off.in_file(Paths().config):  # The Machine works without it, so an update does too
         say('  skip  openclaw: not used here')
+    elif Paths().config.exists():  # gone since: The Machine itself still gets its update, and the bridge once OpenClaw is back
+        say(f'  skip  openclaw: not found, so the AI work it does here waits; to put it back: npm install -g openclaw@{want}')
     else:
         ok = False
         say(f'  FAIL  openclaw CLI not found: install OpenClaw {want} (npm install -g openclaw@{want}) and set up its Telegram channel,'
@@ -419,7 +430,10 @@ def install_openclaw(npm, command, want, ui):
 def offer_openclaw(ui):
     """In a terminal, before the prerequisite check: without OpenClaw, offer to install it; when it was never
     set up, or has no Telegram bot, walk through OpenClaw's own setup with what The Machine needs from it.
-    Every step asks first and can be answered no; the prerequisite check after it says what is still missing."""
+    Every step asks first and can be answered no; the prerequisite check after it says what is still missing.
+    Nothing on a Machine that works without it."""
+    if openclaw_off.in_file(Paths().config):
+        return
     openclaw = resolve_tool(shutil.which('openclaw'))
     want = required_openclaw()
     acted = False
@@ -858,6 +872,9 @@ def to_signed_release():
     import release
     try:
         moved = release.first_install()
+    except release.CannotCheck as error:
+        say(f'{error} Nothing was installed.')
+        return False
     except (release.Refused, SystemExit) as error:
         say(f'Unsigned install refused: {error}. Nothing was installed. To install this checkout as it is, rerun with '
             '--from-main.')
@@ -1149,6 +1166,8 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
     if openclaw_off.in_file(paths.config):  # a stopped Gateway takes no bridge: it loads this one from here when it is brought back
         say(openclaw_switch.after_update(paths.config, run))
         return engine_release.still(engine_host.program(json.loads(paths.config.read_text())), say)
+    if not (fresh or facts.get('openclaw')):  # check_prerequisites said so
+        return True
     # The bridge reads config.json when it needs it; before the answers, the credentials it guards are all in paths.data
     if not (skip_plugin or install_plugin(facts, reload=start, stamp=paths.data / 'plugin-installed', restart=may_restart_gateway(paths),
                                              unattended=unattended)):
