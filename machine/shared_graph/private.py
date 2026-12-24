@@ -16,7 +16,7 @@ MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflar
 # A project's timeline beyond its email threads: meetings and their notes, Intercom conversations and chats. On a board
 # the team sees, or one shared with chosen teammates, they count as shared by being on it (visibility).
 ITEM_KINDS = (*of(timeline='meetings'), *of(timeline='intercom'), *of(timeline='chats'), *graph.DOC_KINDS)  # machine/kinds.py
-MAIL, ITEMS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS)
+MAIL, ITEMS, MEETINGS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS), frozenset(of(timeline='meetings'))
 # Where a message's people are, for what SQLite can see of a sealed message (message_seal.PLAIN_METADATA: from, to, the
 # member who wrote it, and the thread, chat and channel it is in; cc, a meeting's guests and what kind of chat it is are
 # sealed). A chat's people are its sender and recipients, a Slack message's the member who wrote it (and, in a direct
@@ -105,7 +105,7 @@ def meets(key, metadata):
 def whole(scope, event):
     """Whether what was said in this event may be drawn on for the team (brief facts, promises in meeting context,
     learnings): not a meeting, its notes or transcript on no board, which goes to the team as its one line only."""
-    return (event['kind'] not in of(timeline='meetings') or event['id'] in scope.board_items
+    return (event['kind'] not in MEETINGS or event['id'] in scope.board_items
             or (event['kind'] in ITEM_KINDS and scope.on_team_board(event['id'])))
 
 
@@ -423,8 +423,14 @@ class Kept:
         """Whether these accounts (a JSON list) hold a good part of all messages, as the accounts a Machine shares do:
         reading the table through (THROUGH) is then a few times faster than going account by account through the index
         (BY_ACCOUNT). The same rows either way."""
-        return self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
-                                (accounts,)).fetchone()[0]
+        asked = getattr(self, '_asked', None)
+        found = asked['most'].get(accounts) if asked is not None else None
+        if found is None:
+            found = self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
+                                     (accounts,)).fetchone()[0]
+            if asked is not None:  # which way it reads, never what it finds: counted once a question
+                asked['most'][accounts] = found
+        return found
 
     def _read(self):
         """automated and private_units in one read of the accounts' messages (whichever is still asked for). All mail
@@ -578,7 +584,7 @@ class Kept:
         of the accounts at the first question (_read, some 18 s of the app's own time on a big mailbox). For a teammate's
         question (Fleet.team_gate), which is about a few threads. Nothing is kept past this scope, so each question goes by
         what is stored then: a change (someone kept private, a message in or out, another account) needs no telling here."""
-        self._asked = {'automated': {}, 'private': {}, 'meetings': None}
+        self._asked = {'automated': {}, 'private': {}, 'meetings': None, 'most': {}}
         return self
 
     def _private_of(self, unit):
