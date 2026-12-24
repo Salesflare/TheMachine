@@ -76,6 +76,11 @@ def main():
                                               'apiKey': {'source': 'file', 'provider': 'included', 'id': 'value'}}}},
         'secrets': {'providers': {'included': {'source': 'file', 'path': str(AI / 'included.key'), 'mode': 'singleValue'}}},
         'agents': {'defaults': {'model': f'included/{MODEL}'}}}))
+    notes = HOME / 'notes'  # a source: without one there are no to-dos
+    notes.mkdir()
+    (notes / 'garden.md').write_text('Garden notes')
+    config['accounts'] = [{'id': 'obsidian-1', 'service': 'obsidian', 'scope': 'personal', 'boundary': 'personal:me', 'transport': 'local', 'path': str(notes), 'vault': str(notes)}]
+    (DATA / 'config.json').write_text(json.dumps(config, indent=2))
     ran('systemctl', '--user', 'restart', 'personal-assistant')
     address = f'http://127.0.0.1:{config["port"]}'
 
