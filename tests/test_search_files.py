@@ -69,6 +69,14 @@ class Files(unittest.TestCase):
         self.assertFalse(self.ready())
         self.assertEqual((self.kept(), self.asked), ([], []))
 
+    def test_what_every_installation_has_is_no_choice(self):
+        example = json.loads((Path(__file__).resolve().parent.parent / 'config.example.json').read_text())['embeddings']
+        self.config['embeddings'] = example  # the installer copies it into each config.json
+        self.assertTrue(self.ready())
+        self.assertEqual(history.embeddings.settings(self.config)['model'], 'm-4bit')
+        self.assertIsNone(history.embeddings.settings({**self.config, 'meaning_search': False}))
+        self.assertIsNone(history.embeddings.settings({**self.config, 'embeddings': {**example, 'url': 'http://127.0.0.1:9'}}))  # the owner's own, off
+
     def test_both_come_in_and_are_used(self):
         self.assertIsNone(local.settings(self.config))
         self.assertTrue(self.ready())

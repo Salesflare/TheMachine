@@ -17,9 +17,14 @@ PIN = ROOT / 'pins' / 'search-pin.json'
 DIMS = 256
 
 
+# What config.example.json gives every installation: nobody chose it, so it is no word against the flag
+SHIPPED = {'enabled': False, 'url': 'http://127.0.0.1:8792', 'model': 'embeddinggemma-300m', 'dims': 256}
+
+
 def wanted(config):
-    """The flag is on, and there is no `embeddings` block: any, also an empty one or one that is off, is the owner's word."""
-    return feature_flags.on(config, FLAG) and 'embeddings' not in config and bool(config.get('database'))
+    """The flag is on, and there is no `embeddings` block of the owner's: any other than SHIPPED, also an empty one or one
+    that is off, is their word."""
+    return feature_flags.on(config, FLAG) and config.get('embeddings', SHIPPED) == SHIPPED and bool(config.get('database'))
 
 
 def pin():

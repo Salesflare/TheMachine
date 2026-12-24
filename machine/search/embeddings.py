@@ -114,10 +114,10 @@ _PREPARATION_FAILURE = (None, 0.0)  # (configured endpoint and model, retry time
 
 
 def settings(config):
-    """The `embeddings` block when the feature is on, else None (empty or `enabled: false`). Without a block at all, the
-    program and model that came by themselves (local.py, with the flag `meaning_search`), once they are here."""
+    """The `embeddings` block when the feature is on, else None (empty or `enabled: false`). Without a block of the
+    owner's, the program and model that came by themselves (local.py, with the flag `meaning_search`), once they are here."""
     block = (config or {}).get('embeddings')
-    if block is None:
+    if block is None or block == local.SHIPPED:
         return local.settings(config or {})
     if not isinstance(block, dict) or block.get('enabled') is False or not (block.get('url') or block.get('program')):
         return None
