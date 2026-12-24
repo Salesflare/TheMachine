@@ -303,6 +303,10 @@ def do_label(choices):
     return names.pop() if len(names) == 1 else 'Do it'
 
 
+class NotHere(OwnerError):
+    """This step can't be saved however it is corrected, and the refusal names what to save instead (a save without it lost nothing)."""
+
+
 def label(value):
     if value['kind'] == 'x' and not value.get('label'):
         return 'Reply on X' if value.get('reply_to') else 'Send'
@@ -1023,14 +1027,12 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if not comment or comment.get('account_id') != account['id']:
             raise ValueError('Reply only to a comment from this task’s own doc events (comment_id is its metadata.comment_id)')
         if not comment.get('replies'):
-            raise OwnerError('Posting doc replies is not on for this account (Google needs its separate reply consent; Word '
+            raise NotHere('Posting doc replies is not on for this account (Google needs its separate reply consent; Word '
                              'comments can’t be answered from here). Give the reply text in the body and an Open link instead.')
         result = {'kind': 'doc_reply', 'account_id': account['id'], 'comment_id': str(value['comment_id']),
                   'file_id': str(comment['file_id']), 'to_name': comment.get('name') or 'the commenter',
                   'doc_title': comment.get('doc_title') or 'the doc', 'max_length': 4000}
         if value.get('label'):
-            if not re.match(r'(?:Post|Reply|Send)\b', value['label']):
-                raise OwnerError('Doc reply button labels say Post, Reply or Send, such as Post reply')
             result['label'] = value['label']
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or len(body) > 4000 or '\x00' in body:

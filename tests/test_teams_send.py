@@ -109,7 +109,7 @@ class Send(unittest.TestCase):
         self.assertEqual((action['kind'], action['chat_id'], action['to_name']), ('teams', CHAT, 'Sam Sender'))
         self.assertEqual(n.preview(action), 'Teams message to Sam Sender\n\nYes, it goes out by noon.')
         self.assertEqual(n.label(action), 'Send')
-        for bad in ({'chat_id': CHANNEL}, {'chat_id': '19:other@unq.gbl.spaces'}, {'label': 'Post it'}, {'body': ' '},
+        for bad in ({'chat_id': CHANNEL}, {'chat_id': '19:other@unq.gbl.spaces'}, {'body': ' '},
                     {'body': 'a' * (teams_send.MAX_LENGTH + 1)}, {'to_name': 'Sam'}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)

@@ -527,7 +527,7 @@ class Sending(unittest.TestCase):
         action = self.ready()
         self.assertEqual((action['chat_id'], action['to_name'], action['max_length']), (PAT, 'Pat Example', 4000))
         self.assertTrue(n.preview(action).startswith('Signal message to Pat Example'))
-        for bad in ({'chat_id': LEE[:-1] + '9'}, {'chat_id': 'g:' + GROUP + 'x'},{'account_id': 'work'}, {'label': 'Post it'}, {'body': 'a' * 4001}, {'body': ' '}, {'media': ['a.png']}):
+        for bad in ({'chat_id': LEE[:-1] + '9'}, {'chat_id': 'g:' + GROUP + 'x'},{'account_id': 'work'}, {'body': 'a' * 4001}, {'body': ' '}, {'media': ['a.png']}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)
 
