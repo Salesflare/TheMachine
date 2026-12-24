@@ -72,19 +72,15 @@ def ai(config, ref):
     return 'ai_chatgpt_plan' if ref and (chatgpt_plan.takes(config, ref) or models.oauth_configured(config, ref)) else 'ai_own'
 
 
-def begun(db, run_id, whys, kind):
-    """Keep why this run is an agent turn (WHY's keys, the first two) and which kind of AI it has."""
-    db.execute('UPDATE review_runs SET agent_why=? WHERE run_id=?', (' '.join([*(WHY[w] for w in whys[:2]), kind]), run_id))
+def begun(whys, kind):
+    """Why a run is an agent turn (WHY's keys, the first two) and which kind of AI it has, as review_runs.agent_why keeps it."""
+    return ' '.join([*(WHY[w] for w in whys[:2]), kind])
 
 
 def refusal(error):
     """A refused finish_analysis as one code: the error's own (`refusal`), else by its type."""
     kept = getattr(error, 'refusal', None)
     return kept if kept in REFUSED else 'finish_refused' if isinstance(error, OwnerError) else 'finish_shape' if isinstance(error, ValueError) else 'finish_error'
-
-
-def note_refusal(db, analysis_id, run_id, error):
-    db.execute('UPDATE analyses SET refused=? WHERE id=? AND owner_run=?', (f'{run_id} {refusal(error)}', analysis_id, run_id))
 
 
 def cause(db, run_id):

@@ -924,8 +924,9 @@ class ReviewApp:
         """Why this run is an agent turn and on which kind of AI, kept for its report (review_loop.cause); never in its way."""
         try:
             ref = f"{request['provider']}/{request['model']}" if request.get('model') else '/'.join(background_model(self.config) or ()) or openclaw_model(self.config)
+            why = review_loop.begun(whys, review_loop.ai(self.config, ref))
             with self.store.connect() as db:
-                review_loop.begun(db, run_id, whys, review_loop.ai(self.config, ref))
+                db.execute('UPDATE review_runs SET agent_why=? WHERE run_id=?', (why, run_id))
         except Exception as error:  # noqa: BLE001 (only a report hangs on it)
             self.review_note_failed(error)
 
@@ -1331,9 +1332,10 @@ class ReviewApp:
             return self.finish_analysis_now(args)
         except Exception as error:
             if args.get('_review_run'):  # why, for the report when the run stops after it (review_loop.cause)
+                said = f"{args['_review_run']} {review_loop.refusal(error)}"
                 try:
                     with self.store.connect() as db:
-                        review_loop.note_refusal(db, args.get('analysis_id'), args['_review_run'], error)
+                        db.execute('UPDATE analyses SET refused=? WHERE id=? AND owner_run=?', (said, args.get('analysis_id'), args['_review_run']))
                 except sqlite3.Error as failed:
                     LOG.warning('review refusal not kept error=%s', type(failed).__name__)
             raise
