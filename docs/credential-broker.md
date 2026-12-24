@@ -243,6 +243,8 @@ needs neither the service above nor a take-over.
 - **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
+  While a sign-in works, a new one is tried with one short question first; if that isn't answered, the one before stays, and only
+  a new one that passed ends the one before at OpenAI.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
   From another device (`away`) it is that device's own `127.0.0.1`: The Machine's desktop app (`desktop/src/chatgpt.rs`) or phone app (`SignInAnswer`) listens there
   from the moment OpenAI's address leaves for the browser, 5 minutes at most, for the one answer with the state of that address, and hands it to the dashboard

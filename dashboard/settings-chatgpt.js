@@ -24,7 +24,7 @@ const cgHere=['127.0.0.1','localhost'].includes(location.hostname),cgInApp=()=>!
 // How it ended, for a person (own_chatgpt.Attempt's outcomes). A work plan's admin setting is no error: cgAdmin's line says it, and OpenClaw's sign-in goes on
 const CG_WHY={other_account:()=>t('That was another ChatGPT account than before.'),
  declined:()=>t('It wasn’t allowed on ChatGPT’s page. You can try again.'),expired:()=>t('Nothing came back from ChatGPT. Try again.'),
- openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.')};
+ openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),kept_before:()=>t('The new sign-in didn’t answer, so your Machine keeps the one it had.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.')};
 function chatgptOwnDraw(){const c=state.chatgpt_own,after=$('#model-panel');if(!after)return;let box=$('#chatgpt-own');
  // OpenAI's page comes back to 127.0.0.1 of the device with the browser: the Machine itself on its own computer, else The Machine's app
  // there (desktop/src/chatgpt.rs, mobile's SignInAnswer), which hands it over as `machinesignin`. A browser without it: they paste the address
@@ -35,7 +35,7 @@ function chatgptOwnDraw(){const c=state.chatgpt_own,after=$('#model-panel');if(!
  const back=on=>html`<div><span class="grow"><strong>${t('Also for work it does by itself')}</strong><small>${t('Reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.')}</small></span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" aria-label="${t('Also for work it does by itself')}" data-cg="background"${dis}></button></div>`;
  const why=c.vault===false?t('Your computer’s keyring is locked. Unlock it, then come back here.'):cgAdmin(c)&&/^(not_allowed|expired)$/.test(c.problem)?'':c.problem?(CG_WHY[c.problem]||(()=>t('The sign-in didn’t finish. Try again.')))():c.ended?t('ChatGPT ended this sign-in. Sign in again.'):'';
  const out=html`<button type="button" class="link" data-cg="sign_out"${dis}>${t('Sign out')}</button>`;let rows;
- if(c.signed_in&&c.plan)rows=html`<div><span class="grow"><strong>${t('Using ChatGPT plan')}</strong>${c.email?html`<small>${c.email}</small>`:''}${c.welcome?html`<small>${t('It counts toward your plan. You manage usage in ChatGPT’s settings.')} <button type="button" class="link" data-cg="seen"${dis}>${t('Got it')}</button></small>`:''}</span><span class="cg-end">${c.limited?'':cgUsage('link')}${out}</span></div>
+ if(c.signed_in&&c.plan)rows=html`<div><span class="grow"><strong>${t('Using ChatGPT plan')}</strong>${c.email?html`<small>${c.email}</small>`:''}${c.welcome?html`<small>${t('It counts toward your plan. You manage usage in ChatGPT’s settings.')} <button type="button" class="link" data-cg="seen"${dis}>${t('Got it')}</button></small>`:''}${why?html`<small class="upkeep-error">${why}</small>`:''}</span><span class="cg-end">${c.limited?'':cgUsage('link')}${out}</span></div>
 ${c.limited?html`<div><span class="grow"><strong>${t('Usage limit reached')}</strong><small>${t('Your plan, or your limit for The Machine. See it in ChatGPT’s settings.')}</small></span>${cgUsage('primary')}</div>`:''}${back(c.background)}`;
  // Someone OpenClaw already signed in with ChatGPT reads what this one adds
  else{const more=state.model_status?.chatgpt;
