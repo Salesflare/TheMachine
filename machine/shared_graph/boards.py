@@ -127,8 +127,8 @@ class TeamBoards:
         a page asked for it, also before a restart (graph_team_asked: the last day one did): the team's records are the
         largest thing kept here, and many never open them."""
         from machine.shared_graph import core as sg
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name='share_private'").fetchone() and any(s._anyone_private() for s in self.scopes(db).values()):
-            series.ahead(db)  # who is on each repeating meeting: any person's page may ask, whoever looks at the Team
+        if self._kept_groups():
+            series.ahead(db)  # who is on each repeating meeting: any person's page asks, also when nobody looks at the Team
         today, asked = timeutil.clock().date(), self.meta('graph_team_asked')
         if self.__dict__.pop('team_asked', False) and asked != today.isoformat():
             self.set_meta('graph_team_asked', asked := today.isoformat())
