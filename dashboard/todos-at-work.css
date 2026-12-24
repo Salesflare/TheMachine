@@ -2,7 +2,7 @@
 /* The robot at work (todos-at-work.js, robot_at_work): beside a running to-do's Preparing line, and big in Talk with the
    step under him. Each picture is a strip of frames, stepped through; the to-do is as high as without him. */
 @keyframes atwork{to{background-position-x:var(--aw-end)}}
-.aw-on .prep-main{position:relative;padding-left:48px;min-height:38px;margin:-8px 0;align-content:center;box-sizing:border-box}
+.aw-on .prep-main{position:relative;padding-left:48px;min-height:37px;margin:-9px 0;align-content:center;box-sizing:border-box}
 .aw-on .prep:has(.peek>*) .prep-main{margin-bottom:-2px}
 .aw-on .prep-main::before,.aw-robot{--aw-n:12;--aw-t:2.4s;--aw-end:calc(var(--aw-n)*-1*var(--aw-w));background:url(brand/work-think-s.webp) 0 0/calc(var(--aw-n)*var(--aw-w)) 100% no-repeat;animation:atwork var(--aw-t) steps(var(--aw-n)) var(--endless);animation-play-state:paused}
 .aw-on .prep-main::before{--aw-w:40px;content:'';position:absolute;left:0;top:calc(50% - 19px);width:40px;height:38px}
@@ -15,7 +15,7 @@
 .aw-talk:has([data-look=type]) .aw-robot{--aw-n:8;--aw-t:.8s;background-image:url(brand/work-type.webp)}
 .aw-talk .steps{margin:0;min-height:1.45em;line-height:1.45;font-size:.95rem;max-width:100%}.aw-talk .steps li::before{content:none}
 /* A phone: Preparing and its clock, and under it the whole step, both beside him */
-@media(max-width:560px){.aw-on .prep-main{line-height:1.38}.aw-on .prep .prep-main>.steps{flex:1 0 100%;min-height:1.38em;line-height:1.38}.aw-on .prep-main .steps li::before{content:none}}
+@media(max-width:560px){.aw-on .prep-main{line-height:1.36}.aw-on .prep .prep-main>.steps{flex:1 0 100%;min-height:1.36em;line-height:1.36}.aw-on .prep-main .steps li::before{content:none}}
 @media(max-height:640px){.aw-robot{--aw-w:80px;width:80px;height:76px}}
 @media(prefers-reduced-motion:reduce){.aw-on .prep-main::before,.aw-robot{animation:none}}
 /*@eager*/
