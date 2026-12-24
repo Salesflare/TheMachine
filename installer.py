@@ -52,7 +52,7 @@ import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
 from machine.setup import bytecode, nightly, open_setup, openclaw_pin
-from machine.engine import own_ai, own_install
+from machine.engine import own_install
 from machine.setup.nightly import health
 from machine.setup import service
 from machine.setup import steps as setup_steps
@@ -671,7 +671,8 @@ def setup_config(interactive, facts, paths):
         example.pop('accounts')
         # The example's identity (owner, Telegram, Tailscale, host) is not yours; its time zone is this machine's.
         added = [key for key in example if key not in config and key not in
-                 ('booking_links', 'heartbeat_job_id', 'owner_name', 'telegram_owner', 'tailscale_owner', 'dashboard_host')]
+                 ('booking_links', 'heartbeat_job_id', 'owner_name', 'telegram_owner', 'tailscale_owner', 'dashboard_host')
+                 and not (openclaw_off.never(config) and key.startswith('openclaw'))]
         for key in added:
             config[key] = local_timezone() if key == 'timezone' else example[key]
         bot = onboarding.telegram_account(config.get('telegram_owner', ''))
@@ -2229,6 +2230,7 @@ def next_steps(config, healthy, started, paths=None, not_restarted=()):
     lines = ['', 'Your Machine is up. Next steps:' if started and healthy else 'Next steps:']
     if started:
         lines.append(f'  - Health: {"OK" if healthy else "not answering yet; check " + service.hint("logs")}')
+    lines += own_install.next_step(config)
     for unit in not_restarted:  # still on the release before this one
         lines.append(f'  - Health: {unit} did not restart and may run the previous release; check {service.hint("status", unit)}')
     for account in config.get('accounts', []):

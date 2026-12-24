@@ -53,3 +53,7 @@ def offer_ai(config, ui, claude):
     except (KeyboardInterrupt, EOFError):
         pass
     ui.say('\n  No AI chosen yet. Choose one later: assistant ai')
+
+
+def next_step(config):
+    return ['  - Choose your AI: assistant ai'] if openclaw_off.never(config) and not own_ai.chosen(config) else []
