@@ -256,7 +256,7 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 
 **The trial** (`machine/engine/trial.py`) runs when you type `assistant openclaw off`, `lean` or `unused`, and for a model you choose while OpenClaw is
 off. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
-model that `openclaw.json` lists with image input is shown two pictures of one color each. OpenAI's own address and a Claude plan are asked to look
+model that would be shown pictures (OpenAI's, Claude, and any that `openclaw.json` lists with image input) is shown two of one color each. OpenAI's own address and a Claude plan are asked to look
 on the web once; without that, the trial still passes. With a key it costs a few cents at most. The result is kept per model and address in
 `engine-trials.json` next to the database, without the key or the address.
 
