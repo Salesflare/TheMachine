@@ -562,6 +562,7 @@ class Asked(unittest.TestCase):
         self.assertEqual(one_turn_lookup.asked({'messages': ['a  b', 'a b', 3, ''], 'people': 'Tobias', 'days': ['2026-12-15', 'tomorrow'], 'files': ['x']}),
                          [('messages', 'a b'), ('day', '2026-12-15')])
         self.assertEqual(one_turn_lookup.asked(['a']), [])
+        self.assertEqual(one_turn_lookup.asked({'ids': ['12', 13, 'x', '12', True]}), [('ids', [12, 13])])  # an id in quotes is one too
         many = one_turn_lookup.asked({'messages': [str(n) for n in range(9)], 'days': [(dt.date(2026, 12, 1) + dt.timedelta(n)).isoformat() for n in range(20)]})
         self.assertEqual(len(many), one_turn_lookup.MOST + one_turn_lookup.DAYS)
 
