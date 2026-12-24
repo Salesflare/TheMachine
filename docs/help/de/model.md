@@ -5,118 +5,118 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: fe618d84acdbdb10
+translated: 8eaef1e8ef13437c
 ---
-Unter **Einstellungen** und **Modell** siehst du, welche KI-Modelle deine Arbeit erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt.
+Unter **Einstellungen** und **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt.
 
-Die KIs, mit denen du chattest, zum Beispiel Claude oder ChatGPT, die mit deiner Machine verbunden sind, sind davon unabhängig. Eine KI hinzuzufügen, zu wechseln oder zu entfernen, ändert hier nichts. Weitere Informationen findest du unter [KI wechseln oder hinzufügen](ai-connections.md#switch-or-add-an-ai).
+Die KIs, mit denen du chattest, zum Beispiel Claude oder ChatGPT, die mit deiner Machine verbunden sind, sind davon unabhängig. Wenn du eine hinzufügst, wechselst oder entfernst, ändert sich hier nichts. Weitere Infos findest du unter [KI wechseln oder hinzufügen](ai-connections.md#switch-or-add-an-ai).
 
-## Included AI oder dein eigenes Modell
+## Included AI oder deine eigene
 
-Wenn dein gehostetes Konto diese Funktion unterstützt, kannst du unter **KI** zwischen **Inklusive** und **Deine eigene** wählen und jederzeit wieder wechseln. Für Included ist keine Anmeldung nötig. Es verwendet kleinere Modelle, die sich gut für den Alltag eignen: Für Entwürfe kommt GPT-6.1 Terra zum Einsatz, für alles andere GPT-6 Luna. Dein eigenes Modell verwendet die leistungsstärkeren Modelle deines Tarifs. Während Included läuft, zeigt ein Balken an, wie viel du diesen Monat bereits verbraucht hast und wann dein Kontingent zurückgesetzt wird.
+Wenn dein gehostetes Konto diese Option anbietet, kannst du unter **KI** zwischen **Inklusive** und **Deine eigene** wählen und jederzeit wieder wechseln. Included AI erfordert keine Anmeldung und verwendet kleinere Modelle, die für den Alltag gut geeignet sind: Für Entwürfe kommt GPT-6.1 Terra zum Einsatz, für alles andere GPT-6 Luna. Deine eigene KI verwendet die leistungsstärkeren Modelle deines Tarifs. Während Included AI läuft, zeigt ein Balken, wie viel du diesen Monat bereits verbraucht hast und wann dein Nutzungslimit zurückgesetzt wird.
 
-Der Balken ist voll, sobald vom Monatskontingent nicht mehr genug für die nächste Anfrage übrig ist.
+Der Balken ist voll, wenn für den Rest des Monats nicht mehr genug Nutzung übrig ist, um die nächste Anfrage zu bearbeiten.
 
-Mit Included werden weniger Aufgaben vorab als Entwurf erstellt. Das Tempo ist so abgestimmt, dass das Monatskontingent nie aufgebraucht wird.
+Mit Included AI werden weniger Aufgaben vorab als Entwürfe erstellt. So wird die Nutzung so verteilt, dass das Monatslimit nicht aufgebraucht wird.
 
-**Deine eigene** verwendet deine Anmeldung bei ChatGPT, Claude oder einer anderen KI. **Eigenes Modell verbinden** öffnet „Deine KI“ in deinem Konto. Dort kannst du dich anmelden. Bis du ein eigenes Modell verbindest, läuft Included weiter. Wenn das monatliche Included-Kontingent aufgebraucht ist und du noch keine eigene KI verbunden hast, wird **Eigenes Modell verbinden** ebenfalls angezeigt.
+**Deine eigene** verwendet deine Anmeldung bei ChatGPT, Claude oder einer anderen KI. Über **Eigenes Modell verbinden** gelangst du in deinem Konto zu „Deine KI“, wo du dich anmeldest. Solange noch kein eigenes Modell verbunden ist, wird das unter **KI** angezeigt und Included AI läuft weiter. Wenn die monatliche Nutzung von Included AI aufgebraucht ist und du noch keine eigene KI hast, wird dort auch **Eigenes Modell verbinden** angezeigt.
 
-Wenn du zu Included wechselst, nachdem du das Limit deines eigenen Tarifs erreicht hast, kann die Arbeit sofort weitergehen. Für Included gelten die Limits deines Tarifs nicht.
+Wenn du zu Included AI wechselst, sobald das Limit deines eigenen Tarifs erreicht ist, kann die Arbeit sofort weitergehen: Die Nutzungslimits deines Tarifs gelten nicht für Included AI.
 
-Dein eigenes Modell wird erst verwendet, sobald es auf eine Testnachricht antwortet. Wenn es nicht antwortet, läuft Included weiter und unter **KI** steht der Grund, zum Beispiel „Deine KI hat nicht rechtzeitig geantwortet.“ oder „Dein KI-Nutzungslimit ist erreicht.“ Mit **Erneut versuchen** wird dein eigenes Modell noch einmal angefragt.
+Dein eigenes Modell wird erst verwendet, wenn es auf eine Testnachricht antwortet. Falls das nicht klappt, läuft Included AI weiter und unter **KI** wird der Grund angezeigt, zum Beispiel „Deine KI hat nicht rechtzeitig geantwortet.“ oder „Dein Nutzungslimit für diese KI ist erreicht.“ Über **Erneut versuchen** kannst du es noch einmal mit deiner eigenen KI versuchen.
 
-Wenn eine gehostete Machine keine funktionierende KI hat, zum Beispiel weil die Anmeldung bei ChatGPT oder Claude nicht abgeschlossen wurde, wird das oben unter **Aufgaben** angezeigt: Mit **Erneut anmelden** öffnest du „Deine KI“. Mit **Included AI verwenden** kannst du die Arbeit mit einem Tippen starten.
+Wenn eine gehostete Machine keine funktionierende KI hat, zum Beispiel weil die Anmeldung bei ChatGPT oder Claude nicht abgeschlossen wurde, wird das oben unter **Aufgaben** angezeigt: Über **Erneut anmelden** gelangst du zu „Deine KI“. Mit **Included AI verwenden** kann die Arbeit sofort weitergehen.
 
-Bei einer gehosteten Machine mit ChatGPT-Anmeldung ist GPT-6.2 Sol das Hauptmodell. Es antwortet schneller als GPT-6.1 Sol, kostet aber genauso viel.
+Auf einer gehosteten Machine mit einer ChatGPT-Anmeldung ist GPT-6.2 Sol das Hauptmodell. Es antwortet schneller als GPT-6.1 Sol und kostet gleich viel.
 
-Wenn deine ChatGPT-Anmeldung abläuft, wird das mit **Braucht dich** angezeigt. Während der Arbeitszeiten benachrichtigt dich deine Machine außerdem einmal per Handy-Mitteilung, Telegram und E-Mail, je nach deinen Einstellungen. Bist du drei Tage später immer noch abgemeldet? Dann bekommst du eine weitere E-Mail mit der Anzahl der wartenden Nachrichten. Mit **Erneut anmelden** läuft die Hintergrundarbeit wieder. Für Anmeldungen bei anderen Modellen gilt derselbe Hinweis.
+Wenn deine ChatGPT-Anmeldung abläuft, wird das unter **Braucht dich** angezeigt. Während deiner Arbeitszeiten benachrichtigt dich deine Machine außerdem einmal per Handy, Telegram und E-Mail, entsprechend deinen Einstellungen. Bist du auch drei Tage später noch abgemeldet, erhältst du eine weitere E-Mail mit der Anzahl der ausstehenden Nachrichten. Über **Erneut anmelden** kannst du die Hintergrundarbeit wieder starten. Derselbe Hinweis gilt auch für Anmeldungen bei anderen Modellen.
 
-Wenn The Machine deine ChatGPT-Anmeldung selbst erneuert, steht in der Zeile **Von The Machine angemeldet gehalten**. Die Anmeldung wird frühzeitig und in einem ruhigen Moment erneuert, nie während etwas ausgeführt wird. Wenn dort steht, dass die Erneuerung nicht läuft oder immer wieder fehlschlägt, funktioniert deine Anmeldung weiterhin. Das Team erfährt davon.
+Wenn The Machine deine ChatGPT-Anmeldung selbst verlängert, steht in der Zeile **Von The Machine angemeldet gehalten**. Die Verlängerung erfolgt frühzeitig zu einem ruhigen Zeitpunkt und nie, während etwas ausgeführt wird. Wenn dort steht, dass die Verlängerung nicht läuft oder immer wieder fehlschlägt, funktioniert deine Anmeldung weiterhin und das Team wird darüber informiert.
 
-Bei einer gehosteten Machine läuft eine Claude-Anmeldung etwa ein Jahr. Mit `claude auth login` läuft sie etwa vier Wochen nach der Anmeldung ab. Drei Tage vorher wird das mit **Braucht dich** angezeigt und du bekommst eine E-Mail. Nach Ablauf bekommst du eine Mitteilung und, falls sie noch nicht verschickt wurde, auch die E-Mail. Bis du dich erneut anmeldest, wartet die Hintergrundarbeit. Mit **Erneut anmelden** behebst du das in einem Schritt und die Arbeit geht sofort weiter.
+Auf einer gehosteten Machine gilt eine Claude-Anmeldung etwa ein Jahr. Mit `claude auth login` läuft sie etwa vier Wochen nach deiner Anmeldung ab. Drei Tage vorher wird das unter **Braucht dich** angezeigt und du erhältst eine E-Mail. Sobald die Anmeldung abgelaufen ist, erhältst du eine Benachrichtigung und, falls sie noch nicht verschickt wurde, auch diese E-Mail. Bis du dich erneut anmeldest, wird die Hintergrundarbeit angehalten. Über **Erneut anmelden** kannst du das mit einem Schritt beheben. Die Arbeit geht dann sofort weiter.
 
-Bei persönlichen ChatGPT- oder Claude-Tarifen werden deine Chats möglicherweise standardmäßig zum Trainieren verwendet. **Training mit deinen Daten deaktivieren** öffnet die entsprechende Einstellung beim Anbieter. Mit **Erledigt** blendest du die Zeile aus.
+Bei einem persönlichen ChatGPT- oder Claude-Tarif können deine Chats standardmäßig zum Trainieren verwendet werden: Über **Training mit deinen Daten deaktivieren** öffnest du die entsprechende Einstellung beim Anbieter. Mit **Erledigt** blendest du die Zeile aus.
 
 ## Direkt zu ChatGPT
 
-Auf deinem eigenen Computer kann deine Machine unter **Einstellungen** und **Modell** die Option **Mit ChatGPT fortfahren** anzeigen. Sie ist vorerst deaktiviert (`chatgpt_own_sign_in` in config.json). Deine Anfragen gehen dann direkt an ChatGPT, damit du schneller Antworten erhältst: auf Nachrichten, Fragen in „Suchen“ und „Hilfe“ sowie Änderungen an einem Entwurf. Wie bisher wird die Nutzung deinem ChatGPT-Tarif angerechnet.
+Auf einem Computer, der dir gehört, kann deine Machine unter **Einstellungen** und **Modell** die Option **Mit ChatGPT fortfahren** anbieten. Sie ist vorerst deaktiviert (`chatgpt_own_sign_in` in config.json). Deine Anfragen gehen dann direkt an ChatGPT, damit du schneller Antworten erhältst. Das gilt für Antworten, Fragen in „Suchen“ und „Hilfe“ sowie Änderungen an einem Entwurf. Wie bisher wird die Nutzung deinem ChatGPT-Tarif angerechnet.
 
-Deine Frage und die Nachrichten, die für die Antwort nötig sind, werden an OpenAI gesendet. Fragen, die jemand aus deiner Family stellt, verwenden diese Anmeldung nie.
+Deine Frage und die Nachrichten, die für die Antwort benötigt werden, gehen an OpenAI. Eine Frage, die jemand aus deiner Family stellt, verwendet diese Anmeldung nie.
 
-Die Anmeldung erfolgt auf der ChatGPT-Seite. In der App von The Machine auf deinem Handy oder Computer sowie auf dem Computer, auf dem deine Machine läuft, wirst du automatisch wieder angemeldet. In einem anderen Browser musst du am Ende eine Adresse kopieren: Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnet. Kopiere ihre Adresse und füge sie unter **Einstellungen** und **Modell** ein.
+Die Anmeldung erfolgt auf der ChatGPT-Seite. In der App von The Machine auf deinem Handy oder Computer und auf dem Computer, auf dem deine Machine läuft, wirst du automatisch wieder angemeldet. In einem anderen Browser kopierst du am Ende eine Adresse: Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnen lässt. Kopiere ihre Adresse und füge sie unter **Einstellungen** und **Modell** ein.
 
 Deine Machine speichert die Anmeldung nur auf ihrem eigenen Computer. Sobald du angemeldet bist, kannst du sie auf jedem Gerät sehen und dich abmelden.
 
-Für einen ChatGPT Business-Tarif ist zuerst eine Einstellung nötig: Ein globaler Admin öffnet [diese Seite](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) und setzt **ChatGPT-Tarif verwenden** auf **Erlaubt**. Bis dahin meldet ChatGPT, dass deine Organisation den Zugriff einschränkt. Bist du nicht der Admin? Unter **Notiz für sie kopieren** findest du einen Text zum Weiterleiten. Drücke danach noch einmal **Mit ChatGPT fortfahren**.
+Für einen ChatGPT Business-Tarif ist zuerst eine Einstellung nötig: Ein globaler Admin öffnet [diese Seite](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) und setzt **ChatGPT-Tarif verwenden** auf **Erlaubt**. Bis dahin meldet ChatGPT, dass deine Organisation den Zugriff einschränkt. Bist du nicht der Admin? Über **Notiz für sie kopieren** kannst du den passenden Text kopieren und weiterleiten. Drücke anschließend erneut auf **Mit ChatGPT fortfahren**.
 
-Sobald du angemeldet bist, kannst du zusätzlich **Auch für Aufgaben, die sie selbst erledigt** auswählen. Diese Option ist zunächst deaktiviert. Sie gilt für Prüfungen, Briefings und Entwürfe, die deine Machine vorbereitet. Auch die Nachrichten dafür werden an OpenAI gesendet.
+Sobald du angemeldet bist, ist **Auch für Aufgaben, die sie selbst erledigt** eine zweite Option, die zunächst deaktiviert ist. Sie gilt für Prüfungen, Briefings und Entwürfe, die deine Machine vorbereitet. Auch die dafür nötigen Nachrichten gehen an OpenAI.
 
-Mit **Nutzung verwalten** öffnest du die ChatGPT-Einstellungen. Dort siehst du, was deine Apps verbraucht haben, und kannst für jede ein Limit festlegen. Wenn **Nutzungslimit erreicht** angezeigt wird, warten die Antworten, bis ChatGPT wieder Kapazität hat.
+Über **Nutzung verwalten** öffnest du die Einstellungen von ChatGPT. Dort siehst du, was deine Apps verbraucht haben, und kannst für jede App ein Limit festlegen. Wenn **Nutzungslimit erreicht** angezeigt wird, warten die Antworten, bis ChatGPT wieder Kapazität hat.
 
-Mit **Abmelden** beendest du die Anmeldung dort und auf deinem Computer. Deine sonstige ChatGPT-Anmeldung bleibt unverändert.
+Über **Abmelden** meldest du dich dort und auf deinem Computer ab. Deine anderen ChatGPT-Anmeldungen bleiben unverändert.
 
 ## Modell und Nachdenken in Chats
 
-Unter **Chats** kannst du das Modell und die Stufe des Nachdenkens für deine Aufgaben-Chats und die Hilfe auswählen. Du siehst nur die Modelle und Stufen, die deine Anmeldung unterstützt.
+Unter **Chats** wählst du das Modell und die Stärke des Nachdenkens für deine Aufgaben-Chats und die Hilfe aus. Du siehst nur die Modelle und Stufen, die deine Anmeldung unterstützt.
 
-Wenn eine neuere Version eines Modells aus deiner Liste erscheint, kann deine Machine sie zur Auswahlliste hinzufügen. Sie prüft täglich sowie nach einem Update oder einer Anmeldung. Dein aktuelles Modell bleibt ausgewählt und ein Modell, das du entfernst, bleibt entfernt. Included AI verwendet eigene Modelle.
+Wenn eine neuere Version eines Modells aus deiner Liste erscheint, kann deine Machine sie der Auswahlliste hinzufügen. Sie prüft täglich sowie nach einer Aktualisierung oder Anmeldung, ob es neue Versionen gibt. Dein aktuelles Modell bleibt ausgewählt und ein von dir entferntes Modell bleibt entfernt. Included AI verwendet weiterhin eigene Modelle.
 
-Mehr Nachdenken verbessert die Antworten auf schwierige Fragen, dauert aber länger und verbraucht mehr von deinem Tarif. **Ultra-Nachdenken** setzt für besonders schwierige Fragen zusätzliche Helfer ein und verbraucht am meisten. Bei einer neuen Machine ist **Wenig Nachdenken** voreingestellt. Damit erhältst du gute Ergebnisse und verbrauchst deutlich weniger von deinem Tarif. Eine Änderung gilt ab der nächsten Nachricht.
+Intensiveres Nachdenken verbessert die Antworten auf schwierige Fragen, dauert aber länger und verbraucht mehr von deinem Tarif. **Ultra-Nachdenken** setzt bei den schwierigsten Fragen zusätzliche Helfer ein und verbraucht am meisten. Eine neue Machine beginnt mit **Wenig Nachdenken**. Damit erzielst du gute Ergebnisse und verbrauchst deutlich weniger von deinem Tarif. Eine Änderung gilt ab der nächsten Nachricht.
 
-Wenn du die Einstellung nur für einen Chat ändern möchtest, tippe unter dem Eingabefeld auf das Modell oder die Stufe des Nachdenkens. Wähle wieder die Option aus den Einstellungen, damit der Chat den Einstellungen folgt.
+Wenn du das nur für einen Chat ändern möchtest, tippe unter dem Nachrichtenfeld auf das Modell oder die Nachdenk-Stufe. Wähle die Einstellung aus, um wieder den Einstellungen zu folgen.
 
-Prüfungen, dein Profil und vorab erstellte Entwürfe verwenden weiterhin ihr eigenes Modell.
+Für Prüfungen, dein Profil und vorab vorbereitete Entwürfe wird weiterhin das jeweils eigene Modell verwendet.
 
-## Limits
+## Nutzungslimits
 
-Wenn dein Tarif Nutzungslimits hat, zum Beispiel die 5-Stunden- und Wochenlimits eines ChatGPT- oder Claude-Tarifs, wird angezeigt, wie viel du verbraucht hast und wann die Limits jeweils zurückgesetzt werden. Das Anzeigen verbraucht nichts von deinem Tarif.
+Wenn dein Tarif Nutzungslimits hat, zum Beispiel die 5-Stunden- und Wochenlimits eines ChatGPT- oder Claude-Tarifs, wird angezeigt, wie viel du verbraucht hast und wann die einzelnen Limits zurückgesetzt werden. Das Nachsehen verbraucht nichts von deinem Tarif.
 
 ## Platz für deine eigenen Chats
 
-Die Hintergrundarbeit lässt Platz für deine eigenen Chats. Sie pausiert bei etwa 65 % des 5-Stunden-Limits. Die Prüfung neuer Nachrichten läuft bis etwa 90 % des Wochenlimits weiter. Andere Arbeiten beanspruchen ungefähr ein Siebtel des Wochenlimits pro Tag. Eine Anmeldung ohne Limits, zum Beispiel mit einem API-Schlüssel, wird nie pausiert.
+Die Hintergrundarbeit lässt Platz für deine eigenen Chats. Sie wird bei etwa 65 % des 5-Stunden-Limits angehalten. Neue Nachrichten werden bis etwa 90 % des Wochenlimits weiter überprüft. Andere Aufgaben verbrauchen ungefähr ein Siebtel des Wochenlimits pro Tag. Bei einer Anmeldung ohne Nutzungslimits, zum Beispiel mit einem API-Schlüssel, wird die Arbeit nie angehalten.
 
-Wenn GPT Astra dein Hauptmodell ist, verwendet die Hintergrundarbeit das neueste geeignete Sol-Modell desselben Anbieters aus deiner Liste. Wenn die Liste kein Sol-Modell enthält, fügt deine Machine eines hinzu, sobald sie ein geeignetes Modell findet. Bis dahin oder wenn du das einzige Sol-Modell entfernst, verwendet die Hintergrundarbeit weiterhin dein Hauptmodell. Astra wird nicht als Ausweichmodell für die Hintergrundarbeit verwendet. Für deine Chats bleibt das ausgewählte Modell eingestellt.
+Wenn GPT Astra dein Hauptmodell ist, verwendet die Hintergrundarbeit das neueste geeignete Sol-Modell aus deiner Liste, das vom selben Anbieter stammt. Wenn deine Liste kein Sol-Modell enthält, fügt deine Machine eines hinzu, sobald sie ein geeignetes Modell findet. Bis dahin und auch dann, wenn du das einzige Sol-Modell entfernst, verwendet die Hintergrundarbeit weiterhin dein Hauptmodell. Astra wird nicht als Ersatzmodell für die Hintergrundarbeit verwendet. Für deine Chats bleibt das von dir gewählte Modell aktiv.
 
-Bei einer ChatGPT-Anmeldung und einer OpenClaw-Version vor 2026.11.10 verwendet die Hintergrundarbeit GPT-6.1 Sol statt GPT-6.2 Sol, sofern dies zulässig ist. In dieser Version verwendet GPT-6.2 Sol seine zwischengespeicherten Anweisungen nicht erneut und verbraucht daher mehr von deinem Tarif.
+Wenn du mit einem ChatGPT-Konto angemeldet bist und OpenClaw älter als 2026.11.10 ist, verwendet die Hintergrundarbeit, sofern möglich, GPT-6.1 Sol anstelle von GPT-6.2 Sol. In dieser Version verwendet GPT-6.2 Sol seine zwischengespeicherten Anweisungen nicht wieder und verbraucht dadurch mehr von deinem Tarif.
 
-Vor einer Prüfung sortiert ein kleines Modell Newsletter, Werbung und App-Mitteilungen aus, die eindeutig keine Aufmerksamkeit brauchen. Mit ChatGPT ist das GPT-6 Luna, mit Claude Haiku. So verbrauchen Prüfungen weniger von deinem Tarif. Die Nachrichten bleiben durchsuchbar. Nachrichten von Personen, Rechnungen, Sicherheitsmeldungen und Anmeldecodes werden immer geprüft.
+Vor einer Prüfung sortiert ein kleines Modell Newsletter, Werbung und App-Benachrichtigungen aus, bei denen eindeutig nichts zu tun ist. Mit ChatGPT ist das GPT-6 Luna, mit Claude Haiku. So verbrauchen Prüfungen weniger von deinem Tarif. Die Nachrichten bleiben durchsuchbar. Nachrichten von Personen, Rechnungen, Sicherheitswarnungen und Anmeldecodes werden immer geprüft.
 
-## Bevor ein Limit erreicht ist
+## Bevor ein Nutzungslimit erreicht ist
 
-Wenn dein ChatGPT-Tarif noch Resets hat, wird unter „Aufgaben“ eine kurze Meldung angezeigt, sobald die Hintergrundarbeit langsamer wird: bei etwa 65 % des 5-Stunden-Limits oder 90 % des Wochenlimits. Darin steht, wie viel du verbraucht hast und wie viele Resets noch übrig sind. Mit **Einen Reset nutzen** setzt du die Limits nach deiner Bestätigung zurück. × blendet die Meldung aus, bis das jeweilige Limit zurückgesetzt wird. Wenn du keine Resets hast, wird nichts Neues angezeigt.
+Wenn dein ChatGPT-Tarif noch Resets übrig hat, wird unter „Aufgaben“ eine kurze Meldung angezeigt, sobald die Hintergrundarbeit langsamer wird: bei etwa 65 % des 5-Stunden-Limits oder 90 % des Wochenlimits. Sie zeigt an, wie viel du verbraucht hast und wie viele Resets noch übrig sind. Mit **Einen Reset nutzen** werden die Limits nach deiner Bestätigung zurückgesetzt. × blendet die Meldung bis zum Zurücksetzen des jeweiligen Limits aus. Wenn du keine Resets mehr hast, wird nichts Neues angezeigt.
 
-Bei einer gehosteten Machine kann deine Machine Resets sehen und nutzen, sobald Codex auf deiner Machine bei demselben ChatGPT-Konto angemeldet ist. Bis dahin wird unter „Aufgaben“ und „Einstellungen“ **Resets aktivieren** angezeigt. Damit öffnest du den Codex-Schritt auf deiner Einrichtungsseite. Dort meldest du dich mit einem Code an, wie bei deiner ChatGPT-Anmeldung.
+Auf einer gehosteten Machine erkennt und verwendet deine Machine Resets, sobald Codex auf deiner Machine bei demselben ChatGPT-Konto angemeldet ist. Bis dahin wird unter „Aufgaben“ und in den Einstellungen **Resets aktivieren** angezeigt. Dadurch öffnest du den Codex-Schritt auf deiner Einrichtungsseite, wo du dich mit einem Code anmeldest, wie bei deiner ChatGPT-Anmeldung.
 
-## Wenn ein Limit erreicht ist
+## Wenn ein Nutzungslimit erreicht ist
 
-Oben im Dashboard steht, welches Limit erreicht wurde und wann es zurückgesetzt wird. Die Arbeit wartet und wird dann an der Stelle fortgesetzt, an der sie unterbrochen wurde. Es geht nichts verloren. Wenn dein ChatGPT-Tarif Resets hat, setzt **Einen Reset nutzen** die Limits zurück. Bei einer gehosteten Machine ohne angemeldetes Codex öffnet **Resets aktivieren** stattdessen deine Einrichtungsseite. Andernfalls öffnet **Resets in ChatGPT ansehen** die ChatGPT-Seite.
+Oben im Dashboard steht, welches Limit erreicht wurde und wann es zurückgesetzt wird. Die Arbeit wartet und wird dann an der Stelle fortgesetzt, an der sie unterbrochen wurde. Es geht nichts verloren. Wenn dein ChatGPT-Tarif Resets hat, setzt **Einen Reset nutzen** die Limits zurück. Wenn auf einer gehosteten Machine Codex nicht angemeldet ist, öffnet **Resets aktivieren** stattdessen deine Einrichtungsseite. Andernfalls öffnet **Resets in ChatGPT ansehen** die entsprechende ChatGPT-Seite.
 
-Wenn das Limit erreicht wird, bevor du zum ersten Mal nachsiehst, wird das unter „Aufgaben“ angezeigt. Die erste Prüfung startet automatisch, sobald das Limit zurückgesetzt wird. Wenn das Konto zu einem API-Schlüssel keine Guthaben mehr hat, lade beim Anbieter Guthaben auf. Die erste Prüfung startet dann innerhalb weniger Minuten automatisch. Ein API-Schlüssel ohne abrufbare Nutzungslimits, zum Beispiel ein kostenloser Gemini-Schlüssel, gilt als eingeschränkt, wenn der Anbieter ihn immer wieder ablehnt. In diesem Fall wartet die Arbeit zwischen Versuchen jeweils eine halbe Stunde.
+Wenn das Limit erreicht wird, bevor du zum ersten Mal nachsiehst, wird das unter „Aufgaben“ angezeigt. Sobald das Limit zurückgesetzt wird, beginnt die erste Prüfung automatisch. Wenn das Konto zu einem API-Schlüssel keine Credits mehr hat, füge beim Anbieter Credits hinzu. Die erste Prüfung beginnt dann innerhalb weniger Minuten automatisch. Ein API-Schlüssel ohne auslesbare Nutzungslimits, zum Beispiel ein kostenloser Gemini-Schlüssel, gilt als limitiert, wenn der Anbieter ihn immer wieder ablehnt. In diesem Fall wartet die Arbeit zwischen den Versuchen jeweils eine halbe Stunde.
 
-Die Limits eines Schlüssels mit kostenlosem Tarif sind für deine Machine zu niedrig. Warten hilft dabei nicht. Wenn ein Schlüssel mit kostenlosem Tarif oder ein Gemini-Schlüssel, der einen kurzen Test nicht ausführen kann, sein Limit erreicht, wird unter **Braucht dich** „Dein KI-Schlüssel erreicht ständig seine Limits, wie es bei Schlüsseln mit kostenlosen Tarifen vorkommt.“ angezeigt. Verwende einen Schlüssel mit aktivierter Abrechnung. Bei einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“. Mit **Included AI verwenden** kannst du mit einem Tippen wechseln.
+Die Nutzungslimits kostenloser Tarife sind für deine Machine zu niedrig. Abwarten ändert daran nichts. Wenn ein Schlüssel eines kostenlosen Tarifs oder ein Gemini-Schlüssel, der einen kurzen Test nicht schafft, an sein Limit stößt, wird unter **Braucht dich** angezeigt: „Dein KI-Schlüssel stößt immer wieder an seine Nutzungslimits, wie es bei Schlüsseln kostenloser Tarife vorkommt.“ Verwende einen Schlüssel mit aktivierter Abrechnung. Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“. Mit **Included AI verwenden** kannst du mit einem Schritt wechseln.
 
-Wenn deine KI nicht rechtzeitig auf den kurzen Test antwortet oder OpenClaw noch startet, wird unter „Aufgaben“ „Deine KI hat noch nicht geantwortet. Sie versucht es in ein paar Minuten noch einmal.“ angezeigt. Du musst nichts tun. Der Test wird automatisch wiederholt.
+Wenn deine KI nicht rechtzeitig auf den kurzen Test antwortet oder OpenClaw noch startet, wird unter „Aufgaben“ angezeigt: „Deine KI hat noch nicht geantwortet. Sie versucht es in ein paar Minuten erneut.“ Du musst nichts tun. Der Test wird automatisch wiederholt.
 
-Wenn dein KI-Anbieter deinen API-Schlüssel oder die Abrechnung ablehnt, bevor du zum ersten Mal nachsiehst, zum Beispiel weil der Schlüssel gelöscht wurde, wartet die erste Prüfung. Unter **Braucht dich** wird „Dein API-Schlüssel funktioniert nicht mehr. Prüfe dein Guthaben, füge einen neuen Schlüssel hinzu oder verwende eine andere KI.“ angezeigt.
+Wenn dein KI-Anbieter deinen API-Schlüssel oder die Abrechnung dafür ablehnt, bevor du zum ersten Mal nachsiehst, wartet die erste Prüfung. Das kann zum Beispiel passieren, wenn der Schlüssel gelöscht wurde. Unter **Braucht dich** wird angezeigt: „Dein API-Schlüssel funktioniert nicht mehr. Prüfe deine Credits, füge einen neuen Schlüssel hinzu oder verwende eine andere KI.“
 
-Bei einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Included AI verwenden** kannst du mit einem Tippen wechseln. Sobald der neue Schlüssel auf einen kurzen Test antwortet, startet die erste Prüfung automatisch.
+Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Included AI verwenden** kannst du mit einem Schritt wechseln. Sobald der neue Schlüssel auf einen kurzen Test antwortet, beginnt die erste Prüfung automatisch.
 
-Bei anderen Limits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal: „Dein ChatGPT-Limit ist erreicht. Bis es zurückgesetzt wird, mit Included AI fortfahren?“ Mit **Included AI verwenden** kann deine Arbeit sofort weitergehen. Dieselbe Meldung wird auch im KI-Schritt deiner Einrichtungsseite angezeigt.
+Bei anderen Nutzungslimits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal nach: „Dein ChatGPT-Nutzungslimit ist erreicht. Bis zum Zurücksetzen mit Included AI fortfahren?“ Mit **Included AI verwenden** kann deine Arbeit sofort weitergehen. Dieselbe Meldung wird auch im KI-Schritt deiner Einrichtungsseite angezeigt.
 
-Dein eigenes Modell bleibt dein Hauptmodell. Included AI springt nur ein, solange das Limit gilt. Im Dashboard steht dann zum Beispiel: „Included AI wird verwendet, bis dein ChatGPT-Limit um 18:30 zurückgesetzt wird.“ Danach übernimmt dein eigenes Modell automatisch wieder. Sobald das monatliche Included-Kontingent aufgebraucht ist, gilt das Limit wie zuvor.
+Dein eigenes Modell bleibt dein Hauptmodell. Included AI springt nur ein, solange das Limit gilt. Im Dashboard steht dann zum Beispiel: „Included AI wird verwendet, bis dein ChatGPT-Nutzungslimit um 18:30 zurückgesetzt wird.“ Nach dem Zurücksetzen übernimmt dein eigenes Modell automatisch wieder. Sobald die monatliche Nutzung von Included AI aufgebraucht ist, wird das Limit wie zuvor abgewartet.
 
-Wenn das monatliche Kontingent für Included AI aufgebraucht ist und du auch bei ChatGPT oder Claude angemeldet bist, übernimmt dieser Dienst die Arbeit bis zum Beginn des neuen Monats. Oben im Dashboard steht dann zum Beispiel: „Included AI ist bis zum 1. Jan. aufgebraucht. Bis dahin erledigt dein ChatGPT die Arbeit.“ Danach ist Included AI automatisch wieder verfügbar. Ein API-Schlüssel übernimmt nur dann, wenn er zuvor dein Hauptmodell ausgeführt hat.
+Wenn die monatliche Nutzung von Included AI aufgebraucht ist und du auch bei ChatGPT oder Claude angemeldet bist, übernimmt dieses Modell die Arbeit bis zum neuen Monat. Oben im Dashboard steht dann zum Beispiel: „Die Nutzung von Included AI ist bis zum 1. Januar aufgebraucht. Bis dahin übernimmt ChatGPT die Arbeit.“ Danach ist Included AI automatisch wieder verfügbar. Ein API-Schlüssel übernimmt nur dann, wenn er zuvor dein Hauptmodell ausgeführt hat.
 
-Mit **ChatGPT nicht mehr verwenden** beendest du das. Die Einstellung bleibt auch in den folgenden Monaten bestehen. Du kannst sie unter **Einstellungen** und **Modell** wieder aktivieren.
+Mit **ChatGPT nicht mehr verwenden** beendest du das. Das gilt auch in den folgenden Monaten. Du kannst es unter **Einstellungen** und **Modell** wieder aktivieren.
 
-Wenn du keine eigene KI hast oder auch deren Limit erreicht ist, wartet die Arbeit. Oben im Dashboard steht dann zum Beispiel: „Das Nutzungslimit für Included AI ist erreicht. Es wird am 1. Jan. zurückgesetzt.“
+Wenn du keine eigene KI hast oder auch deren Limit erreicht ist, wartet die Arbeit. Oben im Dashboard steht dann zum Beispiel: „Das Nutzungslimit von Included AI ist erreicht. Zurücksetzen am 1. Januar.“
 
-## Mit einem Ausweichmodell
+## Mit einem Ersatzmodell
 
-Wenn deine Machine ein Ausweichmodell in einem anderen Tarif oder bei einem anderen Anbieter hat, übernimmt es, sobald ein Limit erreicht ist. Es muss dann nichts warten. Oben im Dashboard steht „ChatGPT-Limit erreicht. Dein Ausweichmodell wird verwendet.“ Wenn das Ausweichmodell nicht mehr funktioniert, wird die Arbeit wieder pausiert.
+Wenn deine Machine ein Ersatzmodell in einem anderen Tarif oder bei einem anderen Anbieter hat, übernimmt es, sobald ein Nutzungslimit erreicht ist. Es muss nichts warten. Oben im Dashboard steht dann: „ChatGPT-Nutzungslimit erreicht. Das Ersatzmodell wird verwendet.“ Wenn das Ersatzmodell nicht mehr funktioniert, wird die Arbeit wieder angehalten.
 
-Wenn der KI-Dienst für eine Aufgabe überlastet ist oder kurzzeitig nicht antwortet, wird die Aufgabe mit einem funktionierenden Ausweichmodell fortgesetzt, das du eingerichtet hast, selbst wenn sie bereits Werkzeuge verwendet. Gibt es kein funktionierendes Ausweichmodell, wartet die Aufgabe und versucht es bis zu sechs Stunden lang erneut. Neue Aufgaben starten weiterhin mit deinem üblichen Modell.
+Wenn der KI-Dienst für eine Aufgabe überlastet ist oder kurz nicht antwortet, wird die Aufgabe mit einem funktionierenden Ersatzmodell fortgesetzt, das du eingerichtet hast. Das gilt auch dann, wenn sie bereits begonnen hat, Werkzeuge zu verwenden. Wenn kein Ersatzmodell funktioniert, wartet die Aufgabe und versucht es bis zu sechs Stunden lang erneut. Neue Aufgaben starten weiterhin mit deinem üblichen Modell.
 
 ## Hauptmodell ändern
 
-Das Hauptmodell wird für den Rest von The Machine verwendet. Bei einer gehosteten Machine kannst du es auf deiner Einrichtungsseite unter „Deine KI“ oder mit **Anmeldung ändern** unter **KI** ändern. Auf deinem eigenen Computer findest du weitere Informationen unter [ChatGPT](chatgpt.md), [Mistral](mistral.md) und [Modelle – Anleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Das Hauptmodell wird vom restlichen The Machine verwendet. Auf einer gehosteten Machine änderst du es auf deiner Einrichtungsseite unter „Deine KI“ oder mit **Anmeldung ändern** unter **KI**. Auf deinem eigenen Computer findest du weitere Infos unter [ChatGPT](chatgpt.md), [Mistral](mistral.md) und in der [Modellübersicht](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
