@@ -5,6 +5,8 @@
 // the panel as it was.
 // aiSrc.busy: the pick on its way ({want}), shown before the account answers.
 var aiSrc={};
+// Included AI picked while the model below is still the one before: that one and its plan's limits are not shown
+const aiSourceOther=()=>{const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy};return !!a?.offered&&a.want==='included'&&state.model_status?.provider!=='included'&&!['on','going'].includes(a.over?.state)};
 function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},panel=$('#model-panel');if(!panel)return;let box=$('#ai-source');
  if(!a?.offered){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='ai-source';box.className='model-panel';panel.before(box)}box.hidden=false;$('#settings-model').hidden=false;
@@ -34,12 +36,15 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
   :'';
  const h=html`<div class="list settings-list"><div><span class="grow"><strong>${t('AI')}</strong><small>${said}</small>${!inc&&a.own&&!moving?hop(t('Change sign-in'),'link'):''}${a.error&&!none?html`<small class="upkeep-error">${t('The switch didn’t finish.')} ${why(a.why)} <button type="button" class="link" data-ai-retry${off}>${t('Try again')}</button></small>`:''}</span>
 <span class="seg" role="radiogroup" aria-label="${t('AI')}">${pick('included',t('Included'))}${pick('own',t('Your own'))}</span></div>${none?html`<div>${connect()}</div>`:''}${bar||next?html`<div><span class="grow">${bar}${next}</span></div>`:''}</div>`;
- if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h)}
+ if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h);renderModelPanel()}
  clearTimeout(aiSrc.timer);if(moving||['going','back'].includes(o?.state))aiSrc.timer=setTimeout(()=>aiSourceCall(),10000)}
 // GET (no body) reads the view again while a switch is on its way; POST {source} switches
-async function aiSourceCall(body){try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+async function aiSourceCall(body){try{
+  // the Machine first: a Do it or a chat pressed right after waits a moment for the new AI
+  if(body?.source==='included'||body?.source==='own'&&acct.data?.ai?.own)await Promise.race([sharePost('ai_switch',{to:body.source}).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+  const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   if(!r.ok)throw Error(r.status===401?'Can’t reach your account right now. Try again.':'Can’t reach your Machine right now. Try again in a moment.');
-  const v=await r.json();if(acct.data&&!acct.data.error)acct.data.ai=v}catch(e){errCaught(e);if(body)notice(t(e.message))}aiSourceDraw()}
+  const v=await r.json();const was=aiSrc.source;aiSrc.source=v?.source;if(acct.data&&!acct.data.error)acct.data.ai=v;if(was&&was!==v?.source)refresh().catch(()=>{})}catch(e){errCaught(e);if(body)notice(t(e.message))}aiSourceDraw()}
 // a pick, or Try again after a switch to their own that didn't finish (the account queues it anew)
 const aiSourcePost=async body=>{if(aiSrc.busy)return;aiSrc.busy=body.on==null?{want:body.source}:{};aiSourceDraw();try{await aiSourceCall(body)}finally{aiSrc.busy=0;aiSourceDraw()}};
 $('#settings-model').addEventListener('change',e=>{const i=e.target.closest('input[name="ai-source"]');if(i)aiSourcePost({source:i.value})});
