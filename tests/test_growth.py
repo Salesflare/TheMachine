@@ -117,7 +117,8 @@ class Steps:
                 db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
             db.set_progress_handler(self.step, EVERY)
             return db
-        with mock.patch.object(sqlite3, 'connect', connect):
+        # None kept for the next one: a kept one reads the schema again after a table was made, 8,000 steps here, in whichever step comes next
+        with mock.patch.object(sqlite3, 'connect', connect), mock.patch('machine.store.core.StoreCore.READY', 0):
             yield self
 
 
