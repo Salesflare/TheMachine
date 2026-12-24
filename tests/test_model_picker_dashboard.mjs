@@ -12,6 +12,7 @@ const {chromium}=await import('./browser.mjs');
 // (chat_model_set, chat_model_default; Help keeps it for its own chat). SHOT_DIR=<folder> saves the open menus at
 // 1440x900 and 390x844, light and dark.
 const dashboard=await dashboardPage();
+const dutch=JSON.parse(await readFile(new URL('../i18n/nl.json',import.meta.url),'utf8'));
 const now=new Date().toISOString(),id='c2c2c2c2c2c2c2c2';
 const cards=[{id,title:'Send the quote for the shop order',body:'The order is ready to quote.',status:'prepared',scope:'personal',created_at:now,event_ids:[1]}];
 const LEVELS=['low','medium','high','xhigh','max','ultra'];
@@ -101,6 +102,19 @@ try{
   const before=posts.length;await page.keyboard.press('ArrowDown');await page.keyboard.press('End');await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#help-model').textContent.includes('Ultra thinking'));
   assert.equal(posts.length,before,'Help keeps its pick for its own chat');assert.deepEqual(await page.evaluate(()=>helpModel),{model:'openai/example-sol',thinking:'ultra'});
+  // In Dutch the chat's button says what the level is of ("Denktijd: gemiddeld"), under Settings' own label only the level; nothing sticks out
+  own=null;chatModel={...chatModel,default:{model:'openai/example-sol',thinking:'medium'},saved:{model:'openai/example-sol',thinking:'medium'}};
+  await page.goto('about:blank');await page.goto(base+'#chat='+id);await page.locator('#chat-model [data-cm-pick="think"]').waitFor();await quiet(page,requests);
+  await page.evaluate(cat=>i18nUse('nl',cat),dutch);
+  const inside=sel=>page.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth},sel);
+  assert.equal((await page.locator('#chat-model').innerText()).replace(/\s+/g,' ').trim(),'Example Sol Denktijd: gemiddeld');assert.ok(await inside('#chat-model'),tag);
+  if(SHOTS)await page.screenshot({path:`${SHOTS}/dutch-chat-${tag}.png`});
+  await page.goto(base+'#settings/model');await page.locator('#model-chats [data-cm-pick="think"]').waitFor();await page.evaluate(cat=>{i18nUse('nl',cat);renderChatModel()},dutch);
+  const row=page.locator('#model-chats .settings-list>div').last();await row.scrollIntoViewIfNeeded();
+  assert.equal(await row.locator('strong').innerText(),'Denktijd');assert.equal(await row.locator('[data-cm-pick] span').first().innerText(),'Gemiddeld');assert.ok(await inside('#model-chats'),tag);
+  await row.locator('[data-cm-pick]').click();
+  assert.deepEqual((await menu(page)).items.map(i=>i.text),['Kort','Gemiddeld','Lang','Heel lang','Maximaal','Ultra']);
+  if(SHOTS)await page.screenshot({path:`${SHOTS}/dutch-settings-${tag}.png`});
   await context.close()}
  // Many providers, listed by the Gateway out of order (one provider twice): each provider is one section, its heading
  // above its models and a line between sections, so a heading never reads as the line under the model above it. In

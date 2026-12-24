@@ -70,7 +70,7 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
   renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false}});
 // Settings, Model: the model, its plan's usage and resets (renderModelUsage in settings-models.js draws it once Settings is in).
 // Included AI (provider `included`): its month's usage is the account's, drawn above by settings-ai-source.js
-function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.chat_model?.models?.length;if(!m)return;const now=Date.now()/1000,bg=state.chat_model?.background||m.model;
+function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.chat_model?.models?.length;if(!m||typeof aiSourceOther==='function'&&aiSourceOther()){$('#model-panel').replaceChildren();return}const now=Date.now()/1000,bg=state.chat_model?.background||m.model;
  // A row per model at work, with what it does: drafts prepared ahead on a model of their own (models.job_model:
  // Included AI's second one, or the owner's job_models) get their own row, its source only on the same provider
  const own=m.provider==='mistral',inc=m.provider==='included',dr=state.chat_model?.drafts,two=dr&&dr!==bg,src=[...m.chatgpt?[t('Signed in with ChatGPT'),{kept:t('Kept signed in by The Machine'),down:t('Sign-in service not running'),failing:t('Renewing the sign-in keeps failing')}[state.sign_in_service?.state]]:[m.claude_plan?t('Uses your Claude plan'):own?t('Uses your Mistral API key'):inc?t('Included AI'):m.provider],m.plan?t('{} plan',cap(m.plan)):''],
