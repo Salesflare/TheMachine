@@ -115,7 +115,7 @@ def replay(a, batch_wait_minutes=None, step_minutes=1):
                     sid = ids[event_id]
                     waits[sid] = (ingested[sid][1], (at - ingested[sid][0]).total_seconds() / 60)
                 if claim.get('analysis_id'):
-                    store.finish_analysis(claim['analysis_id'], 'Reviewed', session, job)
+                    store.finish_analysis(claim['analysis_id'], 'Reviewed', session, job, released_ids=[])  # replays when reviews run, not what they answer
                 runs.append({'job': job, 'at': at, 'signals': len(items)})
                 return {'status': 'admitted'}
             started = next(r['at'] for r in runs if r['job'] == request['job_id'])
