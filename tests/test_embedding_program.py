@@ -53,11 +53,13 @@ class Program(unittest.TestCase):
         self.assertIsNone(emb.settings(None))
 
     def test_one_place_says_where_vectors_come_from(self):
-        """embeddings.settings: a module that reads the block itself misses the program that comes with the flag."""
+        """embeddings.settings: a module that reads the block itself misses the program that comes with the flag. Only
+        local.py reads it too, for whether the owner chose one of their own."""
         root = Path(__file__).resolve().parent.parent
         reads = re.compile(r'''(?:\.get\(|\[)['"]embeddings['"]''')
         code = [*root.glob('*.py'), *(root / 'machine').rglob('*.py')]
-        self.assertEqual([str(f.relative_to(root)) for f in code if reads.search(f.read_text(encoding='utf-8'))], ['machine/search/embeddings.py'])
+        self.assertEqual(sorted(str(f.relative_to(root)) for f in code if reads.search(f.read_text(encoding='utf-8'))),
+                         ['machine/search/embeddings.py', 'machine/search/local.py'])
 
     def test_searches_share_one_and_the_background_has_its_own(self):
         first, second = self.ask('one'), self.ask('three')

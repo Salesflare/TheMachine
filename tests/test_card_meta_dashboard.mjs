@@ -50,9 +50,9 @@ try{
   const rep=b.locator('.meta .chip.repeat');assert.match(await b.locator('.meta').innerText(),/Due \w+/);
   assert.equal((await rep.innerText()).trim(),'Weekly');assert.match((await fields(b)).Repeats,/^Repeats weekly on \w+day$/);
   // At work: the chip's dot pulses (static with reduced motion); a stopped one has no busy dot
-  const anim=x=>x.evaluate(e=>getComputedStyle(e,'::before').animationName);
+  const pulses=name=>page.waitForFunction(name=>{const e=document.querySelector('#task-c1 .meta .chip.busy');return e&&getComputedStyle(e,'::before').animationName===name},name); // asked again: a list drawn anew meanwhile has no style on the old chip
   assert.equal(await c.locator('.meta .chip.busy').innerText(),'Preparing…');
-  assert.equal(await anim(c.locator('.meta .chip.busy')),motion==='reduce'?'none':'busy');
+  await pulses(motion==='reduce'?'none':'busy');
   assert.equal(await d.locator('.busy,.busy-dot').count(),0);
   // Text the dashboard cuts itself ends in one "…", never after the punctuation or space the cut landed on
   assert.deepEqual(await page.evaluate(()=>['before the rollout.','Hi Robin, ','Ready?!','so…','plain words'].map(ellipsis)),
