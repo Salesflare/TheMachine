@@ -35,7 +35,7 @@ const graphTrail=(id,name,link)=>{const pane=graphNodePane(id)||'people',b=histo
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab-back]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();history.back()}});
 document.addEventListener('click',e=>{const item=e.target.closest('.person-menu [role=menuitem]');if(item)item.closest('details').open=false});
 function showGraphPane(id,redraw){if(id!==graphShown)pairsSettle();  /* another list: answered pairs go */graphPane=id;localStorage.setItem('graph-pane',id);graphShown=id;graphHashSync(!redraw);graphSubSync();const view=$('#people-view');if(!view.querySelector(`[data-graph-panel="${CSS.escape(id)}"]`)){if(!graphNode&&!$('#people-query').value.trim())return;$('#people-query').value='';people('');return}
- if(id==='projects'&&graphPart&&!graphTeam)people('',!!graphRest)
+ if(id==='projects'&&graphPart)people('',!!(graphListsTeam?graphTeamRest:graphRest))
  for(const b of view.querySelectorAll('[data-graph-pane]'))b.setAttribute('aria-selected',b.dataset.graphPane===id);for(const p of view.querySelectorAll('[data-graph-panel]'))p.hidden=p.dataset.graphPanel!==id;tabsShow(view.querySelector('.sub-tabs'));tabsShow(view.querySelector(`[data-graph-panel="${CSS.escape(id)}"] .sub-tabs`))}
 // A record opens from what was fetched when the pointer rested on its link (80 ms) or the link got focus: kept 30 s, the
 // last 8, each used once. A finger starts it on touching the link, never on a scroll; a node already on its way is not
@@ -64,6 +64,12 @@ function graphPeekStart(node,ctl){if(!node||/^(promise|note):/.test(node)||node=
  document.addEventListener('pointermove',e=>{if(press&&e.pointerType==='touch'&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)off()},{passive:true});
  document.addEventListener('pointercancel',off,{passive:true});document.addEventListener('touchcancel',off,{passive:true});
  document.addEventListener('pointerup',e=>{if(e.pointerType==='touch')press=null},{passive:true})}
+// The Team view's address; lists: People or Organizations is on screen, so without the boards.
+const teamPath=lists=>'api/graph?view=team'+(lists?'&part=lists':'');
+// Its lists are fetched ahead once Mine is drawn and the page is quiet, for who has pressed Mine or Team here before: the first
+// press shows them at once too.
+let teamAsked=false;
+const teamAhead=()=>{if(teamAsked||!teamOn()||!sideStore.get('graph-team'))return;teamAsked=true;lazyIdle().then(()=>deltaGet(teamPath(true))).catch(()=>{})};
 // quiet: a redraw of what is shown (after a change, or 'poll': one the owner didn't ask for, which also leaves a field,
 // a birthday or a tag being edited alone; those editors' own Save and Cancel redraw with true)
 async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graphFleetStamp=state?.fleet?.stamp;if(!quiet)pairsSettle();  /* answered pairs keep their place only while the owner taps through */const was=graphNode;graphNode=node;if(was!==node&&!$('#people').hidden)graphSubSync();  /* the head names the page's section; + New … is for the lists, not a page */const version=++graphRequest,view=$('#people-view'),oldHtml=view.dataset.mode==='loading'?'':view.innerHTML;  /* a loading page is nothing shown yet */ let headShown=false;const draw=(body,mode='list')=>{if(version!==graphRequest||(quiet||headShown)&&([...view.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility())||view.querySelector('.team-thread[open],.tile-menu[open],.tile.dragging,.tile:active,.lane.drop,.board-menu[open],.graph-sort[open],.tag-add input:focus')||quiet==='poll'&&view.querySelector('.field-inline,.bday-edit,.tag-add input:not(:placeholder-shown)')))return;  /* a refresh never closes what the owner is typing or reading */const loading=view.dataset.mode==='loading',back=(quiet||headShown)&&foldsKeep(view),held=(quiet||headShown)&&heldTake(view,false);setHTML(view,body);heldPut(view,held);view.dataset.mode=mode;pagerMount(view);if(back)back();if(loading||graphDrawn!==graphNode){graphDrawn=graphNode;if(!$('#people').hidden)pageHead()}};  /* the head changes with the page it names, not before it has loaded */  /* the rows a list already loaded come with it, so the page keeps its height and the reader keeps their place (placeKeep) */
@@ -87,25 +93,27 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
   nodeDraw(n);return}
  $('#people').classList.remove('graph-on-node');
  const q=$('#people-query').value.trim();
- if(!q&&graphUnstash(view))return;if(!q&&(quiet?!view.firstChild:!view.querySelector('[data-graph-panel]')))wait=lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Loading…</p>`,'loading')});
+ if(!q&&graphUnstash(view))return;const ofTeam=graphTeam||graphPane==='held';
+ if(!q&&(quiet?!view.firstChild:!view.querySelector('[data-graph-panel]')||graphListsTeam!==ofTeam))wait=lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Loading…</p>`,'loading')});
  if(q){const kind={orgs:'org',projects:'project'}[graphNow()]||'person',key='gsearch:'+kind+q,p=pager(key,cursor=>request('api/graph?q='+encodeURIComponent(q)+'&cursor='+encodeURIComponent(cursor)+'&kind='+kind).then(r=>({items:r.found,next:r.next})),null,
    all=>orEmpty(html`${[[GRAPH_SUBS[graphNodePane(kind+':')],n=>n.kind===kind],['Elsewhere in your Graph',n=>n.kind!==kind]].map(([title,of])=>{const l=all.filter(of);return l.length?html`<div class="section-head"><h2>${t(title)}</h2></div><div class="graph-list">${l.map(graphItem)}</div>`:''})}`));
   graphStash(view);if(!p.items.length&&p.next!=null){const stop=view.dataset.mode!=='search'||!view.querySelector('.graph-found')?lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Searching…</p>`,'search')}):null;await pagerMore(key);stop?.()}
   if(version!==graphRequest||$('#people-query').value.trim()!==q)return;  /* a late answer to an older search changes nothing */
   if(p.failed&&!p.items.length)throw new Error('Couldn’t search. Try again.');
   const ask=describeRow(q,p.items);draw(p.items.length?html`${ask}<div class="graph-found">${pagerSlot(key)}</div>`:ask?html`${ask}${describeMiss?.q===q?'':html`<p class="graph-note muted graph-found">Nothing found by that name.</p>`}`:html`<div class="empty all-clear graph-found"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing found.</strong>Try another name.</div></div>`,'search');pagerMount(view);if(describeWant===q){describeWant='';if(ask)describeRun(q)}return}
- const forTeam=graphTeam;const lists=graphPane!=='projects';let g=await cachedGet(graphTeam||graphPane==='held'?'api/graph?view=team':lists?'api/graph?part=lists':'api/graph',graphFresh,true);graphSharing=g.sharing||graphSharing;graphTeammates=g.teammates||graphTeammates;if(g.team&&!teamOn())g=await request('api/graph');
+ const forTeam=graphTeam;const lists=graphPane!=='projects';let g=await cachedGet(ofTeam?teamPath(lists):lists?'api/graph?part=lists':'api/graph',graphFresh,true,!quiet);graphSharing=g.sharing||graphSharing;graphTeammates=g.teammates||graphTeammates;if(g.team&&!teamOn())g=await request('api/graph');
  if(forTeam!==graphTeam)return;  // Mine or Team changed while this loaded: the newer load draws
  if(!g.team){graphContactsIn=g.contacts_in||[];graphPart=lists;
   // People and Organizations come without the boards: Projects shows those of its last answer until its own is in
   if(g.boards)graphRest={boards:g.boards,board_suggestions:g.board_suggestions,project_names:g.project_names,person_names:g.person_names};else if(graphRest)g={...g,...graphRest};else graphBoards=g.board_list||[]}
- const team=!!g.team&&(graphTeam||graphPane==='held');const start=team?shareNote(g.sharing):'';
+ else{graphPart=lists;if(g.boards)graphTeamRest={boards:g.boards,projects:g.projects};else if(graphTeamRest)g={...g,...graphTeamRest};else graphBoards=[]}
+ const team=!!g.team&&ofTeam;const start=team?shareNote(g.sharing):'';
  if(!team){graphOwners=g.owners||[];graphLastImport=g.last_import||null;graphFields=g.crm_fields||[];graphTags=g.tags||[];graphCountries=g.org_countries||[];graphDescribes=!!g.describe;if(g.currency)graphCurrency=g.currency;graphToday=g.updated_today||null;tagsPaint()}
  const back=graphScroll;  /* back from a person: a quiet refresh that wins the race restores it too */const lc=!team&&g.list_counts||Object.fromEntries(['people','quiet','new','orgs','warmup','projects','projects_done'].map(k=>[k,(g[k]||[]).length]));graphLocal=!team&&g.list_counts?null:g;  /* the team's lists come whole */
  const had=quiet&&new Map([...pagers].filter(([k,p])=>k.startsWith('graph:')&&p.items.length).map(([k,p])=>[k,p.items.length]));
  if(team||graphListsTeam||JSON.stringify(lc)!==JSON.stringify(graphLists)||!g.list_counts){pagerDrop('graph');graphLists=lc}graphListsTeam=team;
  const panes=team?[{id:'people',label:'People',html:html`${start}${graphTabs('people')||html`<div class="empty all-clear"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing from the team yet.</strong></div></div>`}`},
-  {id:'projects',label:'Projects',html:projectsPane(g)},
+  {id:'projects',label:'Projects',html:graphPart&&!g.boards?html`<p class="pager-loading" role="status">Loading…</p>`:projectsPane(g)},
   {id:'orgs',label:'Organizations',html:graphTabs('orgs')||graphEmpty('orgs',true)},
   ...(g.held?.length||graphPane==='held'?[{id:'held',label:'Held back',html:heldPane(g.held)}]:[])].filter(p=>p.html)
  :[{id:'people',label:'People',html:waitTop(g,html`${todayLine('people')}${sameList(g.same_person)}${graphTabs('people')||graphEmpty('people',false,g.read)}${hiddenSenders(g.hidden_senders)}`)},
@@ -119,7 +127,7 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
  wait?.();draw((panes.length?html`${panes.map(p=>html`<div class="sub-pane" role="tabpanel" data-graph-panel="${p.id}"${p.id===current?'':html` hidden`}>${p.html}</div>`)}`:'')
   ||html`<div class="empty all-clear"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing mapped yet.</strong>People appear as messages and meetings come in.</div></div>`);
  if(version===graphRequest&&!team&&!graphPart&&graphBoards.length&&!graphBoards.some(b=>'follow_ups'in b))fuLoad(version);
- if(version===graphRequest){graphAt=Date.now();pagerMount(view);if(back!=null&&version===graphRequest){graphScroll=null;if(!$('#people').hidden){pageMarks();scrollTo(0,back)}}}if(!quiet)notice('')}catch(e){errCaught(e);wait?.();if(version===graphRequest&&!node&&view.dataset.mode==='loading')view.replaceChildren();if(version===graphRequest&&(!quiet||!oldHtml)){notice(e.message,true);if(graphPart)view.querySelector('.pager-loading')?.replaceChildren(e.message)}}}
+ if(version===graphRequest){graphAt=Date.now();pagerMount(view);if(back!=null&&version===graphRequest){graphScroll=null;if(!$('#people').hidden){pageMarks();scrollTo(0,back)}}}if(!quiet)notice('');if(!team)teamAhead()}catch(e){errCaught(e);wait?.();if(version===graphRequest&&!node&&view.dataset.mode==='loading')view.replaceChildren();if(version===graphRequest&&(!quiet||!oldHtml)){notice(e.message,true);if(graphPart)view.querySelector('.pager-loading')?.replaceChildren(e.message)}}}
 // The Graph's own page marks (pageMarks, shell-core.js): a board, a note's trail, and back links that replace the head.
 PAGE_MARKS.push(['m-board','#people:not([hidden]) .sub-pane:not([hidden]) .proj-board:not([hidden])'],['m-note-trail','#people:not([hidden]) .note-crumbs'],
  ['m-person-trail','#people:not([hidden]) .person-crumbs>a']);pageMarksWatch();

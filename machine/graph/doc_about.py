@@ -19,7 +19,7 @@ import hashlib
 import json
 import time
 
-from machine import apart, kinds
+from machine import apart, kinds, stamps
 from machine.graph import about_rules
 import timeutil
 
@@ -95,6 +95,11 @@ def names_hash(found):
     return hashlib.sha256((RULES + repr(found)).encode()).hexdigest()[:16]
 
 
+GRAPH_READ = ('graph_who', 'links_shared', 'project_people', 'projects')  # the counters (machine/stamps.py) of what records reads
+LOOK_AGAIN = 3600  # seconds: the owner's own addresses and accounts, which records leaves out, have no counter
+_nothing = {}  # {database: (the counters, names_hash, when)} at the last look that found no document to read again
+
+
 def step(store, config, limit=STEP, pause=PAUSE):
     """One background step. Returns how many documents were read."""
     before = (timeutil.clock() - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
@@ -103,10 +108,16 @@ def step(store, config, limit=STEP, pause=PAUSE):
         due = db.execute("SELECT 1 FROM doc_about_state WHERE read_at>'' AND read_at<? LIMIT 1", (before,)).fetchone()
         if not todo and not due or apart.running(db, config) or not db.execute('SELECT 1 FROM graph_nodes LIMIT 1').fetchone():
             return 0
+        counters, (last, mark, at) = stamps.stamp(db, GRAPH_READ), _nothing.get(str(store.path), (None, '', 0.0))
+        if not todo and counters and counters == last and time.monotonic() - at < LOOK_AGAIN and not db.execute(OLDEST, (before, mark, 1)).fetchone():
+            return 0  # the same names, and every document due was read against them: working them out took a second each time
         found, stands = records(db, config)
         mark = names_hash(found)
         if len(todo) < limit and due:
             todo += [r[0] for r in db.execute(OLDEST, (before, mark, limit - len(todo)))]
+        if not todo:
+            _nothing[str(store.path)] = counters, mark, time.monotonic()
+            return 0
     names = about_rules.Names(found)
     for n in range(0, len(todo), PART):
         with store.connect() as db:

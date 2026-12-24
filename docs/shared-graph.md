@@ -282,6 +282,8 @@ shared**.
 ## Dashboard
 
 - **Mine / Team** on People, Organizations and Projects. Mine is the owner's own Graph; Team adds teammates' records.
+  The Machine works the Team view out on each ask and keeps no finished answer, so what is no longer shared here is in none
+  after that. People and Organizations ask for it without the boards (`part=lists`).
 - A quiet **via Sam** under a record a teammate shared ("via Sam and Kim", "via Sam (left)").
 - **Ask Sam** on a teammate's record or tile.
 - **Team / Only you** on each thread on a record's page. Tapping it shows why it went (or didn't), **Unshare** or

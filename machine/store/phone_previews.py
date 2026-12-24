@@ -18,10 +18,11 @@ SEPARATOR = re.compile(r'\s+[-–—]\s+')
 MAX_NOTES = 80
 MAX_CHATS = 500
 SKEW = dt.timedelta(minutes=10)
+# +account_id and +kind: by the conversation's own index, never by reading the account
 NATIVE_SQL = (
-    "SELECT id,account_id,kind,occurred_at,metadata,body FROM events WHERE account_id=? AND kind=? "
+    "SELECT id,account_id,kind,occurred_at,metadata,body FROM events WHERE +account_id=? AND +kind=? "
     "AND deleted=0 AND json_extract(metadata,'$.conversation_id')=? ORDER BY occurred_at DESC,id DESC LIMIT 40",
-    "SELECT id,account_id,kind,occurred_at,metadata,body FROM events WHERE account_id=? AND kind=? "
+    "SELECT id,account_id,kind,occurred_at,metadata,body FROM events WHERE +account_id=? AND +kind=? "
     "AND deleted=0 AND json_extract(metadata,'$.chat_id')=? ORDER BY occurred_at DESC,id DESC LIMIT 40",
 )
 

@@ -448,7 +448,7 @@ def set_hand(db, event_id, choice):
     if row['kind'] == 'slack.message' and metadata.get('conversation_type') == 'dm' and metadata.get('channel_id'):
         # a direct message is one row in What's shared: the choice is for the whole conversation
         todo = {}
-        for e in db.execute("SELECT id,kind,metadata FROM events WHERE kind='slack.message' AND account_id=(SELECT account_id FROM events WHERE id=?) "
+        for e in db.execute("SELECT id,kind,metadata FROM events WHERE +kind='slack.message' AND +account_id=(SELECT account_id FROM events WHERE id=?) "
                             "AND json_extract(metadata,'$.channel_id')=? AND deleted=0", (row['id'], metadata['channel_id'])):
             todo.setdefault(thread_of(e['kind'], json.loads(e['metadata'] or '{}'), e['id']), e['id'])
         todo = sorted(todo.items())

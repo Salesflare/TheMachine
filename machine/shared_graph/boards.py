@@ -58,6 +58,7 @@ class TeamBoards:
             for r in db.execute("SELECT project FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND coalesce(project,'')<>''",
                                 (json.dumps(graph.OPEN_CARD),)):
                 todos[str(r['project']).casefold()] += 1
+        index, pictures = self.hash_index(db), logos.pictures(db)  # read once: a tile each was most of a big Team view's time
         boards = {}
         for name, b in mine.items():
             projects = [dict(p, mine=True, yours=True, needs_you=bool(p.get('todos'))) for p in b['projects'] if p['id'] in shared and p['id'] not in hidden]
@@ -100,7 +101,7 @@ class TeamBoards:
             tile = {'id': e['local'] or e['key'], 'name': rec['name'], 'stage': stage, 'reason': rec.get('why') or best.get('why'),
                     'by': 'owner' if rec.get('stage_hand') else 'review', 'mover': sg._first_name(mover) if rec.get('stage_by') else None,
                     'at': rec.get('stage_at'), 'since': since, 'event_id': None, 'next': rec.get('next'), 'first': False, 'days': days, 'closed': False,
-                    'no_reply_days': waited, 'org': {'name': rec['org'].get('name'), 'logo': self._org_logo(db, rec['org'])} if rec.get('org') else None, 'card': None,
+                    'no_reply_days': waited, 'org': {'name': rec['org'].get('name'), 'logo': self._org_logo(db, rec['org'], index, pictures)} if rec.get('org') else None, 'card': None,
                     'owner': rec.get('owner'), 'owner_name': rec.get('owner_name'), 'fleet': e['sources'][0]['fleet'], 'via': sg.via(e['sources']),
                     'team_only': not e['local'], 'owner_hand': bool(rec.get('owner_hand')), **self._last_line(e)}
             if mine_tile:
@@ -114,13 +115,13 @@ class TeamBoards:
         out = [b for b in boards.values() if b['projects']]
         return sorted(out, key=lambda b: -sum(1 for p in b['projects'] if p.get('yours')))  # stable: otherwise as before
 
-    def _org_logo(self, db, org):
+    @staticmethod
+    def _org_logo(db, org, index, pictures):
         """A teammate's project's organization's logo: this Machine's own one when it knows the organization, else the
         LinkedIn one the teammate sent (team_logo), else the picture of its own site's logo a teammate sent with it."""
         from machine.shared_graph import core as sg
-        index = self.hash_index(db)
         local = next((index[h] for h in org.get('d') or () if str(index.get(h, '')).startswith('org:')), None)
-        return (local and graph.org_card(db, local[4:])['logo']) or sg.team_logo(org.get('logo')) or sg.logos.by_domain(db, org)
+        return (local and graph.org_card(db, local[4:])['logo']) or sg.team_logo(org.get('logo')) or logos.by_domain(org, pictures)
 
     def graph_ready(self, db):
         """What the Team view and a person's page read of the team, made again ahead of the next open (App.graph_ready), once
@@ -150,9 +151,10 @@ class TeamBoards:
             return set()
         return {node for node, hashed in kept.record_keys(db, secret, sg.keyed).items() if hashed in out_keys}
 
-    def team_overview(self, db):
+    def team_overview(self, db, people=False):
         """The Team view: the owner's shared records and teammates' ones, merged, with 'via <name>'. The lists are put in
-        order by strength alone; only the rows they show are then read and worked out (a few of the thousands)."""
+        order by strength alone; only the rows they show are then read and worked out (a few of the thousands). people: for
+        People and Organizations, so without the projects and the boards, which are most of the work."""
         from machine.shared_graph import core as sg
         sg.ensure(db)
         entries = self.team_graph(db)
@@ -170,21 +172,23 @@ class TeamBoards:
             if node not in seen and node in shared and kind in lists:
                 lists[kind].append((strength, node, None))
         rows = {kind: sorted(found, key=lambda x: -x[0])[:TEAM_ROWS[kind]] for kind, found in lists.items()}
-        boards = self.team_boards(db, entries, shared)
+        if people:
+            rows['project'] = []
+        boards = [] if people else self.team_boards(db, entries, shared)
         # Mine and Needs me on the team's list as on its boards; a tile's state for the list's State filter
         marks = {p['id']: p for b in boards for p in b['projects']}
         shown = {node for found in rows.values() for _, node, _ in found if node} | (set(marks) & set(here))
         local = {r['id']: graph.node_view(r) for r in db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(shown)),))}
         pictures = logos.pictures(db)
-        people, orgs, projects = ([self._team_row(db, e, local.get(node) or {}, pictures) if e else local[node] for _, node, e in rows[kind] if e or node in local]
-                                  for kind in ('person', 'org', 'project'))
+        persons, orgs, projects = ([self._team_row(db, e, local.get(node) or {}, pictures) if e else local[node] for _, node, e in rows[kind] if e or node in local]
+                                   for kind in ('person', 'org', 'project'))
         for item in projects:
             tile = marks.get(item['id'])
             item['yours'], item['needs_you'] = (bool(tile.get('yours')), bool(tile.get('needs_you'))) if tile else (not item.get('team_only'), False)
         for tile in marks.values():
             tile['state'] = (local.get(tile['id']) or {}).get('state') or 'active'
-        return {'team': True, 'people': people, 'orgs': orgs, 'projects': projects,
-                'quiet': [], 'new': [], 'boards': boards, 'counts': {kind: len(found) for kind, found in lists.items()},
+        return {'team': True, 'people': persons, 'orgs': orgs, **({} if people else {'projects': projects, 'boards': boards}),
+                'quiet': [], 'new': [], 'counts': {kind: len(found) for kind, found in lists.items()},
                 'sharing': self.sharing()}
 
     @staticmethod

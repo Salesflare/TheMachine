@@ -409,7 +409,7 @@ def follow_up_route(db, suggestion_id):
     """The single reachable recipient of a follow-up with evidence of a send to both addresses in this mailbox."""
     rows = db.execute("SELECT e.id,e.account_id,e.title,e.metadata,e.source_id,e.occurred_at FROM follow_up_cards f JOIN suggestions s ON s.id=f.suggestion_id "
                       "JOIN json_each(s.event_ids) ids JOIN events e ON e.id=ids.value "
-                      "WHERE f.suggestion_id=? AND f.channel='email' AND f.state='open' AND e.kind='gmail.message' AND e.deleted=0 "
+                      "WHERE f.suggestion_id=? AND f.channel='email' AND f.state='open' AND +e.kind='gmail.message' AND e.deleted=0 "
                       "ORDER BY e.occurred_at DESC,e.id DESC LIMIT 20", (suggestion_id,))
     sent = {}
     for row in rows:

@@ -184,9 +184,9 @@ def closest(sources, pics):
         (url(s['record']['logo_key']) for s in ranked if s['record'].get('logo_key') in pics['png']), None)
 
 
-def by_domain(db, org):
-    """The address of a teammate's picture of an organization's own site's logo, by its hashed domains, or None."""
-    by_d = pictures(db)['by_d']
+def by_domain(org, pics):
+    """The address of a teammate's picture of an organization's own site's logo, by its hashed domains (pics: pictures()), or None."""
+    by_d = pics['by_d']
     return next((url(by_d[h]) for h in org.get('d') or () if h in by_d), None)
 
 

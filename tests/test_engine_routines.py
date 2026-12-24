@@ -127,7 +127,7 @@ class Routines(test_own_loop.Base):
             had = [json.loads(i['arguments'])['action'] for i in body['input'] if i['type'] == 'function_call']
             if at == str(len(had)) and left[0]:
                 thinking.set()
-                time.sleep(0.6)
+                time.sleep(3)  # longer than a busy computer takes to kill the app: an answer that got through first loses nothing
             return [calls('events', 1, query='deals', limit=5)] if not had else [calls('events', 2, query='chairs', limit=5)] if len(had) == 1 else \
                 [calls('routine_result', 3, text=f'Two deals, answer {len(fake.asked)}', name='Open deals')]
         fake = FakeModel(*[answer] * 40)

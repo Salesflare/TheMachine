@@ -124,6 +124,16 @@ def board_sharing(app, db, boards):
             b['held'] = sum(1 for p in b['projects'] if p.get('held'))
 
 
+def team(app, lists=False):
+    """The Team view (SharedGraph.team_overview), with what was held back this week; without the projects and boards if lists."""
+    with app.store.connect() as db:
+        with phase('graph_team'):
+            found = app.fleet.team_overview(db, lists)
+        with phase('graph_held'):
+            found['held'] = app.fleet.held_back(db)
+    return {**found, 'warmup': []}
+
+
 def mine(app, lists=False):
     """The Graph's own lists; every board and the pickers' names too unless lists."""
     with phase('graph_lists'):

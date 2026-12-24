@@ -51,7 +51,7 @@ async function request(path,options){const end=Date.now()+RESTART_WAIT,reading=!
  for(let waited=false;;){try{const d=await requestOnce(path,options);if(netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}
   catch(e){if(!e.offline||e.slow||!e.restarting||!(reading||e.restartSaid)||options?.restartWait===false||/^api\/(status|session)\b/.test(path)||options?.signal?.aborted||Date.now()>=end)throw e;
    waited=true;netSet(true,true);await new Promise(ok=>setTimeout(ok,Math.min(e.retryAfter||2000,5000)))}}}
-async function requestOnce(path,options){let r;if(options?.method&&options.method!=='GET')graphPeek.clear();  // a change: records fetched ahead may be older now
+async function requestOnce(path,options){let r;if(options?.method&&options.method!=='GET'){graphPeek.clear();deltaNow.clear()}  // a change: records fetched ahead and lists held may be older now
  if(options?.headers&&'X-CSRF-Token' in options.headers&&!options.headers['X-CSRF-Token']){if(!csrfLive&&navigator.onLine===false)throw offline();
   // The Machine away: wait a little for api/session, then say offline (a change that may wait then waits, decideOrWait)
   await(netDown?Promise.race([csrfReady,new Promise((ok,no)=>setTimeout(()=>no(offline()),8000))]):csrfReady);options={...options,headers:{...options.headers,'X-CSRF-Token':csrfLive}}}
@@ -125,8 +125,12 @@ const liveSeen=new Set(),liveNext=new Map();
 // delta: the path answers ?since=<its last _token> with only what changed (machine/web/status_delta.py), see deltaGet
 // The Graph without its boards (?part=lists) opens from the whole answer when only that was kept: a copy from before the
 // lists came apart (December 2026), or the last visit to Projects
-async function cachedGet(path,fresh,delta){const get=delta?deltaGet:request,name='get:'+path,keep=v=>{localCache.put(name,v);return v},kept=async()=>await localCache.read(name)||localCache.read(name.split('?part')[0]);if(!localCache.on)return get(path);
+// now (with delta): a press, so what this page holds shows at once and `fresh` follows when the live answer differs, however
+// long the Machine takes; not after a change made here meanwhile (deltaNow)
+async function cachedGet(path,fresh,delta,now){const get=delta?deltaGet:request,name='get:'+path,keep=v=>{localCache.put(name,v);return v},kept=async()=>await localCache.read(name)||localCache.read(name.split(/[?&]part/)[0]);
  if(liveNext.has(path)){const v=liveNext.get(path);liveNext.delete(path);return v}
+ if(now&&deltaNow.has(path)){const was=deltaCopy(deltaHeld.get(path)),at=deltaNow.get(path);get(path).then(v=>{keep(v);if(JSON.stringify(v)===JSON.stringify(was))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(at)});return was}
+ if(!localCache.on)return get(path);
  if(!liveSeen.has(path)){liveSeen.add(path);const hit=await kept();
   if(hit){get(path).then(v=>{keep(v);if(JSON.stringify(v)===JSON.stringify(hit.value))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(hit.at)});return hit.value}}
  try{return keep(await get(path,{restartWait:false}))}
@@ -134,12 +138,13 @@ async function cachedGet(path,fresh,delta){const get=delta?deltaGet:request,name
 // A GET whose answer comes as the changes since the one this page holds (its _token sent back as ?since=), put together
 // again (deltaJoin): the Graph tab's overview, asked on each visit and mostly the same. The answer held stays as the
 // server sent it; each caller gets its own copy, without the token. One that doesn't fit is asked again whole.
-const deltaHeld=new Map();
+const deltaHeld=new Map(),deltaNow=new Map();  // deltaNow: when each came in, for those a press may show at once (cachedGet)
+const deltaCopy=out=>{const v=JSON.parse(JSON.stringify(out));delete v._token;return v};
 async function deltaGet(path,opt){const held=deltaHeld.get(path);
  let out=await request(held?path+(path.includes('?')?'&':'?')+'since='+encodeURIComponent(held._token):path,opt);
  if(out._since)out=deltaJoin(held,out)||await request(path,opt);
- if(out._token)deltaHeld.set(path,out);else deltaHeld.delete(path);
- const v=JSON.parse(JSON.stringify(out));delete v._token;return v}
+ if(out._token){deltaHeld.set(path,out);deltaNow.set(path,Date.now())}else{deltaHeld.delete(path);deltaNow.delete(path)}
+ return deltaCopy(out)}
 const hhmm=t=>fmtHM(t);
 // What the screen shows is older than now: "Offline · updated 10:42", quietly at the foot of the sidebar
 // (said only once it is really offline, netOut: one failed read on opening the app is not)

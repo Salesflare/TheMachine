@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 import urllib.request
 import uuid
 
@@ -995,9 +996,12 @@ class EventsStore:
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
         if gone_found:
+            from machine import steps_apart
             from machine.runs import experience
             try:
-                experience.forget_quoting(self.connect, gone_found, tied)
+                began = time.monotonic()
+                done = experience.forget_quoting(self.connect, gone_found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
+                LOG.info('deleted at source messages=%d tool_calls=%d seconds=%.1f', len(gone_found), done['calls'], time.monotonic() - began)
             except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)
