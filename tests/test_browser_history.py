@@ -1178,6 +1178,7 @@ class Machine(unittest.TestCase):
         config = {'accounts': [ACCOUNT, {'id': 'mail', 'service': 'gmail', 'boundary': 'personal:mail'}]}
         asked = []
         app = types.SimpleNamespace(config=config, store=types.SimpleNamespace(connect=self.store.connect, events=lambda accounts, *a, **kw: asked.append(accounts) or []))
+        app.signals_action = lambda *a: ReviewApp.signals_action(app, *a)  # what events_action reads through
         for selected in (['all'], ['browser', 'mail']):
             try:
                 ReviewApp.events_action(app, 'events', {'account_ids': selected, 'query': 'hiking'})
