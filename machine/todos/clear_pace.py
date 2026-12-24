@@ -9,6 +9,7 @@ A leaf module: only the standard library and i18n."""
 from __future__ import annotations
 
 import datetime as dt
+import json
 import math
 import statistics
 import timeutil
@@ -35,9 +36,10 @@ def seconds(db, current=None):
     """The owner's pace (seconds per action) from their dashboard decisions of the last PACE_DAYS."""
     current = current or timeutil.clock()
     since = (current - dt.timedelta(days=PACE_DAYS)).isoformat()
-    rows = db.execute("SELECT created_at FROM decisions WHERE source='dashboard' AND created_at>=? ORDER BY created_at DESC LIMIT 2000",
-                      (since,)).fetchall()
-    return pace(r[0] for r in rows)
+    # in one row: each row read waits for the other work in the process
+    rows = db.execute("SELECT json_group_array(created_at) FROM (SELECT created_at FROM decisions WHERE source='dashboard' AND created_at>=? "
+                      'ORDER BY created_at DESC LIMIT 2000)', (since,)).fetchone()
+    return pace(json.loads(rows[0]))
 
 
 def minutes(count, per):
