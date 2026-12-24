@@ -8,7 +8,7 @@ import ai_access
 from machine.sources import doc_pages
 from machine.sending import doc_writes
 from machine.sending import file_writes
-from machine.sources import google_files
+from machine.sources import google_files, google_lookup
 from machine import google_links
 import timeutil
 from machine import todo_areas
@@ -31,7 +31,7 @@ def untrusted_doc(read, account):
 class DocsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'doc_text': 'doc_text_action', 'doc_find': 'doc_find_action',
-               'doc_write_draft': 'doc_write_draft_action'}
+               'doc_write_draft': 'doc_write_draft_action', 'google_look': 'google_look'}
 
     def doc_text(self, args):
         """A doc's text for a run the owner started (Do it, or a card chat's run), read-only and never kept: the run reads
@@ -217,6 +217,12 @@ class DocsApp:
 
     def doc_write_draft_action(self, name, args, owner_dashboard=False):
         return self.doc_write_draft(args)
+
+    def google_look(self, name, args, owner_dashboard=False):
+        """A run's question to the owner's own Google (machine/sources/google_lookup.py), through the sign-ins in its to-do's area only."""
+        _, _, _, area = self.doc_run(args)
+        there = [a for a in google_lookup.accounts(self.config) if self.doc_reaches(a, area)]
+        return google_lookup.look(self.config, there, args.get('look'), args.get('query'), args.get('id'), args.get('offset'))
 
     def doc_run(self, args):
         """The running preparation a doc read is for (Do it, or a to-do chat's run): its job id, its own events and its

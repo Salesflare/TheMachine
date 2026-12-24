@@ -365,6 +365,8 @@ gets something from OpenClaw: work its own engine doesn't do yet, a model it can
   so only when it can't be done without that tool. The same holds for `off` and `lean`.
 - **Intercom and Salesflare** connected to The Machine need no tool server and no second sign-in: a to-do looks things up there with the connection's own
   sign-in, reading only (`machine/sources/live_lookup.py`). Their tool servers aren't used then.
+- **Google files and contacts:** a Google sign-in through `gog` that holds Drive or Contacts answers a to-do too, in its own area and reading only
+  (`machine/sources/google_lookup.py`). The app asks; a run never gets the keyring password, so a plain `gog` command in a run has no sign-in.
 - **Web search:** with the model's own search, not the provider that is set up in OpenClaw.
 
 `assistant openclaw back` puts the bridge in again and OpenClaw's work back.
