@@ -25,8 +25,8 @@ const namesLine=n=>n.length<3?n.join(' and '):n.slice(0,-1).join(', ')+' and '+n
 // name, board and stage, organization, value, people and notes, mark it Won or Lost with why, archive or delete it.
 // A move by hand stands until a newer message moves it. Reviews also add projects that fit a board; the ones they're
 // unsure about wait under the board header ("2 projects could belong here") for Add or Leave out.
-// graphRest: the parts only Projects shows, of the last answer that had them; graphPart: the one on screen came without
-let graphRest=null,graphPart=false;
+// graphRest: the parts only Projects shows, of the last answer that had them (graphTeamRest: the team's); graphPart: the one on screen came without
+let graphRest=null,graphTeamRest=null,graphPart=false;
 let graphMineBoards=null,graphPeopleNames=[],pj=null;
 // A phone number grouped for reading: the country code (ITU zones), then the national number in short groups. One that
 // already has spaces is shown as written. Tap and Copy use the number as stored.

@@ -619,6 +619,20 @@ PREPARING_GOG = {'gmail': PREPARING_MAIL, 'calendar': PREPARING_CALENDAR, 'drive
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 
 
+# What the robot does next to a step (dashboard/todos-at-work.js, behind robot_at_work): reads, types, or thinks for the rest
+AT_WORK = {
+    **dict.fromkeys(('Reading a file', 'Reading a web page', 'Searching memory', 'Looking at a picture', 'Opening a page', 'Reading the page',
+                     'Reading the messages', 'Reading the attachment', 'Looking up people and projects', 'Looking for related to-dos',
+                     'Reading earlier work on this to-do', 'Looking through the files', PREPARING_CALENDAR, PREPARING_MAIL, PREPARING_PDF), 'read'),
+    **dict.fromkeys(('Writing notes', 'Searching the web', 'Working on the page', 'Noting something to remember', 'Noting a promise',
+                     'Saving the result', 'Noting what is needed', PREPARING_DRAFT), 'type')}
+
+
+def at_work(steps):
+    """The steps, each with its picture (look: read, type or think)."""
+    return [{**step, 'look': AT_WORK.get(step['title'], 'think')} for step in steps]
+
+
 def preparing_command(command):
     """The line for a command, from the program it runs (and gog's service)."""
     try:

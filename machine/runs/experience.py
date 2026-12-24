@@ -32,7 +32,8 @@ How a row is tied to a message (forget_messages), exact links first:
   fingerprints: the subject's words when there are at least SUBJECT_WORDS of them (not "Re: hi"), and a few runs of
   RUN_WORDS words from its body (case and spacing folded, quoted lines and the last part, where signatures and
   disclaimers sit, left out). A row whose params, result, error or evidence holds one goes; one that holds none
-  stays. Fingerprints are hashes kept in memory for the delete only, never stored or logged. A message with no
+  stays. Fingerprints (a hash, and the run's longest word, which says where to compare) are kept in
+  memory for the delete only, here and in the process that matches them, never stored or logged. A message with no
   readable text (blanked, an attachment only) has none: then only the exact links reach it.
 Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
@@ -49,6 +50,7 @@ against every store in it."""
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import re
 
@@ -115,25 +117,48 @@ def _words(text):
 
 
 def _fingerprints(title, body):
-    """{(word count, hash)}: the subject's words without reply prefixes, and RUNS runs of RUN_WORDS words from the body
-    without quoted lines. Empty when the message has no text long enough to be its own."""
+    """{(word count, digest, its longest word, where in it that is)}: the subject's words without reply prefixes, and RUNS runs
+    of RUN_WORDS words from the body without quoted lines. Empty when the message has no text long enough to be its own."""
     subject = _words(title)
     while subject and subject[0] in REPLY_WORDS:
         subject = subject[1:]
-    out = {(len(subject), hash(tuple(subject)))} if len(subject) >= SUBJECT_WORDS else set()
+    out = {_print(subject)} if len(subject) >= SUBJECT_WORDS else set()
     words = _words(' '.join(line for line in str(body or '').splitlines() if not line.lstrip().startswith('>')))
     room = int(len(words) * BODY_PART) - RUN_WORDS
     if len(words) >= RUN_WORDS:
         starts = {0} if room <= 0 else {room * n // max(RUNS - 1, 1) for n in range(RUNS)}
-        out |= {(RUN_WORDS, hash(tuple(words[s:s + RUN_WORDS]))) for s in starts}
+        out |= {_print(words[s:s + RUN_WORDS]) for s in starts}
     return out
 
 
-def _carries(words, prints):
-    """Whether these words hold one of the fingerprints."""
-    for size in {n for n, _ in prints}:
-        if any((size, hash(tuple(words[i:i + size]))) in prints for i in range(len(words) - size + 1)):
-            return True
+def _said(run):
+    return hashlib.blake2b(' '.join(run).encode('utf-8', 'surrogatepass'), digest_size=16).hexdigest()  # the same in every process
+
+
+def _print(run):
+    longest = max(run, key=len)
+    return len(run), _said(run), longest, run.index(longest)
+
+
+def _by_word(prints):
+    """{longest word: [(word count, digest, where in the run that word is)]}, for _carries."""
+    found = {}
+    for size, value, word, at in prints:
+        found.setdefault(word, []).append((size, value, at))
+    return found
+
+
+def _carries(words, by_word):
+    """Whether these words hold one of the fingerprints (_by_word). Only the runs around a fingerprint's longest word are
+    compared: every run of every tool call of a month took half a minute of processor for one evening's emptied trash."""
+    for word in by_word.keys() & set(words):
+        at = -1
+        for _ in range(words.count(word)):
+            at = words.index(word, at + 1)
+            for size, value, inside in by_word[word]:
+                start = at - inside
+                if start >= 0 and start + size <= len(words) and _said(words[start:start + size]) == value:
+                    return True
     return False
 
 
@@ -219,22 +244,37 @@ def ties(db, found):
     return _tied(db, set(found or {}))
 
 
-def forget_quoting(connect, found, tied, batch=200):
+APART_ROWS = 1000  # from this many kept tool calls and items on, matching them is seconds of work: in a process of its own
+
+
+def forget_quoting(connect, found, tied, batch=200, apart=None):
     """forget_messages's tool calls and run evidence, after the transaction that removed the messages committed (their
     verdicts and memory-use lines went in it, forget_events; tied: ties(), read there). The matching opens every sealed
     tool call since the oldest of them and reads its words, which takes a minute on a large history: it runs on a read
-    of its own, which holds no write lock, and what it found goes `batch` rows per short write. Returns {'calls',
-    'evidence'}: counts only."""
+    of its own, which holds no write lock, and what it found goes `batch` rows per short write. apart(found, tied):
+    quoting's answer from a process of its own (machine/steps_apart.py), or None: then it is matched here, so nothing that
+    quotes a deleted message is ever left for want of one. Returns {'calls', 'evidence'}: counts only."""
     if not found:
         return {'calls': 0, 'evidence': 0, 'items': 0}
     with connect() as db:  # SELECTs only: no write transaction begins, so every other writer goes on meanwhile
-        gone = quoting(db, found, tied)
+        gone = None if apart and _many(db) else quoting(db, found, tied)
+    if gone is None:
+        gone = apart(found, tied)
+    if gone is None:
+        with connect() as db:
+            gone = quoting(db, found, tied)
     done = {'calls': 0, 'evidence': 0}
     for start in range(0, max(map(len, gone.values())), batch):
         with connect() as db:
             part = _forget_quoting(db, {k: v[start:start + batch] for k, v in gone.items()})
         done = {k: done[k] + part[k] for k in done}
     return done
+
+
+def _many(db):
+    """Whether there are enough tool calls or session items that matching them is worth a process of its own."""
+    return any(_has(db, table) and db.execute(sql, (APART_ROWS - 1,)).fetchone() for table, sql in (
+        ('preparation_calls', 'SELECT 1 FROM preparation_calls LIMIT 1 OFFSET ?'), ('runtime_items', 'SELECT 1 FROM runtime_items LIMIT 1 OFFSET ?')))
 
 
 def _forget_quoting(db, gone):
@@ -250,7 +290,7 @@ def quoting(db, found, tied):
     """The tool calls and run evidence of the jobs and runs in tied, or whose text names or carries one of these
     messages (found: messages()): {'calls': rowids, 'evidence': rowids, 'items': rowids of our own engine's sessions}. Reads only."""
     event_ids, names = set(found), {n for f in found.values() for n in f['names']}
-    prints = {p for f in found.values() for p in f['prints']}
+    prints = _by_word({p for f in found.values() for p in f['prints']})
     times = [f['since'] for f in found.values() if f['since']]
     first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
     gone = {'calls': [], 'evidence': [], 'items': [], 'starts': []}

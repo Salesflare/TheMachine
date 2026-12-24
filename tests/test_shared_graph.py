@@ -1249,6 +1249,7 @@ class SharedGraph(unittest.TestCase):
             for thread in rng.sample(threads, 4):
                 db.execute('INSERT OR REPLACE INTO share_threads(thread,verdict,hand,sorted_at,at) VALUES(?,?,?,?,?)',
                            (thread, rng.choice((None, 'client', 'client', 'sensitive', 'internal', 'other', 'unsure', 'personal')), rng.choice((None, None, None, 'team', 'private')), at, at))
+        self.enterContext(patch.object(sg.timeutil, 'clock', return_value=sg.timeutil.clock()))  # the hour's hold must not end between two readings
         seen, notes = set(), set()
         for _ in range(60):
             with self.own.store.connect() as db:

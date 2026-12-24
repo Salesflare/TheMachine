@@ -15,7 +15,7 @@ import time
 from machine.sources import chat_groups
 from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
-from machine import quotes, reactions
+from machine import quotes, reactions, table_names
 from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.text import encoded
@@ -139,8 +139,9 @@ def reply_spots(config, db, event_ids):
     for row in rows:
         evidence = row['kind'] != 'fleet.message'  # the to-do's own message, not one a teammate's Machine carried in
         if row['kind'] == 'fleet.message':
-            own = [r for r in db.execute("SELECT id,account_id,kind,body,metadata,occurred_at FROM events WHERE occurred_at=? AND deleted=0 "
-                                         "AND kind IN ('slack.message','whatsapp.message')", (row['occurred_at'],))
+            own = [r for r in db.execute("SELECT id,account_id,kind,body,metadata,occurred_at FROM events WHERE account_id IN (SELECT value FROM json_each(?)) "
+                                         "AND occurred_at=? AND deleted=0 AND kind IN ('slack.message','whatsapp.message')",
+                                         (table_names.accounts(db), row['occurred_at']))
                    if ' '.join(str(r['body'] or '').split()) == ' '.join(str(row['body'] or '').split()) and str(row['body'] or '').strip()]
             if len(own) != 1:
                 carried = json.loads(row['metadata'] or '{}')

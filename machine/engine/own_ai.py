@@ -69,6 +69,22 @@ def tidy(config):
     for file in (folder / 'settings.json', *folder.glob('*.key')):
         if file.is_file() and not file.is_symlink():
             os.chmod(file, 0o600)
+    thinks(folder / 'settings.json')
+
+
+def thinks(path):
+    """A key saved before 2026-12-25 stood there as an address of the owner's own, so its model didn't think. Now as written() has it."""
+    try:
+        kept = json.loads(path.read_text(encoding='utf-8'))
+        entries = kept['models']['providers']
+        old = [name for name, entry in entries.items() if name in KEYS and set(entry) == {'baseUrl', 'api', 'models', 'apiKey'}
+               and entry['baseUrl'] == route.PROVIDERS[name][1] and [set(row) for row in entry['models']] == [{'id'}]]
+    except (OSError, ValueError, LookupError, TypeError, AttributeError):  # no file yet, or no key in it
+        return
+    for name in old:
+        entries[name] = {'api': entries[name]['api'], 'apiKey': entries[name]['apiKey']}
+    if old:
+        write_private(path, (json.dumps(kept, indent=2) + '\n').encode())
 
 
 def written(config, provider, model, file, entry=None, beside=False):
@@ -81,8 +97,8 @@ def written(config, provider, model, file, entry=None, beside=False):
     if provider == 'chatgpt':  # else the key pays for it
         (kept.get('models') or {}).get('providers', {}).pop('openai', None)
     if provider in KEYS or entry:
-        way, address, _ = route.PROVIDERS.get(provider, (None, None, None))
-        entry = dict(entry or {'baseUrl': address, 'api': API.get(way, 'openai-completions'), 'models': [{'id': model}]})
+        # Without an address of its own a provider keeps all that route.py knows of it; with one its model would count as one that can't think
+        entry = dict(entry or {'api': API.get(route.PROVIDERS[provider][0], 'openai-completions')})
         if file:
             entry['apiKey'] = {'source': 'file', 'provider': provider, 'id': 'value'}
             kept.setdefault('secrets', {}).setdefault('providers', {})[provider] = {'source': 'file', 'path': at_home(file), 'mode': 'singleValue'}

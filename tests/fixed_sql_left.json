@@ -180,9 +180,6 @@
  "machine/app/task_sync.py": {
   "adopt_tasks": 1
  },
- "machine/app/try_next.py": {
-  "signals": 1
- },
  "machine/briefings/earlier_notes.py": {
   "since": 1
  },

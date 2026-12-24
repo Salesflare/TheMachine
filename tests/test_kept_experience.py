@@ -3,9 +3,11 @@ verdicts and The Machine's own record of a run (its turns and inputs, machine/ru
 flag is on, go by their old clocks with it off, the same at Careful, and the
 owner's deletes still reach them. KEPT names each kept store with how to seed a row and how to count what is left: a
 store added to experience.STORES must be added here, and every delete below is checked against all of them."""
+import collections
 import datetime as dt
 import json
 from pathlib import Path
+import random
 import tempfile
 import unittest
 
@@ -539,6 +541,42 @@ class Fingerprints(unittest.TestCase):
                    'Order 4 shipped')  # a subject of three words: too generic to be its own
         self.assertEqual(self.exclude(*[f'msg-many-{n:07d}' for n in range(30)]), ['job-0', 'job-1', 'job-3'])
 
+    def test_a_text_carries_a_message_exactly_when_one_of_its_runs_is_in_it(self):
+        """Only the runs around a fingerprint's longest word are compared: the same answer as comparing every run, also with
+        words that repeat, a run at either end, one cut short, and one with another word in it."""
+        rnd, seen = random.Random(11), collections.Counter()
+        words = ['a', 'be', 'see', 'deed', 'eerie', 'fffff', 'ggggg', 'hhhhhh']  # few words: runs that nearly match are common
+        for _ in range(3000):
+            title, body = (' '.join(rnd.choices(words, k=rnd.randrange(0, top))) for top in (8, 40))
+            prints = experience._fingerprints(title, body)
+            text = rnd.choices(words, k=rnd.randrange(0, 60))
+            if prints and rnd.random() < .7:
+                source = experience._words(rnd.choice((title, body)))
+                part = source[:rnd.randrange(4, 40)]
+                if part and rnd.random() < .4:
+                    part[rnd.randrange(len(part))] = rnd.choice(words)
+                at = rnd.choice((0, len(text), rnd.randrange(len(text) + 1)))
+                text[at:at] = part
+            every = any((size, value) == (size, experience._said(text[i:i + size])) for size, value, *_ in prints for i in range(len(text) - size + 1))
+            self.assertEqual(experience._carries(text, experience._by_word(prints)), every, (title, body, text))
+            seen[every] += 1
+        self.assertGreater(min(seen[True], seen[False]), 300)
+
+    def test_only_the_runs_around_a_messages_longest_word_are_compared(self):
+        """What this costs follows what a text shares with the message, not its length: one evening's emptied trash took half
+        a minute beside a month of tool calls."""
+        prints, compared = experience._by_word(experience._fingerprints(SUBJECT, BODY)), []
+
+        class Words(list):
+            def __getitem__(self, key):
+                compared.append(key)
+                return super().__getitem__(key)
+        self.assertTrue(prints)
+        self.assertFalse(experience._carries(Words(['other', 'words', 'here'] * 5000), prints))
+        self.assertEqual(compared, [])
+        self.assertTrue(experience._carries(Words(['other', 'words'] * 5000 + experience._words(BODY)), prints))
+        self.assertLess(len(compared), 20)
+
     def test_nothing_of_the_fingerprints_is_written(self):
         self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001', SUBJECT, BODY))
         self.build()
@@ -546,7 +584,7 @@ class Fingerprints(unittest.TestCase):
         with self.store.connect() as db:
             before = set(db.iterdump())
             prints = experience.messages(db, tg.Graph.ids(self, ['msg-gone-000001']))
-            hashes = {str(h) for found in prints.values() for _, h in found['prints']}
+            hashes = {str(h) for found in prints.values() for _, h, *_ in found['prints']}
         self.assertTrue(hashes)
         with self.assertNoLogs(level='DEBUG'):
             self.assertEqual(self.exclude('msg-gone-000001'), ['job-1'])

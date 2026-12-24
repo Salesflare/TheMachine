@@ -7,6 +7,7 @@ import sqlite3
 import time
 import unittest
 import unittest.mock
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from machine.fleet import trust as ft
@@ -18,9 +19,85 @@ from test_shared_graph import BODY, DEAL, FLEET, HEALTH, PERSONAL, ago, fleet, g
 import machine.main as machine_main
 import machine.prompts.profile as machine_prompts_profile
 import timeutil
+from machine.web import graph_page, status_delta
 
 
 class SharedGraphMore(base.SharedGraph):
+    # -- the Team view as the page asks it (api/graph?view=team, machine/web/graph_page.py)
+    def team_page(self, box, lists=True):
+        return graph_page.team(SimpleNamespace(store=box.store, fleet=box), lists)
+
+    def test_people_and_organizations_come_without_the_boards_and_all_else_is_the_same(self):
+        self.olive_mail()
+        self.board(self.own, 'Renewals', 'team', {f'Renewal {i}': ['work-1'] for i in range(5)})
+        self.rounds()
+        for box in (self.own, self.mem):
+            with patch.object(type(box), 'team_boards', side_effect=AssertionError('the boards')):
+                lists = self.team_page(box)
+            whole = self.team_page(box, False)
+            self.assertEqual(set(whole) - set(lists), {'projects', 'boards'})
+            self.assertEqual(lists, {k: whole[k] for k in lists})
+            self.assertTrue(whole['people'] and whole['counts']['project'])
+
+    def test_a_boards_tiles_share_one_read_of_the_fleets_keys(self):
+        """Each tile with an organization read them again, for its logo: eight of the nine seconds of a big Team view."""
+        self.olive_mail()
+        self.rounds()
+        record = lambda i: {'r': f'p{i}', 'k': 'project', 'name': f'Deal {i}', 'board': 'Renewals', 'stages': ['Talks'], 'stage': 'Talks', 'score': 1,
+                            'last': ago(1), 'org': {'name': 'Client', 'd': ['0' * 32]}}
+        with self.mem.store.connect() as db:
+            db.executemany('INSERT INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)',
+                           [(FLEET, 'own1', f'p{i}', 'project', json.dumps(record(i)), ago(1)) for i in range(20)])
+        with self.mem.store.connect() as db:
+            self.mem.team_graph(db)
+            with patch.object(self.mem, 'graph_keys', wraps=self.mem.graph_keys) as read:
+                view = self.mem.team_overview(db)
+        self.assertEqual(sum(len(b['projects']) for b in view['boards']), 20)
+        self.assertLess(read.call_count, 10)
+
+    def test_what_is_no_longer_shared_is_gone_from_the_next_answer_also_as_changes(self):
+        """The page sends its last token (?since=) and gets only what changed: a row that went is in no answer after it."""
+        def asked(since=None):
+            found = status_delta.changes(self.team_page(self.mem), since, status_delta.GRAPH)
+            return found, [p.get('name') for p in found.get('people', [])]
+        self.olive_mail()
+        self.rounds()
+        first, names = asked()
+        self.assertIn('Lee Park', names)
+        same, _ = asked(first['_token'])
+        self.assertEqual(set(same), {'_token', '_since'})
+        with self.own.store.connect() as db:  # Keep private
+            sg.keep_private(db, 'email:lee@client.example')
+        self.rounds()
+        gone, names = asked(same['_token'])
+        self.assertIn('people', gone)
+        self.assertNotIn('Lee Park', json.dumps(gone))
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:lee@client.example', False)
+        self.rounds()
+        self.assertIn('Lee Park', asked()[1])
+        with self.own.store.connect() as db:  # a thread unshared by hand, the only one with Lee
+            for i in self.lees(db):
+                sg.set_hand(db, i, 'private')
+        self.rounds()
+        self.assertNotIn('Lee Park', json.dumps(asked(gone['_token'])[0]))
+        with self.own.store.connect() as db:
+            for i in self.lees(db):
+                sg.set_hand(db, i, 'team')
+        self.rounds()
+        shown, names = asked()
+        self.assertIn('Lee Park', names)
+        self.assertIn('via Olive"', json.dumps(shown))
+        self.adm.graph_remove(FLEET, 'own1')  # the teammate is taken out: "via Olive" says they left, or the record went with them
+        self.rounds(1)
+        self.assertNotIn('via Olive"', json.dumps(asked(shown['_token'])[0]))
+        self.adm.graph_pause(FLEET, True, remove=True)  # sharing turned off, and what went deleted
+        self.rounds()
+        self.assertNotIn('Lee Park', json.dumps(asked()[0]))
+
+    def lees(self, db):
+        return [r['id'] for r in db.execute('SELECT id,metadata FROM events').fetchall() if 'lee@client.example' in r['metadata']]
+
     # -- seamless, and still safe: removal, new devices, pause
     def test_removal_during_receive_preparation_cannot_restore_a_share(self):
         self.olive_mail()

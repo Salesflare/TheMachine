@@ -6,10 +6,16 @@ A small made-up store without statistics, and the plan of each statement the pag
 - PER ROW: messages looked up for each row of something else by their account, kind or time alone. That reads an account for
   every meeting, or every later mail for each mail. Never allowed.
 - WHOLE: a query that starts with every message of an account, or all there are. Only KNOWN may; it only gets shorter.
+And one more, over every statement in the code, also those no operation sends (a review's look back read years of mail for
+each conversation, for over a minute, and nothing here sent it):
+- NAMED: a query that says which conversation or message it wants, read by account, kind or time all the same. Only
+  NAMED_KNOWN may.
 
 What to do: look by the exact key (id, source_id, thread). Where SQLite still takes the account, put a + before the columns
 that say little (`+account_id=? AND +kind=?`), or CROSS JOIN to keep the order. For some days in every account:
 machine/table_names.py ACCOUNTS beside the days."""
+import ast
+import importlib
 import json
 import os
 from pathlib import Path
@@ -32,6 +38,12 @@ KNOWN = {  # place: why it may
     'machine/store/event_counts.py <lambda>': 'counts once, then keeps up',
     'machine/store/voices.py card_own_messages': 'newest first, and stops at enough of them',
 }
+NAMED_KNOWN = {
+    'machine/sources/browser_history.py STORED': 'a site\'s visits by a range of ids too, once, when the owner removes them',
+    'machine/sources/browser_history.py _removal_reach': 'the same',
+    'machine/todos/task_sync.py imported': 'every task of a list without a link yet, not one of them',
+}
+NAMED = re.compile(r"json_extract\((?:\w+\.)?metadata,\s*'\$\.(?:thread_id|conversation_id|chat_id|channel_id)'\)\s*(?:=\s*[?:(]|IN\b)|\bsource_id\s*(?:=\s*[?:(]|IN\b)")
 SAYS_LITTLE = {'account_id', 'kind', 'deleted', 'history'}  # equal to one of these: still a large part of all messages
 LITERAL = re.compile(r"'(?:[^']|'')*'|\b\d+(?:\.\d+)?\b")
 LOOP = re.compile(r'(SCAN|SEARCH) (\w+)(?: USING (?:COVERING )?(?:INDEX (\w+)|INTEGER PRIMARY KEY))?(?: \((.*)\))?')
@@ -59,6 +71,53 @@ def reads(sql, plan):
         if not exact and (before or not re.search('[<>]', by or '')):
             out.append((before, detail))
     return out
+
+
+def written():
+    """{SQL: its place}: every statement about messages written out in the code, f-strings too where their parts are the module's own."""
+    found = {}
+    for path in sorted([*(ROOT / 'machine').rglob('*.py'), *ROOT.glob('*.py'), *(ROOT / 'connectors').glob('*.py')]):
+        text = path.read_text()
+        if not NAMED.search(text.replace('"\n', '')):
+            continue
+        name, tree = str(path.relative_to(ROOT)), ast.parse(text)
+        try:
+            known = dict(vars(importlib.import_module(name[:-3].replace('/', '.'))))
+        except Exception:  # noqa: BLE001 - its fixed text is still read
+            known = {}
+        places = [(n.lineno, n.end_lineno, n.name) for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        places += [(n.lineno, n.end_lineno, n.targets[0].id) for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)]
+        inside = set()
+        for n in ast.walk(tree):
+            if id(n) in inside or not isinstance(n, (ast.Constant, ast.JoinedStr, ast.BinOp)):
+                continue
+            inside.update(id(c) for c in ast.walk(n))
+            try:
+                sql = eval(compile(ast.Expression(n), name, 'eval'), known)  # noqa: S307 - our own code's texts
+            except Exception:  # noqa: BLE001 - a part only known when it runs: the operations send those
+                continue
+            if isinstance(sql, str) and re.match(r'\s*(SELECT|WITH|UPDATE|DELETE|INSERT)\b', sql, re.I) and re.search(r'\bevents\b', sql) and NAMED.search(sql):
+                found.setdefault(sql, name + ' ' + max((p for p in places if p[0] <= n.lineno <= p[1]), default=(0, 0, '-'))[2])
+    return found
+
+
+def named(db, statements):
+    """({place: [(line of its plan, the statement)]} of those that say which conversation or message and are read by less, how many were planned)."""
+    out, planned = {}, 0
+    for sql, at in statements.items():
+        bare = LITERAL.sub('', sql)
+        names = set(re.findall(r':([a-z_]\w*)', bare))
+        try:
+            plan = [tuple(r) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, dict.fromkeys(names) if names else [None] * bare.count('?'))]
+        except sqlite3.Error:
+            continue  # a piece of a statement, or a table of its own connection
+        planned += 1
+        read = [line for _, line in reads(sql, plan)]
+        read += [d for *_, d in plan if (m := LOOP.match(d)) and m[2] in ({'events'} | {a[1] for a in re.finditer(r'\bevents\s+(?:AS\s+)?(\w+)', sql, re.I)})
+                 and re.search('[<>]', m[4] or '') and 'source_id' not in m[4] and '<expr>' not in m[4] and 'rowid' not in m[4] and d not in read]
+        if read:
+            out.setdefault(at, []).extend((line, ' '.join(sql.split())[:400]) for line in read)
+    return out, planned
 
 
 def record(folder):
@@ -115,7 +174,8 @@ def record(folder):
             planned += 1
             for hit in reads(sql, plan):
                 found.setdefault(at, []).append((*hit, ' '.join(sql.split())[:400]))
-    return {'ran': ran, 'planned': planned, 'found': found}
+        by_name, checked = named(db, written())
+    return {'ran': ran, 'planned': planned, 'found': found, 'named': by_name, 'checked': checked}
 
 
 @unittest.skipUnless(sys.platform == 'linux', 'planned once, on Linux: the statements are the same everywhere')
@@ -133,6 +193,10 @@ class PlansTest(unittest.TestCase):
         self.assertFalse(say(False), 'these start with every message of an account, or all there are:' + say(False))
         whole = {at for at, hits in got['found'].items() for each, *_ in hits if not each}
         self.assertFalse(KNOWN.keys() - whole, 'these no longer do: take them off KNOWN')
+        self.assertGreater(got['checked'], 70, 'the statements written in the code were planned')
+        new = ''.join(f'\n  {at}: {line}\n    {sql}' for at, hits in sorted(got['named'].items()) if at not in NAMED_KNOWN for line, sql in hits)
+        self.assertFalse(new, 'these say which conversation or message they want and read an account, a kind or a time (put a + before those):' + new)
+        self.assertFalse(NAMED_KNOWN.keys() - got['named'].keys(), 'these no longer do: take them off NAMED_KNOWN')
 
     def test_what_it_looks_for(self):
         db = sqlite3.connect(':memory:')
@@ -146,6 +210,15 @@ class PlansTest(unittest.TestCase):
         self.assertEqual(look("SELECT id FROM events WHERE occurred_at>'2026'"), [False])
         self.assertEqual(look("SELECT id FROM events WHERE account_id='a' AND occurred_at>'2026'"), [])
         self.assertEqual(look("SELECT id FROM events WHERE account_id='a' AND source_id='s'"), [])
+
+    def test_a_conversation_is_never_looked_for_by_time(self):
+        db = sqlite3.connect(':memory:')
+        db.executescript('CREATE TABLE events(id INTEGER PRIMARY KEY,account_id TEXT,source_id TEXT,kind TEXT,occurred_at TEXT,metadata TEXT,UNIQUE(account_id,source_id));'
+                         "CREATE INDEX events_account_time ON events(account_id,occurred_at); CREATE INDEX events_thread_id ON events(json_extract(metadata,'$.thread_id'));")
+        sql = "SELECT id FROM events WHERE account_id=? AND occurred_at<? AND json_extract(metadata,'$.thread_id')=?"  # a review's look back, 2026-12-24
+        self.assertEqual([*named(db, {sql: 'here'})[0]], ['here'])
+        self.assertEqual(named(db, {sql.replace('account_id', '+account_id').replace('occurred_at', '+occurred_at'): 'here'}), ({}, 1))
+        self.assertEqual(named(db, {'SELECT id FROM events WHERE account_id=? AND source_id=?': 'here'}), ({}, 1))
 
 
 if __name__ == '__main__' and sys.argv[1:2] == ['record']:

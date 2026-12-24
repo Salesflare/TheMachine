@@ -7,7 +7,8 @@ in headless Chromium (a page on this computer draws it on a canvas and sends wha
 - A rough edge: an outline cut out of a small picture leaves a chewed, stair-stepped silhouette. Counted on the robot's
   own parts (half-opaque parts at least a quarter of the largest; pixel-art letters and confetti have square corners on
   purpose): opaque pixels sticking out (3 or fewer opaque of their 8 neighbors) and clear pixels biting in (5 or more),
-  as a share of the boundary. A smooth render stays near 1%; at most 1.5%.
+  as a share of the boundary. A smooth render stays near 1%; at most 1.5%. One under SMALL pixels high (the robot at work,
+  drawn at the size it shows) has the same corners on a far shorter boundary: at most 3.5%.
 - Loose specks: opaque bits under 30 pixels."""
 import functools
 import http.server
@@ -23,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / 'brand'
 CHROME = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome-stable') or shutil.which('chromium-browser')
-RIM, ROUGH = 0.05, 0.015
+RIM, ROUGH, SMALL, ROUGH_SMALL = 0.05, 0.015, 240, 0.035
 
 PAGE = '''<!doctype html><meta charset="utf-8"><title>edges</title><script>
 (async()=>{const out={};
@@ -71,7 +72,7 @@ for(const name of NAMES){
   if(big[i]&&!(at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1)))boundary++;
   let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&at(x+dx,y+dy))k++;
   if(big[i]?k<=3:!half[i]&&k>=5)rough++}
- out[name]={edge,rim,specks,rough:rough/Math.max(boundary,1)}}
+ out[name]={h,edge,rim,specks,rough:rough/Math.max(boundary,1)}}
 await fetch('/result',{method:'POST',body:JSON.stringify(out)})})();
 </script>'''
 
@@ -102,7 +103,7 @@ class BrandEdges(unittest.TestCase):
         measured = json.loads(results[0])
         self.assertIn('wave.webp', measured)
         bad = [f'{name}: rim {m["rim"]} of {m["edge"]} edge pixels, rough {100 * m["rough"]:.1f}%, {m["specks"]} specks'
-               for name, m in sorted(measured.items()) if m['rim'] > RIM * m['edge'] or m['rough'] > ROUGH or m['specks']]
+               for name, m in sorted(measured.items()) if m['rim'] > RIM * m['edge'] or m['rough'] > (ROUGH_SMALL if m['h'] < SMALL else ROUGH) or m['specks']]
         self.assertEqual(bad, [], 'a light rim (a sticker outline or halo), a rough chewed edge or loose specks')
 
 
