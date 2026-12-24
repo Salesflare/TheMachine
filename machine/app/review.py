@@ -694,6 +694,8 @@ class ReviewApp:
                 if night:
                     review_pause.note(db, {'window': 'night', 'until': night.timestamp()})
                     return None
+                if self.switch_hold():
+                    return None  # the AI is being switched: the next round, seconds later, is on the new one
                 self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True) or chatgpt_plan.pause(self.config)
                 review_pause.note(db, self.review_paused)  # for a hosted Machine's stall alert
                 if self.review_paused:

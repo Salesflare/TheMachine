@@ -12,7 +12,7 @@ const dashboard=await dashboardPage();
 const hours={days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
 const summary={email:'alex@example.com',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{}};
 const month=Math.round(Date.now()/1000)+12*86400;
-let mode,ai,hold=null,refuse=false;const calls=[];
+let mode,ai,hold=null,refuse=false;const calls=[],told=[];
 const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,cap:10,unit:'usd',resets_at:month,
  models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
 const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
@@ -30,6 +30,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
  if(url.pathname==='/_machine/ai'&&req.method==='POST'){if(hold)await hold;if(refuse){res.statusCode=502;res.end('{}');return}const b=JSON.parse(body),source=b.source;calls.push(source==='over'?b:source);ai=source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/api/action'){told.push(JSON.parse(body));res.end('{"status":"ok"}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
   skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
   source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',meaning:{on:true},
@@ -62,6 +63,10 @@ try{
   assert.ok((await page.locator('#model-panel .model-checked').innerText()).startsWith('Updated '));
   assert.ok(!(await page.locator('#model-panel').innerText()).includes('No usage windows reported yet.'));
   assert.ok(await fits(page),tag);await shot(page,`model-included-${tag}`);
+  // The chat's model box: no one model's name while The Machine picks it per run, the name once the person picked one
+  assert.deepEqual(await page.evaluate(()=>{const was=state.chat_model,names=[],m='included/gpt-6-luna';
+   for(const saved of [{},{model:m}]){state.chat_model={known:true,models:[{ref:m,levels:[]}],main:{model:m},default:{model:m},saved};names.push(htmlNodes(cmPill('chat')).textContent.trim())}
+   state.chat_model=was;return names}),['Included AI','GPT-6 Luna']);
   // Your own, with nothing of one's own connected: said at once, before the account answers, and never as a switch on
   // its way: one POST, then the way to the account's sign-ins (a hop to its AI step)
   const nothing='Nothing of your own is connected yet. Included AI keeps working until you connect one.';
@@ -88,8 +93,11 @@ try{
   assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · Plus plan',true]]);
   assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
   // And back to Included, any time
-  calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();
+  calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   assert.deepEqual(calls,['included']);
+  // the Machine hears it first, so what starts next waits; the model and plan before it are gone from under Included at once
+  assert.deepEqual(told.at(-1),{action:'ai_switch',args:{to:'included'}});
+  await box.getByText('Switching to Included AI…').waitFor();await page.waitForFunction(()=>!document.querySelector('#model-panel').textContent);
   // The month used up, as the account says (a refusal for its cap a few cents short of it): the bar full and the way
   // to one's own model
   ai=view({used:9.96,used_up:true});await open('hosted');await box.locator('.usage.full').waitFor();
