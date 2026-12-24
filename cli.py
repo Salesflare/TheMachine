@@ -442,7 +442,7 @@ def preview_cards(status, run):
 
 def preview_progress(run, cards):
     elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-    phase = {'starting': 'starting the check in OpenClaw', 'recovering': 'OpenClaw is not answering; waiting for it'}.get(
+    phase = {'starting': 'starting the check', 'recovering': 'your AI is not answering; waiting for it'}.get(
         run['status'], f"checking {run['claimed_count']} signals" if run.get('claimed_count') else 'your agent is reading the signals')
     return f"  {elapsed // 60}m {elapsed % 60:02d}s · {phase} · {len(cards)} suggestion{'s' if len(cards) != 1 else ''} so far"
 
@@ -470,7 +470,7 @@ def cmd_preview(config, args):
     started = call(config, 'preview_review')
     if not args.json:
         print('A preview is already running; following it.' if started.get('attached') else
-              f"Checking {started['signals']} signals from the last {assistant.PREVIEW_DAYS} days with your OpenClaw agent"
+              f"Checking {started['signals']} signals from the last {assistant.PREVIEW_DAYS} days with your AI"
               + (f" ({started['waiting']} are waiting; the rest are checked once activated)" if started['waiting'] > started['signals'] else '') + '.')
         print('Nothing is sent to Telegram and nothing is done in your accounts. This usually takes a few minutes.\n')
     settings = config.get('review_worker') or {}
@@ -534,11 +534,11 @@ def cmd_profile(config, args):
     started = call(config, 'profile_start', {'again': bool(args.again), 'room': max(room, 0)})
     if not args.json:
         if room < 400:
-            print(f'USER.md already uses {len(onboarding.without_profile(current)):,} of the {onboarding.USER_MD_BUDGET:,} characters OpenClaw chats load,'
+            print(f'USER.md already uses {len(onboarding.without_profile(current)):,} of the {onboarding.USER_MD_BUDGET:,} characters chats load,'
                   ' so only the most useful lines of the draft fit. Make room in USER.md, or keep everything with --all.\n')
         counts = started.get('counts') or {}
         print('Following the profile draft that is already running.' if started.get('attached') else
-              'Your OpenClaw agent reads ' + ', '.join(f'{n} {k}' for k, n in sorted(counts.items(), key=lambda c: -c[1]))
+              'Your AI reads ' + ', '.join(f'{n} {k}' for k, n in sorted(counts.items(), key=lambda c: -c[1]))
               + ' of your own recent messages once and drafts how you write, what matters to you and what your closest people are to you.')
         print('Nothing is sent. Roles go into the graph, where you can change them; USER.md only changes when you say yes. Usually a few minutes.\n')
     deadline, tty = time.monotonic() + assistant.PROFILE_SECONDS + 1500, sys.stdout.isatty() and not args.json
@@ -551,7 +551,7 @@ def cmd_profile(config, args):
                 raise CliError('The profile draft is still running. Run assistant profile again to pick it up.')
             if tty:
                 elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting in OpenClaw' if run['status'] == 'starting' else 'your agent is reading'),
+                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting' if run['status'] == 'starting' else 'your agent is reading'),
                       end='', flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
@@ -584,7 +584,7 @@ def save_draft(config, args, path, run):
             merged, left_out = onboarding.fit_profile(current, run['draft'], day)
         print(merged[merged.index(onboarding.PROFILE_HEADING):] if merged else onboarding.render_profile(run['draft'], day))
         if left_out:
-            print(f'Left out to stay within the {onboarding.USER_MD_BUDGET:,} characters OpenClaw chats load (keep them with --all, or make room in USER.md):')
+            print(f'Left out to stay within the {onboarding.USER_MD_BUDGET:,} characters chats load (keep them with --all, or make room in USER.md):')
             print('\n'.join(f'  - {line}' for line in left_out) + '\n')
         if merged is None:
             print(f'{path} already has an "{onboarding.PROFILE_HEADING}" section you made your own, so it stays as it is. Copy what you like from above.')
@@ -599,7 +599,7 @@ def save_draft(config, args, path, run):
         onboarding.write_private(path, merged)
         break
     print(f'Saved to {path}. Checks and drafts read it from the next turn on.'
-          + (f' It is now {len(merged):,} characters; OpenClaw chat sessions load the first {onboarding.USER_MD_BUDGET:,}.'
+          + (f' It is now {len(merged):,} characters; chats load the first {onboarding.USER_MD_BUDGET:,}.'
              if len(merged) > onboarding.USER_MD_BUDGET else ''))
 
 
@@ -616,7 +616,7 @@ def follow_roles(config, run_id, quiet=False):
                 raise CliError('Still naming roles. They show up in the dashboard\'s Graph tab when done.')
             if tty:
                 elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting in OpenClaw' if run['status'] == 'starting' else 'your agent is reading'),
+                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting' if run['status'] == 'starting' else 'your agent is reading'),
                       end='', flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
@@ -1596,7 +1596,7 @@ def parser():
     c = add('profile', 'Draft how you write and what matters to you from your own messages, for USER.md (you see it first), then note what your closest people are to you', cmd_profile)
     c.add_argument('--again', action='store_true', help='make a new draft even if one was just made')
     c.add_argument('--yes', action='store_true', help='save the draft without asking')
-    c.add_argument('--all', action='store_true', help='keep every line, even past the 4,000 characters OpenClaw chats load')
+    c.add_argument('--all', action='store_true', help='keep every line, even past the 4,000 characters chats load')
     c.add_argument('--workspace', help='OpenClaw workspace with USER.md (default: OPENCLAW_WORKSPACE or ~/.openclaw/workspace)')
     c = add('connect', 'Set up a source: sign-in or key, IDs, a test read and the first sync', cmd_connect)
     c.add_argument('source', nargs='?', help='gmail, calendar, outlook, outlook_calendar, imap (other email), icloud_calendar, caldav, '

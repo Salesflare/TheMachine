@@ -1,6 +1,7 @@
 """A Machine that never had OpenClaw: its own place for the AI and its keys (machine/own_place.py), choosing one (machine/engine/own_ai.py),
 and an installer that neither needs nor names OpenClaw. Nothing leaves this computer; every key here is made up."""
 import contextlib
+import inspect
 import io
 import json
 import os
@@ -18,6 +19,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import chat_model  # noqa: E402
+import cli  # noqa: E402
 import installer  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
@@ -332,6 +334,10 @@ class Words(Home):
         self.assertNotIn('openclaw', json.dumps(shown).lower())
         self.assertEqual([s['service'] for s in offered if 'openclaw' in str((s['form'] or {}).get('note')).lower() and s['service'] != 'android'], [])
         self.assertIn('gateway', [source['service'] for source in onboarding.catalog({})])
+
+    def test_the_first_review_and_the_profile_say_your_ai(self):
+        for command in (cli.preview_progress, cli.cmd_preview, cli.cmd_profile):
+            self.assertNotIn('OpenClaw', inspect.getsource(command))
 
     def test_a_help_page_names_it_only_for_someone_who_has_it(self):
         # A page is the same on every Machine: a line with the word says itself who it is for, or stands under a heading that does
