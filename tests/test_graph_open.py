@@ -3,14 +3,48 @@
 (App.graph_ready). Every kept answer is held against one worked out from nothing."""
 import json
 import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from machine.graph import card_lead
+from machine.web.graph_page import Same
 from test_timeline import graph, intercom, meeting, tg
 import test_timeline
 
 IVY, LEO, MAX = 'email:ivy@globex.example', 'email:leo@globex.example', 'email:max@other.example'
+
+
+class SameAnswer(unittest.TestCase):
+    def test_asks_that_wait_share_the_next_turn_and_never_one_that_started_before_them(self):
+        same, started, go, made = Same(), threading.Event(), threading.Event(), []
+
+        def make():
+            made.append(len(made))
+            if len(made) == 1:
+                started.set()
+                go.wait(10)
+            return made[-1]
+        with ThreadPoolExecutor(6) as pool:
+            first = pool.submit(same.answer, 'a', make)
+            self.assertTrue(started.wait(10))
+            rest = [pool.submit(same.answer, 'a', make) for _ in range(4)]
+            self.assertEqual(pool.submit(same.answer, 'b', lambda: 'b').result(10), 'b')  # another page waits for nobody
+            while pool._work_queue.qsize():
+                time.sleep(0.01)
+            time.sleep(0.1)
+            go.set()
+            self.assertEqual(first.result(10), 0)
+            self.assertEqual([f.result(10) for f in rest], [1] * 4)  # what was saved during the first turn is in theirs
+        self.assertEqual((made, same.turns), ([0, 1], {}))
+        self.assertEqual(same.answer('a', make), 2)
+
+    def test_an_error_reaches_everyone_and_the_next_ask_tries_again(self):
+        same = Same()
+        with self.assertRaises(ValueError):
+            same.answer('a', lambda: int('x'))
+        self.assertEqual((same.answer('a', lambda: 1), same.turns), (1, {}))
 
 
 class GraphOpen(unittest.TestCase):
