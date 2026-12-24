@@ -2,7 +2,7 @@
 
 run() asks how much text its model takes at once, where the server says so, and then makes a few short calls with made-up words:
 two tools at once and an answer from what they gave, streamed; on an address of the owner's own a text of LONG with a word at its
-start, as some servers drop what doesn't fit without a word; a picture when the owner's settings say that the model reads them; and one look on
+start, as some servers drop what doesn't fit without a word; a picture when its runs would be shown them; and one look on
 the web where the provider has that. What it found is kept per model and address (known), so it is asked once. A Claude plan is
 tried through the owner's own `claude` program, signed in by them, and once for all its models. It costs a few
 cents at most on a key. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
@@ -28,7 +28,6 @@ from pathlib import Path
 
 import chat_model
 import model_key
-import models
 import timeutil
 from machine.credentials.vault import write_private
 from machine.engine import claude_program
@@ -109,8 +108,9 @@ def known(config, way):
 def fitted(way, found):
     """The route with what its server said of it (server). window None: nobody says how much it takes."""
     api = found.get('api') or way.api
-    own = way.window if way.sized or way.api != 'completions' else AT_HOME if api == 'ollama' else None
-    window = min(filter(None, (found.get('window'), own)), default=None)
+    unsaid = not way.sized and way.api == 'completions'
+    own = AT_HOME if unsaid and api == 'ollama' else way.window  # no more than a run usually gets (route.WINDOW), unless the owner says so
+    window = None if unsaid and not found.get('window') and api != 'ollama' else min(filter(None, (found.get('window'), own)))
     # Ollama refuses a thinking level for a model that can't think, and thinks by itself where nothing is said
     effort = 'none' if api == 'ollama' and (found.get('thinks') is False or not way.effort) else way.effort
     return dataclasses.replace(way, api=api, window=window, effort=effort, passed=tuple(found.get('passed') or ()))
@@ -250,9 +250,9 @@ def _search(engine, way):
 
 def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
     """None when our engine may work with this route from now on, else the code of what failed (why)."""
-    from machine.engine import host  # noqa: PLC0415 - known() is read by every look at a route
+    from machine.engine import host, route as routes  # noqa: PLC0415 - known() is read by every look at a route
     began, home = time.monotonic(), not way.kind() or way.kind() == 'ollama'
-    sees = models.takes_images(config, f'{way.provider}/{way.model}') if reads_pictures is None else reads_pictures
+    sees = routes.reads_pictures(config, way) if reads_pictures is None else reads_pictures  # as its runs will be shown them
     try:
         found = server(way)
         tried = fitted(way, found)
@@ -305,7 +305,7 @@ def check(config, ref, provider_entry=None, key=None, seconds=60, engine=None):
         else:
             api, address, _ = routes.PROVIDERS[provider]
             way = routes.Route(address, key or '', model, provider, effort=thinking.effort(config, provider, model, None, api), api=api)
-        image = next(('image' in (m.get('input') or ()) for m in (provider_entry or {}).get('models') or [] if m.get('id') == model), False)
+        image = next(('image' in (m.get('input') or ()) for m in provider_entry.get('models') or [] if m.get('id') == model), False) if provider_entry else None
         failed = run(config, way, engine, image, seconds) if way and model else 'no_way'
     except (KeyError, TypeError, ValueError, AttributeError):  # not a provider we know, or not an entry OpenClaw would take
         failed = 'no_way'

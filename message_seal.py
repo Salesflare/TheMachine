@@ -713,6 +713,19 @@ def open_member(value, sealer):
     return value
 
 
+def opened_member(text, sealer):
+    """(the object, the texts it was read from) of JSON as stored: as open_json and json.loads give it, without writing
+    the opened object out and parsing it again. Its texts together hold every value in it."""
+    value = json.loads(text)
+    raw = _sealed_member(value.get(SEALED_KEY)) if sealer and SEALED_KEY in text and isinstance(value, dict) else None
+    if not raw:
+        return value, (text,)
+    hidden = sealer._open(raw)
+    del value[SEALED_KEY]
+    value.update(json.loads(hidden))
+    return value, (text, hidden)
+
+
 def _sealed_member(marker):
     try:
         raw = base64.b64decode(marker, validate=True) if isinstance(marker, str) else b''

@@ -152,7 +152,9 @@ def private(db):
         digests = set(all_digests(db))
     except sqlite3.OperationalError:
         return None
-    return functools.lru_cache(maxsize=50_000)(lambda address: digest(key, 'private:' + address) in digests)
+    found = functools.lru_cache(maxsize=50_000)(lambda address: digest(key, 'private:' + address) in digests)
+    found.mark = hashlib.blake2b(repr((key, sorted(digests))).encode(), digest_size=16).hexdigest()  # whose answers these are (machine/shared_graph/messages.py)
+    return found
 
 
 def unforget(db, keys):

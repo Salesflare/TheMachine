@@ -330,8 +330,8 @@ def deliver_one(store, config, edit_cards=True):
         db.execute('BEGIN IMMEDIATE')
         # A crash/timeout after sending may have delivered. Never blindly resend.
         for sid in interrupted:
-            db.execute("UPDATE deliveries SET status='uncertain',error=? " + INTERRUPTED + ' AND suggestion_id=?',
-                       (UNKNOWN_DIRECT if telegram_bot.direct(config) else 'interrupted_delivery', interrupted_at, sid))
+            db.execute("UPDATE deliveries SET status='uncertain',error=CASE WHEN error=? THEN error ELSE 'interrupted_delivery' END " + INTERRUPTED + ' AND suggestion_id=?',
+                       (UNKNOWN_DIRECT, interrupted_at, sid))
         if not picked:
             return
         sid = picked[0]
@@ -391,7 +391,8 @@ def deliver_one(store, config, edit_cards=True):
         row['_calm']=notify.calm_reason(db,row['_why'],is_work_day(local),local.date().isoformat())
         if row['_calm']:
             row['_silent']=True
-        db.execute("UPDATE deliveries SET status='sending',send_kind=?,pushed_at=?,updated_at=? WHERE suggestion_id=?", ('notice' if row['_result_notice'] else 'card',row['_pushed'],now(), row['id']))
+        db.execute("UPDATE deliveries SET status='sending',error=?,send_kind=?,pushed_at=?,updated_at=? WHERE suggestion_id=?",  # error: how it goes out, if it is cut off here and the way changes
+                   (UNKNOWN_DIRECT if telegram_bot.direct(config) else None, 'notice' if row['_result_notice'] else 'card',row['_pushed'],now(), row['id']))
     status, message_id, error, silenced = 'uncertain', None, None, False
     try:
         with store.connect() as db:

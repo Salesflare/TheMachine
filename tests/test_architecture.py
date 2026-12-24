@@ -405,7 +405,8 @@ OTHER_WRITERS = {
     'deliveries': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
-                   'sandbox/load.py', 'machine/app/skills.py'},
+                   'sandbox/load.py', 'machine/app/skills.py',
+                   'machine/openclaw_switch.py'},  # the switch marks what is in Telegram for new buttons, in its own process
     'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'machine/security_levels.py'},

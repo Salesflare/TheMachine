@@ -152,7 +152,7 @@ def tokens(record, form, opener=None, now=time.time):
     if status >= 500 or status == 429:
         raise Refused('unreachable')
     if status != 200:
-        raise Refused('ended' if answer.get('error') in ENDED or status == 401 else 'refused')
+        raise Refused('ended' if answer.get('error') in ENDED else 'refused')  # only when it says so: a gate in between can answer 401 too
     access, life = answer.get('access_token'), answer.get('expires_in')
     if not isinstance(access, str) or not access or re.search(r'[\r\n]', access) or str(answer.get('token_type') or 'bearer').lower() != 'bearer':
         raise Refused('refused')
@@ -249,7 +249,8 @@ class Attempt:
         self.redirect = f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
             own = given if isinstance(given, dict) else {}
-            self.client = (own['clientId'], str(own.get('clientSecret') or '')) if own.get('clientId') else register(self.ways, self.redirect, opener)
+            # a client the owner set up there by hand only where new ones can't make themselves known: it was made for OpenClaw
+            self.client = register(self.ways, self.redirect, opener) if self.ways['register'] or not own.get('clientId') else (own['clientId'], str(own.get('clientSecret') or ''))
         except Refused:
             if self.server:
                 self.server.server_close()

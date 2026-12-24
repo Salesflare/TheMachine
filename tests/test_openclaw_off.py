@@ -714,6 +714,12 @@ class Switch(Here):
         self.sql("INSERT INTO review_runs VALUES('one','recovering','2999-01-01T00:00:00+00:00','openclaw_unavailable','2026-01-01T00:00:00+00:00')")
         self.assertEqual(self.follow('off')['is'], 'on')
 
+    def test_forced_back_does_not_wait_for_what_runs(self):
+        self.follow('off')
+        self.sql("INSERT INTO preparations(status) VALUES('running')")
+        self.assertEqual(self.follow('on')['is'], 'off')
+        self.assertEqual(self.follow('on', force=True)['is'], 'on')
+
     def test_a_gateway_somebody_started_stops_again(self):
         self.follow('off')
         self.gateway = 'active'
@@ -736,6 +742,25 @@ class Switch(Here):
             self.assertEqual(self.follow('off')['is'], 'off')
         self.assertEqual(self.ran, [])
 
+    def test_back_from_unused_waits_for_a_gateway_that_runs(self):
+        self.path.write_text(json.dumps({**self.config, 'openclaw_off': 'unused'}))
+        with mock.patch.object(openclaw_switch.openclaw_gateway, 'running', return_value=False), self.assertRaisesRegex(openclaw_switch.Refused, 'isn’t running'):
+            self.back()
+        self.assertEqual((self.flag(), self.ran), ('unused', []))
+
+    def test_the_bridge_goes_out_of_the_openclaw_whose_settings_we_read(self):
+        run = mock.Mock()
+        openclaw_switch.command({'openclaw_config': '/x/own.json', 'openclaw_state': '/x/state/openclaw.sqlite'}, run, 'plugins', 'disable', 'b')
+        env = run.call_args.kwargs['env']
+        self.assertEqual((env['OPENCLAW_CONFIG_PATH'], env['OPENCLAW_STATE_DIR']), ('/x/own.json', '/x'))
+        openclaw_switch.command({}, run, 'plugins', 'disable', 'b')
+        self.assertNotIn('env', run.call_args.kwargs)
+
+    def test_jobs_that_a_rebuild_has_yet_to_switch_on_hold_it_up(self):
+        with mock.patch.object(openclaw_switch.memory_rebuild, 'holding', return_value=None), \
+                mock.patch.object(openclaw_switch.memory_rebuild, 'read_state', return_value={'closed': 1, 'jobs': ['a']}):
+            self.assertIn('rebuilding its memory', openclaw_switch.rebuilding(self.config)[0])
+
     def test_an_openclaw_the_owner_keeps_is_never_followed(self):
         config = {**self.config, 'openclaw_off': 'unused'}
         self.path.write_text(json.dumps(config))
@@ -752,6 +777,8 @@ class Switch(Here):
             with self.assertRaisesRegex(openclaw_switch.Refused, 'never on this Machine'):
                 switch()
         self.assertEqual((self.ran, json.loads(self.path.read_text())), ([], config))
+        found = openclaw_switch.state(self.path, self.run_it)
+        self.assertEqual((found['never'], found['off'], found['needs'], found['less']), (True, False, [], []))
         self.assertFalse(openclaw_off.followed(config))
         self.assertFalse(openclaw_off.followed({**config, 'openclaw_off': 'unused'}))
 

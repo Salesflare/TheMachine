@@ -762,7 +762,7 @@ def cmd_openclaw(config, args):
     problem, setup = [], openclaw_switch.onboarding
     try:
         if args.state != 'status':
-            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {}))
+            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {'force': args.now} if args.state == 'back' else {}))
     except openclaw_switch.Refused as refused:
         problem = refused.reasons
     except setup.SetupError as error:
@@ -773,7 +773,8 @@ def cmd_openclaw(config, args):
     elif not problem:
         if found['unfinished']:
             print('The last switch was cut off halfway. Finish it with: assistant openclaw ' + found['unfinished'])
-        print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
+        print('This Machine never had OpenClaw. The Machine does everything itself.' if found['never'] else
+              'OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
               'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
@@ -782,9 +783,9 @@ def cmd_openclaw(config, args):
                   'What The Machine itself still needs OpenClaw for:\n  ' + '\n  '.join(found['cant_unused']))
         if found['can_lean']:
             print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
-    if args.state == 'status' and not args.json:
+    if args.state == 'status' and not args.json and not found['never']:
         print(f"Running now: The Machine {'yes' if found['app'] else 'no'}, OpenClaw’s Gateway {'yes' if found['gateway'] == 'active' else found['gateway'] or 'no'}")
-    if args.state == 'status' and not args.json and not found['needs']:
+    if args.state == 'status' and not args.json and not found['needs'] and not found['never']:
         print('Without it, this does less:\n  ' + '\n  '.join(found['less']))
     if problem:
         raise CliError('nothing changed.\n  ' + '\n  '.join(problem))
@@ -1610,6 +1611,7 @@ def parser():
     c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), leave it to you alone (unused), or bring it back', cmd_openclaw)
     c.add_argument('state', choices=('status', 'off', 'lean', 'unused', 'back'))
     c.add_argument('--yes', action='store_true', help='with off, lean or unused: you know what does less without OpenClaw (status lists it)')
+    c.add_argument('--now', action='store_true', help='with back: at once, also when work goes on, which is cut off then')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)
     c.add_argument('--days', help='work days, like mon-fri, sun-thu or mon,tue,thu')
     c.add_argument('--start', help='messages from this time, like 08:00')
