@@ -52,6 +52,13 @@ BUILT_IN = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.mess
             'meeting.notes': 'card', 'meeting.transcript': 'card', 'machine.fault': 'card', 'machine.parked_fix': 'card',
             'machine.moved': 'card', 'fleet.request': 'card'}
 
+
+def text_only(item):
+    """An email whose saved text is all there is to show: only Gmail's HTML can be read live (MailApp.email_view), so
+    the page doesn't ask for an Outlook or IMAP one's."""
+    return {'text_only': True} if 'email' in (item['kind'], item.get('view')) else {}
+
+
 # The app a built-in kind's link opens in ("Open in Salesflare"); a connector names its own in APP
 BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram',
                 'calendar': 'Calendar', 'outlook': 'Outlook', 'ms_graph': 'Outlook'}

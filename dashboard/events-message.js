@@ -68,7 +68,7 @@ function foldLong(box){if(box.classList.contains('msg-fold-open')||box.nextEleme
 // then what the viewer draws with (emailOpen's parts) and an email's full text are here first, so it opens drawn,
 // never growing or moving after it slid in.
 async function viewReady(key,o,read){await lazyPart('emailframe');const [f]=await eventsFor(key,o);
- return [f,(read||!f?.reply)&&await Promise.all([...['mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart),f?.kind==='email'&&emailViewFor('',f.event_id)])]}
+ return [f,(read||!f?.reply)&&await Promise.all([...['mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart),f?.kind==='email'&&emailViewFor('',f)])]}
 async function fillMessage(container,o,id){
 const box=container.querySelector('.email-body');if(!box||box.dataset.filled)return;box.dataset.filled='1';
 // an invite's raw guest addresses: the meeting's With has them by name
@@ -77,7 +77,7 @@ const text=()=>{setHTML(box,o.changes?.length?pageChangesHTML(o):said?o.format==
 // a message around the source reads as its stored text; an email's, when it is HTML, in the email frame (mailShown)
 const shown=()=>lazyPart('mailhtml').then(()=>mailShown(box,said,o,id,text),text);
 if(o.kind!=='email'||o.near){(o.kind=='email'?shown:text)();return}
-const view=await emailViewFor(id,o.event_id);if(!view.html){await shown();if(view.failed)emailRetry(container,box,o,id);return}
+const view=await emailViewFor(id,o);if(!view.html){await shown();if(view.failed)emailRetry(container,box,o,id);return}
 // its frame (events-email-frame.js)
 lazyPart('emailframe').then(()=>emailFrame(box,view,o,id),text)}
 function wireMessage(d,o,id=''){const fill=()=>{if(d.open)fillMessage(d,o,id)};fill();d.addEventListener('toggle',fill)}

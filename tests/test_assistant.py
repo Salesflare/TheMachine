@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import assistant_on_use
 import machine.actions as machine_actions
+import machine.app.conversation as machine_app_conversation
 import machine.app.preparation as machine_app_preparation
 import machine.app.status as machine_app_status
 import machine.app.sync as machine_app_sync
@@ -466,6 +467,20 @@ class Invariants(unittest.TestCase):
         self.assertEqual([i['title'] for i in self.store.originals(sid)],['Add money for your Direct Debit','Money received'])
         sid=self.store.suggest('order2','Top up','Body',[2,1])['id']
         self.assertEqual(self.store.originals(sid)[0]['title'],'Money received')
+
+    def test_only_a_gmail_message_has_more_to_read_than_its_saved_text(self):
+        self.store.commit_page('work', {}, [event()])
+        sid=self.store.suggest('saved','One','Body',[1])['id']
+        app=object.__new__(machine_main.App);app.store=self.store;app.config={'accounts':[{'id':'work','email':'o@example.com'}]}
+        for kind,only in (('outlook.message',True),('imap.message',True),('slack.message',None),('gmail.message',None)):
+            with self.store.connect() as db:db.execute('UPDATE events SET kind=?',(kind,))
+            with patch_everywhere(sources, 'gog_read',side_effect=ValueError('not read')):
+                [item]=app.originals(sid)
+            self.assertEqual(item.get('text_only'),only,kind)  # the page asks api/email for the others only
+            [near]=machine_app_conversation.readable(self.store.event_views([item['event_id']]))
+            self.assertEqual(near.get('text_only'),only,kind)
+            if only:
+                with self.assertRaises(ValueError):app.email_view(sid,item['event_id'])
 
     def test_attachments_skip_embedded_images_and_only_serve_this_cards_files(self):
         payload={'parts':[{'partId':'0','mimeType':'text/plain','body':{'data':'aGk='}},

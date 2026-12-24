@@ -96,7 +96,7 @@ The menu at the start switches Reply, Reply all and Forward, and has **Edit subj
 
 Press Ctrl+Enter or ⌘Enter to send. Esc closes the card and keeps what you wrote as a draft; the trash icon discards it, with **Undo** for a few seconds.
 
-On a phone, or after **Pop out**, the back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
+On a phone, or after **Pop out**, the subject and the first words of the email you answer stay above your text. Tap them to read the whole email. The back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
 
 To send a file, press the paperclip: inside the WhatsApp or Intercom field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp, Intercom and email; other chats send text only. Each file shows over the box with an × to remove it.
 
