@@ -93,7 +93,7 @@ public class NotificationReader extends NotificationListenerService {
         Context app = getApplicationContext();
         String sub = text(extras, Notification.EXTRA_SUB_TEXT);
         String item = PhoneNotes.item(sbn.getKey(), sbn.getPackageName(), sbn.getPostTime(), removed, title, body, sub, n.category);
-        if (!removed && PhoneChats.app(sbn.getPackageName()) && PhoneUpload.chatsOn(this)) item = withChat(item, n);
+        if (!removed && PhoneChats.app(sbn.getPackageName()) && PhoneUpload.chatsSent(this)) item = withChat(item, n);
         PhoneQueue.add(app, pairing, item,
             () -> PhoneUpload.soon(app));
     }
@@ -102,10 +102,14 @@ public class NotificationReader extends NotificationListenerService {
     private static String withChat(String item, Notification n) {
         NotificationCompat.MessagingStyle style = style(n);
         if (style == null) return item;
+        return PhoneChats.with(item, conversation(n), chatName(n, style), style.isGroupConversation(), replyAction(n) != null, messages(style));
+    }
+
+    private static List<PhoneChats.Message> messages(NotificationCompat.MessagingStyle style) {
         List<PhoneChats.Message> out = new ArrayList<>();
         for (NotificationCompat.MessagingStyle.Message m : style.getHistoricMessages()) out.add(message(m, style.getUser()));
         for (NotificationCompat.MessagingStyle.Message m : style.getMessages()) out.add(message(m, style.getUser()));
-        return PhoneChats.with(item, conversation(n), chatName(n, style), style.isGroupConversation(), replyAction(n) != null, out);
+        return out;
     }
 
     private static NotificationCompat.MessagingStyle style(Notification n) {
@@ -145,9 +149,10 @@ public class NotificationReader extends NotificationListenerService {
 
     /**
      * A reply the owner approved on their Machine, through the live notification of exactly that chat (PhoneChats.chatId).
-     * ACCEPTED only once Android delivered it to the chat app. Never on the main thread: it waits for that answer.
+     * at, sender: the message it answers, which the notification must still hold (PhoneChats.holds). ACCEPTED only once
+     * Android delivered it to the chat app. Never on the main thread: it waits for that answer.
      */
-    static PhoneChats.Outcome reply(Context c, String chat, String body) {
+    static PhoneChats.Outcome reply(Context c, String chat, String body, long at, String sender) {
         NotificationReader reader = attached;
         String device = PhoneUpload.device(c);
         if (reader == null || device == null) return PhoneChats.Outcome.AWAY; // nothing is known of what shows now
@@ -163,6 +168,7 @@ public class NotificationReader extends NotificationListenerService {
             if (n == null || !PhoneChats.app(sbn.getPackageName()) || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
             NotificationCompat.MessagingStyle style = style(n);
             if (style == null || !chat.equals(PhoneChats.chatId(sbn.getPackageName(), device, sbn.getKey(), conversation(n), chatName(n, style)))) continue;
+            if (!PhoneChats.holds(conversation(n), style.isGroupConversation(), sbn.getPackageName(), messages(style), at, sender)) continue;
             there = true;
             Notification.Action action = replyAction(n);
             if (action != null) return fire(c, action, body);

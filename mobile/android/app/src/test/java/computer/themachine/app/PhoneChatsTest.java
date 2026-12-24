@@ -65,6 +65,32 @@ public class PhoneChatsTest {
     }
 
     @Test
+    public void aQueuedLineLosesItsMessagesOnceChatsAreOff() {
+        String line = PhoneChats.with(ITEM, "t_1", "Sam Lee", false, true, Arrays.asList(theirs("a ,\"chat\":{ b", 5L)));
+        assertEquals(ITEM, PhoneChats.without(line));
+        assertEquals("pr_1 " + ITEM, PhoneChats.without("pr_1 " + line));
+        assertEquals(ITEM, PhoneChats.without(ITEM));
+    }
+
+    @Test
+    public void aReplyNeedsTheMessageItAnswersWhenTheAppGivesTheChatNoId() {
+        String pkg = "com.facebook.orca", sam = PhoneChats.sender(pkg, "user:77");
+        assertEquals("38a96052046ffe8fc32ef53bdba2d5b3", sam); // tests/test_phone_threads.py has the same one
+        List<PhoneChats.Message> his = Arrays.asList(theirs("Lunch?", 5L)), later = Arrays.asList(theirs("Hello?", 9L));
+        List<PhoneChats.Message> other = Arrays.asList(new PhoneChats.Message("Hi", 9L, "Sam Lee", "user:88", false));
+        List<PhoneChats.Message> unknown = Arrays.asList(new PhoneChats.Message("Hi", 9L, "Sam Lee", null, false));
+        assertTrue(PhoneChats.holds("t_1", false, pkg, other, 5L, sam)); // the app's own id says which chat
+        assertTrue(PhoneChats.holds(null, false, pkg, his, 5L, sam));
+        assertTrue(PhoneChats.holds(null, false, pkg, his, 5L, ""));
+        assertTrue(PhoneChats.holds(null, false, pkg, later, 5L, sam)); // the same person wrote again
+        assertFalse(PhoneChats.holds(null, true, pkg, later, 5L, sam)); // in a group that says nothing of which group
+        assertFalse(PhoneChats.holds(null, false, pkg, other, 5L, sam));
+        assertFalse(PhoneChats.holds(null, false, pkg, other, 9L, sam)); // another sender, at the same moment
+        assertFalse(PhoneChats.holds(null, false, pkg, unknown, 5L, ""));
+        assertFalse(PhoneChats.holds(null, false, pkg, unknown, 0L, null));
+    }
+
+    @Test
     public void aReplyIsAcceptedOnlyOnceAndroidDeliveredIt() {
         assertEquals(PhoneChats.Outcome.GONE, PhoneChats.outcome(false, true, false, true));
         assertEquals(PhoneChats.Outcome.NO_REPLY, PhoneChats.outcome(true, false, false, false));

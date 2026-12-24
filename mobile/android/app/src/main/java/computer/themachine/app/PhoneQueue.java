@@ -73,6 +73,15 @@ final class PhoneQueue {
         }
     }
 
+    /** The lines that wait go on without their chat's messages: the owner turned chats off, or the Machine doesn't take them. */
+    static void withoutChats(Context c) {
+        synchronized (LOCK) {
+            List<String> lines = read(c), out = new ArrayList<>();
+            for (String line : lines) out.add(PhoneChats.without(line));
+            if (!out.equals(lines)) write(c, out);
+        }
+    }
+
     static void append(Context c, String line) {
         synchronized (LOCK) {
             if (count < 0) count = read(c).size();

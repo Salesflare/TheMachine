@@ -10993,6 +10993,8 @@
  },
  "{} message": "Mensagem de {}",
  "{} message from {}": "Mensagem de {1} no {0}",
+ "{} message sent at {}.": "Mensagem do {} enviada às {}.",
+ "{} message sent.": "Mensagem do {} enviada.",
  "{} message to {}": "Mensagem de {} para {}",
  "{} messages": {
   "one": "{} mensagem",

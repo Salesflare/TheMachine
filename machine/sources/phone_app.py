@@ -309,8 +309,9 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
     with "access": "off" when Android's notification access went off on it, and "notes": "declined" beside it when its
     owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'); "call_log": "on" or "off",
-    whether it sends its calls now (phone_calls.state). With the phone_chats flag on, the answer hands over one
-    approved reply for this phone ("reply") when it said "replies": "on"; "replied" says what came of the ones before (machine/sending/phone_reply.py). Returns {'accepted': n,
+    whether it sends its calls now (phone_calls.state). With the phone_chats flag on, the answer says so ("chats": "on"; without
+    it the phone stops sending message lists), and to a phone that said "replies": "on" it hands over one approved reply
+    ("reply"); from one that didn't say on, no message list is taken; "replied" says what came of the ones before (machine/sending/phone_reply.py). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
     token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
     already counted)."""
@@ -339,7 +340,7 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         chats = phone_threads.on(config)
         replies = batch.get('replies') if batch.get('replies') in ('on', 'off') else None
         replied = phone_reply.replied(batch)
-        entries = [e for e in (envelope(device['id'], item, chats=chats) for item in items) if e]
+        entries = [e for e in (envelope(device['id'], item, chats=chats and replies == 'on') for item in items) if e]
         entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
         call_log = phone_calls.state(batch)
     except (ValueError, KeyError, TypeError, AttributeError):
@@ -354,7 +355,7 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
     waiting = phone_reply.OUTBOX.take(device['id'], 1) if chats and replies == 'on' else []
     return {'accepted': accepted, 'duplicates': len(entries) - accepted,
-            **({'reply': waiting[0]} if waiting else {})}
+            **({'chats': 'on'} if chats else {}), **({'reply': waiting[0]} if waiting else {})}
 
 
 def sync_android_app(store, config, account):

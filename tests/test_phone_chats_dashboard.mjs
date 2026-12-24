@@ -13,9 +13,10 @@ const phone={service:'android',email:'',boundary:'personal:phone',group:'other',
  id:'phone',transport:'app-feed',app:'The Machine',display_name:'phone',card_title:'Moto G',last_success:at,last_sync_signals:4,sync_activity:[],total:80,signals_24h:8,state:'{}',
  phones:[{id:'ph_00000000000000aa',label:'Moto G',last_seen:at,access_off:false,declined:false,chats:false}]};
 const without=phone,off={...phone,phone_chats:true},on={...off,phones:[{...phone.phones[0],chats:true}]};
+const both={...on,phones:[...on.phones,{...on.phones[0],id:'ph_00000000000000bb',label:'Pixel 9'}]};
 const gone='The Messenger notification is gone from your phone, so this answer can’t go out from here. Nothing was sent.';
 const todo=(id,kind,status,state)=>({id:id.repeat(16),title:'Answer Sam about lunch',body:'Sam asks if noon works.',scope:'personal',origin:'review',status,created_at:at,updated_at:at,event_ids:[41],
- preparation_result:'Here is the answer.',next_actions:[{kind,revision:'r'+id,label:'Send reply',account_id:'phone',chat_id:'pn:'+id.repeat(32),to_name:'Sam Lee',body:'Noon works, see you there!',max_length:2000,state}]});
+ preparation_result:'Here is the answer.',next_actions:[{kind,revision:'r'+id,label:'Send reply',account_id:'phone',chat_id:'pn:'+id.repeat(32),to_name:'Sam Lee',body:'Noon works, see you there!',max_length:2000,app_url:`https://www.${kind}.com/`,state}]});
 const stopped=todo('a','messenger','prepared',{status:'blocked',error:gone});
 const sent=todo('b','instagram','completed',{status:'sent',message_id:'instagram:job-1',sent_at:at});
 const said=(id,m,text,mine)=>({id,event_id:id,kind:'Messenger',chat:'Sam Lee',title:'Sam Lee',from:mine?'You':'Sam Lee',occurred_at:new Date(Date.now()-m*60000).toISOString(),body:text,
@@ -42,8 +43,9 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:app,hasTouch:app,locale:'en-US',
    ...app?{userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile TheMachineApp/16'}:{}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  if(app)await context.addInitScript(()=>{window.asked=[];window.machinePhone={settings:async()=>({state:'ok'}),noteState:async()=>'on',callState:async()=>'off',
-   chatAccess:async want=>{window.asked.push(want);return window.no?'off':want?'on':'off'}}});
+  if(app)await context.addInitScript(()=>{window.asked=[];window.machinePhone={phoneId:()=>'ph_00000000000000aa',chatState:async()=>sessionStorage.chats||'off',
+   settings:async()=>({state:'ok'}),noteState:async()=>'on',callState:async()=>'off',
+   chatAccess:async want=>{window.asked.push(want);return sessionStorage.chats=want?'on':'off'}}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const shot=async name=>{if(shots)await page.screenshot({path:`${shots}/${name}-${width}x${height}.png`})};
   const card=page.locator('#connectors article[data-conn="phone"]');
@@ -63,7 +65,19 @@ try{
   await card.getByText('Messenger and Instagram chats come in, and answers you approve go out through their notifications.').waitFor();
   assert.equal(await card.getByRole('button',{name:'Turn off'}).count(),app?1:0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
+  assert.equal(await card.getByText('Chats also come in from').count(),0);
   await card.scrollIntoViewIfNeeded();await shot('card-on');
+  if(app){
+   // Two phones: Turn off is this phone's own, and the other one, which still sends, is named
+   await open(both);
+   await card.getByRole('button',{name:'Turn off'}).click();
+   await page.waitForFunction(()=>window.asked.at(-1)===false);
+   await card.getByRole('button',{name:'Turn on'}).waitFor();
+   await card.getByText('Chats also come in from Pixel 9. Turn it off in the app there.').waitFor();
+   await card.scrollIntoViewIfNeeded();await shot('card-two');
+   await open({...both,phones:[both.phones[1],{...both.phones[0],chats:false}]});
+   await card.getByRole('button',{name:'Turn on'}).waitFor();assert.equal(await card.getByRole('button',{name:'Turn off'}).count(),0);
+  }
 
   // an answer whose notification is gone: said plainly, with Messenger to open instead
   await page.goto('about:blank');await page.goto(url+'/#todo='+stopped.id);
@@ -80,7 +94,6 @@ try{
   assert.match(await viewer.innerText(),/Messenger/);
   await shot('viewer');await page.keyboard.press('Escape');
   assert.match(await page.evaluate(a=>String(actionNote(a.state,a.kind,a)),sent.next_actions[0]),/^Instagram message sent/);
-  assert.equal(await page.evaluate(a=>String(openChatApp(a,a.state)),sent.next_actions[0]),'');
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

@@ -46,6 +46,11 @@ def chat_id(package, device, key, conversation, name):
     return 'pn:' + (_hash(package, conversation, n=32) if conversation else _hash(device, key, name, n=32))
 
 
+def at_ms(occurred_at):
+    """An event's time as the phone gave it."""
+    return round(dt.datetime.fromisoformat(occurred_at).timestamp() * 1000)
+
+
 def _said(value, limit):
     if not isinstance(value, str):
         raise ValueError('chat')
@@ -77,6 +82,8 @@ def parse(device, package, key, chat, now_ms):
 def message(account, raw, chat, m):
     """One message of a chat as an event."""
     service, url = APPS[raw['package_name']]
+    # who a chat of two is with, also on the owner's own messages: their id in the app, when it gives one (person)
+    other = '' if chat['group'] else next((x['sender_key'] for x in chat['messages'] if x['sender_key']), '')
     name = chat['name'] or m['sender'] or android_app_name(raw['package_name'])
     who = 'You' if m['mine'] else m['sender'] or name
     return {'account_id': account['id'], 'kind': service + '.message', 'deleted': False,
@@ -86,15 +93,18 @@ def message(account, raw, chat, m):
                          'from': who, 'sender_display': who, 'from_me': m['mine'], 'package_name': raw['package_name'],
                          'app_name': android_app_name(raw['package_name']), 'category': raw.get('category'), 'phone': raw['device'],
                          'transport': 'machine_app', 'source_url': url, 'coverage': COVERAGE,
-                         **({'sender_key': m['sender_key']} if m['sender_key'] else {})}}
+                         **({'sender_key': m['sender_key']} if m['sender_key'] else {}),
+                         **({'chat_with': other} if other else {})}}
 
 
 def person(kind, m):
     """Who the Graph knows this message by: the same full name as a plain notification of the app gives (phone_chats.py),
-    so a chat that came in both ways is one person. The other person in a chat of two; in a group whoever wrote it."""
+    so a chat that came in both ways is one person, and with their id in the app when it gives one: two people of one name
+    stay two (join_keys.Keys.join_names). The other person in a chat of two; in a group whoever wrote it."""
     group, mine = m.get('chat_kind') == 'group', m.get('from_me') is True
     name = '' if group and mine else str(m.get('chat_name' if mine else 'from') or '')
-    return phone_chats.identifier({'app': kind.split('.')[0], 'name': name}), name
+    who, key = phone_chats.identifier({'app': kind.split('.')[0], 'name': name}), m.get('sender_key') or m.get('chat_with')
+    return f'{who}~{key[:12]}' if who and key else who, name
 
 
 def touches(kind, m, weights):

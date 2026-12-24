@@ -10993,6 +10993,8 @@
  },
  "{} message": "{}-bericht",
  "{} message from {}": "{}-bericht van {}",
+ "{} message sent at {}.": "{}-bericht verstuurd om {}.",
+ "{} message sent.": "{}-bericht verstuurd.",
  "{} message to {}": "{}-bericht aan {}",
  "{} messages": {
   "one": "{} bericht",

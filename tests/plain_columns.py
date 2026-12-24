@@ -31,7 +31,7 @@ ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
 try_log.answer try_state.name try_state.value
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
-phone_devices.last_seen phone_devices.ended_why
+phone_devices.last_seen phone_devices.replies phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey

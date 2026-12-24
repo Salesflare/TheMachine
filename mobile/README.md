@@ -257,14 +257,18 @@ and `machine/sending/phone_reply.py`.
 
 1. Their own yes: on the Android card in the app the owner taps **Turn on** (`machinePhone.chatAccess`), and the app's own
    screen (`chats_*` strings) says what goes where and that approved replies go out. Kept for that one Machine
-   (`PhoneLink` `chats`); another Machine, signing out or removing the phone ends it.
+   (`PhoneLink` `chats`); another Machine, signing out or removing the phone ends it. **Turn off** also takes the message
+   lists out of the lines that still wait, and the Machine takes no list from a phone that doesn't say `"replies": "on"`.
+   The button shows this phone's own state (`machinePhone.chatState`) and names another phone that still sends.
 2. `NotificationReader` then adds the notification's own message list (`MessagingStyle`: words, time, sender) to its line
    (`PhoneChats.with`): at most 50 messages and 20,000 characters, the newest kept.
-3. Every upload says `"replies": "on"` or `"off"`. The answer to an upload that says on may hand over one approved reply
-   (`reply`: id, chat, body), once. The Machine wakes the phone for it with a push that shows nothing (`sync`); without the
+3. Every upload says `"replies": "on"` or `"off"`. Each answer of a Machine with the flag on says `"chats": "on"`; without
+   it the phone sends plain notifications only, until an answer says so again. The answer to an upload that says on may hand
+   over one approved reply (`reply`: id, chat, body, and at_ms and sender of the message it answers), once. The Machine wakes the phone for it with a push that shows nothing (`sync`); without the
    push it goes with the next upload, or not at all after a minute.
 4. `NotificationReader.reply` finds the live notification of exactly that chat (`PhoneChats.chatId`, the same id as the
-   Machine's) and runs its reply action. The next upload says what came of it (`replied`): `accepted` only once Android
+   Machine's) and runs its reply action. When the app gives the chat no id of its own, the notification must still hold the
+   message the reply answers, or a later one by the same sender in a chat of two (`PhoneChats.holds`): else it is `gone`. The next upload says what came of it (`replied`): `accepted` only once Android
    delivered it to the chat app; `gone`, `no_reply`, `refused`, `off` or `away` when nothing went out; `unknown` when no answer
    came back, and then it is never sent again.
 

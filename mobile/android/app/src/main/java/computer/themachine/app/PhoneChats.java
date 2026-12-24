@@ -34,14 +34,47 @@ final class PhoneChats {
     static String chatId(String pkg, String device, String key, String id, String name) {
         String of = PhoneNotes.blank(id) ? device + '\n' + PhoneNotes.cut(key, PhoneNotes.KEY_MAX) + '\n' + PhoneNotes.cut(name, NAME_MAX)
             : pkg + '\n' + PhoneNotes.cut(id, ID_MAX);
+        return "pn:" + hash(of);
+    }
+
+    /** A sender's id as the Machine keeps it (phone_threads.parse, sender_key): "" when the app gives none. */
+    static String sender(String pkg, String key) {
+        return PhoneNotes.blank(key) ? "" : hash(pkg + '\n' + PhoneNotes.cut(key, ID_MAX));
+    }
+
+    private static String hash(String of) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(of.getBytes(StandardCharsets.UTF_8));
-            StringBuilder out = new StringBuilder("pn:");
+            StringBuilder out = new StringBuilder();
             for (int i = 0; i < 16; i++) out.append(String.format("%02x", hash[i] & 0xff));
             return out.toString();
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e); // every Android has it
         }
+    }
+
+    /**
+     * Whether a notification that has the chat's id is still the chat a reply was written in. With the app's own
+     * conversation id it is. Without one, someone else by the same name can have taken the notification over: it must
+     * still hold the message the reply answers (at, and sender when the app says who), or, in a chat of two, a message
+     * by that same sender.
+     */
+    static boolean holds(String conversation, boolean group, String pkg, List<Message> messages, long at, String sender) {
+        if (!PhoneNotes.blank(conversation)) return true;
+        for (Message m : messages) {
+            if (m.mine) continue;
+            String who = sender(pkg, m.senderKey);
+            boolean known = !PhoneNotes.blank(sender) && !who.isEmpty();
+            if (known && !who.equals(sender)) continue;
+            if (at > 0 && m.at == at || known && !group) return true;
+        }
+        return false;
+    }
+
+    /** A queued line without its chat's messages (with), as the plain notification it also is. */
+    static String without(String line) {
+        int chat = line.indexOf(",\"chat\":{"); // never inside a value: quotes there are escaped
+        return chat < 0 ? line : line.substring(0, chat) + '}';
     }
 
     /** An upload's body that also says whether replies may go out through this phone, and what came of the last ones. */

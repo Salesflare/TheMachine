@@ -280,6 +280,7 @@ final class Pairing {
         if (ended) {
             for (String key : CALLS) link.remove(key);
             link.remove("chats");
+            link.remove("chats_unwanted");
             link.put("ended", Boolean.TRUE);
         } else link.remove("ended");
     }
@@ -287,7 +288,7 @@ final class Pairing {
     /** Signed out in the app, or another Machine saved: all of it, the owner's yes and the Machine it was bound to too. */
     static void unlink(Map<String, Object> link) {
         forget(link, true);
-        for (String key : new String[] {"consent", "chats", DEVICE, BOUND, SAID, SAID_AT}) link.remove(key);
+        for (String key : new String[] {"consent", "chats", "chats_unwanted", DEVICE, BOUND, SAID, SAID_AT}) link.remove(key);
     }
 
     /**

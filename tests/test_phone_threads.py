@@ -17,6 +17,7 @@ from machine.sending import phone_reply
 from machine.shared_graph import private
 from machine.sources import phone_app, phone_chats, phone_threads
 from pinned import pinned
+import test_todo_about
 
 NOW = '2026-11-30T12:00:00+00:00'
 AT = 1_796_040_000_000  # 2026-11-30T11:20:00Z
@@ -56,6 +57,30 @@ class People(unittest.TestCase):
         self.assertEqual(card_lead.lead_identifiers('messenger.message', mine), ['app:messenger:sam-lee'])
 
 
+class SameName(test_todo_about.Base):
+    def chat(self, n, key='', name='Sam Lee', mine=False):
+        return {'account_id': 'phone', 'source_id': f'chat:{n}', 'kind': 'messenger.message', 'occurred_at': test_todo_about.tg.at(n), 'title': name, 'body': 'Hi',
+                'deleted': False, 'metadata': {'chat_id': f'pn:{key or n}', 'chat_name': name, 'chat_kind': 'dm', 'from': 'You' if mine else name, 'from_me': mine,
+                                               **({'chat_with': key} if key else {}), **({'sender_key': key} if key and not mine else {})}}
+
+    def test_two_people_of_one_name_stay_two_when_the_app_tells_them_apart(self):
+        one, two = 'a' * 32, 'b' * 32
+        self.add(self.chat(1, one), self.chat(2, one, mine=True), test_todo_about.note(3, 'Sam Lee', 'hello there'))
+        self.build()
+        sam = [ids for ids in self.people().values() if any('sam-lee' in i for i in ids)]
+        self.assertEqual([sorted(ids) for ids in sam], [['app:messenger:sam-lee', 'app:messenger:sam-lee~' + 'a' * 12]], 'one id, and a plain notification: one person')
+        self.add(self.chat(4, two))
+        self.build()
+        apart = [ids for ids in self.people().values() if any('~' in i for i in ids)]
+        self.assertEqual(sorted(i for ids in apart for i in ids if '~' in i), ['app:messenger:sam-lee~' + 'a' * 12, 'app:messenger:sam-lee~' + 'b' * 12])
+        self.assertEqual(len(apart), 2)
+
+    def test_without_ids_one_name_is_one_person(self):
+        self.add(self.chat(1), self.chat(2))
+        self.build()
+        self.assertEqual(len([ids for ids in self.people().values() if any('sam-lee' in i for i in ids)]), 1)
+
+
 class Phone(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -69,6 +94,7 @@ class Phone(unittest.TestCase):
         self.addCleanup(setattr, phone_reply, 'OUTBOX', before)
 
     def upload(self, *notes, config=ON, **more):
+        more.setdefault('replies', 'on')  # the owner said yes to chats on this phone
         with pinned(NOW):
             answer = phone_app.accept(self.store, config, self.token, json.dumps({'notifications': list(notes), **more}).encode(), self.limits)
             phone_app.sync_android_app(self.store, config, ACCOUNT)
@@ -98,6 +124,19 @@ class Chats(Phone):
         self.assertEqual(len({e['metadata']['chat_id'] for e in rows}), 1)
         self.assertEqual({e['version'] for e in rows}, {1})
 
+    def test_a_phone_that_says_off_has_no_messages_taken(self):
+        """Also when its queue still held them: off means off."""
+        for replies in ('off', None):
+            with self.subTest(replies=replies):
+                self.upload(note(said('Lunch?')), replies=replies)
+                with pinned('2026-11-30T12:05:00+00:00'):
+                    phone_app.sync_android_app(self.store, ON, ACCOUNT)
+                self.assertEqual([e['kind'] for e in self.kept()], ['android.notification'])
+
+    def test_the_answer_says_whether_chats_are_wanted(self):
+        self.assertEqual(self.upload().get('chats'), 'on')
+        self.assertNotIn('chats', self.upload(config=OFF))  # the phone stops sending lists until it says so again
+
     def test_instagram_and_a_group(self):
         self.upload(note(said('Photos soon', sender='Ana Diaz'), said('Yes!', sender='Sam Lee', at=AT + 1), package=INSTAGRAM, name='Trip', group=True))
         rows = self.kept()
@@ -105,7 +144,7 @@ class Chats(Phone):
                          [('instagram.message', 'Trip', 'Ana Diaz', 'group'), ('instagram.message', 'Trip', 'Sam Lee', 'group')])
 
     def test_its_words_wait_sealed(self):
-        body = json.dumps({'notifications': [note(said('Lunch?', sender_key='user:77'))]}).encode()
+        body = json.dumps({'notifications': [note(said('Lunch?', sender_key='user:77'))], 'replies': 'on'}).encode()
         phone_app.accept(self.store, ON, self.token, body, self.limits)
         with self.store.connect() as db:
             raw = db.execute('SELECT payload FROM android_inbox').fetchone()[0]
@@ -156,7 +195,8 @@ class Replies(Phone):
         super().setUp()
         self.upload(note(said('Lunch?')), replies='on')
         self.chat = self.kept()[0]['metadata']['chat_id']
-        self.action = {'kind': 'messenger', 'account_id': 'phone', 'chat_id': self.chat, 'body': 'Noon works', 'to_name': 'Sam Lee'}
+        self.action = {'kind': 'messenger', 'account_id': 'phone', 'chat_id': self.chat, 'body': 'Noon works', 'to_name': 'Sam Lee',
+                       'answers': {'at_ms': AT, 'sender': ''}}
         self.woken = 0
 
     def wake(self):
@@ -182,7 +222,7 @@ class Replies(Phone):
             if reply := self.upload(replies='on').get('reply'):
                 break
             time.sleep(0.01)
-        self.assertEqual(reply, {'id': 'job-1', 'chat': self.chat, 'body': 'Noon works'})
+        self.assertEqual(reply, {'id': 'job-1', 'chat': self.chat, 'body': 'Noon works', 'at_ms': AT, 'sender': ''})
         self.assertNotIn('reply', self.upload(replies='on'))  # handed over once
         if outcome:
             self.upload(replies='on', replied=[{'id': 'job-1', 'outcome': outcome}])
@@ -237,6 +277,16 @@ class Replies(Phone):
             answer = phone_app.accept(self.store, ON, token, b'{"notifications":[],"replies":"on"}', self.limits)
         self.assertNotIn('reply', answer)
         self.assertFalse(self.outbox.answer('ph_other', 'job-3', 'accepted'))
+
+    def test_a_reply_says_which_message_it_answers(self):
+        """So the phone never puts it in the chat of someone else by that name who took the notification over."""
+        self.upload(note(said('And dinner?', at=AT + 1000, sender_key='user:77'), said('Maybe', at=AT + 2000, mine=True), at=AT + 2000), replies='on')
+        rows = self.kept()
+        with self.store.connect() as db:
+            chats = phone_reply.chats(db, json.dumps([e['id'] for e in rows]), lambda kind, m: False)
+        action = phone_reply.check({'kind': 'messenger', 'account_id': 'phone', 'chat_id': self.chat, 'body': 'Noon works'}, ON, chats)
+        self.assertEqual(action['answers'], {'at_ms': AT + 1000, 'sender': '38a96052046ffe8fc32ef53bdba2d5b3'})  # PhoneChatsTest.java has the same one
+        self.assertEqual(action['app_url'], 'https://www.messenger.com/')
 
     def test_a_draft_answers_only_its_own_chat(self):
         with self.store.connect() as db:

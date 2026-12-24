@@ -42,11 +42,11 @@ It reads notifications and, once you say yes, your calls. It never opens or dism
 
 This is being tried out and isn't on for everyone yet. Where it is, open **Connections**, then Android, in the app on your phone and press **Turn on** next to Messenger and Instagram chats. The app says what goes where first.
 
-- **What comes in:** the messages a Messenger or Instagram notification holds, with who wrote them and when, your own answers there included. Older messages, photos and files stay out.
-- **Answering:** a reply you approve goes out through the chat's notification on your phone, from your own account. Text only.
-- **When it can't:** once the notification is gone, because you read the chat or swiped it away, an answer can't go out from here. Your Machine then says nothing was sent and offers to open Messenger or Instagram instead. The same goes for a phone that is off or out of reach.
+- What comes in: the messages a Messenger or Instagram notification holds, with who wrote them and when, your own answers there included. Older messages, photos and files stay out.
+- Answering: a reply you approve goes out through the chat's notification on your phone, from your own account. Text only.
+- When it can't: once the notification is gone, because you read the chat or swiped it away, an answer can't go out from here. Your Machine then says nothing was sent and offers to open Messenger or Instagram instead. The same goes for a phone that is off or out of reach. A Machine you host yourself without our relay can't wake your phone: keep the app open on it when you send, or nothing goes out and the to-do says so.
 
-Press **Turn off** in the same place to stop. Messages already in stay.
+Press **Turn off** in the same place to stop. Messages already in stay. It stops this phone only; the card names another phone that still sends its chats.
 
 ## Connect it
 

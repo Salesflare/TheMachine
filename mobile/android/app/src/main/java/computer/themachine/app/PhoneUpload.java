@@ -112,20 +112,42 @@ public class PhoneUpload extends JobService {
         return machine != null && machine.equals(PhoneLink.get(c, "chats")) && notesOn(c) && NotificationReader.allowed(c);
     }
 
+    /** Whether message lists go now: also not while the Machine says it doesn't take them (its flag is off). */
+    static boolean chatsSent(Context c) {
+        return chatsOn(c) && !PhoneLink.flag(c, "chats_unwanted");
+    }
+
     static void chats(Context c, boolean on) {
-        PhoneLink.put(c, "chats", on ? MachinePushService.machine(c) : null);
+        PhoneLink.put(c, "chats", on ? MachinePushService.machine(c) : null, "chats_unwanted", null);
+        if (!on) PhoneQueue.withoutChats(c); // off means off, also for what still waits here
         now(c); // the Machine hears it at once
     }
 
     /** What came of the replies this phone took, until an upload said so (this process only: never sent twice). */
     private static final List<String> REPLIED = new ArrayList<>();
 
+    /** Each answer says whether the Machine takes chats ("chats": "on"). When it doesn't, only plain notifications go,
+     *  until an answer says so again (the hourly upload asks). */
+    private static void wanted(Context c, String answer) {
+        if (!chatsOn(c)) return;
+        boolean off;
+        try {
+            off = !"on".equals(new JSONObject(answer).optString("chats"));
+        } catch (JSONException e) {
+            return;
+        }
+        if (off == PhoneLink.flag(c, "chats_unwanted")) return;
+        PhoneLink.put(c, "chats_unwanted", off ? Boolean.TRUE : null);
+        if (off) PhoneQueue.withoutChats(c);
+    }
+
     /** The reply an upload's answer hands over: run once, its outcome said with the next upload. True when there was one. */
     private static boolean replied(Context c, String answer) {
         try {
             JSONObject reply = new JSONObject(answer).optJSONObject("reply");
             if (reply == null) return false;
-            PhoneChats.Outcome outcome = chatsOn(c) ? NotificationReader.reply(c, reply.getString("chat"), reply.getString("body"))
+            PhoneChats.Outcome outcome = chatsOn(c) ? NotificationReader.reply(c, reply.getString("chat"), reply.getString("body"),
+                    reply.optLong("at_ms"), reply.optString("sender"))
                 : PhoneChats.Outcome.OFF;
             REPLIED.add(PhoneChats.outcomeOf(reply.getString("id"), outcome));
             return true;
@@ -322,21 +344,23 @@ public class PhoneUpload extends JobService {
         int max = Math.max(1, Math.min(PhoneNotes.BATCH_MAX, PhoneLink.number(c, "batch", PhoneNotes.BATCH_MAX)));
         for (int round = 0; round < ROUNDS; round++) {
             if (STOP.get()) return true;
+            boolean on = chatsOn(c), lists = chatsSent(c); // looked at once: a request that says off never holds a list
             List<String> mine = new ArrayList<>(), lines = new ArrayList<>(); // only this pairing's lines (Pairing.owns)
             for (String kept : PhoneQueue.peek(c)) {
                 if (!p.owns(kept)) continue;
                 mine.add(kept);
-                lines.add(Pairing.lineOf(kept));
+                lines.add(lists ? Pairing.lineOf(kept) : PhoneChats.without(Pairing.lineOf(kept)));
             }
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(mine.subList(0, n));
             List<String> told = new ArrayList<>(REPLIED);
-            String[] answer = post(c, p, url, PhoneChats.said(PhoneCalls.said(PhoneNotes.batch(lines, n, access(c)), CallLogReader.on(c)), chatsOn(c), told));
+            String[] answer = post(c, p, url, PhoneChats.said(PhoneCalls.said(PhoneNotes.batch(lines, n, access(c)), CallLogReader.on(c)), on, told));
             if (answer == null) return false; // the pairing changed meanwhile: this answer counts for nothing
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
                     REPLIED.removeAll(told);
+                    wanted(c, answer[1]);
                     if (!replied(c, answer[1]) && n >= lines.size()) return false;
                     break;
                 case DROP:

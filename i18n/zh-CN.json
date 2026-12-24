@@ -10841,6 +10841,8 @@
  },
  "{} message": "{}条消息",
  "{} message from {}": "{}条来自{}的消息",
+ "{} message sent at {}.": "{}消息已于{}发送。",
+ "{} message sent.": "{}消息已发送。",
  "{} message to {}": "{}条发给{}的消息",
  "{} messages": {
   "other": "{}条消息"

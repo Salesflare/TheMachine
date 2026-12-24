@@ -3,7 +3,8 @@ one owner-approved text, through the notification's own reply action, as if type
 (next_actions.validate); PhoneReplyTransport leaves an approved one for the phone the chat came in on, wakes it, and
 waits for what the phone says came of it. It counts as sent only once Android handed it to the app's reply action.
 
-An answer can only go out while the chat's notification still shows on the phone. Gone (read, or swiped away), nothing
+An answer can only go out while the chat's notification still shows on the phone, and when the app gives the chat no id
+of its own, while it still holds the message answered (PhoneChats.holds: someone of the same name may have taken it over). Gone (read, or swiped away), nothing
 is sent and the to-do says so, with the app to open instead. A reply the phone took and never answered for stays
 unconfirmed and is never sent again (imessage_send.Outbox)."""
 import contextlib
@@ -18,6 +19,7 @@ from machine.sources import phone_threads
 from machine.step_labels import to_shown
 
 SENDS = tuple(service for service, _ in phone_threads.APPS.values())
+APP_URLS = dict(phone_threads.APPS.values())
 FIELDS = {'kind', 'label', 'account_id', 'chat_id', 'to_name', 'body'}
 MAX_LENGTH = 2000
 CHAT_ID = re.compile(r'pn:[0-9a-f]{32}')
@@ -31,7 +33,7 @@ def name(kind):
 
 
 def said(kind, code):
-    """A reply that didn't go out, as its to-do says it; the page adds a link to the app (openChatApp)."""
+    """A reply that didn't go out, as its to-do says it; the page adds a link to the app (app_url)."""
     app = name(kind)
     if code == 'gone':
         return i18n.t('The {} notification is gone from your phone, so this answer can’t go out from here. Nothing was sent.', app)
@@ -45,13 +47,16 @@ def said(kind, code):
 
 
 def chats(db, event_ids, group):
-    """The phone chats among a to-do's own messages, for check: {chat_id: {account_id, kind, name, group}}."""
+    """The phone chats among a to-do's own messages, for check: {chat_id: {account_id, kind, name, group,
+    answers: their newest message there, which a reply is an answer to}}."""
     out = {}
-    for kind, account, meta in db.execute('SELECT e.kind,e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id '
+    for kind, account, meta, at in db.execute('SELECT e.kind,e.account_id,e.metadata,e.occurred_at FROM events e JOIN json_each(?) ids ON ids.value=e.id '
                                           'WHERE e.kind IN (SELECT value FROM json_each(?)) ORDER BY e.occurred_at', (event_ids, json.dumps(phone_threads.KINDS))):
         m = json.loads(meta)
         if m.get('chat_id'):
-            out[m['chat_id']] = {'account_id': account, 'kind': kinds.KINDS[kind]['send'], 'name': m.get('chat_name') or '', 'group': group(kind, m)}
+            answers = out.get(m['chat_id'], {}).get('answers') if m.get('from_me') else {'at_ms': phone_threads.at_ms(at), 'sender': m.get('sender_key') or ''}
+            out[m['chat_id']] = {'account_id': account, 'kind': kinds.KINDS[kind]['send'], 'name': m.get('chat_name') or '', 'group': group(kind, m),
+                                 'answers': answers}
     return out
 
 
@@ -70,7 +75,9 @@ def check(value, config, phone_chats):
     chat = (phone_chats or {}).get(str(value.get('chat_id') or ''))
     if not chat or chat['kind'] != value['kind'] or chat['account_id'] != value.get('account_id'):
         raise ValueError(f'Send only in an existing {app} chat: one from this task’s own messages (its metadata.chat_id)')
-    result.update(account_id=chat['account_id'], chat_id=str(value['chat_id']), to_name=chat['name'] or f'{app} chat', max_length=MAX_LENGTH)
+    result.update(account_id=chat['account_id'], chat_id=str(value['chat_id']), to_name=chat['name'] or f'{app} chat', max_length=MAX_LENGTH,
+                  app_url=APP_URLS[value['kind']],  # where the to-do sends the owner when it can't go out from here
+                  **({'answers': chat['answers']} if chat.get('answers') else {}))
     to_shown(result, chat)
     body = value.get('body')
     if not isinstance(body, str) or not body.strip() or len(body) > MAX_LENGTH or '\x00' in body:
@@ -135,7 +142,7 @@ class PhoneReplyTransport:
 
     def send(self, action, job, *, mirror_wait=None):
         chat, _ = self.chat(action)
-        item = self.outbox.put(chat['phone'], job['id'], action['chat_id'], action['body'])
+        item = self.outbox.put(chat['phone'], job['id'], action['chat_id'], action['body'], **(action.get('answers') or {}))
         if self.wake:
             self.wake()
         with mirror_wait or contextlib.nullcontext():
