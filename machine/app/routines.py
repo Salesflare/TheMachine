@@ -45,6 +45,7 @@ from machine.prompts import bias
 from machine.text import encoded
 from machine.learning import memory_use
 from machine.store import events as event_store
+from machine.store import runtime_items
 import error_feed
 from models import background_model, openclaw_model, small_model
 from machine.todos import recurring
@@ -1286,6 +1287,8 @@ class RoutinesApp:
             return  # still going, or the Gateway is away for a moment: next step
         error = 'no_result' if status == 'ok' else receipt.get('error') or 'runtime_error'
         with self.store.connect() as db:
+            if error == 'no_result' and (runtime_items.run(db, run['id']) or {}).get('resumed'):
+                error = 'runtime_lost'  # cut off on its way: its result can be what got lost
             self.routine_failed(db, run['id'], error, self.routines_stamp())
 
     # --- script steps (the owner's own commands, on this Machine) ---------------------------------------------------
