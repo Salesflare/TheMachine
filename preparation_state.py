@@ -457,8 +457,13 @@ def handed_back(db, suggestion_id):
     """Whether a held save of this to-do went back to a run for newer messages since the owner's last word on it: then its
     next held save lands as it is. Per to-do, not per run: a run in between that waited for a Slack read made it forget,
     and a to-do whose people kept writing never showed (2026-12)."""
+    return times_handed_back(db, suggestion_id) > 0
+
+
+def times_handed_back(db, suggestion_id):
+    """How often it did since then: never more than once, which the service log's line shows (handled_check.held_release)."""
     since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (suggestion_id,)).fetchone()[0] or ''
-    return bool(db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND id LIKE 'newer:%' LIMIT 1", (suggestion_id, since)).fetchone())
+    return db.execute("SELECT count(*) FROM decisions WHERE suggestion_id=? AND created_at>=? AND id LIKE 'newer:%'", (suggestion_id, since)).fetchone()[0]
 
 
 def lost_hold(db, suggestion_id, job_id):
