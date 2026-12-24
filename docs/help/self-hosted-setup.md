@@ -24,7 +24,7 @@ On Linux or macOS (macOS is in beta):
 
 On Windows (beta), it runs inside WSL2. In PowerShell, run `irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex`. It sets up WSL2 with Ubuntu and everything the app needs, then runs `./install.sh`.
 
-Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again. Otherwise you choose your AI in the dashboard: see [Choose your AI](model.md#choose-your-ai-on-your-own-computer).
+Already signed in to Claude Code there, with a paid Claude plan? The installer asks if your Machine may use it, so you don't sign in to a model again. Otherwise you choose your AI in the dashboard: see [Choose your AI](choose-your-ai.md).
 
 Using OpenClaw on that computer already? Your Machine then works with it, and takes its model and sign-in from there.
 

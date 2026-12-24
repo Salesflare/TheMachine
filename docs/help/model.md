@@ -36,18 +36,6 @@ On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth logi
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
-## Choose your AI on your own computer
-
-On a computer of your own, without OpenClaw, **Settings**, **Model** is where you choose the AI. Until there is one, the dashboard says **Choose your AI**.
-
-- **Continue with ChatGPT**: your ChatGPT plan. Turn on **Also for work it does by itself** too: without it, nothing gets checked or prepared for you.
-- **Use Claude**: your Claude plan, through Claude Code on your Machine's computer. Install it there and sign in first.
-- **API key**: from Anthropic, OpenAI, Google Gemini, Mistral or OpenRouter. Pick the provider, paste the key and press **Use this key**. You pay the provider for what your Machine uses. The key stays on that computer and is never shown again.
-
-Your Machine tries a new choice with a short question first. No answer? Then it says why and keeps the AI it had.
-
-In a terminal, `assistant ai` does the same.
-
 ## Straight to ChatGPT
 
 On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
