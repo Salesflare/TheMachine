@@ -279,7 +279,7 @@ class Reach(unittest.TestCase):
                 self.rows.append((link, self.seed(db, link, self.doomed, OTHER if link.table in inventory.LEDGER else MARK)))
                 self.others.append((link, self.seed(db, link, self.kept, OTHER)))
             # A list naming both what goes and what stays: it keeps what stays
-            self.mixed = [(link, put(db, link.table, {link.column: json.dumps([self.doomed[link.kind], self.kept[link.kind]]),
+            self.mixed = [(link, put(db, link.table, {link.column: json.dumps([json.loads(self.value(who, link))[0] for who in (self.doomed, self.kept)]),
                                                       **dict([link.where] if link.where else [])}, OTHER))
                           for link in inventory.links() if link.json and link.table not in WORLD and link.table not in inventory.LEDGER]
 
@@ -336,7 +336,7 @@ class Reach(unittest.TestCase):
     def assertLists(self, path):
         """Each row naming both what the path removed and what stays is still there, with only what stays."""
         with self.store.connect() as db:
-            found = {(link.table, link.column): (json.loads(row[link.column]) if row else None, [self.kept[link.kind]])
+            found = {(link.table, link.column): (json.loads(row[link.column]) if row else None, json.loads(self.value(self.kept, link)))
                      for link, row in ((link, self.row(db, link, rowid)) for link, rowid in self.mixed) if self.reached(path, link)}
         self.assertEqual({'board_backfill_asks', 'card_uses', 'graph_unnamed'} - {t for t, _ in found}, set())
         self.assertEqual({k: v for k, v in found.items() if v[0] != v[1]}, {})
