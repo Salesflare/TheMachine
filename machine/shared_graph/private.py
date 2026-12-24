@@ -7,7 +7,6 @@ import json
 import re
 import sqlite3
 
-import timeutil
 from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
@@ -213,10 +212,9 @@ def store(db, others=None, mine=None):
             del new[n]
     new.update((n, ids) for n, ids in others.items() if n not in on)
     new = {n: {i for i in ids if on.get(i, n) == n and not mine(i)} - {n} for n, ids in new.items() if not mine(n)}
-    db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(people - set(new))])
-    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in new.items() if n in rows and ids != rows[n]])
-    db.executemany("INSERT INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,'side')",
-                   [(n, timeutil.now(), json.dumps(sorted(ids))) for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})])
+    from machine.shared_graph import core as shared_graph  # noqa: PLC0415 - it imports this module, and owns the table
+    shared_graph.write_private(db, people - set(new), {n: ids for n, ids in new.items() if n in rows and ids != rows[n]},
+                               {n: ids for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})}, 'side')
 
 
 def left_the_graph(db, nodes):
