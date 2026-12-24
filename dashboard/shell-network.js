@@ -123,12 +123,14 @@ const localCache=(()=>{const DB='tm-cache',MAX_AGE=7*864e5,MAX_BYTES=8e6,MAX_ITE
 // `fresh` once it is in; later, live first and the kept copy only while the Machine can't be reached.
 const liveSeen=new Set(),liveNext=new Map();
 // delta: the path answers ?since=<its last _token> with only what changed (machine/web/status_delta.py), see deltaGet
-async function cachedGet(path,fresh,delta){const get=delta?deltaGet:request;if(!localCache.on)return get(path);
+// The Graph without its boards (?part=lists) opens from the whole answer when only that was kept: a copy from before the
+// lists came apart (December 2026), or the last visit to Projects
+async function cachedGet(path,fresh,delta){const get=delta?deltaGet:request,name='get:'+path,keep=v=>{localCache.put(name,v);return v},kept=async()=>await localCache.read(name)||localCache.read(name.split('?part')[0]);if(!localCache.on)return get(path);
  if(liveNext.has(path)){const v=liveNext.get(path);liveNext.delete(path);return v}
- if(!liveSeen.has(path)){liveSeen.add(path);const hit=await localCache.read('get:'+path);
-  if(hit){get(path).then(v=>{localCache.put('get:'+path,v);if(JSON.stringify(v)===JSON.stringify(hit.value))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(hit.at)});return hit.value}}
- try{const v=await get(path,{restartWait:false});localCache.put('get:'+path,v);return v}
- catch(e){if(e.offline){const hit=await localCache.read('get:'+path);if(hit){staleMark(hit.at);return hit.value}if(e.restarting){const v=await get(path);localCache.put('get:'+path,v);return v}}throw e}}  // nothing kept: wait for the restart
+ if(!liveSeen.has(path)){liveSeen.add(path);const hit=await kept();
+  if(hit){get(path).then(v=>{keep(v);if(JSON.stringify(v)===JSON.stringify(hit.value))return;liveNext.set(path,v);fresh?.()},e=>{if(e.offline)staleMark(hit.at)});return hit.value}}
+ try{return keep(await get(path,{restartWait:false}))}
+ catch(e){if(e.offline){const hit=await kept();if(hit){staleMark(hit.at);return hit.value}if(e.restarting)return keep(await get(path))}throw e}}  // nothing kept: wait for the restart
 // A GET whose answer comes as the changes since the one this page holds (its _token sent back as ?since=), put together
 // again (deltaJoin): the Graph tab's overview, asked on each visit and mostly the same. The answer held stays as the
 // server sent it; each caller gets its own copy, without the token. One that doesn't fit is asked again whole.

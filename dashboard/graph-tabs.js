@@ -94,9 +94,9 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
   if(version!==graphRequest||$('#people-query').value.trim()!==q)return;  /* a late answer to an older search changes nothing */
   if(p.failed&&!p.items.length)throw new Error('Couldn’t search. Try again.');
   const ask=describeRow(q,p.items);draw(p.items.length?html`${ask}<div class="graph-found">${pagerSlot(key)}</div>`:ask?html`${ask}${describeMiss?.q===q?'':html`<p class="graph-note muted graph-found">Nothing found by that name.</p>`}`:html`<div class="empty all-clear graph-found"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing found.</strong>Try another name.</div></div>`,'search');pagerMount(view);if(describeWant===q){describeWant='';if(ask)describeRun(q)}return}
- const forTeam=graphTeam;let g=await cachedGet(graphTeam||graphPane==='held'?'api/graph?view=team':graphPane==='projects'?'api/graph':'api/graph?part=lists',graphFresh,true);graphSharing=g.sharing||graphSharing;graphTeammates=g.teammates||graphTeammates;if(g.team&&!teamOn())g=await request('api/graph');
+ const forTeam=graphTeam;const lists=graphPane!=='projects';let g=await cachedGet(graphTeam||graphPane==='held'?'api/graph?view=team':lists?'api/graph?part=lists':'api/graph',graphFresh,true);graphSharing=g.sharing||graphSharing;graphTeammates=g.teammates||graphTeammates;if(g.team&&!teamOn())g=await request('api/graph');
  if(forTeam!==graphTeam)return;  // Mine or Team changed while this loaded: the newer load draws
- if(!g.team){graphContactsIn=g.contacts_in||[];graphPart=!g.boards;
+ if(!g.team){graphContactsIn=g.contacts_in||[];graphPart=lists;
   // People and Organizations come without the boards: Projects shows those of its last answer until its own is in
   if(g.boards)graphRest={boards:g.boards,board_suggestions:g.board_suggestions,project_names:g.project_names,person_names:g.person_names};else if(graphRest)g={...g,...graphRest};else graphBoards=g.board_list||[]}
  const team=!!g.team&&(graphTeam||graphPane==='held');const start=team?shareNote(g.sharing):'';
@@ -109,7 +109,7 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
   {id:'orgs',label:'Organizations',html:graphTabs('orgs')||graphEmpty('orgs',true)},
   ...(g.held?.length||graphPane==='held'?[{id:'held',label:'Held back',html:heldPane(g.held)}]:[])].filter(p=>p.html)
  :[{id:'people',label:'People',html:waitTop(g,html`${todayLine('people')}${sameList(g.same_person)}${graphTabs('people')||graphEmpty('people',false,g.read)}${hiddenSenders(g.hidden_senders)}`)},
-  {id:'projects',label:'Projects',html:!g.boards?html`<p class="pager-loading" role="status">Loading…</p>`:(h=>h&&waitTop(g,html`${todayLine('projects')}${h}`))(projectsPane(g))},
+  {id:'projects',label:'Projects',html:graphPart&&!g.boards?html`<p class="pager-loading" role="status">Loading…</p>`:(h=>h&&waitTop(g,html`${todayLine('projects')}${h}`))(projectsPane(g))},
   {id:'orgs',label:'Organizations',html:waitTop(g,html`${todayLine('orgs')}${orgDoubles(g.org_doubles)}${graphTabs('orgs')||graphEmpty('orgs')}`)}].filter(p=>p.html);
  if(!team&&graphPart)graphMineBoards=null;
  const current=(panes.find(p=>p.id===graphPane)||panes.find(p=>p.id==='people')||panes[0])?.id;graphCountsSet(g.counts);if(version===graphRequest){graphShown=current||'';graphHashSync();graphSubSync()}
