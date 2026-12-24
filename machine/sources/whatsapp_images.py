@@ -303,8 +303,8 @@ def waiting(db, accounts, stamp=None, limit=PER_STEP):
         return []
     at = dt.datetime.fromisoformat(stamp or timeutil.now())
     ready = [(at - dt.timedelta(seconds=s)).isoformat() for s in BACKOFF]
-    over = ' OR '.join(f'(tries={n + 1} AND updated_at<=?)' for n in range(len(BACKOFF)))
-    return [dict(r) for r in db.execute(f"SELECT * FROM whatsapp_photos WHERE status IN ('waiting','kept') AND tries<? AND (tries=0 OR {over}) "
+    return [dict(r) for r in db.execute("SELECT * FROM whatsapp_photos WHERE status IN ('waiting','kept') AND tries<? "
+                                        'AND (tries=0 OR (tries=1 AND updated_at<=?) OR (tries=2 AND updated_at<=?)) '  # one per BACKOFF
                                         'AND account_id IN (SELECT value FROM json_each(?)) ORDER BY created_at LIMIT ?',
                                         (TRIES, *ready, json.dumps(ids), limit))]
 
@@ -469,10 +469,9 @@ def sweep(db, config, accounts, settled=None):
     settled: a photo noted after it may still wait for its sync to store its message, so it stays.
     It runs every few seconds and almost always finds nothing, so it looks without the write lock, the folder and its
     files included, and takes the lock only for what it found, looking again under it."""
-    stale = ('p.account_id NOT IN (SELECT value FROM json_each(?)) '
+    stale = ('SELECT p.id FROM whatsapp_photos p WHERE p.account_id NOT IN (SELECT value FROM json_each(?)) '
              'OR (NOT EXISTS(SELECT 1 FROM events e WHERE e.account_id=p.account_id AND e.source_id=p.source_id AND e.deleted=0) '
-             "AND (p.status<>'waiting' OR p.created_at<?))")
-    left = 'account_id NOT IN (SELECT value FROM json_each(?)) OR at<?'
+             "AND (p.status<>'waiting' OR p.created_at<?)) LIMIT ?")
     ids = json.dumps(list(accounts))
     # left-out marks (suppress) of removed connections, and those past the sync's reread window (left_out_days)
     marks = (ids, (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=left_out_days(config))).isoformat())
@@ -485,16 +484,16 @@ def sweep(db, config, accounts, settled=None):
         paths = [folder(config) / r[0] for r in db.execute("SELECT id FROM whatsapp_photos WHERE status IN ('kept','read','unread')").fetchall()]
         return [p for p in paths if message_seal.is_sealed_file(p) != protected and p.exists()], protected
     files = unlike()[0] if key else []
-    if not (files or db.execute(f'SELECT 1 FROM whatsapp_photos p WHERE {stale} LIMIT 1', (ids, settled or '9999')).fetchall()
-            or db.execute(f'SELECT 1 FROM whatsapp_media_left_out WHERE {left} LIMIT 1', marks).fetchall()):
+    if not (files or db.execute(stale, (ids, settled or '9999', 1)).fetchall()
+            or db.execute('SELECT 1 FROM whatsapp_media_left_out WHERE account_id NOT IN (SELECT value FROM json_each(?)) OR at<? LIMIT 1', marks).fetchall()):
         return 0
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
-    gone = [r[0] for r in db.execute(f'SELECT p.id FROM whatsapp_photos p WHERE {stale}', (ids, settled or '9999')).fetchall()]
+    gone = [r[0] for r in db.execute(stale, (ids, settled or '9999', -1)).fetchall()]
     for photo in gone:
         db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
         (folder(config) / photo).unlink(missing_ok=True)
-    db.execute(f'DELETE FROM whatsapp_media_left_out WHERE {left}', marks)
+    db.execute('DELETE FROM whatsapp_media_left_out WHERE account_id NOT IN (SELECT value FROM json_each(?)) OR at<?', marks)
     if files:
         files, protected = unlike()
         for path in files:

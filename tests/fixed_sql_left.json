@@ -692,9 +692,6 @@
  "team_learnings.py": {
   "ensure": 4
  },
- "machine/sources/whatsapp_images.py": {
-  "waiting": 2
- },
  "work_removal.py": {
   "_chunks": 2,
   "_file_rows": 2
