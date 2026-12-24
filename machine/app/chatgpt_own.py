@@ -48,7 +48,7 @@ class ChatGPTOwnApp:
         try:
             if do == 'sign_in':
                 self.chatgpt_own_stop()
-                attempt = own_chatgpt.Attempt(self.config, background, words, args.get('another') is True, away=args.get('away') is True)
+                attempt = own_chatgpt.Attempt(self.config, background, words, args.get('another') is True, away=args.get('away') is True, works=chatgpt_plan.works)
                 self._chatgpt_attempt, self._chatgpt_ended = attempt, None
                 threading.Thread(target=self.chatgpt_own_wait, args=(attempt,), name='chatgpt-own', daemon=True).start()
                 out = {'url': attempt.url}
