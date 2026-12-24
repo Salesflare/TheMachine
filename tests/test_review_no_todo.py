@@ -377,6 +377,19 @@ class NoTodo(unittest.TestCase):
         with self.assertRaises(NotFinished):
             self.finish(self.line(0, 'owner'))
 
+    def test_the_thread_is_read_by_its_own_index(self):
+        # By account or time it read years of mail for every conversation of the review, with the database held for over a minute
+        plans = []
+        with self.store.connect() as db:
+            class Asked:
+                def execute(self, sql, args=()):
+                    plans.append([r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, args)])
+                    return db.execute(sql, args)
+            card = self.card(0)
+            row = db.execute('SELECT id,account_id,kind,title,?1 occurred_at,metadata FROM events WHERE id=?2', ('2999-01-01', self.ids[0])).fetchone()
+            self.assertEqual(review_second_look._untouched(Asked(), row), (card, 'Sign the form'))
+        self.assertIn('events_thread_id', plans[0][0])
+
     def test_off_nothing_is_asked(self):
         self.assertTrue(feature_flags.on({}, 'review_who_next'))  # on for everyone since 2026-12-24, false turns it off
         for config in ({'review_who_next': 'yes'}, {'review_who_next': False}):
