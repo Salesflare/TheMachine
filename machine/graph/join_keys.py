@@ -290,8 +290,8 @@ def private_parts(db, union, nodes):
 
 
 def private_otherwise(db):
-    """Before a build's publish: {person: their identifiers} of who is private toward the team without Keep private of their
-    own: part of the owner's own life (work_or_personal.own_life), or at an organization kept private. That is read from
+    """Before a build's publish: {person: (their identifiers, why)} of who is private toward the team without Keep private of their
+    own: part of the owner's own life (work_or_personal.own_life: 'side'), or at an organization kept private (its id). Read from
     their record, so who this build lets go of is written down (shared_graph/private.py store)."""
     rows = _private_rows(db)
     if rows is None:
@@ -301,7 +301,7 @@ def private_otherwise(db):
                         "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?)))", (json.dumps(sorted(n for n in rows if n.startswith('org:'))),)):
         info = json.loads(r[1])
         if r[0] not in rows and (own_life(info) or info.get('org') in rows):
-            out[r[0]] = {str(i) for i in info.get('identifiers') or ()} | {r[0]}
+            out[r[0]] = {str(i) for i in info.get('identifiers') or ()} | {r[0]}, 'side' if own_life(info) else info['org']
     return out
 
 
