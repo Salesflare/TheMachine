@@ -193,17 +193,17 @@ def check_prerequisites():
     node_version = version_tuple(run([node, '--version']).stdout) if node else None
     if node and supported_node(node_version):
         say(f'  ok    node {".".join(map(str, node_version))} ({node})')
-        if not facts['never'] and not supported_node(node_version, OPENCLAW_NODE_FLOORS):
+        if not facts.get('never') and not supported_node(node_version, OPENCLAW_NODE_FLOORS):
             say(f'  note  OpenClaw {required_openclaw()} needs Node.js {OPENCLAW_NODE_REQUIREMENT}: update Node.js before you update OpenClaw')
     else:
         ok = False
         say(f'  FAIL  need Node.js {NODE_REQUIREMENT}; install a supported version and rerun'
             + ('' if not MACOS else ' (Homebrew: brew install node@24, then put it on your PATH as brew says)'))
     facts['node'] = node
-    if ok and not facts['never']:  # what can still be missing for an update is OpenClaw
+    if ok and not facts.get('never'):  # what can still be missing for an update is OpenClaw
         nightly.at('openclaw')
 
-    openclaw = None if facts['never'] else resolve_tool(shutil.which('openclaw') or openclaw_pin.known(Paths().config))
+    openclaw = None if facts.get('never') else resolve_tool(shutil.which('openclaw') or openclaw_pin.known(Paths().config))
     want = required_openclaw()
     if openclaw:
         got = run([openclaw, '--version']).stdout
@@ -214,7 +214,7 @@ def check_prerequisites():
             say(f'  note  to update: openclaw backup create --verify, then openclaw update --channel stable --tag {want}. It migrates'
                 ' OpenClaw\'s data and restarts its Gateway; after a plain npm install, run openclaw doctor --fix before the restart')
         facts['openclaw_version'] = have
-    elif facts['never']:
+    elif facts.get('never'):
         pass
     elif openclaw_off.in_file(Paths().config):  # The Machine works without it, so an update does too
         say('  skip  openclaw: not used here')
@@ -2473,7 +2473,7 @@ def install(args, paths, interactive, unattended):
     nightly.at('bridge')
     if not (ahead.result() if ahead else prepare(*steps, unattended=unattended)):
         return 1
-    if interactive and facts['never']:
+    if interactive and facts.get('never'):
         own_install.offer_ai(config, onboarding.UI(), offer_claude)
     if args.activate:
         config = activate(paths)

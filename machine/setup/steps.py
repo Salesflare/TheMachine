@@ -53,7 +53,7 @@ def state(name, detail, **more):
 
 def node_state(s):
     version = s.ins.version_tuple(s.ins.run([s.facts['node'], '--version']).stdout) if s.facts['node'] else None
-    new = not s.facts['openclaw'] and not s.facts['never']  # an OpenClaw still to install needs its own, newer Node.js, with npm
+    new = not s.facts['openclaw'] and not s.facts.get('never')  # an OpenClaw still to install needs its own, newer Node.js, with npm
     floors, want = (s.ins.OPENCLAW_NODE_FLOORS, s.ins.OPENCLAW_NODE_REQUIREMENT) if new else (s.ins.NODE_FLOORS, s.ins.NODE_REQUIREMENT)
     if s.ins.supported_node(version, floors) and (not new or s.ins.npm_beside(s.facts['node'])):
         return state('done', 'Node.js ' + '.'.join(map(str, version)))
@@ -123,7 +123,7 @@ def tailscale_state(s):
 
 def settings_state(s):
     files = [s.paths.config, s.paths.data / 'api-token', s.paths.data / 'owner-token', s.paths.cli]
-    if all(path.exists() for path in files) and not (s.facts['never'] and not s.ins.engine_release.starts(s.ins.engine_host.program(s.config()))):
+    if all(path.exists() for path in files) and not (s.facts.get('never') and not s.ins.engine_release.starts(s.ins.engine_host.program(s.config()))):
         return state('done', f'Your settings are in {s.paths.config}.')
     return state('todo', 'Writes your settings, new keys only you can read, and the `assistant` command. Existing ones stay.',
                  writes=[str(path) for path in files if not path.exists()])
@@ -180,7 +180,7 @@ def run_settings(s):
     config = s.ins.setup_config(False, s.facts, s.paths)
     s.ins.setup_secrets(config, s.facts, s.paths)
     s.ins.install_cli(s.paths)
-    if s.facts['never'] and not s.ins.prepare(s.facts, s.paths, True, True, False):
+    if s.facts.get('never') and not s.ins.prepare(s.facts, s.paths, True, True, False):
         return 'The part that runs your AI could not be fetched or does not start here.', s.command('settings')
 
 
@@ -217,7 +217,7 @@ NAMES = tuple(step.name for step in STEPS)
 
 def steps_for(facts):
     """Without OpenClaw none of its steps, and the AI comes once there are settings to keep it in."""
-    if not facts['never']:
+    if not facts.get('never'):
         return STEPS
     by = {step.name: step for step in STEPS}
     return (by['node'], by['tailscale'], by['settings'], Step('model', 'Your AI', ai_state, run_ai), by['service'], by['pair'])
@@ -312,7 +312,7 @@ def dry_run(ins, paths):
     ins.say(f'  config      {paths.config}' + (' (kept)' if paths.config.exists() else ' (new)'))
     ins.say(f'  data        {paths.data} (mode 700; secrets mode 600)')
     ins.say(f'  CLI         {paths.cli} -> {ins.ROOT / "cli.py"}')
-    if not facts['never']:
+    if not facts.get('never'):
         ins.say(f'  plugin      openclaw plugins install --link --force --accept-capabilities {ins.ROOT / "openclaw-plugin"}')
     if manager == 'none':
         ins.say('  service     none here: start it with `python3 assistant.py serve`')
