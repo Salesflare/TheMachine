@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from machine import main
+from machine import feature_flags, main
 from machine.prompts import review as prompts
 from machine.store import review_saves, review_whys
 from machine.store.review import NotFinished
@@ -255,7 +255,8 @@ class NoTodo(unittest.TestCase):
             self.finish(self.line(0, 'owner'))
 
     def test_off_nothing_is_asked(self):
-        for config in ({}, {'review_who_next': False}, {'review_who_next': 'yes'}):
+        self.assertTrue(feature_flags.on({}, 'review_who_next'))  # on for everyone since 2026-12-24, false turns it off
+        for config in ({'review_who_next': 'yes'}, {'review_who_next': False}):
             self.store.config = config
             with self.store.connect() as db:
                 kept = db.execute('SELECT items FROM analyses WHERE id=?', (self.claim,)).fetchone()[0]

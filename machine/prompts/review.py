@@ -110,7 +110,7 @@ def source_notes(services):
     return ('\n\nReading the connected sources (on top of AGENTS.md, "Reading each source"):\n' + '\n'.join(notes)) if notes else ''
 
 
-# Only with the flag review_who_next: DECIDE_EACH, NEXT_KEY and NEXT_RULE, measured together as they are here.
+# With the flag review_who_next (on by default): DECIDE_EACH, NEXT_KEY and NEXT_RULE, measured together as they are here.
 # As the batched review asks it (machine/prompts/batch_review.py): every thread decided before anything is saved. Asked only
 # to save what is useful, a review wrote threads that needed the owner off as "no to-do" when it finished (2026-12-22)
 DECIDE_EACH = ('When you have read the batch and before the first save, decide for each email thread or chat in it whether the owner needs a '
