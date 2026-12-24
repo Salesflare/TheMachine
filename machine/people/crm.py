@@ -719,7 +719,7 @@ def list_values(db, name, filters, sort):
                 "UNION SELECT l.b FROM graph_links l JOIN graph_nodes m ON m.id=l.a WHERE l.kind='project' "
                 "AND json_extract(m.info,'$.org') IN (SELECT value FROM json_each(?))", (json.dumps(keys), json.dumps(ids)))])
     if facts or sort in ('value', 'close'):
-        of = _project_values(filters, closed_too=kind == 'project')
+        of, inside = _project_values(filters, closed_too=kind == 'project'), db.in_transaction
         db.execute('CREATE TEMP TABLE IF NOT EXISTS crm_pick(id TEXT PRIMARY KEY,value REAL,close TEXT)')
         db.execute('DELETE FROM temp.crm_pick')
         if kind == 'project':
@@ -737,4 +737,6 @@ def list_values(db, name, filters, sort):
                 db.execute('INSERT OR IGNORE INTO temp.crm_pick SELECT ?,value,close FROM temp.crm_pick WHERE id=?', (target, alias))
         if facts:
             picks.append([r[0] for r in db.execute('SELECT id FROM temp.crm_pick')])
+        if not inside:  # only the temporary table was written: a read goes on with what is kept (stamps.stamp), not inside a transaction
+            db.commit()
     return asked, sorted(set.intersection(*map(set, picks)) - {None}) if picks else None
