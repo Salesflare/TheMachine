@@ -10,6 +10,6 @@
 .cg-said span{color:var(--muted)}
 .cg-said small{color:var(--muted);font-size:var(--fs-sm)}
 .cg-acts{flex:none;display:flex;align-items:center;gap:16px}
-.cg-acts :is(.primary,.cg-go){min-height:36px;margin:0;padding:0 16px;font-size:var(--fs-sm);white-space:nowrap}
+.cg-acts .cg-go{min-height:36px;margin:0;padding:0 16px;font-size:var(--fs-sm);white-space:nowrap}
 .cg-ask .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-@media(max-width:560px){.cg-ask{padding-right:16px}.cg-acts{flex-basis:100%}.cg-acts :is(.primary,.cg-go){min-height:40px}}
+@media(max-width:560px){.cg-ask{padding-right:16px}.cg-acts{flex-basis:100%}.cg-acts .cg-go{min-height:40px}}

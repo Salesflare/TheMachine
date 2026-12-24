@@ -270,9 +270,9 @@ class OwnSignIn(unittest.TestCase):
     def test_without_node_to_check_the_signature_no_sign_in_starts(self):
         self.refused('not_offered', own.Attempt, {**self.config, 'node': '/nowhere/node'})
 
-    def test_off_and_hosted_machines_have_none_of_it(self):
+    def test_switched_off_there_is_none_of_it(self):
         self.sign_in()
-        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage'}, {'manage_url': 'https://box.example/_manage', own.HOSTED: 'yes'}):
+        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: 'yes'}):
             config = {**self.config, **change}
             self.assertEqual(own.status(config), {'offered': False})
             self.refused('not_offered', own.access, config, False)

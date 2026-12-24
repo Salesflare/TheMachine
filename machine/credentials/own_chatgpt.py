@@ -4,8 +4,8 @@ Offered everywhere, never forced: nothing changes until the owner presses it and
 `"chatgpt_own_sign_in": false` in config.json; `"chatgpt_own_hosted": false` does it for hosted Machines alone, which the
 control plane can say to one or to all of them, should OpenAI object (docs/credential-broker.md).
 It stands beside OpenClaw's own ChatGPT sign-in and never reads, changes or pauses it: another client, other tokens.
-Where OpenClaw does the work, it goes on doing all of it until this sign-in answered a short question and the owner said
-yes to work The Machine does by itself (_may): one way or the other, never half.
+It does nothing until it answered a short question (_may), and OpenClaw goes on doing the work The Machine does by itself
+until the owner said yes to that too.
 
 The flow is OpenAI's for open-source apps (developers.openai.com/siwc/token-sharing-open-source): the first sign-in
 registers "The Machine" for this account and brings back a client id of its own, which later sign-ins use again. No
@@ -81,8 +81,8 @@ def offered(config):
 
 
 def moves(config):
-    """Whether all of OpenClaw does the work here, so this sign-in takes it over whole or not at all."""
-    return not openclaw_off.on(config)
+    """Whether OpenClaw still does work here, or keeps the ChatGPT sign-in (lean), that this sign-in can take over."""
+    return not openclaw_off.on(config) or openclaw_off.lean(config)
 
 
 def _there(config):
@@ -484,17 +484,16 @@ def _working(record):
     return record.get('state') == 'ok' and record.get('plan') is True and record.get('eligible') is not False
 
 
-def _may(record, background, whole=False):
-    """whole: OpenClaw does the work here (moves). A sign-in from before `answered` was kept goes on as it did."""
+def _may(record, background):
     if record.get('state') != 'ok':
         raise Refused('signed_out')
     if not record.get('plan'):
         raise Refused('no_plan')
     if record.get('eligible') is False:
         raise Refused('not_eligible')
-    if record.get('answered') == 0:
+    if record.get('answered') == 0:  # one from before this was kept has none, and goes on as it did
         raise Refused('not_answered')
-    if (background or whole and 'answered' in record) and record.get('background') is not True:
+    if background and record.get('background') is not True:
         raise Refused('no_background')
 
 
@@ -507,12 +506,12 @@ def access(config, background, opener=None, now=time.time, refused=None):
         raise Refused('signed_out')
     try:
         record = _record(vault(config))
-        _may(record, background, moves(config))
+        _may(record, background)
         if refused or record['expires_at'] - now() <= RENEW_LEFT or vault(config).base in _unsaved:
             record = renew(config, refused, opener=opener, now=now)
     except (VaultError, OSError):
         raise Refused('vault') from None
-    _may(record, background, moves(config))  # it may have changed while this waited for the lock: another account, or that yes taken back
+    _may(record, background)  # it may have changed while this waited for the lock: another account, or that yes taken back
     if record['expires_at'] - now() < MARGIN or record['access_token'] == refused:
         raise Refused('ending')
     return record['access_token'], record['client_id']
@@ -625,5 +624,5 @@ def status(config):
 
 def _view(record):
     return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True, 'answered': record.get('answered') != 0,
-            'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
+            'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'background_at': next((s['at'] for s in reversed(record.get('said') or []) if s.get('background')), None), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
             'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

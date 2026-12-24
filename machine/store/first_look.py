@@ -185,9 +185,10 @@ def note_ai_signin_told(db, name, at, lapse, mailed=None):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'lapse': lapse, 'mailed': mailed})))
 
 
-def note_chatgpt_later(db, at):
-    """Not now on the dashboard's line that offers The Machine's own ChatGPT sign-in: Settings, Model keeps offering it."""
-    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', ('chatgpt_own_later', at, '{}'))
+def note_chatgpt_later(db, name, at, times, lapse=None):
+    """Later on the dashboard's card about The Machine's own ChatGPT sign-in (machine/app/chatgpt_own.py): how often,
+    and the sign-in that had stopped working then."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'times': times, 'lapse': lapse})))
 
 
 def note_ai_signin_reminder(db, name, **found):

@@ -2,23 +2,38 @@
 happens on OpenAI's page, in the owner's browser; here is only its address, and how it ended. It comes back to 127.0.0.1 of the
 device with that browser: to the Machine itself on its own computer, else (`away`) to The Machine's app there, or the owner
 pastes the address, and the dashboard hands it over ('answer')."""
+import datetime as dt
+import json
 import threading
 import time
 
 import i18n
+import model_check
 import timeutil
 from machine import chatgpt_plan, openclaw_off
+from machine.app import ai_signin
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
 from machine.owner_error import OwnerError
 from machine.store.first_look import note_chatgpt_later
+from models import openclaw_model
 
 # What the two choices mean, kept in the record of what the person agreed to
 ASKED = 'The Machine sends what you ask it straight to ChatGPT, on your plan.'
 BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
+# What someone reads above the button who uses their plan through OpenClaw already: one yes to both, the page's own words (shell-chatgpt-ask.js)
+MOVED = 'Your Machine then uses your plan as it does now: for what you ask, and for the reviews, briefs and drafts it does by itself.'
 TRY_EVERY = 900  # seconds between short questions to a sign-in that hasn't answered one yet
+MOVES = 'chatgpt_own_moves'  # a hosted Machine the control plane switches over once its sign-in is ready (docs/configuration.md)
+BACK = 3  # how often the card comes back after Later
+AGAIN = dt.timedelta(days=7)
+SOON = 3600  # seconds in which the switch normally happens; one that waits longer isn't said to be minutes away
 OVER = {'canceled', 'signed_in', 'no_plan'}  # nothing to explain
+
+
+def hosted(config):
+    return str(config.get('manage_url') or '').startswith('https://')
 
 
 class ChatGPTOwnApp:
@@ -36,23 +51,42 @@ class ChatGPTOwnApp:
         ended = self.__dict__.get('_chatgpt_ended')
         waiting = bool(attempt and not attempt.done.is_set())
         return {**view, 'waiting': waiting, 'away': waiting and attempt.away, 'limited': chatgpt_plan.limited(self.config),
-                'problem': ended if ended not in OVER else None, 'move': self.chatgpt_own_move(view), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
-                'later': self.chatgpt_own_later()}
+                'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
+                'later': self.chatgpt_own_later(view, move), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
 
     def chatgpt_own_move(self, view):
-        """Where all of OpenClaw does the work: how far taking it over is, else None. sign_in, answer (it didn't answer the short
-        question yet), background (the second yes is still to be given) or done. OpenClaw keeps the work until done."""
-        if not own_chatgpt.moves(self.config):
+        """Where OpenClaw still does work or keeps the sign-in: how far taking it over is, else None. sign_in, answer (it didn't
+        answer the short question yet), background (that part is off, in Settings), or switching: all is there, and the
+        control plane switches this Machine over. On the owner's own computer nothing is switched for them."""
+        if not own_chatgpt.moves(self.config) or hosted(self.config) and self.config.get(MOVES) is not True:
             return None
         if not (view.get('signed_in') and view.get('plan')):
             return 'sign_in'
-        return 'answer' if not view.get('answered') else 'done' if view.get('background') else 'background'
+        if not view.get('answered'):
+            return 'answer'
+        return 'background' if not view.get('background') else 'switching' if hosted(self.config) else None
 
-    def chatgpt_own_later(self):
-        if not getattr(self, 'store', None):
+    def chatgpt_own_lapse(self, view, db):
+        """The sign-in that stopped working, by a key of its own, or None: this one, or OpenClaw's."""
+        if view.get('ended'):
+            return f"own:{view.get('signed_in_at')}"
+        return ai_signin.oauth_lapse(self.config, openclaw_model(self.config), model_check.last(db))[1]
+
+    def chatgpt_own_later(self, view, move, note=False):
+        """Whether the card is put away: AGAIN after each Later, as often as BACK says, then only Settings has it.
+        A sign-in that stops working after that brings it back. note: Later was pressed now."""
+        if move != 'sign_in' or not getattr(self, 'store', None):
             return False
+        name, now = 'chatgpt_own_later', timeutil.clock()
         with self.store.connect() as db:
-            return bool(db.execute("SELECT 1 FROM milestones WHERE name='chatgpt_own_later'").fetchone())
+            row = db.execute('SELECT at,detail FROM milestones WHERE name=?', (name,)).fetchone()
+            was = json.loads(row['detail']) if row else {}
+            times, lapse = was.get('times', 0), self.chatgpt_own_lapse(view, db) if row or note else None
+            away = bool(row) and not (lapse and lapse != was.get('lapse')) and (times > BACK or now - dt.datetime.fromisoformat(row['at']) < AGAIN)
+            if note and not away:  # pressed on two pages: once
+                note_chatgpt_later(db, name, now.isoformat(), times + 1, lapse)
+                away = True
+        return away
 
     def chatgpt_own_step(self):
         """Now and then: an unused sign-in kept alive, and the short question again to one that hasn't answered it."""
@@ -79,7 +113,7 @@ class ChatGPTOwnApp:
     def chatgpt_own_action(self, name, args, owner_dashboard=False):
         """{'do': 'sign_in', 'background', 'another', 'away'} -> {'url'}: OpenAI's page, to open in the browser; 'answer' with
         'address', what the browser came back with; 'cancel'; 'background'
-        with 'on'; 'sign_out'; 'seen' (Got it); 'test' (the short question again); 'later' (Not now, on the dashboard). Only the owner, on the dashboard."""
+        with 'on'; 'sign_out'; 'seen' (Got it); 'test' (the short question again); 'later' (on the dashboard's card). Only the owner, on the dashboard."""
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
         if not own_chatgpt.offered(self.config):
@@ -87,6 +121,8 @@ class ChatGPTOwnApp:
         do, out = args.get('do'), {}
         background = args.get('background') is True
         words = i18n.t(ASKED) + (' ' + i18n.t(BACKGROUND) if background else '')
+        if do == 'sign_in' and background and self.chatgpt_own_move(own_chatgpt.status(self.config)) == 'sign_in':
+            words = i18n.t(MOVED)
         try:
             if do == 'sign_in':
                 self.chatgpt_own_stop()
@@ -105,8 +141,8 @@ class ChatGPTOwnApp:
             elif do == 'test':
                 self.chatgpt_own_test()
             elif do == 'later':
-                with self.store.connect() as db:
-                    note_chatgpt_later(db, timeutil.now())
+                view = own_chatgpt.status(self.config)
+                self.chatgpt_own_later(view, self.chatgpt_own_move(view), note=True)
             elif do == 'sign_out':
                 self.chatgpt_own_stop()
                 out = {'confirmed': own_chatgpt.sign_out(self.config)}

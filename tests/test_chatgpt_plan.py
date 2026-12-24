@@ -117,7 +117,7 @@ class Plan(unittest.TestCase):
             self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn', asked=True), 'Ready')
             openclaw.assert_not_called()
             self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn'), 'by OpenClaw')  # nobody said the owner asked
-            for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+            for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}):
                 self.assertEqual(model_service.run({**self.config, **change}, 'Hello', purpose='one_turn', asked=True), 'by OpenClaw')
             for model in ('anthropic/claude-x', 'included/gpt-fake', 'openai-codex/gpt-fake'):
                 self.assertEqual(model_service.run(self.config, 'Hello', model, purpose='one_turn', asked=True), 'by OpenClaw')
@@ -265,7 +265,7 @@ class Plan(unittest.TestCase):
             self.assertIsNone(app.chatgpt_own_view())
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-x'}}}}))
         self.assertIsNone(app.chatgpt_own_view())
-        for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+        for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}):
             app.config = {**self.config, **change}
             self.assertIsNone(app.chatgpt_own_view())
             with self.assertRaises(ValueError):
