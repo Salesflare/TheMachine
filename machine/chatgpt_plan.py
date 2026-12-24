@@ -64,10 +64,15 @@ def takes(config, model=None):
     return bool(ref) and ref[0] == model_direct.PROVIDER and not model_direct.api_key_route(config, ref)
 
 
-def ready(config):
-    """Whether this sign-in can do all the AI work here: it answered, the owner said yes to both, and ChatGPT is the AI in use."""
+def answers(config):
+    """Whether this sign-in could do all the AI work, whichever AI is in use now: it answered, and the owner said yes to both."""
     view = own_chatgpt.status(config)
-    return all(view.get(k) for k in ('signed_in', 'plan', 'answered', 'background')) and takes(config)
+    return all(view.get(k) for k in ('signed_in', 'plan', 'answered', 'background'))
+
+
+def ready(config):
+    """Whether it can do that now: ChatGPT is the AI in use too."""
+    return answers(config) and takes(config)
 
 
 def limited(config):

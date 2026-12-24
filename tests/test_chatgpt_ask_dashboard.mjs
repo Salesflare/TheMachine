@@ -54,6 +54,8 @@ try{
   own={...own,move:null,done:true};await read();await page.getByText('Done. Your Machine now works').waitFor();assert.deepEqual(posts.at(-1),{do:'told'});await shot('6-done');
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');
   own=OUT;await read();await act('later').click();await card.waitFor({state:'hidden'});assert.deepEqual(posts.at(-1),{do:'later'});
+  own={...OUT,stands_in:true};await read();await card.getByText('Included AI does the work until you sign in again.').waitFor();await fits('stands in');await shot('8-stands-in');
+  own={...OUT,ended:true,dead:true};await read();assert.ok(await card.isHidden(),'Needs you says it');
   own={...IN,background:false,move:'background'};await read();assert.ok(await card.isHidden());
   own=null;await read();assert.ok(await card.isHidden());
   await context.close()}

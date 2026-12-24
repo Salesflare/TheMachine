@@ -8,7 +8,7 @@ from unittest import mock
 
 import assistant
 import timeutil
-from machine.app import chatgpt_own
+from machine.app import ai_signin, chatgpt_own, status
 from machine.credentials import own_chatgpt as own
 
 HOSTED = {'manage_url': 'https://box.example/setup'}
@@ -43,6 +43,52 @@ class Move(unittest.TestCase):
         self.assertIsNone(self.move(HOSTED, signed_in=False))  # nor here, so the card promises nothing
         self.assertIsNone(self.move({**moves, 'openclaw_off': True}, **READY))
         self.assertEqual(self.move({**moves, 'openclaw_off': 'lean'}, signed_in=False), 'sign_in')
+
+    def test_both_sign_ins_ended(self):
+        """Nothing answers: Needs you says so, with the sign-in in Settings. Included AI standing in: the card says that."""
+        moves = {**HOSTED, chatgpt_own.MOVES: True}
+        self.app.config = moves
+        ended = {'model': 'openai/gpt-6', 'ok': False, 'at': '2026-12-01T09:00:00+00:00', 'error': 'x'}
+        with mock.patch.object(chatgpt_own, 'openclaw_model', lambda _: 'openai/gpt-6'), mock.patch.object(chatgpt_own.model_check, 'last', lambda _: ended):
+            for said, dead in (('chatgpt', True), (None, False)):
+                with mock.patch.object(chatgpt_own.model_check, 'oauth_signed_out', lambda *_, said=said: said):
+                    self.assertIs(self.app.chatgpt_own_dead(), dead)
+        with mock.patch.object(own, 'can_sign_in', lambda _: True):
+            self.assertEqual(status.oauth_signin_item('chatgpt', 'https://box.example/setup', moves)['url'], '#settings/model')
+            self.assertIn('/setup', status.oauth_signin_item('chatgpt', 'https://box.example/setup', HOSTED)['url'])  # not offered there
+        self.app.config = {**moves, own.STANDS_IN: True}
+        self.assertEqual(self.app.chatgpt_own_move({'signed_in': False}), 'sign_in')
+        self.assertTrue(self.away(press=True))
+        self.app.config = moves
+        self.assertTrue(self.away())
+
+    def test_the_other_sign_in_is_asked_at_once(self):
+        view = {'offered': True, 'ended': True, 'signed_in': False, 'signed_in_at': 7}
+        with mock.patch.object(own, 'keep_alive', lambda _: None), mock.patch.object(own, 'status', lambda _: view), \
+                mock.patch.object(chatgpt_own.model_check, 'ask_recheck') as asked:
+            self.app.chatgpt_own_step()
+            self.app.chatgpt_own_step()
+        self.assertEqual(asked.call_count, 1)
+
+    def test_settings_names_the_command_only_where_nothing_needs_openclaw(self):
+        with mock.patch.object(chatgpt_own.chatgpt_plan, 'ready', lambda _: True), mock.patch.object(chatgpt_own.openclaw_switch, 'needs') as needs:
+            needs.return_value = []
+            self.assertTrue(self.app.openclaw_spare())
+            needs.return_value = ['A chat of yours.']
+            self.assertFalse(self.app.openclaw_spare())
+            needs.side_effect = OSError
+            self.assertFalse(self.app.openclaw_spare())
+            needs.side_effect, needs.return_value, self.app.config = None, [], HOSTED
+            self.assertFalse(self.app.openclaw_spare())
+
+    def test_nothing_is_said_while_included_ai_may_take_over(self):
+        now, key = dt.datetime(2026, 12, 1, 9, 20, tzinfo=dt.timezone.utc), '2026-12-01T09:00:00+00:00'
+        soon = lambda config, at=now, key=key: ai_signin.soon_solved(config, 'chatgpt', key, at)  # noqa: E731
+        moves = {**HOSTED, chatgpt_own.MOVES: True}
+        self.assertTrue(soon(moves))
+        self.assertFalse(soon(moves, now + dt.timedelta(minutes=10)))
+        self.assertFalse(soon(HOSTED))
+        self.assertFalse(soon(moves, key='unchecked'))
 
     def test_later_comes_back_after_a_week_three_times(self):
         self.assertFalse(self.away())

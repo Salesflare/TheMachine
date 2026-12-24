@@ -49,6 +49,7 @@ from machine.credentials.vault import VAULT, Vault, VaultError, choose_key, fold
 
 FLAG, HOSTED = 'chatgpt_own_sign_in', 'chatgpt_own_hosted'
 MOVES = 'chatgpt_own_moves'  # a hosted Machine the control plane switches over once its sign-in is ready (docs/configuration.md)
+STANDS_IN = 'chatgpt_own_stands_in'
 OWN = 'own_chatgpt'  # its key in the vault's document
 LOCK = 'own-chatgpt.lock'  # one renewal, sign-in or sign-out at a time, across processes
 NAME = 'The Machine'
@@ -81,9 +82,20 @@ def offered(config):
     return config.get(FLAG, True) is True and (config.get(HOSTED, True) is True or not str(config.get('manage_url') or '').startswith('https://'))
 
 
+def stands_in(config):
+    """Whether Included AI does the work only because the person's ChatGPT sign-ins have ended (the hosting control plane says so)."""
+    return config.get(STANDS_IN) is True
+
+
 def moves(config):
     """Whether OpenClaw still does work here, or keeps the ChatGPT sign-in (lean), that this sign-in can take over."""
     return not openclaw_off.on(config) or openclaw_off.lean(config)
+
+
+def asks(config):
+    """Whether its owner is offered this sign-in to work with: always on their own computer, on a hosted Machine where the host says so."""
+    hosted = str(config.get('manage_url') or '').startswith('https://')
+    return offered(config) and moves(config) and (not hosted or config.get(MOVES) is True) and can_sign_in(config)
 
 
 def _there(config):

@@ -10,7 +10,7 @@ import time
 import i18n
 import model_check
 import timeutil
-from machine import chatgpt_plan, openclaw_off
+from machine import chatgpt_plan, openclaw_off, openclaw_switch
 from machine.app import ai_signin
 from machine.config import LOG
 from machine.credentials import own_chatgpt
@@ -24,7 +24,9 @@ ASKED = 'The Machine sends what you ask it straight to ChatGPT, on your plan.'
 BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
 # What someone reads above the button who uses their plan through OpenClaw already: one yes to both, the page's own words (shell-chatgpt-ask.js)
 MOVED = 'It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.'
+RETURNS = 'It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'
 KEPT = 'Signed in again with the same account. The earlier yes goes on.'
+LOOK_EVERY = 3600  # seconds between looks whether OpenClaw is still needed
 TRY_EVERY = 900  # seconds between short questions to a sign-in that hasn't answered one yet
 MOVES = own_chatgpt.MOVES
 SWITCHED = 'chatgpt_own_switch'  # its milestone
@@ -47,14 +49,22 @@ class ChatGPTOwnApp:
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
-        if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config))):
+        if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config) or own_chatgpt.stands_in(self.config))):
             return None
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
         waiting = bool(attempt and not attempt.done.is_set())
+        dead = self.chatgpt_own_dead()
         return {**view, 'waiting': waiting, 'away': waiting and attempt.away, 'limited': chatgpt_plan.limited(self.config),
-                'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
+                'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
+
+    def chatgpt_own_dead(self):
+        """Whether nothing answers: ChatGPT is the AI here and every sign-in to it has ended."""
+        if not getattr(self, 'store', None):
+            return False
+        with self.store.connect() as db:
+            return model_check.oauth_signed_out(self.config, model_check.last(db), openclaw_model(self.config)) == 'chatgpt'
 
     def chatgpt_own_move(self, view):
         """Where OpenClaw still does work or keeps the sign-in: how far taking it over is, else None. sign_in, answer (it didn't
@@ -72,6 +82,8 @@ class ChatGPTOwnApp:
         """The sign-in that stopped working, by a key of its own, or None: this one, or OpenClaw's."""
         if view.get('ended'):
             return f"own:{view.get('signed_in_at')}"
+        if own_chatgpt.stands_in(self.config):
+            return 'stands_in'
         return ai_signin.oauth_lapse(self.config, openclaw_model(self.config), model_check.last(db))[1]
 
     def chatgpt_own_later(self, view, move, note=False):
@@ -108,8 +120,24 @@ class ChatGPTOwnApp:
         own_chatgpt.keep_alive(self.config)
         view = own_chatgpt.status(self.config)
         self.chatgpt_own_switched(view)
+        if time.monotonic() - self.__dict__.get('_openclaw_looked', -LOOK_EVERY) >= LOOK_EVERY:
+            self._openclaw_looked, self._openclaw_spare = time.monotonic(), self.openclaw_spare()
+        if view.get('ended') and view.get('signed_in_at') != self.__dict__.get('_chatgpt_checked') and getattr(self, 'store', None):
+            self._chatgpt_checked = view.get('signed_in_at')  # whether OpenClaw's own still answers: asked now, not when the next review fails
+            with self.store.connect() as db:
+                model_check.ask_recheck(db)
         if view.get('signed_in') and view.get('plan') and not view.get('answered') and time.monotonic() - self.__dict__.get('_chatgpt_tried', -TRY_EVERY) >= TRY_EVERY:
             self.chatgpt_own_test()
+
+    def openclaw_spare(self):
+        """On the owner's own computer: whether nothing here needs OpenClaw anymore, so Settings may name the command that turns it off."""
+        if hosted(self.config) or not own_chatgpt.moves(self.config) or not chatgpt_plan.ready(self.config):
+            return False
+        try:
+            return not openclaw_switch.needs(self.config, untried=False, busy=False)
+        except Exception as error:  # noqa: BLE001 - then it says nothing
+            LOG.info('openclaw spare not read error=%s', type(error).__name__)
+            return False
 
     def chatgpt_own_test(self):
         """The short question, beside whatever asks for it."""
@@ -139,7 +167,7 @@ class ChatGPTOwnApp:
         words = i18n.t(ASKED) + (' ' + i18n.t(BACKGROUND) if background else '')
         view = own_chatgpt.status(self.config)
         if do == 'sign_in' and background and self.chatgpt_own_move(view) == 'sign_in':
-            words = i18n.t(MOVED)
+            words = i18n.t(RETURNS if own_chatgpt.stands_in(self.config) or self.chatgpt_own_dead() else MOVED)
             if view['ended'] and args.get('another') is not True:  # own_chatgpt.Attempt takes no other account then
                 background, words = view['background'], i18n.t(KEPT)
         try:

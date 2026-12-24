@@ -1,5 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'chatgptask'), asked for by setupRender while The Machine's own ChatGPT sign-in could take over
 // here (state.chatgpt_own.move, machine/app/chatgpt_own.py): one card at the top of To-dos, then that the switch is on its way.
+// Not while no sign-in answers at all: Needs you says that, and can't be put away.
 // Later puts it away for a week, a few times, and Settings, Model (settings-chatgpt.js, which starts a sign-in through cgStart too) keeps offering it.
 const cgHere=['127.0.0.1','localhost'].includes(location.hostname),cgInApp=()=>!!(window.machineDesktop?.signIn||window.machinePhone?.signIn);
 // A work plan has one setting that only its admin can change; personal plans never read about it. Where the plan isn't known, only after a try
@@ -10,7 +11,9 @@ const cgAdminSaid=()=>html`<small>${t('Your work plan needs one setting first: s
 // What it asks and what it gives, the same words in both places
 // They use their plan for all of it already, so the sentence above the button is the yes to both (chatgpt_own.MOVED, kept with the date)
 const cgYes=()=>t('It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.');
-const cgWhy=c=>c.ended?[t('ChatGPT ended your sign-in.'),t('Your Machine works the way it did before. Sign in again to use the new one.')+(c.problem==='other_account'?' '+cgYes():'')]
+const cgWhy=c=>c.stands_in?[t('ChatGPT ended your sign-in.'),t('Included AI does the work until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
+ :c.dead?[t('ChatGPT ended your sign-in.'),t('Nothing new gets checked or prepared until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
+ :c.ended?[t('ChatGPT ended your sign-in.'),t('Your Machine works the way it did before. Sign in again to use the new one.')+(c.problem==='other_account'?' '+cgYes():'')]
  :[t('The Machine has a new way to sign in to ChatGPT.'),t('Sign in once more and answers come faster.')+' '+cgYes()];
 // Once all is said yes to: the switch is the Machine's, and done is only said when it is
 const cgSoon=c=>c.slow?t('Signed in. Your Machine switches over by itself as soon as it can.'):t('Signed in. Your Machine switches over in a few minutes.');
@@ -19,7 +22,7 @@ const cgPost=async args=>{const r=await sharePost('chatgpt_own',args);state.chat
 async function cgStart(another=false){const tab=!DEV.phoneApp&&!cgInApp()&&!window.machineDesktop?window.open('about:blank','_blank'):null;if(tab)tab.opener=null;
  try{const r=await cgPost({do:'sign_in',another,...(state.chatgpt_own?.move==='sign_in'?{background:true}:{}),...(cgHere?{}:{away:true})});if(r.url){if(tab)tab.location.href=r.url;else location.assign(r.url)}}catch(e){tab?.close();throw e}}
 function chatgptAsk(){const c=state.chatgpt_own,move=c?.move;if(c?.done){c.done=false;notice(t('Done. Your Machine now works with your new sign-in.'));cgPost({do:'told'}).catch(errCaught)}
- const show=!c?.later&&!settingUp()&&(move==='sign_in'&&!c.waiting||move==='switching'&&!c.slow);let el=$('#chatgpt-ask');
+ const show=!c?.later&&!settingUp()&&(move==='sign_in'&&!c.waiting&&!c.dead||move==='switching'&&!c.slow);let el=$('#chatgpt-ask');
  if(!show){if(el)el.hidden=true;return}
  if(!el){el=make('div',{id:'chatgpt-ask',class:'setup-card cg-ask',role:'region','aria-label':'ChatGPT'});$('#setup-card').before(el);el.addEventListener('click',cgAskClick)}
  const off=el.dataset.busy?raw(' disabled'):'',[head,line]=move==='switching'?[cgSoon(c)]:cgWhy(c);

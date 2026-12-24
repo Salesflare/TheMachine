@@ -27,7 +27,7 @@ from machine.config import LOG, WORKSPACE
 from machine.delivery.push import reminder_channels, reviews_start_by_themselves
 from machine import action_basis, names as display_names
 from machine import claude_signin, stamps
-from machine.credentials import health as credentials_health
+from machine.credentials import health as credentials_health, own_chatgpt
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
 from machine.timing import aside, answering, phase, view_is
@@ -224,10 +224,12 @@ def chatgpt_signin_item(config, manage):
     view = sign_in_service(config)
     if not view or view['state'] != 'signed_out':
         return None
-    return oauth_signin_item('chatgpt', manage)
+    return oauth_signin_item('chatgpt', manage, config)
 
 
-def oauth_signin_item(provider, manage):
+def oauth_signin_item(provider, manage, config=None):
+    if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
+        return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'stay': True}
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
             'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
             'stay': True}
@@ -256,7 +258,7 @@ def needs_you(config, checked=None):
     choose = openclaw_off.chooses_ai(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
     if openclaw_off.never(config) and not model:
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
-    signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
+    signed_out = oauth_signin_item(provider, manage, config) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
                       'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model' if choose else None,

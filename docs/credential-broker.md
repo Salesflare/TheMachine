@@ -245,7 +245,8 @@ needs neither the service above nor a take-over.
   To-dos, and the same words in Settings, Model. **Later** hides it for a week, three times; it also comes back when a sign-in stops working.
   OpenClaw stays until the new sign-in has answered a short question and may be used for all the work. Then a hosted Machine
   that its hosting service moves (`chatgpt_own_moves`) stops OpenClaw at a quiet moment, as far as nothing else there needs it. If the
-  sign-in ends later, OpenClaw comes back by itself and the card says so. On a computer of your own nothing is stopped for you: `assistant openclaw off`.
+  sign-in ends later, OpenClaw comes back by itself and the card says so. On a computer of your own nothing is stopped for you: once nothing there needs OpenClaw,
+  Settings, Model names the command, `assistant openclaw off`.
 - **Signing in**: **Sign in with ChatGPT** on that card, the button in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
@@ -264,10 +265,13 @@ needs neither the service above nor a take-over.
   ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Someone who already uses their plan for all of it
   through OpenClaw says yes to both at once: the sentence above the button says so. Each yes is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.
-  No token goes into a log, an error, a status, an address or a command, and none into a backup or an export.
+  No token goes into a log, an error, a status, an address or a command, and none into an export. A hosted
+  Machine's nightly backup holds the sealed vault and its key file, and is itself encrypted before it leaves the server.
 - **Renewed** in the last ten minutes of an access token's hour, one at a time across processes, with the new pair on
   disk before it is used; an unused sign-in at least every week, since its refresh token ends after 30 days. A network
   error never clears a token. When OpenAI says the sign-in is over, the tokens go and The Machine asks for a new one.
+- **When OpenClaw's own sign-in has ended too**, nothing answers: **Needs you** says so, with the sign-in in Settings, and on a hosted Machine
+  Included AI in one press. Someone who picked Included AI there before goes on with it by itself until they sign in again (`chatgpt_own_stands_in`).
 - **Signing out**: `chatgpt-sign-out` ends it at OpenAI and here. When OpenAI can't be reached it ends here, and says to
   disconnect The Machine in ChatGPT's settings too.
 
