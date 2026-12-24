@@ -23,11 +23,11 @@ def sql(db, text, table, columns=(), marks=0, new='', schema='main'):
     with commas; {marks}, that many ?; {new}, the name of what the statement makes; {value}, the table's name as a text
     (a trigger's body takes no bound value). `schema`: the attached database the table has to be in."""
     if not isinstance(table, str) or not db.execute(HAS_TABLE[schema], (table,)).fetchone():
-        raise ValueError(f'No such table: {table!r}')
+        raise ValueError(repr(table))  # not a table of this database
     columns = (columns,) if isinstance(columns, str) else tuple(columns)
     for column in columns:
         if not isinstance(column, str) or not db.execute(HAS_COLUMN, (table, schema, column)).fetchone():
-            raise ValueError(f'No such column: {column!r}')
+            raise ValueError(repr(column))  # not a column of this table
     places = {'table': _quoted(table), 'columns': ','.join(map(_quoted, columns)), 'marks': ','.join('?' * marks),
               'new': _quoted(new), 'value': "'" + table.replace("'", "''") + "'"}
     return PLACE.sub(lambda m: places[m[1]], text)  # in one go: a name holding {marks} stays a name

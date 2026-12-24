@@ -36,6 +36,8 @@ def lists(sql):
 
 def declared(db, tables, column):
     """The column's type as its table declares it, or None."""
+    if column.lower() == 'rowid':
+        return 'INTEGER'
     for table in tables:
         if (table, column) not in _types:
             cursor = sqlite3.Cursor(db)  # not a watched one

@@ -50,7 +50,8 @@ try{
  hold=new Promise(r=>go=r);await sub('projects');
  assert.ok(await panel('projects').getByText('Paperkite').first().isVisible(),'the boards it had, at once');
  assert.equal(await panel('projects').getByText('Loading…').count(),0);
- go();hold=null;await page.waitForTimeout(200);
+ const again=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/api/graph'&&(u.searchParams.get('part')||'all')==='all'});
+ go();hold=null;await(await again).finished();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  assert.equal(asked.filter(p=>p==='all').length,2);assert.ok(await panel('projects').getByText('Paperkite').first().isVisible());
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
