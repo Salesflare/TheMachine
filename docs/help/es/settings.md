@@ -36,7 +36,7 @@ Las pestañas sin contenido no aparecen.
 
 La versión que usa tu Machine. Las actualizaciones se instalan automáticamente. Cuando hay una versión más reciente para una Machine alojada, **Actualizar ahora** la instala al instante. Tarda unos minutos y tus datos se conservan. **Código fuente** abre el código de la versión que usas.
 
-En tu propio ordenador, una tarea nocturna instala cada nueva versión firmada en Linux, Windows y macOS. Si una actualización falla o se retrasa una semana, aparece una tarea para avisarte. Consulta [Ejecuta The Machine en tu propio ordenador](self-hosted-setup.md).
+En tu propio ordenador, una tarea nocturna instala cada nueva versión firmada en Linux, Windows y macOS. Si una actualización falla o se retrasa una semana, aparece una tarea para avisarte. Consulta [Usa The Machine en tu propio ordenador](self-hosted-setup.md).
 
 ## Búsqueda por significado
 
