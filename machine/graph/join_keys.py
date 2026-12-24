@@ -33,6 +33,7 @@ import re
 import timeutil
 from machine import forgotten_people, own_addresses
 from machine.mail_senders import bulk
+from machine.work_or_personal import own_life
 
 PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
 WORK_SPACES = frozenset({'slack'})
@@ -274,7 +275,8 @@ def private_parts(db, union, nodes):
     if not rows:
         return set()
     from machine.shared_graph import private as shared_graph_private
-    people = {n: ids | {n} for n, ids in rows.items() if not n.startswith(('org:', 'project:'))}
+    by_side = shared_graph_private.by_side(db)
+    people = {n: ids | {n} for n, ids in rows.items() if not n.startswith(('org:', 'project:')) and n not in by_side}
     on = shared_graph_private.on_now(db, set().union(*people.values()))  # as the Graph was before this build
     parts = set()
     for node, ids in people.items():
@@ -288,28 +290,63 @@ def private_parts(db, union, nodes):
     return (parts & set(nodes)) - set(rows)
 
 
-def keep_private(db, parts):
+def private_otherwise(db):
+    """Before a build's publish: {person: their identifiers} of who is private toward the team without Keep private of their
+    own: part of the owner's own life (work_or_personal.own_life), or at an organization kept private. That is read from
+    their record, so who this build lets go of is written down (shared_graph/private.py store)."""
+    rows = _private_rows(db)
+    if rows is None:
+        return {}
+    out = {}
+    for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person' AND (json_extract(info,'$.side')='personal' "
+                        "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?)))", (json.dumps(sorted(n for n in rows if n.startswith('org:'))),)):
+        info = json.loads(r[1])
+        if r[0] not in rows and (own_life(info) or info.get('org') in rows):
+            out[r[0]] = {str(i) for i in info.get('identifiers') or ()} | {r[0]}
+    return out
+
+
+def keep_private(db, parts, others=None, owner=None):
     """After the publish: the owner's Keep private, on each part (private_parts), and with every choice the identifiers
-    they go by now, so it holds once the Graph lets go of them."""
+    they go by now, so it holds once the Graph lets go of them. others: private_otherwise, of whom those who left are kept
+    too. owner: graph.Owner, whose own addresses are never anybody's to keep private."""
     if parts:
         from machine.shared_graph import core as shared_graph  # it imports graph, which imports this module
         for node in sorted(parts):
             with contextlib.suppress(ValueError):
                 shared_graph.keep_private(db, node)
-    if _private_rows(db):
+    if others or _private_rows(db):
         from machine.shared_graph import private as shared_graph_private
-        shared_graph_private.store(db)
+        shared_graph_private.store(db, others, owner.has if owner else None)
+
+
+def private_joined(db, stays, goes):
+    """Two records were made one (graph.fold_write): Keep private on the one that went is on the one that stays."""
+    rows = _private_rows(db)
+    if rows and goes in rows and stays not in rows:
+        from machine.shared_graph import core as shared_graph
+        shared_graph.keep_private(db, stays)
+
+
+def private_known_as(db, ids):
+    """These identifiers of someone about to be deleted, with those only their Keep private still has (an address the
+    Graph let go of), unless somebody else has one now."""
+    rows, ids = _private_rows(db) or {}, set(ids)
+    more = set().union(*(rows[n] for n in ids & set(rows))) - ids
+    if more:
+        from machine.shared_graph import private as shared_graph_private
+        more -= set(shared_graph_private.on_now(db, more))
+    return ids | more
 
 
 def private_gone(db, ids, info, now):
     """Someone is about to be deleted permanently: when they are kept private (by hand, by their organization, or as
     part of the owner's own life), the addresses they had are remembered as such, hashed, and the choice itself goes."""
-    from machine.graph import core as graph
     rows, ids = _private_rows(db), set(ids)
     if rows is None:
         return
-    theirs = {node for node, kept in rows.items() if node in ids or ids & kept}
-    if theirs or info.get('org') in rows or graph.own_life(info):
+    theirs = ids & set(rows)  # somebody else's choice that lists one of these only loses it (deletion_reach.py)
+    if theirs or info.get('org') in rows or own_life(info):
         every = ids.union(*(rows[node] | {node} for node in theirs))
         forgotten_people.remember_private(db, {i[6:].lower() for i in every if i.startswith('email:')}, now)
     db.executemany('DELETE FROM share_private WHERE node_id=?', [(node,) for node in sorted(theirs)])

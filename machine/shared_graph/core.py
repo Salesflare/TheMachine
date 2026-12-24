@@ -20,6 +20,7 @@ someone leaves."""
 from __future__ import annotations
 
 import collections
+import contextlib
 import copy
 import datetime as dt
 import hashlib
@@ -131,7 +132,7 @@ MEMBER_ID = re.compile(r'[A-Za-z0-9_.:@-]{1,80}')  # a Fleet member's id, as crm
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_lines(event_id INTEGER PRIMARY KEY,thread TEXT,line TEXT NOT NULL,at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL,identifiers TEXT);
+CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL,identifiers TEXT,by TEXT);
 CREATE TABLE IF NOT EXISTS share_rules(key TEXT PRIMARY KEY,choice TEXT NOT NULL,name TEXT,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_meta(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS share_out(fleet TEXT NOT NULL,kind TEXT NOT NULL,key TEXT NOT NULL,hash TEXT NOT NULL,at TEXT NOT NULL,
@@ -225,6 +226,9 @@ def _ensure(db):
         db.execute('ALTER TABLE share_threads ADD COLUMN suggest TEXT')
     if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
         db.execute('ALTER TABLE share_private ADD COLUMN identifiers TEXT')  # what they go by (JSON), for once the Graph lets go of them
+        db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # 'side': not by the owner's hand (private.by_side)
+        with contextlib.suppress(sqlite3.OperationalError):  # no Graph yet
+            shared_graph_private.store(db)  # now, from their records as they are: the next build may let go of an address
     import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
@@ -557,7 +561,7 @@ class Scope(shared_graph_private.Kept):
         # Only-you boards and projects (graph.hidden_project_ids: a project's own visibility, else its board's): nothing of
         # them goes, and neither does any thread one of their messages is in (graph.hidden_event_ids)
         self.only_you = {'project:' + str(i) for i in graph.hidden_project_ids(db)}
-        self.kept = set(self.private)  # Keep private by hand: never, also not on a board shared by name
+        self.kept = self.private - shared_graph_private.by_side(db)  # Keep private by hand: never, also not on a board shared by name
         self.private |= self.only_you
         self.hidden_events = graph.hidden_event_ids(db) if self.only_you else set()
         self.hidden_threads = threads_of(db, self.hidden_events)
@@ -570,7 +574,7 @@ class Scope(shared_graph_private.Kept):
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = shared_graph_private.left_the_graph(db, self.kept)
+        self.private_ids = shared_graph_private.left_the_graph(db, self.private - self.only_you)
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)
