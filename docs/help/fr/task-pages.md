@@ -1,28 +1,28 @@
 ---
 title: Pages de tâche
 area: fleet
-summary: Une page simple pour quelqu’un hors du Network, avec un lien dans votre e-mail. La personne répond en un geste, sans compte.
+summary: Une page simple pour une personne en dehors du Network, accessible depuis votre e-mail. Elle peut répondre d’un geste, sans compte.
 covers: task-pages
-code: task_pages.py, task_invites.py, dashboard.html
+code: machine/fleet/task_pages.py, machine/fleet/task_invites.py, dashboard.html
 order: 4
-translated: f5a3d79bc2168432
+translated: b48ff2c6ac5273ae
 ---
-## En ajouter une
+## Ajouter une page
 
 Quand vous transférez une tâche **Par e-mail**, appuyez sur **Ajouter une page de tâche** (ou **Non merci**).
 
-1. Vérifiez l’aperçu. **Exclure** toute partie que la personne ne doit pas voir ; **Remettre** la fait revenir.
-2. Choisissez combien de temps le lien fonctionne : 7, 14 ou 30 jours.
-3. Appuyez sur **Ajouter à l’e-mail**. Le lien est ajouté à votre brouillon, et vous envoyez l’e-mail vous-même.
+1. Vérifiez l’aperçu. **Exclure** toute partie qu’elle ne devrait pas voir. **Remettre** permet de la rétablir.
+2. Choisissez la durée de validité du lien : 7, 14 ou 30 jours.
+3. Appuyez sur **Ajouter à l’e-mail**. Le lien est ajouté à votre brouillon. Vous envoyez vous-même l’e-mail.
 
-## Ce que la personne voit
+## Ce qu’elle voit
 
-La tâche et ce que vous avez choisi de montrer, avec trois réponses : Je m’en occupe, Fait, ou Je ne peux pas. Sa réponse revient sur votre tâche.
+La tâche et les éléments que vous avez choisi de montrer, avec trois réponses possibles : Je m’en occupe, Fait ou Je ne peux pas le faire. Sa réponse apparaît sur votre tâche.
 
-Appuyez sur **Page de tâche** sur la tâche pour l’ouvrir dans votre navigateur, telle que la personne la voit.
+Appuyez sur **Page de tâche** sur la tâche pour l’ouvrir dans votre navigateur, telle qu’elle la voit.
 
-La page est scellée avec une clé qui se trouve uniquement dans le lien. Nos serveurs savent seulement à quelle étape elle en est.
+La page est protégée par une clé qui se trouve uniquement dans le lien. Nos serveurs savent seulement à quelle étape elle en est.
 
 ## Arrêter le partage
 
-Appuyez sur **Arrêter le partage** sur la tâche. La page est supprimée immédiatement et le lien ne fonctionne plus.
+Appuyez sur **Arrêter le partage** sur la tâche. La page est immédiatement supprimée et le lien ne fonctionne plus.

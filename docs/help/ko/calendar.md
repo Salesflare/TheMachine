@@ -106,7 +106,7 @@ The Machine은 회의 후속 조치를 위해 메모와 녹취록을 모두 읽�
 
 할 일에서 픽업 일정 추가처럼 변경을 제안할 수도 있어요. 변경 내용을 정확히 보여주며, 직접 **추가**, **저장** 또는 **삭제**를 눌러야 반영돼요.
 
-아직 회의가 없나요? 캘린더가 연결되지 않은 상태에서 **캘린더 연결**을 누르면 연결 화면이 열려요. [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) 또는 [다른 캘린더](other-calendars.md)를 연결하세요.
+아직 회의가 없나요? 캘린더가 연결되지 않은 상태에서 **캘린더 연결**을 누르면 연결 화면이 열려요. [Google 캘린더](google-calendar.md), [Outlook Calendar](microsoft.md) 또는 [다른 캘린더](other-calendars.md)를 연결하세요.
 
 ## 다른 캘린더와 일정이 겹치는 경우
 

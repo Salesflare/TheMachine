@@ -1,77 +1,77 @@
 ---
-title: Nachfassnachrichten
+title: Nachfassen
 area: graph
-summary: Lass automatisch nachfassen, wenn jemand nicht antwortet, für ein ganzes Board oder ein einzelnes Projekt. Vor dem Senden wird nachgefragt, sofern du nichts anderes festlegst.
+summary: Lass automatisch nachfassen, wenn jemand nicht antwortet, für ein ganzes Board oder ein einzelnes Projekt. Vor dem Senden fragt The Machine nach, sofern du nichts anderes festlegst.
 covers: follow-ups
-code: follow_ups.py, assistant.py, dashboard.html
+code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 8c911ae1bf6e18d6
+translated: 98599e22372b6e9e
 ---
-Wenn jemand auf einem Board nicht mehr antwortet, erstellt deine Machine einen Entwurf für die Nachfassnachricht, in deinem Stil und im selben Gespräch. Die Funktion ist ausgeschaltet, bis du sie einschaltest. Wenn ein Skill von dir zum Board passt, orientieren sich die Entwürfe daran, auch daran, was in der E-Mail zuerst kommt.
+Wenn jemand auf einem Board nicht mehr antwortet, verfasst deine Machine einen Entwurf für eine Nachfassnachricht in deinem Stil und im selben Gespräch. Die Funktion ist ausgeschaltet, bis du sie aktivierst. Wenn ein Skill zu dem Board passt, hält sich der Entwurf daran, auch bei der Reihenfolge der Inhalte in der E-Mail.
 
-## Einschalten
+## Aktivieren
 
-Wähle auf einem Board **⋯** und dann **Nachfassen…** und aktiviere **Nachfassen, wenn keine Antwort kommt**. Das gilt für alle Projekte auf diesem Board. Du kannst auch unter dem Board-Namen auf **Nachfassen aus** tippen oder in einer Phase mit Projekten, auf die seit mindestens 10 Tagen niemand geantwortet hat, **Bei ihnen nachfassen** auswählen.
+Tippe auf einem Board auf **⋯** und dann auf **Nachfassen…**. Aktiviere **Nachfassen, wenn keine Antwort kommt**. Das gilt für alle Projekte auf diesem Board. Du kannst auch unter dem Boardnamen auf **Nachfassen aus** tippen oder in einer Phase mit Projekten, auf die seit mindestens 10 Tagen niemand geantwortet hat, auf **Bei ihnen nachfassen**.
 
-Für ein einzelnes Projekt wählst du **Nachfassen…** im Menü **⋯** des Projekts auf dem Board oder auf seiner Seite. Unter **Für dieses Projekt** kannst du **An**, **Aus** oder die Einstellung des Boards auswählen. Die Einstellung eines Projekts hat Vorrang vor der des Boards.
+Für ein einzelnes Projekt findest du **Nachfassen…** im Menü **⋯** auf dem Board oder auf der Projektseite. Unter **Für dieses Projekt** kannst du **An**, **Aus** oder die Einstellung des Boards auswählen. Die Einstellung des Projekts hat Vorrang vor der des Boards.
 
 ## Einstellungen
 
-- Standardmäßig wird nach 3 bis 7 Tagen ohne Antwort nachgefasst. Nach der kürzesten Wartezeit wird ein Entwurf erstellt. Spätestens nach der längsten Wartezeit wird er gesendet, auch wenn dein Nutzungslimit knapp ist.
-- **Nur an Arbeitstagen**: An deinen freien Tagen wird nichts erstellt oder gesendet (gemäß **Einstellungen** > **Benachrichtigungen** > **Arbeitszeiten**). Was dann fällig wird, wartet bis zum nächsten Arbeitsmorgen. Für Arbeit ist die Option eingeschaltet, für Persönliches ausgeschaltet.
-- Standardmäßig wird 1 bis 3 Mal nachgefasst. Die Mindestanzahl wird immer gesendet, der Rest als Entwurf erstellt. Wenn deine Machine findet, dass du besser aufhören solltest, steht im Entwurf der Grund („The Machine würde hier aufhören: Seit August sind 9 E-Mails unbeantwortet“) und die Nachricht ist nicht markiert. Du kannst sie senden, überspringen oder **Nachfassen hier beenden** auswählen. Die Höchstzahl wird nie überschritten.
-- **Phasen**: Standardmäßig sind **Alle offenen Phasen** ausgewählt, also nicht die letzte Phase des Boards und nicht „Ins Stocken geraten oder abgelehnt“. Unter **Anpassen** kannst du Phasen ein- oder ausschalten und für eine Phase eine eigene Wartezeit festlegen.
-- **Kanäle**: Die verbundenen Kanäle, über die Nachrichten gesendet werden können. Eine Nachfassnachricht wird über denselben Kanal wie die letzte Nachricht gesendet. Mit **Kanal wechseln, wenn keine Antwort kommt** wird der nächste erlaubte Kanal ausprobiert.
-- **Nach dem letzten nach „Ins Stocken geraten oder abgelehnt“ verschieben**: Ist eingeschaltet, wenn es diese Zeile auf dem Board gibt.
+- Standardmäßig wird 3 bis 7 Tage auf eine Antwort gewartet. Nach Ablauf der kürzesten Wartezeit wird ein Entwurf erstellt. Spätestens nach der längsten Wartezeit wird er gesendet, auch wenn dein Nutzungslimit knapp ist.
+- **Nur an Arbeitstagen**: An deinen freien Tagen wird nichts entworfen oder gesendet. Deine Arbeitstage findest du unter **Einstellungen** > **Benachrichtigungen** > **Arbeitszeiten**. Was an einem freien Tag fällig wäre, wartet bis zum nächsten Arbeitsmorgen. Für Work ist die Option aktiviert, für Personal deaktiviert.
+- Standardmäßig wird 1 bis 3 Mal nachgefasst. Mindestens einmal wird immer nachgefasst, der Rest wird als Entwurf erstellt. Wenn The Machine meint, dass du besser aufhören solltest, steht der Grund im Entwurf ("The Machine würde hier aufhören: 9 unbeantwortete E-Mails seit August"). Der Entwurf ist nicht ausgewählt: Du kannst ihn senden, überspringen oder **Nachfassen hier beenden** auswählen. Das Maximum wird nie überschritten.
+- **Phasen**: Standardmäßig sind **Alle offenen Phasen** ausgewählt. Die letzte Phase des Boards sowie „Ins Stocken geraten oder abgelehnt“ sind ausgeschlossen. Unter **Anpassen** kannst du Phasen aktivieren oder deaktivieren und für jede Phase eine eigene Wartezeit festlegen.
+- **Kanäle**: Es werden die verbundenen Kanäle angezeigt, über die Nachrichten gesendet werden können. Nachgefasst wird über denselben Kanal wie bei der letzten Nachricht. Mit **Kanal wechseln, wenn keine Antwort kommt** wird der nächste zulässige Kanal ausprobiert.
+- **Nach dem letzten nach „Ins Stocken geraten oder abgelehnt“ verschieben** ist aktiviert, wenn das Board diese Phase hat.
 
-## Erst fragen oder automatisch senden
+## Vor dem Senden fragen oder automatisch senden
 
-**Vor dem Senden fragen** ist die Standardeinstellung: Entwürfe warten in deinen Aufgaben. **Ohne Nachfrage senden** bedeutet, dass du für dieses Board oder Projekt dauerhaft zustimmst, E-Mails an Personen zu senden, die bereits am Gespräch beteiligt sind. Bei allem Ungewöhnlichen oder Fehlgeschlagenen sowie bei Nachrichten an neue Personen wird trotzdem auf dich gewartet. Bei der Sorgfaltsstufe „Sorgfältig“ wird immer nachgefragt. Eine Nachfassnachricht wird nie zweimal gesendet.
+**Vor dem Senden fragen** ist die Standardeinstellung: Entwürfe warten in deinen Aufgaben. **Ohne Nachfrage senden** bedeutet, dass du für dieses Board oder Projekt dauerhaft zustimmst, E-Mails an Personen zu senden, die bereits am Gespräch beteiligt sind. Bei allem Ungewöhnlichen oder Fehlerhaften sowie bei Nachrichten an neue Personen wartet The Machine trotzdem auf dich. Bei der Sicherheitsstufe „Vorsichtig“ wird immer nachgefragt. Eine Nachfassnachricht wird nie zweimal gesendet.
 
-Nachfassnachrichten lösen weder Push- noch E-Mail-Benachrichtigungen aus. Die Entwürfe warten in deiner Liste und in der morgendlichen Zusammenfassung.
+Nachfassnachrichten lösen keine Benachrichtigungen per Push oder E-Mail aus. Die Entwürfe warten in deiner Liste und in der morgendlichen Zusammenfassung.
 
-Wenn in diesem Gespräch unter **Wartet auf andere** bereits eine Aufgabe auf die andere Person wartet, ist die Nachfassnachricht Teil dieser Aufgabe. Sie wird zur vorgesehenen Nachfasszeit wieder angezeigt, mit **Schreib eine kurze Erinnerung**, statt als zweite Aufgabe.
+Wenn in einem Gespräch bereits eine Aufgabe unter **Wartet auf andere** auf eine Antwort wartet, wird für diese Aufgabe nachgefasst. Sie wird zum Zeitpunkt des Nachfassens wieder angezeigt, mit **Schreib eine kurze Erinnerung**, statt dass eine zweite Aufgabe erstellt wird.
 
-Unmittelbar vor dem Senden wird der Gesprächsverlauf erneut geprüft. Wenn seit dem Entwurf jemand geschrieben hat, wird die Nachricht nicht gesendet: „Nicht gesendet: Neue Nachricht im Gespräch“. Die Aufgabe zeigt diese Nachricht, wer sie geschrieben hat und wann, sowie **Lesen** und **Für diese Nachricht neu machen**. Damit wird ein neuer Entwurf angefordert, der die Nachricht berücksichtigt.
+Unmittelbar vor dem Senden wird der Gesprächsverlauf erneut geprüft. Wenn seit dem Entwurf jemand geschrieben hat, wird die Nachricht nicht gesendet: „Nicht gesendet: neue Nachricht im Gespräch“. Die Aufgabe zeigt die Nachricht, wer sie geschrieben hat und wann, sowie **Lesen** und **Für diese Nachricht neu machen**. Damit kannst du einen neuen Entwurf anfordern, der die neue Nachricht berücksichtigt.
 
-## Nachfassnachrichten prüfen
+## Entwürfe prüfen
 
-Die Nachfassnachrichten eines Boards werden in einer einzigen Aufgabe zusammengefasst, nie in einer Aufgabe pro E-Mail. Während die Entwürfe erstellt werden, steht dort „3 Nachfassnachrichten werden geschrieben …“, danach „8 Nachfassnachrichten für Alpha testers bereit“.
+Die Nachfassnachrichten eines Boards erscheinen gesammelt in einer Aufgabe, nicht als einzelne Aufgabe pro E-Mail. Während die Entwürfe erstellt werden, steht dort „3 Nachfassnachrichten werden geschrieben …“, danach etwa „8 Nachfassnachrichten für Alpha testers bereit“.
 
-Unter **Prüfen** werden die Nachrichten untereinander vollständig angezeigt, damit du sie alle mit einem Bildlauf lesen kannst. Bei der aktuellen Nachricht werden **Senden**, **Bearbeiten** und **Überspringen** angezeigt. Auf der Tastatur wechselst du mit j und k (oder den Pfeiltasten) zwischen den Nachrichten. Mit der Eingabetaste sendest du, mit e bearbeitest du, mit s überspringst du (erneut drücken, um rückgängig zu machen), mit x markierst du die Nachricht oder hebst die Markierung auf und mit c änderst du sie. Über **Alle markierten senden** werden die weiterhin markierten Nachrichten gesendet.
+Unter **Prüfen** werden die Entwürfe untereinander vollständig angezeigt, damit du sie alle mit einem Bildlauf lesen kannst. Beim aktuellen Entwurf erscheinen **Senden**, **Bearbeiten** und **Überspringen**. Mit j und k (oder den Pfeiltasten) wechselst du zwischen den Entwürfen. Enter sendet, e bearbeitet, s überspringt (erneut drücken, um den Schritt rückgängig zu machen), x wählt den Entwurf aus oder ab und c ändert ihn. Mit **Alle ausgewählten senden** sendest du alle noch ausgewählten Entwürfe.
 
-Während eine Nachricht gesendet wird, steht auf der Schaltfläche „Wird gesendet …“. Wenn du die Prüfung schließt, wird der Versand nicht gestoppt. Du siehst weiterhin „1 Nachfassnachricht wird gesendet“ oder den Grund, warum sie nicht gesendet wurde.
+Während eine Nachricht gesendet wird, steht auf der Schaltfläche „Wird gesendet …“. Wenn du die Prüfung schließt, wird der Versand nicht abgebrochen. Du siehst weiterhin „1 Nachfassnachricht wird gesendet“ oder den Grund, warum sie nicht gesendet wurde.
 
-Zu jeder Nachfassnachricht gehört ein Entwurf. Wenn sich keiner erstellen lässt, steht dort, was zuerst benötigt wird („Kein Entwurf. Zuerst benötigt: Empfänger“), und die Nachricht ist nicht markiert. Mit **Schreib es** kannst du den Entwurf trotzdem anfordern. Wenn für einen Entwurf mehrere Empfänger infrage kommen, steht dort „Empfänger auswählen: beim Senden“. Bei **Senden** wirst du dann aufgefordert, einen Empfänger auszuwählen.
+Zu jeder Nachfassnachricht gehört ein Entwurf. Wenn sich kein Entwurf erstellen lässt, steht dort, was zuerst benötigt wird („Kein Entwurf. Zuerst benötigt: Empfänger“), und der Entwurf ist nicht ausgewählt. Mit **Schreib es** kannst du trotzdem einen Entwurf anfordern. Wenn mehrere Empfänger infrage kommen, steht dort „Empfänger: beim Senden auswählen“. Tippe auf **Senden**, um einen Empfänger auszuwählen.
 
-Mit **Überspringen** hebst du die Markierung eines Entwurfs auf und verschiebst ihn ans Ende. Er wird als übersprungen markiert und erhält eine Schaltfläche **Rückgängig**. Sobald du die Prüfung schließt, bleibt er endgültig übersprungen. Mit **Zurückholen** kannst du ihn unter den Nachfassnachrichten des Projekts oder bei seiner Aufgabe unter „Erledigt“ wieder aufnehmen, sofern noch keine neuere Nachfassnachricht eingegangen ist. Die Nachfassnachricht eines einzelnen Projekts ist eine normale Aufgabe.
+Mit **Überspringen** wählst du einen Entwurf ab und verschiebst ihn ans Ende. Er wird als übersprungen markiert und erhält die Option **Rückgängig**. Sobald du die Prüfung schließt, wird er endgültig übersprungen. Du kannst einen übersprungenen Entwurf mit **Zurückholen** unter den Nachfassnachrichten des Projekts oder bei der Aufgabe unter Erledigt wieder aufnehmen, solange keine neuere Nachfassnachricht hinzugekommen ist. Die Nachfassnachricht für ein einzelnes Projekt ist eine normale Aufgabe.
 
-Mit **Änderungen anfragen…** werden alle markierten Entwürfe oder nur der aktuelle Entwurf nach deinen Vorgaben umgeschrieben. Es wird nichts gesendet und mit **Änderung rückgängig machen** kannst du den alten Text wiederherstellen. Solange das Eingabefeld geöffnet ist oder ein Entwurf überarbeitet wird, kann nichts gesendet werden. Ein geänderter Entwurf wird erneut angezeigt, bevor er gesendet werden kann.
+Mit **Änderungen anfragen…** formulierst du alle ausgewählten Entwürfe oder nur den aktuellen nach deinen Vorgaben um. Es wird nichts gesendet. Mit **Änderung rückgängig machen** stellst du den alten Text wieder her. Solange das Eingabefeld geöffnet ist oder ein Entwurf umgeschrieben wird, kann nichts gesendet werden. Ein geänderter Entwurf wird noch einmal angezeigt, bevor er gesendet werden kann.
 
-Wenn mehrere Nachrichten nacheinander gesendet werden, auch mit „Ohne Nachfrage senden“, sendet jedes Postfach eine Nachricht alle 30 bis 45 Sekunden. Die Aufgabe zeigt den Fortschritt an: „3 von 8 werden gesendet …“. Mit **Senden stoppen** hältst du die übrigen Nachrichten an. Eine bereits unterwegs befindliche Nachricht wird noch gesendet. Die anderen erscheinen wieder als Entwürfe in der Prüfung und können später gesendet werden („Gestoppt. 1 gesendet, 11 als Entwürfe behalten.“).
+Wenn mehrere Nachrichten nacheinander gesendet werden, auch mit „Ohne Nachfrage senden“, versendet jedes Postfach alle 30 bis 45 Sekunden eine Nachricht. In der Aufgabe wird der Fortschritt angezeigt: „3 von 8 werden gesendet …“. Mit **Senden stoppen** hältst du den Rest an. Eine Nachricht, die bereits unterwegs ist, wird noch gesendet. Die übrigen Entwürfe erscheinen wieder in der Prüfung und können später gesendet werden („Gestoppt. 1 gesendet, 11 als Entwürfe behalten.“).
 
 ## E-Mails, die du vor deiner Machine gesendet hast
 
-Auch E-Mails, die du über eine andere App gesendet hast, bevor deine Machine das Postfach gelesen hat, werden mitgezählt. Sie liest das Gespräch selbst (oder, wenn das nicht möglich ist, die früheren E-Mails, die in deiner letzten zitiert werden). Drei E-Mails ohne Antwort zählen also als drei, und „Keine Antwort seit“ wird ab der ersten gezählt. Wenn du die Höchstzahl bereits erreicht hast, wird kein weiterer Entwurf erstellt.
+Auch E-Mails, die du vor dem Lesen dieses Postfachs durch deine Machine in einer anderen App gesendet hast, werden mitgezählt. The Machine liest den Gesprächsverlauf selbst aus oder, wenn das nicht möglich ist, die früheren E-Mails, die in deiner letzten Nachricht zitiert werden. Drei unbeantwortete E-Mails zählen also als drei, und „Keine Antwort seit“ wird ab der ersten E-Mail berechnet. Wenn du das Maximum bereits erreicht hast, wird kein weiterer Entwurf erstellt.
 
 ## Wann das Nachfassen endet
 
-Das Nachfassen endet, wenn eine Antwort kommt, das Projekt gewonnen, verloren oder archiviert oder in eine geschlossene Phase verschoben wird oder wenn du eine Nachricht zurückstellst oder überspringst. Vor dem Erstellen eines Entwurfs prüft deine Machine das Gespräch auf neue Nachrichten. So wird niemandem nachgefasst, der oder die bereits anderswo geantwortet hat.
+Das Nachfassen endet, wenn die andere Person antwortet, das Projekt gewonnen, verloren oder archiviert wird oder in eine geschlossene Phase verschoben wird, sowie wenn du eine Nachricht zurückstellst oder überspringst. Vor dem Erstellen eines Entwurfs prüft deine Machine den Gesprächsverlauf auf neuere Nachrichten, damit niemand belästigt wird, der schon an anderer Stelle geantwortet hat.
 
-Eine Nachfassnachricht wird auch beendet, wenn jemand im selben Gespräch erneut geschrieben hat. Nachfassnachrichten eines anderen Projekts zählen nicht. Wenn deine Machine aus einem anderen Grund findet, dass eine Nachricht nicht nötig ist, bleibt die Aufgabe offen und nennt den Grund. Du entscheidest.
+Eine Nachfassnachricht wird auch geschlossen, wenn jemand im selben Gespräch erneut geschrieben hat. Nachfassnachrichten zu einem anderen Projekt werden nicht berücksichtigt. Wenn deine Machine aus einem anderen Grund meint, dass eine Nachfassnachricht nicht nötig ist, bleibt die Aufgabe offen und der Grund wird angezeigt. Du entscheidest, was du damit machst.
 
-Mit **Pausieren** unter **Nachfassen…** hältst du ein Board oder Projekt an, ohne das Nachfassen auszuschalten. Es werden keine Entwürfe erstellt oder Nachrichten gesendet, kein Durchgang endet und offene Aufgaben zum Nachfassen bleiben offen. Wähle einen Tag für die Wiederaufnahme oder tippe auf **Fortsetzen**, wenn du bereit bist. Die Wartezeit läuft dort weiter, wo sie aufgehört hat, und fällige Nachrichten werden nacheinander bearbeitet. In der Zwischenzeit wird **Pausiert** angezeigt. Deine anderen Nachrichten werden weiterhin gesendet.
+Mit **Pausieren** unter **Nachfassen…** kannst du ein Board oder Projekt pausieren, ohne das Nachfassen auszuschalten. Es werden keine Entwürfe erstellt oder gesendet, keine Runde endet und offene Aufgaben zum Nachfassen bleiben offen. Wähle einen Tag aus, an dem das Nachfassen fortgesetzt werden soll, oder tippe auf **Fortsetzen**, wenn du bereit bist. Die Wartezeit läuft dort weiter, wo sie unterbrochen wurde, und überfällige Nachrichten werden nacheinander gesendet. In der Zwischenzeit wird **Pausiert** angezeigt. Deine anderen Nachrichten werden weiterhin gesendet.
 
-Nach der letzten Nachfassnachricht ohne Antwort wird beim Projekt „Keine Antwort nach 3 Nachfassnachrichten“ angezeigt. Wenn die entsprechende Option eingeschaltet ist, wird es in „Ins Stocken geraten oder abgelehnt“ verschoben. Wurde das Nachfassen beendet, bevor eine Nachricht gesendet wurde, steht dort „Nachfassen beendet“ und das Projekt bleibt in seiner Phase.
+Wenn nach der letzten Nachfassnachricht keine Antwort kommt, wird beim Projekt „Keine Antwort nach 3 Nachfassnachrichten“ angezeigt. Wenn die Option aktiviert ist, wird das Projekt nach „Ins Stocken geraten oder abgelehnt“ verschoben. Wurde das Nachfassen beendet, bevor eine Nachricht gesendet wurde, steht dort „Nachfassen beendet“ und das Projekt bleibt in seiner Phase.
 
-Wenn die E-Mail der Person unzustellbar war und eine weitere Adresse vorliegt, wird die Nachfassnachricht stattdessen dorthin gesendet („Unzustellbar, jetzt an <address>“). Wird eine Adresse für einen Entwurf vor dem Senden unzustellbar, wird der Entwurf zurückgehalten: „Nicht gesendet: <address> unzustellbar“. Er wird an die andere Adresse der Person verschoben und wartet dort darauf, dass du auf „Senden“ tippst.
+Wenn die E-Mail-Adresse der Person unzustellbar ist und eine weitere Adresse vorliegt, wird die Nachfassnachricht stattdessen dorthin gesendet („Unzustellbar, jetzt an <address>“). Wird die Adresse eines Entwurfs vor dem Versand unzustellbar, wird der Entwurf zurückgehalten: „Nicht gesendet: <address> unzustellbar“. Er wird der anderen Adresse der Person zugeordnet und wartet auf dein Senden.
 
-Auch bei einem erneuten Senden kann angezeigt werden, welche Adresse verwendet werden soll. Wenn du innerhalb von sieben Tagen vom selben Postfach dieselbe Betreffzeile und denselben Text an genau eine andere Adresse gesendet hast und beide E-Mails zur Nachfassnachricht gehören, wird der Gesprächsverlauf des erneut gesendeten E-Mails verwendet. Wenn du bei einer Nachfassnachricht noch eine Adresse auswählen musstest, wird der Entwurf erneut vorbereitet, sobald die Adresse feststeht.
+Beim erneuten Senden kann auch angezeigt werden, welche Adresse verwendet werden soll. Wenn du innerhalb von sieben Tagen vom selben Postfach dieselbe Betreffzeile und denselben Text an genau eine andere Adresse gesendet hast und beide E-Mails zur Nachfassnachricht gehören, wird der Gesprächsverlauf der erneut gesendeten E-Mail verwendet. Wenn eine Nachfassnachricht darauf wartet, dass du eine Adresse auswählst, wird der Entwurf erneut vorbereitet, sobald die Adresse feststeht.
 
-Wenn keine weitere Adresse vorliegt, werden Nachfassnachrichten zu LinkedIn oder WhatsApp verschoben, wenn das erlaubt ist und du dort mit der Person sprichst. Andernfalls werden sie mit „E-Mail unzustellbar“ beendet. Wenn das Projekt wichtig ist, erhältst du eine Aufgabe, eine neue Adresse zu finden.
+Wenn keine weitere Adresse vorliegt, wird über LinkedIn oder WhatsApp nachgefasst, sofern das erlaubt ist und ihr dort miteinander schreibt. Andernfalls endet das Nachfassen mit „E-Mail unzustellbar“. Wenn das Projekt wichtig ist, erhältst du eine Aufgabe, eine neue Adresse zu finden.
 
 ## Wo du die Nachfassnachrichten findest
 
-Im Header des Boards steht „Nachfassen eingeschaltet, als Nächstes Do“. Bei einem Projekt auf dem Board wird die nächste Nachfassnachricht angezeigt oder dass eine bereit ist. Auf der Projektseite siehst du alle gesendeten Nachrichten, auch die automatisch gesendeten.
+Im Board-Header steht „Nachfassen aktiviert, als Nächstes Do.“ Bei einem Projekt auf dem Board wird die nächste Nachfassnachricht oder angezeigt, dass sie bereit ist. Auf der Projektseite findest du eine Liste der gesendeten Nachrichten, auch der automatisch versendeten.
 
-Nachfassnachrichten warten, wenn deine Machine beschäftigt ist oder sich ihrem Nutzungslimit nähert, und werden später nachgeholt. Bei Included AI nutzen sie denselben monatlichen Entwurfsrahmen wie vorbereitete Aufgaben. Sie verbrauchen ihn also nie vollständig. Auf einem gemeinsam genutzten Board fasst nur die Machine des Inhabers oder der Inhaberin des Projekts nach.
+Wenn deine Machine ausgelastet ist oder dein Nutzungslimit fast erreicht ist, warten Nachfassnachrichten und werden später nachgeholt. Bei Included AI teilen sie sich den monatlichen Umfang für Entwürfe mit Aufgaben, die im Voraus vorbereitet wurden. Sie verbrauchen diesen Umfang also nie vollständig. Auf einem gemeinsam genutzten Board fasst nur die Machine des Inhabers des Projekts nach.

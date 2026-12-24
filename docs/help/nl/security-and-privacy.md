@@ -51,7 +51,7 @@ Een export van **Alles** met een wachtwoordzin werkt ook: bewaar hem op een ande
 
 ## Beveiligingsniveaus
 
-**Standaard** behoudt de huidige standaardinstellingen. **Voorzichtig** toont geen tekst in meldingen, slaat geen logins op en deelt minder. Al je geschiedenis blijft bewaard, net als bij Standaard. De beheerder van een Werk-Fleet kan de Fleet op Voorzichtig zetten. Zie [Beveiligingsniveaus](security-levels.md).
+**Standaard** behoudt de huidige standaardinstellingen. **Voorzichtig** toont geen tekst in meldingen, slaat geen logins op en deelt minder. Al je geschiedenis blijft bewaard, net als bij Standaard. De beheerder van een Werk-Fleet kan de Fleet op Voorzichtig zetten. Zie [Veiligheidsniveaus](security-levels.md).
 
 ## Inloggen
 

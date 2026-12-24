@@ -41,7 +41,7 @@ Je e-mailadres en foutenlogboeken worden nooit automatisch verstuurd. De instell
 
 ## Uitzetten
 
-Zet **Aanbieden om inzichten te delen** uit onder **Instellingen**, **Beveiliging**. Zie [Beveiligingsniveaus](security-levels.md). Delen vereist [The Machine Network](/network).
+Zet **Aanbieden om inzichten te delen** uit onder **Instellingen**, **Beveiliging**. Zie [Veiligheidsniveaus](security-levels.md). Delen vereist [The Machine Network](/network).
 
 Met dezelfde schakelaar zet je [teaminzichten](fleet.md#team-learnings) voor je Werk-Fleet uit en trekt je Machine de inzichten die hij heeft gedeeld in.
 

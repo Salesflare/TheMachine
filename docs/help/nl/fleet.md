@@ -109,7 +109,7 @@ Onder **Beheren** op het Fleet-tabblad staan alle Fleets die je beheert, met de 
 
 Op een gehoste Machine staan in Beheren ook de instellingen van elke Fleet, met voor elke instelling een schakelaar:
 
-- **Voorzichtige beveiliging**: bekijk [Beveiligingsniveaus](security-levels.md). Als je dit inschakelt, wordt eerst om toestemming gevraagd.
+- **Voorzichtige beveiliging**: bekijk [Veiligheidsniveaus](security-levels.md). Als je dit inschakelt, wordt eerst om toestemming gevraagd.
 - **Mijn toestemming vragen voordat de Machine van een lid wordt gestart**, voor de eigenaar: als dit is ingeschakeld, wacht de Machine van een nieuw lid op jouw goedkeuring, ook in een gratis Fleet. Als dit is uitgeschakeld, start de Machine meteen in een gratis Fleet en krijg je een melding. Een Machine die geld kost, wacht altijd totdat je het bedrag hebt bevestigd.
 - **Inloggen met bedrijfsaccount**: zie hierboven.
 
