@@ -175,7 +175,7 @@ def told(config, used, path):
     for provider, ref in found.tries:
         name = own_ai.NAMES.get(provider) or {models.INCLUDED: 'Included AI', 'ollama': 'Ollama'}.get(provider, provider)
         out.append({'chatgpt': f'{ref} goes on with The Machine’s own sign-in to your ChatGPT plan' + ('.' if signed else ', once you sign in: assistant openclaw sign-ins'), 'claude': f'{ref} goes on through Claude Code, with your sign-in there.'}.get(
-            provider, f'{ref} comes along' + (f' with your key for {name}' if provider != models.INCLUDED and _part(found.settings, 'models', 'providers', provider).get('apiKey') else '') + '.'))
+            provider, f'{ref} comes along' + (f', and so does your key for {name}' if provider != models.INCLUDED and _part(found.settings, 'models', 'providers', provider).get('apiKey') else '') + '.'))
     for ref in found.left:
         first = {'chatgpt': ' To take it along, sign in to ChatGPT for The Machine first: assistant openclaw sign-ins',
                  'claude': ' To take it along, sign in to Claude Code first: claude auth login'}.get(plan_of(config, ref), '')

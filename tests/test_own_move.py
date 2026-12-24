@@ -163,7 +163,7 @@ class Moving(Home):
 
     def test_first_it_only_says_what_changes(self):
         said = ' '.join(self.refused('--yes', agreed=False))
-        for words in ('anthropic/claude-opus-5-5 comes along with your key for Anthropic', 'mine/big comes along', 'groq/unknown', 'Settings, Model', 'Keep OpenClaw’s folder (~/.openclaw)'):
+        for words in ('anthropic/claude-opus-5-5 comes along, and so does your key for Anthropic', 'mine/big comes along', 'groq/unknown', 'Settings, Model', 'Keep OpenClaw’s folder (~/.openclaw)'):
             self.assertIn(words, said)
         self.assertEqual((self.now(), self.ours(), self.asked, self.ran), (self.config, set(), [], []))
         self.assertFalse(openclaw_switch.record(self.path).exists())
