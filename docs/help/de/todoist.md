@@ -1,78 +1,78 @@
 ---
 title: Todoist
 area: connections
-summary: Deine aktuell wichtigen Todoist-Aufgaben werden in The Machine zu Aufgaben. Deine Aufgaben erscheinen auch in Todoist. Was du auf einer Seite erledigst, ist auf beiden erledigt.
+summary: Deine Todoist-Aufgaben, die gerade wichtig sind, werden zu Aufgaben. Deine Aufgaben erscheinen auch in Todoist. Erledigst du eine Aufgabe in einer der beiden Apps, ist sie in beiden erledigt.
 covers: connector:todoist
-code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
+code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: c78d25f8ee88375d
+translated: 88577d16388ca126
 ---
-## Was The Machine liest
+## Was gelesen wird
 
-Deine eigenen Aufgaben in Todoist. Eine Todoist-Aufgabe wird in The Machine als Aufgabe übernommen, wenn sie jetzt wichtig ist:
+Deine eigenen Aufgaben in Todoist. Eine Todoist-Aufgabe wird zu einer Aufgabe, wenn sie gerade wichtig ist:
 
 - Sie ist heute fällig oder war in den letzten zwei Wochen fällig.
 - Sie wurde in der letzten Woche hinzugefügt.
 
-Der Rest deiner Liste bleibt im Hintergrund. Er hilft dabei, Fragen zu beantworten und deinen [Graph](graph.md) zu ergänzen, wird aber nicht als Aufgabe übernommen. Eine Todoist-Aufgabe wird übernommen, sobald sie fällig ist.
+Der Rest deiner Liste bleibt im Hintergrund. Er hilft dabei, Fragen zu beantworten und deinen [Graph](graph.md) zu ergänzen, wird aber nicht als Aufgabe übernommen. Eine Aufgabe wird übernommen, sobald sie fällig ist.
 
-Der Titel und das Fälligkeitsdatum bleiben unverändert. The Machine ergänzt den Rest, wie bei jeder Aufgabe, die du hinzufügst.
+Der Titel und das Fälligkeitsdatum bleiben unverändert. The Machine ergänzt alles Weitere, wie bei jeder Aufgabe, die du hinzufügst.
 
-Geteilte Projekte bleiben außen vor. Das gilt auch für Aufgaben, die jemand anders hinzugefügt oder dir zugewiesen hat.
+Geteilte Projekte bleiben außen vor. Das gilt auch für Aufgaben, die jemand anderes hinzugefügt oder dir zugewiesen hat.
 
-Todoist enthält sowohl Arbeit als auch Privates. Deshalb wird jede Aufgabe je nach Inhalt Arbeit oder Privates zugeordnet, genau wie eine Aufgabe, die du hinzufügst. Eine Aufgabe in **Work - The Machine** oder **Personal - The Machine** wird der entsprechenden Seite zugeordnet. Verschiebst du sie auf die andere Seite, wird auch die Aufgabe in The Machine verschoben. Todoist wird nie mit einer Work Fleet geteilt.
+Todoist enthält sowohl Arbeit als auch Privates. Deshalb wird jede Aufgabe je nach Inhalt Arbeit oder Privates zugeordnet, wie eine Aufgabe, die du selbst hinzufügst. Eine Aufgabe in **Work - The Machine** oder **Personal - The Machine** wird dem jeweiligen Bereich zugeordnet. Verschiebst du sie in den anderen Bereich, wird auch die zugehörige Aufgabe verschoben. Todoist wird nie mit einer Work Fleet geteilt.
 
-## Auf beiden Seiten erledigt
+## In beiden Apps erledigt
 
-- In Todoist erledigt: Die zugehörige Aufgabe in The Machine wird automatisch abgeschlossen. Mit „**Rückgängig**“ öffnest du sie wieder. Wird eine wiederkehrende Aufgabe dort erledigt, wird die Aufgabe in The Machine für diesen Termin abgeschlossen. Verschiebst du sie auf einen anderen Tag, wird auch die Aufgabe in The Machine verschoben.
-- In Todoist wieder geöffnet: Auch die zugehörige Aufgabe in The Machine wird wieder geöffnet.
-- Neuer Titel oder neues Fälligkeitsdatum in Todoist: Die Aufgabe in The Machine übernimmt die Änderung.
-- In Todoist auf einen späteren Tag verschoben: Die Aufgabe in The Machine wird bis dahin zurückgestellt. Verschiebst du sie auf heute oder einen früheren Tag, wird die zurückgestellte Aufgabe wieder angezeigt. Eine Aufgabe mit dem Status „Später senden“ behält ihre Uhrzeit.
-- In Todoist gelöscht: Die Aufgabe in The Machine bleibt bestehen, ist aber nicht mehr mit der Todoist-Aufgabe verknüpft.
+- In Todoist erledigt: Die zugehörige Aufgabe wird automatisch abgeschlossen. Mit **Rückgängig** öffnest du sie wieder. Eine wiederkehrende Aufgabe, die du dort erledigst, wird für diesen Termin abgeschlossen. Verschiebst du sie auf einen anderen Tag, wird auch die zugehörige Aufgabe verschoben.
+- In Todoist wieder geöffnet: Die zugehörige Aufgabe wird ebenfalls wieder geöffnet.
+- Neuer Titel oder neues Fälligkeitsdatum in Todoist: Die zugehörige Aufgabe wird entsprechend aktualisiert.
+- In Todoist auf einen späteren Tag verschoben: Die zugehörige Aufgabe wird bis dahin zurückgestellt. Verschiebst du sie auf heute oder einen früheren Tag, wird sie wieder eingeblendet. Bei einer Aufgabe mit **Später senden** bleibt die Uhrzeit erhalten.
+- In Todoist gelöscht: Die zugehörige Aufgabe bleibt hier bestehen und ist nicht mehr mit der Todoist-Aufgabe verknüpft.
 
 ## Deine Aufgaben in Todoist
 
-Deine offenen Aufgaben erscheinen auch in Todoist, einschließlich zurückgestellter und wartender Aufgaben. Titel und Fälligkeitsdatum werden übernommen. Private Aufgaben kommen in ein Projekt namens **Personal - The Machine**, Arbeitsaufgaben in **Work - The Machine**. Du kannst diese Projekte umbenennen. Eine Aufgabe, deren Bereich noch nicht feststeht, wird Arbeit zugeordnet und verschoben, sobald der Bereich bekannt ist.
+Deine offenen Aufgaben erscheinen auch in Todoist, einschließlich zurückgestellter und wartender Aufgaben, mit Titel und Fälligkeitsdatum: private Aufgaben in einem Projekt namens **Personal - The Machine**, Aufgaben aus dem Arbeitsbereich in **Work - The Machine**. Du kannst diese Projekte umbenennen. Eine Aufgabe, deren Bereich noch nicht feststeht, wird Arbeit zugeordnet und verschoben, sobald ihr Bereich bekannt ist.
 
-Im kostenlosen Todoist-Tarif kommen die Aufgaben in deinen Posteingang, wenn kein Platz für ein weiteres Projekt ist. Das gilt auch, wenn du das Projekt teilst. Jede Aufgabe enthält in der Beschreibung einen Link **In The Machine öffnen**. Eine Kopie ohne diesen Link erhält stattdessen das Label **machine**.
+Im kostenlosen Todoist-Tarif landen die Aufgaben in deinem Posteingang, wenn kein Platz für ein weiteres Projekt ist. Dasselbe passiert, wenn du das Projekt teilst. Jede Aufgabe enthält in der Beschreibung einen Link **In The Machine öffnen**. Eine Kopie ohne diesen Link erhält stattdessen die Bezeichnung **machine**.
 
-Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder angezeigt wird. Wartet sie auf andere, wird ihre Kopie auf den Zeitpunkt verschoben, an dem es Zeit ist, nachzufragen. Die ursprüngliche Frist bleibt in The Machine und im Fristfeld von Todoist bei Pro und Business erhalten, sofern du dort nicht bereits eine Frist festgelegt hast.
+Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder angezeigt wird. Wartet sie auf andere, wird ihre Kopie auf den Zeitpunkt verschoben, an dem du nachfassen solltest. Das ursprüngliche Fälligkeitsdatum bleibt in The Machine und im Fälligkeitsfeld von Todoist Pro und Business erhalten, es sei denn, du hast dort bereits ein Fälligkeitsdatum festgelegt.
 
-Verschiebst du eine Kopie selbst auf einen späteren Tag, folgt die Aufgabe mit ihren anderen Kopien. Ein von The Machine festgelegtes Datum gilt nie als erneutes Zurückstellen.
+Verschiebst du eine Kopie selbst auf einen späteren Tag, folgt die Aufgabe mit ihren anderen Kopien. Ein von The Machine festgelegtes Datum zählt nie als erneutes Zurückstellen.
 
-In jedem Projekt legt deine Machine drei Abschnitte an. Sie erscheinen in derselben Reihenfolge wie deine Aufgaben in The Machine: oben **Braucht dich**, dann **Wartend** und anschließend **Später** (zurückgestellt). Bei jedem Abschnitt wird das Datum angezeigt, an dem die Aufgabe wieder erscheint. Die Abschnitte werden einmal erstellt und nie gelöscht. Deine eigenen Abschnitte bleiben unverändert. Ziehst du eine Kopie an eine andere Stelle, bleibt sie dort, bis die Aufgabe in einen anderen Abschnitt verschoben wird.
+In jedem Projekt fügt deine Machine drei Abschnitte hinzu. Sie erscheinen in derselben Reihenfolge wie deine Aufgaben in The Machine: oben **Braucht dich**, dann **Wartend** und anschließend **Später** (zurückgestellt), jeweils mit dem Datum, an dem die Aufgabe wieder angezeigt wird. Die Abschnitte werden einmal erstellt und nie gelöscht. Deine eigenen Abschnitte bleiben unverändert. Ziehst du eine Kopie an eine andere Stelle, bleibt sie dort, bis ihre Aufgabe in einen anderen Abschnitt verschoben wird.
 
-Eine Kopie, die für eine geplante Benachrichtigung zurückgehalten wird, bleibt offen und erhält dieses Datum, bis die Aufgabe abgeschlossen wird oder die Zurückhaltung endet. Andernfalls wird eine Aufgabe, die als erledigt erscheint, in Todoist abgehakt und wieder geöffnet, falls sie zurückkommt. Ein neuer Titel hier wird auch für die Kopie übernommen, sofern du den Titel nicht inzwischen in Todoist geändert hast. In diesem Fall bleibt deine Änderung bestehen.
+Eine Kopie, die für eine geplante Benachrichtigung zurückgehalten wird, bleibt offen und erhält dieses Datum, bis die zugehörige Aufgabe abgeschlossen wird oder die Zurückhaltung endet. Andernfalls wird eine Aufgabe, die als erledigt gilt, in Todoist abgehakt und wieder geöffnet, falls sie zurückkommt. Ein neuer Titel hier wird auch für die Kopie übernommen, es sei denn, du hast den Titel seitdem in Todoist geändert. In diesem Fall gilt deine Änderung.
 
-Die Nachrichten der Aufgabe bleiben in The Machine. Ein früheres Projekt namens **The Machine** wird zu **Work - The Machine**, einschließlich seiner Aufgaben.
+Die Nachrichten der Aufgabe bleiben hier. Ein früher erstelltes Projekt namens **The Machine** wird zu **Work - The Machine**, einschließlich seiner Aufgaben.
 
-- Eine Kopie in Todoist auf einen späteren Tag verschoben: Die Aufgabe in The Machine wird bis dahin zurückgestellt, ihr Fälligkeitsdatum bleibt jedoch unverändert.
-- Hier erledigt oder als Nicht nötig markiert: Die Aufgabe wird auch in Todoist erledigt, selbst wenn es eine deiner eigenen Aufgaben ist. Mit „**Rückgängig**“ öffnest du sie dort wieder. In Todoist wird nichts gelöscht.
-- Kopie in Todoist gelöscht: Die Aufgabe in The Machine wird als Nicht nötig abgeschlossen. Mit „**Rückgängig**“ kannst du das rückgängig machen.
-- Eine Aufgabe in ein geteiltes Projekt verschoben oder einer anderen Person zugewiesen: Deine Machine nimmt keine Änderungen mehr daran vor.
-- In Todoist erledigt: Die Aufgabe in The Machine wird ebenfalls abgeschlossen, wie bei deinen eigenen Aufgaben.
+- Kopie in Todoist auf einen späteren Tag verschoben: Die zugehörige Aufgabe wird bis dahin zurückgestellt und ihr Fälligkeitsdatum bleibt erhalten.
+- Hier **Erledigt** oder **Nicht nötig**: Die Todoist-Aufgabe wird ebenfalls erledigt, auch wenn sie zu deinen eigenen Aufgaben gehört. Mit **Rückgängig** öffnest du sie dort wieder. In Todoist wird nichts gelöscht.
+- Kopie in Todoist gelöscht: Die zugehörige Aufgabe wird als „Nicht nötig“ abgeschlossen. Du kannst sie mit **Rückgängig** wieder öffnen.
+- Aufgabe in ein geteiltes Projekt verschoben oder einer anderen Person zugewiesen: Deine Machine nimmt keine Änderungen mehr daran vor.
+- In Todoist erledigt: Die zugehörige Aufgabe wird hier abgeschlossen, wie bei deinen eigenen Aufgaben.
 
-Wenn mehrere Aufgaben-Apps verbunden sind, zum Beispiel Todoist und Microsoft To Do oder zwei Todoist-Konten, erhält jede App alle Aufgaben. Wird eine Aufgabe in einer App erledigt, wird sie hier und in den anderen Apps ebenfalls abgeschlossen.
+Sind mehrere Aufgaben-Apps verbunden, zum Beispiel Todoist und Microsoft To Do oder zwei Todoist-Konten, erhält jede App alle Aufgaben. Wird eine Aufgabe in einer App erledigt, wird sie hier und in den anderen Apps abgeschlossen.
 
-Deaktiviere dafür **Aufgaben hinzufügen und abschließen** unter **Details**. Deine Aufgaben werden weiterhin übernommen. Aktivierst du die Option wieder, werden nur die Aufgaben, die du ab dann auswählst, an Todoist übertragen.
+Deaktiviere **Aufgaben hinzufügen und abschließen** unter **Details**, um das zu beenden. Deine Aufgaben werden weiterhin übernommen. Aktivierst du die Einstellung wieder, werden nur noch die Aufgaben an Todoist gesendet, für die du dich ab diesem Zeitpunkt entscheidest.
 
-## Todoist verbinden
+## Verbinden
 
-1. Im Dashboard: **Verbindungen**, **+ Hinzufügen**, Todoist. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Todoist. Auf deinem eigenen Computer musst du zuerst dein Konto damit verbinden.
-2. Drücke „**Mit Todoist anmelden**“ und erlaube den Zugriff.
-3. Kehre zu The Machine zurück. Sie prüft die Anmeldung sofort und zeigt dein Todoist-Konto an.
+1. Öffne im Dashboard **Verbindungen**, wähle **+ Hinzufügen** und dann Todoist. Auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup wählst du **Weitere Quellen** und dann Todoist. Auf deinem eigenen Computer musst du zuerst dein Konto damit verbinden.
+2. Wähle **Mit Todoist anmelden** und erlaube den Zugriff.
+3. The Machine prüft die Anmeldung sofort und zeigt dein Todoist-Konto an.
 
-Du wirst nicht gefragt, ob es um Arbeit oder Privates geht. Auf der Karte steht **Arbeit und Privates**.
+Du wirst nicht gefragt, ob es um Arbeit oder Privates geht. Auf der Verbindungskarte steht **Arbeit und Privates**.
 
 ## Stattdessen einen API-Token einfügen
 
-Unter **Oder füge einen API-Token ein** drücke „**Token holen**“. Todoist öffnet **Einstellungen**, **Integrationen**, **Entwickler**. Kopiere deinen API-Token, füge ihn ein und drücke „**Verbinden**“. Auf deinem eigenen Computer fragt `assistant connect todoist` ebenfalls danach.
+Wähle unter **Oder füge einen API-Token ein** die Option **Token holen**. Todoist öffnet **Einstellungen**, **Integrationen** und **Entwickler**. Kopiere deinen API-Token, füge ihn ein und wähle **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect todoist` ebenfalls danach.
 
 ## Verbindung entfernen
 
-- Im Dashboard: **Verbindungen** öffnen, Todoist auswählen und dann **Details** und **Trennen**. Bereits übernommene Aufgaben bleiben erhalten und in Todoist ändert sich nichts. Deine Machine vergisst die Anmeldung.
-- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch daneben auf „**Entfernen**“ drücken.
+- Öffne im Dashboard **Verbindungen**, wähle Todoist und dann **Details** und **Trennen**. Bereits übernommene Aufgaben bleiben erhalten und in Todoist ändert sich nichts. Deine Machine vergisst die Anmeldung.
+- Auf einer gehosteten Machine kannst du die Verbindung auch über **Entfernen** daneben auf der Einrichtungsseite entfernen.
 
 ## Zugriff in Todoist widerrufen
 
-Öffne in Todoist **Einstellungen**, **Integrationen**, **Verbunden** und entferne dann The Machine. Wenn du einen Token eingefügt hast, setze ihn unter **Entwickler** zurück.
+Öffne in Todoist **Einstellungen**, **Integrationen** und **Verbunden** und entferne dann The Machine. Wenn du einen Token eingefügt hast, setze ihn unter **Entwickler** zurück.

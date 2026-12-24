@@ -3,54 +3,54 @@ title: Foutrapporten
 area: security
 summary: Als er iets misgaat, laat je Machine het team van The Machine weten wat er fout ging en waar in de code. Nooit je berichten, namen of adressen.
 covers: error-reports
-code: error_feed.py, error_words.py, pacing.py, dashboard.html, sw.js
+code: error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: e0deabf5ef852e6f
+translated: 7a625ebd267ef0ac
 ---
 ## Wat het is
 
-Als er iets misgaat in The Machine, stuurt je Machine ons team een korte, anonieme melding over de fout. Zo kunnen we die oplossen voordat iemand hem meldt. Dit staat standaard aan en vereist [The Machine Network](/network).
+Als er iets misgaat in The Machine, stuurt je Machine ons team een kort, anoniem bericht over de fout. Zo kunnen we die oplossen voordat iemand de fout meldt. Dit staat standaard aan en vereist [The Machine Network](/network).
 
-## Wat wordt verstuurd
+## Wat er wordt verstuurd
 
-Alleen dit, per type fout:
+Alleen dit, per soort fout:
 
-- het type fout, zoals `KeyError`, en bij een fout in de eigen service van The Machine de stap waarbij het misging;
-- bij synchronisatie of de pagina van de app: de melding, zonder specifieke gegevens zoals getallen, id's, geciteerde tekst, e-mailadressen, links, bestandspaden, sleutels en woorden die een naam kunnen zijn. Bij een fout in de service zelf wordt geen melding meegestuurd;
+- de soort fout, zoals `KeyError`, en bij een fout in de eigen service van The Machine de stap waarbij het misging;
+- bij synchronisatie of de pagina van de app: de foutmelding, zonder specifieke gegevens zoals nummers, ID's, geciteerde tekst, e-mailadressen, links, bestandspaden, sleutels en woorden die een naam kunnen zijn. Bij een fout in de service zelf wordt geen foutmelding verstuurd;
 - waar in de eigen code van The Machine de fout optrad, nooit een map op je computer;
-- de appversie, hoe vaak de fout optrad en wanneer dat voor het eerst en voor het laatst gebeurde.
+- de appversie, hoe vaak de fout optrad en wanneer dat voor het eerst en het laatst gebeurde.
 
 Bijvoorbeeld: `IndexError.fault_event`, bij `machine/faults.py:fault_event:246`, versie `05b17ee6ac79`, 1 keer.
 
 ## Wat nooit wordt verstuurd
 
-Wat er in je berichten, to-do's, concepten of chats staat. Namen, e-mailadressen, telefoonnummers, links of wachtwoorden. Om welk account of welke persoon het ging.
+De inhoud van je berichten, to-do's, concepten of chats. Namen, e-mailadressen, telefoonnummers, links of wachtwoorden. Om welk account of welke persoon het ging.
 
 ## Waar fouten vandaan komen
 
-- achtergrondtaken: controleren op nieuwe berichten, to-do's voorbereiden, chat, koppelingen en synchronisaties;
-- het dashboard, in je browser of de app, inclusief fouten die het je liet zien;
-- verzoeken vanuit het dashboard die mislukken of verlopen: welk verzoek, nooit wat het verstuurde;
-- taken van codeeragenten die mislukken: alleen de tool en het soort fout, zoals uitgelogd of gebruikslimiet bereikt, in onze eigen woorden;
+- werk op de achtergrond: nieuwe berichten controleren, to-do's voorbereiden, chat, koppelingen en synchronisaties;
+- het dashboard in je browser of de app, inclusief fouten die daar aan je worden getoond;
+- verzoeken vanuit het dashboard die mislukken of een time-out krijgen: welk verzoek het was, nooit wat het verstuurde;
+- mislukte opdrachten van codeerassistenten: alleen de tool en het soort fout, zoals afgemeld of de gebruikslimiet bereikt, in onze eigen bewoordingen;
 - de korte test van je AI als die mislukt: de fout van de AI, zonder specifieke gegevens;
 - de nachtelijke update op je eigen computer als die mislukt of achterloopt: alleen de stap of reden.
 
-Een controle die stopt omdat de gebruikslimiet van je AI-abonnement is bereikt, is geen fout en wordt niet verstuurd. De controle wacht tot de limiet is gereset. Ook een controle die mislukte omdat je AI is uitgelogd, is geen fout: **Wacht op jou** vraagt je om opnieuw in te loggen. Hetzelfde geldt als je provider je eigen API-sleutel weigert of als het tegoed op je account op is: **Wacht op jou** vertelt je wat je moet oplossen.
+Een controle die stopt omdat de gebruikslimiet van je AI-abonnement is bereikt, is geen fout en wordt niet verstuurd: de controle wacht tot de limiet is gereset. Ook een controle die mislukt omdat je AI is afgemeld, is geen fout: **Wacht op jou** vraagt je om opnieuw in te loggen. Hetzelfde geldt als je provider je eigen API-sleutel weigert of als het tegoed van je account op is: **Wacht op jou** vertelt je wat je moet oplossen.
 
-Als Signal, WhatsApp of Telegram stopt totdat je de koppeling opnieuw maakt, wordt dat één keer geteld wanneer de verbinding wegvalt, niet bij elke synchronisatie. De kaart ervan in **Koppelingen** vraagt je om de koppeling opnieuw te maken.
+Als Signal, WhatsApp of Telegram stopt totdat je de koppeling opnieuw maakt, telt dat één keer mee wanneer het stopt, niet bij elke synchronisatie. Op de kaart in **Koppelingen** staat dat je de koppeling opnieuw moet maken.
 
-Een connector die je zelf hebt toegevoegd (je eigen bestand in `connectors/`) verstuurt alleen de naam van de service en het foutlabel, zoals `notes` en `notes_http: HTTP unauthorized`, zodat we kunnen helpen de fout op te lossen. Verder wordt er niets uit de code verstuurd. Op de kaart van de koppeling zie je de volledige fout.
+Een connector die je zelf hebt toegevoegd (je eigen bestand in `connectors/`) verstuurt alleen de naam van de service en het label van de fout, zoals `notes` en `notes_http: HTTP unauthorized`, zodat we je kunnen helpen het probleem op te lossen. Verder niets uit de code. Op de kaart van de koppeling staat de volledige foutmelding.
 
-Herhaalde fouten worden geteld, maar niet opnieuw verstuurd. Er wordt maximaal één batch per 10 minuten verstuurd. We bewaren de meldingen 30 dagen.
+Dezelfde fout wordt bijgehouden, maar niet opnieuw verstuurd. Er wordt maximaal één bundel per 10 minuten verstuurd. We bewaren de gegevens 30 dagen.
 
-## Belasting
+## Frequentie beperken
 
-Achtergrondtaken wachten als de limieten van je AI-abonnement bijna bereikt zijn, zodat er ruimte blijft voor je eigen chats (zie [Je AI-model](model.md)).
+Werk op de achtergrond wordt uitgesteld als de limieten van je AI-abonnement bijna bereikt zijn, zodat er ruimte overblijft voor je eigen chats (zie [Je AI-model](model.md)).
 
-Als foutrapporten aanstaan, laat je Machine ons ook één keer per dag weten hoe vaak dit gebeurde: per pauze het uur, welke limiet, hoelang en hoeveel taken wachtten. Er wordt niets verstuurd over wat die taken inhielden.
+Als foutrapporten aanstaan, laat je Machine ons ook één keer per dag weten hoe vaak dat gebeurde: per pauze het uur, welke limiet was bereikt, hoelang die duurde en hoeveel opdrachten wachtten. Er wordt niet vermeld wat die opdrachten inhielden.
 
 ## Uitschakelen
 
-Ga in **Instellingen** naar **Beveiliging** en schakel **Foutrapporten versturen** uit. Er wordt niets meer vastgelegd of verstuurd en wat nog in de wachtrij staat, wordt verwijderd. Fouten blijven zichtbaar op je Machine. Hij kan een oplossing voorstellen.
+Schakel in **Instellingen** onder **Beveiliging** **Foutrapporten versturen** uit. Er wordt niets meer geregistreerd of verstuurd en wat nog klaarstond, wordt verwijderd. Fouten worden nog wel op je eigen Machine getoond, waar je mogelijk een oplossing krijgt.
 
 Zie [Beveiliging en privacy](security-and-privacy.md).

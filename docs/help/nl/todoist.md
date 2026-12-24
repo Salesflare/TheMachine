@@ -1,78 +1,78 @@
 ---
 title: Todoist
 area: connections
-summary: Je Todoist-taken die nu belangrijk zijn, worden to-do's. Je to-do's verschijnen ook in Todoist. Rond je iets in de ene app af, dan is het in beide apps afgerond.
+summary: Je Todoist-taken die er nu toe doen, worden to-do's. Je to-do's verschijnen ook in Todoist. Rond je iets af in de ene app, dan is het in beide apps afgerond.
 covers: connector:todoist
-code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
+code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: c78d25f8ee88375d
+translated: 88577d16388ca126
 ---
-## Wat er wordt gelezen
+## Wat wordt ingelezen
 
-Je eigen taken in Todoist. Een taak wordt een to-do als die nu belangrijk is:
+Je eigen taken in Todoist. Een taak wordt een to-do als die er nu toe doet:
 
 - De deadline is vandaag of was in de afgelopen twee weken.
 - De taak is in de afgelopen week toegevoegd.
 
 De rest van je lijst blijft op de achtergrond. Die helpt bij het beantwoorden van vragen en het aanvullen van je [Graph](graph.md), maar wordt geen to-do. Een taak wordt een to-do zodra de deadline verstrijkt.
 
-De titel en deadline blijven zoals jij ze hebt ingesteld. The Machine vult de rest in, net als bij elke to-do die je toevoegt.
+De titel en deadline blijven zoals jij ze hebt ingesteld. The Machine vult de rest aan, net als bij elke to-do die je toevoegt.
 
-Gedeelde projecten blijven buiten beeld, net als taken die iemand anders heeft toegevoegd of aan jou heeft toegewezen.
+Gedeelde projecten worden niet meegenomen. Dat geldt ook voor taken die iemand anders heeft toegevoegd of aan jou heeft toegewezen.
 
-Todoist bevat zowel werk- als privétaken. Elke taak komt bij Werk of privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Werk - The Machine** of **Privé - The Machine** zet, komt aan die kant terecht. Verplaats de taak naar de andere kant en de to-do verhuist mee. Todoist wordt nooit gedeeld met een Werk-Fleet.
+Todoist bevat zowel werk als privé. Elke taak komt bij Werk of Privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Werk - The Machine** of **Privé - The Machine** zet, komt aan die kant terecht. Verplaats de taak naar de andere kant en de bijbehorende to-do verhuist mee. Todoist wordt nooit gedeeld met een Werk-Fleet.
 
-## Afgerond in een van beide apps
+## Afgerond in beide apps
 
-- Afgerond in Todoist: de bijbehorende to-do wordt automatisch gesloten. Met **Ongedaan maken** open je die weer. Als je een terugkerende taak daar afrondt, wordt de to-do voor die keer gesloten. Verplaats je de taak naar een andere dag, dan verhuist de to-do mee.
-- Opnieuw geopend in Todoist: de bijbehorende to-do wordt weer geopend.
-- Nieuwe titel of deadline in Todoist: de bijbehorende to-do wordt bijgewerkt.
-- Verplaatst naar een latere dag in Todoist: de bijbehorende to-do wordt tot die dag gesnoozed. Verplaats je de taak naar vandaag of eerder, dan komt een gesnoozede to-do weer terug. Een to-do met **Later versturen** behoudt de ingestelde tijd.
-- Verwijderd in Todoist: de bijbehorende to-do blijft hier staan, maar is niet langer aan de taak gekoppeld.
+- Afgerond in Todoist: de bijbehorende to-do wordt automatisch gesloten. Met **Ongedaan maken** open je die weer. Als je daar een herhalende taak afrondt, wordt de to-do voor die keer gesloten. Verplaats je de taak naar een andere dag, dan verhuist de to-do mee.
+- Weer geopend in Todoist: de bijbehorende to-do wordt ook weer geopend.
+- Een nieuwe titel of deadline in Todoist: de to-do neemt die over.
+- Verplaatst naar een latere dag in Todoist: de to-do wordt tot die dag gesnoozed. Verplaats je de taak naar vandaag of eerder, dan komt een gesnoozede to-do terug. Een to-do met Later versturen behoudt het tijdstip.
+- Verwijderd in Todoist: de to-do blijft hier staan, maar is niet langer aan de taak gekoppeld.
 
 ## Je to-do's in Todoist
 
-Je open to-do's verschijnen ook in Todoist, inclusief gesnoozede to-do's en to-do's die in afwachting zijn, met hun titel en deadline. Privé-to-do's komen in een project met de naam **Privé - The Machine** en werkgerelateerde to-do's in **Werk - The Machine**. Je kunt deze projecten hernoemen. Een to-do waarvan het niet zeker is bij welk gebied die hoort, komt bij Werk terecht en wordt verplaatst zodra het gebied bekend is.
+Je openstaande to-do's verschijnen ook in Todoist, inclusief gesnoozede to-do's en to-do's waarop je wacht. Ze krijgen hun titel en deadline: privé-to-do's komen in een project met de naam **Privé - The Machine**, werkto-do's in **Werk - The Machine**. Je kunt deze projecten een andere naam geven. Een to-do waarvan het gebied nog niet zeker is, komt bij Werk terecht en verhuist zodra het gebied bekend is.
 
-Als je het gratis abonnement van Todoist gebruikt en er geen ruimte is voor een extra project, komen ze in je Inbox terecht. Dat geldt ook als je het project deelt. Elke to-do heeft één link **Openen in The Machine** in de beschrijving. Een kopie zonder die link krijgt het label **machine**.
+Met het gratis abonnement van Todoist komen ze in je Inbox als er geen ruimte is voor een nieuw project. Dat gebeurt ook als je dat project deelt. Elke to-do heeft één link **Openen in The Machine** in de beschrijving. Een kopie zonder die link krijgt in plaats daarvan het label **machine**.
 
-Als je een to-do snoozet, blijft de kopie open en wordt die verplaatst naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, wordt de kopie verplaatst naar het moment waarop het tijd is om weer contact op te nemen. De oorspronkelijke deadline blijft in The Machine staan en in het deadlineveld van Todoist Pro en Business, tenzij je daar al een deadline hebt ingesteld.
+Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als je op anderen wacht, verhuist de kopie naar het moment waarop je weer contact moet opnemen. De oorspronkelijke deadline blijft in The Machine staan en ook in het deadlineveld van Todoist Pro en Business, tenzij je daar al een deadline hebt ingesteld.
 
-Verplaats je een kopie zelf naar een latere dag, dan volgt de to-do, samen met de andere kopieën. Een datum die The Machine heeft ingesteld, telt nooit als een nieuwe snooze.
+Verplaats je zelf een kopie naar een latere dag, dan verhuist de to-do mee, net als de andere kopieën. Een datum die The Machine heeft ingesteld, geldt nooit als een nieuwe snooze.
 
-In elk project maakt je Machine drie secties aan, in dezelfde volgorde als je to-do's in The Machine: bovenaan **Wacht op jou**, dan **In afwachting** en daarna **Later** (gesnoozed), telkens met de datum waarop de to-do terugkomt. Deze secties worden één keer aangemaakt en nooit verwijderd. Je eigen secties blijven zoals ze zijn. Sleep je een kopie naar een andere plek, dan blijft die daar staan totdat de to-do naar een andere sectie verhuist.
+In elk project voegt je Machine drie secties toe, in dezelfde volgorde als je to-do's in The Machine: bovenaan **Wacht op jou**, dan **In afwachting** en **Later** (gesnoozed), elk met de datum waarop de to-do terugkomt. Deze secties worden één keer aangemaakt en nooit verwijderd. Je eigen secties blijven zoals ze zijn. Sleep je een kopie naar een andere plek, dan blijft die daar staan totdat de to-do naar een andere sectie verhuist.
 
-Een kopie waarvoor een melding op een later tijdstip is gepland, blijft open en krijgt die datum totdat de to-do wordt gesloten of de wachttijd eindigt. Anders wordt een to-do die als afgerond lijkt in Todoist afgevinkt en opnieuw geopend als die terugkomt. Een nieuwe titel hier wordt ook overgenomen door de kopie, tenzij je de titel intussen in Todoist hebt gewijzigd. In dat geval blijft jouw titel staan.
+Een kopie die is vastgezet voor een geplande melding blijft open en krijgt die datum totdat de to-do wordt gesloten of de reservering eindigt. Anders wordt een to-do die als afgerond geldt afgevinkt in Todoist en weer geopend als die terugkomt. Een nieuwe titel hier wordt ook overgenomen in de kopie, tenzij je de titel intussen in Todoist hebt gewijzigd. In dat geval blijft jouw titel staan.
 
-De berichten van de to-do blijven hier staan. Een project met de naam **The Machine** dat al bestond, wordt **Werk - The Machine**, samen met de taken erin.
+De berichten van de to-do blijven hier staan. Een eerder aangemaakt project met de naam **The Machine** wordt **Werk - The Machine**, inclusief de taken.
 
-- Een kopie verplaatst naar een latere dag in Todoist: de bijbehorende to-do wordt tot die dag gesnoozed en de deadline blijft staan.
-- Hier afgerond of **Niet nodig**: de taak wordt ook in Todoist afgerond, ook als het een van je eigen taken is. Met **Ongedaan maken** open je die daar weer. In Todoist wordt niets verwijderd.
-- De kopie verwijderd in Todoist: de bijbehorende to-do wordt gesloten als Niet nodig, met **Ongedaan maken**.
-- Een taak verplaatst naar een gedeeld project of aan iemand anders gegeven: je Machine brengt er geen wijzigingen meer in aan.
-- Afgerond in Todoist: de bijbehorende to-do wordt hier gesloten, net als bij je eigen taken.
+- Verplaats je een kopie in Todoist naar een latere dag, dan wordt de to-do tot die dag gesnoozed en blijft de deadline hetzelfde.
+- Rond je de taak hier af of markeer je die als Niet nodig, dan wordt die ook in Todoist afgerond, ook als het een van je eigen taken is. Met **Ongedaan maken** open je die daar weer. Er wordt niets verwijderd in Todoist.
+- Verwijder je de kopie in Todoist, dan wordt de to-do gesloten als Niet nodig. Je kunt dit ongedaan maken met **Ongedaan maken**.
+- Verplaats je een taak naar een gedeeld project of wijs je die aan iemand anders toe, dan stopt je Machine met aanpassen.
+- Rond je een taak af in Todoist, dan wordt de bijbehorende to-do hier gesloten, net als bij je eigen taken.
 
-Als er meerdere taakapps zijn gekoppeld, zoals Todoist en Microsoft To Do of twee Todoist-accounts, krijgt elke app elke to-do. Rond je iets af in één app, dan wordt de to-do hier gesloten en ook de kopieën ervan in de andere apps.
+Als je meerdere taak-apps hebt gekoppeld, zoals Todoist en Microsoft To Do of twee Todoist-accounts, krijgt elke app alle to-do's. Rond je een to-do af in één app, dan wordt die hier gesloten en ook in de andere apps.
 
-Zet **Taken toevoegen en afronden** onder **Details** uit om dit te stoppen. Je taken blijven wel binnenkomen. Zet je deze instelling weer aan, dan wordt alleen wat je vanaf dat moment beslist naar Todoist gestuurd.
+Je kunt dit stopzetten door **Taken toevoegen en afronden** uit te schakelen onder **Details**. Je taken blijven binnenkomen. Zet je de instelling weer aan, dan gaat alleen wat je vanaf dat moment kiest naar Todoist.
 
 ## Koppelen
 
-1. Ga in het dashboard naar **Koppelingen**, **+ Toevoegen** en Todoist. Of ga op de installatiepagina van een gehoste Machine naar app.themachine.computer/setup en kies **Meer bronnen** en Todoist. Koppel op je eigen computer eerst je account.
+1. Ga in het dashboard naar **Koppelingen**, **+ Toevoegen** en kies Todoist. Of ga op een gehoste Machine naar de installatiepagina op app.themachine.computer/setup en kies **Meer bronnen** en Todoist. Koppel je Machine op je eigen computer eerst aan je account.
 2. Druk op **Inloggen met Todoist** en geef toegang.
-3. Zodra je terug bent in The Machine, controleert die meteen je login en toont die je Todoist-account.
+3. Zodra je terug bent in The Machine, controleert hij de login en toont hij je Todoist-account.
 
-Je hoeft niet te kiezen tussen Werk en privé. Op de kaart staat **Werk en privé**.
+Je hoeft niet aan te geven of het om Werk of privé gaat. Op de kaart staat **Werk en privé**.
 
-## Een API-token plakken
+## Plak in plaats daarvan een API-token
 
-Kies onder **Of plak een API-token** de optie **Je token ophalen**. Todoist opent **Instellingen**, **Integraties**, **Ontwikkelaar**. Kopieer je API-token, plak het en druk op **Koppelen**. Op je eigen computer vraagt `assistant connect todoist` er ook om.
+Druk onder **Of plak een API-token** op **Je token ophalen**. Todoist opent **Instellingen**, **Integraties** en **Ontwikkelaar**. Kopieer je API-token, plak het en druk op **Koppelen**. Op je eigen computer vraagt `assistant connect todoist` er ook om.
 
-## De koppeling verwijderen
+## Loskoppelen
 
-- Ga in het dashboard naar **Koppelingen**, open Todoist en kies **Details** en vervolgens **Ontkoppelen**. Alles wat al is overgezet, blijft staan en er verandert niets in Todoist. Je Machine vergeet de login.
-- Op een gehoste Machine kun je ook **Verwijderen** kiezen naast Todoist op de installatiepagina.
+- Ga in het dashboard naar **Koppelingen**, open Todoist, kies **Details** en dan **Ontkoppelen**. Alles wat al is binnengekomen, blijft staan en er verandert niets in Todoist. Je Machine vergeet de login.
+- Op een gehoste Machine kun je op de installatiepagina ook op **Verwijderen** drukken.
 
-## De toegang intrekken in Todoist
+## Toegang intrekken in Todoist
 
-Ga in Todoist naar **Instellingen**, **Integraties**, **Gekoppeld** en verwijder The Machine. Heb je een token geplakt, stel dan een nieuwe in onder **Ontwikkelaar**.
+Ga in Todoist naar **Instellingen**, **Integraties** en **Gekoppeld**. Verwijder daar The Machine. Heb je een token geplakt? Stel die opnieuw in onder **Ontwikkelaar**.

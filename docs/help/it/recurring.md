@@ -1,43 +1,43 @@
 ---
 title: Attività ricorrenti
 area: cards
-summary: Attività che si ripetono con una certa cadenza, come fare le buste paga il primo lunedì del mese. Una sola attività aperta alla volta.
+summary: Attività che si ripetono a intervalli regolari, come preparare le buste paga il primo lunedì del mese. Una sola aperta alla volta.
 covers: recurring
-code: recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
+code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: f2d81361ec4bb1b0
+translated: a6797f44ab5747cc
 ---
-## Crea un’attività
+## Creane una
 
-In **Nuova attività**, scegli **Si ripete** e una cadenza: **Giornaliero**, **Giorni feriali**, ogni settimana, ogni mese in una data o in un giorno della settimana, come il primo lunedì, oppure ogni anno. **Personalizzato…** interpreta le parole che scrivi, nella tua lingua, come ogni 2 settimane o ogni ultimo venerdì.
+In **Nuova attività**, scegli **Si ripete** e un intervallo: **Giornaliero**, **Giorni feriali**, ogni settimana, ogni mese in una data precisa o in un giorno della settimana, come il primo lunedì, oppure ogni anno. Con **Personalizzato…** puoi descrivere la ricorrenza con parole tue, nella tua lingua, per esempio ogni 2 settimane o l’ultimo venerdì di ogni mese.
 
-Oppure scrivilo direttamente: «fare le buste paga ogni primo lunedì del mese» in **Nuova attività** o in Talk crea un’attività ricorrente.
+Oppure basta dirlo: «il primo lunedì del mese prepara le buste paga» in Nuova attività o in Talk, e creerai un’attività ricorrente.
 
-Puoi indicare anche i giorni lavorativi: «inviare le fatture ogni secondo giorno lavorativo del mese» oppure «chiudere i conti l’ultimo giorno lavorativo del mese». Un giorno lavorativo va dal lunedì al venerdì, escluse le festività nazionali del tuo Paese.
+Puoi specificare anche i giorni lavorativi: «invia le fatture ogni secondo giorno lavorativo del mese» oppure «chiudi i conti l’ultimo giorno lavorativo del mese». I giorni lavorativi sono dal lunedì al venerdì, escluse le festività pubbliche del tuo Paese.
 
-Se la richiesta non è chiara, come «ogni 2° giorno lavorativo» (il 2 del mese o un giorno sì e uno no?), l’attività conserva tutte le tue parole, ma non si ripete. Scegli **Si ripete** per impostare la ripetizione.
+Se la frase non è chiara, come «ogni secondo giorno lavorativo» (il 2 del mese o a giorni alterni?), l’attività mantiene tutte le tue parole e non si ripete. Scegli **Si ripete** per impostarla.
 
-Per un’attività che hai già creato, scegli **Ripeti…** sotto **…**, oppure scrivi nella sua chat «devo farlo ogni settimana». Se è la tua Machine a svolgere il lavoro ogni volta, la richiesta crea invece una [routine](routines.md).
+Per un’attività che hai già, scegli **Ripeti…** sotto **…**, oppure scrivi «devo fare questa cosa ogni settimana» nella chat dell’attività. Se a occuparsene ogni volta è la tua Machine, chiedendolo si crea invece una [routine](routines.md).
 
 ## Come si ripete
 
-L’attività mostra una breve indicazione, come «Si ripete ogni lunedì» o semplicemente «Ogni settimana» accanto alla scadenza. In **Dettagli** trovi la cadenza completa. È aperta una sola attività alla volta: la successiva compare alla sua data quando quella attuale è completata o contrassegnata come Non serve.
+L’attività mostra una breve indicazione, come «Si ripete ogni settimana il lunedì», oppure solo «Ogni settimana» accanto alla data di scadenza. In **Dettagli** trovi l’intervallo completo. Ce n’è una sola aperta alla volta: la successiva arriva alla data prevista quando questa è completata o non serve.
 
-Le attività saltate non si accumulano. Restano aperte e mostrano quante date sono passate; quando le completi, la successiva arriva alla prossima data prevista a partire da oggi.
+Le occorrenze saltate non si accumulano. L’attività resta aperta e indica quante scadenze sono passate. Quando la completi, la successiva arriva alla prossima data prevista a partire da oggi.
 
-Rimandare un’attività sposta solo quella, senza cambiare la cadenza.
+Rimandarla sposta solo questa attività. La ricorrenza non cambia.
 
-Se la completi prima della scadenza, vale per quella in corso, ma alla data prevista arriva comunque l’attività del periodo successivo.
+Se la completi prima della scadenza, vale per quella prevista ora, ma alla data stabilita arriverà comunque l’attività del periodo successivo.
 
-Ogni attività viene preparata come qualsiasi altra, tenendo conto di com’è andata la precedente.
+Ogni attività viene preparata come qualsiasi altra, tenendo conto di come è andata la precedente.
 
-Viene conservato anche il modo in cui è stata svolta: i passaggi che ha definito e le tue correzioni, così non dovrà ripeterli la volta successiva. Nella chat trovi **Salvato come farlo la prossima volta**, con **Modifica** e **Annulla**. Non invia mai nulla da sola.
+Conserva anche il modo in cui va svolta: i passaggi che ha individuato e le tue correzioni, così non dovrai ripeterli per l’attività successiva. Nella chat trovi **Salvato come farlo la prossima volta**, con **Modifica** e **Annulla**. Non invia mai nulla autonomamente.
 
 ## Modifica o interrompi la ripetizione
 
-Nella chat puoi anche indicare una data finale, ad esempio «fino al 15». Tocca la riga «Si ripete» nell’attività per scegliere un’altra cadenza, **Salta questa** (l’attività attuale viene chiusa e la successiva arriva alla sua data) oppure **Smetti di ripetere**. Puoi anche scrivere «smetti di ripetere» nella chat. Se interrompi la ripetizione, l’attività aperta resta; non ne arrivano altre.
+Nella chat puoi anche indicare una data finale: «fino al 15». Tocca la riga **Si ripete** sull’attività e scegli un altro intervallo, **Salta questa** (chiude questa attività e fa arrivare la successiva alla data prevista) oppure **Smetti di ripetere**. Puoi anche scrivere «Smetti di ripetere» nella chat. Se interrompi la ripetizione, l’attività aperta resta, ma non ne arrivano altre.
 
 ## Suggerimenti
 
-Quando la tua Machine capisce che svolgi qualcosa con regolarità, o nota che completi la stessa attività secondo una cadenza regolare, te lo chiede una sola volta: **Renderla un’attività ricorrente?** Scegli **Rendila ricorrente** oppure **No, grazie**. Non suggerisce mai attività basate sulle condizioni di un accordo, su un addebito o su un abbonamento che si rinnova automaticamente, né su ciò che fa qualcun altro. Non ne crea mai una da sola e non invia mai nulla autonomamente.
+Quando la tua Machine capisce che svolgi regolarmente un’attività, oppure vede che completi la stessa attività con regolarità, te lo chiede una sola volta: **Renderla un’attività ricorrente?** Scegli **Rendila ricorrente** o **No, grazie**. I termini di un accordo, gli addebiti o gli abbonamenti con rinnovo automatico e le attività svolte da altre persone non vengono mai proposti. La tua Machine non ne crea mai una autonomamente e non invia nulla da sola.
