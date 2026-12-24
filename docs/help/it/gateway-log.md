@@ -25,7 +25,7 @@ La maggior parte degli aggiornamenti non riusciti non richiede il tuo intervento
 
 Quando The Machine si aggiorna e una delle sue correzioni non è più compatibile con la nuova versione, l’aggiornamento la mette da parte e procede, così la tua Machine non resta mai con una versione vecchia. Un’attività, **Rifai una correzione messa da parte dall’aggiornamento**, indica di quale correzione si tratta.
 
-Con **Rifai**, la tua Machine ricrea la correzione nella nuova versione, come per qualsiasi sua correzione: vedi la modifica e tocchi **Unisci correzione**. Una volta unita, la vecchia copia viene eliminata. In alternativa, chiudi l’attività.
+Con **Rifai**, la tua Machine ricrea la correzione nella nuova versione, come per qualsiasi sua correzione: vedi la modifica e tocchi **Unisci la correzione**. Una volta unita, la vecchia copia viene eliminata. In alternativa, chiudi l’attività.
 
 ## File tuoi conservati da un aggiornamento
 
