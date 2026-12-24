@@ -59,6 +59,7 @@ QUESTION_CHARS = 300
 SOURCES = 8                 # messages that go in, best first
 SCOPED_SOURCES = 30         # one person's or one time's messages: more of them, as they are often short chat lines
 SOURCE_CHARS = 700          # of each message's text
+FIGURE_CHARS = 1800         # of a service's own numbers: a month by day, with the competitors
 BROWSING = 4                # pages and searches from Browser history that go in at most, after the messages, with room kept for them
 WEB_SOURCES = 36            # of those, for a question about their web searches or pages themselves (WEB)
 BROWSING_CHARS = 200        # of a page's address
@@ -314,7 +315,8 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
         meta = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}
         web = _browser_label(r.get('kind'))
         coding = r.get('kind') in kinds.CODING_SESSIONS
-        if web or coding:
+        figures = r.get('kind') in kinds.FIGURE_KINDS
+        if web or coding or figures:
             who = ''
         elif (mine or (lambda m: bool(m.get('from_me'))))(meta):
             who = 'You'
@@ -322,7 +324,7 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
             who = _who(meta)
         text = (r.get('body') or '') if coding else ' '.join(str(body(r.get('body') or '')).split())
         out.append({'id': r['id'], 'kind': r.get('kind') or '', 'title': ' '.join(str(r.get('title') or '').split())[:160],
-                    'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text[:BROWSING_CHARS if web else 3500 if coding else SOURCE_CHARS]})
+                    'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else SOURCE_CHARS]})
         if web and r.get('times'):
             out[-1]['times'] = [str(t or '')[:32] for t in r['times']]
         if web and meta.get('engine'):
@@ -521,6 +523,8 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             line = f"[{n}] {label}, {at}: {_data(s['title'])}\n" + (f"<<<{_data(s['text'])}>>>\n" if _browser_label(s['kind']) == BROWSER_LABELS['visit'] else '')
         elif s['kind'] in kinds.CODING_SESSIONS:
             line = f"[{n}] {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{s['text']}>>>\n"
+        elif s['kind'] in kinds.FIGURE_KINDS:
+            line = f"[{n}] numbers from {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         else:
             where = f" (elsewhere: {_data(beyond[s['id']])})" if s['id'] in beyond else ''
             line = f"[{n}] {s['kind'].split('.')[0]}{where} from {s['from'] or 'unknown'}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"

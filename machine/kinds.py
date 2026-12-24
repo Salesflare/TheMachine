@@ -209,6 +209,9 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
                  if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row.get(flag)))
 
 
+# A service's own numbers (Rankshift, Trakkr): one row per day, and per brand one overview of the last weeks
+FIGURE_KINDS = tuple(kind for kind, row in KINDS.items() if row['figures'] == 'summary')
+FIGURE_OVERVIEWS = tuple(kind for kind in FIGURE_KINDS if kind.endswith('.trend'))
 RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 
 # The owner's own browsing (machine/sources/browser_history.py): private context, never a

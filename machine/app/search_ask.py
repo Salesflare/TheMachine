@@ -23,6 +23,7 @@ import sqlite3
 import threading
 import time
 
+from machine import kinds as event_kinds
 from machine.search import compare_orders, embeddings
 from machine.graph import core as graph, labels as graph_labels
 import help_search
@@ -51,6 +52,7 @@ PEOPLE = 8          # people with the name asked about that are weighed
 SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
 NEWEST = 120        # of the connections asked about, the newest looked at for what came in
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
+FIGURES = 2         # overviews of a service's own numbers (Rankshift, Trakkr)
 LATELY = dt.timedelta(hours=3)  # someone else with the name asked about who wrote in this time may be the one meant
 LATER = 6           # messages of those
 LATEST = 8          # the newest, when nothing came in since the time asked about
@@ -239,14 +241,18 @@ class SearchAskApp:
             return self.search_ask_browsing(question, accounts, days)
         if hits is not None:
             hits.update(ids=order[:FOUND if not days else FOUND_IN_DAYS], starts=starts)
-        rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS])
+        rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS])
         for row in rows:  # a long one that matched further on: the answer reads that part, not its start
-            if row['kind'] not in coding_chats.SESSION_KINDS and row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
+            if row['kind'] not in (*coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS) and row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
                 row['body'] = embeddings.passage_text(row['body'], starts[row['id']])
         if days:
             rows = [r for r in rows if self.search_ask_in(r, days)]
         place = {e: n for n, e in enumerate(order)}
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
+        if not days and (numbers := [n for n, r in enumerate(rows) if r['kind'] in event_kinds.FIGURE_KINDS]):
+            # not a row per day, which would push the messages out: the last weeks' overview, where the first one stood
+            overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
+            rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
