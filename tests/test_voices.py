@@ -116,6 +116,22 @@ class Voices(unittest.TestCase):
                                             ('Ed', 'invoice is in'), ('Fay', 'works for me')], 1)]
         self.store.commit_page('work', {}, sent)
 
+    def test_a_study_by_itself_rests_and_reads_the_same(self):
+        self.study_messages()
+        with patch.object(machine_store_voices.time, 'sleep') as slept:
+            asked = self.store.voice_sample()
+            slept.assert_not_called()
+            self.assertEqual(self.store.voice_sample(rest=1e-9), asked)
+            self.assertTrue(asked['messages'] and slept.called)
+
+    def test_the_months_study_waits_while_the_app_starts_and_the_first_one_does_not(self):
+        self.study_messages()
+        run = self.store.voice_study_due(starting=True)['run_id']  # there never was one
+        with self.store.connect() as db:
+            db.execute("UPDATE profile_runs SET status='ok',started_at='2026-01-01T00:00:00+00:00',finished_at='2026-01-01T00:00:00+00:00' WHERE run_id=?", (run,))
+        self.assertIsNone(self.store.voice_study_due(starting=True))
+        self.assertTrue(self.store.voice_study_due()['run_id'])
+
     def test_a_voice_study_reads_own_messages_per_channel_and_keeps_the_owners_own_blocks(self):
         self.study_messages()
         with self.store.connect() as db:

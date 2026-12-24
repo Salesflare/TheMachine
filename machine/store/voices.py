@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import sqlite3
 import statistics
+import time
 import uuid
 
 from machine import authorship
@@ -84,6 +85,7 @@ VOICE_STUDY_PER = 3       # messages per conversation partner or chat, so one lo
 VOICE_STUDY_MIN = 5       # fewer says too little about a channel
 
 
+STUDY_REST = 0.02         # seconds: a study by itself works this long, then rests as long
 VOICE_STUDY_DAYS = 30     # read again this often, so the blocks follow how the owner writes now
 
 
@@ -412,11 +414,12 @@ class VoicesStore:
                        (now(), f'Voices from your own messages: {added} channel' + ('' if added == 1 else 's'), 'profile:' + run['run_id']))
         return added
 
-    def voice_sample(self):
+    def voice_sample(self, rest=0):
         """For a voice study: the owner's own recent messages per channel (email gets more: several languages and kinds of
         people), spread over time and over the people they wrote to, outreach templates and media left out, each with who
-        it went to and what they are to the owner when known."""
-        ids, items = sorted(self.owner_user_ids), []
+        it went to and what they are to the owner when known. rest: seconds of a pause after as much work each, so a page
+        that is asked for meanwhile gets the processor (a study that nobody asked for)."""
+        ids, items, worked = sorted(self.owner_user_ids), [], time.thread_time()
         own = {str(a.get('email', '')).lower() for a in self.accounts}
         with self.connect() as db:
             db.execute('BEGIN')
@@ -424,11 +427,14 @@ class VoicesStore:
             for kind, channel in EVENT_CHANNELS.items():
                 limit, picked, copies, per = VOICE_STUDY.get(kind, VOICE_STUDY_EACH), [], [], collections.Counter()
                 for row in db.execute(_OWN[kind], (kind, *own_predicate(kind, ids)[1], limit * VOICE_STUDY_SCAN)):
+                    if rest and time.thread_time() - worked >= rest:
+                        time.sleep(rest)
+                        worked = time.thread_time()
                     text = own_text(row['body'])
                     if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, unquoted(row['body'])):
                         continue
                     gist = ' '.join(re.sub(r'^\W*(?:hey|hi|hello|dear|hoi|dag)\b[^,\n!]{0,40}[,\n!]', '', text[:400], flags=re.I).split()).lower()[:120]
-                    if sum(gist == other or (len(gist) > 60 and len(other) > 60 and similar(gist, other)) for other in copies) >= 1:
+                    if gist in copies or len(gist) > 60 and any(len(other) > 60 and similar(gist, other) for other in copies):
                         continue  # one copy of a template says all it can
                     m = json.loads(row['metadata'] or '{}')
                     partner = (','.join(sorted(a for _, a in addresses(m.get('to')))) if kind == 'gmail.message'
@@ -473,7 +479,7 @@ class VoicesStore:
                              ((dt.datetime.fromisoformat(now()) - dt.timedelta(minutes=30)).isoformat(), int(bool(again)))).fetchone()
         if run:
             return {'run_id': run['run_id'], 'started_at': run['started_at'], 'attached': True}
-        evidence = self.voice_sample()
+        evidence = self.voice_sample(STUDY_REST if auto else 0)
         if not evidence['messages']:
             return {'messages': 0}
         run_id, started = uuid.uuid4().hex, now()
@@ -485,12 +491,13 @@ class VoicesStore:
                        (run_id, started, started, journal_scrub.dumps(db, evidence), int(bool(auto))))
         return {'run_id': run_id, 'started_at': started, 'counts': dict(collections.Counter(m['channel'] for m in evidence['messages']))}
 
-    def voice_study_due(self):
-        """A voice study when there never was one, and again every VOICE_STUDY_DAYS (a failed one after a day)."""
+    def voice_study_due(self, starting=False):
+        """A voice study when there never was one, and again every VOICE_STUDY_DAYS (a failed one after a day), but not while
+        the app is starting."""
         stamp = dt.datetime.fromisoformat(now())
         with self.connect() as db:
             last = db.execute("SELECT status,finished_at,started_at FROM profile_runs WHERE kind='voices' ORDER BY started_at DESC LIMIT 1").fetchone()
-        if last and (last['status'] in ('starting', 'running') or (last['finished_at'] or last['started_at']) >
+        if last and (starting or last['status'] in ('starting', 'running') or (last['finished_at'] or last['started_at']) >
                      (stamp - dt.timedelta(days=VOICE_STUDY_DAYS if last['status'] == 'ok' else 1)).isoformat()):
             return None
         return self.voice_study_start(auto=True)

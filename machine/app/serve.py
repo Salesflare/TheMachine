@@ -166,6 +166,7 @@ class ServeApp:
         answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already.
         What sends and runs what the owner pressed waits FIRST_LIST seconds for that list at most. The rest waits longer:
         started beside a list that was not ready yet, it made a list of some ten seconds take over a minute."""
+        self.workers_since = time.monotonic()
         self.presses_resume()  # a press the last stop cut off (presses.py)
         began = time.monotonic()
         made = self.first_list()
