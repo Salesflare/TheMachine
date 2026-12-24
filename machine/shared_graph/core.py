@@ -131,7 +131,7 @@ MEMBER_ID = re.compile(r'[A-Za-z0-9_.:@-]{1,80}')  # a Fleet member's id, as crm
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_lines(event_id INTEGER PRIMARY KEY,thread TEXT,line TEXT NOT NULL,at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL,identifiers TEXT);
 CREATE TABLE IF NOT EXISTS share_rules(key TEXT PRIMARY KEY,choice TEXT NOT NULL,name TEXT,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_meta(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS share_out(fleet TEXT NOT NULL,kind TEXT NOT NULL,key TEXT NOT NULL,hash TEXT NOT NULL,at TEXT NOT NULL,
@@ -223,6 +223,8 @@ def _ensure(db):
         # it, so "Share these?" asks once per group, not once per thread
         db.execute('ALTER TABLE share_threads ADD COLUMN grp TEXT')
         db.execute('ALTER TABLE share_threads ADD COLUMN suggest TEXT')
+    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        db.execute('ALTER TABLE share_private ADD COLUMN identifiers TEXT')  # what they go by (JSON), for once the Graph lets go of them
     import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
@@ -460,13 +462,15 @@ def keep_private(db, node_id, on=True):
     if not (node[:8] == 'project:' and node[8:].isdigit() and db.execute('SELECT 1 FROM projects WHERE id=?', (int(node[8:]),)).fetchone()) \
             and not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone():
         raise OwnerError('Not in the graph')
+    ensure(db)
+    kept = shared_graph_private.stored(db)
+    row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
+    ids = {node, *map(str, (json.loads(row[0] or '{}').get('identifiers') or []) if row else []), *kept.get(node, ())}
     if on:
-        db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (str(node_id), now()))
-    else:
-        # with what it was set under before a join gave them another id: that one would hold again once they leave the Graph
-        row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
-        ids = json.loads(row[0] or '{}').get('identifiers') or [] if row else []
-        db.execute('DELETE FROM share_private WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([node, *ids]),))
+        db.execute('INSERT OR REPLACE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (node, now(), json.dumps(sorted(ids - {node}))))
+    else:  # with every identifier kept with it, also as one of another choice: none of them holds again once they leave the Graph
+        db.executemany('DELETE FROM share_private WHERE node_id=?', [(i,) for i in sorted(ids)])
+        db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(k - ids)), n) for n, k in kept.items() if n not in ids and k & ids])
     return bool(on)
 
 
