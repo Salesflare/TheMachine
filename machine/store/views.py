@@ -14,6 +14,7 @@ import agent_jobs
 from machine.people import bounces
 import browser_login
 from machine.meetings import calendar_clashes
+from machine.busy_threads import part
 from machine import chat_files
 from machine.todos import clear_pace
 from machine.sending import doc_writes
@@ -1246,7 +1247,9 @@ class ViewsStore(ConversationStore):
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
         empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later).
         newest: press_parts'."""
+        part('promises')
         promises = [] if lean else self.promises()
+        part('decisions')
         with self.connect() as db:
             result = {'suggestions': [],  # filled below, in its place
                       'decisions': [dict(r) for r in db.execute('SELECT id,suggestion_id,choice,feedback,source,created_at FROM decisions ORDER BY created_at DESC LIMIT 100')],
@@ -1264,6 +1267,7 @@ class ViewsStore(ConversationStore):
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM suggestions WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)} if ids else {}
             for decision in result['decisions']:
                 decision['title'] = titles.get(decision['suggestion_id']) or ''
+            part('learned')
             merged = self._merged_notes(db)
             result['facts'] = self._learned(db, merged)
             # Facts that ended (past their end day) in the last 30 days, each the owner can bring back.
@@ -1284,10 +1288,13 @@ class ViewsStore(ConversationStore):
             # when it was closed, so Done starts with the one just finished; also every one closed in the last day (its
             # done report, Undo), up to 100. The dashboard asks for its Done list's first page (DONE_FIRST) and loads the
             # rest a page at a time (api/cards/done), an older one a link points to by itself: each done card is ~4 KB.
+            part('cards_read')
             closed = self.done_rows(db)  # read once: the Done lists' counts below too
             recent = self.done_shown([(r['id'], r['closed_at']) for r in closed], done)
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
+            part('cards')
             self.listed_cards(db, result['suggestions'], recent, self.card_views)
+            part('press_parts')
             result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
@@ -1297,7 +1304,9 @@ class ViewsStore(ConversationStore):
                 result['disconnected'] = names.disconnected_rows(mail_grants.receipts(self.config)) if self.config.get('database') else []
             except Exception:  # noqa: BLE001 - never costs the status
                 result['disconnected'] = []
+            part('connections')
             result['connectors'] = self.connector_views(db, accounts) if connectors else []
+            part('reviews')
             counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
             result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)
@@ -1325,6 +1334,7 @@ class ViewsStore(ConversationStore):
             return result
         if connectors:
             result['quality'] = self.quality_report()
+        part('notes')
         result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (machine/learning/missed_work.py)
         notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page

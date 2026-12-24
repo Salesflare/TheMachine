@@ -16,7 +16,7 @@ import agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
-from machine import bot
+from machine import bot, busy_threads
 from machine.app import ai_signin, inbox, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
@@ -192,6 +192,7 @@ def claude_signin_item(config, manage, clock=time.time):
             **({'stay': True} if not found['signed_in'] else {})}
 
 
+LIST_SLOW = 3.0  # a list that took this many seconds to build leaves a line that says on what
 SERVICE_EVERY = 30  # seconds between reads of the sign-in service's status for the dashboard
 _service = {'at': 0.0, 'view': None, 'recorded': {}}
 
@@ -574,7 +575,7 @@ class StatusApp:
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
             rest = last['result'] if last and mark is not None and last['mark'][0] == mark[0] else None
-            with phase('status_build'):
+            with phase('status_build'), busy_threads.Parts() as parts:
                 was_open, decided = (last['open'], last['decided']) if rest else self.store.open_cards()  # before the build reads them (status_patched)
                 result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
@@ -585,6 +586,8 @@ class StatusApp:
                     keep({'done': done, 'mark': mark, 'at': at, 'started': started, 'checked': started, 'result': result, 'open': was_open, 'decided': decided,
                           'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
+        if parts.at[0] - parts.first[0] >= LIST_SLOW:
+            LOG.info('to-do list built slowly %s', parts.line())
         if not rest:
             self.quality_later()
             self.brief_later()
@@ -750,6 +753,7 @@ class StatusApp:
 
     def status_built(self, done):
         result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done, 'newest': True} if done is not None else {}))
+        busy_threads.part('settings')
         result['manage_url'] = self.status_manage_url()
         result['account_url'] = fleet.account_url(self.config)  # the CP Account page, when linked to one (Settings, Account ↗)
         group = getattr(self, 'fleet', None)  # The Machine in Slack's row in Connections (docs/slack-bot.md#adding-it)
@@ -762,7 +766,9 @@ class StatusApp:
             if named and area.get('name'):
                 area['label'] = area['label'].replace(area['name'], named) if area['label'] != 'Work' else 'Work'
                 area['name'] = named
+        busy_threads.part('connections')
         result['connectors'] = self.status_connectors()
+        busy_threads.part('settings')
         result['reviews_on'] = bool((self.config.get('review_worker') or {}).get('enabled'))  # off until activated
         result['reviews_auto'] = reviews_start_by_themselves(self.config)
         result['hours'] = self.hours()
@@ -773,6 +779,7 @@ class StatusApp:
         result['digest_row'] = self.digest_row_view()  # To-dos' Digest row: the last digest sent, or today's; None once opened or set aside
         result['setup_hints'] = self.setup_hints_view()
         result['phone_app_store'] = phone_app_nudge(self.store)
+        busy_threads.part('first_look')
         try:  # what the first look read and what came of it, for its ending on the list (first_look_done)
             result['first_look_done'] = self.first_look_done()
         except (sqlite3.Error, ValueError, TypeError) as error:
@@ -796,6 +803,7 @@ class StatusApp:
             result['goals'] = self.goals_view()  # What I've learned, Goals: None with goals off (machine/routines/goals.py)
         except Exception as error:
             LOG.warning('goals status error=%s', type(error).__name__); result['goals'] = None
+        busy_threads.part('top')
         try:  # the hello on a new owner's first views, with who has waited longest on them (Store.greeting)
             result['greeting'] = self.store.greeting(owner)
         except sqlite3.Error as error:
@@ -820,6 +828,7 @@ class StatusApp:
             result['done_tally'] = self.store.done_tally()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done tally error=%s', type(error).__name__); result['done_tally'] = None
+        busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss
         result['security'] = self.security_view()
@@ -830,12 +839,14 @@ class StatusApp:
                     result['fleet']['stamp'] = stamps.fleet_view_stamp(db)  # api/fleet changed: the dashboard fetches it again
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('fleet status error=%s', type(error).__name__)
+        busy_threads.part('cards_after')
         self.status_cards(result.get('suggestions', []))
         if isinstance(result.get('fleet'), dict):
             try:
                 result['fleet']['take_line'] = self.handoff_mail.take_line()
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('take line error=%s', type(error).__name__)
+        busy_threads.part('graph_counts')
         try:  # the sidebar's People, Organizations and Projects counts, kept by the graph's stamp: a page load no longer
             # fetches the whole Graph overview (some 600 KB) for three numbers; the overview comes when Graph opens
             with self.store.connect() as db:

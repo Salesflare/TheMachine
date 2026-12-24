@@ -10,7 +10,7 @@ import sqlite3
 from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
-from machine.shared_graph import series
+from machine.shared_graph import messages, series
 
 ADDRESS = re.compile(r'(?<![^@\s<>",;])[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'intercom.conversation')
@@ -24,7 +24,6 @@ MAIL, ITEMS, MEETINGS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS), frozenset(
 # message, the other one: sealed, so visibility reads that from the message itself); everything else can have someone
 # in a sealed part and is opened.
 CHATS = frozenset(of(timeline='chats')) - {'slack.message'}
-CHATS_SQL = '(' + ','.join(f"'{k}'" for k in sorted(CHATS)) + ')'
 # The domain of every address in a message's metadata (JSON text, lowercased): what follows an @ up to where
 # ADDRESS stops. ESCAPED: text that may hold one in another form (an escaped ASCII character, a Kelvin sign).
 FEW = 8  # up to this many private domains are looked for one by one, which is faster than finding every domain
@@ -434,59 +433,15 @@ class Kept:
         return found
 
     def _read(self):
-        """automated and private_units in one read of the accounts' messages (whichever is still asked for). All mail
-        is opened, as before: it decides both (someone kept private can be in cc, which is sealed). Of the rest, for
-        private_units: a chat message only when its sender or recipients can be one of them (_chat_maybe), a Slack
-        message only when one of them wrote it or it is linked to them, and every other one (a meeting's guests are
-        sealed). Opening a message is what costs, and a year of history is most of what a Machine holds."""
+        """automated and private_units in one pass over the accounts' messages (whichever is still asked for), of which
+        only those that changed since the last one are opened (messages.py)."""
         units = self._private_found.get('units')
         auto, private = self._automated is None, units is None and self._anyone_private()
-        found, spoken, marks, memo, seen, later = set(), set(), (set(), set(), set()), {}, {}, []
-        if self.accounts and (auto or private):
-            mine = json.dumps(sorted(self.accounts))
-            within = THROUGH if self._most(mine) else BY_ACCOUNT
-            if private:
-                domains, linked = self._domains(), self.private_events
-                rows = self._db.execute(
-                    f'SELECT id,kind,CASE WHEN kind IN {CHATS_SQL} AND id NOT IN (SELECT value FROM json_each(?2)) THEN NULL ELSE metadata END AS metadata,'
-                    f"CASE WHEN kind IN {CHATS_SQL} THEN json_extract(metadata,'$.from') END AS sender,"
-                    f"CASE WHEN kind IN {CHATS_SQL} THEN json_extract(metadata,'$.to') END AS recipients "
-                    f"FROM events WHERE deleted=0 AND {within} AND (kind<>'slack.message' OR id IN (SELECT value FROM json_each(?2)) "
-                    "OR json_extract(metadata,'$.user_id') IN (SELECT value FROM json_each(?3)))", (mine, json.dumps(sorted(linked)), self._members()))
-            else:
-                rows = self._db.execute(f'SELECT id,kind,metadata FROM events WHERE deleted=0 AND {within} '
-                                        'AND kind IN (SELECT value FROM json_each(?2))', (mine, json.dumps(sorted(MAIL_KINDS))))
-            for e in rows:
-                kind, raw = e['kind'], e['metadata']
-                if raw is None:
-                    if private and kind in CHATS and self._chat_maybe(e, seen):
-                        later.append(e['id'])
-                    continue
-                mail = auto and kind in MAIL
-                maybe = private and (kind == 'slack.message' or e['id'] in linked or self._maybe(raw, domains)
-                                     or self.private_ids.gone is not None and self._gone_on(raw))
-                if not (mail or maybe):
-                    continue
-                metadata = json.loads(raw)
-                if mail:
-                    thread = thread_of(kind, metadata, e['id'])
-                    if thread not in spoken:
-                        if self.owner_side(metadata) or not automated_message(metadata):
-                            spoken.add(thread)
-                            found.discard(thread)
-                        else:
-                            found.add(thread)
-                if maybe:
-                    self._mark(e, metadata, marks, memo)
-            if later:
-                self._private_marks(self._opened(later), marks)
+        found, marks = messages.read(self) if self.accounts and (auto or private) else (set(), (set(), set(), set()))
         if auto:
             self._automated = found
         if units is None:
             self._private_found['units'] = marks
-
-    def _opened(self, ids):
-        return self._db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)).fetchall()
 
     def _private_full(self):
         """private_units by opening and checking every message: what _read's narrower one is measured against (tests,

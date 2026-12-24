@@ -271,8 +271,8 @@ OWNER_ACTIONS |= CARD_ACTIONS
 # The model and thinking level for chats (chat_model.py): the default (Settings, Model) and one to-do chat's own;
 # the person's Fast choice for to-do chats.
 CHAT_ACTIONS = {
-    'chat_fast_set',
     'ai_switch',  # Settings, Model: Included AI or their own, so what starts next waits for it
+    'chat_fast_set',
     'chat_file_remove',
     'chat_model_default',
     'chat_model_set',
