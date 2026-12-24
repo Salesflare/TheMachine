@@ -2,7 +2,8 @@
 OpenClaw has. Its settings are read from OpenClaw's config, never written.
 
 The signed-in profile is what must not be harmed here. A running browser is always joined. Where OpenClaw is installed, only
-OpenClaw starts it, unless it is off on purpose (machine/openclaw_off.py) and its Gateway stopped. We start Chrome ourselves only
+OpenClaw starts it, unless it is off on purpose (machine/openclaw_off.py) and its Gateway stopped, or runs for the owner alone: it joins a
+Chrome that answers at its address, as we do, so whoever is first starts it. We start Chrome ourselves only
 without OpenClaw, on a computer of the owner's own, and only when the profile's own lock says nobody has it. In doubt nothing is
 started (Unsure). Lock files are never touched."""
 from __future__ import annotations
@@ -103,7 +104,7 @@ def ready(where, openclaw=None, config=None):
     if where.folder is None:
         raise Unsure('The Machine’s browser does not answer.')
     if openclaw_off.on(config):
-        if not openclaw_gateway.gone(config):
+        if not openclaw_off.unused(config) and not openclaw_gateway.gone(config):
             raise Unsure('OpenClaw is off here, but its Gateway still runs, so it may start the browser itself.')
         if where.attached:
             raise Unsure('The owner starts this browser (attachOnly in OpenClaw’s settings).')

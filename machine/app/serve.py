@@ -171,7 +171,7 @@ class ServeApp:
         began = time.monotonic()
         made = self.first_list()
         threading.Thread(target=self.delivery_worker, daemon=True).start()
-        if telegram_bot.direct(self.config):  # without OpenClaw the bot is read here
+        if telegram_bot.reads(self.config):  # without OpenClaw the bot is read here
             threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()

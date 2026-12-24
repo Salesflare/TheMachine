@@ -330,7 +330,7 @@ Routines > Suggested: adding it there turns the job in OpenClaw off. `assistant 
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
-Gateway again, and The Machine uses it once it answers. Linux with systemd only.
+Gateway again, and The Machine uses it once it answers. Linux with systemd only. Updates of The Machine need no `openclaw` program while it is off.
 
 On a computer of your own The Machine then starts the assistant's browser itself: the same Chrome profile, so the same sign-ins, for runs and for reading
 and sending on LinkedIn and X (`machine/reader_browser.py`). It does so only once the Gateway has really stopped and nobody else has the profile, and closes
@@ -343,6 +343,20 @@ for the model calls of The Machine's own engine, which takes much less memory. I
 while OpenClaw starts the browser. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
 `openclaw.json` meanwhile stays. `assistant openclaw status` says when `lean` is possible and `off` isn't. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
+
+`assistant openclaw unused` is for an OpenClaw of your own that you go on using: its Gateway, scheduled jobs, chats, agents and updates are yours, and The
+Machine does nothing with them. It starts no `openclaw` command, never restarts or updates OpenClaw, doesn't read its log, and takes its bridge plugin out
+(`openclaw plugins disable`, which a running Gateway applies without a restart). It needs no systemd. It is only refused while The Machine itself still
+gets something from OpenClaw: work its own engine doesn't do yet, a model it can't use, GBrain, a phone that sends its notifications through it. What both still share:
+
+- **Settings:** the models and keys are still read from `openclaw.json`, never written there.
+- **The browser:** the same Chrome profile. Whoever needs it first starts it, the other joins. The Machine closes one it started once no page is open in it.
+  It no longer asks OpenClaw's Browser panel whether you have taken control there.
+- **Telegram:** The Machine sends its to-dos to the same bot, with a button that opens them on the dashboard. OpenClaw stays that bot's only reader, so
+  there are no Do it or Snooze buttons. The buttons on to-dos of the last 30 days are replaced; one on an older message, or on a notice, reaches OpenClaw as text.
+- **Web search:** with the model's own search, not the provider that is set up in OpenClaw.
+
+`assistant openclaw back` puts the bridge in again and OpenClaw's work back.
 
 ## Known limitations
 

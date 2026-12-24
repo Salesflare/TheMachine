@@ -27,7 +27,7 @@ from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, s
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner, tools  # noqa: E402
-from machine.engine.tools import browser_start, owner_settings  # noqa: E402
+from machine.engine.tools import browser_owner, browser_start, owner_settings, search  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
 
@@ -263,6 +263,63 @@ class Needs(Here):
         self.one('going on')
 
 
+class Unused(Here):
+    """OpenClaw left to the owner: only what The Machine itself gets from it counts."""
+
+    def needed(self):
+        return openclaw_switch.needs(self.config, unused=True)
+
+    def test_what_is_the_owners_own_is_no_reason(self):
+        self.jobs(('j1', None, 1))
+        self.settings.update(channels={'telegram': {'enabled': True, 'botToken': '1:made-up'}, 'slack': {'enabled': True}}, mcp={'servers': {'crm': {'url': 'https://crm.example.com/mcp', 'auth': 'oauth'}}})
+        self.settings['agents']['list'] = [{'id': 'main'}, {'id': 'theirs'}]
+        self.write_settings()
+        self.config['telegram_owner'] = '77'
+        self.assertEqual(len(openclaw_switch.needs(self.config)), 4)
+        self.assertEqual(self.needed(), [])
+        less = ' '.join(openclaw_switch.less(self.config, unused=True))
+        self.assertIn('sign-in of its own for: crm', less)
+        self.assertIn('a button that opens them here', less)
+        self.settings['channels']['telegram']['proxy'] = 'http://proxy.example'  # a token that only OpenClaw can use
+        self.write_settings()
+        self.assertIn('no longer come in Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
+
+    def test_what_the_machine_gets_from_it_is(self):
+        self.config.update(gbrain={'on': True}, accounts=[{'service': 'android', 'node_id': 'n1'}], own_loop_kinds=['preparation'])
+        said = ' '.join(self.needed())
+        for words in ('GBrain', 'Android phone', 'sorting new messages'):
+            self.assertIn(words, said)
+
+    def test_a_night_in_which_we_switched_their_jobs_off(self):
+        with mock.patch.object(openclaw_switch.memory_rebuild, 'holding', return_value={'until': 1}):
+            self.assertIn('rebuilding its memory', ' '.join(self.needed()))
+
+    def test_short_questions_on_a_plan_are_no_reason_and_beside_another_ai_they_are(self):
+        plan, other = (SimpleNamespace(api=api, kind=lambda: 'chatgpt', provider='openai', searches=lambda: True) for api in ('chatgpt', 'responses'))
+        self.config['own_loop_kinds'] = [k for k in KINDS if k not in ('once', 'batch_review')]
+        for ways, reason in (([plan, plan], False), ([plan, other], True), ([plan, None], True)):
+            with self.subTest(ways), mock.patch.object(openclaw_switch, 'used_models', return_value=['openai/a', 'openai/b']), \
+                    mock.patch('machine.engine.route.route', side_effect=ways), mock.patch.object(openclaw_switch, 'kept_from', return_value=[]):
+                self.assertEqual('sorting new messages' in ' '.join(openclaw_switch.engine(self.config)), reason)
+
+    def test_a_search_provider_there_gives_way_to_the_models_own(self):
+        self.settings['tools'] = {'web': {'search': {'provider': 'brave'}}}
+        for searches in (True, False):
+            way = SimpleNamespace(api='chatgpt', provider='openai', base_url='', searches=lambda: searches)
+            found = [search.by({**self.config, 'openclaw_off': off}, self.settings, {}, way) for off in (False, True, 'unused')]
+            self.assertEqual(found, ['provider', *(['model'] * 2 if searches else ['', ''])])
+
+    def test_the_browser_starts_beside_a_gateway_that_runs(self):
+        where = browser_start.Place('http://127.0.0.1:9', self.folder / 'profile', chrome='/bin/false')
+        with mock.patch.object(browser_start.openclaw_gateway, 'gone', return_value=False), mock.patch.object(browser_start, 'answers', return_value=False), \
+                mock.patch.object(browser_start, 'begin') as begun, mock.patch.object(browser_start, 'wait', return_value=True):
+            with self.assertRaises(browser_start.Unsure):
+                browser_start.ready(where, config={'openclaw_off': True})
+            self.assertTrue(browser_start.ready(where, config={'openclaw_off': 'unused'}))
+        self.assertEqual(begun.call_count, 1)
+        self.assertFalse(browser_owner.here({'openclaw_off': 'unused'}))
+
+
 class Switch(Here):
     def setUp(self):
         super().setUp()
@@ -305,6 +362,69 @@ class Switch(Here):
     def lean(self, **more):
         with mock.patch.object(openclaw_switch.openclaw_lean, 'settings', lambda found: {**found, 'cron': {'enabled': False}, 'plugins': {'allow': ['openai']}}):
             openclaw_switch.lean(self.path, self.run_it, **{'agreed': True, 'sleep': lambda s: None, 'within': 0, 'answers': lambda: True, **more})
+
+    def unused(self, **more):
+        openclaw_switch.unused(self.path, self.run_it, **{'agreed': True, 'sleep': lambda s: None, **more})
+
+    def test_unused_takes_only_our_part_out_and_back_puts_it_in(self):
+        self.sql('CREATE TABLE suggestions(id TEXT,status TEXT)')
+        self.sql('CREATE TABLE deliveries(suggestion_id TEXT,message_id TEXT,updated_at TEXT,needs_edit INTEGER DEFAULT 0)')
+        for name, status, message, at in (('a', 'prepared', '5', '2020'), ('b', 'completed', '6', '2999'), ('c', 'completed', '7', '2020'), ('d', 'prepared', 'web-1', '2999')):
+            self.sql('INSERT INTO suggestions VALUES(?,?)', name, status)
+            self.sql('INSERT INTO deliveries(suggestion_id,message_id,updated_at) VALUES(?,?,?)', name, message, at)
+        self.units.return_value = []  # and without a service that we know
+        before = Path(self.config['openclaw_config']).read_bytes()
+        with mock.patch('shutil.which', return_value='/x/openclaw'):
+            self.unused()
+            self.assertEqual(self.ran, [('app', 'unused'), ('disable', 'personal-assistant-bridge')])
+            self.unused()
+            self.assertEqual(len(self.ran), 2)
+            for other in (self.off, self.lean):
+                self.refused(other, 'openclaw back')
+            self.assertTrue(openclaw_switch.state(self.path, self.run_it)['unused'])
+            self.assertIn('yours alone', openclaw_switch.after_update(self.path, self.run_it))
+            with contextlib.closing(sqlite3.connect(self.config['database'])) as db:
+                self.assertEqual([r[0] for r in db.execute('SELECT suggestion_id FROM deliveries WHERE needs_edit=1 ORDER BY 1')], ['a', 'b'])
+            self.ran.clear()
+            self.back()
+        self.assertEqual([r[0] for r in self.ran], ['install', 'enable', 'app'])
+        self.as_it_was()
+        self.assertEqual(Path(self.config['openclaw_config']).read_bytes(), before)
+
+    def test_unused_that_fails_leaves_all_as_it_was(self):
+        self.refused(self.unused, 'Something', check=lambda config: ['Something'])
+        self.refused(self.unused, '--yes', agreed=False)
+        with mock.patch('shutil.which', return_value='/x/openclaw'):
+            for fails, words in ((('disable',), 'did not let go'), ((('app', 'unused'),), 'did not start again')):
+                self.fails = fails
+                self.refused(self.unused, words)
+                self.as_it_was()
+        self.fails = ()
+        self.off()
+        self.refused(self.unused, 'openclaw back')
+
+    def test_unused_that_was_cut_off_is_finished_or_undone(self):
+        with mock.patch('shutil.which', return_value='/x/openclaw'):
+            for then in (self.unused, self.back):
+                with mock.patch.object(openclaw_switch, 'command', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                    self.unused()
+                self.assertEqual(openclaw_switch.state(self.path, self.run_it)['unfinished'], 'unused')
+                then()
+                self.assertIsNone(openclaw_switch.state(self.path, self.run_it)['unfinished'])
+                self.back()
+                self.as_it_was()
+            self.unused()
+            self.fails = ('enable',)
+            self.refused(self.back, 'did not take')
+            self.assertEqual(self.flag(), 'unused')
+            self.fails = ()
+            self.back()
+            self.as_it_was()
+
+    def test_unused_without_an_openclaw_program(self):
+        with mock.patch('shutil.which', return_value=None):
+            self.unused()
+        self.assertEqual(self.ran, [('app', 'unused')])
 
     def refused(self, call, words, **more):
         with self.assertRaises(openclaw_switch.Refused) as refused:

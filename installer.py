@@ -240,6 +240,8 @@ def check_prerequisites():
             say(f'  note  to update: openclaw backup create --verify, then openclaw update --channel stable --tag {want}. It migrates'
                 ' OpenClaw\'s data and restarts its Gateway; after a plain npm install, run openclaw doctor --fix before the restart')
         facts['openclaw_version'] = have
+    elif openclaw_off.in_file(Paths().config):  # The Machine works without it, so an update does too
+        say('  skip  openclaw: not used here')
     else:
         ok = False
         say(f'  FAIL  openclaw CLI not found: install OpenClaw {want} (npm install -g openclaw@{want}) and set up its Telegram channel,'

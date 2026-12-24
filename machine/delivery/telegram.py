@@ -12,7 +12,7 @@ from machine.delivery import telegram_bot
 from machine.delivery.push import QUICK, QUICK_LABELS, QUICK_OPENS, quick_kind, strip_result_links
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
 from machine.text import code_text, encoded, fenced_parts
-from machine import notify
+from machine import notify, openclaw_off
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -110,6 +110,8 @@ def telegram_request(config,args):
         return {'messageId': 'web-' + uuid.uuid4().hex[:12]}
     if str(args.get('messageId') or '').startswith('web-'):
         return {'messageId': args['messageId']}  # a card kept off Telegram (Settings, Notifications): nothing there to edit
+    if openclaw_off.unused(config) and not telegram_bot.direct(config):  # no token we can read: as with Telegram off
+        return {'messageId': str(args.get('messageId') or 'web-' + uuid.uuid4().hex[:12])}
     if telegram_bot.direct(config):  # without OpenClaw, straight to the owner's bot
         try:
             return telegram_bot.deliver(config, args)

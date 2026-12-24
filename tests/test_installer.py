@@ -48,6 +48,20 @@ class OpenClawUpdateNote(unittest.TestCase):
             self.assertEqual('openclaw doctor --fix' in text, noted)
 
 
+class WithoutOpenClaw(unittest.TestCase):
+    def test_an_update_goes_in_with_no_openclaw_program_once_the_machine_works_without_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'config.json'
+            for off, fine in ((True, True), ('unused', True), ('lean', True), (None, False)):
+                config.write_text(json.dumps({'openclaw_off': off}))
+                with self.subTest(off), mock.patch.object(installer, 'run', side_effect=lambda args, **kw: subprocess.CompletedProcess(args, 0, 'v24.22.1\n', '')), \
+                        mock.patch.object(installer, 'say'), mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=config)), \
+                        mock.patch.object(installer.shutil, 'which', side_effect=lambda name: '/bin/node' if name == 'node' else None), \
+                        mock.patch.object(installer, 'resolve_tool', side_effect=lambda path: path), \
+                        mock.patch.object(installer.onboarding.portable, 'tailscale', return_value=None), mock.patch.object(installer.service, 'available', return_value=False):
+                    self.assertEqual(installer.check_prerequisites()[0], fine)
+
+
 class InstallerTest(unittest.TestCase):
     def test_plugin_enable_is_retried_while_the_gateway_applies_the_install(self):
         calls, tries = [], iter([1, 0])

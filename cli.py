@@ -740,7 +740,7 @@ def cmd_openclaw(config, args):
     problem, setup = [], openclaw_switch.onboarding
     try:
         if args.state != 'status':
-            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean') else {}))
+            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {}))
     except openclaw_switch.Refused as refused:
         problem = refused.reasons
     except setup.SetupError as error:
@@ -753,7 +753,11 @@ def cmd_openclaw(config, args):
             print('The last switch was cut off halfway. Finish it with: assistant openclaw ' + found['unfinished'])
         print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
+              'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if found['needs']:
+            print('The Machine can leave OpenClaw to you alone, with your own jobs and chats: assistant openclaw unused' if not found['cant_unused'] else
+                  'What The Machine itself still needs OpenClaw for:\n  ' + '\n  '.join(found['cant_unused']))
         if found['can_lean']:
             print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
     if args.state == 'status' and not args.json:
@@ -1578,9 +1582,9 @@ def parser():
     c.add_argument('state', choices=('status', 'on', 'off'))
     c.add_argument('owner', nargs='?', help='with on: your Telegram user ID')
     c.add_argument('--remove-bot', action='store_true', help='with off: also delete the Telegram bot and its token from OpenClaw')
-    c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), or bring it back', cmd_openclaw)
-    c.add_argument('state', choices=('status', 'off', 'lean', 'back'))
-    c.add_argument('--yes', action='store_true', help='with off or lean: you know what does less without OpenClaw (status lists it)')
+    c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), leave it to you alone (unused), or bring it back', cmd_openclaw)
+    c.add_argument('state', choices=('status', 'off', 'lean', 'unused', 'back'))
+    c.add_argument('--yes', action='store_true', help='with off, lean or unused: you know what does less without OpenClaw (status lists it)')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)
     c.add_argument('--days', help='work days, like mon-fri, sun-thu or mon,tue,thu')
     c.add_argument('--start', help='messages from this time, like 08:00')
