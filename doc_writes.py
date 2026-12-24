@@ -57,6 +57,7 @@ import logging
 import re
 import uuid
 import zipfile
+from machine.action_basis import NEW_DOC
 from machine.owner_error import OwnerError
 from machine import abilities
 import file_writes
@@ -66,7 +67,6 @@ import timeutil
 LOG = logging.getLogger('assistant')
 
 KIND = 'doc_write'
-NEW_DOC = 'new-doc:'  # the approval id of a new doc made while its to-do was prepared, without an OK (Store.make_new_docs)
 WRITE_KEY = 'themachine_write'  # a new Google Doc's appProperties key (connectors/docs.py WRITE_KEY): this write's token
 DOC_SERVICES = ('docs', 'notion', 'obsidian')  # the connections a doc write goes through, besides a gog sign-in
 OPS = ('create', 'edit', 'done')  # done: a Notion task assigned to the owner, marked done (connectors/notion.py)

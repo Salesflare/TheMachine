@@ -32,6 +32,10 @@ from __future__ import annotations
 
 import json
 
+from machine import run_call
+
+LAYER = 0  # what a write replaced, kept (a leaf)
+
 SCHEMA = ('CREATE TABLE IF NOT EXISTS changes(id INTEGER PRIMARY KEY,at TEXT NOT NULL,tbl TEXT NOT NULL,node_id TEXT NOT NULL,'
           'other_id TEXT,field TEXT NOT NULL,old TEXT,new TEXT,old_row TEXT,actor TEXT NOT NULL,why TEXT NOT NULL,event_id INTEGER,'
           'old_event_id INTEGER,run_id TEXT,run_attempt INTEGER)')
@@ -176,8 +180,7 @@ def keep(db, table, before, new, at, actor, why=None, event_id=None, column=None
     if why not in WHY:
         raise ValueError(why)
     node, other = _node(table, [before.get(k) for k in keys])
-    from machine.runs import run_stamp  # here, not on import: enrichment and crm import this module early
-    run_id, attempt = run_stamp.stamp(db)
+    run_id, attempt = run_call.stamp(db)
     ensure(db)  # a database the Graph's setup hasn't run on yet (a repair, a test's own tables)
     db.execute('INSERT INTO changes(at,tbl,node_id,other_id,field,old,new,old_row,actor,why,event_id,old_event_id,run_id,run_attempt) '
                'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',

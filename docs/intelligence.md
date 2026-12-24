@@ -2474,7 +2474,7 @@ deleted, and deletions keep reaching it.
 
 A person's role, organization, name, relations, merges, connector facts and your own details on a person or
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
-there into `changes`, in the same transaction (`machine/runs/change_log.py`), so "what was their role in March" has an answer.
+there into `changes`, in the same transaction (`machine/change_log.py`), so "what was their role in March" has an answer.
 The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
 date and note, the words of something learned (rewritten by you, a correction, the learning loop, an undo or a
 one-time cleanup), a skill's name, description and steps, and a

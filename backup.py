@@ -353,7 +353,7 @@ def _fleet_ids(db):
 
 def journal(db, now, config=None):
     """What was deleted and revoked on this Machine, without content, so a restore of any snapshot applies it:
-    - people deleted permanently: the keyed hashes machine/people/forgotten_people.py keeps of their identifiers and the key;
+    - people deleted permanently: the keyed hashes machine/forgotten_people.py keeps of their identifiers and the key;
     - facts and rules removed: their ids;
     - messages deleted or revoked at their source: a keyed hash of (account, source id), with the same key;
     - permissions: the newest grant_history row of each setting, as codes (machine/grant_history.py holds no credential,
@@ -363,7 +363,7 @@ def journal(db, now, config=None):
       the snapshot: a Work Fleet removal takes its grant history with it, so the permissions can't say so); the Work
       Fleets left (note_left), as hashes; the exclusion rules, sealed, so a restore adds back the ones it lacks.
     The caller's transaction: the key is made here when there is none yet. Its size follows what was deleted."""
-    from machine.people import forgotten_people  # noqa: PLC0415
+    from machine import forgotten_people  # noqa: PLC0415
     salt = forgotten_people.salt(db, create=True) if _has(db, 'forgotten_salt') else None
     out = {'format': FORMAT, 'at': now.isoformat(timespec='seconds'), 'salt': salt, 'people': [], 'facts': [], 'events': [], 'grants': []}
     if _has(db, 'forgotten_people'):
@@ -736,7 +736,7 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     done = {'people': 0, 'facts': 0, 'events': 0, 'connections': 0, 'exclusions': 0, 'revoked': 0, 'browsers': 0, 'not_applied': []}
     salt = found.get('salt')
     with store.connect() as db:
-        from machine.people import forgotten_people  # noqa: PLC0415
+        from machine import forgotten_people  # noqa: PLC0415
         if found.get('people') and salt and _has(db, 'forgotten_salt'):
             if not forgotten_people.restore(db, salt, found['people'], found.get('at') or ''):
                 done['not_applied'].append('people')  # one key per Machine: only another Machine's journal differs
@@ -844,7 +844,7 @@ def _snapshot_salt(tree, meta):
 
 def _salt_in(path):
     """The forgotten-people key in the database at `path`, read only, or None."""
-    from machine.people import forgotten_people  # noqa: PLC0415
+    from machine import forgotten_people  # noqa: PLC0415
     try:
         with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
             return forgotten_people.salt(db) if _has(db, 'forgotten_salt') else None

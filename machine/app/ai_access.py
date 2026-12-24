@@ -2120,7 +2120,7 @@ class AiApp:
             missing = [k for k in fields if str(k).casefold() not in own]
             if missing:
                 raise ValueError(f"No field called {', '.join(map(str, missing))[:80]}. Fields are: {', '.join(f['name'] for f in own.values())[:300] or 'none'}")
-            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (machine/runs/change_log.py)
+            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (machine/change_log.py)
             if details and row['kind'] == 'project':  # its description, as the owner's own (project_about.edit)
                 before = project_about.state(db, row['id'])
                 project_about.edit(db, row['id'], str(details.get('about') or ''), source=actor)

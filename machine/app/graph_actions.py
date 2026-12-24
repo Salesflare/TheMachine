@@ -23,7 +23,7 @@ from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph

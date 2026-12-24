@@ -143,7 +143,7 @@ class WhatsAppPhotos(unittest.TestCase):
         self.build()
         with self.store.connect() as db:
             db.execute("INSERT INTO person_photos(identifier,key,type,data,saved_at) VALUES('wa:3255801','k1','image/jpeg',x'ffd8ff',?)", (NOW,))
-        with mock.patch.object(graph, 'forgotten', return_value=lambda identifier: identifier == 'wa:3255802'):
+        with mock.patch.object(graph.forgotten_people, 'check', return_value=lambda identifier: identifier == 'wa:3255802'):
             self.step({'id': '1', 'url': 'https://pps.whatsapp.net/v/x.jpg'})
         self.assertEqual(self.asked, [])
 

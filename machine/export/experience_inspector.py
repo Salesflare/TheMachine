@@ -37,7 +37,7 @@ from machine import notify
 import retention
 from machine.runs import run_record
 import timeutil
-from machine.runs import change_log
+from machine import change_log
 from machine import todo_states
 from machine.export import experience_records, inventory
 from machine.store import action_outcomes, coverage_spans, proposals

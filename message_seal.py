@@ -145,7 +145,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
-           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/runs/change_log.py)
+           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/change_log.py)
            'recap_items': ('line', 'data'),
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
            'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)

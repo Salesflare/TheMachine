@@ -1,4 +1,4 @@
-"""Log before overwrite (machine/runs/change_log.py): a write that replaces a role, an organization, a relation, a merge, a name, a
+"""Log before overwrite (machine/change_log.py): a write that replaces a role, an organization, a relation, a merge, a name, a
 fact or the owner's details keeps what was there first, in `changes`, with who changed it, why, the evidence the old
 and new value rested on and, inside a run, the run and try. A value written where none was, or the same value again
 from the same writer, keeps nothing. A temporary store with made-up data, no model call, no send."""
@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from machine.runs import change_log
+from machine import change_log
 from machine.people import crm_fields
 import enrichment
 from machine.graph import core as graph

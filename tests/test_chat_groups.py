@@ -23,7 +23,7 @@ import chat_mirrors
 import enrichment
 from machine.graph import core as graph
 import backup
-from machine.people import forgotten_people
+from machine import forgotten_people
 import machine.main as machine_main
 import moving
 import signal_store

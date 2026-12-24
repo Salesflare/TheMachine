@@ -47,8 +47,8 @@ edit) comes in as its own docs.* event, as before.
 import datetime as dt
 import json
 
+from machine import doc_blocks
 from machine.kinds import of
-from machine.search import passages
 
 KIND = 'docs.page'
 DOC_KINDS = of(service='docs')  # this connection's events on a file: its text, shares, comments, suggested edits
@@ -142,7 +142,7 @@ def person_list(found):
 def page(account, provider, file_id, title, at, text, link, owned, people=(), blocks=None, form=None):
     """A document's text as its docs.page event: context (reviewed), never news. people: who owns it and who edited it
     last besides the owner (google_people, microsoft_people), for the Graph. Its body keeps TEXT_KEEP characters; its
-    passages (machine/search/passages.py) the whole text up to passages.DOC_CHARS, split by `blocks` when the reader knows its
+    passages (machine/search/passages.py) the whole text up to doc_blocks.DOC_CHARS, split by `blocks` when the reader knows its
     structure (headings, pages, a sheet's rows), else by the text's own paragraphs. form: what kind of file it is when
     it is not a document (pdf, sheet, slides, text), for where a part is."""
     text = str(text or '').strip()
@@ -153,7 +153,7 @@ def page(account, provider, file_id, title, at, text, link, owned, people=(), bl
     return {'account_id': account['id'], 'source_id': 'page:' + file_id, 'kind': KIND, 'occurred_at': stamp(at).isoformat() if stamp(at) else str(at),
             'title': ' '.join(str(title or 'Untitled document').split())[:1000], 'body': text[:TEXT_KEEP],
             'metadata': meta, 'deleted': False, 'reviewed': True,
-            'passages': blocks if blocks is not None else passages.text_blocks(text[:passages.DOC_CHARS])}
+            'passages': blocks if blocks is not None else doc_blocks.text_blocks(text[:doc_blocks.DOC_CHARS])}
 
 
 def tombstone(account, source_id, at, kind=KIND):
@@ -326,7 +326,7 @@ def google_blocks(docs, info, text):
     if info.get('blocks') is not None:
         return info['blocks'], None
     if mime == docs.SHEET_MIME:
-        return passages.csv_blocks(text[:passages.DOC_CHARS]), 'sheet'
+        return doc_blocks.csv_blocks(text[:doc_blocks.DOC_CHARS]), 'sheet'
     if mime == docs.SLIDES_MIME:
         return None, 'slides'
     return None, None

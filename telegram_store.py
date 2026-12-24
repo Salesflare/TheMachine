@@ -21,7 +21,7 @@ import sqlite3
 from pathlib import Path
 
 import chat_forgotten
-from machine.people import forgotten_people
+from machine import forgotten_people
 import message_seal
 import timeutil
 

@@ -33,13 +33,13 @@ from __future__ import annotations
 import json
 
 import authorship
-import doc_writes
 import error_feed
 
 LAYER = 0  # what allowed each outward step, recorded for Activity (never a check)
 
 KINDS = ('todo', 'telegram', 'voice', 'card', 'ai_approval', 'chat', 'doit', 'follow_up', 'self_doc', 'self_fix', 'ahead', 'none')
 BEFORE = json.dumps({'kind': 'before'})  # a row from before bases were recorded
+NEW_DOC = 'new-doc:'  # the approval id of a new doc made while its to-do was prepared, without an OK (Store.make_new_docs)
 QUOTE_MAX = 80
 AI_SEND_HOLD = 30
 AI_SEND_TAG = 'ai-send-'
@@ -96,7 +96,7 @@ def for_outbox(source, approval_id):
         return {'kind': 'follow_up'}
     if source == 'auto':
         return {'kind': 'self_fix'}
-    if source == 'assistant' and str(approval_id or '').startswith(doc_writes.NEW_DOC):
+    if source == 'assistant' and str(approval_id or '').startswith(NEW_DOC):
         return {'kind': 'self_doc'}
     return {'kind': 'none', 'source': str(source or '')[:40]}
 

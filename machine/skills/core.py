@@ -48,7 +48,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
-from machine.runs import change_log
+from machine import change_log
 import preparation_state
 from machine.runs import run_stamp
 from machine import todo_states

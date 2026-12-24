@@ -10,7 +10,7 @@ import time
 import uuid
 
 from machine.people import bounces
-from machine.runs import change_log
+from machine import change_log
 from machine.graph import core as graph
 import i18n
 import next_actions
@@ -39,7 +39,7 @@ PROMISE_CARDS_PER_DAY = 5
 
 
 def _kept(db, promise_id, reason):
-    """An open promise closes as kept, with what shows it; the note it replaces is kept first (machine/runs/change_log.py). True
+    """An open promise closes as kept, with what shows it; the note it replaces is kept first (machine/change_log.py). True
     when it was still open."""
     change_log.change_rows(db, 'promises', db.execute("SELECT * FROM promises WHERE id=? AND status='open'", (promise_id,)), {'note': reason}, now(), 'review')
     return db.execute("UPDATE promises SET status='kept',note=?,updated_at=? WHERE id=? AND status='open'", (reason, now(), promise_id)).rowcount

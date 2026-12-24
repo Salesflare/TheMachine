@@ -42,6 +42,7 @@ from machine import services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
+from machine.sources.signin_organization import organization_of  # noqa: F401
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -935,7 +936,7 @@ def slug(text):
 
 
 from machine.work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL, ask_boundary, ask_scope,  # noqa: F401
-                              boundary_label, company_of, guess_boundary, organization_of, same_boundary, scope_label)
+                              boundary_label, company_of, guess_boundary, same_boundary, scope_label)
 
 
 def same_signin(config, account):

@@ -28,11 +28,13 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-from machine.runs import change_log
+from machine import change_log
 from machine import grant_history
 from machine import security_levels
 import timeutil
-from machine import folding
+from machine import folding, forgotten_people, mail_senders, people_names
+from machine.birth_dates import birthday_value
+from machine.site_names import readable_name, registrable, SECOND_LEVEL, website  # noqa: F401 (handed out as enrichment.<name> too)
 
 REFRESH_DAYS = 90
 RETRY_HOURS = 24        # after an error (timeout, rate limit)
@@ -298,10 +300,9 @@ def host_of(text):
 
 def shared_host(domain):
     """A domain (or website) on a shared host or a mail provider: no company's own (see SHARED_HOSTS, FREEMAIL)."""
-    from machine.graph import core as graph
     host = host_of(domain)
-    return bool(host) and (host in SHARED_HOSTS or registrable(host) in SHARED_HOSTS or host in graph.FREEMAIL
-                           or registrable(host) in graph.FREEMAIL or bool(FREEMAIL.match(host)))
+    return bool(host) and (host in SHARED_HOSTS or registrable(host) in SHARED_HOSTS or host in people_names.FREEMAIL
+                           or registrable(host) in people_names.FREEMAIL or bool(FREEMAIL.match(host)))
 
 
 def usable(domain, profile):
@@ -355,13 +356,12 @@ def worth(domain, people):
     mail and campaign sender subdomains, which are no company. Someone the owner writes with both ways or meets counts
     most, someone the owner only wrote to a little; an organization whose people only wrote in (cold outreach), were
     only copied or only send no-reply mail still gets looked up, last, within the day's budget."""
-    from machine.graph import core as graph
-    if not domain or domain in graph.FREEMAIL or FREEMAIL.match(domain) or MARKETING.match(domain) or shared_host(domain):
+    if not domain or domain in people_names.FREEMAIL or FREEMAIL.match(domain) or MARKETING.match(domain) or shared_host(domain):
         return 0
     score = 0
     for info in people:
         addresses = [i.split(':', 1)[1] for i in info.get('identifiers') or [] if str(i).startswith('email:') and str(i).endswith('@' + domain)]
-        if addresses and all(graph.bulk(a) for a in addresses):
+        if addresses and all(mail_senders.bulk(a) for a in addresses):
             continue  # no-reply, newsletters, notifications
         wrote, heard, met = (int(info.get(k) or 0) for k in ('wrote', 'heard', 'met'))
         if met or (wrote and heard):
@@ -522,21 +522,6 @@ def step(connect, config, now, per_pass=None, paired=False):
     return found
 
 
-def readable_name(domain):
-    """A name to show for an organization known only by its domain: "Remy" for remy.be, "Blue Fox" for blue-fox.io,
-    "KBC" for kbc.be (no vowels: an acronym)."""
-    label = registrable(str(domain or '').strip().lower().removeprefix('www.')).split('.')[0]
-    words = [w for w in re.split(r'[-_]+', label) if w]
-    if not words:
-        return str(domain or '')
-    return ' '.join(w.upper() if not re.search(r'[aeiouy0-9]', w) else w[:1].upper() + w[1:] for w in words)
-
-
-def website(domain):
-    """The website an email domain stands for: its own registrable domain (mail.remy.be is remy.be)."""
-    return 'https://' + registrable(str(domain or '').strip().lower().removeprefix('www.'))
-
-
 def summary(profile):
     """One short line: "Software Development, 2-10 people, Antwerp, founded 2014"."""
     if not profile:
@@ -640,17 +625,6 @@ def same_person_name(found, asked):
 def same_domain(a, b):
     a, b = (re.sub(r'^(?:https?://)?(?:www\.)?', '', str(x or '').strip().lower()).split('/')[0] for x in (a, b))
     return bool(a and b) and (a == b or a.endswith('.' + b) or b.endswith('.' + a))
-
-
-SECOND_LEVEL = {'co', 'com', 'net', 'org', 'ac', 'gov', 'edu', 'ltd', 'plc', 'or', 'ne', 'gv'}
-
-
-def registrable(domain):
-    """The company's own domain for an address's domain: eu.example.com and team.example.com are example.com
-    (example.co.uk keeps its three parts)."""
-    labels = str(domain or '').strip('.').lower().split('.')
-    keep = 3 if len(labels) >= 3 and labels[-2] in SECOND_LEVEL and len(labels[-1]) == 2 else 2
-    return '.'.join(labels[-keep:])
 
 
 def same_company(a, b):
@@ -810,8 +784,7 @@ def fetch_person(cfg, person, timeout=15, why=None):
 def work_contact(info, name):
     """(email, domain) to look this person up by, or None when a look-up can't work: no full name, or no company
     address (free mail, a shared inbox, a no-reply sender). Their organization's own address goes first."""
-    from machine.graph import core as graph
-    if not graph.plain_name(name) or graph.incomplete_name(name):
+    if not people_names.plain_name(name) or people_names.incomplete_name(name):
         return None  # a lookup needs their full name
     org = str(info.get('org') or '')
     preferred = org[4:] if info.get('org_by') == 'email' and org.startswith('org:') and not org.startswith('org:named:') else ''
@@ -822,7 +795,7 @@ def work_contact(info, name):
             continue
         address = identifier.split(':', 1)[1].lower()
         domain = address.rsplit('@', 1)[1]
-        if domain in graph.FREEMAIL or FREEMAIL.match(domain) or MARKETING.match(domain) or graph.bulk(address) or graph.ROLE.match(address):
+        if domain in people_names.FREEMAIL or FREEMAIL.match(domain) or MARKETING.match(domain) or mail_senders.bulk(address) or people_names.ROLE.match(address):
             continue
         addresses.append((domain != preferred, address, domain))
     if not addresses:
@@ -1550,8 +1523,7 @@ def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PE
         if left <= 0:
             return 0
         try:
-            from machine.graph import core as graph
-            gone = graph.forgotten(db)
+            gone = forgotten_people.check(db)
         except Exception:
             gone = lambda identifier: False
         nodes = db.execute("SELECT n.id,j.value,n.last_at FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
@@ -1707,7 +1679,7 @@ LINKEDIN_PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{1
 
 def fact_tables(db):
     db.execute(FACT_SCHEMA)
-    change_log.ensure(db)  # what a fact replaces is kept first (machine/runs/change_log.py)
+    change_log.ensure(db)  # what a fact replaces is kept first (machine/change_log.py)
 
 
 def clean_fact(field, value):
@@ -1725,8 +1697,7 @@ def clean_fact(field, value):
     elif field == 'phone':
         text = text if re.fullmatch(r'\+?[0-9][0-9 ().-]{5,30}', text) and 6 <= len(re.sub(r'\D', '', text)) <= 15 else ''
     elif field == 'birthday':  # YYYY-MM-DD, or --MM-DD without the year
-        from machine.routines import birthdays
-        text = text if birthdays.birthday_value(text) else ''
+        text = text if birthday_value(text) else ''
     elif field == 'linkedin_since':  # the day they connected on LinkedIn (machine/people/linkedin_connections.py), YYYY-MM-DD
         text = text if re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', text) else ''
     elif field == 'timezone':
@@ -1766,8 +1737,7 @@ def offer_facts(db, offers, source, now):
     Slack title) goes. People deleted permanently get nothing. Returns how many facts changed."""
     fact_tables(db)
     try:
-        from machine.graph import core as graph
-        gone = graph.forgotten(db)
+        gone = forgotten_people.check(db)
     except Exception:
         gone = lambda identifier: False
     changed = 0

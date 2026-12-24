@@ -21,7 +21,7 @@ import re
 import time
 
 import enrichment
-from machine.people import forgotten_people
+from machine import forgotten_people, graph_lookups, owner_identity, people_names
 
 CHECK_DAYS = 1  # a group is asked again a day after its last ask
 PER_PASS = 5  # groups asked in one sync pass, at most
@@ -174,8 +174,7 @@ def members(db, account_id, chat_id, owner=None):
     slack = [i[6:] for i in ids if i.startswith('slack:')]
     named = {}
     if slack:
-        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-        named = {'slack:' + i: n for i, n in graph.slack_names(db, slack).items()}
+        named = {'slack:' + i: n for i, n in graph_lookups.slack_names(db, slack).items()}
     out = []
     for m in kept:
         identifier = str(m.get('identifier') or '')
@@ -201,8 +200,7 @@ def mentionable(db, config, account_id, chat_id):
     nodes = sorted({m['node'] for m in listed if m.get('node')})
     shown = {}
     if nodes:
-        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-        shown = {i: graph.handle_shown(n) for i, n in db.execute(
+        shown = {i: people_names.handle_shown(n) for i, n in db.execute(
             "SELECT id,name FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(nodes),))}
     found = []
     for m in listed:
@@ -218,8 +216,7 @@ def mentionable(db, config, account_id, chat_id):
 
 def owner_check(config, db):
     """identifier -> whether it is the owner's own (graph.Owner: their numbers, their Slack user), for members()."""
-    from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-    return graph.Owner(config or {}, db).has
+    return owner_identity.Owner(config or {}, db).has
 
 
 def _owned(account, owner, identifier):

@@ -4,7 +4,7 @@ before it was replaced. On by default, like the rest of the export.
 
 Read from the stores that keep it, never from a copy: `decisions`, `draft_edits`, the proposal log (proposals.history,
 with what was shown from `draft_seen`), `action_jobs` with `action_states` and `action_effects`, `outcomes` with
-`outcome_links` (machine/store/action_outcomes.py), and `changes` (machine/runs/change_log.py). Each row says whose it is
+`outcome_links` (machine/store/action_outcomes.py), and `changes` (machine/change_log.py). Each row says whose it is
 (`said_by`) and points at the others by id, so a reader can follow one to-do from the proposal shown to the outcome.
 
 The export's rules hold here too, because every row hangs on something the export already decided about:

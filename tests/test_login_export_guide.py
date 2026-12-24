@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import browser_login
 from machine.setup import login_export_guide
-from machine.setup import login_export_mail
+from machine.sources import login_export_mail
 from machine.setup import login_import
 
 ON_PAGE = 'FIXTURE-VAULT-ITEM-Q7xz'  # shown on every fixture page: must never leave it

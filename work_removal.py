@@ -44,7 +44,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from machine.runs import change_log
+from machine import change_log
 import deletion_reach
 from machine.runs import experience
 from machine.fleet import left_accounts

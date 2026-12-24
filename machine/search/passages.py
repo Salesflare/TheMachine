@@ -33,10 +33,10 @@ import unicodedata
 
 import message_seal
 from machine import kinds
+from machine.doc_blocks import csv_blocks, DOC_CHARS, HEADING, text_blocks  # noqa: F401 (handed out as passages.<name> too)
 
 KINDS = kinds.of(flag='notes')  # the kinds split into passages: every notes kind (a new one joins by its flag)
 PASSAGE_CHARS = 900   # one part: about 220 tokens, a paragraph or a few
-DOC_CHARS = 120_000   # of one document's text: about 30k tokens, some 130 parts
 MAX_PASSAGES = 200
 HEAD_CHARS = 300
 BATCH = 200           # events a backfill step splits
@@ -136,33 +136,8 @@ def query_terms(query, sealer=None):
 
 # ------------------------------------------------------------------------------------------------- splitting
 
-HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*#*$')
 SENTENCE = re.compile(r'(?<=[.!?…])\s+')
 CLAUSE = re.compile(r'(?<=[.!?;])\s+|\n')  # a sentence, or a sheet's row (a part keeps its rows on lines of their own)
-
-
-def text_blocks(text):
-    """Blocks of a plain or markdown text: its pages ('\\f' between them, from a PDF), its headings ('# ...') and its
-    paragraphs."""
-    text = str(text or '')
-    pages = text.split('\f')
-    out = []
-    for n, part in enumerate(pages, 1):
-        page = n if len(pages) > 1 else None
-        para = []
-        for line in part.split('\n'):
-            found = HEADING.match(line.strip())
-            if found or not line.strip():
-                if para:
-                    out.append({'text': ' '.join(para), **({'page': page} if page else {})})
-                    para = []
-                if found:
-                    out.append({'text': found[2], 'heading': len(found[1]), **({'page': page} if page else {})})
-                continue
-            para.append(' '.join(line.split()))
-        if para:
-            out.append({'text': ' '.join(para), **({'page': page} if page else {})})
-    return out
 
 
 def heading(style):
@@ -179,21 +154,6 @@ def column(n):
     while n:
         n, r = divmod(n - 1, 26)
         out = chr(65 + r) + out
-    return out
-
-
-def csv_blocks(text, tab=None, first_row=1):
-    """Blocks of a sheet's rows (CSV): one a row, its range and the header row (the first) as its context."""
-    import csv  # noqa: PLC0415
-    import io  # noqa: PLC0415
-    rows = list(csv.reader(io.StringIO(str(text or ''))))
-    header = ' | '.join(c.strip() for c in rows[0] if c.strip()) if rows else ''
-    out = []
-    for n, row in enumerate(rows, first_row):
-        cells = [' '.join(str(c).split()) for c in row]
-        if not any(cells):
-            continue
-        out.append({'text': ' | '.join(cells), 'row': n, 'cols': max(len(cells), 1), 'tab': tab, 'header': header if n > first_row else ''})
     return out
 
 

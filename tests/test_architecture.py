@@ -766,16 +766,20 @@ class Architecture(unittest.TestCase):
         so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
         from machine.graph import core as graph
         from machine.graph import setup
-        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py'}
-        defs = {}
+        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py',
+                   'owner_identity': 'machine/owner_identity.py'}
+        defs, handed = {}, {}  # handed: graph.Owner is owner_identity's
         for module, name in modules.items():
             source = (ROOT / name).read_text(encoding='utf-8')
             for node in ast.parse(source).body:
                 if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
                     defs[module, node.name] = node
+                elif isinstance(node, ast.ImportFrom) and (node.module or '').removeprefix('machine.') in modules:
+                    handed |= {(module, a.asname or a.name): (node.module.removeprefix('machine.'), a.name) for a in node.names}
         todo, seen, text = [('setup', 'prepare')], set(), []
         while todo:
             key = todo.pop()
+            key = handed.get(key, key)
             if key in seen or key not in defs:
                 continue
             seen.add(key)
@@ -1181,7 +1185,7 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
 def _writes_kept(sql, match):
     """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
     that sets it, or a whole-row replace; a SET built in code counts too)."""
-    from machine.runs import change_log
+    from machine import change_log
     table = match.group(1) or match.group(2)
     if table in change_log.TABLES:
         return True
@@ -1195,7 +1199,7 @@ def _writes_kept(sql, match):
 
 
 class ChangesKept(unittest.TestCase):
-    """Log before overwrite (machine/runs/change_log.py): every function that replaces, updates or deletes a row of a table in
+    """Log before overwrite (machine/change_log.py): every function that replaces, updates or deletes a row of a table in
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
@@ -1203,10 +1207,10 @@ class ChangesKept(unittest.TestCase):
     LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
-        from machine.runs import change_log
+        from machine import change_log
         bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
-            if path == 'machine/runs/change_log.py':
+            if path == 'machine/change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
             if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):
