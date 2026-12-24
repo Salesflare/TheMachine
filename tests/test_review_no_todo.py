@@ -272,6 +272,49 @@ class NoTodo(unittest.TestCase):
             lines = [{'event_id': newer, 'why': 'Quote', 'next': 'owner'}]
             self.assertEqual((review_second_look.owner_next(db, {newer}, lines), list(review_second_look.owner_next(db, {newer}, lines, ours=True))), ({}, [newer]))
 
+    def elsewhere(self, sender='Sam Lee <sam@example.com>', title='Tell Bo whether to replace the gutter', **meta):
+        """An open to-do made of message 0 (from sam@example.com), and our engine's review of a newer message in another conversation."""
+        card = self.store.suggest('gutter', title, 'The quote is in.', [self.ids[0]], 'digest', '08:30')['id']
+        self.finish(*self.fine(0))
+        self.mail('newer', 'other', **{'from': sender, **meta})
+        claim, (newer,) = self.next_batch()
+        self.ours('b')
+        return card, claim, newer
+
+    def test_done_elsewhere_is_asked_about_once(self):
+        # "I sent it myself on Friday" in a new mail: read as done, and the open to-do stayed (2026-12-24)
+        card, claim, newer = self.elsewhere()
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, [newer], (newer, 'nobody'))
+        self.assertIn(f'"About newer": to-do {card} "Tell Bo whether to replace the gutter"', str(asked.exception))
+        self.assertIn('If this is something else, or it only asks about it or does a part, your line is fine as it is', str(asked.exception))
+        self.assertEqual(self.end(claim, [newer], (newer, 'nobody'))['status'], 'complete')  # something else: taken
+
+    def test_done_by_someone_the_to_do_names(self):
+        card, claim, newer = self.elsewhere('Bodil Krog <bodil@example.com>', 'Send Bodil the list')
+        with self.assertRaisesRegex(NotFinished, f'to-do {card}'):
+            self.end(claim, [newer], (newer, 'nobody'))
+
+    def test_a_stranger_a_newsletter_the_owner_and_who_acts_next_are_not(self):
+        for n, (sender, who, meta) in enumerate((('Kim Vos <kim@example.com>', 'nobody', {}), ('sam@example.com', 'nobody', {'list_unsubscribe': True}),
+                                                 ('sam@example.com', 'nobody', {'labels': ['SENT']}), ('sam@example.com', 'other', {}))):
+            with self.subTest(n):
+                self.setUp()
+                card, claim, newer = self.elsewhere(sender, **meta)
+                self.assertEqual(self.end(claim, [newer], (newer, who))['status'], 'complete')
+
+    def test_done_elsewhere_and_closed_is_not_asked(self):
+        card, claim, newer = self.elsewhere()
+        self.store.suggest('other', 'Send Sam the photos', 'He asked.', [self.ids[0]], 'digest', '08:30')
+        self.store.looks_handled(card, 'Sam replaced the gutter', [newer])
+        self.assertEqual(self.end(claim, [newer], (newer, 'nobody'))['status'], 'complete')
+
+    def test_openclaw_is_not_asked_that_either(self):
+        card, claim, newer = self.elsewhere()
+        with self.store.connect() as db:
+            runtime_items.forget_run(db, 'b')
+        self.assertEqual(self.end(claim, [newer], (newer, 'nobody'))['status'], 'complete')
+
     def test_a_reminder_with_nothing_new_is_not(self):
         card, claim, newer = self.covered('Did you decide on the € 1,480 yet?')
         self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')

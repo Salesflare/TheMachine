@@ -5,9 +5,9 @@ import datetime as dt
 import json
 
 import timeutil
-from machine import said_values, todo_states
+from machine import folding, said_values, todo_states
 from machine.sources.gmail import MAIL_KINDS
-from machine.store import review_saves, review_wait
+from machine.store import message_view, review_saves, review_wait, whose_matter
 from machine.text import unquoted
 
 READ = 6000  # characters of a message its values are read from
@@ -25,6 +25,8 @@ REASONS = {
     'open_todo': 'newer than an open to-do of the same conversation, which still says what it said before',
     'not_on_it': 'your line says an open to-do covers it, but the message gives what that to-do lacks. When that changes what the owner does, by when or '
                  'for how much, save it on that to-do',
+    'maybe_over': 'your line says nobody acts next, and its sender also has to do with an open to-do from another conversation. Is that same matter over '
+                  'now? Only then: looks_handled. If this is something else, or it only asks about it or does a part, your line is fine as it is',
     'others_todo': 'the to-do your line names is about someone else. If another open to-do says it already, name that one; if none does and '
                    'its own sender needs something from the owner, suggest a new to-do for them, without that card_id',
 }
@@ -86,6 +88,43 @@ def not_on_it(db, batch, no_todo):
     return found
 
 
+def maybe_over(db, batch, no_todo):
+    """The no_todo lines that say nobody acts next on a person's message, while that person sent what an open to-do was made of or is
+    named in it, and this message is in none of its conversations. There "I did it already" was read and not put to the to-do: 41 of 90
+    missed, in the to-do's own conversation 5 of 214 (made-up mailboxes, 2026-12-24). {event_id: those to-dos}"""
+    ids = [int(n['event_id']) for n in _lines(no_todo) if str(n.get('next') or '').strip().lower() == 'nobody' and int(n['event_id']) in batch]
+    rows = [r for i in ids for r in db.execute('SELECT id,account_id,kind,title,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (i,))
+            if not db.execute(SAVED[0], (i,)).fetchone() and not _own(r) and not review_wait.can_wait({**dict(r), 'deleted': 0})]
+    used = {r[0] for r in db.execute("SELECT j.value FROM suggestions s,json_each(s.handled_hint,'$.event_ids') j WHERE s.handled_hint IS NOT NULL")} if rows else set()
+    rows = [r for r in rows if r['id'] not in used]  # looks_handled took it already
+    if not rows:
+        return {}
+    cards = []
+    for card in db.execute('SELECT id,title,body,outcome FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND handled_hint IS NULL ORDER BY created_at DESC', (json.dumps(list(todo_states.OPEN)),)):
+        made_of = db.execute('SELECT e.id,e.account_id,e.kind,e.metadata FROM ref_suggestion_events j JOIN events e ON e.id=j.ref WHERE j.suggestion_id=? ORDER BY e.occurred_at DESC LIMIT 20', (card['id'],)).fetchall()
+        cards.append((card, {_conversation(e) for e in made_of}, set().union(*(_who(e) for e in made_of if not _own(e))),
+                      set(folding.words(' '.join(str(card[k] or '') for k in ('title', 'body', 'outcome'))))))
+    found = {}
+    for row in rows:
+        who = _who(row)
+        names = {w for name in who if '@' not in name for w in whose_matter.name_words(name) if len(w) >= 4}
+        near = [c for c, where, by, words in cards if _conversation(row) not in where and (who & by or names & words)][:3]
+        if near:
+            found[row['id']] = ' or '.join(f"to-do {c['id']} \"{str(c['title'] or '')[:80]}\"" for c in near)
+    return found
+
+
+def _own(row):
+    m = _meta(row)
+    return bool(m.get('from_me')) or 'SENT' in (m.get('labels') or ())
+
+
+def _who(row):
+    """Who sent a message: the folded name, and the address when there is one."""
+    m = _meta(row)
+    return {folding.fold(w).strip() for w in (message_view.sender_name(row['kind'], m), review_wait.sender(m)) if w}
+
+
 def _message(db, event_id):
     return db.execute('SELECT title,body,occurred_at FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
 
@@ -135,10 +174,14 @@ def _threads(rows):
     """The batch's messages by conversation, oldest first; a message with no conversation of its own stands alone."""
     found = {}
     for row in sorted(rows, key=lambda r: r['occurred_at'] or ''):
-        m = _meta(row)
-        thread = m.get('thread_id') or m.get('conversation_id') or m.get('chat_id') or m.get('channel_id')
-        found.setdefault((row['account_id'], str(thread)) if thread else ('', row['id']), []).append(row)
+        found.setdefault(_conversation(row), []).append(row)
     return found.values()
+
+
+def _conversation(row):
+    m = _meta(row)
+    thread = m.get('thread_id') or m.get('conversation_id') or m.get('chat_id') or m.get('channel_id')
+    return (row['account_id'], str(thread)) if thread else ('', row['id'])
 
 
 def _untouched(db, row):
@@ -159,7 +202,7 @@ def _untouched(db, row):
 def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, asked=None, ours=False):
     """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about. asked: the messages it was
     asked about before, None when it wasn't asked yet; then only what it can't have meant is. ours: a run of our own engine, which
-    is asked two more things: their promise alone, and a to-do that lacks what the message says (measured there, 2026-12-24)."""
+    is asked three more things: their promise alone, a to-do that lacks what the message says, and one that may be over (measured there, 2026-12-24)."""
     batch = {i['id'] for i in items if not i.get('excluded')} - set(hidden)
     if not batch:
         return {}
@@ -183,6 +226,8 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
         return found
     for event_id, line in (not_on_it(db, batch - set(found), no_todo) if ours else {}).items():
         ask(event_id, 'not_on_it', line)
+    for event_id, line in (maybe_over(db, batch - set(found), no_todo) if ours else {}).items():
+        ask(event_id, 'maybe_over', line)
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
         ask(event_id, 'not_saved')
     if reviewed_ids is not None:
