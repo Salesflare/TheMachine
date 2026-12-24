@@ -4333,6 +4333,7 @@
  "No board": "Geen bord",
  "No boards yet.": "Nog geen borden.",
  "No booking": "Geen boeking",
+ "No brand to follow": "Geen merk om te volgen",
  "No calendar connected, so no meetings yet.": "Geen agenda gekoppeld, dus nog geen afspraken.",
  "No calendar link given": "Geen agendalink ingevuld",
  "No calendar yet": "Nog geen agenda",
@@ -11020,6 +11021,8 @@
   "one": "{} nacht",
   "other": "{} nachten"
  },
+ "{} no longer follows a brand of yours.": "{} volgt geen merk van jou meer.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} volgt geen merk van jou meer. Kies er daar een, of koppel opnieuw.",
  "{} no longer works at {}": "{} werkt niet meer bij {}",
  "{} not updated": "{} niet bijgewerkt",
  "{} notes": {

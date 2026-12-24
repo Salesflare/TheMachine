@@ -4279,6 +4279,7 @@
  "No board": "没有看板",
  "No boards yet.": "还没有看板。",
  "No booking": "没有预约",
+ "No brand to follow": "没有可跟踪的品牌",
  "No calendar connected, so no meetings yet.": "尚未连接日历，因此还没有会议。",
  "No calendar link given": "未提供日历链接",
  "No calendar yet": "还没有日历",
@@ -10842,6 +10843,8 @@
  "{} nights": {
   "other": "{}晚"
  },
+ "{} no longer follows a brand of yours.": "{}不再跟踪你的任何品牌。",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{}不再跟踪你的任何品牌。请在那里选择一个品牌，或重新连接。",
  "{} no longer works at {}": "{}已不再在{}工作",
  "{} not updated": "{}项未更新",
  "{} notes": {

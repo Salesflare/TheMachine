@@ -4333,6 +4333,7 @@
  "No board": "Aucun tableau",
  "No boards yet.": "Aucun tableau pour l’instant.",
  "No booking": "Aucune réservation",
+ "No brand to follow": "Aucune marque à suivre",
  "No calendar connected, so no meetings yet.": "Aucun agenda connecté, donc pas encore de réunions.",
  "No calendar link given": "Aucun lien d’agenda saisi",
  "No calendar yet": "Pas encore d’agenda",
@@ -11020,6 +11021,8 @@
   "one": "{} nuit",
   "other": "{} nuits"
  },
+ "{} no longer follows a brand of yours.": "{} ne suit plus aucune de vos marques.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} ne suit plus aucune de vos marques. Choisissez-en une là-bas, ou reconnectez-vous.",
  "{} no longer works at {}": "{} ne travaille plus chez {}",
  "{} not updated": "{} non mis à jour",
  "{} notes": {

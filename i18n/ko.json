@@ -4279,6 +4279,7 @@
  "No board": "보드가 없어요",
  "No boards yet.": "아직 보드가 없어요.",
  "No booking": "예약 없음",
+ "No brand to follow": "추적할 브랜드 없음",
  "No calendar connected, so no meetings yet.": "연결된 캘린더가 없어 아직 회의가 없어요.",
  "No calendar link given": "캘린더 링크가 없어요",
  "No calendar yet": "아직 캘린더가 없어요",
@@ -10842,6 +10843,8 @@
  "{} nights": {
   "other": "{}박"
  },
+ "{} no longer follows a brand of yours.": "{}에서 더 이상 내 브랜드를 추적하지 않아요.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{}에서 더 이상 내 브랜드를 추적하지 않아요. 그곳에서 브랜드를 선택하거나 다시 연결하세요.",
  "{} no longer works at {}": "{}은(는) 더 이상 {}에서 일하지 않아요",
  "{} not updated": "{}개 업데이트 안 됨",
  "{} notes": {
