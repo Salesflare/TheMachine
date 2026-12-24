@@ -32,6 +32,7 @@ REVIEW_TOOLS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_a
 HOST_ARGS = ('_review_session', '_review_run', '_session', '_run', '_owner_chat', '_notes_session', '_released_ids', 'full')
 STAMPED = ('suggest', 'remember_fact', 'promise', 'graph')
 AGENT_CALLS = 40  # model turns of one agent run, at most
+SETTLED_MODEL = 'gpt-6-luna'  # the small model the check of new to-dos asks (machine/app/settled.py CALIBRATED)
 DIRECTIONS = {'owner': 'mine', 'mine': 'mine', 'theirs': 'theirs'}
 
 
@@ -270,6 +271,12 @@ def run_arm(A, machine, arm, base, key, model, effort, spend, cache='none', roun
                 spend.add(arm, reply.get('usage') or {})
                 return text_of(reply)
             app.batch_turn = turn
+
+            def small(prompt):  # its check of the new to-dos (machine/app/settled.py)
+                reply = post(base, key, {'model': SETTLED_MODEL, 'input': prompt, 'reasoning': {'effort': 'none'}, 'max_output_tokens': 400})
+                spend.add('settled', reply.get('usage') or {})
+                return text_of(reply)
+            app.settled_turn = small
             app.review_step(lambda request: {'status': 'error', 'error': 'runtime_error'})
         seconds = time.time() - started
         with app.store.connect() as db:

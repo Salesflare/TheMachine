@@ -230,6 +230,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
+- **A to-do that says nothing is left is not made.** When a batched review's answer has new to-dos, the same small
+  model gets one short question about all of them, their titles and texts only: does each still have something to do
+  (`machine/app/settled.py`, `machine/prompts/settled.py`)? A settled one becomes a "no to-do" line with its own first
+  sentence. No new to-do makes no call; on any doubt, failure or unclear answer, and on the Claude CLI route, whose small
+  model isn't measured on it, every to-do is made. Asking the review itself for the open step cost needed to-dos
+  (`evals/nothing-left`). Reviews that run as an agent turn don't have this check.
 - **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself
   (begin_analysis, every page, the light status, the rest of clipped bodies, and the signals a long first page left
   out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt

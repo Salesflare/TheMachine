@@ -64,6 +64,7 @@ from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop
+from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
@@ -578,6 +579,7 @@ class BatchReviewApp:
             answers.released |= batch  # never asked: released for the next run, in their place
             return []
         while True:
+            answer = without_settled(self, answer)  # a new to-do that says nothing is left is a no_todo line
             answers.add(answer, batch)
             told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
             unsaved = (unsaved | refused) - saved - explained(answer)

@@ -349,7 +349,7 @@ def takes(config, model=None, thinking=None):
 
 
 # What a one-shot is for on Included AI's count, by its `purpose` (openclaw-plugin/purpose.ts has the words); any other that names itself: other
-WORK = {'batch_review': 'review', 'first_pass': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
+WORK = {'batch_review': 'review', 'first_pass': 'review', 'settled': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
 
 
 def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None, asked=False, work=None):
