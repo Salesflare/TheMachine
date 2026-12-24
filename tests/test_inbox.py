@@ -796,7 +796,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(sorted(them), sorted([asked, they_said]))  # a Waiting on others to-do that's awake, and their promise
         self.assertNotIn(slept, them)
         self.assertEqual(sorted(me), sorted([owes, mine]))  # a For you to-do, the owner's own promise
-        self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it', 'event_ids': [they_said]})
+        self.store.promise({'id': theirs['id'], 'status': 'kept', 'reason': 'They sent it'})
         self.assertNotIn(they_said, [r['id'] for r in self.page(show='them')['items']])  # kept: nothing owed any more
         self.store.decide(deck['id'], 'complete', '', 'done-1', 'dashboard')
         self.assertNotIn(owes, [r['id'] for r in self.page(show='me')['items']])  # done: nothing waits on the owner

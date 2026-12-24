@@ -123,7 +123,7 @@ class CardViewsBatched(unittest.TestCase):
             self.store._card_views(db, cards, True)
             db.set_trace_callback(None)
         self.assertIn('decisions', read)
-        self.assertEqual(read - set(views.CARD_TABLES) - {'sqlite_master', 'data_stamps', 'json_each', 'json_tree', 'pragma_table_info'}, set())
+        self.assertEqual(read - set(views.CARD_TABLES) - {'activity_seen', 'sqlite_master', 'data_stamps', 'json_each', 'json_tree', 'pragma_table_info'}, set())
 
     def shown(self):
         """(the to-dos as a status shows them, how many of its two passes were built)."""

@@ -396,6 +396,42 @@ class Promises(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no longer open'):
             self.app().action('promise', {'id': promise, 'status': 'dropped', 'reason': 'x'})
 
+    def later(self, source='later', at='2026-10-20T08:00:00+00:00', **meta):
+        self.store.commit_page('work', {}, [{**email(source, at), **meta}])
+        with self.store.connect() as db:
+            return db.execute('SELECT id FROM events WHERE source_id=?', (source,)).fetchone()[0]
+
+    def test_the_message_that_makes_a_promise_never_keeps_it(self):
+        # "He'll send it next week" was closed as kept with the message that said so (2026-12-24)
+        promise, older = self.record(due='2026-10-23')['id'], self.later('older', '2026-10-18T08:00:00+00:00')
+        for shown in ([self.theirs], [older], [self.theirs, older], [str(self.theirs)]):
+            with self.subTest(shown=shown), self.assertRaisesRegex(ValueError, 'Leave the promise open.*card_id.*dropped.*later message'):
+                self.app().action('promise', {'id': promise, 'status': 'kept', 'reason': 'Sam will send it', 'event_ids': shown})
+        self.assertEqual((self.row(promise)['status'], self.row(promise)['note']), ('open', None))
+        self.app().action('promise', {'id': promise, 'status': 'kept', 'reason': 'Sam sent it', 'event_ids': [self.theirs, self.later()]})
+        self.assertEqual(self.row(promise)['status'], 'kept')
+
+    def test_a_message_that_moved_it_does_not_keep_it_either(self):
+        promise, moved = self.record(due='2026-10-23')['id'], self.later()
+        self.app().action('promise', {'id': promise, 'due': '2026-10-30', 'event_id': moved, 'reason': 'Next week'})
+        with self.assertRaisesRegex(ValueError, 'Leave the promise open'):
+            self.app().action('promise', {'id': promise, 'status': 'kept', 'reason': 'Sam said so', 'event_ids': [moved]})
+
+    def test_no_promise_after_all_is_dropped_with_its_own_message(self):
+        promise = self.record()['id']
+        self.app().action('promise', {'id': promise, 'status': 'dropped', 'reason': 'It was a plan', 'event_ids': [self.theirs]})
+        self.assertEqual(self.row(promise)['status'], 'dropped')
+
+    def test_the_owner_and_a_session_that_goes_on_still_close_it(self):
+        promise = self.record()['id']
+        self.store.update_promise({'id': promise, 'status': 'kept', 'event_ids': [self.theirs]}, source='dashboard')
+        self.assertEqual(self.row(promise)['status'], 'kept')
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET kind='claude_code.session' WHERE id=?", (self.theirs,))
+            db.execute("UPDATE promises SET status='open' WHERE id=?", (promise,))
+        self.store.update_promise({'id': promise, 'status': 'kept', 'reason': 'The session did it', 'event_ids': [self.theirs]})
+        self.assertEqual(self.row(promise)['status'], 'kept')
+
     def test_only_the_owner_closes_from_the_dashboard(self):
         promise = self.record()['id']
         with self.assertRaisesRegex(ValueError, 'Only the owner'):

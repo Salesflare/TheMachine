@@ -82,7 +82,7 @@ def last_touch(db, cards, tz=dt.timezone.utc, news=False):
     events = list(on_event)
     for n in range(0, len(events), 400):
         chunk = events[n:n + 400]
-        for r in db.execute(f"SELECT id,occurred_at FROM events WHERE id IN ({','.join('?' * len(chunk))})", chunk):
+        for r in json.loads(db.execute('SELECT json_group_array(json_array(id,occurred_at)) FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)).fetchone()[0]):
             for sid in on_event.get(r[0], []):
                 later(sid, r[1])
     return out

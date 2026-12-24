@@ -575,9 +575,10 @@ document.addEventListener('change',async e=>{const s=e.target.closest('select[da
 function connActions(c){
  // machine/fleet/shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
- // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared sign-in
+ // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared
+ // sign-in, by the word its button there has (remove_there)
  const leaving=disconnecting.get(c.id)>Date.now(),disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}"${c.disconnect_here?html` data-hosted`:''}${leaving?html` disabled`:''}>${leaving?'Disconnecting…':'Disconnect'}</button>`;
- if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page&&!c.disconnect_here?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:disconnect}</div>`;
+ if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page&&!c.disconnect_here?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${c.remove_there?t('Remove ↗'):t('Disconnect ↗')}</a>`:disconnect}</div>`;
  if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
  return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions">${c.switch_signin?'':reconnectButton(c,'Reconnect','ghost')}${disconnect}${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart

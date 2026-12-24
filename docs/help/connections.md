@@ -74,7 +74,9 @@ With the first switch off, it doesn't sync. With the second off, your Machine ne
 
 ## Remove one
 
-Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays. On a hosted Machine, that takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page.
+Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays.
+
+On a hosted Machine, that takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page. Google Docs, Microsoft OneDrive, Teams and To Do show **Remove ↗**, which opens their own row there.
 
 **Disconnected lately** lists the Google, Microsoft, Zoom, Slack, Stripe and Salesforce accounts you removed in the last 30 days, and when. Until the service confirms, it says Pending and keeps trying. A Google account shows once, also when Google Meet or Docs had a sign-in of its own. Each shows under its own kind: a Google or Microsoft account under **Email**, Slack under **Chat**.
 

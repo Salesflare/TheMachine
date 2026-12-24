@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
-from machine import timing
+from machine import busy_threads, timing
 from machine.store import review
 from seams import flag_off, patch_everywhere  # noqa: E402
 import served  # noqa: E402
@@ -177,7 +177,7 @@ class SlowRequests(unittest.TestCase):
                     time.sleep(0.02)
             line = next(r.getMessage() for r in lines.records if 'slow page' in r.getMessage())
             self.assertRegex(line, r'^slow page view=person total=0\.\d\ds cpu=0\.\d\ds app_cpu=[\d.]+s core_wait=[\d.]+s db_open=[\d.]+s db_connections=1 '
-                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=team_records:0\.0\d,other:0\.0\d$')
+                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=(?:team_records|other):0\.0\d,(?:team_records|other):0\.0\d$')  # the longest first, and they take about as long
             seconds[0] = 0
             with self.assertNoLogs(a.LOG, 'INFO'):
                 ask()
@@ -288,6 +288,46 @@ class SlowRequests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertIsNotNone(line, logged.output)
         self.assertNotIn('sam@client.example', '\n'.join(logged.output))
+
+    @unittest.skipUnless(Path('/proc/self/task').exists() and Path('/proc/self/schedstat').exists(), 'Linux counts it per thread')
+    def test_a_slow_request_names_the_background_work_that_kept_the_service_busy(self):
+        """A to-do list that needs 1.4 s took 18.5 s beside work nothing named. It is named by the word its thread was
+        started with and a worker's step, never by the account it is for."""
+        port, stop, steps = self.serve(), threading.Event(), timing.StepCpu('history')
+
+        def busy_for(seconds):
+            until = time.thread_time() + seconds
+            while time.thread_time() < until:
+                sum(range(500))
+
+        def counting():
+            steps.begin()
+            while not stop.is_set():
+                with steps.step('mail'):
+                    busy_for(0.1)
+
+        def collector(account):
+            busy_for(0.2)
+        threading.Thread(target=counting, name='history', daemon=True).start()
+        self.addCleanup(stop.set)
+        busy_threads._pictures.clear()
+
+        def waits(*_args, **_kwargs):
+            threading.Thread(target=collector, args=('sam@client.example',), daemon=True).start()
+            time.sleep(1.5)
+            return {'ok': True}
+        with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.1), patch.object(a.App, 'action', side_effect=waits), self.assertLogs(a.LOG, 'WARNING') as logged:
+            self.post(port, 'notify_active', {})
+            line = self.slow_line(logged, 'slow request')
+        busy = dict(x.rsplit(':', 1) for x in line.split(' busy=')[1].split(' ')[0].split(','))
+        self.assertGreaterEqual(float(busy['history/mail']), 0.1, line)  # how much depends on the computer
+        self.assertGreaterEqual(float(busy['ended']), 0.1, line)  # the collector is over by then
+        self.assertRegex(line, r' read=\d+MB busy=\S+ app_wait=\d+\.\ds')
+        self.assertNotIn('sam', line)
+
+    def test_a_thread_is_named_by_a_fixed_word(self):
+        for name, word in {'Thread-12 (graph_worker)': 'graph_worker', 'history': 'history', 'Thread-3': 'thread', 'sync-17': 'sync', '9': 'other'}.items():
+            self.assertEqual(busy_threads._word(name), word)
 
     def test_a_slow_graph_page_says_which_kind_of_page_and_what_took_long_never_whose(self):
         port = self.serve()

@@ -31,7 +31,7 @@ from machine.graph import boards as graph_boards
 import i18n
 import locale_prefs
 from machine.setup import login_import
-from machine import own_addresses, speed_days
+from machine import busy_threads, own_addresses, speed_days
 from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -244,7 +244,8 @@ def make_handler(app):
             self.started, self.action_name = time.monotonic(), ''
             close_kept(getattr(_REQUEST_TIMING, 'value', None))  # a request before it on this thread that wasn't logged
             _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time(),
-                                     'app_cpu': time.process_time(), 'core_wait': core_wait()}
+                                     'app_cpu': time.process_time(), 'core_wait': core_wait(), 'disk': busy_threads.disk_read()}
+            busy_threads.look()
             ok = super().parse_request()
             if ok:
                 # A ts.net alias's page names dashboard_alias_path as its base, which a proxy mounted there takes off; one
@@ -272,7 +273,8 @@ def make_handler(app):
             holding the interpreter (a Graph build, the Fleet's rounds), a lock or the network. On a busy Machine the chat's
             and reviews' graph lookups took some 10 s here, while the same lookups on a copy of its database took under
             0.4 s (2026-11-10): this line says which of the two it was. core_wait: it could run and no processor was free;
-            app_cpu: what the whole service used meanwhile, so the rest beside a high one is waiting for Python's one lock."""
+            app_cpu: what the whole service used meanwhile, so the rest beside a high one is waiting for Python's one lock.
+            read: from the disk, for this request. busy and the waits after it: machine/busy_threads.py."""
             timing, _REQUEST_TIMING.value = getattr(_REQUEST_TIMING, 'value', None), None
             close_kept(timing)  # the connections it kept between its store.connect calls
             if self.started is None or timing is None:
@@ -287,6 +289,9 @@ def make_handler(app):
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
             if timing.get('view'):  # which of the pages on one path it was (Graph: mine, team, a person): a fixed word, never whose
                 phases = f' view={timing["view"]}' + phases
+            read = busy_threads.disk_read()
+            phases += f' read={(read - timing["disk"]) / 1e6:.0f}MB' if read is not None and timing.get('disk') is not None else ''
+            phases += busy_threads.line(self.started)
             LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
                         time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],

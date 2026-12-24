@@ -57,7 +57,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import event_counts, message_delivery, open_drafts
+from machine.store import event_counts, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -108,9 +108,9 @@ import timeutil
 # CARD_KEEP_S (what it works out from the clock: "3 days ago", Still needed?). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
-               'events', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
+               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
-               'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
+               'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
 # Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
@@ -948,30 +948,41 @@ class ViewsStore(ConversationStore):
     def review_run_view(self, db, run):
         return review_run_view(db, run)
 
-    def card_views(self, db, cards, jobs=True):
+    def card_views(self, db, cards, jobs=True, listed=False):
         """What the dashboard shows on cards beyond their row: the status payload and the Done pages alike. jobs=False
-        does the first half (labels, people, feedback); jobs=True the rest (preparations, results). Kept by CARDS."""
-        have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        tables = tuple(t for t in CARD_TABLES if t in have)
+        does the first half (labels, people, feedback); jobs=True the rest (preparations, results). Kept by CARDS. listed:
+        this is the status's whole list, which the kept views are checked on (own_cards.py)."""
+        own_cards.OWN_CARDS.asked += 1  # somebody asks: a check on the side stops
+        # in one row: there are hundreds of tables, and each row read lets the background work go first
+        have = set(json.loads(db.execute("SELECT json_group_array(name) FROM sqlite_master WHERE type='table' AND name IN (SELECT value FROM json_each(?))",
+                                         (json.dumps([*CARD_TABLES, 'activity_seen']),)).fetchone()[0]))
+        # the opens of a to-do by their own counter: the rest of activity_seen changes with each poll and is not read here
+        tables = tuple(STATUS_NARROW.get(t, t) for t in sorted(have))
         at = stamps.stamp(db, tables) if cards else None
         if at is None:
             return self._card_views(db, cards, jobs)
         inputs = [jobs, cards, sorted(self.owner_user_ids or ()), getattr(self, 'accounts', None) or [], getattr(self, 'config', None),
-                  getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), int(time.time() // CARD_KEEP_S)]
-        key = hashlib.blake2b(json.dumps(inputs, sort_keys=True, default=str).encode(), digest_size=16).digest()
-        built = []
+                  getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), own_cards.OWN_CARDS.since, int(time.time() // CARD_KEEP_S)]
+        def digest(value):
+            return hashlib.blake2b(json.dumps(value, sort_keys=True, default=str).encode(), digest_size=16).digest()
+        key, counters = digest(inputs), dict(zip(sorted(tables), at[1]))
+        built, read_again = [], []
 
         def build():
-            before = copied(cards)  # a later pass may change what an earlier one added
-            with stamps.Reads(CARD_READS).noted(db) as reads:
-                self._card_views(db, cards, jobs)
             built.append(1)
-            return copied([{k: v for k, v in c.items() if k not in b or b[k] != v} for c, b in zip(cards, before)]), reads
+            # what every to-do's view is made from beside its own rows, for the ones made again alone (own_cards.py)
+            rest = inputs[-1], digest([v for n, v in enumerate(inputs[:-1]) if n not in (1, 5)] + [tables, at[0]])
+            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, counters, copied, CARD_READS, again=bool(read_again), listed=listed)
 
         def holds(before, value):
             (had, (path, counts)), (now_path, now_counts) = before, at
-            return (had, path) == (tables, now_path) and all(
-                t in CARD_READS or a == b for t, a, b in zip(sorted(tables), counts, now_counts)) and value[1].same(db)
+            moved = {t for t, a, b in zip(sorted(tables), counts, now_counts) if a != b} if (had, path) == (tables, now_path) else None
+            if moved is None or moved - set(CARD_READS):
+                return False
+            if value[1].same(db):
+                return True
+            read_again.append(1)
+            return False
         kept, _ = CARDS.get(key, (tables, at), build, holds)
         if not built:
             for card, added in zip(cards, copied(kept)):
@@ -1117,9 +1128,16 @@ class ViewsStore(ConversationStore):
     def done_rows(self, db, titles=False, only=None):
         """Every done or dismissed card, the latest closed first, with its scope: light rows to count, filter and page.
         titles: also each one's title and who its messages went to (card_recipients), for a search. only: of these to-dos."""
-        rows = db.execute("SELECT s.id," + ("s.title,s.next_action," if titles else "") + "s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at "
-                          f"FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)}{' AND s.id IN (SELECT value FROM json_each(?))' if only is not None else ''} "
-                          'ORDER BY closed_at DESC,s.id', (json.dumps(only),) if only is not None else ()).fetchall()
+        if titles:
+            rows = db.execute("SELECT s.id,s.title,s.next_action,s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),"
+                              "s.created_at) closed_at FROM suggestions s WHERE s.status IN (SELECT value FROM json_each(?1)) AND (?2 IS NULL OR s.id IN (SELECT value FROM json_each(?2))) "
+                              'ORDER BY closed_at DESC,s.id', (json.dumps(todo_states.CLOSED), None if only is None else json.dumps(only))).fetchall()
+        else:  # in one row: the to-do list asks for all of them, and each row lets the background work go first
+            rows = [dict(zip(('id', 'account_ids', 'area', 'closed_at'), r)) for r in json.loads(db.execute(
+                "SELECT json_group_array(json_array(id,account_ids,area,closed_at)) FROM (SELECT s.id,s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d "
+                "WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at FROM suggestions s WHERE s.status IN (SELECT value FROM json_each(?1)) "
+                "AND (?2 IS NULL OR s.id IN (SELECT value FROM json_each(?2))) ORDER BY closed_at DESC,s.id)",
+                (json.dumps(todo_states.CLOSED), None if only is None else json.dumps(only))).fetchone()[0])]
         accounts, scopes = getattr(self, 'accounts', None), {}  # hundreds of done to-dos, a handful of accounts and areas: each worked out once
 
         def scope(ids, area):
@@ -1267,7 +1285,8 @@ class ViewsStore(ConversationStore):
             # The review state of each listed signal that still waits, in one read. Which wait is in an index; the rest (nearly
             # all, thousands over the last 100 reviews) are done up to the version listed or a later one, and their rows,
             # spread over the whole table, aren't read: an item's version is never above its message's.
-            waiting = {r[0] for r in db.execute('SELECT id FROM events INDEXED BY events_pending_account WHERE analyzed_version<version')}
+            # One row of all their ids: reading a row each, tens of thousands, waits for the other work in the process at every one
+            waiting = set(json.loads(db.execute('SELECT json_group_array(id) FROM events INDEXED BY events_pending_account WHERE analyzed_version<version').fetchone()[0]))
             waiting &= {i['id'] for items in listed.values() for i in items}
             analyzed = {r[0]: r[1] for r in db.execute('SELECT id,analyzed_version FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                        (json.dumps(sorted(waiting)),))}
@@ -1299,8 +1318,9 @@ class ViewsStore(ConversationStore):
                 card['closed_at'] = closed[card['id']]
             if revisions.get(card['id']):  # the version on screen, sent back with a tap (machine/store/decision_rows.py)
                 card['rev'] = revisions[card['id']]
-        views(db, cards, jobs=False)
-        views(db, cards, jobs=True)
+        whole = {'listed': True} if views == self.card_views else {}
+        views(db, cards, jobs=False, **whole)
+        views(db, cards, jobs=True, **whole)
         # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (machine/people/follow_ups.py)
         following = follow_ups.cards_view(db, [x['id'] for x in cards])
         for x in cards:
@@ -1363,13 +1383,14 @@ class ViewsStore(ConversationStore):
         changed = touched | {i for i, row in current.items() if before.get(i) != row or i not in listed} | (before.keys() - current.keys())
         cards = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
                                              (json.dumps(sorted(changed)),))]
-        gone = (changed & listed) - {c['id'] for c in cards}  # merged into another, or removed
+        there = {r[0] for r in db.execute('SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(listed)),))}
+        gone = listed - there  # merged into another, or removed: a done one too
         # an old done one that isn't on the list stays off it: the page reads those by themselves (done_page)
         cards = [c for c in cards if c['id'] in current or c['id'] in listed or c['id'] in before]
         closed = {r['id']: r['closed_at'] for r in self.done_rows(db, only=[c['id'] for c in cards])}
         self.listed_cards(db, cards, closed, self._card_views)
         # one more is done: the oldest one past the list's length goes, as snapshot counts them
-        ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed and c['status'] in todo_states.CLOSED} | closed
+        ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed | gone and c['status'] in todo_states.CLOSED} | closed
         latest = sorted(sorted(ended.items()), key=lambda c: c[1] or '', reverse=True)  # done_rows' order: two closed at once by id
         kept = self.done_shown(latest, 100 if done is None else done)
         return [c for c in cards if c['id'] in current or c['id'] in kept], gone | (ended.keys() - kept.keys())

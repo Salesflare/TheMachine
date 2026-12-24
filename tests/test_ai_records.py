@@ -18,7 +18,7 @@ class Records(Base):
         super().setUp()
         self.store.accounts = self.app.config['accounts']
         ago = lambda days: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat(timespec='seconds')
-        self.store.commit_page('w', {}, [self.mail('w', 'ask', ago(9)), self.mail('w', 'proof', ago(3)), self.mail('w', 'secret', ago(2), thread='hush'),
+        self.store.commit_page('w', {}, [self.mail('w', 'ask', ago(9)), self.mail('w', 'proof', ago(3)), self.mail('w', 'secret', ago(4), thread='hush'),
                                           self.mail('w', 'mine', ago(8), sent=True)])
         self.store.commit_page('p', {}, [self.mail('p', 'home', ago(4))])
         with self.db() as db:

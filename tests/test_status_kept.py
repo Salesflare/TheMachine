@@ -52,11 +52,11 @@ class StatusKept(unittest.TestCase):
     def status(self):
         return self.app.action('status', {'full': True, 'done': 25})
 
-    def as_a_request(self):
+    def as_a_request(self, ask=None):
         """The status as a dashboard request asks for it: what is handed aside then runs on the side thread."""
         timing._REQUEST_TIMING.value = spent = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
         try:
-            return self.status()
+            return (ask or self.status)()
         finally:
             timing._REQUEST_TIMING.value = None
             timing.close_kept(spent)
@@ -518,11 +518,71 @@ class StatusKept(unittest.TestCase):
         self.app.model_usage = {'used': 7}
         self.assertEqual(self.recent()['model_usage'], {'used': 7})
 
-    def test_a_first_read_never_takes_one_older_than_a_few_minutes(self):
+    def grown_old(self, seconds=240):
+        """The kept list as it is after a while in which nobody asked."""
+        kept = self.app._status_kept
+        old = {**kept['last'], 'started': kept['last']['started'] - seconds, 'checked': kept['last']['checked'] - seconds, 'next': 0.0}
+        kept['last'], kept['each'] = old, {25: old}
+        return old
+
+    def test_the_app_opened_after_a_while_shows_the_to_dos_as_they_are_now_before_the_whole_list_is_built(self):
+        """A kept list from hours ago: a page's first read waited for a whole build, 5 to 22 s on a busy computer. It has the
+        to-dos of now with that list's age, starts no build beside it, and the page's next read has the whole list."""
+        self.store.commit_page('work', {}, [mail(1), mail(2)])
+        gone, _, removed = [self.store.suggest(k, k, 'Body', [1])['id'] for k in ('Reply to Sam', 'Call Ann', 'Old one')]
+        self.decide(removed, 'complete')
+        self.status(); self.grown_old(7200); self.builds.clear()
+        self.decide(gone, 'complete')
+        self.store.suggest('new', 'Book the room', 'Body', [2])
+        with self.store.connect() as db:  # a done one removed meanwhile: neither it nor what was decided on it shows
+            db.execute('PRAGMA defer_foreign_keys=ON')
+            db.execute('DELETE FROM suggestions WHERE id=?', (removed,))
+            for table, *_ in db.execute('PRAGMA foreign_key_check').fetchall():
+                db.execute(f'DELETE FROM {table} WHERE suggestion_id=?', (removed,))
+        out = self.as_a_request(self.recent)
+        self.assertTrue(timing.aside_settled(20))
+        self.assertEqual(self.builds, [])
+        self.assertGreaterEqual(out.pop('_kept'), 7200)
+        self.assertEqual({c['title']: c['status'] for c in out['suggestions']}, {'Reply to Sam': 'completed', 'Call Ann': 'pending', 'Book the room': 'pending'})
+        self.assertNotIn(removed, [d['suggestion_id'] for d in out['decisions']])
+        whole = self.as_a_request()
+        self.assertEqual(len(self.builds), 1)
+        self.assertEqual(whole['suggestions'], out['suggestions'])
+
+    def test_a_run_that_went_on_meanwhile_shows_as_it_is_now(self):
+        self.store.commit_page('work', {}, [mail(1)])
+        card = self.store.suggest('a', 'Reply to Sam', 'Body', [1])['id']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d','j','running',?,?)", (card, NOW.isoformat(), NOW.isoformat()))
+        self.status(); self.grown_old()
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='blocked',reason='Which day?',updated_at=?", ((NOW + dt.timedelta(minutes=1)).isoformat(),))
+        self.assertEqual([c['preparation_status'] for c in self.recent()['suggestions']], ['blocked'])
+
+    def test_a_slow_line_says_why_it_waited_for_the_whole_list(self):
         self.status()
-        started = self.app._status_kept['last']['started']
-        with patch('machine.app.status.time.monotonic', return_value=started + status.STATUS_RECENT + 1):
-            self.assertNotIn('_kept', self.recent())
+        self.assertEqual(self.app.status_waits(30, True), 'first_none')
+        self.grown_old()
+        self.assertEqual(self.app.status_waits(25, False), 'poll_old')
+        self.app.status_written()
+        self.assertEqual(self.app.status_waits(25, False), 'poll_action')
+
+    def test_an_old_list_is_not_shown_after_a_setting_or_another_config(self):
+        self.status(); old = self.grown_old()
+        self.app.config = {'accounts': [WORK], 'other': 1}
+        self.assertIsNone(self.app.status_older(25))
+        self.app.config = {'accounts': [WORK]}
+        self.assertIsNotNone(self.app.status_older(25))
+        self.app._status_kept['last'], self.app._status_kept['each'] = old, {25: old}
+        self.app.status_written()  # a setting: what it changed is nowhere in the to-dos
+        self.assertIsNone(self.app.status_older(25))
+
+    def test_a_to_do_pressed_long_ago_is_still_made_again_in_a_list_from_before_it(self):
+        self.status(); self.grown_old(7200)
+        self.app.status_written('first')
+        self.app._status_cards['first'] -= status.STATUS_RECENT + 60
+        self.app.status_written('second')
+        self.assertEqual(set(self.app._status_cards), {'first', 'second'})
 
     def test_a_restarted_machine_has_none_from_before(self):
         self.status()

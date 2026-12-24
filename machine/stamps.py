@@ -9,6 +9,7 @@ import collections
 import contextlib
 import datetime
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -326,10 +327,12 @@ def stamp(db, tables):
         return None
     try:
         names = '[' + ','.join('"' + t + '"' for t in tables) + ']'
-        rows = dict(db.execute('SELECT name,n FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))', (names,)).fetchall())
+        # each in one row: a row read lets the background work go first, and a list asks this for some fifty tables, twice
+        rows = dict(json.loads(db.execute('SELECT json_group_array(json_array(name,n)) FROM data_stamps WHERE name IN (SELECT value FROM json_each(?))',
+                                          (names,)).fetchone()[0]))
         # only these tables' triggers: every stamp trigger was some 350 rows, read on each status build
-        made = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name IN "
-                                         "(SELECT 'stamp_'||value||'_delete' FROM json_each(?))", (names,))}
+        made = set(json.loads(db.execute("SELECT json_group_array(name) FROM sqlite_master WHERE type='trigger' AND name IN "
+                                         "(SELECT 'stamp_'||value||'_delete' FROM json_each(?))", (names,)).fetchone()[0]))
         path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     except sqlite3.Error:
         return None
@@ -409,6 +412,13 @@ class Reads:
             yield self
         finally:
             del db.execute
+
+    def joined(self, later):
+        """These reads and later ones, for an answer partly made again: a change either would see is seen."""
+        both = Reads(self.tables)
+        both.asked = None if self.asked is None or later.asked is None or any(
+            k in self.asked and self.asked[k][1] != v[1] for k, v in later.asked.items()) else {**self.asked, **later.asked}
+        return both
 
     def same(self, db):
         return self.asked is not None and all(_digest(_raw(db, sql, parameters)[2]) == digest

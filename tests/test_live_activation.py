@@ -46,7 +46,7 @@ class LiveActivation(unittest.TestCase):
         self.assertEqual((self.app.config['delivery_enabled'], self.app.config['review_worker']), (True, {'enabled': True}))
         self.assertEqual(self.app.config['port'], 8787)  # only the settings it can take live
         self.assertFalse(self.app.follow_config())  # once
-        self.assertEqual(set(machine_app_workers.LIVE_CONFIG), {'delivery_enabled', 'review_worker', 'graph_lists', 'browser_prepare'})  # the hosting agent checks for the first two
+        self.assertEqual(set(machine_app_workers.LIVE_CONFIG), {'delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 'browser_prepare'})  # the hosting agent checks for the first two
 
     def test_the_engine_switch_applies_and_goes_back_while_the_app_runs(self):
         self.app.store.config = self.app.config  # one and the same, as App sets it up
