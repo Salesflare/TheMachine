@@ -5,7 +5,7 @@ two tools at once and an answer from what they gave, streamed; on an address of 
 start, as some servers drop what doesn't fit without a word; a picture when the owner's settings say that the model reads them; and one look on
 the web where the provider has that. What it found is kept per model and address (known), so it is asked once. A Claude plan is
 tried through the owner's own `claude` program, signed in by them, and once for all its models. It costs a few
-hundredths of a dollar at most on a key. `assistant openclaw off` and `lean` do it for the models in use, and so does the check of a
+cents at most on a key. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
 newly chosen model while OpenClaw is off (account.check)."""
 from __future__ import annotations
 

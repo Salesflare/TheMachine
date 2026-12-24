@@ -259,6 +259,7 @@ class Route(Open):
             self.assertEqual(route(self.config).key, KEY + 'work')
 
     def test_no_way_around_a_sign_in(self):
+        self.enterContext(mock.patch.object(routes.claude_program, 'program', return_value=None))  # also where this computer has one
         self.openclaw('anthropic/claude-opus-5-6', profiles={'a': ('anthropic', 'oauth')})
         self.assertIsNone(route(self.config))
         self.openclaw('claude-cli/claude-opus-5-6', profiles={'a': ('anthropic', 'api_key')})
