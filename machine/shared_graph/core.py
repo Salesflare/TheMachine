@@ -563,7 +563,8 @@ class Scope(shared_graph_private.Kept):
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = set()
+        # someone kept private by hand counts by their address also while the graph doesn't have them (their mail went, and new mail came since)
+        self.private_ids = {n[6:].lower() for n in self.kept if n.startswith('email:')} | {'@' + n[4:].lower() for n in self.kept if n.startswith('org:') and '.' in n}
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)

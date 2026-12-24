@@ -174,6 +174,23 @@ BY_ACCOUNT = 'account_id IN (SELECT value FROM json_each(?1))'
 THROUGH = '+account_id IN (SELECT value FROM json_each(?1))'
 
 
+# What Scope._unit_rows finds by a key of its own. A message that is its own thread (ev:) is read by visibility itself.
+FOUND_BY_KEY = ('gm:', 'sf:', 'ic:', 'xc:', 'sl:', 'wa:', 'tg:', 'sig:', 'teams:', 'cal:', 'ev:', 'linkedin.message:', 'x.dm:')
+
+
+class _Automated:
+    """Scope.automated for a scope that reads a thread when it is asked about (as_asked)."""
+
+    def __init__(self, scope):
+        self.scope = scope
+
+    def __contains__(self, thread):
+        asked = self.scope._asked['automated']
+        if thread not in asked:
+            asked[thread] = thread in self.scope.automated_of({thread})
+        return asked[thread]
+
+
 class Kept:
     """What a Scope reads from the messages themselves: mixed into shared_graph.Scope."""
 
@@ -393,7 +410,7 @@ class Kept:
             prefix, _, value = unit.partition(':')
             if unit.startswith(('linkedin.message:', 'x.dm:')):
                 prefix, value = 'conversation', unit.split(':', 1)[1]
-            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat',
+            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat', 'sig': 'chat',
                   'teams': 'chat', 'cal': 'meeting'}.get(prefix, prefix)].add(value.split(':')[0] if prefix == 'sl' else value)
         # a key is asked as text and as a number, as json_extract gives either
         both = lambda name: json.dumps(sorted({v for x in rest.get(name, ()) for v in ((x, int(x)) if x.isdigit() else (x,))}, key=str))
@@ -432,11 +449,36 @@ class Kept:
     def private_on(self, unit, item=False):
         """Whether someone kept private is on any message of this thread or conversation (item: read as a board's
         meeting or chat, with its organizer, invitees, host and contact)."""
-        return unit in self.private_units[1 if item else 0]
+        return self._private_of(unit)[1 if item else 0]
 
     def private_linked(self, unit):
         """Whether a message of this thread or conversation is linked to someone of the owner's own life."""
-        return unit in self.private_units[2]
+        return self._private_of(unit)[2]
+
+    def as_asked(self):
+        """This scope reads the messages of a thread when that thread is asked about, each once, in place of every message
+        of the accounts at the first question (_read, some 18 s of the app's own time on a big mailbox). For a teammate's
+        question (Fleet.team_gate), which is about a few threads. Nothing is kept past this scope, so each question goes by
+        what is stored then: a change (someone kept private, a message in or out, another account) needs no telling here."""
+        self._asked = {'automated': {}, 'private': {}, 'meetings': None}
+        return self
+
+    def _private_of(self, unit):
+        """(by address, by an item's people, by link): whether someone kept private is on this unit (private_units)."""
+        asked = getattr(self, '_asked', None)
+        if asked is not None and not self._anyone_private():
+            return False, False, False
+        if asked is None or not unit.startswith(FOUND_BY_KEY):  # another kind of thread: never a guess, all of it is read
+            return tuple(unit in part for part in self.private_units)
+        if unit not in asked['private']:
+            if unit.startswith('cal:'):  # which meeting one repeats is sealed: all meetings are read, once
+                if asked['meetings'] is None:
+                    asked['meetings'] = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
+                found = asked['meetings']
+            else:
+                found = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
+            asked['private'][unit] = tuple(unit in part for part in found)
+        return asked['private'][unit]
 
     @property
     def automated(self):
@@ -445,6 +487,8 @@ class Kept:
         an update, promotion, social, forum or spam message. Never a client conversation, whatever the review said: their
         receipts, invoices, alerts and newsletters never go (automated_message)."""
         if self._automated is None:
+            if getattr(self, '_asked', None) is not None:
+                return _Automated(self)
             self._read()
         return self._automated
 
@@ -456,6 +500,15 @@ class Kept:
         memo = getattr(self, '_automated_memo', None)
         asked = {t for t in threads if t}
         wanted = asked - set(memo) if memo is not None else asked  # a page asks twice (timeline, labels): once each
+        found = self.automated_of(wanted)
+        if memo is not None:
+            memo.update((t, t in found) for t in wanted)
+            found = {t for t in asked if memo.get(t)}
+        self._automated = found
+        return found
+
+    def automated_of(self, wanted):
+        """Which of these threads are only automated mail, read from their own messages now."""
         found = set()
         if self.accounts and wanted:
             ids = [t[3:] for t in wanted if t.startswith('ev:') and t[3:].isdigit()]
@@ -485,8 +538,4 @@ class Kept:
                 if self.owner_side(metadata) or not automated_message(metadata):
                     spoken.add(thread)
             found = seen - spoken
-        if memo is not None:
-            memo.update((t, t in found) for t in wanted)
-            found = {t for t in asked if memo.get(t)}
-        self._automated = found
         return found

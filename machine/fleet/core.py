@@ -2001,6 +2001,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         scope = self.scopes(db).get(ref)
         if not scope:
             return None
+        scope.as_asked()  # a question is about a few threads: only theirs are read, as they are now
         return lambda event: shared_graph.shared_graph_private.whole(scope, event) and shared_graph.visibility(db, scope, event) == 'team'
 
     def learn_inputs(self, db, fleet):
