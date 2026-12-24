@@ -63,6 +63,18 @@ try{
   const h2=headAsked,w2=wholeAsked;const quiet=page.evaluate(()=>people(graphNode,true));quiet.catch(()=>{});
   for(const end=Date.now()+10000;!held.length&&Date.now()<end;)await page.waitForTimeout(25);release();await quiet;
   assert.deepEqual([headAsked-h2,wholeAsked-w2],[0,1],tag);
+  // A finger (or a resting pointer) on a row asks for the whole page before the click: while that is still on its way the head comes first too
+  await page.evaluate(()=>showTab('people','people'));await page.locator('#people-view .person-page').waitFor({state:'detached'});
+  const h3=headAsked,w3=wholeAsked;await page.evaluate(()=>{graphPeek.clear();graphPeekStart('person:a');people('person:a')});
+  await page.locator('#people-view .person-page').waitFor();await page.locator('#people-view .graph-timeline .pager-loading').waitFor();
+  release();await page.locator('#people-view .graph-timeline',{hasText:'Pricing for the pilot'}).waitFor();
+  assert.deepEqual([headAsked-h3,wholeAsked-w3],[1,1],tag);
+  // ...and when it is already here, it is drawn at once and no head is asked for
+  await page.evaluate(()=>showTab('people','people'));await page.locator('#people-view .person-page').waitFor({state:'detached'});
+  const h4=headAsked;await page.evaluate(()=>{graphPeek.clear();graphPeekStart('person:a')});
+  for(const end=Date.now()+10000;!held.length&&Date.now()<end;)await page.waitForTimeout(25);release();
+  await page.waitForFunction(()=>graphPeek.get('person:a')?.here);await page.evaluate(()=>{people('person:a')});
+  await page.locator('#people-view .graph-timeline',{hasText:'Pricing for the pilot'}).waitFor();assert.equal(headAsked-h4,0,tag);
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('graph parts: the board then its follow-ups, a person\'s head then the whole page in place, a quiet refresh asks once');
