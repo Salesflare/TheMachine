@@ -1416,7 +1416,7 @@ class SharedGraphMore(base.SharedGraph):
             self.adm.remove_learning(FLEET, 'f' * 32)
 
     def test_the_learnings_switch_turns_team_learnings_off_and_takes_back_what_went(self):
-        import security_levels
+        from machine import security_levels
         self.learn_mail()
         evidence, names = self.learn_evidence(self.own)
         self.learn_run(self.own, evidence, names, [self.REFUNDS])

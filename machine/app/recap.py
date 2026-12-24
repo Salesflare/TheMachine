@@ -33,7 +33,7 @@ from machine.store.first_look import FirstLookStore
 from machine.store.profile import recap_day
 from machine.text import encoded
 from machine import notify
-import security_levels
+from machine import security_levels
 from machine.todos import still_needed
 import team_learnings
 from timeutil import local_tz, now

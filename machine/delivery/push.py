@@ -24,7 +24,7 @@ from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
 from machine import notify
 import qr
-import security_levels
+from machine import security_levels
 from sources import credential
 from machine.todos import still_needed
 from timeutil import local_tz, now

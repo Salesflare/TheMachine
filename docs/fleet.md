@@ -461,7 +461,7 @@ both ways.
 ## Security level
 
 A Work Fleet is **Standard** (the defaults above) or **Careful**, picked by its owner or an admin on the account page.
-Each Machine applies Careful as a floor (`security_levels.py`):
+Each Machine applies Careful as a floor (`machine/security_levels.py`):
 
 - no Always: rules count as Ask me first, requests wait for the owner;
 - Without names, and only people from work accounts;

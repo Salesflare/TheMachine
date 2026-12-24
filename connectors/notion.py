@@ -52,7 +52,7 @@ edit, marking a task done), insert content (a new page), read comments, insert c
 information with email addresses (people are linked to the Graph by their address; without one, by an exact full name
 that only one person in the Graph has).
 
-Abilities (abilities.py): Brings in signals is the sync. Can do things: reading one page for a to-do or a meeting prep
+Abilities (machine/abilities.py): Brings in signals is the sync. Can do things: reading one page for a to-do or a meeting prep
 (read_text, find), and the writes, each only after the owner's OK on exactly that (connectors/docs.py hands Docs'
 transports to this module for a Notion connection): Replier for a doc_reply, Writer for a doc_write (doc_writes.py).
 An edit writes only into the page as the owner saw it: its version is a digest of its blocks, read again right

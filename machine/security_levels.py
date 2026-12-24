@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import grant_history
+from machine import grant_history
 from machine.owner_error import OwnerError
+
+LAYER = 0  # Standard and Careful, one switch for the owner's safety settings
 
 LEVELS = ('standard', 'careful')
 # The owner's own settings a level sets: key -> (Standard, Careful). Standard is exactly today's default.
@@ -91,7 +93,7 @@ def set_pref(db, key, value, keep=False):
     else:
         db.execute('CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
         db.execute("INSERT INTO enrich_prefs(key,value) VALUES('people',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
-    grant_history.note(db, 'security', 'owner', 'security_levels.set_pref')  # a record only (grant_history.py)
+    grant_history.note(db, 'security', 'owner', 'security_levels.set_pref')  # a record only (machine/grant_history.py)
 
 
 # -- the directory: Work Fleets and their level

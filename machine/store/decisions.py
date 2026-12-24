@@ -9,7 +9,7 @@ import re
 import sqlite3
 import uuid
 
-import abilities
+from machine import abilities
 import agent_jobs
 import bug_gate
 from machine.meetings import calendar_clashes
@@ -17,7 +17,7 @@ import chat_files
 import doc_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
-import grant_history
+from machine import grant_history
 import i18n
 import locale_prefs
 from machine.briefings import prep as meeting_prep

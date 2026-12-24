@@ -374,7 +374,7 @@ class Discovery:
 
     def network_default(self):
         """What both switches are when the owner hasn't chosen: off at Careful (their own level or a Careful Work Fleet's), else on."""
-        import security_levels
+        from machine import security_levels
         with self.connect() as db:
             return not (security_levels.label(db) == 'careful' or security_levels.careful_fleets(db))
 

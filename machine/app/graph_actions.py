@@ -609,7 +609,7 @@ class GraphActionsApp:
     def invite_mailbox(self, db, node_id):
         """The mailbox an invite to The Machine goes out from: one that can send what the owner approves (Gmail or
         Outlook, Can do things on), in the area the person belongs to (owner_card_area) when there is one; else None."""
-        import abilities
+        from machine import abilities
         import next_actions
         from machine.app.new_cards import owner_card_area
         accounts = self.config.get('accounts', [])

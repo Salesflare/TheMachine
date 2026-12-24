@@ -1852,7 +1852,7 @@ corpus, with the chain and the gaps a reading must give.
 <a id="grant-history"></a>
 ## Grant history
 
-What The Machine was allowed to do, and since when, is kept as it changes (`grant_history.py`). It is a record only:
+What The Machine was allowed to do, and since when, is kept as it changes (`machine/grant_history.py`). It is a record only:
 today's settings stay the only authority, nothing reads it to allow or refuse anything, and it adds no check, no
 question and no model call. It answers one thing later: was that allowed at the time, and who allowed it.
 

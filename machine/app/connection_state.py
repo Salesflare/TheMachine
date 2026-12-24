@@ -17,7 +17,7 @@ import datetime as dt
 import json
 import re
 
-import abilities
+from machine import abilities
 import i18n
 from machine import names
 from machine.services import SERVICES

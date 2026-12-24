@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.graph import core as graph
 from machine.cards import group_sender
 from machine.services import MAIL, SERVICES, android_apps

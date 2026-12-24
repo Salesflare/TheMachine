@@ -45,13 +45,13 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-import grant_history
+from machine import grant_history
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
 
-GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (grant_history.py)
+GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (machine/grant_history.py)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS team_learnings(id TEXT PRIMARY KEY,run_id TEXT,status TEXT NOT NULL,items TEXT NOT NULL,created_at TEXT NOT NULL,
@@ -113,7 +113,7 @@ def pref(db, key, default=None):
 def set_pref(db, key, value):
     db.execute('INSERT INTO team_learning_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
     if key in GRANT_PREFS:
-        grant_history.note(db, 'learnings', 'owner', 'team_learnings.set_pref')  # a record only (grant_history.py)
+        grant_history.note(db, 'learnings', 'owner', 'team_learnings.set_pref')  # a record only (machine/grant_history.py)
 
 
 def offer_on(db):
@@ -140,7 +140,7 @@ def vote_on(db):
 def careful_floor(db):
     """A Careful Work Fleet: learnings keep asking each time there."""
     try:
-        import security_levels
+        from machine import security_levels
         return bool(security_levels.careful_fleets(db))
     except Exception:
         return False

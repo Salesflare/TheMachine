@@ -34,7 +34,7 @@ JS_KEY = re.compile(r"(?:^|[,{\s])['\"]?([a-z_]+)['\"]?\s*:")
 
 # The hand-written lists of services each file has today: these only come down.
 SERVICE_LISTS = {
-    'abilities.py': 1,
+    'machine/abilities.py': 1,
     'machine/app/calendar.py': 1,
     'machine/meetings/calendar_clashes.py': 1,
     'machine/fleet/discovery.py': 1,
@@ -62,7 +62,7 @@ SERVICE_LISTS = {
     'machine/shared_graph/photos.py': 1,
     'sources.py': 1,
     'team_learnings.py': 1,
-    'work_or_personal.py': 1,
+    'machine/work_or_personal.py': 1,
     'dashboard/connections-cards.js': 2,
     'dashboard/events-message.js': 1,
     'dashboard/graph-record.js': 1,

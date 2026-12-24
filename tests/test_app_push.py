@@ -17,7 +17,7 @@ import machine.delivery.push as machine_delivery_push
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import qr
-import security_levels
+from machine import security_levels
 import served  # noqa: E402
 import sources
 import timeutil

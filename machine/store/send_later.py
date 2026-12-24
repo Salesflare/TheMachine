@@ -25,7 +25,7 @@ import uuid
 
 from machine.runs import activity_log
 from machine.people import follow_ups
-import grant_history
+from machine import grant_history
 from machine.graph import core as graph
 import i18n
 import locale_prefs

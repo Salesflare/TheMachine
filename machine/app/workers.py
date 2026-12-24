@@ -9,7 +9,7 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 import backup
 import chat_files
 from machine.search import embeddings

@@ -31,7 +31,7 @@ from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
 from machine.fleet import handoff_mail
-import grant_history
+from machine import grant_history
 import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -771,7 +771,7 @@ class StoreCore:
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
-            grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
+            grant_history.ensure(db)  # what was allowed and when (machine/grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only

@@ -4,7 +4,7 @@ import datetime as dt
 import html
 import re
 
-from abilities import signals_on
+from machine.abilities import signals_on
 from machine.names import account_service
 from machine.services import SERVICES
 from sources import CALENDAR_SERVICES, short_outage

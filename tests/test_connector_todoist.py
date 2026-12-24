@@ -1303,7 +1303,7 @@ class TodoistTests(unittest.TestCase):
         self.assertIsNotNone(self.todos()['t2']['unlinked_at'])
 
     def test_turning_writes_on_again_never_sends_what_was_decided_while_off(self):
-        import abilities
+        from machine import abilities
         self.sync()
         self.app.task_sync_step()
         sid = self.todos()['t1']['id']

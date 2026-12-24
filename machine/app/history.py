@@ -24,7 +24,7 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings

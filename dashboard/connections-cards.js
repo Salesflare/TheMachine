@@ -622,7 +622,7 @@ function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
 // as is under Details. One or two short lines, so the cards line up.
 const CONN_ACTS={send:'Sends email only after you press Send.',reply:'Replies only after you press Send.',calendar:'Changes events only after you OK them.'};
-// With one ability off (abilities.py) it says only what the other does: an action-only one nothing it brings in.
+// With one ability off (machine/abilities.py) it says only what the other does: an action-only one nothing it brings in.
 // Teams: what it can't read yet, and why, in one short line (connectors/teams.py missing_by_scope and meeting_events)
 function teamsMissing(m){const meet=m.transcripts==='admin'||m.notes==='admin',lines=[];
  if(m.channels==='admin'||meet)lines.push(m.channels==='admin'&&meet?'Channels and meeting notes need your admin’s OK.':meet?'Meeting notes need your admin’s OK.':'Channels need your admin’s OK.');

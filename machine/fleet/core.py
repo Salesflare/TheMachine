@@ -54,7 +54,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import grant_history
+from machine import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
 from machine.fleet.contact import NODE_EVENTS, shared_events, took_part, work_contact
@@ -80,7 +80,7 @@ from machine.fleet import meet
 from machine.fleet import meet_link
 from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
-import security_levels
+from machine import security_levels
 from machine.fleet import shared_connectors
 from machine.shared_graph import core as shared_graph
 from machine.skills import core as skills
@@ -1696,7 +1696,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             timing.get('fleet_meta', {}).pop((id(self), key), None)
         with self.connect() as db:
             db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, json.dumps(value)))
-            grant_history.meta_saved(db, key)  # a record only, for the keys that are a permission (grant_history.py)
+            grant_history.meta_saved(db, key)  # a record only, for the keys that are a permission (machine/grant_history.py)
         if key == 'directory':
             self._directory_gen = getattr(self, '_directory_gen', 0) + 1  # every thread's round reads it again
         self._sharing = (0, {})  # whether the Team Graph is shared is read again (team_sharing)
@@ -1780,7 +1780,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
 
     def rule(self, db, fleet, member_id, kind, raw=False):
         """A teammate's rule for a kind of question: their exception if they have one, else the Fleet's rule (member ALL).
-        In a Careful Work Fleet it applies without Always and without names (security_levels.py); raw is as stored."""
+        In a Careful Work Fleet it applies without Always and without names (machine/security_levels.py); raw is as stored."""
         own = db.execute('SELECT rule,details FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (fleet, member_id, kind)).fetchone()
         row = own or db.execute('SELECT rule,details FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (fleet, ALL, kind)).fetchone()
         found = (row['rule'], bool(row['details'])) if row else (self.default_rule(fleet, kind), self.default_details(fleet, kind))
@@ -2458,7 +2458,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if member_id == ALL and not keep:  # an exception now saying what the Fleet's rule says goes (keep: a restore's)
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND kind=? AND member_id!=? AND rule=? AND details=? AND member_id NOT IN '
                            '(SELECT member_id FROM fleet_scopes WHERE fleet=? AND kind=?)', (fleet, kind, ALL, rule, int(details), fleet, kind))
-            grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)
+            grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (machine/grant_history.py)
             scope = self.scope(db, fleet, member_id, kind)
         if rule in ('always', 'never'):
             self.settle_waiting(fleet, None if member_id == ALL else member_id, kind)
@@ -3649,7 +3649,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         for ref, found in fleets.items():
             kind = found['kind']
             out.append({'id': ref, 'kind': kind, 'label': FLEET_NAMES.get(kind, kind), 'name': found.get('name'), 'asks': list(ASKS.get(kind, ())),
-                        'security': security_levels.fleet_level(found),  # Careful: no Always, no names (security_levels.py)
+                        'security': security_levels.fleet_level(found),  # Careful: no Always, no names (machine/security_levels.py)
                         'joined_at': found.get('joined_at'),  # when the owner joined or made it: the Fleet tab's order
                         'people': [person(m) for m in found.get('members', [])], **self.rules_view(ref, kind, rules, scopes),
                         'members': [{'member_id': m['member_id'], 'name': label(m), 'machine': m.get('machine'),

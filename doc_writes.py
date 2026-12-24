@@ -58,7 +58,7 @@ import re
 import uuid
 import zipfile
 from machine.owner_error import OwnerError
-import abilities
+from machine import abilities
 import file_writes
 import google_links
 import timeutil
@@ -1376,7 +1376,7 @@ def targets(config, connector, helpers, check=True):
     for a in config.get('accounts', []):
         own = a.get('service') in DOC_SERVICES
         if a.get('shared') or not (own or gog(a)) or a.get('actions') is False or a.get('service') in abilities.OPT_IN and a.get('actions') is not True:
-            continue  # a Fleet's share only reads; Can do things off (abilities.py, opt-in for Obsidian) writes nothing
+            continue  # a Fleet's share only reads; Can do things off (machine/abilities.py, opt-in for Obsidian) writes nothing
         writes = sorted(connector.writes_on(config, a, helpers)) if check or not own else None
         if not own and not writes:
             continue

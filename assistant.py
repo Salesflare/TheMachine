@@ -46,7 +46,7 @@ import uuid
 from zoneinfo import ZoneInfo
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
-import abilities
+from machine import abilities
 import bug_queue
 from machine.todos import check_now
 from machine.search import embeddings
@@ -86,7 +86,7 @@ import chat_files
 import talk_live
 import voice_input
 import whatsapp_images
-import security_levels
+from machine import security_levels
 from machine.skills import core as skills
 from machine.fleet import handoff_mail
 from machine.fleet import task_invites

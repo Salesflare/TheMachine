@@ -42,7 +42,7 @@ _STORES = {}
 
 def writes_on(config, account, helpers=None):
     """{'create', 'edit'} with Can do things on (opt-in); else nothing."""
-    import abilities  # noqa: PLC0415
+    from machine import abilities  # noqa: PLC0415
     if account.get('shared') or not abilities.actions_on(account) or not writable(account):
         return set()
     return {'create', 'edit'}

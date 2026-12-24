@@ -116,7 +116,7 @@ def _shown(item, db, config, found):
         out['setting'] = 'account_' + head
         account = next((a for a in config.get('accounts') or [] if isinstance(a, dict) and str(a.get('id')) == ref), None)
         if account and head in ('signals', 'actions'):
-            import abilities  # noqa: PLC0415
+            from machine import abilities  # noqa: PLC0415
             out['asked'] = abilities.labels(account).get(head, '')  # its switch's words on the card
     elif kind in ('board', 'project'):
         out['setting'] = head
@@ -189,7 +189,7 @@ def put_back(store, config_path, item, fleet=None):
         with store.connect() as db:
             team_learnings.set_pref(db, head, back)
     elif kind == 'machine' and ref == 'security':
-        import security_levels  # noqa: PLC0415
+        from machine import security_levels  # noqa: PLC0415
         with store.connect() as db:
             security_levels.set_pref(db, head, back)
     elif kind == 'machine' and ref == 'network':

@@ -616,7 +616,7 @@ class TeamLearnings(unittest.TestCase):
         self.assertEqual(len(self.sends()), 1)
 
     def test_careful_off_and_a_careful_fleet_stop_sending_automatically(self):
-        import security_levels
+        from machine import security_levels
         self.app.action('set_learnings_auto', {'on': True}, owner_dashboard=True)
         with self.store.connect() as db:
             security_levels.apply(db, 'careful')

@@ -16,7 +16,7 @@ import timeutil
 import types
 import urllib.parse
 
-import abilities
+from machine import abilities
 from machine.sending import calendar_writes
 import doc_writes
 import enrichment
@@ -167,7 +167,7 @@ def crm_sync_health(account, state):
 # SETUP['what']) and what it can do, each only after the owner's OK: 'send' (email), 'reply' (a chat, LinkedIn, X or
 # Intercom message), 'calendar' (add or change an event). One from a Fleet grant only reads (shared_connectors.received);
 # the owner's own one that they share with a Fleet says what it does. Docs says its own.
-# With Can do things off (abilities.py) it says none. Other email's + Add line names providers (setup copy), so its
+# With Can do things off (machine/abilities.py) it says none. Other email's + Add line names providers (setup copy), so its
 # card says Gmail's.
 REPLY_SERVICES = abilities.REPLY_SERVICES
 

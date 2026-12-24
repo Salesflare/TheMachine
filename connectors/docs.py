@@ -24,7 +24,7 @@ Outlook mail and calendar connectors never use:
   these scopes. An empty or refused list is no problem of the connection: shares, and mentions in other people's files,
   then come in as Microsoft's own mails (source-notes/outlook.md). The owner's own files are read as before.
 
-Abilities (abilities.py): Brings in signals is the sync above. Can do things is the rest: find a doc and read its text
+Abilities (machine/abilities.py): Brings in signals is the sync above. Can do things is the rest: find a doc and read its text
 when a to-do needs it (find, read_text), and the writes below. Without Brings in signals it is action-only: nothing is
 synced, and refresh only checks what it may do. Microsoft finds files of any kind in the owner's OneDrive, and reads the
 text of Word, PDF and plain text files; what it finds is never a doc to edit (doc_write_files). Google, without drive.readonly (a restricted scope), works with two

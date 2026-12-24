@@ -356,7 +356,7 @@ def journal(db, now, config=None):
     - people deleted permanently: the keyed hashes machine/people/forgotten_people.py keeps of their identifiers and the key;
     - facts and rules removed: their ids;
     - messages deleted or revoked at their source: a keyed hash of (account, source id), with the same key;
-    - permissions: the newest grant_history row of each setting, as codes (grant_history.py holds no credential,
+    - permissions: the newest grant_history row of each setting, as codes (machine/grant_history.py holds no credential,
       address or name);
     - with `config`, under `lists`, keyed with _journal_key (not in the journal): the connections there are and those
       whose messages are kept, as hashes of their ids (a connection a snapshot has and the journal doesn't went after
@@ -372,7 +372,7 @@ def journal(db, now, config=None):
         out['facts'] = [r[0] for r in db.execute('SELECT id FROM facts WHERE removed_at IS NOT NULL ORDER BY id')]
     if _has(db, 'events') and salt:
         out['events'] = sorted(_digest(salt, r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=1'))
-    import grant_history  # noqa: PLC0415
+    from machine import grant_history  # noqa: PLC0415
     out['grants'] = grant_history.newest(db)
     key = _journal_key(config['database']) if isinstance(config, dict) and config.get('database') else None
     if key and _has(db, 'events'):
@@ -440,7 +440,7 @@ def _narrow_ai(db, ref, setting, grant):
 
 def _narrow_security(db, setting, grant):
     """One of the owner's own security settings (security_levels.OWN) moved toward Careful after the snapshot."""
-    import security_levels  # noqa: PLC0415
+    from machine import security_levels  # noqa: PLC0415
     values = security_levels.OWN.get(setting)
     if not values or grant['change'] == 'removed' or not _narrower((values[1], values[0]), grant['now'], security_levels.pref(db, setting)):
         return False
@@ -479,7 +479,7 @@ def _revoke(db, config, grant):
             return True
         return False
     if (kind, ref) == ('machine', 'config'):
-        import grant_history  # noqa: PLC0415
+        from machine import grant_history  # noqa: PLC0415
         if setting == 'paired' and gone and (config.get('credentials') or {}).get('fleet'):
             from machine.fleet import pairing  # noqa: PLC0415 - unpaired after the snapshot: the same as the owner's own Unpair
             pairing.forget(config, None)
@@ -582,7 +582,7 @@ def _revoke_fleet(store, config, grants):
     (set_meta, set_rule), before the service first starts. Returns how many changed."""
     from machine.fleet import core as fleet_module  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
-    import grant_history  # noqa: PLC0415
+    from machine import grant_history  # noqa: PLC0415
     found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
     with store.connect() as db:
         now = grant_history.held(db, config)
@@ -635,7 +635,7 @@ def _differs(db, config, grants):
     applied (grant_history's own readers): {'kind', 'ref', 'setting', 'now', 'back'}, with `back` the journal's value.
     A setting turned on later is not turned on by a restore, so it is listed too: the owner keeps it as it is or puts
     it back, one by one in Settings (backup_review.py). A connected AI this Machine doesn't have is not listed."""
-    import grant_history  # noqa: PLC0415
+    from machine import grant_history  # noqa: PLC0415
     now = grant_history.held(db, config)
     out = {}
     for grant in grants:
@@ -728,7 +728,7 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     message_key: the key the journal's lists were keyed with (_journal_key), when it isn't this database's own."""
     from machine.app import graph_actions  # noqa: PLC0415 - the app's own deletion
     from machine.store import core, events as event_store  # noqa: PLC0415
-    import grant_history  # noqa: PLC0415
+    from machine import grant_history  # noqa: PLC0415
     import onboarding  # noqa: PLC0415
     config_path = Path(config_path)
     config = json.loads(config_path.read_text())
@@ -923,7 +923,7 @@ def restrict(store, config_path):
             if was not in (None, 'off'):
                 team_learnings.set_pref(db, key, 'off')
                 out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
-        import security_levels  # noqa: PLC0415
+        from machine import security_levels  # noqa: PLC0415
         for key in RESTRICT_PREFS:
             was = security_levels.pref(db, key)
             if was not in (None, 'off'):

@@ -12,7 +12,7 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
 from i18n import t

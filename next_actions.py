@@ -1,5 +1,5 @@
 """Explicit, revision-bound next actions. No model or arbitrary command execution."""
-import abilities
+from machine import abilities
 import base64
 import bug_gate
 from machine import reader_browser

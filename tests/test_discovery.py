@@ -17,7 +17,7 @@ from machine.fleet import core as fleet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine import own_addresses
-import security_levels
+from machine import security_levels
 from test_shared_connectors import shared_as
 
 discovery = fleet.discovery

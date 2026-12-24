@@ -26,7 +26,7 @@ from machine import browser_control, browser_exit, browser_person
 from machine.config import BROWSER_LEASE, LOG
 from machine.sources import mail_attachments
 import next_actions
-import security_levels
+from machine import security_levels
 import timeutil
 from timeutil import now
 import preparation_state

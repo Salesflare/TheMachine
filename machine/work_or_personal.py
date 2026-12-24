@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import re
 
+LAYER = 0  # Work or Personal for a sign-in, from its address
+
 # Mail providers, not companies: the names in enrichment.FREEMAIL and a few more (tests check they stay in step)
 WEBMAIL = {'gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 'ymail', 'rocketmail', 'icloud', 'me', 'mac',
            'aol', 'proton', 'protonmail', 'pm', 'gmx', 'web', 'mail', 'yandex', 'zoho', 'fastmail', 'hey', 'tutanota', 'tuta',

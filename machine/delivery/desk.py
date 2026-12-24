@@ -29,7 +29,7 @@ from machine.fleet import meet
 from machine.meetings import meeting_notes
 from machine.briefings import prep as meeting_prep
 from machine import notify
-import security_levels
+from machine import security_levels
 from machine import services
 from machine.sources.calendar import calendar_owned
 

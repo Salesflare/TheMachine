@@ -117,7 +117,7 @@ import re
 
 from machine.runs import activity_log
 from machine.people import bounces
-import grant_history
+from machine import grant_history
 from machine import mail_senders
 from machine import folding, kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
@@ -347,7 +347,7 @@ def save(db, scope, ref, raw, now):
         settings['stages'] = {}
     db.execute('INSERT INTO follow_up_rules(scope,ref,settings,updated_at) VALUES(?,?,?,?) ON CONFLICT(scope,ref) DO UPDATE SET '
                'settings=excluded.settings,updated_at=excluded.updated_at', (scope, ref, json.dumps(settings, sort_keys=True), now))
-    grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')  # a record only (grant_history.py)
+    grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')  # a record only (machine/grant_history.py)
     if not settings['on']:
         resume(db, scope, ref, now)  # turned off: a pause doesn't wait to surprise them when it's turned on again
     return settings
@@ -498,7 +498,7 @@ def stop_reason(project, settings, source, board, owned_by_other=False):
 
 def careful(db):
     """Careful mode: the owner's level is Careful, or a Work Fleet they are in is. Nothing goes without asking then."""
-    import security_levels
+    from machine import security_levels
     try:
         return security_levels.label(db) == 'careful' or bool(security_levels.careful_fleets(db))
     except Exception:  # noqa: BLE001 - unknown counts as careful

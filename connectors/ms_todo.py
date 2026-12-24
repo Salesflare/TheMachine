@@ -24,7 +24,7 @@ What goes out (write, after each finished read round, while Can do things is on;
 - The order (arrange, task_sync.layout): To Do's API has no order, so a copy in Needs you is important and a waiting or
   snoozed one normal, set only when that changes.
 
-Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
+Abilities (machine/abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
 import datetime as dt
 import json
@@ -32,7 +32,7 @@ import logging
 import re
 from urllib.parse import unquote, urlsplit
 
-import abilities
+from machine import abilities
 from machine.sources import ical
 import ms_graph
 from machine.todos import task_sync

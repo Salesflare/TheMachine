@@ -28,7 +28,7 @@ import re
 import sqlite3
 
 from machine.fleet import family
-import grant_history
+from machine import grant_history
 from machine.graph import core as graph
 import locale_prefs
 from machine.briefings import prep as meeting_prep

@@ -27,7 +27,7 @@ MIGRATIONS = {
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
     7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
-    8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (grant_history.py), a new table",
+    8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (machine/grant_history.py), a new table",
     9: 'result_files: Do it result files kept as records (machine/runs/result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
     11: "r2b_*: the R2b check's own run database (evals/regeneration/kinds.py), listed; a Machine's tables are unchanged",

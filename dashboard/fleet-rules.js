@@ -25,7 +25,7 @@ function fleetPreview(name,k,r,sc,wide){const ui=FLEET_KIND_UI[k]||{},c=sc?.only
  let out=r.rule==='never'?ui.never?t(ui.never()):(wide?t('They get “no”.'):t('{} gets “no”.',who)):r.rule==='always'?(sees?(wide?t('They get, without asking you: {}.',sees):t('{} gets, without asking you: {}.',who,sees)):t('Answered without asking you.'))
   :ui.ask?t(ui.ask()):sees?(wide?t('Asked first; if you answer, they get: {}.',sees):t('Asked first; if you answer, {} gets: {}.',who,sees)):t('Asked first, every time.');
  const scope=fleetScopeText(sc);return t('Example: {}',out)+(scope?` (${cap(scope)}.)`:'')}
-// A Careful Work Fleet (security_levels.py): no Always, no names, work accounts only. A looser own choice is kept, shown as it applies.
+// A Careful Work Fleet (machine/security_levels.py): no Always, no names, work accounts only. A looser own choice is kept, shown as it applies.
 function fleetRule(work,f,m,k,r,wide){const id=`${work.id}-${m.member_id}-${k}`.replace(/[^\w-]/g,''),ui=FLEET_KIND_UI[k]||{},rules=work.kind_rules?.[k]||f.kind_rules?.[k]||['ask','always','never'];
  const lock=work.security==='careful';if(lock)r={...r,rule:r.rule==='always'?'ask':r.rule,details:false};
  const sc=(f.scoped||[]).includes(k)?{only:[],never:[],work_only:true,...(f.scopes?.[work.id]?.[m.member_id]?.[k]||{}),...(lock?{work_only:true}:{})}:null,whom=wide?'everyone':m.name;

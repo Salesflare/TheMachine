@@ -28,7 +28,7 @@ import json
 import random
 import re
 
-import abilities
+from machine import abilities
 from machine.people import crm
 import enrichment
 from machine.graph import core as graph

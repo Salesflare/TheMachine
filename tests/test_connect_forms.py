@@ -213,7 +213,7 @@ class FormTest(unittest.TestCase):
     def test_work_is_named_only_by_a_real_company_name_never_one_made_from_the_domain(self):
         import sqlite3
 
-        from work_or_personal import known_company
+        from machine.work_or_personal import known_company
         db = Path(self.temp.name) / 'graph.sqlite'
         with sqlite3.connect(db) as c:
             c.execute('CREATE TABLE graph_nodes(id TEXT PRIMARY KEY,name TEXT NOT NULL)')
@@ -228,7 +228,7 @@ class FormTest(unittest.TestCase):
     def test_cards_read_plain_work_for_a_name_made_from_a_domain(self):
         import sqlite3
 
-        from work_or_personal import known_company, work_labels
+        from machine.work_or_personal import known_company, work_labels
         db = Path(self.temp.name) / 'labels.sqlite'
         with sqlite3.connect(db) as c:
             c.execute('CREATE TABLE graph_nodes(id TEXT PRIMARY KEY,name TEXT NOT NULL)')

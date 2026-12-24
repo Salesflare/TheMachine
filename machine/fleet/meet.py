@@ -35,7 +35,7 @@ from machine.meetings import calendar_busy
 from machine.meetings.video_links import VIDEO, VIDEO_LINKS, video_call, video_link  # noqa: F401 (handed out as meet.<name> too)
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
-import security_levels
+from machine import security_levels
 import timeutil
 from i18n import t
 from machine.owner_error import OwnerError

@@ -311,7 +311,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
                             'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -374,11 +374,11 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 # Tables more than one module creates today: the owner. The others' CREATE stays allowed until the code moves.
 SHARED_SCHEMA = {
     'contact_photo_links': ('enrichment.py', {'machine/graph/core.py'}),
-    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'security_levels.py'}),
+    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
     'event_search': ('message_seal.py', {'assistant.py'}),
     'person_facts': ('enrichment.py', {'machine/graph/core.py'}),
     'person_photo_tries': ('enrichment.py', {'machine/graph/core.py'}),
-    'team_learning_prefs': ('team_learnings.py', {'security_levels.py'}),
+    'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
 }
 
 # Modules that write a table another module owns, as of 2026-10-29. Each is a place where a move can break an
@@ -408,7 +408,7 @@ OTHER_WRITERS = {
                    'sandbox/load.py', 'machine/app/skills.py'},
     'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
-    'enrich_prefs': {'security_levels.py'},
+    'enrich_prefs': {'machine/security_levels.py'},
     'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
@@ -427,7 +427,7 @@ OTHER_WRITERS = {
     'fleet_learn_removed': {'machine/shared_graph/core.py'},
     'fleet_learn_seen': {'machine/shared_graph/core.py'},
     'fleet_learnings': {'machine/shared_graph/core.py'},
-    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'machine/shared_graph/core.py'},
+    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'machine/security_levels.py', 'machine/shared_graph/core.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
@@ -492,7 +492,7 @@ OTHER_WRITERS = {
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
-    'team_learning_prefs': {'security_levels.py'},
+    'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
     'voices': {'machine/learning/loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
 }
