@@ -2750,7 +2750,8 @@ lose the lines that name them. Messages with other people that they were copied 
 stay.
 
 What stays is a keyed hash of their addresses and other identifiers, so they are not added, looked up or learned about
-again: new messages from them, or only to them, are not kept. On a hosted Machine the control plane keeps nothing about
+again: new messages from them, or only to them, are not kept. When you kept them private from your team, a second keyed
+hash of each address remembers that, so messages with other people that they are on stay with you. On a hosted Machine the control plane keeps nothing about
 people to delete.
 
 ## Deletion reach

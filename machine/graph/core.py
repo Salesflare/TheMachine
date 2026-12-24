@@ -2312,7 +2312,10 @@ def create_record(db, kind, args, now, owner=None):
         if found:
             return {'node_id': found['id'], 'name': found['name'], 'existing': True}
         # deleted before, added back by the owner: no longer kept out (by name only when it has no address)
-        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)))
+        was_private = bool(email and (kept := forgotten_people.private(db)) and kept(email))
+        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)) | ({'private:' + email} if was_private else set()))
+        if was_private:  # and still kept private, now with the switch on their page to change it
+            graph_joins.private_again(db, identifier)
         org_id = None
         if org.startswith('org:'):
             row = db.execute("SELECT id,name FROM graph_nodes WHERE id=? AND kind='org'", (org,)).fetchone()
@@ -3816,6 +3819,7 @@ def delete_person(db, node_id, config, now):
     # large store: before the first write, so nobody else waits for the database, then what came in meanwhile.
     origins, last = _messages_of(db, owner, forgotten(db, keys))
     forgotten_people.remember(db, keys, now)
+    graph_joins.private_gone(db, ids, info, now)  # Keep private outlives them, for the mail of others they are on
     gone = forgotten(db)
     origins.update(_messages_of(db, owner, gone, last)[0])
     dropped = list(origins)

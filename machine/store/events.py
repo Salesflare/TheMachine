@@ -112,7 +112,7 @@ def start_check(db, config, area, suggestion_id):
     if not shared_graph_private.with_fleet(db, suggestion_id):
         row = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         return message_check(db, config, area, few=True, own=set(json.loads(row['account_ids'] or '[]')) if row else set())
-    check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db)
+    check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db, {a['id'] for a in config.get('accounts') or [] if a.get('id')})
     return lambda row: check(row) or ('Someone on it is kept private.' if kept(row) else None)
 
 

@@ -30,7 +30,8 @@ import contextlib
 import json
 import re
 
-from machine import own_addresses
+import timeutil
+from machine import forgotten_people, own_addresses
 from machine.mail_senders import bulk
 
 PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
@@ -257,23 +258,65 @@ class Keys:
                     union.join(first, other, 'name')
 
 
+def _private_rows(db):
+    """{who is kept private (a node's id): the identifiers kept with the choice}, or None without a Shared Graph."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='share_private'").fetchone():
+        return None
+    from machine.shared_graph import private as shared_graph_private  # it imports graph, which imports this module
+    return shared_graph_private.stored(db)
+
+
 def private_parts(db, union, nodes):
     """Before a build's publish: the people this build makes of someone kept private (machine/shared_graph/core.py, share_private)
-    who don't carry that yet. A person split in two, or merged under another identity's id, stays private in every part."""
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='share_private'").fetchone():
+    who don't carry that yet. A person split in two, or merged under another identity's id, stays private in every part;
+    so does one the Graph had let go of (no message for long) who is back, under whichever of their identifiers."""
+    rows = _private_rows(db)
+    if not rows:
         return set()
-    private = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+    from machine.shared_graph import private as shared_graph_private
+    people = {n: ids | {n} for n, ids in rows.items() if not n.startswith(('org:', 'project:'))}
+    on = shared_graph_private.on_now(db, set().union(*people.values()))  # as the Graph was before this build
     parts = set()
-    for r in db.execute("SELECT n.info FROM share_private p JOIN graph_nodes n ON n.id=p.node_id WHERE n.kind='person'"):
-        with contextlib.suppress(ValueError, AttributeError, TypeError):
-            parts |= {union.find(i) for i in json.loads(r[0] or '{}').get('identifiers') or () if i in union.parent}
-    return (parts & set(nodes)) - private
+    for node, ids in people.items():
+        if on.get(node, node) != node:
+            continue  # somebody's other identifier by now: private with them, or switched off with them
+        if node in on:
+            row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
+            with contextlib.suppress(ValueError, AttributeError, TypeError):
+                ids |= set(json.loads(row[0] or '{}').get('identifiers') or ())
+        parts |= {union.find(i) for i in ids if i in union.parent and on.get(i, node) == node}
+    return (parts & set(nodes)) - set(rows)
 
 
 def keep_private(db, parts):
-    """After the publish: the owner's Keep private, on each part (private_parts)."""
+    """After the publish: the owner's Keep private, on each part (private_parts), and with every choice the identifiers
+    they go by now, so it holds once the Graph lets go of them."""
     if parts:
         from machine.shared_graph import core as shared_graph  # it imports graph, which imports this module
         for node in sorted(parts):
             with contextlib.suppress(ValueError):
                 shared_graph.keep_private(db, node)
+    if _private_rows(db):
+        from machine.shared_graph import private as shared_graph_private
+        shared_graph_private.store(db)
+
+
+def private_gone(db, ids, info, now):
+    """Someone is about to be deleted permanently: when they are kept private (by hand, by their organization, or as
+    part of the owner's own life), the addresses they had are remembered as such, hashed, and the choice itself goes."""
+    from machine.graph import core as graph
+    rows, ids = _private_rows(db), set(ids)
+    if rows is None:
+        return
+    theirs = {node for node, kept in rows.items() if node in ids or ids & kept}
+    if theirs or info.get('org') in rows or graph.own_life(info):
+        every = ids.union(*(rows[node] | {node} for node in theirs))
+        forgotten_people.remember_private(db, {i[6:].lower() for i in every if i.startswith('email:')}, now)
+    db.executemany('DELETE FROM share_private WHERE node_id=?', [(node,) for node in sorted(theirs)])
+
+
+def private_again(db, identifier):
+    """Someone deleted while kept private, added back by the owner: private until they say otherwise."""
+    from machine.shared_graph import core as shared_graph
+    shared_graph.ensure(db)
+    db.execute('INSERT OR IGNORE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (identifier, timeutil.now(), json.dumps([identifier])))

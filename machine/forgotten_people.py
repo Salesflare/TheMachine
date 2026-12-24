@@ -134,6 +134,27 @@ def remember(db, keys, now):
     db.executemany('INSERT OR IGNORE INTO forgotten_people(digest,created_at) VALUES(?,?)', [(digest(key, k), now) for k in set(keys)])
 
 
+def remember_private(db, addresses, now):
+    """Someone kept private from the team (machine/shared_graph/private.py) is deleted permanently: mail from others that
+    they are on stays, and stays with the owner. As hashes of their own, told from the others by nobody who reads them,
+    so a backup's journal carries them too; one of a fixed text says there are any (private)."""
+    if addresses:
+        remember(db, {'private:' + a for a in addresses} | {'private:'}, now)
+
+
+def private(db):
+    """address -> True when that was the address of someone kept private who was deleted permanently, or None while
+    there is nobody like that (what almost every Machine has: no message is read for it then)."""
+    try:
+        key = salt(db)
+        if not key or not db.execute('SELECT 1 FROM forgotten_people WHERE digest=?', (digest(key, 'private:'),)).fetchone():
+            return None
+        digests = set(all_digests(db))
+    except sqlite3.OperationalError:
+        return None
+    return functools.lru_cache(maxsize=50_000)(lambda address: digest(key, 'private:' + address) in digests)
+
+
 def unforget(db, keys):
     """The owner added someone back by hand: those keys no longer keep them out."""
     if key := salt(db):
