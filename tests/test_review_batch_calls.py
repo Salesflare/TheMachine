@@ -261,6 +261,31 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
         self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
+    def test_a_handled_entry_says_who_is_next_and_only_nobody_closes(self):
+        """The owner sent what was asked and asked something back: the answer said so in its reason, and the to-do was closed."""
+        def case(n, **more):
+            asked = self.commit(message(f'ask{n}', f'Measurements {n}', 'Can you send the measurements?'))[f'ask{n}']
+            sid = self.store.suggest(f'send{n}', f'Send the measurements {n}', 'Sam needs them for a quote.', [asked])['id']
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET analyzed_version=version')
+            sent = self.commit(message(f'sent{n}', f'Re: Measurements {n}', 'Here they are. What would it cost?', at=a.now()))[f'sent{n}']
+            entry = {'suggestion_id': sid, 'reason': 'Looks handled: sent Sam the measurements', 'event_ids': [sent], **more}
+            told = self.app.batch_apply({'handled': [entry]}, {sent}, 'run', 'session')[0]
+            row = self.rows('SELECT status,title,body,outcome,handled_hint FROM suggestions ORDER BY rowid')[-1]
+            return told, row, json.loads(row['outcome'] or '{}')
+        told, row, outcome = case(1, next='other', waiting_on='Sam to send a price')
+        self.assertEqual((told, row['status'], row['handled_hint'], outcome['state'], outcome['waiting_on']), ([], 'prepared', None, 'waiting', 'Sam to send a price'))
+        self.assertEqual((row['title'], row['body']), ('Send the measurements 1', 'Sent Sam the measurements'))
+        told, row, outcome = case(2, next='owner')
+        self.assertEqual((told, row['status'], row['handled_hint'], outcome), ([], 'pending', None, {}))
+        for n, more in enumerate(({'next': 'nobody'}, {}, {'next': 'nobody', 'waiting_on': 'Sam'}), 3):  # {}: an answer without it, as before
+            with self.subTest(more=more):
+                told, row, outcome = case(n, **more)
+                self.assertEqual((told, bool(row['handled_hint'])), ([], True))
+        told, row, outcome = case(6, next='other')  # nobody named: told back, never closed
+        self.assertIn('say waiting_on', told[0])
+        self.assertEqual((row['status'], row['handled_hint']), ('pending', None))
+
     def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
         """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
         stripe = {'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed', 'customer_id': 'cus_acme'}}  # one customer's payment, twice
@@ -283,7 +308,7 @@ class BatchedReview(unittest.TestCase):
         card = self.rows('SELECT id FROM suggestions')[0]['id']
         handled = {'suggestion_id': card, 'reason': 'Signed', 'event_ids': [event]}
         whole = (('todos', {'event_ids': [event], 'card_id': card, 'title': 'Sign it', 'body': 'Sam asks.'}),
-                 ('handled', handled), ('handled', {**handled, 'paid': True}), ('handled', {**handled, 'plan_changed': True}),
+                 ('handled', handled), ('handled', {**handled, 'next': 'other', 'waiting_on': 'Sam to answer'}), ('handled', {**handled, 'paid': True}), ('handled', {**handled, 'plan_changed': True}),
                  ('promises', {'direction': 'theirs', 'event_id': event, 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}),
                  ('promises', {'id': 1, 'status': 'kept', 'reason': 'Sent', 'event_ids': [event]}),
                  ('facts', {'text': 'Likes tea', 'decision_id': 'd1', 'quote': 'tea'}), ('facts', {'id': 1, 'ended': True, 'reason': 'Over', 'event_ids': [event]}),

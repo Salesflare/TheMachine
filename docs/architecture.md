@@ -234,6 +234,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
+- **Handled says who is next.** In a batched review's answer, a to-do the owner did their part of names who has the next
+  step (`handled`'s `next`): nobody closes it (it looks done, then closes after a day), someone else puts it under Waiting on
+  others with what it waits for, and the owner leaves it open (`BatchReviewApp.batch_apply`).
 - **A to-do that says nothing is left is not made.** When a batched review's answer has new to-dos, the same small
   model gets one short question about all of them, their titles and texts only: does each still have something to do
   (`machine/app/settled.py`, `machine/prompts/settled.py`)? A settled one becomes a "no to-do" line with its own first
