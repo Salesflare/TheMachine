@@ -196,6 +196,22 @@ class WhoseMatter(unittest.TestCase):
         self.assertEqual(self.todos(app)[old], ('Correct invoice 4471 for Lin', [old_mail]))
         self.assertEqual(self.suggest(app, 'Correct invoice 4471 with the order number', [same], card_id=old)['id'], old)  # the same organization
 
+    def test_names_are_compared_whole(self):
+        for one, other, same in (('Unit 7', 'Unit 67', False), ('Lena B', 'Lena K', False), ('Lena B', 'Lena Berg', True), ('L. Frisk', 'Lena Frisk', True), ('Lena', 'Lena Frisk', True),
+                                 ('Lena M. Frisk', 'Lena Frisk', True), ('Jan de Berg', 'Jan Berg', True), ('Lena Frisk', 'Lena Holm', False)):
+            with self.subTest(one=one, other=other):
+                self.assertEqual((whose_matter.alike(one, other), whose_matter.alike(other, one)), (same, same))
+
+    def test_a_first_name_at_another_organization_is_someone_else_and_a_full_name_is_not(self):
+        for one, other, own in (('Unit 7 <u7@alder.example>', 'Unit 67 <u67@birch.example>', True), ('Support <help@alder.example>', 'Support <help@birch.example>', True),
+                                ('Lena <lena@alder.example>', 'Lena <lena@birch.example>', True), ('Lena Frisk <lena@alder.example>', 'Lena Frisk <lena@birch.example>', False),
+                                ('Lena Frisk <lena@alder.example>', 'Lena <lena.frisk@gmail.com>', False), ('Lena <lena@alder.example>', 'Tom <tom@alder.example>', False)):
+            with self.subTest(one=one, other=other):
+                app = self.shop()
+                first, second = (self.mail(app, f'm{n}', who, 'A question', 'Which day can you come by?') for n, who in enumerate((one, other)))
+                old = self.suggest(app, 'Pick a day to come by', [first])['id']
+                self.assertEqual(self.suggest(app, 'Pick a day for the visit', [second], card_id=old)['id'] != old, own)
+
     def test_the_old_customers_words_make_no_todo_for_another_customers_messages(self):
         app = self.shop()
         asked = self.mail(app, 'm1', 'Person 207 <p207@group207.example>', 'Plinth', 'What does the plinth cost?')
