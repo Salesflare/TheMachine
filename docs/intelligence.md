@@ -1346,7 +1346,7 @@ between them: the owner's own draft edits, dismissed and snoozed to-dos, correct
 review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-audit), or a to-do the owner made from a
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
-names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
+names you needs a to-do"). With `review_who_next` (on; `false` turns it off) that line also says who acts next; when it says the owner
 does, the review is asked once to look at that thread again, together with every other message it left without an answer
 (`machine/store/review_second_look.py`). It costs no turn of its own. When a line
 names a to-do that is about someone else, or says the owner acts next on a message the question didn't name (it names a

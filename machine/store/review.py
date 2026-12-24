@@ -1766,7 +1766,7 @@ class ReviewStore:
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look), and once more when
         it then puts one down to a to-do about someone else, or says the owner acts next on one it was not asked about (a question names
         a dozen at most). That it asked, and why, is saved first, so the next finish is taken as
-        it is. Only with the flag review_who_next."""
+        it is. With the flag review_who_next (on by default)."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
             row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
