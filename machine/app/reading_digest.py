@@ -141,7 +141,7 @@ class DigestTemplate(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if answer is None:
-                routines.finish(db, run['id'], 'failed', stamp, error='no_result' if text else 'runtime_error')
+                self.routine_failed(db, run['id'], 'no_result' if text else 'runtime_error', stamp)
                 return
             if seed and not routines.is_test(run):
                 for topic in reading_digest.seeded(answer):

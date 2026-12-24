@@ -80,6 +80,9 @@ INSTRUCTIONS_MAX = 2000
 RESULT_MAX = 4000
 WHY_MAX = 200
 HISTORY = 5  # runs a routine shows
+AGAIN = (1, 10, 30, 120)  # minutes before each new try of a run that ended through no fault of its own, the same day only
+AGAIN_FOR = {'runtime_lost': 4, 'runtime_error': 4, 'runtime_aborted': 4, 'connection_error': 4, 'provider_error': 4, 'rate_limited': 4, 'usage_limited': 4,
+             'secondhand_busy': 4, 'secondhand_browser': 4, 'runtime_timeout': 1}  # {why it ended: new tries at most}; a run that used all its time costs the most
 KEEP_RUNS = 60  # runs a routine keeps; older ones go
 MAX_ROUTINES = 20  # a short list on purpose: each one costs model time
 DATA_MAX = 8000  # characters of Get data's output a run sees
@@ -111,8 +114,9 @@ def ensure(db):
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
     # trial: Try it's words; used: skills it followed; steps it ran with, data: Get data's output; recipe: what the recipe
-    # did; events: the messages that started a trigger's run
-    for column in ('trial', 'used', 'steps', 'data', 'recipe', 'events'):
+    # did; events: the messages that started a trigger's run; tries: how often it was started again, retry_at: from when it
+    # may start again (the owner's time; empty: the owner pressed, at once), None once it runs (again())
+    for column in ('trial', 'used', 'steps', 'data', 'recipe', 'events', 'tries', 'retry_at'):
         if column not in have:
             db.execute(f'ALTER TABLE routine_runs ADD COLUMN {column} TEXT')
     routine_changes.ensure(db)  # a lasting change learned from a note on one of its to-dos
@@ -593,7 +597,7 @@ def refresh_waits(db):
 
 def running(db):
     """Runs not over yet, oldest first: admitted ones (admitted_at, the Gateway runs their turn) and waiting ones."""
-    return db.execute("SELECT r.*,t.name,t.instructions,t.name_check,t.state AS routine_state,t.recipe AS routine_recipe,t.skill AS routine_skill FROM routine_runs r "
+    return db.execute("SELECT r.*,t.name,t.instructions,t.name_check,t.state AS routine_state,t.recipe AS routine_recipe,t.skill AS routine_skill,t.next_due FROM routine_runs r "
                       "JOIN routines t ON t.id=r.routine_id WHERE r.state='running' "
                       "AND (t.waiting IS NULL OR r.admitted_at IS NOT NULL OR r.result IS NOT NULL OR r.why IS NOT NULL "
                       "OR r.period LIKE 'now:%' OR r.period LIKE 'test:%') ORDER BY r.started_at").fetchall()
@@ -624,9 +628,51 @@ def run_now(db, routine_id, stamp):
     row = get(db, routine_id, OWN)
     if row['state'] == 'suggested' or routine_triggers.of(row):  # a trigger's: a test against history
         return try_words(db, row['id'], row['instructions'], stamp)
-    if db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():
-        raise OwnerError('It’s running already')
+    for run in db.execute("SELECT id,retry_at FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchall():
+        if not run['retry_at']:
+            raise OwnerError('It’s running already')
+        db.execute("UPDATE routine_runs SET retry_at='' WHERE id=?", (run['id'],))  # it was to be tried again later: now
+        return run['id']
     return begin(db, row['id'], 'now:' + stamp, stamp)
+
+
+def again(db, run_id, error, now_local):
+    """A run that ended through no fault of its own (AGAIN_FOR) waits to be tried again, while that is still of use: the same
+    day, before its next date. True when it does. It stays the one run of its date (routine_id, period) and gets a new id, so a
+    turn that was only thought to be over reports to a run that is no more: one date never has two results."""
+    row = db.execute('SELECT r.*,t.state AS routine_state,t.next_due FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?', (str(run_id),)).fetchone()
+    tries = int(row['tries'] or 0) if row else 0
+    if not row or tries >= AGAIN_FOR.get(error, 0) or row['trial'] is not None or str(row['period']).startswith(('test:', 'sort:')):
+        return False
+    at = (now_local + dt.timedelta(minutes=AGAIN[tries])).replace(microsecond=0)
+    if at.date() != now_local.date() or not of_use(row, at):
+        return False
+    return bool(db.execute("UPDATE routine_runs SET id=?,tries=?,retry_at=?,error=?,admitted_at=NULL WHERE id=? AND state='running' AND result IS NULL AND why IS NULL",
+                           (uuid.uuid4().hex, str(tries + 1), at.isoformat(), error, str(run_id))).rowcount)
+
+
+def of_use(run, at):
+    """Whether a run may still be tried again at `at`: its routine is on, that day isn't over, and an hourly one's next slot isn't there."""
+    if run['routine_state'] != 'on' and not str(run['period']).startswith('now:'):
+        return False
+    if run['retry_at'] and run['retry_at'][:10] != at.date().isoformat():
+        return False
+    return 'T' not in str(run['next_due'] or '') or 'T' not in str(run['period']) or at < dt.datetime.fromisoformat(run['next_due'])
+
+
+def last_try(run):
+    """Whether nothing comes after this try: our own engine leaves it to OpenClaw, where that is there."""
+    return int(run['tries'] or 0) >= AGAIN_FOR.get(run['error'], len(AGAIN))
+
+
+def run_again(db, routine_id, stamp):
+    """Run again, on a routine's newest run when it didn't work: the same run (its date, the messages that started it), now."""
+    row = get(db, routine_id)
+    run = db.execute("SELECT * FROM routine_runs WHERE routine_id=? AND period NOT LIKE 'test:%' ORDER BY started_at DESC LIMIT 1", (row['id'],)).fetchone()
+    if not run or run['state'] != 'failed' and not (run['state'] == 'running' and run['retry_at']):
+        raise OwnerError('It’s running already' if run and run['state'] == 'running' else 'There’s nothing to run again')
+    db.execute("UPDATE routine_runs SET id=?,state='running',tries=NULL,retry_at='',started_at=?,admitted_at=NULL,finished_at=NULL,"
+               'result=NULL,why=NULL,error=NULL,data=NULL,recipe=NULL WHERE id=?', (uuid.uuid4().hex, stamp, run['id']))
 
 
 # --- test runs (dry: shown, never kept until Add or Save) ----------------------------------------------------------------
@@ -722,7 +768,7 @@ def keep_test(db, routine_id, saved=None):
 
 
 def admitted(db, run_id, stamp):
-    db.execute("UPDATE routine_runs SET admitted_at=? WHERE id=? AND state='running'", (stamp, str(run_id)))
+    db.execute("UPDATE routine_runs SET admitted_at=?,retry_at=NULL WHERE id=? AND state='running'", (stamp, str(run_id)))
 
 
 def recipe_ran(db, run_id, data, said=None):
@@ -838,7 +884,7 @@ def view(db, states=LIVE, today=None, *, routine_id=None):
     out = []
     for r in db.execute('SELECT * FROM routines WHERE state IN (SELECT value FROM json_each(?)) AND (? IS NULL OR id=?) ORDER BY created_at',
                         (json.dumps(list(states)), routine_id, routine_id)).fetchall():
-        runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps,events FROM routine_runs '
+        runs = [dict(x) for x in db.execute('SELECT id,period,state,result,why,error,started_at,finished_at,trial,used,steps,events,retry_at FROM routine_runs '
                                             'WHERE routine_id=? ORDER BY started_at DESC LIMIT ?', (r['id'], HISTORY + 2))]
         for x in runs:
             x['used'] = json.loads(x['used']) if x['used'] else []
@@ -846,6 +892,8 @@ def view(db, states=LIVE, today=None, *, routine_id=None):
             x['steps'] = steps_of(x) if x['trial'] is not None else None
             if x['state'] == 'running':  # a result waiting for its Check shows when the check is done
                 x['result'] = x['why'] = None
+                if x['retry_at']:  # it didn't work and is tried again: until then it shows as that, with when
+                    x['state'] = 'failed'
         tests = [x for x in runs if is_test(x)]
         test = tests[0] if tests else None  # a test run is shown on its own, never as a result
         if test:

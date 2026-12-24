@@ -216,7 +216,7 @@ class CleanupTemplate(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if picks is None:
-                routines.finish(db, run['id'], 'failed', stamp, error='no_result' if reply else 'runtime_error')
+                self.routine_failed(db, run['id'], 'no_result' if reply else 'runtime_error', stamp)
                 return
             picked = mail_cleanup.picked_spam(found, picks)
             if picked:

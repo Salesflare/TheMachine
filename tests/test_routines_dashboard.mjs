@@ -226,6 +226,11 @@ try{
   assert.deepEqual(sent('routine_when'),[{action:'routine_when',id:ID,words:'',cap:100}]);
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-cap`)?.textContent==='Up to 100 runs a day',ID);
   // its own usage budget for the day used up: it says so, and no Raise the limit (that wouldn't start it)
+  // One that didn't work (or is tried again later): Run again, on the messages that started it
+  const runsBefore=list.map(r=>r.runs);list=list.map(r=>({...r,runs:[{id:'e1',state:'failed',started_at:now,why:'It tries again at 14:20.',used:[]}]}));await page.evaluate(()=>routinesView(true));
+  await page.locator('#routines-view [data-rt-do="again"]').click();await page.waitForFunction(()=>!document.querySelector('#routines-view [data-rt-do="again"]:disabled'));
+  assert.deepEqual(sent('routine_run_again'),[{action:'routine_run_again',id:list[0].id}]);assert.match(await page.locator('#routines-view .rt-why').first().innerText(),/tries again at 14:20/);
+  list=list.map((r,i)=>({...r,runs:runsBefore[i]}));
   list=list.map(r=>({...r,trigger:{...r.trigger,cap:0,full:2,spent:true}}));await page.evaluate(()=>routinesView(true));
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-cap`)?.textContent==='Paused for today: its daily usage budget is used up · 2 messages left out',ID);
   assert.equal(await page.locator(`[data-rt="${ID}"] [data-rt-do="cap"]`).count(),0);

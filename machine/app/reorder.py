@@ -121,7 +121,7 @@ class ReorderTemplate(routine_templates.Template):
         if answer is None:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                routines.finish(db, run['id'], 'failed', self.routines_stamp(), error='no_result' if text else 'runtime_error')
+                self.routine_failed(db, run['id'], 'no_result' if text else 'runtime_error', self.routines_stamp())
             return
         if not routines.is_test(run):
             with self.store.connect() as db:
