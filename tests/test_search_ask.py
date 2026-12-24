@@ -680,7 +680,7 @@ class AskMemory(unittest.TestCase):
         self.assertNotIn('twelve seats', self.prompts[-1])
 
     def test_a_documents_part_that_answers_is_cited_as_a_document_with_where_it_is(self):
-        import doc_pages
+        from machine.sources import doc_pages
         text = ('General notes about the account and its people. ' * 500) + '\n\n# Seats\n\nThe pilot starts with twelve seats in March.'
         self.add(doc_pages.page({'id': 'work'}, 'google', 'f1', 'Initech pilot plan', tg.at(3), text, 'https://docs.google.com/d/f1', True),
                  doc_pages.page({'id': 'chat'}, 'google', 'f2', 'Boiler', tg.at(3), 'The pilot light of the boiler has twelve settings.', '', True))
@@ -1225,7 +1225,7 @@ class OwnConnections(unittest.TestCase):
         stops = (root / 'dashboard' / 'todos-cards.js').read_text(encoding='utf-8')
         stops = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'TELEGRAM_STOP=\{(.*?)\}', stops)[1]))
         self.assertEqual({k: word(lambda text: text) for k, word in connection_state.STOPS.items()}, stops)
-        import sources
+        from machine.sources import reading as sources
         self.assertEqual(set(connection_state.STOPS), set(sources.OWNER_STOPS))  # the stops the error reports count once
 
     def test_an_unknown_person_is_said_simply(self):

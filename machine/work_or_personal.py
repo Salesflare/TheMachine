@@ -17,7 +17,7 @@ WEBMAIL = {'gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 
 # Sources that sign in as an address: Work or Personal comes from that address once it is known (guess_boundary), so
 # + Add asks neither. A Google Workspace or Microsoft work address is on the company's own domain; a consumer one is not.
 ADDRESS_SCOPE = ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'imap', 'icloud_calendar', 'caldav', 'exchange')
-CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'  # Microsoft's tenant for Outlook.com accounts (ms_graph.py)
+CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'  # Microsoft's tenant for Outlook.com accounts (machine/sources/ms_graph.py)
 NAMED = 5  # letters a company's name has at least before it is looked for in a mail provider's address (named_company)
 TENANT_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 

@@ -61,7 +61,7 @@ from machine.action_basis import NEW_DOC
 from machine.owner_error import OwnerError
 from machine import abilities
 import file_writes
-import google_links
+from machine import google_links
 import timeutil
 
 LOG = logging.getLogger('assistant')

@@ -36,12 +36,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import file_text
+from machine import file_text
 import i18n
 from machine.sources import mail_attachments
 import models
 from machine.runs import run_stamp
-import sources
+from machine.sources import reading as sources
 import timeutil
 import voice_input
 import whatsapp_images

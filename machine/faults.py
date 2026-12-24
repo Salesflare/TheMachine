@@ -23,7 +23,7 @@ import locale_prefs
 from machine.config import LOG
 import next_actions
 import service
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import local_tz
 
 LAYER = 1

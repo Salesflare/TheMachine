@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import machine.sources.whatsapp as wa
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 account = {'id': 'personal-whatsapp', 'identity_sha256': hashlib.sha256(b'123@s.whatsapp.net').hexdigest()}
 CHAT = '32470000001@s.whatsapp.net'

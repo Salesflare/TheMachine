@@ -14,7 +14,7 @@ import sqlite3
 import statistics
 import uuid
 
-import authorship
+from machine import authorship
 from machine import change_log
 from machine.learning import loop as learning_loop
 from machine.config import LOG
@@ -412,7 +412,7 @@ class VoicesStore:
         own = {str(a.get('email', '')).lower() for a in self.accounts}
         with self.connect() as db:
             db.execute('BEGIN')
-            sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (authorship.py)
+            sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (machine/authorship.py)
             for kind, channel in EVENT_CHANNELS.items():
                 limit, picked, copies, per = VOICE_STUDY.get(kind, VOICE_STUDY_EACH), [], [], collections.Counter()
                 predicate, params = own_predicate(kind, ids)

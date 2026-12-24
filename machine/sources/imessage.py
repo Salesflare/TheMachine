@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 from machine.sources.android import ONE_TIME_CODE
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 
 SERVICE, KIND = 'imessage', 'imessage.message'

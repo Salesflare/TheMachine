@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import ms_graph
+from machine.sources import ms_graph
 from machine import own_addresses as oa
 import test_graph as tg
 import machine.sources.calendar as machine_sources_calendar

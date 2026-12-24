@@ -49,7 +49,7 @@ from machine.store import inbox_threads, message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
-from sources import credential
+from machine.sources.reading import credential
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take

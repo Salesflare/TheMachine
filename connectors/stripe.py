@@ -4,7 +4,7 @@ Read-only: GET on the account, events, customer and charge endpoints only. Never
 
 Signed in with Stripe (the easy way): the owner installs the control plane's Stripe App, which asks Stripe for read
 permissions only, from the setup page or Connections, + Add. Like Zoom (connectors/zoom.py), the refresh token lives on
-this Machine only, sealed in mail_grants.py, and is sent along to the broker for each access token (an hour). Stripe
+this Machine only, sealed in machine/sources/mail_grants.py, and is sent along to the broker for each access token (an hour). Stripe
 rolls it on every refresh: the broker passes the new one back and it is kept here.
     {"id": "billing", "service": "stripe", "transport": "broker", "boundary": "work:Acme",
      "stripe_account": "acct_...", "poll_seconds": 900}
@@ -105,7 +105,7 @@ def forget_token(stripe_account):
 def broker_token(config, account, helpers, fresh=False, min_left=0):
     """A short-lived access token for a signed-in Stripe account: (token, seconds left). Sends the sign-in kept here to
     the broker and keeps the one Stripe rolled. min_left: a cached token with less time left is refreshed first."""
-    import mail_grants
+    from machine.sources import mail_grants
     key = _key(account)
     if not key.startswith('acct_'):
         raise helpers.SourceError('stripe_no_account')

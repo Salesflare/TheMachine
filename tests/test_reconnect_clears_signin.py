@@ -66,7 +66,7 @@ class SignedInAgain(unittest.TestCase):
         self.store.failed(CALENDAR['id'], assistant.SourceError('calendar:HTTP_401', retry_after=300))
         app = object.__new__(assistant.App)
         app.config, app.store, app.config_path = {'accounts': self.accounts}, self.store, Path(self.temp.name) / 'config.json'
-        import google_pair
+        from machine.setup import google_pair
         import onboarding
         session = {'source': 'gmail', 'account_id': GMAIL['id'], 'ui': onboarding.WebUI()}
         cleared = []

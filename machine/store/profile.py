@@ -9,7 +9,7 @@ import re
 import sqlite3
 import uuid
 
-import authorship
+from machine import authorship
 from machine.people import crm_import
 import enrichment
 from machine.fleet import learnings as fleet_learnings

@@ -77,7 +77,7 @@ class TeamsTransport:
             raise ValueError(self.REFUSED.get(error.category, 'I couldn’t reach Teams. Nothing was sent; tap Send again.')) from None
 
     def send(self, action, job):
-        import ms_graph
+        from machine.sources import ms_graph
         try:
             sender = self.sender(action)
         except ValueError:

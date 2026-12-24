@@ -10,7 +10,7 @@ from unittest import mock
 import test_graph as tg
 
 from machine.app import reconnect_asks, workers
-import ms_graph
+from machine.sources import ms_graph
 from machine.people import ms_photos
 
 import enrichment

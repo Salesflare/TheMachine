@@ -19,7 +19,7 @@ from machine import quotes, reactions
 from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.text import encoded
-from sources import NO_PROGRAM, SourceError
+from machine.sources.reading import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
 import whatsapp_images
 import whatsapp_voice

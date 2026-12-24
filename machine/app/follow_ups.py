@@ -27,7 +27,7 @@ import models
 import next_actions
 from machine import own_addresses
 from machine.skills import core as skills
-from sources import MICROSOFT_SERVICES, SourceError
+from machine.sources.reading import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
 from machine import todo_areas
 from machine import todo_states

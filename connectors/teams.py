@@ -1,5 +1,5 @@
 """Microsoft Teams: chats (1:1, group and meeting chats), and with an admin's OK channel messages, meeting transcripts and
-Copilot's meeting notes. Reads are GET requests to Microsoft Graph through ms_graph.py. Its one write is a reply the
+Copilot's meeting notes. Reads are GET requests to Microsoft Graph through machine/sources/ms_graph.py. Its one write is a reply the
 owner approved, in the 1:1, group or meeting chat its to-do came from (Sender, through teams_send.TeamsTransport);
 never a channel post. Each message also carries its "Open in Teams" link (source_url).
 
@@ -45,7 +45,7 @@ import datetime as dt
 from html.parser import HTMLParser
 import hashlib
 import re
-import google_links
+from machine import google_links
 import timeutil
 import urllib.parse
 
@@ -204,7 +204,7 @@ def html_text(body):
 
 def signin(config, account, helpers):
     """The sign-in to call with: the Teams account itself, with Outlook's transport and credential when Outlook is
-    connected for that address, else its own sign-in (own_grant, kept under the same address in mail_grants.py).
+    connected for that address, else its own sign-in (own_grant, kept under the same address in machine/sources/mail_grants.py).
     Never one a Fleet shares (someone else's)."""
     email = str(account.get('email') or '').strip().lower()
     if not email:
@@ -223,7 +223,7 @@ def signin(config, account, helpers):
 
 class Source:
     def __init__(self, config, account, helpers):
-        import ms_graph
+        from machine.sources import ms_graph
         self.api, self.config, self.account, self.helpers = ms_graph, config, account, helpers
         self.signin = signin(config, account, helpers)
         if ms_graph.personal(self.signin):
@@ -679,7 +679,7 @@ def missing_by_scope(granted, missing, shared=False):
 
 
 def sync(store, config, account, helpers):
-    import ms_graph
+    from machine.sources import ms_graph
     with ms_graph.budget(ms_graph.ROUND_SECONDS):  # a read Graph fails now and then is tried again within the round
         return _sync(store, config, account, helpers)
 

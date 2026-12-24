@@ -15,7 +15,7 @@ from test_connectors import Response
 from connectors import trello
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 BOARD = {'id': 'b' * 24, 'shortLink': 'Board001', 'name': 'Example board'}
 ACCOUNT = {**trello.SETUP['account'], 'board': 'https://trello.com/b/Board001/example'}

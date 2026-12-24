@@ -31,7 +31,6 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-import google_api  # noqa: E401
 import message_seal
 import portable
 import service
@@ -41,10 +40,10 @@ from machine import feature_flags, grant_history, openclaw_cli, openclaw_off
 from machine import services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
-from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
+from machine.sources import calendar_setup, google_api, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.sources.signin_organization import organization_of  # noqa: F401
 from machine.dashboard_link import dashboard_address
-from sources import NOT_INSTALLED, NOT_SET_UP
+from machine.sources.reading import NOT_INSTALLED, NOT_SET_UP
 
 ROOT = Path(__file__).resolve().parent
 UNIT_NAME = service.UNIT_NAME
@@ -72,7 +71,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'browser': 'Pages you visit and your Google searches, from the browser extension.',
         'obsidian': 'Your Obsidian notes, from the desktop app, Obsidian Sync or a folder.', 'imessage': 'Your iMessage and SMS chats, from Messages on your Mac.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
-# Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
+# Microsoft 365 and Outlook.com (machine/sources/ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
 MICROSOFT = {'outlook': {'id': 'work-outlook', 'service': 'outlook', 'transport': 'graph', 'email': 'alex@example.com',
                          'boundary': 'work:Acme'},
@@ -2030,7 +2029,7 @@ def step_ticktick(config, account, ui):
 def step_microsoft(config, account, ui):
     """Outlook mail or calendar. Hosted: the control plane's broker already holds the sign-in. Yourself: your own Entra app
     registration and a device-code sign-in; mail and calendar of one address share it."""
-    import ms_graph
+    from machine.sources import ms_graph
     own = account.get('email') if account.get('email') not in (None, '', PLACEHOLDERS['email']) else ''
     if account.get('transport') == 'broker':
         if not own:
@@ -2343,7 +2342,7 @@ def connect_delivered(config_path, args, team_domains=()):
         return connect_grant(config_path, source, args, team_domains)
     if source in ('microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', 'microsoft_todo'):
         import sys
-        import microsoft_grants
+        from machine.fleet import microsoft_grants
         return {'microsoft_teams': microsoft_grants.teams, 'microsoft_todo': microsoft_grants.todo}.get(source, microsoft_grants.docs)(sys.modules[__name__], config_path, args)
     service = SERVICES.get(source, source)
     if source not in DELIVERED or not setup_of(service).get('secret'):
@@ -2370,7 +2369,7 @@ def connect_delivered(config_path, args, team_domains=()):
 def connect_grant(config_path, provider, args, team_domains=()):
     """Google (Gmail and Calendar), Microsoft (Outlook mail and calendar) or Zoom, signed in from this paired Machine's
     dashboard with the control plane's own app: {source, grant: {provider, email, refresh_token, scopes}}. The refresh
-    token is kept here only (mail_grants.py); access tokens come from the control plane this Machine is paired with
+    token is kept here only (machine/sources/mail_grants.py); access tokens come from the control plane this Machine is paired with
     (POST <Network>/<provider>-token, with this Machine's own device token), which uses it for that one call and keeps
     nothing, as for a hosted Machine's broker accounts. Each account is checked first with a real read as the address it
     signed in as (check); when one does not check out, nothing is kept. Work or Personal: guess_boundary, with the
@@ -2379,7 +2378,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     {'ok', 'name'}."""
     import timeutil
     from machine.fleet import core as fleet
-    import mail_grants
+    from machine.sources import mail_grants
     name = GRANT_LABELS[provider]
     grant = args.get('grant') if isinstance(args.get('grant'), dict) else {}
     email = str(grant.get('email') or '').strip().lower()
@@ -2435,7 +2434,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
                 account.setdefault('calendar_id', 'primary')
             if tid:
                 account['tenant_id'] = tid
-            if provider == 'microsoft':  # a refused sign-in right after this is Microsoft still settling (ms_graph.py)
+            if provider == 'microsoft':  # a refused sign-in right after this is Microsoft still settling (machine/sources/ms_graph.py)
                 account['connected_at'] = timeutil.clock().strftime('%Y-%m-%dT%H:%M:%S+00:00')
             error = check(config, account)
             if error and not error.startswith(BUSY) and not re.match(r'outlook:HTTP_5\d\d\b', error):  # Graph down, sign-in fine: kept
@@ -2475,7 +2474,7 @@ def zoom_existing(config, email):
 
 def _connect_stripe_grant(config_path, config, key, refresh, previous):
     """connect_grant for Stripe: one account per Stripe account id (no address), checked with a real read first."""
-    import mail_grants
+    from machine.sources import mail_grants
     from machine.fleet.shared_connectors import lasts, received  # noqa: PLC0415
     mail_grants.put(config, 'stripe', key, refresh)
     try:
@@ -2507,7 +2506,7 @@ def _connect_stripe_grant(config_path, config, key, refresh, previous):
 
 
 def slack_signed_in(config, key, boundary=''):
-    """The Slack account for a sign-in with Slack (machine/sources/slack_api.py), its refresh token already kept in mail_grants.py under
+    """The Slack account for a sign-in with Slack (machine/sources/slack_api.py), its refresh token already kept in machine/sources/mail_grants.py under
     `key` ('<team id>:<user id>'): the one this Machine reads through Maton for the same person in the same workspace is
     switched over (same id, same history), else a new one. Who it is and the workspace come from
     Slack itself (auth.test, users.info), then the account is checked with a real read like any other. Returns the
@@ -2550,7 +2549,7 @@ def slack_signed_in(config, key, boundary=''):
 
 def _connect_slack_grant(config_path, config, key, refresh, previous):
     """connect_grant for Slack: one account per workspace and person, checked with a real read first (slack_signed_in)."""
-    import mail_grants
+    from machine.sources import mail_grants
     mail_grants.put(config, 'slack', key, refresh)
     try:
         account = slack_signed_in(config, key)

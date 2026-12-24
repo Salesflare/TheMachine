@@ -5,15 +5,15 @@ import re
 
 from machine import abilities
 import ai_access
-import doc_pages
+from machine.sources import doc_pages
 import doc_writes
 import file_writes
 from machine.sources import google_files
-import google_links
+from machine import google_links
 import timeutil
 from machine import todo_areas
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_texts, doc_write_files, docs_files_offered, load_connector
-from sources import SourceError
+from machine.sources.reading import SourceError
 from machine.owner_error import OwnerError
 
 

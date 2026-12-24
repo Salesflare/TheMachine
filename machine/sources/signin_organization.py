@@ -11,7 +11,7 @@ def organization_of(config, account):
         tid = str(account.get('tenant_id') or '').lower()
         return (tid != CONSUMER_TENANT) if TENANT_ID.fullmatch(tid) else None
     try:
-        import sources
+        from machine.sources import reading as sources
         info = sources.gog_read(config, account, 'oauth2', 'v2', 'oauth2.userinfo.get', {},
                                 'https://www.googleapis.com/auth/userinfo.email')
     except Exception:  # noqa: BLE001 - a hint only: without it the question keeps its plain order

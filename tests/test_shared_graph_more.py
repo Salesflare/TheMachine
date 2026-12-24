@@ -1172,9 +1172,9 @@ class SharedGraphMore(base.SharedGraph):
         self.assertIn(DEAL, self.received(self.mem))
 
     def test_a_documents_own_text_never_goes_also_on_a_board_shared_by_name(self):
-        """A Google Doc's or Word file's text (docs.page, doc_pages.py) is the owner's knowledge: on a project of a board
+        """A Google Doc's or Word file's text (docs.page, machine/sources/doc_pages.py) is the owner's knowledge: on a project of a board
         shared with a chosen teammate, the board's threads go, the document's title and text never."""
-        import doc_pages
+        from machine.sources import doc_pages
         board = self.deal_board()
         account = {'id': 'own-docs', 'service': 'docs', 'boundary': 'work:Acme', 'email': 'own1@acme.example'}
         self.own.config['accounts'] += [account]

@@ -93,15 +93,15 @@ from machine.fleet import task_invites
 from machine.fleet import task_pages
 import help_topics
 import team_learnings
-import authorship
+from machine import authorship
 from machine.learning import corrections
 from machine.learning import loop as learning_loop
 from machine.learning import bring_in
 from machine.learning import missed_work
 from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
-import google_api
-import ms_graph
+from machine.sources import google_api
+from machine.sources import ms_graph
 from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
@@ -111,7 +111,7 @@ from machine.briefings import writer as meeting_writer
 from machine.fleet import meet_link
 from machine.people import places
 import qr
-from sources import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
+from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
                      gog_signed_in_since, gog_signin_command, gog_token_path, mail_account, mailbox_name, owner_credential,
                      rate_limited, transient, upstream_busy)  # reading the owner's sources: errors, credentials, Google and Microsoft
 import browser_login

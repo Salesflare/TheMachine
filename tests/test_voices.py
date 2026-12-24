@@ -244,7 +244,7 @@ class Voices(unittest.TestCase):
         with patch.object(machine_store_voices, 'CHAT_LENGTH_MIN', 20):
             self.assertIn('under 160 characters', self.store.style_text(other))
         # A message The Machine sent for the owner isn't their writing and doesn't count.
-        with patch('authorship.MachineSent.wrote', lambda self, row, text=None: True):
+        with patch('machine.authorship.MachineSent.wrote', lambda self, row, text=None: True):
             self.assertIsNone(self.store.reply_length(self.chat_sid)['median'])
 
     def event_id(self, source_id):

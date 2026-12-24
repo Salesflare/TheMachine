@@ -1315,7 +1315,7 @@ Family and Friends, a family or friend relation).
 
 ## How you write
 
-Voice and style learn only from what the owner wrote themselves (`authorship.py`).
+Voice and style learn only from what the owner wrote themselves (`machine/authorship.py`).
 
 - A draft sent from a to-do comes back in their Sent mail or chat with their name on it. The profile, the voice study,
   the examples a draft matches and the "answered it themselves" lessons skip every message a send job (`action_jobs`)

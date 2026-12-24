@@ -11,7 +11,7 @@ graph = tg.graph
 import enrichment
 import chat_groups
 import machine.sources.whatsapp as machine_sources_whatsapp
-import sources
+from machine.sources import reading as sources
 NOW = tg.NOW.isoformat()
 JPEG = (b'\xff\xd8\xff' + b'0' * 50, 'image/jpeg')
 GROUP = '120363000000000001@g.us'

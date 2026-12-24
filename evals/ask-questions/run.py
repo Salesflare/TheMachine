@@ -78,7 +78,7 @@ def machine(world, folder, lang):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
     import machine.main as main
-    from sources import SourceError
+    from machine.sources.reading import SourceError
     clock = sys.modules['timeutil']
     clock.pin(NOW)
     store = main.Store(Path(folder) / f'{lang}.sqlite')

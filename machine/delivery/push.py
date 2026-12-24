@@ -25,7 +25,7 @@ import next_actions
 from machine import notify
 import qr
 from machine import security_levels
-from sources import credential
+from machine.sources.reading import credential
 from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine import action_basis, todo_states

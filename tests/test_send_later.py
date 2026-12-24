@@ -25,7 +25,7 @@ from machine.export import hold as export_hold
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, proposals, send_later
 from machine.store.decisions import draft_saved
-import sources
+from machine.sources import reading as sources
 
 DRAFTED = '2026-10-19T09:00:00+00:00'
 APPROVED = '2026-10-19T09:05:00+00:00'

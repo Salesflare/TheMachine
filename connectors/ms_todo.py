@@ -34,12 +34,12 @@ from urllib.parse import unquote, urlsplit
 
 from machine import abilities
 from machine.sources import ical
-import ms_graph
+from machine.sources import ms_graph
 from machine.todos import task_sync
 from machine import kinds
 from machine.dashboard_link import dashboard_link
 from machine.text import plain_html
-from sources import MICROSOFT_SERVICES
+from machine.sources.reading import MICROSOFT_SERVICES
 
 APP = 'Microsoft To Do'
 SERVICE = 'ms_todo'

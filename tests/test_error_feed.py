@@ -15,7 +15,7 @@ import error_feed as ef
 import machine.faults as machine_faults
 import machine.main as machine_main
 import machine.store.events as machine_store_events
-import sources
+from machine.sources import reading as sources
 
 
 JWT = '.'.join(['eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiIxMjM0NTY3ODkwIn0', 'c2lnbmF0dXJlLXNpZ25hdHVyZQ'])  # made up

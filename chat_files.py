@@ -30,7 +30,7 @@ import secrets
 import time
 from pathlib import Path
 
-import file_text
+from machine import file_text
 from machine.sources import mail_attachments
 import message_seal
 import portable
@@ -227,7 +227,7 @@ def waiting(db, config, draft, ids):
 
 
 def texts(db, config, draft, ids, each=file_text.TEXT_LIMIT, total=2 * file_text.TEXT_LIMIT):
-    """{file id: text} of a New to-do form's PDFs and text files (file_text.py), for the review that fills the to-do in.
+    """{file id: text} of a New to-do form's PDFs and text files (machine/file_text.py), for the review that fills the to-do in.
     At most `each` characters a file and `total` together. Read here, on the Machine, from the files it keeps; all the
     PDFs together get file_text.APART_SECONDS, so the form never waits longer on files that are slow to read."""
     out, left, until = {}, total, time.monotonic() + file_text.APART_SECONDS

@@ -11,9 +11,9 @@ import io
 import json
 import re
 
-import doc_pages
-import google_links
-from google_links import SHEETS, SLIDES
+from machine.sources import doc_pages
+from machine import google_links
+from machine.google_links import SHEETS, SLIDES
 
 TYPES = {SHEETS: 'Google Sheet', SLIDES: 'Google Slides'}
 SCOPE = {SHEETS: 'https://www.googleapis.com/auth/spreadsheets.readonly',

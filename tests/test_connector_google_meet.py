@@ -14,8 +14,8 @@ from unittest.mock import patch
 
 import assistant
 from machine.fleet import core as fleet
-import google_api
-import mail_grants
+from machine.sources import google_api
+from machine.sources import mail_grants
 import onboarding
 from test_connectors import a, Response
 from connectors import google_meet as meet
@@ -388,7 +388,7 @@ class GoogleMeetTests(unittest.TestCase):
         self.assertFalse([k for k in google_api.WRITE if k.startswith('meet.')])
         # the one Docs write is the Docs connection's approved edit (doc_writes.py), under the drive scope Meet never asks for
         self.assertEqual([k for k in google_api.WRITE if k.startswith('docs.')], ['docs.documents.batchUpdate'])
-        self.assertNotIn('write=True', (Path(google_api.__file__).parent / 'connectors' / 'google_meet.py').read_text())
+        self.assertNotIn('write=True', (Path(google_api.__file__).parents[2] / 'connectors' / 'google_meet.py').read_text())
 
     def test_response_limits_and_clipping_are_explicit(self):
         self.fake.entries[('artifact-1', '')] = {'transcriptEntries': [entry(1, 'p1', 'x' * 400_001)]}

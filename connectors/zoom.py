@@ -6,7 +6,7 @@ it (machine/meetings/meeting_notes.py).
 The sign-in is the owner's own (user-level OAuth, a Zoom Marketplace general app), never an account-wide
 Server-to-Server app: it reads one person's meetings, not their whole company's. The app and its secret live with a token
 broker (a hosting control plane, like the Google and Microsoft ones); the refresh token lives on this Machine only,
-sealed in mail_grants.py, and is sent along to the broker for each short-lived access token. Zoom rotates it on every
+sealed in machine/sources/mail_grants.py, and is sent along to the broker for each short-lived access token. Zoom rotates it on every
 refresh: the broker passes the new one back and it is kept here.
 
     "zoom_broker": {"url": "https://app.example.com/api/zoom/token"},
@@ -92,7 +92,7 @@ def forget_token(email):
 
 def broker_token(config, account, helpers, fresh=False):
     """A short-lived access token through the broker, sending the sign-in kept here and keeping the rotated one."""
-    import mail_grants
+    from machine.sources import mail_grants
     email = str(account.get('email') or '').strip().lower()
     if not email:
         raise helpers.SourceError('zoom_no_email')

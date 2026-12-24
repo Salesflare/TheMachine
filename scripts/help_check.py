@@ -8,7 +8,7 @@ Each article is Markdown with a small front-matter block:
     area: connections
     summary: One line for the article list and search.
     covers: connector:gmail
-    code: onboarding.py, google_api.py
+    code: onboarding.py, machine/sources/google_api.py
     site: Connect Google
     ---
 

@@ -30,7 +30,7 @@ from machine import peak_work
 from machine.meetings import bookings
 from machine.people import bounces
 from machine.todos import check_now
-import doc_pages
+from machine.sources import doc_pages
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
@@ -46,7 +46,7 @@ from machine.sources.exclusions import routine_rules
 from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
-from sources import SourceError, rate_limited, upstream_busy
+from machine.sources.reading import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
 from machine import todo_areas
 

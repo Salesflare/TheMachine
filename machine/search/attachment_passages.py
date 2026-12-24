@@ -320,7 +320,7 @@ def word_blocks(data):
 
 def pdf_blocks(data):
     """A PDF's pages, read in its own capped process (file_text.apart)."""
-    import file_text  # noqa: PLC0415
+    from machine import file_text  # noqa: PLC0415
     return passages.text_blocks(file_text.apart(data, FILE_CHARS, pages=True))
 
 
@@ -378,7 +378,7 @@ def too_old(account):
     covers (gmail.deleted_for_good: their changes never name a deleted message), so a file's parts never outlive a
     deletion this Machine can't see. None for Gmail, whose history names every deletion."""
     from machine.sources.gmail import GONE_DAYS  # noqa: PLC0415
-    from sources import MICROSOFT_SERVICES  # noqa: PLC0415
+    from machine.sources.reading import MICROSOFT_SERVICES  # noqa: PLC0415
     if account.get('service', 'gmail') not in (*MICROSOFT_SERVICES, 'imap'):
         return None
     return (timeutil.clock() - dt.timedelta(days=GONE_DAYS)).isoformat()
@@ -426,7 +426,7 @@ def scan(db, accounts):
 
 def _fetch(config, account, message_id, payload, part):
     """One attachment's bytes: in the message already (Outlook, IMAP, a small Gmail part) or read by its id (Gmail)."""
-    from sources import gog_read  # noqa: PLC0415
+    from machine.sources.reading import gog_read  # noqa: PLC0415
     from machine.text import mime_parts  # noqa: PLC0415
     nodes = [node for node in mime_parts(payload) if str(node.get('partId', '')) == part]
     body = (nodes[0].get('body') or {}) if nodes else {}
@@ -442,7 +442,7 @@ def index_email(app, account, event_id, budget):
     downloads left}. A source error goes to the caller (a 429 rests history work); a message gone at its source leaves
     its parts to the email's own tombstone."""
     from machine.text import message_attachments  # noqa: PLC0415
-    from sources import SourceError, gog_read  # noqa: PLC0415
+    from machine.sources.reading import SourceError, gog_read  # noqa: PLC0415
     store = app.store
     sealer = store.sealer if store.protected else None
     with store.connect() as db:
@@ -502,7 +502,7 @@ def step(app, seconds=SECONDS):
     or busy answer goes to the caller (history_rest); any other failure rests that mailbox ERROR_REST seconds."""
     from machine.sources.gmail import Gmail  # noqa: PLC0415
     from machine.store import history  # noqa: PLC0415
-    from sources import SourceError, rate_limited, upstream_busy  # noqa: PLC0415
+    from machine.sources.reading import SourceError, rate_limited, upstream_busy  # noqa: PLC0415
     started = time.monotonic()
     accounts = {a['id']: a for a in mail_accounts(app.config)}
     if not accounts:

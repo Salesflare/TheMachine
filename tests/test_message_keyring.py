@@ -22,7 +22,7 @@ from pathlib import Path
 import test_message_seal
 from test_message_seal import CANARY, SOURCES, files
 import browser_login
-import mail_grants
+from machine.sources import mail_grants
 import message_keyring
 import message_seal
 import moving

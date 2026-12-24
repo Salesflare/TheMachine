@@ -11,7 +11,7 @@ from unittest import mock
 from machine.fleet import core as fleet
 import machine.main as machine_main
 import onboarding
-import sources
+from machine.sources import reading as sources
 
 import work_removal  # noqa: E402
 

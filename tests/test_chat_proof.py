@@ -15,7 +15,7 @@ graph = a.graph
 from machine.sources import ews_calendar  # noqa: E402
 from machine.sources import ical  # noqa: E402
 from machine.briefings import prep as meeting_prep  # noqa: E402
-import ms_graph  # noqa: E402
+from machine.sources import ms_graph  # noqa: E402
 from machine.people import person_summary  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 import machine.sources.calendar as machine_calendar  # noqa: E402
@@ -327,7 +327,7 @@ class ChatProof(unittest.TestCase):
 
     def test_no_calendar_read_leaves_it_out_of_the_answer(self):
         """Google's and Graph's own requests for events narrow nothing (fields, $select): created is in what comes back."""
-        import google_api
+        from machine.sources import google_api
         asked, window = [], {'timeMin': at(48), 'timeMax': at(-48)}
         event = {'id': 'x', 'createdDateTime': '2026-11-01T08:00:00Z', 'start': {'dateTime': at(-1)[:19], 'timeZone': 'UTC'}, 'end': {'dateTime': at(-2)[:19], 'timeZone': 'UTC'}}
 

@@ -64,7 +64,7 @@ from machine.projects import split as project_split
 from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
-from sources import gog_read, SourceError
+from machine.sources.reading import gog_read, SourceError
 from timeutil import local_day, local_tz, now
 import work_removal
 from machine.owner_error import OwnerError

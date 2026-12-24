@@ -14,9 +14,9 @@ from email.message import EmailMessage
 from email.utils import format_datetime
 import contextlib
 import hashlib
-import google_api
+from machine.sources import google_api
 from machine.sources import mail_attachments
-import ms_graph
+from machine.sources import ms_graph
 from machine.sending import imessage_send, intercom_send, signal_send, smtp_mail, teams_send
 from machine.sending.intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
 from machine.sending.outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status

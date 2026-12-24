@@ -15,7 +15,7 @@ blank, never the email or account). Nothing else is ever written: no other objec
 
 The sign-in is the owner's own (OAuth web server flow with PKCE, scopes api and refresh_token) through The Machine's
 Salesforce app at a token broker (a hosting control plane, like Zoom's); the refresh token lives on this Machine only
-(mail_grants.py) and is sent along for each short-lived access token. The broker answers POST {"email",
+(machine/sources/mail_grants.py) and is sent along for each short-lived access token. The broker answers POST {"email",
 "refresh_token"} with {"access_token", "instance_url", "expires_in"?, "refresh_token"?}:
 
     "salesforce_broker": {"url": "https://app.example.com/api/salesforce/token"},
@@ -79,7 +79,7 @@ def forget_token(email):
 
 def broker_token(config, account, helpers, fresh=False):
     """(access token, instance url) through the broker, sending the sign-in kept here and keeping a rotated one."""
-    import mail_grants
+    from machine.sources import mail_grants
     email = str(account.get('email') or '').strip().lower()
     if not email:
         raise helpers.SourceError('salesforce_no_email')

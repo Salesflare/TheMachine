@@ -46,7 +46,7 @@ import help_chat
 import model_service
 import i18n
 from machine.routines import mail_cleanup
-import ms_graph
+from machine.sources import ms_graph
 import next_actions
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
@@ -57,7 +57,7 @@ from enrichment import _Pinned
 from machine.browser import browser_lease_script
 from machine.sources.gmail import Gmail
 from models import background_model
-from sources import credential, gog_read
+from machine.sources.reading import credential, gog_read
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil

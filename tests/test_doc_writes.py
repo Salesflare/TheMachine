@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from connectors import docs
 import doc_writes as w
-import mail_grants
+from machine.sources import mail_grants
 import next_actions as n
 import talk_live
 from test_connectors import Response
@@ -24,7 +24,7 @@ from test_assistant import event as ux_event
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 FILES = {'doc1': {'account_id': 'acme-docs', 'doc_title': 'Q4 plan', 'provider': 'google'}}
 
@@ -516,7 +516,7 @@ class Google(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [GMAIL, ACCOUNT]}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleWrites(self)
         patch('urllib.request.OpenerDirector.open', side_effect=self.fake.respond).start()
@@ -713,7 +713,7 @@ class Microsoft(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'microsoft_broker': {'url': 'https://cp.example/api/microsoft/token'},
                        'accounts': [OUTLOOK, ACCOUNT]}
         mail_grants.put(self.config, 'microsoft', OWNER, 'refresh-1')
-        import ms_graph
+        from machine.sources import ms_graph
         ms_graph._tokens.clear()
         self.granted = ['Files.Read.All', 'Files.ReadWrite.All']
         self.requests, self.file, self.tag, self.created = [], word('<w:r><w:t>Launch in week 2.</w:t></w:r>'), 1, {}

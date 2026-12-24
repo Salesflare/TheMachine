@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-import sources
+from machine.sources import reading as sources
 from machine.todos import task_sync
 import timeutil
 from machine import stamps
@@ -500,7 +500,7 @@ def _chunks(db, sql, values, size=500):
 def _credential(account):
     name = account.get('credential')
     if not name and account.get('transport') == 'graph' and account.get('email'):
-        import ms_graph
+        from machine.sources import ms_graph
         name = ms_graph.credential_name(account['email'])  # an Outlook sign-in with this install's own app
     return name
 

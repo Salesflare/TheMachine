@@ -86,7 +86,7 @@ from machine.people import record_log
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 import voice_input
 import whatsapp_images

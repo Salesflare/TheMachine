@@ -17,7 +17,7 @@ import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import machine.store.cards as machine_store_cards
-import sources
+from machine.sources import reading as sources
 import zoneinfo
 li = machine_sources_connectors.load_connector('linkedin')
 H = machine_sources_connectors.CONNECTOR_HELPERS

@@ -35,7 +35,7 @@ from machine.sources.slack import Slack
 from machine.sources.telegram import Telegram
 from machine.sources.whatsapp import WhatsApp
 from machine.store import message_view
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 NOW = '2026-12-09T10:00:00+00:00'
 TOMORROW = '2026-12-10T10:30:00+00:00'

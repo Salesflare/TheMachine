@@ -25,7 +25,7 @@ import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.store import action_outcomes
 from machine.owner_error import OwnerError
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-11-16T12:00:00+00:00'
 OWNER, ROBIN, KIT = 'u-owner', 'u-robin', 'u-kit'

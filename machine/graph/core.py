@@ -303,7 +303,7 @@ def touches(kind, m, owner, wrote_to):
     """[(identifier, name, weight, role)] for one signal. Roles: 'owner' (the owner wrote to them),
     'them' (they wrote to the owner directly), 'met' (a meeting with the owner), 'seen' (present).
     A system or relay address is never one of them."""
-    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else __import__('doc_pages').graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
+    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else __import__('machine.sources.doc_pages', fromlist=['x']).graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
 
 
 def relayed(kind, m):

@@ -30,7 +30,7 @@ from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
 import next_actions
 from machine.shared_accounts import intercom_signin
-from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
+from machine.sources.reading import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 from machine import todo_areas
 

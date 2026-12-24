@@ -472,7 +472,7 @@ def marked(rows, run=None, whole=False, owner=False):
 # notes (an Obsidian note, a Notion page with its text), with the source its text is marked untrusted as (its service)
 NOTE_KINDS = {kind: row['service'] for kind, row in kinds.KINDS.items() if row['notes']}
 NOTE_SERVICES = set(NOTE_KINDS.values())
-DOC_TEXT = 'docs.page'  # a Docs connection's document text (doc_pages.py): read by a model through note-find only
+DOC_TEXT = 'docs.page'  # a Docs connection's document text (machine/sources/doc_pages.py): read by a model through note-find only
 
 
 def notes_name(config, ids):

@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.fleet import trust as ft  # noqa: F401  (the grant checks the receivers run)
-import mail_grants
+from machine.sources import mail_grants
 import onboarding
 from machine.fleet import shared_connectors
 from connectors import stripe
@@ -20,7 +20,7 @@ from test_connectors import FOR_ONBOARDING, Response
 from test_shared_connectors import FLEET, FakeNetwork, FakeRelay, shared_as
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {'id': 'billing', 'service': 'stripe', 'transport': 'broker', 'boundary': 'work:Acme', 'stripe_account': 'acct_1AbCdEf',
            'account_name': 'Acme Billing', 'poll_seconds': 900}

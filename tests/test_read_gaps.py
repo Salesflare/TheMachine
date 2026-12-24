@@ -17,7 +17,7 @@ import machine.sources.gmail as gmail
 from machine.sources import signal_chats, telegram, whatsapp
 from machine.store import history
 import signal_store
-import sources
+from machine.sources import reading as sources
 import telegram_store
 import test_live_arrival
 

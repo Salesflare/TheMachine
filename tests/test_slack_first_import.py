@@ -5,7 +5,7 @@ import unittest
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import machine.sources.slack as machine_sources_slack
-import sources
+from machine.sources import reading as sources
 
 
 DAY = 86400

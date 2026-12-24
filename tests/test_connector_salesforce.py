@@ -16,10 +16,10 @@ from connectors import salesforce
 from machine.people import crm
 from machine.people import crm_sync
 import enrichment
-import mail_grants
+from machine.sources import mail_grants
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-11-09T12:00:00+00:00'
 ACCOUNT = {**salesforce.SETUP['account'], 'email': 'owner@acme.example'}

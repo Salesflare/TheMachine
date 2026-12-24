@@ -2,7 +2,7 @@
 import re
 
 from machine.sources.slack import Slack, slack_hiccup
-from sources import SourceError, rate_limited, transient
+from machine.sources.reading import SourceError, rate_limited, transient
 
 APP_ID = 'A0CD1K2KNRZ'  # The Machine's Slack app, public: what its bot user carries on its Slack profile
 
