@@ -98,16 +98,23 @@ def collect(box, fleet, request, round_, state, due):
     if now and last and last['steady'] == steady and not due:
         found = [(dict(r), *rest) for r, *rest in last['found']]
     if found is None:
+        chose = _chosen(box, fleet)[0]
         # The reads themselves in a process of their own (machine/shared_graph/apart.py): page requests don't wait on them
         try:
             found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'],
                               request['kept'], request['grants'], reads=True)
         except (apart.Busy, apart.Stopped):  # no in-process collect on top of the server's own memory
             return None, None
+        read = None
         if found is None:  # where a child can't run: here, as before, and then read every round (apart.reading)
             with box.connect() as db:
-                return apart.collect(db, request), None
-        found, read = found
+                found = apart.collect(db, request)
+        else:
+            found, read = found
+        if _chosen(box, fleet)[0] != chose:  # kept private, taken off a board or the like while it read (half a minute on a big
+            return None, None  # mailbox): what it read is from before that, and the next round reads again (publish)
+        if read is None:
+            return found, None
         if set(counted(read)) - set(reads):  # a table it hadn't read before: counted from now on, this round's not kept
             with box.connect() as db:
                 watch_reads(db, counted(read))
@@ -143,6 +150,15 @@ def choices(box, db, fleet):
     return hashlib.sha256(sg.canon(state)).hexdigest(), back
 
 
+def _chosen(box, fleet):
+    """choices() on a connection of its own, or (None, ()) when it can't tell."""
+    try:
+        with box.connect() as db:
+            return choices(box, db, fleet)
+    except (sqlite3.Error, ValueError, TypeError, KeyError, AttributeError):
+        return None, ()
+
+
 def publish(box, group, me, found, force):
     """graph_publish, the part of a round that reads every shared thread (most of its work): every PUBLISH_EVERY, as a
     new client thread waits out HOLD anyway. Every round still when it is forced (a member OK, Share now, an admin's
@@ -151,11 +167,7 @@ def publish(box, group, me, found, force):
     while paused or off, fetching what teammates sent) runs every round. Whether it published."""
     fleet = group['id']
     last = box.__dict__.setdefault('_graph_published', {}).get(fleet)
-    try:
-        with box.connect() as db:
-            digest, back = choices(box, db, fleet)
-    except (sqlite3.Error, ValueError, TypeError, KeyError, AttributeError):
-        digest, back = None, ()  # can't tell: publish, as before
+    digest, back = _chosen(box, fleet)  # None: can't tell, so it publishes, as before
     at = time.monotonic()
     if not force and digest and last and at - last[0] < PUBLISH_EVERY and digest == last[1] and set(back) <= last[2]:
         return False

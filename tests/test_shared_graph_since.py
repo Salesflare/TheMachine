@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from machine import stamps
+from machine import forgotten_people, stamps
 from machine.shared_graph import core as sg
 from machine.shared_graph import apart
 from machine.shared_graph import since
@@ -83,6 +83,68 @@ class Since(base.SharedGraph):
         self.assertGreaterEqual(self.reads(), 1)
         self.assertIn('Make it fifty seats.', json.dumps(self.team(self.mem, 'team_mail')))
         self.same_as_reading_everything()
+
+    def private_meanwhile(self, there):
+        """The read takes half a minute on a big mailbox: Keep private pressed meanwhile counts for what it was to send.
+        there: it read in a process of its own."""
+        self.olive_mail()
+        self.rounds()
+        self.assertIn(BODY, json.dumps(self.team(self.mem, 'team_mail')))
+        self.add(self.own, mail('work', 41, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Renewal quote', 'Our budget is 90k.', 1, 't-renewal'))
+        run, here = apart.run.side_effect, apart.collect
+
+        def press():
+            with self.own.store.connect() as db:
+                sg.keep_private(db, 'email:lee@client.example')
+
+        def child(*args, **more):
+            found = run(*args, **more) if there else None
+            press()
+            return found
+
+        def collect(db, request):
+            found = here(db, request)
+            db.commit()
+            press()
+            return found
+        calls = len(self.net.calls)
+        with patch.object(apart, 'run', side_effect=child if there else lambda *a, **k: None), patch.object(apart, 'collect', here if there else collect):
+            self.own.graph_round(force=True)
+        self.assertEqual(self.puts(calls), [])
+        self.own.graph_round()  # the next round, by itself: what went before is taken back
+        self.rounds()
+        self.assertNotIn('90k', json.dumps(self.team(self.mem, 'team_mail')))
+        self.assertNotIn(BODY, json.dumps(self.team(self.mem, 'team_mail')))
+        self.same_as_reading_everything()
+
+    def test_what_the_owner_keeps_private_while_a_publish_reads_never_goes(self):
+        self.private_meanwhile(True)
+
+    def test_nor_when_it_reads_in_the_app_itself(self):
+        self.private_meanwhile(False)
+
+    def test_a_join_and_a_deletion_make_the_kept_sharing_rules_again(self):
+        """Two addresses on nobody in the Graph, one of someone kept private: joined, the other is private at once, in what
+        a teammate's question may be answered from too. And someone deleted for good while kept private."""
+        self.olive_mail()
+        self.add(self.own, mail('work', 42, 'V <vera@new.example>', 'own1@acme.example', 'Terms', 'From her other address.', 1, 't-vera'),
+                 mail('work', 43, 'Z <zed@far.example>', 'own1@acme.example', 'Terms', 'From him.', 1, 't-zed'))
+        self.judge(self.own, ('work-42', 'client', 'Terms'), ('work-43', 'client', 'Terms'))
+        with self.own.store.connect() as db:
+            db.execute("DELETE FROM graph_nodes WHERE id IN ('email:vera@new.example','email:vera@old.example','email:zed@far.example')")
+            db.execute("INSERT INTO share_private(node_id,at) VALUES('email:vera@old.example',?)", (timeutil.now(),))
+            db.execute("UPDATE share_threads SET sorted_at='2026-01-01T00:00:00+00:00'")  # past the hold
+
+        def goes(source):
+            with self.own.store.connect() as db:
+                return self.own.team_gate(db, FLEET)(dict(db.execute('SELECT id,account_id,kind,metadata FROM events WHERE source_id=?', (source,)).fetchone()))
+        self.assertEqual((goes('work-42'), goes('work-43')), (True, True))
+        with self.own.store.connect() as db:
+            db.execute("INSERT INTO graph_merges(a,b,same,created_at) VALUES('email:vera@new.example','email:vera@old.example',1,?)", (timeutil.now(),))
+        self.assertEqual((goes('work-42'), goes('work-43')), (False, True))
+        with self.own.store.connect() as db:
+            forgotten_people.remember_private(db, {'zed@far.example'}, timeutil.now())
+        self.assertEqual((goes('work-42'), goes('work-43')), (False, False))
 
     def test_what_a_graph_build_rewrites_and_a_publish_never_reads_reads_nothing_again(self):
         self.olive_mail()
