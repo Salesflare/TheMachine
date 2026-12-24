@@ -312,6 +312,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     `machine/graph/describe.py` is none either: a sentence in the Graph's search as the list's filters (its prompt is
     `machine/prompts/graph_filter.py`, the dashboard's side `dashboard/graph-describe.js`), and the filters on job
     title, role, city and country.
+    `machine/graph/asked.py` notes who asked for a build and what a try waited for, for a slow build's log line (`asked=`, `waited=`).
     `machine/graph/resume.py` keeps what the last published build stood for (graph_state.kept), so a restart with no edit,
     setting or new Graph code waits out the rest of its half hour instead of building again.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the

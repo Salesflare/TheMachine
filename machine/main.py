@@ -128,6 +128,7 @@ from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
 from machine import openclaw_cli, openclaw_off, todo_states
+from machine.graph import asked as graph_asked
 from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
@@ -324,7 +325,7 @@ class App(*APP_MIXINS):
         self.token = credential(config, 'api-token')
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()
-        self.graph_dirty = threading.Event()
+        self.graph_dirty = graph_asked.Asked()
         # Check now (machine/todos/check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()
         self.store.phone_read = self.phone_read
