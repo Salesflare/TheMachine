@@ -40,6 +40,7 @@ MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
 PROMPT_CHARS = 60000
 WAIT = 25           # seconds a start that is ready still waits for the turn
 NO_CHANGE = 'not_a_change'
+NO_DRAFT = 'no_draft'  # nothing to rewrite: a first draft may still be one turn's
 PENDING = voices.LESSON_PENDING
 LESSON_DAYS, LESSON_TRIES, LESSON_EVERY = 3, 3, 120
 
@@ -81,7 +82,7 @@ class OneTurnChangeApp:
             LOG.warning('change turn not asked error=%s', type(error).__name__)
             return None
         if isinstance(asked, str):
-            if asked != NO_CHANGE:  # else the reply turn says why it isn't one (one_turn.py)
+            if asked not in (NO_CHANGE, NO_DRAFT):  # else the reply turn says why it isn't one (one_turn.py)
                 self._timed(job['job_id'])['why'] = asked
             return None
         turn = ChangeTurn()
@@ -122,7 +123,7 @@ class OneTurnChangeApp:
             row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (sid,)).fetchone()
         actions = next_actions.actions(row['next_action']) if row and row['next_action'] else []
         if len(actions) != 1 or actions[0].get('kind') not in DRAFT_TAKES or not str(actions[0].get('body') or '').strip():
-            return 'no_draft'
+            return NO_DRAFT
         if any(actions[0].get(k) for k in MORE_TO_IT) or actions[0]['kind'] == 'email' and actions[0].get('quote'):
             return 'draft_with_more'
         return note['feedback'].strip(), actions[0]

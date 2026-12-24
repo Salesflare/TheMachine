@@ -31,7 +31,7 @@ from machine.meetings import bookings
 from machine.people import bounces
 from machine.todos import check_now
 from machine.sources import doc_pages
-from machine.search import embeddings
+from machine.search import asked_vectors, embeddings
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
 from machine.store import graph_history
@@ -774,6 +774,8 @@ class HistoryApp:
         facts = self.store.embed_new_facts(settings)
         done = embeddings.embed_pending(self.store.connect, settings, 16)
         if done == 16 or facts == FACT_VECTOR_BATCH:
+            return 5
+        if self.store.asked_ahead(settings) == asked_vectors.AT_ONCE:  # what the open to-dos are about, after every new message
             return 5
         return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
 

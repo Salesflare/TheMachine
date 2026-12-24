@@ -10,7 +10,7 @@ import unicodedata
 
 from machine import change_log
 from machine.people import contact_facts
-from machine.search import embeddings
+from machine.search import asked_vectors, embeddings
 from machine.people import fact_links
 from machine.learning import loop as learning_loop
 from machine.config import LOG
@@ -288,7 +288,8 @@ def area_facts(db, facts, area, accounts):
     if area is None:
         return facts
     who = fact_links.records(db, {n for f in facts for n in f.get('about') or ()})
-    return [f for f in facts if in_area(f, area, who, row_sides.fact_side(db, f, accounts))]
+    told = row_sides.fact_sides(db, facts, accounts)
+    return [f for f in facts if in_area(f, area, who, told[f['id']])]
 
 
 def suggestion_scope(account_ids, accounts, area=None):
@@ -1208,13 +1209,36 @@ class FactsStore:
         title, text and latest note, its own facts and those about the records on its signals). accounts (the
         configured ones): the to-do's area (suggestion_scope) keeps the other area's out."""
         with self.connect() as db:
-            card = db.execute('SELECT account_ids,area,title,body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-            note = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
+            card, text = self.asked_of(db, suggestion_id)
             channels = [voice_channel(EVENT_CHANNELS[k]) for k in card_channels(db, suggestion_id)[0] if k in EVENT_CHANNELS]
         area = None if accounts is None else suggestion_scope(card['account_ids'] if card else '[]', accounts, card['area'] if card else None)
-        asked = {'todo': suggestion_id, 'area': area, 'accounts': accounts, 'channels': channels, 'title': card['title'] if card else '',
-                 'text': ' '.join(filter(None, (card['body'], note['feedback'] if note else ''))) if card else ''}
+        asked = {'todo': suggestion_id, 'area': area, 'accounts': accounts, 'channels': channels, 'title': card['title'] if card else '', 'text': text}
         return self.facts_picked(asked, kind, settings, limit, all_under, top, floor)
+
+    @staticmethod
+    def asked_of(db, suggestion_id):
+        """(the to-do's row, the text its facts are picked by: its own and the owner's latest note on it)."""
+        card = db.execute('SELECT account_ids,area,title,body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        note = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
+        return card, ' '.join(filter(None, (card['body'], note['feedback'] if note else ''))) if card else ''
+
+    @functools.cached_property
+    def asked_vectors(self):
+        return asked_vectors.AskedVectors()
+
+    def asked_ahead(self, settings):
+        """A small background request (embed_pass) for the vectors of what the newest open to-dos are about, so that a start
+        picks its rules and facts without waiting for the embedding server. How many it got; an error leaves them for the
+        next pass."""
+        if not settings:
+            return 0
+        with self.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM suggestions WHERE status IN ('pending','ready') ORDER BY created_at DESC LIMIT ?", (asked_vectors.AHEAD,))]
+            cards = [self.asked_of(db, i) for i in ids]
+        try:
+            return self.asked_vectors.ahead(settings, [embeddings.document(card['title'] or '', text) for card, text in cards if card])
+        except embeddings.EmbeddingError:
+            return 0
 
     def facts_picked(self, asked, kind='fact', settings=None, limit=3000, all_under=FACTS_ALL_UNDER, top=FACTS_TOP, floor=FACTS_FLOOR):
         """What was learned (kind fact, or draft rules) that one piece of work needs, the one selector of a
@@ -1236,7 +1260,7 @@ class FactsStore:
             with_about(db, facts)
             near = fact_links.todo_records(db, todo) if todo and any(f['about'] for f in facts) else set()
             who = fact_links.records(db, {n for f in facts for n in f['about']})
-            told = {f['id']: row_sides.fact_side(db, f, asked['accounts']) for f in facts} \
+            told = row_sides.fact_sides(db, facts, asked['accounts']) \
                 if asked.get('area') and asked.get('accounts') is not None else {}
         facts = self.in_scope(facts, asked, who, near, told)
         for f in facts:  # a line says who it is about when its own words don't
@@ -1326,12 +1350,15 @@ class FactsStore:
         with self.connect() as db:
             stored = {r['fact_id']: embeddings.unpack(r['vector']) for r in db.execute('SELECT fact_id,vector FROM fact_vectors WHERE model=?', (key,))}
         missing = [f for f in facts if f['id'] not in stored]
-        vectors = embeddings.embed(settings, [embeddings.document('none', f['text']) for f in missing] + [asked], timeout)
         if missing:
+            vectors = embeddings.embed(settings, [embeddings.document('none', f['text']) for f in missing] + [asked], timeout)
+            self.asked_vectors.put(settings, asked, vectors[-1])
             with self.connect() as db:
                 save_fact_vectors(db, key, missing, vectors)
             stored.update({f['id']: v for f, v in zip(missing, vectors)})
-        asked = vectors[-1]
+            asked = vectors[-1]
+        else:
+            asked = self.asked_vectors.get(settings, asked, timeout)
         return sorted(((embeddings.cosine(asked, stored[f['id']]), f) for f in facts), key=lambda x: -x[0])
 
     def embed_new_facts(self, settings, limit=FACT_VECTOR_BATCH, timeout=FACT_VECTOR_TIMEOUT):
