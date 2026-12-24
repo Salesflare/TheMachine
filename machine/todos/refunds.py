@@ -103,7 +103,9 @@ def check(row, refund, due, today, own=False):
         raise ValueError('A refund is promised in the payer\'s message, not one the owner sent: event_id is that message')
     text = _text(row['title'], row['body'])
     currency = str(refund.get('currency') or '').strip().upper()
-    amount = subscriptions.money(refund.get('amount'))
+    # "EUR 84.00" next to currency EUR is that amount too: refused as such, it cost a second answer for the same one
+    written = {(v, c) for v, c, _ in subscriptions.amounts(str(refund.get('amount') or ''))}
+    amount = written.pop()[0] if len(written) == 1 and {c for _, c in written} == {currency} else subscriptions.money(refund.get('amount'))
     if amount is None or (amount, currency) not in {(v, c) for v, c, _ in subscriptions.amounts(text)}:
         raise ValueError('refund amount and currency are the ones the message shows ("42.00", "EUR"). When it shows none, '
                          'or the amount is unclear, record no refund and no promise')

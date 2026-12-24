@@ -259,6 +259,13 @@ def continuation(value, helpers):
     return value
 
 
+def whose(owners, me):
+    """Whose a story is, in words: Shortcut gives only member ids, which tell the review nothing about the owner."""
+    if me in owners:
+        return "the owner's" + (', with others' if len(owners) > 1 else '') + '. A step this move leaves is theirs to do'
+    return "someone else's, not the owner's: theirs to do" if owners else "no one's yet"
+
+
 def moves(source, story, window, member, helpers):
     if not isinstance(story, dict) or type(story.get('id')) is not int or story['id'] <= 0:
         raise helpers.SourceError('shortcut_invalid_story')
@@ -300,7 +307,7 @@ def moves(source, story, window, member, helpers):
             body = '\n'.join([f'Moved: {before} → {after}',
                               'Current story context (may be newer than this move):',
                               f"Current state ID: {story.get('workflow_state_id', '')}",
-                              f"Owner IDs: {', '.join(story.get('owner_ids') or [])}",
+                              'Whose story: ' + whose(story.get('owner_ids') or [], member['id']),
                               f"Requested by: {story.get('requested_by_id') or ''}",
                               f"Deadline: {story.get('deadline') or ''}",
                               f"Blocked: {bool(story.get('blocked'))}; completed: {bool(story.get('completed'))}",
@@ -325,7 +332,7 @@ def read_as(kind, title, body, metadata):
     the bookkeeping around them (the owners, the state and who asked come as ids)."""
     shown = []
     for line in str(body or '').split('\n'):
-        if re.fullmatch(r'Current story context \(.*\):|Current state ID: ?\d*|Owner IDs:.*|Requested by:(?: [0-9a-f-]{36})? ?|Deadline: ?|Moved: \d+ → .*|Moved: .* → \d+', line):
+        if re.fullmatch(r'Current story context \(.*\):|Current state ID: ?\d*|Owner IDs:.*|Whose story:.*|Requested by:(?: [0-9a-f-]{36})? ?|Deadline: ?|Moved: \d+ → .*|Moved: .* → \d+', line):
             continue
         if found := re.fullmatch(r'Moved: (.+) → (.+)', line):
             line = i18n.t('Moved from {} to {}', found[1], found[2])

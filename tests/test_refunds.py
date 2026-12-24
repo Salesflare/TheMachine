@@ -103,6 +103,12 @@ class Refunds(unittest.TestCase):
             db.row_factory = None
             self.assertNotIn(b'A-1042', db.execute('SELECT refund FROM promises WHERE id=?', (pid,)).fetchone()[0])
 
+    def test_an_amount_written_with_its_currency_is_that_amount(self):
+        pid = self.record(refund={'amount': 'EUR 42.00', 'currency': 'EUR'})['id']
+        self.assertEqual(json.loads(self.promise(pid)['refund'])['amount'], '42.00')
+        with self.assertRaisesRegex(ValueError, 'refund amount and currency'):  # another currency than it says
+            self.record(refund={'amount': 'USD 42.00', 'currency': 'EUR'})
+
     def test_quality_or_nothing_amount_day_and_payer_must_show_in_the_message(self):
         with self.assertRaisesRegex(ValueError, 'refund amount and currency'):
             self.record(refund={'amount': '24.00', 'currency': 'EUR'})

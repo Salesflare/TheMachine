@@ -481,6 +481,14 @@ def owner_card_alike(db, own, rows, event_ids, project=None, limit=4):
     return list(found.values())[:limit]
 
 
+def support_ask(db, card_id, rows):
+    """Whether these signals or this card's evidence hold a support conversation. That is one customer's own matter: a
+    project it shares with another customer's ("Customer support", the owner's company) says nothing about whose it is."""
+    ask = lambda kinds: 'intercom.conversation' in kinds
+    return ask({r['kind'] for r in rows}) or ask({r[0] for r in db.execute(
+        'SELECT kind FROM events WHERE id IN (SELECT value FROM json_each((SELECT event_ids FROM suggestions WHERE id=?)))', (card_id,))})
+
+
 def same_matter_cards(db, event_ids, project=None, limit=4):
     """Open cards that may be about the same matter: they share the people a signal is directly about, or its
     project. Only the reviewer can tell by meaning, so these are asked about, never merged by themselves."""
@@ -823,7 +831,7 @@ class CardsStore:
                     alike = same_matter_cards(db, event_ids, project)
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
-                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids, project)]
+                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
                     if alike:
                         raise ValueError('Not saved yet. These open cards share people or the project with this signal: '
                                          + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
