@@ -558,6 +558,9 @@ class HandledCheckApp:
                 return self.held_end(row, 'replaced')
             # the new run is told these messages: its own save isn't stopped to name them again
             self.__dict__.setdefault('_handled_shown', {}).setdefault('job:' + again, set()).update(newer.shown)
+            with self.store.connect() as db:
+                times = preparation_state.times_handed_back(db, row['suggestion_id'])
+            LOG.info('held save handed back job=%s to=%s times=%d', job_id, again, times)
             return self.held_end(row, 'handed_back')
         except ValueError as error:  # the run is over: it counts as ended without a result, with its retry
             LOG.warning('held save refused job=%s error=%s', job_id, type(error).__name__)
