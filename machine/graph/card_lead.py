@@ -379,7 +379,8 @@ def _judged(db, cards, nodes=None):
         if len(_JUDGED) + len(judged) > JUDGED_MOST:
             _JUDGED.clear()
         _JUDGED.update(judged)
-    sure.update({card: (everyone[card], found) for card, found in away.items()})
+    if nodes is not None:  # a page's: made ahead, the next message in would end it before anybody asks
+        sure.update({card: (everyone[card], found) for card, found in away.items()})
     return {**out, **{card: (there[card], found) for card, found in away.items()}}
 
 
