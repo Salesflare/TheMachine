@@ -135,7 +135,7 @@ WRITE = {
     'folders.create': ('POST', '/me/mailFolders', 'Mail.ReadWrite'),
     'messages.move': ('POST', '/me/messages/{id}/move', 'Mail.ReadWrite'),
     'messages.update': ('PATCH', '/me/messages/{id}', 'Mail.ReadWrite'),
-    # An owner-approved doc write (doc_writes.py through connectors/docs.py Writer), with Files.ReadWrite.All from Allow
+    # An owner-approved doc write (machine/sending/doc_writes.py through connectors/docs.py Writer), with Files.ReadWrite.All from Allow
     # edits: a Word file's new content with If-Match on the eTag read right before, or a new .docx in the OneDrive root
     'drives.item.content': ('PUT', '/drives/{drive}/items/{id}/content', 'Files.ReadWrite.All'),
     'drive.root.upload': ('PUT', '/me/drive/root:/{name}:/content', 'Files.ReadWrite.All'),

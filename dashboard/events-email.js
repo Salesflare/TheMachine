@@ -16,7 +16,7 @@ const VIA_NAME={gmail:'Gmail',mail:'Email',gdocs:'Google Docs',file:'Doc',gcal:'
 // On a button that already says what it does, the logo is only a picture (hidden from screen readers).
 const viaIco=(k,quiet,via=t(VIA_NAME[k]||SOURCE_KINDS.sends[k]?.name||service(k)||'The source'))=>k?quiet?html`<i class="via-ico via-${k}" aria-hidden="true"></i>`:html`<i class="via-ico via-${k}" role="img" aria-label="${via}" title="${via}"></i>`:'';
 const stepVia=k=>k==='finish'?'browser':/^(slack|whatsapp|telegram|signal|imessage|linkedin|x|intercom|teams|linear|handoff)$/.test(k)?k:'';
-// A final step on GitHub that runs with gh or a GitHub MCP server (github_route.py) shows GitHub's logo, else the browser.
+// A final step on GitHub that runs with gh or a GitHub MCP server (machine/sending/github_route.py) shows GitHub's logo, else the browser.
 // Mail and calendar steps by their account: Gmail or Outlook, Google or Outlook Calendar, else the plain line icon
 const mailVia=svc=>['gmail','outlook'].includes(svc)?svc:'mail',calVia=svc=>svc==='calendar'?'gcal':svc==='outlook_calendar'?svc:'cal';
 const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):stepVia(a?.kind);

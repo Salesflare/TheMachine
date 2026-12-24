@@ -35,7 +35,7 @@ from machine import mail_senders
 import next_actions
 from machine import own_addresses
 from machine.sending import signatures
-import slack_send
+from machine.sending import slack_send
 import timeutil
 from machine import model_reply, owner_name, reply_target, todo_states
 from machine.app import inbox

@@ -12,7 +12,7 @@ import uuid
 from types import SimpleNamespace
 
 import ai_access
-import doc_writes
+from machine.sending import doc_writes
 import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge

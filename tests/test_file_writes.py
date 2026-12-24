@@ -1,4 +1,4 @@
-"""Owner-approved edits to a linked Google Sheet or Slides file (file_writes.py through doc_writes.py): drafted against
+"""Owner-approved edits to a linked Google Sheet or Slides file (machine/sending/file_writes.py through machine/sending/doc_writes.py): drafted against
 the file as it is, pinned, shown before and after, written once and checked by reading back. Google Sheets, Slides and
 the broker are faked over HTTP with made-up files: nothing goes out."""
 import io
@@ -12,8 +12,8 @@ import urllib.error
 import urllib.parse
 
 from connectors import docs
-import doc_writes as w
-import file_writes as f
+from machine.sending import doc_writes as w
+from machine.sending import file_writes as f
 from machine.sources import google_files
 from machine.sources import mail_grants
 import next_actions as n

@@ -12,7 +12,7 @@ from machine.store import todo_context
 import chat_groups
 from machine.people import crm_fixes
 from machine.people import crm_import
-import doc_writes
+from machine.sending import doc_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
@@ -643,7 +643,7 @@ class CardActionsApp:
                 doc_files=self.gated_files(doc_files,self.doc_area({'account_ids':row['account_ids'],'area':pin[0] if pin else None}))
             except OwnerError:
                 doc_files={}
-        # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
+        # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (machine/sending/doc_writes.py)
         doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
                                        doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),refused=self.doc_refused)
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (machine/sending/linear_writes.py)

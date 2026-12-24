@@ -34,10 +34,10 @@ by its id too (machine/sources/google_files.py), with spreadsheets.readonly and 
 with a wider scope the owner's gog sign-in already holds. Gmail's and gog's scopes never change.
 
 Writes, each only after the owner's OK on exactly that: drive.replies.create through Replier, for an approved doc_reply
-(next_actions.py), and a new doc or a pinned edit through Writer, for an approved doc_write (doc_writes.py). Writing docs
+(next_actions.py), and a new doc or a pinned edit through Writer, for an approved doc_write (machine/sending/doc_writes.py). Writing docs
 needs Google's drive scope (the same one as replies; a new doc also works with drive.file), and Microsoft's
 Files.ReadWrite.All, which comes with connecting Microsoft OneDrive (Allow edits only for a connection from before).
-A linked Sheet or Slides file is edited with drive.file, once the owner gave access to it (file_writes.py).
+A linked Sheet or Slides file is edited with drive.file, once the owner gave access to it (machine/sending/file_writes.py).
 """
 import datetime as dt
 import hashlib
@@ -299,7 +299,7 @@ class Google:
             if category:
                 raise self.helpers.SourceError(category, error.status) from None
             raise
-        import doc_writes  # noqa: PLC0415
+        from machine.sending import doc_writes  # noqa: PLC0415
         paragraphs = doc_writes.google_paragraphs(doc)
         text = '\n'.join(p['text'] for p in paragraphs)
         # its headings too, so each kept part says its section (doc_pages.page, machine/search/passages.py)
@@ -1167,7 +1167,7 @@ def writes_on(config, account, helpers):
         granted = google_scopes(config, helpers, sign)
         # drive does both; documents edits a doc by its id, drive.file makes a new one (a Google Docs sign-in has these two);
         # a linked Sheet or Slides file is edited with drive.file where its account page turns that on (file_writes.can_write)
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         from machine.sources.connectors import docs_files_write_offered  # noqa: PLC0415
         offered = docs_files_write_offered(config, account)
         return (({'create'} if granted & {REPLY_SCOPE, FILE_SCOPE} else set()) | ({'edit'} if granted & {REPLY_SCOPE, DOCS_SCOPE} else set())
@@ -1177,7 +1177,7 @@ def writes_on(config, account, helpers):
 
 
 class Writer:
-    """The doc writes (doc_writes.py decides what): a new doc, or an edit pinned to the version the owner approved.
+    """The doc writes (machine/sending/doc_writes.py decides what): a new doc, or an edit pinned to the version the owner approved.
     Notion's own (connectors/notion.py) for a Notion connection, Obsidian's (obsidian_writes.py) for a vault."""
 
     def __new__(cls, config, account, helpers):
@@ -1243,9 +1243,9 @@ class Writer:
         return self.source.call('docs.documents.get', {'documentId': file_id}, **({'scope': scope} if scope else {}))
 
     def file_call(self, kind, method, params, body=None, write=False):
-        """A linked Google Sheet or Slides file (file_writes.py): a read with the narrowest scope that reads it, a write
+        """A linked Google Sheet or Slides file (machine/sending/file_writes.py): a read with the narrowest scope that reads it, a write
         with file_writes.write_scope (drive.file, or a wider scope a sign-in from before holds). Never through gog."""
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         from machine.sources import google_files  # noqa: PLC0415
         if self.gog or self.provider != 'google':
             raise self.helpers.SourceError('docs_edit_unsupported')
@@ -1260,7 +1260,7 @@ class Writer:
     def file_opens(self, kind, file_id):
         """Whether a write to this Sheet or Slides file can go through: always with a scope from before; with drive.file
         only once the owner gave access to it (Give access, file_writes.access_link). Drive's 403 or 404: not yet."""
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         if file_writes.write_scope(kind, self.granted()) != FILE_SCOPE:
             return True
         try:

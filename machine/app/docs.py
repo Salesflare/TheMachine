@@ -6,8 +6,8 @@ import re
 from machine import abilities
 import ai_access
 from machine.sources import doc_pages
-import doc_writes
-import file_writes
+from machine.sending import doc_writes
+from machine.sending import file_writes
 from machine.sources import google_files
 from machine import google_links
 import timeutil

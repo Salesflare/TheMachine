@@ -19,7 +19,7 @@ from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
 from machine.people import follow_ups
-import github_route
+from machine.sending import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services

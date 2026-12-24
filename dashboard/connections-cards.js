@@ -553,7 +553,7 @@ if(f.step==='deepen')return t(later?'Now the rest of the week: {} of {} active c
 return t('Quiet conversations last: {} of {}',f.done,f.total)}
 // Signing in again and disconnecting: a hosted machine's account page for Google and Microsoft, else here.
 // Docs (connectors/docs.py): its own consent, pressed on the account page (or Add again on a self-hosted Machine)
-// What a Docs connection may write (doc_writes.py: a new doc by itself, an edit after the owner's OK) and the linked Sheets and Slides it reads; or the buttons that ask
+// What a Docs connection may write (machine/sending/doc_writes.py: a new doc by itself, an edit after the owner's OK) and the linked Sheets and Slides it reads; or the buttons that ask
 const docsWrites=c=>{const line=docsWritesLine(c);return line?html`<p class="muted conn-what conn-writes">${line}</p>`:''};
 const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[],go=c.docs_write_signin&&!c.shared_by?(state.manage_url?hostedReconnect({...c,hosted_signin:c.docs_write_signin},'Allow edits','browser-link'):html`<button type="button" class="browser-link" data-reconnect="docs" data-account="${c.id}" data-signin-source="${c.docs_write_signin}">Allow edits</button>`):'';
  const read=c.docs_files?.[1]?w.includes('sheets')?SIGNIN_COPY.google_docs_files_write.about:'Reads linked Sheets and Slides.':'',ask=c.docs_files_signin?hostedReconnect({...c,hosted_signin:c.docs_files_signin},'Allow Sheets and Slides','browser-link'):'';

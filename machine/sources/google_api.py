@@ -58,7 +58,7 @@ READ = {
     # A linked Google Sheet or Slides file (machine/sources/google_files.py), with spreadsheets.readonly or presentations.readonly
     'sheets.spreadsheets.get': ('GET', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}'),
     'sheets.spreadsheets.values.get': ('GET', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}'),
-    # the cells an owner-approved edit changes, before and after it (file_writes.py)
+    # the cells an owner-approved edit changes, before and after it (machine/sending/file_writes.py)
     'sheets.spreadsheets.values.batchGet': ('GET', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchGet'),
     'slides.presentations.get': ('GET', 'https://slides.googleapis.com/v1/presentations/{presentationId}'),
     # Google Meet (connectors/google_meet.py), with meetings.space.readonly from Meet's own Google sign-in; the Gemini
@@ -86,11 +86,11 @@ WRITE = {
     'calendar.events.delete': ('DELETE', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}'),
     # An owner-approved reply to a comment on a Google Doc (connectors/docs.py Replier), only with the separate reply consent
     'drive.replies.create': ('POST', 'https://www.googleapis.com/drive/v3/files/{fileId}/comments/{commentId}/replies'),
-    # An owner-approved doc write (doc_writes.py through connectors/docs.py Writer): an edit pinned to the approved
+    # An owner-approved doc write (machine/sending/doc_writes.py through connectors/docs.py Writer): an edit pinned to the approved
     # revision, or a new doc uploaded as HTML that Drive converts
     'docs.documents.batchUpdate': ('POST', 'https://docs.googleapis.com/v1/documents/{documentId}:batchUpdate'),
     'drive.files.upload': ('POST', 'https://www.googleapis.com/upload/drive/v3/files'),
-    # An owner-approved edit to a linked Google Sheet or Slides file (file_writes.py), with drive.file (a picked file):
+    # An owner-approved edit to a linked Google Sheet or Slides file (machine/sending/file_writes.py), with drive.file (a picked file):
     # a sheet's new tabs or rows, then its cells' values; a deck's text and new slides, pinned to the approved revision
     'sheets.spreadsheets.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate'),
     'sheets.spreadsheets.values.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchUpdate'),

@@ -1,4 +1,4 @@
-"""Doc writes (doc_writes.py): a new doc or an edit, on Google Docs and Word, faked end to end. Nothing reaches Google,
+"""Doc writes (machine/sending/doc_writes.py): a new doc or an edit, on Google Docs and Word, faked end to end. Nothing reaches Google,
 Microsoft or a broker. Nothing is written before the owner's confirm, the write goes only into the version the owner
 saw, and an unclear outcome is checked by reading, never by writing again."""
 import io
@@ -13,7 +13,7 @@ import zipfile
 from unittest.mock import patch
 
 from connectors import docs
-import doc_writes as w
+from machine.sending import doc_writes as w
 from machine.sources import mail_grants
 import next_actions as n
 import talk_live

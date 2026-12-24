@@ -692,7 +692,7 @@ class StatusApp:
                 connector['docs_write_signin'] = 'microsoft_docs_write'  # Allow edits: Files.ReadWrite.All, its own consent
             if kind == 'google' and len(connector.get('docs_files') or ()) < 2 and docs_files_offered(self.config, account):
                 connector['docs_files_signin'] = 'google_docs_files'  # Allow Sheets and Slides: its own consent, only when pressed
-            # (their edits need no consent of their own: drive.file and Give access per file, file_writes.py)
+            # (their edits need no consent of their own: drive.file and Give access per file, machine/sending/file_writes.py)
             if connector.get('service') in ('teams', 'ms_todo') and not manage and 'connect_name' in connector:
                 connector['signin'] = fleet.SIGNIN_OF[connector['service']]  # Reconnect starts its own Microsoft consent
             if connector.get('service') in SIGNIN_ONLY and not manage and 'connect_name' in connector:

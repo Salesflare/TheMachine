@@ -386,7 +386,7 @@ class GoogleMeetTests(unittest.TestCase):
         self.assertEqual(url, 'https://meet.googleapis.com/v2/conferenceRecords/r%2F..%2Fx/transcripts/t/entries?pageSize=100')
         self.assertTrue(all(v[0] == 'GET' for k, v in google_api.READ.items() if k.startswith('meet.')))
         self.assertFalse([k for k in google_api.WRITE if k.startswith('meet.')])
-        # the one Docs write is the Docs connection's approved edit (doc_writes.py), under the drive scope Meet never asks for
+        # the one Docs write is the Docs connection's approved edit (machine/sending/doc_writes.py), under the drive scope Meet never asks for
         self.assertEqual([k for k in google_api.WRITE if k.startswith('docs.')], ['docs.documents.batchUpdate'])
         self.assertNotIn('write=True', (Path(google_api.__file__).parents[2] / 'connectors' / 'google_meet.py').read_text())
 

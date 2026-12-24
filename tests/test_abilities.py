@@ -11,7 +11,7 @@ from unittest.mock import patch
 from machine import abilities
 import assistant
 from connectors import docs
-import doc_writes
+from machine.sending import doc_writes
 from machine.app import serve
 from machine.owner_error import OwnerError
 from machine.sources import mail_grants

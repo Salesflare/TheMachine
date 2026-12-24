@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from connectors import notion
 from test_connectors import Response
-import doc_writes
+from machine.sending import doc_writes
 from machine.graph import core as graph
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

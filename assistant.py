@@ -52,7 +52,7 @@ from machine.todos import check_now
 from machine.search import embeddings
 import gbrain
 from machine.todos import gap_note
-import github_route
+from machine.sending import github_route
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import own_addresses
@@ -105,7 +105,7 @@ from machine.sources import ms_graph
 from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
-import doc_writes
+from machine.sending import doc_writes
 from machine.meetings import meeting_notes
 from machine.briefings import writer as meeting_writer
 from machine.fleet import meet_link

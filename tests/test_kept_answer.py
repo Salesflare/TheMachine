@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import github_route
+from machine.sending import github_route
 from machine.kept_answer import Kept
 
 GITHUB = {'id': 'gh', 'service': 'github', 'login': 'sam-example'}

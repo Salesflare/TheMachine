@@ -16,7 +16,7 @@ import browser_login
 from machine.meetings import calendar_clashes
 import chat_files
 from machine.todos import clear_pace
-import doc_writes
+from machine.sending import doc_writes
 from machine.people import follow_ups
 from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
