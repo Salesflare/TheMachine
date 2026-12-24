@@ -68,7 +68,6 @@ KNOWN = {
     'page: to-do sources',
     'review: questions that slipped',
     'review: what a review starts with',
-    'start',
     'tool: events, kinds',
     'tool: events, words',
     'tool: graph, person',
@@ -83,7 +82,6 @@ KNOWN = {
     'worker: graph build',
     'worker: review_step',
     'worker: style_step',
-    'worker: thread_snooze_step',
 }
 # Not the same number twice: the to-do list is made on another thread while these run (it is counted by itself, as 'page: to-do
 # list, made again'), or there is only sometimes something to do
