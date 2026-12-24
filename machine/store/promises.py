@@ -101,7 +101,7 @@ def only_its_own(db, promise, event_ids):
     it its new date) or an older one. '' otherwise, also when none is named. A coding session goes on under one id, so it can show
     both."""
     ids = {int(i) for i in event_ids or () if str(i).isdigit()}
-    rows = db.execute(f"SELECT id,kind,occurred_at FROM events WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", sorted(ids)).fetchall()
+    rows = db.execute('SELECT id,kind,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted(ids)),)).fetchall()
     said = {promise['event_id'], *(int(r[0]) for r in db.execute("SELECT detail FROM promise_log WHERE promise_id=? AND kind IN ('together','source')", (promise['id'],))
                                    if str(r[0]).isdigit())}
     shows = [r for r in rows if r['kind'] in kinds.CODING_SESSIONS or r['id'] not in said and not (r['kind'] in OWN_KINDS and r['occurred_at'] < promise['made_at'])]
