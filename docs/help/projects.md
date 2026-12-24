@@ -62,7 +62,7 @@ When a project already mixes many separate contacts, its page says so, like "Mix
 
 A to-do can belong to one project. Your Machine picks it when its thread or the people it's about are on a single open project, and the to-do shows its name under the title. **Project** under the to-do's **Details**, or **Put on a project** in the command menu (Ctrl K), changes it or takes it off. Your choice stays.
 
-A project's page lists its to-dos under **To-dos**, open ones first, and the board says how many are open. Its **Documents** are the docs its messages link or that carry its name ([Docs](docs.md#on-people-and-projects)). Linking a to-do to a shared project shares nothing more: your team still sees only what came from shared messages.
+A project's page lists its to-dos under **To-dos**, open ones first, and the board says how many are open. Its **Documents** are the files and links in its messages, and docs and notes named after it or about it ([Docs](docs.md#on-people-and-projects)). Linking a to-do to a shared project shares nothing more: your team still sees only what came from shared messages.
 
 Once a week, your Machine looks for projects that went quiet: nothing new for 10 days or more, no open to-do, nothing promised. For at most three, it adds a to-do with one specific next step, like "Send Sam the signed order form", linked to the message it picks up from. When it sees no clear step, it adds none. Dismiss one and that project isn't suggested again for four weeks.
 

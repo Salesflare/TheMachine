@@ -188,7 +188,7 @@ def make_tables(db):
     import agent_jobs  # noqa: E401
     from machine.sources import enrichment
     from machine.fleet import discovery
-    from machine.graph import doc_links
+    from machine.graph import doc_about, doc_links
     from machine.people import contact_share
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
@@ -207,7 +207,7 @@ def make_tables(db):
     from machine.app import reconnect_asks
     from machine.experiments import ledger, questions
     from machine.store import entities, first_pass, review_delivery, review_missed, review_saves
-    for module in (birthdays_facebook, calendar_clashes, contact_share, discovery, doc_links, entities, family_invites, first_pass, fleet, fleet_learnings,
+    for module in (birthdays_facebook, calendar_clashes, contact_share, discovery, doc_about, doc_links, entities, family_invites, first_pass, fleet, fleet_learnings,
                    fleet_requests, gbrain, goals, ledger, meet, meeting_prep, missed_work, opportunities, project_stall, questions, reconnect_asks, reorder, review_delivery, review_missed, review_saves,
                    secondhand, shared_graph, skills, stay_in_touch, subscriptions):
         module.ensure(db)

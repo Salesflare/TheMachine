@@ -22,7 +22,7 @@ It starts with their photo, name, title, organization and place, and one line on
 - **Contact**: their phones and emails. Tap one to call or write, or **Copy** it. Their **Birthday** shows here too, with where it came from (Google contacts, Google Calendar, Facebook, your notes, or you): see [The Graph](graph.md#birthday).
 - **With you**: what they are to you, Work or Personal contact, and your Family or Fleet, with **See in Fleet**.
 - **Network** (under **With you**): if no Machine is found, **Invite to The Machine** lets you draft an invite. On a phone, the invite button is below the status.
-- **Documents**: the Google Docs and Word files they own or edited last, newest first. See [Docs](docs.md#on-people-and-projects).
+- **Documents**: the files and links you sent each other, and docs and notes that are theirs or about them, newest first. See [Docs](docs.md#on-people-and-projects).
 - **Also on**: the other places you talk with them. **Slack** opens them in Slack, or your newest Slack thread with them.
 - **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Drop**), and their **Timeline**.
 

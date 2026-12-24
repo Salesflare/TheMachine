@@ -11,7 +11,7 @@ Companies, from the addresses and names in your messages. Their industry, size, 
 
 It's built like a person's: its logo, name and what it does, one line on how you're in touch, then **Contact** (its website and LinkedIn), **With you** (what it is to you), the people there and its **Timeline**.
 
-Its **Projects** list open ones first, each with its stage. **Documents** lists the docs its people own or edited last ([Docs](docs.md#on-people-and-projects)). Its timeline has its people's messages, the Intercom conversations from its domain and its projects' moves. See [Timeline](people.md#timeline).
+Its **Projects** list open ones first, each with its stage. **Documents** lists the files and links you exchanged with its people, and docs and notes about it or them ([Docs](docs.md#on-people-and-projects)). Its timeline has its people's messages, the Intercom conversations from its domain and its projects' moves. See [Timeline](people.md#timeline).
 
 **Ask the Fleet who knows** it finds a way in through your Fleet.
 

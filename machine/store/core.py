@@ -748,6 +748,9 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
+            from machine.graph import doc_about, doc_links  # noqa: PLC0415 - the Graph reads this store
+            doc_links.ensure(db)  # the documents in messages, and what kept documents are about: new columns and tables, filled a little at a time
+            doc_about.ensure(db)
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)

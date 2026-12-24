@@ -409,7 +409,7 @@ OTHER_WRITERS = {
     'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'machine/security_levels.py'},
-    'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
+    'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py', 'machine/graph/doc_links.py'},  # doc_links takes only its own labels off (a document whose linking messages are gone); Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago

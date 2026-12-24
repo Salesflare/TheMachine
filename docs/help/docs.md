@@ -3,7 +3,7 @@ title: Microsoft OneDrive
 area: connections
 summary: Comments, mentions and tracked changes on your Word files in OneDrive. New docs and edits wait for your OK.
 covers: connector:docs
-code: connectors/docs.py, machine/graph/doc_links.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
+code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
 ---
 ## What it reads
@@ -129,15 +129,29 @@ It also reads a Google Sheet or Slides file linked in a to-do, or pasted in its 
 
 ## On people and projects
 
-Each doc it keeps also shows where it belongs:
+The page of a person, an organization or a project lists its **Documents**, newest first. Each one opens in its own app. An attachment opens the message it came in, and a note without a link opens right here.
 
-- On the page of the person who owns it or edited it last, and on their organization's page. Your Machine reads those names from the file itself, never from who it's shared with.
-- On a project's page, when its messages link the Google Doc, or when the doc's title is the project's name. Word files join a project by title only.
-- In a to-do's preparation, when the to-do is about those people or that project.
+Documents from your messages, without any extra access:
 
-A record's page lists them under **Documents**, newest edit first. Each opens in Google Docs or Word.
+- Links to Google Docs, Sheets, Slides and Drive files, OneDrive and SharePoint files, and pages in Notion, Figma and Dropbox, in mail, chats and meeting invites.
+- Files attached to a message: PDF, Word, Excel, PowerPoint and the like. Pictures and logos aren't listed.
+- Files shared with you through Google's or Microsoft's own emails, under the person who shared them.
 
-A Personal doc never shows on a Work page or reaches a Work to-do, and a Work doc never shows on a Personal one. Docs stay out of your team's Graph.
+A document is theirs when they sent it to you, or when you sent it to them and at most four others. Being in Cc doesn't count, and neither do newsletters, automatic mail or mail to more than 20 people. A meeting's files are its organizer's, and its attendees' when there are at most five.
+
+Each document is there once, with who shared it last and when. If your messages don't say what it's called, you see where it was sent, like **In: Q1 renewal**. If there's no subject either, it isn't listed.
+
+Documents your Machine keeps, like your Word files, picked Google Docs, [Notion](notion.md) pages and [Obsidian](obsidian.md) notes:
+
+- On the page of the person who owns a doc or edited it last, and on their organization's page.
+- On the page of whoever a document is about: its title or folder names them, or its text keeps coming back to them. A first name alone isn't enough. When two people have the same name and the document doesn't say which one, it's on neither page.
+- On a project's page, when its messages link the Google Doc, or when the document is named after it or is about it.
+
+This takes no AI and costs nothing extra. After an update your older messages and notes are read bit by bit, so a page can fill up over a few hours.
+
+A to-do's preparation uses the kept docs its people own or edited and those on its project.
+
+Only documents you can open yourself are listed. A Personal document or note never shows on a Work page, and a Work one never on a Personal page. Documents stay out of your team's Graph, and a connected AI doesn't get this list.
 
 ## Work or personal
 
