@@ -1,122 +1,122 @@
 ---
 title: Model
 area: settings
-summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het krijgt en hoeveel van de limieten van je abonnement het heeft gebruikt.
+summary: Welke AI voor je antwoordt, hoeveel denktijd hij gebruikt en hoeveel van de limieten van je abonnement al op zijn.
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 8eaef1e8ef13437c
+translated: 7bedea13f4bd5d01
 ---
-**Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet.
+Onder **Instellingen** en **Model** zie je welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet.
 
-De AI's waarmee je chat, zoals Claude of ChatGPT dat aan je Machine is gekoppeld, staan hier los van. Een AI toevoegen, wisselen of verwijderen verandert hier niets. Bekijk [Wisselen van AI of een AI toevoegen](ai-connections.md#switch-or-add-an-ai).
+De AI's waarmee je chat, zoals Claude of ChatGPT die aan je Machine is gekoppeld, staan hier los van. Een AI toevoegen, wisselen of verwijderen verandert hier niets. Bekijk [Wisselen van AI of een AI toevoegen](ai-connections.md#switch-or-add-an-ai).
 
 ## Inbegrepen AI of je eigen AI
 
-Als je gehoste account dit aanbiedt, kun je met **AI** kiezen tussen **Inbegrepen** en **Je eigen**. Je kunt altijd weer wisselen. Voor Inbegrepen hoef je niet in te loggen. Het gebruikt kleinere modellen die geschikt zijn voor dagelijks gebruik: concepten gebruiken GPT-6.1 Terra, de rest GPT-6 Luna. Je eigen AI gebruikt de krachtigere modellen van je abonnement. Zolang Inbegrepen actief is, laat een balk zien hoeveel van het gebruik voor deze maand op is en wanneer het wordt gereset.
+Als je gehoste account dit aanbiedt, kun je bij **AI** kiezen tussen **Inbegrepen** en **Je eigen**. Je kunt altijd weer wisselen. Voor Inbegrepen hoef je niet in te loggen. Het gebruikt kleinere modellen die geschikt zijn voor dagelijks gebruik: voor concepten GPT-6.1 Terra en voor de rest GPT-6 Luna. Je eigen AI gebruikt de krachtigere modellen van je abonnement. Terwijl Inbegrepen actief is, laat een balk zien hoeveel van het gebruik van deze maand op is en wanneer het wordt gereset.
 
 De balk is vol zodra er voor de rest van de maand te weinig gebruik over is voor het volgende verzoek.
 
-Met Inbegrepen worden minder to-do's vooraf klaargezet, zodat ze nooit het gebruik voor de maand opmaken.
+Met Inbegrepen worden minder to-do's vooraf opgesteld. Het tempo is zo ingesteld dat je maandelijkse gebruik niet opraakt.
 
-**Je eigen** gebruikt je login voor ChatGPT, Claude of een andere AI. Met **Je eigen model koppelen** open je Je AI in je account, waar je kunt inloggen. Zolang je niets van jezelf hebt gekoppeld, staat dat bij **AI** en blijft Inbegrepen werken. Is het gebruik voor deze maand op en heb je nog geen eigen AI, dan zie je daar ook **Je eigen model koppelen**.
+**Je eigen** gebruikt je login voor ChatGPT, Claude of een andere AI. **Je eigen model koppelen** opent Je AI in je account, waar je kunt inloggen. Zolang je nog geen eigen AI hebt gekoppeld, staat dat bij **AI** en blijft Inbegrepen werken. Als je maandelijkse gebruik van Inbegrepen op is en je nog geen eigen AI hebt, verschijnt **Je eigen model koppelen** daar ook.
 
-Als je overschakelt naar Inbegrepen nadat de limiet van je eigen abonnement is bereikt, kan het werk meteen doorgaan. De limieten van je abonnement gelden niet voor Inbegrepen.
+Als je na het bereiken van de limiet van je eigen abonnement overschakelt op Inbegrepen, kan je werk meteen doorgaan. De limieten van je abonnement gelden niet voor Inbegrepen.
 
-Je eigen AI neemt het pas over als hij een testbericht beantwoordt. Lukt dat niet, dan blijft Inbegrepen actief en staat bij **AI** waarom, bijvoorbeeld: "Je AI antwoordde niet op tijd." of "Je AI heeft de gebruikslimiet bereikt." Met **Opnieuw proberen** vraag je het nog eens aan je eigen AI.
+Je eigen AI neemt het pas over als hij antwoord geeft op een testbericht. Lukt dat niet, dan blijft Inbegrepen actief en staat bij **AI** waarom, bijvoorbeeld: "Je AI antwoordde niet op tijd." of "Je AI heeft de gebruikslimiet bereikt." Met **Opnieuw proberen** probeert je Machine het nog eens met je eigen AI.
 
-Als een gehoste Machine geen werkende AI heeft, bijvoorbeeld omdat het inloggen bij ChatGPT of Claude niet is afgerond, staat dat bovenaan bij **To-do's**: met **Opnieuw inloggen** open je Je AI en met **Inbegrepen AI gebruiken** kan het werk meteen doorgaan.
+Een gehoste Machine zonder werkende AI, bijvoorbeeld omdat het inloggen bij ChatGPT of Claude niet is afgerond, laat dat bovenaan **To-do's** zien. **Opnieuw inloggen** opent Je AI en met **Inbegrepen AI gebruiken** kan het werk met één druk op de knop doorgaan.
 
-Op een gehoste Machine met een ChatGPT-login is GPT-6.2 Sol het hoofdmodel. Het antwoordt sneller dan GPT-6.1 Sol voor dezelfde prijs.
+Op een gehoste Machine met een ChatGPT-login is GPT-6.2 Sol het hoofdmodel. Het antwoordt sneller dan GPT-6.1 Sol, voor dezelfde prijs.
 
-Als je ChatGPT-login verloopt, zie je dat bij **Wacht op jou**. Tijdens werkuren laat je Machine je daarover ook één keer iets weten via een telefoonmelding, Telegram en e-mail, afhankelijk van je instellingen. Ben je drie dagen later nog steeds uitgelogd? Dan krijg je nog één e-mail met het aantal berichten dat wacht. Met **Opnieuw inloggen** kan het werk op de achtergrond weer doorgaan. Dit geldt ook voor logins van andere modellen.
+Als je ChatGPT-login verloopt, laat **Wacht op jou** dat zien. Tijdens je werkuren laat je Machine het je ook één keer weten via een telefoonmelding, Telegram en e-mail, afhankelijk van je instellingen. Ben je drie dagen later nog steeds uitgelogd? Dan krijg je nog één e-mail, met het aantal berichten dat wacht. Met **Opnieuw inloggen** gaat het achtergrondwerk weer verder. Dit geldt ook voor logins bij andere modellen.
 
-Als The Machine je ChatGPT-login zelf vernieuwt, staat dat bij **Ingelogd gehouden door The Machine**. Hij vernieuwt de login op tijd, op een rustig moment en nooit terwijl er iets actief is. Staat er dat dit niet lukt of blijft mislukken, dan werkt je login nog steeds en krijgt het team hiervan een melding.
+Als The Machine je ChatGPT-login zelf vernieuwt, staat er **Ingelogd gehouden door The Machine**. Hij vernieuwt je login op tijd, op een rustig moment en nooit terwijl er iets wordt uitgevoerd. Staat er dat het niet werkt of steeds mislukt, dan werkt je login nog wel en krijgt het team hiervan bericht.
 
-Op een gehoste Machine blijft een Claude-login ongeveer een jaar geldig. Met `claude auth login` verloopt hij ongeveer vier weken nadat je bent ingelogd. Drie dagen van tevoren zie je dit bij **Wacht op jou** en krijg je één e-mail. Is de login verlopen, dan krijg je één melding en, als je die nog niet had ontvangen, die e-mail. Het werk op de achtergrond wacht totdat je opnieuw inlogt. Met **Opnieuw inloggen** los je dit in één stap op en gaat het werk meteen weer verder.
+Op een gehoste Machine blijft een Claude-login ongeveer een jaar geldig. Met `claude auth login` verloopt hij ongeveer vier weken nadat je bent ingelogd. Drie dagen van tevoren laat **Wacht op jou** dat zien en krijg je één e-mail. Als de login is verlopen, krijg je één melding en, als die nog niet is verstuurd, ook die e-mail. Totdat je opnieuw inlogt, wacht het achtergrondwerk. Met **Opnieuw inloggen** los je dit in één stap op en gaat het werk meteen weer verder.
 
 Een persoonlijk ChatGPT- of Claude-abonnement kan je chats standaard gebruiken om modellen te trainen. Met **Training met je gegevens uitschakelen** open je die instelling bij de aanbieder. Met **Gedaan** verberg je de regel.
 
 ## Rechtstreeks naar ChatGPT
 
-Op je eigen computer kan je Machine onder **Instellingen**, **Model** de optie **Doorgaan met ChatGPT** aanbieden (staat voorlopig uit, `chatgpt_own_sign_in` in config.json). Wat je dan vraagt, gaat rechtstreeks naar ChatGPT. Zo krijg je sneller antwoord op berichten, vragen in Zoeken en Help, en wijzigingen aan een concept. Net als eerder telt dit mee voor je ChatGPT-abonnement.
+Op je eigen computer kan je Machine onder **Instellingen** en **Model** de optie **Doorgaan met ChatGPT** aanbieden (staat nu uit, `chatgpt_own_sign_in` in config.json). Wat je dan vraagt, gaat rechtstreeks naar ChatGPT, zodat je sneller antwoord krijgt. Dit geldt voor antwoorden, vragen in Zoeken en Hulp en wijzigingen aan een concept. Zoals altijd telt het mee voor je ChatGPT-abonnement.
 
-Je vraag en de berichten die nodig zijn om die te beantwoorden, gaan naar OpenAI. Een vraag van iemand in je Family gebruikt deze login nooit.
+Je vraag en de berichten die nodig zijn om erop te antwoorden, gaan naar OpenAI. Een vraag van iemand in je Family gebruikt deze login nooit.
 
-Je logt in op de eigen pagina van ChatGPT. In de app van The Machine op je telefoon of computer en op de computer waarop je Machine draait, word je vanzelf weer ingelogd. In een andere browser kopieer je op het einde één adres: nadat je akkoord bent gegaan, verschijnt er een pagina die niet opent. Kopieer het adres en plak het in **Instellingen**, **Model**.
+Je logt in op de eigen pagina van ChatGPT. In de app van The Machine op je telefoon of computer, en op de computer waarop je Machine draait, ben je daarna vanzelf weer ingelogd. In een andere browser kopieer je aan het einde één adres. Nadat je akkoord bent gegaan, verschijnt een pagina die niet opent. Kopieer het adres en plak het onder **Instellingen** en **Model**.
 
-Je Machine bewaart de login alleen op zijn eigen computer. Zodra je bent ingelogd, kun je dat zien en je op elk apparaat afmelden.
+Je Machine bewaart de login alleen op zijn eigen computer. Als je bent ingelogd, kun je dit op elk apparaat zien en uitloggen.
 
-Voor een ChatGPT Business-abonnement moet eerst één instelling worden aangepast: een globale beheerder opent [deze pagina](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) en zet **ChatGPT-abonnement gebruiken** op **Toegestaan**. Tot die tijd meldt ChatGPT dat je organisatie de toegang beperkt. Ben je niet de beheerder? Met **Een notitie voor hen kopiëren** kopieer je de tekst om naar hen te sturen. Druk daarna opnieuw op **Doorgaan met ChatGPT**.
+Voor een ChatGPT Business-abonnement is eerst één instelling nodig. Een globale beheerder opent [deze pagina](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) en stelt **Use ChatGPT plan** in op **Allowed**. Tot die tijd geeft ChatGPT aan dat je organisatie de toegang beperkt. Ben je niet de beheerder? Met **Een notitie voor hen kopiëren** kopieer je de tekst om naar diegene te sturen. Druk daarna opnieuw op **Doorgaan met ChatGPT**.
 
-Als je bent ingelogd, is **Ook voor werk dat hij zelf doet** een tweede optie. Die staat uit totdat je hem inschakelt. Het gaat om controles, briefings en concepten die je Machine voorbereidt. Ook de berichten daarvoor gaan naar OpenAI.
+Als je bent ingelogd, is **Ook voor werk dat hij zelf doet** een tweede optie. Die staat uit totdat je hem inschakelt. Het gaat om controles, briefings en concepten die je Machine voorbereidt. Ook de berichten hiervoor gaan naar OpenAI.
 
-Met **Gebruik beheren** open je de instellingen van ChatGPT. Daar zie je wat je apps hebben gebruikt en kun je voor elke app een limiet instellen. Bij **Gebruiks limiet bereikt** wachten de antwoorden totdat ChatGPT weer ruimte heeft.
+Met **Gebruik beheren** open je de instellingen van ChatGPT. Daar zie je wat je apps hebben gebruikt en kun je voor elke app een limiet instellen. Als er **Gebruiks limiet bereikt** staat, wachten die antwoorden tot ChatGPT weer ruimte heeft.
 
-Met **Uitloggen** beëindig je de login hier en op je computer. Je andere ChatGPT-login blijft ongewijzigd.
+Met **Uitloggen** beëindig je de login daar en op je computer. Je andere ChatGPT-login blijft ongewijzigd.
 
 ## Model en denktijd voor chats
 
-Kies onder **Chats** het model en de denktijd voor je to-do-chats en Help. Je ziet alleen de modellen en denktijden die bij je login beschikbaar zijn.
+Kies onder **Chats** het model en de denktijd voor je to-do-chats en Hulp. Je ziet alleen de modellen en niveaus die je login aanbiedt.
 
-Als er een nieuwere versie uitkomt van een model in je lijst, kan je Machine die aan de keuzelijst toevoegen. Hij controleert dit dagelijks en na een update of login. Je huidige model blijft geselecteerd en een model dat je verwijdert, blijft verwijderd. Inbegrepen AI houdt zijn eigen modellen.
+Als er een nieuwere versie verschijnt van een model dat al in je lijst staat, kan je Machine die aan de keuzelijst toevoegen. Hij controleert dit dagelijks en na een update of login. Je huidige model blijft geselecteerd en een model dat je verwijdert, blijft verwijderd. Inbegrepen AI gebruikt eigen modellen.
 
-Meer denktijd levert betere antwoorden op moeilijke vragen op, maar gaat langzamer en gebruikt meer van je abonnement. **Ultra** schakelt helpers in voor de moeilijkste vragen en gebruikt het meeste. Een nieuwe Machine begint met de denktijd **Kort**: goede resultaten voor veel minder van je abonnement. Een wijziging geldt vanaf het volgende bericht.
+Met meer denktijd beantwoordt je Machine lastige vragen beter, maar hij is trager en gebruikt meer van je abonnement. **Ultra-denktijd** schakelt hulpen in voor de lastigste vragen en gebruikt het meest. Een nieuwe Machine begint met **Lage denktijd**. Dat geeft goede resultaten en gebruikt veel minder van je abonnement. Een wijziging geldt vanaf je volgende bericht.
 
-Wil je dit alleen voor één chat wijzigen? Tik dan op het model of de denktijd onder het berichtenveld. Kies opnieuw de instelling uit Instellingen om de voorkeuren van Instellingen te volgen.
+Wil je dit voor één chat wijzigen? Tik dan onder het berichtveld op het model of de denktijd. Kies de instelling opnieuw om de voorkeuren onder Instellingen te volgen.
 
-Controles, je profiel en concepten die vooraf worden klaargezet, houden hun eigen model.
+Controles, je profiel en concepten die vooraf worden voorbereid, houden hun eigen model.
 
 ## Limieten
 
-Heeft je abonnement gebruikslimieten, zoals de limieten van vijf uur en per week bij een ChatGPT- of Claude-abonnement? Dan zie je hoeveel er is gebruikt en wanneer elke limiet wordt gereset. Alleen kijken gebruikt niets van je abonnement.
+Als je abonnement gebruikslimieten heeft, zoals de limieten van ChatGPT of Claude voor vijf uur en een week, zie je hoeveel er is gebruikt en wanneer elke limiet wordt gereset. Alleen kijken gebruikt niets van je abonnement.
 
 ## Ruimte voor je eigen chats
 
-Werk op de achtergrond laat ruimte over voor je eigen chats. Het wordt gepauzeerd bij ongeveer 65% van de limiet voor vijf uur. Controles van nieuwe berichten gaan door tot ongeveer 90% van de wekelijkse limiet. Ander werk gebruikt ongeveer een zevende van de wekelijkse limiet per dag. Een login zonder limieten, zoals een API-sleutel, wordt nooit gepauzeerd.
+Achtergrondwerk laat ruimte over voor je eigen chats. Het wordt gepauzeerd bij ongeveer 65% van de limiet voor vijf uur. Controles van nieuwe berichten gaan door tot ongeveer 90% van de weeklimiet. Ander werk gebruikt ongeveer een zevende van de week per dag. Een login zonder limieten, zoals een API-sleutel, wordt nooit gepauzeerd.
 
-Als GPT Astra je hoofdmodel is, gebruikt werk op de achtergrond het nieuwste geschikte Sol-model in je lijst van dezelfde aanbieder. Staat er geen Sol in de lijst, dan voegt je Machine er een toe zodra hij een geschikt model vindt. Tot die tijd, of als je het enige Sol-model verwijdert, blijft werk op de achtergrond je hoofdmodel gebruiken. Astra wordt niet als reserve voor achtergrondwerk gebruikt. Voor je chats blijft het model staan dat je hebt gekozen.
+Als GPT Astra je hoofdmodel is, gebruikt achtergrondwerk het nieuwste geschikte Sol-model in je lijst van dezelfde aanbieder. Staat er geen Sol in de lijst, dan voegt je Machine er een toe zodra hij een geschikt model vindt. Tot die tijd, of als je het enige Sol-model verwijdert, blijft achtergrondwerk je hoofdmodel gebruiken. Astra wordt niet als reserve voor achtergrondwerk gebruikt. Voor je chats blijft het model dat je hebt gekozen actief.
 
-Met een ChatGPT-login en OpenClaw ouder dan 2026.11.10 gebruikt werk op de achtergrond GPT-6.1 Sol in plaats van GPT-6.2 Sol als dat is toegestaan. In die versie hergebruikt GPT-6.2 Sol de gecachte instructies niet en gebruikt het dus meer van je abonnement.
+Als je bent ingelogd bij ChatGPT en OpenClaw ouder is dan 2026.11.10, gebruikt achtergrondwerk GPT-6.1 Sol in plaats van GPT-6.2 Sol, als dat is toegestaan. In die versie hergebruikt GPT-6.2 Sol de gecachte instructies niet en gebruikt hij daardoor meer van je abonnement.
 
-Voor een controle filtert een klein model (GPT-6 Luna met ChatGPT, Haiku met Claude) nieuwsbrieven, aanbiedingen en appmeldingen eruit die duidelijk niets vereisen. Zo gebruiken controles minder van je abonnement. De berichten blijven doorzoekbaar. Berichten van mensen, rekeningen, beveiligingsmeldingen en inlogcodes worden altijd gecontroleerd.
+Vóór een controle filtert een klein model nieuwsbrieven, promoties en appmeldingen eruit die duidelijk niets nodig hebben. Zo gebruiken controles minder van je abonnement. De berichten blijven doorzoekbaar. Berichten van een persoon, een rekening, een beveiligingswaarschuwing of een inlogcode worden altijd gecontroleerd.
 
 ## Voordat een limiet is bereikt
 
-Zijn er nog resets over voor je ChatGPT-abonnement? Dan toont To-do's een korte melding zodra werk op de achtergrond langzamer gaat: bij ongeveer 65% van de limiet voor vijf uur of 90% van de wekelijkse limiet. Je ziet hoeveel er is gebruikt en hoeveel resets je nog hebt. Met **Een reset gebruiken** reset je de limieten nadat je dit hebt bevestigd. Met × verberg je de melding totdat die limiet wordt gereset. Zonder resets verschijnt er niets nieuws.
+Als er nog resets over zijn voor je ChatGPT-abonnement, verschijnt er in To-do's een korte melding zodra achtergrondwerk trager wordt: bij ongeveer 65% van de limiet voor vijf uur of 90% van de weeklimiet. Je ziet hoeveel er is gebruikt en hoeveel resets er nog zijn. Met **Een reset gebruiken** begin je opnieuw aan de limieten, nadat je dit hebt bevestigd. Met × verberg je de melding totdat die limiet wordt gereset. Zonder resets verschijnt er niets nieuws.
 
-Op een gehoste Machine kan je Machine resets zien en gebruiken zodra Codex op je Machine is ingelogd bij hetzelfde ChatGPT-account. Tot die tijd zie je in To-do's en Instellingen **Resets inschakelen**. Hiermee open je de Codex-stap van je installatiepagina, waar je met een code inlogt, net als bij je ChatGPT-login.
+Op een gehoste Machine ziet en gebruikt je Machine resets zodra Codex op je Machine is ingelogd bij hetzelfde ChatGPT-account. Tot die tijd zie je in To-do's en Instellingen **Resets inschakelen**. Hiermee open je de Codex-stap van je installatiepagina. Daar log je in met een code, net als bij je ChatGPT-login.
 
 ## Als een limiet is bereikt
 
-Bovenaan het dashboard staat welke limiet is bereikt en wanneer die wordt gereset. Het werk wacht en gaat daarna verder waar het was gebleven. Er gaat niets verloren. Heeft je ChatGPT-abonnement resets? Met **Een reset gebruiken** reset je de limieten. Op een gehoste Machine waarop Codex niet is ingelogd, opent **Resets inschakelen** in plaats daarvan je installatiepagina. Anders opent **Resets bekijken in ChatGPT** de pagina van ChatGPT.
+Bovenaan het dashboard staat welke limiet is bereikt en wanneer die wordt gereset. Het werk wacht en gaat daarna verder waar het was gebleven. Er gaat niets verloren. Als je ChatGPT-abonnement resets heeft, begint **Een reset gebruiken** opnieuw aan de limieten. Op een gehoste Machine zonder ingelogde Codex opent **Resets inschakelen** in plaats daarvan je installatiepagina. Anders opent **Resets bekijken in ChatGPT** de pagina van ChatGPT.
 
-Wordt de limiet bereikt voordat je voor het eerst kijkt? Dan staat dat in To-do's en begint de eerste controle vanzelf zodra de limiet is gereset. Zijn de tegoeden van een API-account op, voeg dan tegoed toe bij je aanbieder. De eerste controle begint binnen enkele minuten vanzelf. Een API-sleutel waarvoor geen gebruikslimieten kunnen worden uitgelezen, zoals een gratis Gemini-sleutel, geldt als beperkt als de aanbieder hem blijft weigeren. Het werk wacht dan telkens een half uur voordat het opnieuw probeert.
+Als de limiet wordt bereikt voordat je voor het eerst kijkt, staat dat in To-do's. De eerste controle start vanzelf zodra de limiet wordt gereset. Als het tegoed van een account met een API-sleutel op is, voeg je tegoed toe bij je aanbieder. De eerste controle start dan binnen enkele minuten vanzelf. Een API-sleutel waarvoor geen gebruikslimieten beschikbaar zijn, zoals een gratis Gemini-sleutel, geldt als beperkt als de aanbieder de sleutel blijft weigeren. Het werk wacht dan een halfuur tussen pogingen.
 
-De limieten van een sleutel met een gratis abonnement zijn te laag voor je Machine. Wachten helpt niet. Als een sleutel met een gratis abonnement, of een Gemini-sleutel die een korte test niet aankan, de limiet bereikt, staat bij **Wacht op jou**: "Je AI-sleutel bereikt steeds de limiet, zoals bij sleutels met een gratis abonnement." Gebruik een sleutel waarvoor facturering is ingeschakeld. Op een gehoste Machine opent **Kies je AI** Je AI en kun je met **Inbegrepen AI gebruiken** meteen overschakelen.
+De limieten van een sleutel voor een gratis abonnement zijn te laag voor je Machine. Wachten lost dat niet op. Als zo'n sleutel, of een Gemini-sleutel die niet eens één korte test aankan, de limiet bereikt, laat **Wacht op jou** dit zien: "Je AI-sleutel blijft tegen limieten aanlopen, zoals dat bij gratis sleutels gebeurt." Gebruik een sleutel waarvoor facturering is ingeschakeld. Op een gehoste Machine opent **Kies je AI** Je AI en schakel je met **Inbegrepen AI gebruiken** met één druk op de knop over.
 
-Als je AI de korte test niet op tijd beantwoordt of OpenClaw nog aan het opstarten is, staat in To-do's: "Je AI heeft nog niet geantwoord. Over een paar minuten probeert hij het opnieuw." Je hoeft niets te doen. De test wordt vanzelf opnieuw uitgevoerd.
+Als je AI niet op tijd antwoordt op de korte test of nog wordt opgestart, staat er in To-do's: "Je AI heeft nog niet geantwoord. Over een paar minuten probeert hij het opnieuw." Je hoeft niets te doen. De test wordt vanzelf opnieuw uitgevoerd.
 
-Als je AI-aanbieder je API-sleutel of betaling weigert voordat je voor het eerst kijkt, bijvoorbeeld omdat de sleutel is verwijderd, wacht de eerste controle. Bij **Wacht op jou** staat: "Je API-sleutel werkt niet meer. Controleer het tegoed, voeg een nieuwe sleutel toe of gebruik een andere AI."
+Als je AI-aanbieder je API-sleutel of facturering weigert voordat je voor het eerst kijkt, bijvoorbeeld omdat de sleutel is verwijderd, wacht de eerste controle. **Wacht op jou** laat dan zien: "Je API-sleutel werkt niet meer. Controleer het tegoed, voeg een nieuwe sleutel toe of gebruik een andere AI."
 
-Op een gehoste Machine opent **Kies je AI** Je AI, waar je een nieuwe sleutel kunt plakken. Met **Inbegrepen AI gebruiken** schakel je meteen over. Zodra de nieuwe sleutel een korte test beantwoordt, begint de eerste controle vanzelf.
+Op een gehoste Machine opent **Kies je AI** Je AI, waar je een nieuwe sleutel kunt plakken. Met **Inbegrepen AI gebruiken** schakel je met één druk op de knop over. Zodra de nieuwe sleutel antwoord geeft op een korte test, start de eerste controle vanzelf.
 
-Voor andere limieten vraagt een gehoste Machine met Inbegrepen AI je om een keuze te maken zodra de limiet is bereikt: "Je ChatGPT-limiet is bereikt. Doorgaan met Inbegrepen AI totdat de limiet wordt gereset?" Met **Inbegrepen AI gebruiken** kan je werk meteen doorgaan. Dezelfde melding staat bij de AI-stap op je installatiepagina.
+Voor andere limieten vraagt een gehoste Machine met Inbegrepen AI je na het bereiken van de limiet één keer: "Je ChatGPT-limiet is bereikt. Wil je Inbegrepen AI gebruiken totdat de limiet wordt gereset?" Met **Inbegrepen AI gebruiken** kan je werk meteen doorgaan. Dezelfde melding staat bij de AI-stap op je installatiepagina.
 
-Je eigen model blijft je hoofdmodel. Inbegrepen AI neemt het alleen over zolang de limiet geldt. Op het dashboard staat dan: "Inbegrepen AI wordt gebruikt totdat je ChatGPT-limiet om 18:30 wordt gereset." Na de reset neemt je eigen model het vanzelf weer over. Zodra het gebruik van Inbegrepen voor deze maand op is, geldt de limiet weer zoals voorheen.
+Je eigen model blijft je hoofdmodel. Inbegrepen AI neemt het alleen over zolang de limiet geldt. Op het dashboard staat dan: "Inbegrepen AI wordt gebruikt totdat je ChatGPT-limiet om 18:30 wordt gereset." Na de reset neemt je eigen model vanzelf weer over. Als het maandelijkse gebruik van Inbegrepen op is, geldt de limiet weer zoals daarvoor.
 
-Is het gebruik van Inbegrepen AI voor deze maand op en ben je ook ingelogd bij ChatGPT of Claude? Dan doet die AI het werk tot de nieuwe maand. Bovenaan het dashboard staat dat, bijvoorbeeld: "Inbegrepen AI is op tot 1 jan. Je ChatGPT doet het werk tot die tijd." Daarna is Inbegrepen AI vanzelf weer beschikbaar. Een API-sleutel neemt het alleen over als die eerder je hoofdmodel gebruikte.
+Als het maandelijkse gebruik van Inbegrepen op is en je ook bent ingelogd bij ChatGPT of Claude, doet die AI het werk tot de nieuwe maand begint. Bovenaan het dashboard staat bijvoorbeeld: "Inbegrepen AI is op tot 1 jan. Je ChatGPT doet het werk tot die tijd." Daarna is Inbegrepen AI vanzelf weer beschikbaar. Een API-sleutel neemt het alleen over als die eerder je hoofdmodel gebruikte.
 
-Met **Stoppen met ChatGPT** beëindig je dit. Dat blijft ook in de volgende maanden zo. Schakel het weer in via Instellingen, **Model**.
+Met **Stoppen met ChatGPT** schakel je dit uit. Dat blijft ook in volgende maanden zo. Je kunt het weer inschakelen onder Instellingen, **Model**.
 
-Heb je geen eigen AI of heeft die ook de limiet bereikt? Dan wacht het werk. Bovenaan het dashboard staat dat, bijvoorbeeld: "De gebruikslimiet van Inbegrepen AI is bereikt. Wordt gereset op 1 jan."
+Als je geen eigen AI hebt, of die ook de limiet heeft bereikt, wacht het werk. Bovenaan het dashboard staat bijvoorbeeld: "De gebruikslimiet voor Inbegrepen AI is bereikt. Wordt gereset op 1 jan."
 
 ## Met een reserve
 
-Heeft je Machine een reserve-model bij een ander abonnement of een andere aanbieder? Dan neemt dat model het over zodra een limiet is bereikt en hoeft er niets te wachten. Bovenaan het dashboard staat: "ChatGPT-limiet bereikt, je reserve wordt gebruikt." Als het reserve-model niet meer werkt, wordt het werk weer gepauzeerd.
+Als je Machine een reservemodel heeft op een ander abonnement of bij een andere aanbieder, neemt dat het over zodra een limiet is bereikt. Er hoeft dan niets te wachten. Bovenaan het dashboard staat: "ChatGPT-limiet bereikt, je reserve wordt gebruikt." Als de reserve niet meer werkt, worden de pauzes weer ingeschakeld.
 
-Als de AI-dienst voor een to-do overbelast is of even niet reageert, gaat de to-do verder met een werkende reserve die je hebt ingesteld, zelfs als hij al tools gebruikt. Zonder werkende reserve wacht de to-do en probeert hij het tot zes uur lang opnieuw. Nieuwe to-do's starten nog steeds met je gebruikelijke model.
+Als de AI-service voor een to-do overbelast is of even niet reageert, gaat de to-do verder met een werkende reserve die je hebt ingesteld, zelfs als de to-do al hulpmiddelen gebruikt. Zonder werkende reserve wacht de to-do en probeert hij het maximaal zes uur opnieuw. Nieuwe to-do's starten nog steeds met het model dat je normaal gebruikt.
 
 ## Het hoofdmodel wijzigen
 
-Het hoofdmodel is het model dat de rest van The Machine gebruikt. Op een gehoste Machine wijzig je het op je installatiepagina, onder Je AI, of met **Login wijzigen** onder **AI**. Gebruik je je eigen computer? Bekijk dan [ChatGPT](chatgpt.md), [Mistral](mistral.md) en de [handleiding voor modellen](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Het hoofdmodel wordt gebruikt voor de rest van The Machine. Op een gehoste Machine wijzig je het op je installatiepagina, onder Je AI, of met **Login wijzigen** onder **AI**. Bekijk op je eigen computer [ChatGPT](chatgpt.md), [Mistral](mistral.md) en de [handleiding voor modellen](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

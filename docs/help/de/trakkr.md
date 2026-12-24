@@ -1,38 +1,36 @@
 ---
 title: Trakkr
 area: connections
-summary: Tägliche Werte dazu, wie KI-Antworten deine Marke erwähnen. Trakkr liest nur.
+summary: Tägliche Scores dazu, wie KI-Antworten deine Marke erwähnen. Trakkr liest nur.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove
-translated: a5897258e8152dc0
+translated: a6b5993db8d62830
 ---
 ## Was Trakkr liest
 
-Die Werte, die Trakkr für deine Marken in KI-Antworten wie ChatGPT, Claude, Perplexity und Gemini speichert: die letzten 30 Tage ab dem Verbinden und danach jeden neuen Tag.
+Die Scores, die Trakkr für deine Marken in KI-Antworten wie ChatGPT, Claude, Perplexity und Gemini erfasst: die letzten 30 Tage ab dem Zeitpunkt der Verbindung und danach jeden neuen Tag.
 
-Für jeden Tag: deinen Sichtbarkeitswert (0 bis 100, je höher, desto früher nennen dich KI-Antworten), deine Präsenz (in wie vielen Antworten du überhaupt erwähnt wirst), deinen durchschnittlichen Rang und deine Erwähnungen sowie die Werte deiner Mitbewerber. Jeden Tag wird außerdem eine Übersicht der letzten 30 Tage aktualisiert: mit deinem Wert für jedes KI-Modell und den Websites, die in KI-Antworten am häufigsten zitiert werden.
+Für jeden Tag: deinen Sichtbarkeitswert (0 bis 100, je höher, desto früher erwähnen dich KI-Antworten), deine Präsenz (wie viele Antworten dich überhaupt erwähnen), deinen durchschnittlichen Rang und die Erwähnungen sowie die Scores deiner Wettbewerber. Jeden Tag wird außerdem eine Übersicht der letzten 30 Tage aktualisiert, mit deinem Score für jedes KI-Modell und den Websites, die in KI-Antworten am häufigsten zitiert werden.
 
-[Seiten](pages.md) und der Chat können auf diese Zahlen zurückgreifen und sie als Quellen verlinken. Sie erstellen nie Aufgaben.
+Frag im Chat nach diesen Zahlen oder finde sie unter „Suche“. Daraus entstehen keine Aufgaben.
 
 ## Was Trakkr kann
 
-Trakkr führt keine Aktionen aus. Es liest nur und ändert weder deine Marken noch deine Prompts oder Einstellungen.
+Trakkr kann nichts tun. Es liest nur und ändert niemals deine Marken, Prompts oder Einstellungen.
 
 ## Was Trakkr benötigt
 
-Einen Trakkr-API-Schlüssel. Die Trakkr-API ist im Scale-Tarif enthalten. Der Schlüssel kann bis zu fünf aktive Marken lesen.
+Einen Trakkr-API-Schlüssel. Die Trakkr-API ist im Scale-Tarif enthalten. Trakkr liest bis zu fünf aktive Marken, auf die der Schlüssel Zugriff hat.
 
-## Trakkr verbinden
+## Verbindung herstellen
 
-1. In Trakkr: „**Exporte**“ und „**API-Schlüssel**“. Erstelle einen Schlüssel und kopiere ihn.
-2. Im Dashboard: „**Verbindungen**“, „**+ Hinzufügen**“ und Trakkr. Auf deinem eigenen Rechner fragt dich `assistant connect trakkr` ebenfalls danach.
-3. Füge den Schlüssel ein, lass „**Arbeit**“ ausgewählt (oder wähle „**Privat**“) und klicke auf „**Verbinden**“.
+1. In Trakkr: **Exporte**, **API-Schlüssel**. Erstelle einen Schlüssel und kopiere ihn.
+2. Im Dashboard: **Verbindungen**, **Statistiken**, Trakkr. Auf deinem eigenen Computer fragt auch `assistant connect trakkr` danach.
+3. Füge den Schlüssel ein, lass **Arbeit** ausgewählt (oder wähle **Privat**) und tippe auf **Verbinden**.
 
-Der Schlüssel wird sofort überprüft und die Verbindung nach deiner Marke benannt. Falls Trakkr den Schlüssel später nicht mehr akzeptiert, wirst du in „**Verbindungen**“ aufgefordert, einen neuen einzugeben.
+Trakkr prüft den Schlüssel sofort und benennt die Verbindung nach deiner Marke. Wenn Trakkr den Schlüssel später ablehnt, wirst du in **Verbindungen** bei Trakkr aufgefordert, einen neuen einzugeben.
 
-Trakkr wird zunächst auf einigen Geräten mit The Machine getestet. Daher wird es möglicherweise noch nicht unter „**+ Hinzufügen**“ angezeigt.
+## Verbindung entfernen
 
-## Trakkr entfernen
-
-Öffne im Dashboard „**Verbindungen**“, dann Trakkr und „**Details**“, und wähle anschließend „**Trennen**“. Bereits importierte Daten bleiben erhalten.
+Im Dashboard: **Verbindungen**, öffne Trakkr, dann **Details** und **Trennen**. Bereits importierte Daten bleiben erhalten.
