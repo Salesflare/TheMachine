@@ -931,7 +931,7 @@ def _show_recovery_key(found, save=None):
 
 
 def cmd_backup(config, args):
-    import backup  # noqa: PLC0415
+    from machine.backup import core as backup  # noqa: PLC0415
     import message_seal  # noqa: PLC0415
     database =Path(config.get('database') or assistant.DEFAULT_CONFIG).expanduser()
     try:

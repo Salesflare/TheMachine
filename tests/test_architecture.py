@@ -335,7 +335,7 @@ def clock_reads(tree_nodes):
 # its readers an account they silently skip (a Gmail missing from a weekly template, twice). Today's raw readers
 # (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
 CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
-RAW_CONFIG_READERS = frozenset({'assistant.py', 'backup.py', 'backup_review.py', 'installer.py', 'machine/app/backup_settings.py',
+RAW_CONFIG_READERS = frozenset({'assistant.py', 'machine/backup/core.py', 'machine/backup/review.py', 'installer.py', 'machine/app/backup_settings.py',
                                 'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
 
 
@@ -1539,7 +1539,7 @@ OPENCLAW_ARGV = re.compile(r"""\[\s*(?:str\([^\[\]]*?get\(\s*['"]openclaw['"]\s*
                            r"""|self\.binary|self\.openclaw\(\)|command)\s*,""")
 # Places that start a process with such an argv directly, and why that is right for them
 OPENCLAW_DIRECT = {
-    'backup.py:run': 'restic (self.binary), not openclaw',
+    'machine/backup/core.py:run': 'restic (self.binary), not openclaw',
     'browser_viewer.py:install': 'a setup step run from the command line, not by the running app',
     'integrations/linkedin_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
     'integrations/x_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',

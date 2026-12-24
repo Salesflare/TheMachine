@@ -172,8 +172,8 @@ class ExportSettings(unittest.TestCase):
         return archive, view['code']
 
     def test_the_status_says_when_a_restore_left_settings_to_confirm(self):
-        import backup  # noqa: PLC0415
-        import backup_review  # noqa: PLC0415
+        from machine.backup import core as backup  # noqa: PLC0415
+        from machine.backup import review as backup_review  # noqa: PLC0415
         self.assertFalse(self.app.export_status()['restored'])  # Settings, Export doesn't load the Backup list
         backup.folder(Path(self.config['database'])).mkdir(mode=0o700, parents=True, exist_ok=True)
         backup_review.add(self.config['database'], [{'kind': 'machine', 'ref': 'config', 'setting': 'prepare_ahead', 'now': 'off', 'back': 'on'}], 'kept')

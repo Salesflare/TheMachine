@@ -23,7 +23,7 @@ A job started only by a timer isn't down while it waits for its next scheduled r
 
 Browsers that tests and agents drive (headless, Playwright, Puppeteer, CI) stay quiet, and so does a program that stops while its service is being stopped or restarted. So do developer runs: what a coding agent runs, tests, and programs run from a temporary or cache folder. A program that crashes again and again makes one to-do that says how often and when.
 
-A script is named by its own name, like backup.py, not by python3 or node. A service your Machine runs for one of your connections is named after it, like Signal.
+A script is named by its own name, like machine/backup/core.py, not by python3 or node. A service your Machine runs for one of your connections is named after it, like Signal.
 
 ## What you get
 

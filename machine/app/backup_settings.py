@@ -1,4 +1,4 @@
-"""Settings, Export, Backup: the built-in backup of a self-hosted Machine (backup.py) from the dashboard. A mixin of
+"""Settings, Export, Backup: the built-in backup of a self-hosted Machine (machine/backup/core.py) from the dashboard. A mixin of
 assistant.App (APP_MIXINS); docs/configuration.md#backup, docs/help/backup.md.
 
 - backup_status: on or off, the recovery key's id (never the key), the last snapshot and check, the last failure,
@@ -8,7 +8,7 @@ assistant.App (APP_MIXINS); docs/configuration.md#backup, docs/help/backup.md.
 - backup_key: a new recovery key in place of the current one, answered once the same way, with a snapshot after;
 - backup_now: a snapshot now, in a thread;
 - backup_review: after a restore, one setting it kept as the snapshot had it or restricted, kept as it is or put
-  back (backup_review.py); backup_status lists them, by name.
+  back (machine/backup/review.py); backup_status lists them, by name.
 
 On a hosted Machine the backup is the server's (cloud/backups.py): backup_status gives its recovery key's id and
 whether the server has added it yet, backup_key makes one (backup.hosted_key: here, so the server never sees it), and
@@ -19,8 +19,8 @@ import shutil
 import threading
 from pathlib import Path
 
-import backup
-import backup_review
+from machine.backup import core as backup
+from machine.backup import review as backup_review
 import timeutil
 from machine.owner_error import OwnerError
 

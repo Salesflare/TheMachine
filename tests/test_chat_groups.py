@@ -22,7 +22,7 @@ from machine.sources import chat_groups
 from machine.export import chat_mirrors
 from machine.sources import enrichment
 from machine.graph import core as graph
-import backup
+from machine.backup import core as backup
 from machine import forgotten_people
 import machine.main as machine_main
 from machine.export import moving

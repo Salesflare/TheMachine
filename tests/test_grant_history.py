@@ -269,9 +269,9 @@ class Linked(Base):
 class NotAnAuthority(Base):
     """Current policy stays the only authority: the history is written and never read to decide."""
     WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'link_ai_call', 'forget_work', 'note_restore'}
-    # A restore only: a snapshot holds settings older than the history, so backup.py carries the newest rows in its
+    # A restore only: a snapshot holds settings older than the history, so machine/backup/core.py carries the newest rows in its
     # journal and takes back what they say was removed or turned off (never turns anything on). Nowhere else.
-    RESTORE = ('backup.py', {'newest', 'held', 'config_default'})
+    RESTORE = ('machine/backup/core.py', {'newest', 'held', 'config_default'})
 
     def test_no_code_reads_the_history_or_uses_what_a_write_returns(self):
         problems = []

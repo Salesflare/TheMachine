@@ -1,7 +1,7 @@
 """People deleted permanently (the owner's right to have someone forgotten, GDPR art. 17): what stays is a keyed hash
 of each of their identifiers, so they are never added, looked up or learned again. graph.delete_person decides who
 and what goes; this module owns the two tables that remember it (forgotten_people, forgotten_salt) and every write
-to them: a deletion, a person the owner adds back, and a restore applying a backup's journal (backup.py)."""
+to them: a deletion, a person the owner adds back, and a restore applying a backup's journal (machine/backup/core.py)."""
 from __future__ import annotations
 
 import functools

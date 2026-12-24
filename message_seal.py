@@ -23,7 +23,7 @@ protects against reading the database without that account: a copied database fi
 file, someone signed in as another user. It does not protect against root on the same server, which can read the key
 or the running app's memory; nor against what other programs keep (OpenClaw's session transcripts, a chat bridge's
 own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin, or by the upload from The Machine app (machine/sources/phone_app.py), both INBOX. Backups and exports carry the key with the database, so they stay readable for the owner.
-The built-in backup (backup.py) never carries the key itself: it carries the key sealed with the owner's recovery key
+The built-in backup (machine/backup/core.py) never carries the key itself: it carries the key sealed with the owner's recovery key
 (RECOVERY_NAME, below), which only the owner holds.
 
 A hosting layer may keep the key off the disk instead (`held_elsewhere`): `message-content.key` is then a link to a file
@@ -379,7 +379,7 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
 
 # The recovery key (docs/configuration.md#backup): one key the owner prints or stores away from the Machine. It is
 # never written to the disk here. What is kept is the message key sealed with it (RECOVERY_NAME, next to the database,
-# so every backup carries it) and, with backups on, the backup repository's password derived from it (backup.py). With
+# so every backup carries it) and, with backups on, the backup repository's password derived from it (machine/backup/core.py). With
 # the printed key alone a restore opens the backup repository and then the message key.
 RECOVERY_NAME = 'message-content.recovery'
 RECOVERY_BYTES = 32  # 256 random bits: 52 letters and digits, then a group that catches a typo

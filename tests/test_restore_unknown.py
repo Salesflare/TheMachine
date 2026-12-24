@@ -7,8 +7,8 @@ import json
 import unittest
 
 import ai_access
-import backup
-import backup_review
+from machine.backup import core as backup
+from machine.backup import review as backup_review
 from machine.fleet import core as fleet
 import help_topics
 import onboarding

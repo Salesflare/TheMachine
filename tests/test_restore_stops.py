@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import backup
+from machine.backup import core as backup
 import message_seal
 from machine.export import moving
 import onboarding

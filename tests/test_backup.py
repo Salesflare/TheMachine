@@ -1,4 +1,4 @@
-"""The built-in backup (backup.py) and the recovery key (message_seal.py): a Machine backs up, then deletes and takes
+"""The built-in backup (machine/backup/core.py) and the recovery key (message_seal.py): a Machine backs up, then deletes and takes
 back permissions, and a clean install restored with the printed recovery key alone reads its messages and has
 those deletions and revocations applied before it starts. restic is played by FakeRestic (a folder per snapshot);
 RealRestic runs the same with restic itself when it is installed. Made-up data and keys only, in a temporary folder."""
@@ -21,7 +21,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 import ai_access
-import backup
+from machine.backup import core as backup
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine import backup_watch
@@ -47,7 +47,7 @@ def mail(n, sender, to='Sam <sam@acme.example>', labels=('INBOX',)):
 
 
 class FakeRestic(backup.Restic):
-    """restic's commands as backup.py uses them, on a folder: each snapshot is a copy of its paths. The password is
+    """restic's commands as machine/backup/core.py uses them, on a folder: each snapshot is a copy of its paths. The password is
     checked against the one the repository was made with, as restic does (exit 12 on a wrong one). A `lock` file in the
     repository is one a killed restic left: what needs the repository alone exits 11 until unlock."""
     made = 0

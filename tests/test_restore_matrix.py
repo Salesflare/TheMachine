@@ -15,8 +15,8 @@ from test_assistant import event
 
 import ai_access
 from machine.owner_error import OwnerError
-import backup
-import backup_review
+from machine.backup import core as backup
+from machine.backup import review as backup_review
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history

@@ -16,7 +16,7 @@ from pathlib import Path
 from pinned import pinned
 from test_assistant import event
 
-import backup
+from machine.backup import core as backup
 from machine.fleet import core as fleet
 from machine import grant_history
 import message_seal
