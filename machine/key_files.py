@@ -62,7 +62,11 @@ def files(config=None):
 
 def own(config):
     """The AI's settings, keys and sign-ins (machine/credentials/vault.py's folder and key file) of a Machine that never had
-    OpenClaw (machine/own_place.py): all of it our own, so no switch opens them."""
+    OpenClaw (machine/own_place.py): all of it our own, so no switch opens them. On one that took its AI over from OpenClaw
+    (`ai_settings`) the settings and keys; its sign-ins are where they were, as readable as they were."""
+    if isinstance(config, dict) and config.get('ai_settings'):
+        settings = _at('/', str(config['ai_settings']))
+        return [settings, *_inside(os.path.dirname(settings), '.key')]
     if not isinstance(config, dict) or config.get('openclaw_off') != 'never' or not config.get('openclaw_config'):
         return []
     settings = _at('/', str(config['openclaw_config']))

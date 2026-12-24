@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import re
 
+from machine import openclaw_off
 from machine.text import encoded
 
 LAYER = 1  # beside machine/text.py's encoded
@@ -74,7 +75,7 @@ def cut_at(context):
 
 
 def config_path(config):
-    named = (config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip()
+    named = (openclaw_off.ai(config) or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip()
     return Path(named).expanduser() if named else Path.home() / '.openclaw/openclaw.json'
 
 

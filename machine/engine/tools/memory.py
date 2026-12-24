@@ -7,7 +7,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from machine.engine.route import settings
+from machine.engine.route import theirs as settings
 from machine.routines.core import run_events
 from machine.search import embeddings, recall_index
 

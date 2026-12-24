@@ -253,9 +253,13 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
-    choose = openclaw_off.never(config)  # its AI is chosen in Settings (machine/app/own_ai.py)
+    choose = openclaw_off.ours(config)  # its AI is chosen in Settings (machine/app/own_ai.py)
     if choose and not model:
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': '#settings/model', 'action': 'Choose', 'stay': True})
+    if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills
+        from machine.engine import own_move
+        if gone := own_move.lost(config):
+            items.append({'id': 'openclaw-folder', 'text': gone, 'url': None, 'action': 'Run: assistant openclaw status', 'stay': True})
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
@@ -643,7 +647,7 @@ class StatusApp:
         own = self.chatgpt_own_view()
         if own:  # The Machine's own ChatGPT sign-in, only where it is offered
             result['chatgpt_own'] = own
-        if choice := self.own_ai_view():  # which AI, only on a Machine that never had OpenClaw
+        if choice := self.own_ai_view():  # which AI, only where it is chosen here (openclaw_off.ours)
             result['own_ai'] = choice
         if tools := self.tool_sign_ins_view():  # its own sign-ins to the owner's tools, only without OpenClaw
             result['tool_sign_ins'] = tools

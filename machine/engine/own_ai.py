@@ -1,4 +1,4 @@
-"""Which AI a Machine without OpenClaw uses (machine/own_place.py): the owner's ChatGPT plan with their own sign-in here
+"""Which AI a Machine without OpenClaw uses (machine/own_place.py), or one that took its AI over from there (own_move.py): the owner's ChatGPT plan with their own sign-in here
 (machine/credentials/own_chatgpt.py), their Claude plan through their own `claude` program, or a provider's API key. `assistant ai`,
 the installer and the dashboard (machine/app/own_ai.py) all come here.
 
@@ -39,9 +39,9 @@ class Refused(Exception):
 
 def place(config):
     """settings.json of this Machine. Only where it is ours: OpenClaw's own file is never written here."""
-    if not openclaw_off.never(config):
+    if not openclaw_off.ours(config):
         raise Refused('This Machine takes its AI from OpenClaw’s settings.')
-    return Path(config['openclaw_config']).expanduser()
+    return Path(openclaw_off.ai(config)['openclaw_config']).expanduser()
 
 
 def chosen(config):
@@ -165,7 +165,7 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
         if key:
             write_private(file, key.encode())
         save(trying, file)
-        done, why = check({**config, 'openclaw_config': str(trying)}, provider)
+        done, why = check({**config, openclaw_off.AI: str(trying)}, provider)
         if not done:
             raise Refused(f'{NAMES.get(provider, provider)} did not answer, so nothing changed. {why or ""}'.strip())
         if key:

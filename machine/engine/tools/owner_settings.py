@@ -14,7 +14,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from machine import feature_flags, openclaw_gateway
+from machine import feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route
 from machine.engine.tools import browser_owner, browser_start, hand_over, lookups, mcp_settings, memory, search, skill_list
@@ -95,8 +95,8 @@ def of(config, way=None, skills=True):
         + [(name, str(a['id'])) for name, services in ((lookups.CALENDAR, CALENDAR_SERVICES), (lookups.MAIL, MAIL_SERVICES)) for a in live_lookup.readable(config, services)]
     try:
         found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
-    except FileNotFoundError:
-        found = {}
+    except FileNotFoundError:  # one that had rules for tools before the AI was taken over from there (own_move.lost): not the same as none
+        found = None if (config or {}).get(openclaw_off.AI) and route.settings(config).get('tool_rules') is True else {}
     except (OSError, ValueError):
         found = None
     try:

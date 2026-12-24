@@ -11,12 +11,14 @@ NEVER: it was never here. Its files are ours, in a place of our own (machine/own
 screen or sentence names it."""
 
 import json
+import os
 
 LAYER = 0
 FLAG = 'openclaw_off'
 LEAN = 'lean'
 UNUSED = 'unused'
 NEVER = 'never'
+AI = 'ai_settings'  # where its choice of AI is once that was taken over from OpenClaw (machine/engine/own_move.py)
 WANT = 'openclaw_want'  # what a hosted Machine is told to be, 'off' or 'lean'; without it nobody switches it by itself. 'unused': its owner gets ready
 
 
@@ -50,6 +52,21 @@ def never(config):
     return (config or {}).get(FLAG) == NEVER
 
 
+def ours(config):
+    """Whether the AI is chosen in The Machine: OpenClaw was never here, or its choice was taken over from there."""
+    return never(config) or bool((config or {}).get(AI))
+
+
+def ai(config):
+    """The config for whoever reads which model there is, with which key: on a Machine that took its AI over from OpenClaw our own file,
+    and nothing of OpenClaw's key store. Everything else in OpenClaw's file (tool rules, tool servers, skills) is read with the config itself."""
+    place = (config or {}).get(AI)
+    if not place:
+        return config
+    place = os.path.expanduser(str(place))
+    return {**config, 'openclaw_config': place, 'openclaw_state': os.path.join(os.path.dirname(place), 'state', 'openclaw.sqlite')}
+
+
 def offers(config, service):
     """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
     return not (never(config) and service == 'gateway')
@@ -66,6 +83,10 @@ def doctor(config, command):
         import chat_model  # noqa: PLC0415 - it imports this module
         ai = chat_model.main(config)[0]
         return ('✓', f'AI: {ai}') if ai else ('✗', 'no AI chosen yet', 'assistant ai')
+    if (config or {}).get(AI):
+        from machine.engine import own_move  # noqa: PLC0415 - far above this one
+        if gone := own_move.lost(config):
+            return ('✗', gone, 'assistant openclaw unused --yes')
     return ('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if command is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')
 
 

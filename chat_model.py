@@ -57,7 +57,7 @@ def fast_cleared(db, session_job_id):
 
 
 def openclaw_settings(config):
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path((openclaw_off.ai(config) or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         data = json.loads(path.read_text())
     except (OSError, ValueError):

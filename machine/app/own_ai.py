@@ -1,4 +1,4 @@
-"""Settings, Model: choosing the AI on a Machine that never had OpenClaw (machine/engine/own_ai.py), from any device: the owner's
+"""Settings, Model: choosing the AI on a Machine that has no OpenClaw or took its AI over from there (machine/engine/own_ai.py), from any device: the owner's
 ChatGPT plan (signing in is machine/app/chatgpt_own.py's), their Claude plan through the `claude` program on the Machine's computer,
 or an API key. A try takes up to some minutes, so it runs beside the request and the dashboard reads how it went. A key is in the one
 request that brings it, never in an answer, an error or the log."""
@@ -16,14 +16,14 @@ class OwnAiApp:
 
     def own_ai_view(self):
         """What the choice shows; None on a Machine that takes its AI from OpenClaw or its hosting."""
-        if not openclaw_off.never(self.config):
+        if not openclaw_off.ours(self.config):
             return None
         now = self.__dict__.get('_own_ai') or {}
         return {'uses': own_ai.uses(self.config), 'claude': bool(claude_program.program(self.config)), 'trying': now.get('trying'), 'problem': now.get('problem'), 'failed': now.get('failed'),
                 'keys': [{'provider': name, 'name': own_ai.NAMES[name], 'link': link} for name, link in own_ai.KEYS.items()]}
 
     def own_ai_tidy(self):
-        if openclaw_off.never(self.config):
+        if openclaw_off.ours(self.config):
             try:
                 own_ai.tidy(self.config)
             except OSError as error:
@@ -33,7 +33,7 @@ class OwnAiApp:
         """{'provider', 'key'}: works with this AI once it answered a short test. Only the owner, on the dashboard."""
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
-        if not openclaw_off.never(self.config):
+        if not openclaw_off.ours(self.config):
             raise OwnerError(i18n.t('This isn’t available on this Machine.'))
         provider, key = args.get('provider'), args.get('key')
         if provider not in own_ai.NAMES or key is not None and not isinstance(key, str):

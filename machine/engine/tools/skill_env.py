@@ -174,7 +174,7 @@ def variables(config, lends):
     """({variable: value}, the values that are secret) for a command that starts now."""
     if not lends:
         return {}, ()
-    found = route.settings(config)
+    found = route.theirs(config)
     there, out, hidden = {**route.environment(config, found), **os.environ}, {}, set()
     for lent in lends:
         try:

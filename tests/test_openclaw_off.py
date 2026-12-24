@@ -344,6 +344,7 @@ class Switch(Here):
         self.enterContext(mock.patch.object(gateway, 'show', lambda run=None, name=None: {'ActiveState': self.gateway}))
         self.enterContext(mock.patch.object(openclaw_switch.service, 'restart', self.restart))
         self.enterContext(mock.patch.object(openclaw_switch.service, 'active', lambda run=None: self.app))
+        self.enterContext(mock.patch.object(account, 'check', return_value=(True, None)))  # the question each key is asked (test_own_move.py)
 
     def flag(self):
         return json.loads(self.path.read_text()).get('openclaw_off')

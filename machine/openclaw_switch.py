@@ -53,6 +53,7 @@ GATEWAY = 'openclaw-gateway.service'  # its usual name, for what status shows wh
 PLANS = ('chatgpt', 'claude')  # Route.api of the owner's own plans
 SETTLES = 5  # and for the app to stay up
 BUSY = 'OpenClaw is still working on something, maybe a chat of yours in it. Try again when it is done.'
+PLAN_OWN = 'Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.'
 UNSAID = 'OpenClaw doesn’t say whether a chat of yours is going on in it. One that is would be cut off.'
 
 
@@ -92,7 +93,7 @@ def engine(config, lean=False, unused=False, untried=True):
     """What our own engine can't do yet with this setup."""
     if not feature_flags.on(config, 'own_loop'):
         return ['The Machine’s own engine is off here, so OpenClaw does the AI work.']
-    from machine.engine import host, kinds, release
+    from machine.engine import host, kinds, own_move, release
     from machine.engine import route as routes
     from machine.engine.tools import owner_settings
     out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
@@ -108,10 +109,15 @@ def engine(config, lean=False, unused=False, untried=True):
         out.append('No AI is chosen yet.')
     if untried:
         out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
-    out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
-            if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
+    cant = [ref for ref, way in ways.items() if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
+    plan = own_chatgpt.status(config)
+    if unused and own_move.here(config) and (on := [ref for ref in cant if own_move.on_plan(config, ref)]) and not (plan.get('signed_in') and plan.get('background')):
+        cant = [ref for ref in cant if ref not in on]
+        out.append('Your ChatGPT plan is signed in through OpenClaw, and that sign-in stays there. Sign in for The Machine too: assistant openclaw sign-ins'
+                   if not plan.get('signed_in') else PLAN_OWN)
+    out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref in cant]
     if any(way and getattr(way, 'api', '') == 'chatgpt' and way.kind() != 'openclaw' for way in ways.values()) and not own_chatgpt.status(config).get('background'):
-        out.append('Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.')
+        out.append(PLAN_OWN)
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
             for setting in kept_from(config, way, kind, lean)}
     without = {**config, openclaw_off.FLAG: openclaw_off.LEAN if lean else openclaw_off.UNUSED if unused else True}
@@ -386,10 +392,18 @@ def state(path, run=onboarding.run):
     unused_, never_ = openclaw_off.unused(config), openclaw_off.never(config)
     off_ = openclaw_off.on(config) and not lean_ and not unused_ and not never_
     needed = [] if off_ or unused_ or never_ else needs(config)
+    from machine.engine import own_move
+    alone = {**config, **own_move.ENGINE} if own_move.here(config) else config  # as unused() has it
     return {'off': off_, 'lean': lean_, 'unused': unused_, 'never': never_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
             'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': needed,
-            'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'cant_unused': [] if unused_ or not needed else needs(config, unused=True),
+            'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'cant_unused': [] if unused_ or not needed else needs(alone, unused=True), 'missing': own_move.lost(config), 'take_over': unused_ and own_move.here(config) and not config.get(openclaw_off.AI),
             'less': [] if never_ else less(config, lean_, unused_)}
+
+
+def settle(path, values, names=()):
+    """config.json with these values, and without what else it has of `names`: in one step."""
+    config = onboarding.load(path)
+    onboarding.save(path, {**{name: value for name, value in config.items() if name not in names}, **values})
 
 
 def write(path, value=None):
@@ -551,39 +565,62 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
 
 def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep):
     """OpenClaw left to the owner: the app lets go of it and our bridge comes out. Its Gateway, jobs, chats and settings stay as they are, and
-    it isn't restarted. One that was cut off goes on where it stopped."""
+    it isn't restarted. The model and its keys are taken over first (own_move.py), and each is tried; our engine's own switches go on with it.
+    One that was cut off goes on where it stopped."""
+    from machine.engine import own_move
     config, last = onboarding.load(path), kept(path)
     had(config)
     halfway = last.get('to') == 'unused' and not last.get('done')
-    if openclaw_off.unused(config) and not halfway and last.get('to') != 'back':
+    ours = own_move.here(config) and not config.get(openclaw_off.AI)  # the AI is still to be taken over
+    if openclaw_off.unused(config) and not ours and not halfway and last.get('to') != 'back':
+        if missing := own_move.lost(config):
+            if not agreed:
+                raise Refused([missing])
+            own_move.without(config)
         return
     if openclaw_off.on(config) and not openclaw_off.unused(config) or last.get('to') in ('off', 'lean'):
         raise Refused(['OpenClaw is off or lean here. First bring it back: assistant openclaw back'])
     openclaw_cli.closed = False  # this command asks OpenClaw itself
-    if not halfway and not openclaw_off.unused(config):
-        reasons = (check or (lambda c: needs(c, unused=True, untried=False) or proves(c) or needs(c, unused=True)))(config)
-        if reasons:
+    before = last['before'] if isinstance(last.get('before'), dict) and (halfway or config.get(openclaw_off.AI)) else {name: config[name] for name in own_move.NAMES if name in config}
+    values, unit = {openclaw_off.FLAG: openclaw_off.UNUSED}, last.get('unit') or openclaw_gateway.unit(run) or GATEWAY
+
+    def undone_record():
+        keep(path, **last) if last.get('done') else record(path).unlink(missing_ok=True)
+    if ours or not halfway and not openclaw_off.unused(config):
+        then = {**config, **own_move.ENGINE} if ours else config
+        if reasons := (check or (lambda c: needs(c, unused=True, untried=False)))(then):
             raise Refused(reasons)
-        if (fewer := less(config, unused=True)) and not agreed:
-            raise Refused(['The Machine can do without OpenClaw here, but some things do less then. If that is fine, add --yes:', *fewer])
-    unit = last.get('unit') or openclaw_gateway.unit(run) or GATEWAY
-    keep(path, to='unused', unit=unit)
-    write(path, openclaw_off.UNUSED)
+        fewer = [*(own_move.told(config, used_models(config), path) if ours else ()), *less(then, unused=True)]
+        if fewer and not agreed:
+            raise Refused(['The Machine can do without OpenClaw here. Read what changes, and if that is fine, add --yes:', *fewer])
+        prove = check or (lambda c: proves(c) or needs(c, unused=True))
+        keep(path, to='unused', unit=unit, before=before)
+        try:
+            if ours:
+                values = own_move.bring(config, used_models(config), path, prove)
+            elif reasons := prove(config):
+                raise Refused(reasons)
+        except (Refused, own_move.Refused) as refused:
+            undone_record()
+            raise refused if isinstance(refused, Refused) else Refused([str(refused)]) from None
+    keep(path, to='unused', unit=unit, before=before)
+    settle(path, values)
     try:
         if not app_up(run, sleep):  # the app lets go of it first
             raise Refused(['The Machine did not start again, so everything is as it was.'])
         if in_openclaw(config) and command(config, run, 'plugins', 'disable', BRIDGE_ID).returncode:
             raise Refused(['OpenClaw did not let go of The Machine’s part in it, so everything is as it was.'])
     except Refused:
-        write(path)
+        settle(path, before, own_move.NAMES)
+        own_move.forget(path)
         app_up(run, sleep)
-        record(path).unlink(missing_ok=True)
+        undone_record()
         raise
     if openclaw_off.WANT in (config := onboarding.load(path)):  # sign_ins: they were for this
         config.pop(openclaw_off.WANT)
         onboarding.save(path, config)
     new_buttons(config)
-    keep(path, to='unused', unit=unit, done=True)
+    keep(path, to='unused', unit=unit, before=before, done=True)
 
 
 def sign_ins(path):
@@ -592,25 +629,39 @@ def sign_ins(path):
     config = onboarding.load(path)
     left = signed_in_there(config)
     if left and not openclaw_off.on(config) and not config.get(openclaw_off.WANT):
-        config[openclaw_off.WANT] = openclaw_off.UNUSED  # the running app takes it without a restart
-        onboarding.save(path, config)
+        settle(path, {openclaw_off.WANT: openclaw_off.UNUSED})  # the running app takes it without a restart
     return dashboard_link(config, '#connections=signins'), [tool_sign_in.title(config, name) or name for name in left]
+
+
+def plan_sign_in(path):
+    """The same for the owner's ChatGPT plan, which OpenClaw is signed in to: where The Machine asks for its own. '' when nothing is to do there."""
+    from machine.engine import own_move
+    config = onboarding.load(path)
+    done = own_chatgpt.status(config)
+    if not own_move.here(config) or openclaw_off.never(config) or done.get('signed_in') and done.get('background') or not any(own_move.on_plan(config, ref) for ref in used_models(config)):
+        return ''
+    if not own_chatgpt.offered(config):
+        settle(path, {own_chatgpt.FLAG: True})  # this one too
+    return dashboard_link(config, '#settings/model') or 'on the dashboard, Settings, Model'
 
 
 def used_again(path, config, run, sleep, force=False):
     """back(), from unused: our bridge goes in as it is now, and the app uses OpenClaw again."""
+    from machine.engine import own_move
     openclaw_cli.closed = False
     if openclaw_off.unused(config) and not force and (reasons := seen(config, running_here)):
         raise Refused(reasons)
     if not openclaw_gateway.running(config, run):  # it takes our part in at its next start only, and until then nobody would do the work
         raise Refused(['Your OpenClaw’s Gateway isn’t running, so The Machine works on without it. Start it, then try again: assistant openclaw back'])
-    keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'})
+    before = kept(path).get('before')  # without a record only what says that OpenClaw is the owner's alone goes
+    keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'}, **({} if before is None else {'before': before}))
     if command(config, run, 'plugins', 'install', '--link', '--force', '--accept-capabilities', str(BRIDGE), timeout=300).returncode or \
             command(config, run, 'plugins', 'enable', BRIDGE_ID).returncode:
         raise Refused(['OpenClaw did not take The Machine’s part in, so The Machine works on without it. Try again: assistant openclaw back'])
-    write(path)
+    settle(path, {name: value for name, value in (before or {}).items() if name != openclaw_off.FLAG}, (openclaw_off.FLAG, openclaw_off.AI) if before is None else own_move.NAMES)
     if not app_up(run, sleep):
         raise Refused(['The Machine did not start. Try again: assistant openclaw back'])
+    own_move.forget(path)
     new_buttons(config)
     record(path).unlink(missing_ok=True)
 

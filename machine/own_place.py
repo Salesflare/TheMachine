@@ -48,7 +48,7 @@ def stays(imported, path):
         return imported
     names = tuple(config('/'))
     if here.get('openclaw_off') == NEVER:
-        return {**{k: v for k, v in imported.items() if k not in names}, **{k: here[k] for k in names if k in here}}
+        return {**{k: v for k, v in imported.items() if k not in (*names, 'ai_settings')}, **{k: here[k] for k in names if k in here}}
     return {k: v for k, v in imported.items() if k not in names} if imported.get('openclaw_off') == NEVER else imported
 
 

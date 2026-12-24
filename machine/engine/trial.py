@@ -29,6 +29,7 @@ from pathlib import Path
 import chat_model
 import model_key
 import timeutil
+from machine import openclaw_off
 from machine.credentials.vault import write_private
 from machine.engine import claude_program
 
@@ -301,7 +302,7 @@ def check(config, ref, provider_entry=None, key=None, seconds=60, engine=None):
             failed = run(config, way, engine, seconds=seconds) if way else 'no_program'
             return {'ok': not failed, 'code': failed, 'tools': not failed or failed in AFTER}
         if provider_entry:
-            way = routes.own_entry(config, routes.settings(config), {**provider_entry, **({'apiKey': key} if key else {})}, provider, model)
+            way = routes.own_entry(openclaw_off.ai(config), routes.settings(config), {**provider_entry, **({'apiKey': key} if key else {})}, provider, model)
         else:
             api, address, _ = routes.PROVIDERS[provider]
             way = routes.Route(address, key or '', model, provider, effort=thinking.effort(config, provider, model, None, api), api=api)
