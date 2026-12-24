@@ -30,11 +30,11 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const box=page.locator('#own-ai'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),field=box.getByRole('textbox',{name:'API key'}).or(box.locator('input[name="key"]')).first();
-  const shot=async n=>{if(!process.env.SHOT_DIR)return;await page.locator('#settings-model').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
+  const shot=async n=>{if(!process.env.SHOT_DIR)return;if(n!=='needs-you')await page.locator('#settings-model').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
   await page.goto('http://127.0.0.1:'+server.address().port);
   const item=page.getByText('Choose your AI. Nothing gets checked until your Machine has one.').first();await item.waitFor();await shot('needs-you');
   await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="model"]').click();
-  await box.getByText('Choose one. Your Machine needs an AI to work.').waitFor();await page.locator('#chatgpt-own').getByText('Your Machine works with it.').waitFor();await shot('choose');
+  await page.getByText('Choose one. Your Machine needs an AI to work.').waitFor();await page.locator('#chatgpt-own').getByText('Your Machine works with it.').waitFor();await shot('choose');
   const text=await page.locator('#settings-model').innerText();assert.ok(!/openclaw/i.test(text),text);
   // ChatGPT first, then Claude and the keys
   assert.ok(await page.evaluate(()=>document.querySelector('#chatgpt-own').compareDocumentPosition(document.querySelector('#own-ai'))&Node.DOCUMENT_POSITION_FOLLOWING));
@@ -49,6 +49,8 @@ try{
   assert.equal(await box.locator('select').inputValue(),'google');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#own-ai *')].every(e=>e.getBoundingClientRect().right<=innerWidth)));
   ai={...ai,uses:'chatgpt'};own={...OUT,signed_in:true,plan:true,email:'robin@northfold.example'};await read();await page.getByText('While this is off, your Machine only works when you ask it to.').waitFor();await shot('chatgpt');
+  // Another AI since: the sign-in stays, and one press goes back to it
+  ai={...ai,uses:'google'};await read();await page.locator('#chatgpt-own').getByRole('button',{name:'Use ChatGPT',exact:true}).click();await page.locator('#chatgpt-own').getByText('Trying it with a short question.').waitFor();assert.deepEqual(posts.at(-1),{provider:'chatgpt'});await shot('back-to-chatgpt');
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('own AI: ok');

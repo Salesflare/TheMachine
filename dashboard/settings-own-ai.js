@@ -8,13 +8,13 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 let oaTimer=null,oaBusy=false;
 function ownAiDraw(){const a=state.own_ai,after=$('#chatgpt-own')||$('#model-panel');if(!a||!after)return;let box=$('#own-ai');
  if(!box){box=document.createElement('div');box.id='own-ai';box.className='model-panel';after.after(box)}else if(after.nextElementSibling!==box)after.after(box);
- $('#settings-model').hidden=false;
  const off=oaBusy||a.trying?raw(' disabled'):'',key=a.keys.find(k=>k.provider===a.uses),trying=p=>a.trying===p,said=p=>a.failed===p&&a.problem?html`<small class="upkeep-error">${t(a.problem)}</small>`:'';
  const wait=html`<small role="status">${t('Trying it with a short question. This can take a minute.')}</small>`,used=html`<small>${t('In use')}</small>`;
  const bad=a.keys.find(k=>k.provider===a.failed),kept=box.querySelector('select')?.value||(key||bad)?.provider||a.keys[0].provider;
  const claude=html`<div><span class="grow"><strong>${t('Claude plan')}</strong><small>${a.claude?t('Through Claude Code on your Machine’s computer, with your own sign-in there.'):html`${t('First install Claude Code on your Machine’s computer and sign in there.')} <a class="link" href="https://claude.com/product/claude-code" target="_blank" rel="noopener">${t('Get Claude Code')} ↗</a>`}</small>${trying('claude')?wait:said('claude')}</span>${a.uses==='claude'?used:a.claude?html`<button type="button" data-oa="claude"${off}>${t('Use Claude')}</button>`:''}</div>`;
  const keys=html`<div><span class="grow"><strong>${t('API key')}</strong><small>${key?t('Your Machine uses your {} key.',key.name):t('You pay the provider for what your Machine uses.')}</small>${a.keys.some(k=>trying(k.provider))?wait:bad?said(bad.provider):''}<form data-oa-key><select name="provider" aria-label="${t('Provider')}"${off}>${a.keys.map(k=>html`<option value="${k.provider}"${k.provider===kept?raw(' selected'):''}>${k.name}</option>`)}</select><input name="key" type="password" required minlength="16" autocomplete="off" spellcheck="false" aria-label="${t('API key')}" placeholder="${t('Paste your key')}"${off}><button${off}>${t('Use this key')}</button></form><small><a class="link" data-oa-link href="${a.keys.find(k=>k.provider===kept).link}" target="_blank" rel="noopener">${t('Get a key')} ↗</a></small></span></div>`;
- const h=html`${a.uses?'':html`<p class="muted">${t('Choose one. Your Machine needs an AI to work.')}</p>`}<div class="list settings-list">${claude}${keys}</div>`;
+ let lead=$('#own-ai-lead');if(!lead){lead=document.createElement('p');lead.id='own-ai-lead';lead.className='muted';lead.textContent=t('Choose one. Your Machine needs an AI to work.')}$('#model-panel').before(lead);lead.hidden=!!a.uses;
+ const h=html`<div class="list settings-list">${claude}${keys}</div>`;
  // never while a key is being typed
  if(box.dataset.shown!==h.s&&!box.querySelector('input')?.value){box.dataset.shown=h.s;setHTML(box,h)}
  clearTimeout(oaTimer);if(a.trying)oaTimer=setTimeout(()=>refresh().catch(()=>{}),2000)}
