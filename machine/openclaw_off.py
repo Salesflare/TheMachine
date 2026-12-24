@@ -5,7 +5,10 @@ files stay where they are, unchanged, and its settings are still read from them,
 (machine/openclaw_switch.py: `assistant openclaw off` and `back`).
 
 UNUSED: the same for the app, but OpenClaw is the owner's own and runs on: its Gateway, jobs, chats and updates are theirs, and nothing of
-ours is in it (`assistant openclaw unused`)."""
+ours is in it (`assistant openclaw unused`).
+
+NEVER: it was never here. Its files are ours, in a place of our own (machine/own_place.py), there is nothing to go back to, and no
+screen or sentence names it."""
 
 import json
 
@@ -13,6 +16,7 @@ LAYER = 0
 FLAG = 'openclaw_off'
 LEAN = 'lean'
 UNUSED = 'unused'
+NEVER = 'never'
 
 
 class Off(FileNotFoundError):
@@ -21,8 +25,8 @@ class Off(FileNotFoundError):
 
 
 def on(config):
-    """Whether the app starts nothing of OpenClaw's: off, lean and unused."""
-    return (config or {}).get(FLAG) in (True, LEAN, UNUSED)
+    """Whether the app starts nothing of OpenClaw's: off, lean, unused and never."""
+    return (config or {}).get(FLAG) in (True, LEAN, UNUSED, NEVER)
 
 
 def lean(config):
@@ -33,6 +37,11 @@ def lean(config):
 def unused(config):
     """Whether OpenClaw runs here for the owner alone, and The Machine leaves it be."""
     return (config or {}).get(FLAG) == UNUSED
+
+
+def never(config):
+    """Whether OpenClaw was never on this Machine."""
+    return (config or {}).get(FLAG) == NEVER
 
 
 def in_file(path):

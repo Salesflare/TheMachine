@@ -1414,11 +1414,11 @@ class InstallerTest(unittest.TestCase):
         config = json.loads(self.config.read_text())
         self.assertEqual(config['openclaw'], str(self.bin / 'openclaw'))
         (self.bin / 'openclaw').unlink()
-        gone = self.install('--unattended')
+        gone = self.install('--unattended', '--no-start')
         self.assertEqual(gone.returncode, 0, gone.stdout + gone.stderr)
         self.assertIn('openclaw: not found, so the AI work it does here waits', gone.stdout)
         self.config.write_text(json.dumps({**config, 'openclaw_off': True}))
-        off = self.install('--unattended')
+        off = self.install('--unattended', '--no-start')
         self.assertEqual(off.returncode, 0, off.stdout + off.stderr)
         self.assertIn('openclaw: not used here', off.stdout)
         self.assertNotIn('npm install', off.stdout)
@@ -1429,12 +1429,11 @@ class InstallerTest(unittest.TestCase):
         elsewhere = self.home / 'elsewhere'
         elsewhere.mkdir()
         (self.bin / 'openclaw').rename(elsewhere / 'openclaw')
-        with mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=self.config)):
-            self.config.write_text(json.dumps({'openclaw': str(elsewhere / 'openclaw')}))
-            self.assertEqual(installer.known_openclaw(), str(elsewhere / 'openclaw'))
-            for named in ('openclaw', str(self.bin / 'openclaw'), None):
-                self.config.write_text(json.dumps({'openclaw': named}))
-                self.assertIsNone(installer.known_openclaw())
+        self.config.write_text(json.dumps({'openclaw': str(elsewhere / 'openclaw')}))
+        self.assertEqual(installer.openclaw_pin.known(self.config), str(elsewhere / 'openclaw'))
+        for named in ('openclaw', str(self.bin / 'openclaw'), None):
+            self.config.write_text(json.dumps({'openclaw': named}))
+            self.assertIsNone(installer.openclaw_pin.known(self.config))
 
     def test_a_machine_that_works_without_openclaw_is_never_offered_it(self):
         self.config.parent.mkdir(parents=True, exist_ok=True)
@@ -1695,10 +1694,6 @@ exit 0
         self.config.write_text('{')  # an error nobody foresaw has a part too
         self.assertEqual(self.install('--unattended').returncode, parts['config'])
         self.config.write_text(kept)
-        package = self.tmp / 'lib/node_modules/openclaw'
-        package.rename(package.with_name('elsewhere'))
-        self.assertEqual(self.install('--unattended').returncode, parts['openclaw'])  # its program is there, the rest is not
-        package.with_name('elsewhere').rename(package)
         (self.bin / 'node').unlink()
         (self.bin / 'node').write_text('#!/bin/sh\necho v22.0.0\n')
         (self.bin / 'node').chmod(0o755)

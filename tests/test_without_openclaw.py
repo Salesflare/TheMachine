@@ -1,0 +1,172 @@
+"""A Machine that never had OpenClaw: its own place for the AI and its keys (machine/own_place.py), choosing one (machine/engine/own_ai.py),
+and an installer that neither needs nor names OpenClaw. Nothing leaves this computer; every key here is made up."""
+import contextlib
+import io
+import json
+import os
+import stat
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import chat_model  # noqa: E402
+import installer  # noqa: E402
+import models  # noqa: E402
+from machine import openclaw_off, own_place  # noqa: E402
+from machine.engine import own_ai, route  # noqa: E402
+from machine.export import moving  # noqa: E402
+
+KEY = 'sk-ant-made-up-0123456789abcdef'
+
+
+class Home(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.data = self.home / '.local/share/personal-assistant'
+        self.data.mkdir(parents=True)
+        kept = {k: v for k, v in os.environ.items() if not k.startswith(('OPENCLAW_', 'ASSISTANT_'))}
+        self.enterContext(mock.patch.dict(os.environ, {**kept, 'HOME': str(self.home)}, clear=True))
+        self.config = {'database': str(self.data / 'events.sqlite'), **own_place.config(self.home)}
+        self.path = self.data / 'config.json'
+        self.path.write_text(json.dumps(self.config))
+
+    def choose(self, *args, answer=(True, None), **more):
+        return own_ai.choose(self.config, *args, check=lambda config: answer, models=lambda *a: ['claude-sonnet-5', 'claude-opus-5'], **more)
+
+
+class Place(Home):
+    def test_every_program_finds_the_place_from_config_json(self):
+        self.assertTrue(own_place.enter())
+        self.assertEqual(os.environ['OPENCLAW_CONFIG_PATH'], str(self.data / 'ai/settings.json'))
+        self.assertEqual(os.environ['OPENCLAW_WORKSPACE'], str(self.home / '.the-machine/workspace'))
+        self.assertNotIn('.openclaw', json.dumps(self.config) + json.dumps(own_place.variables(self.home)))
+
+    def test_any_other_machine_is_left_as_it_is(self):
+        for off in (None, True, 'lean', 'unused'):
+            self.path.write_text(json.dumps({'openclaw_off': off}))
+            self.assertFalse(own_place.enter())
+        for argv in (['--config', str(self.home / 'none.json')], ['--config=' + str(self.home / 'none.json')]):
+            self.assertFalse(own_place.enter(argv))
+        self.assertNotIn('OPENCLAW_CONFIG_PATH', os.environ)
+
+    def test_openclaw_is_off_there(self):
+        self.assertTrue(openclaw_off.on(self.config) and openclaw_off.never(self.config))
+        self.assertFalse(openclaw_off.never({'openclaw_off': True}) or openclaw_off.lean(self.config) or openclaw_off.unused(self.config))
+
+    def test_the_main_model_is_read_from_the_file_config_json_names(self):
+        self.choose('anthropic', KEY)
+        self.assertEqual(models.main_model(self.config), 'anthropic/claude-sonnet-5')
+        self.assertEqual(models.main_model({}), '')
+
+
+class Choosing(Home):
+    def test_a_key_gets_a_file_only_its_owner_reads(self):
+        self.assertEqual(self.choose('anthropic', KEY), 'claude-sonnet-5')
+        file, settings = self.data / 'ai/anthropic.key', self.data / 'ai/settings.json'
+        self.assertEqual([stat.S_IMODE(p.stat().st_mode) for p in (file.parent, file, settings)], [0o700, 0o600, 0o600])
+        self.assertEqual(file.read_text(), KEY)
+        self.assertNotIn(KEY, settings.read_text() + self.path.read_text())
+        way = route.route(self.config)
+        self.assertEqual((way.api, way.base_url, way.key, way.model, way.kind()), ('messages', 'https://api.anthropic.com/v1', KEY, 'claude-sonnet-5', 'anthropic'))
+
+    def test_claude_runs_through_its_own_program(self):
+        with mock.patch.object(own_ai.claude_program, 'program', return_value='/bin/claude'):
+            self.assertEqual(self.choose('claude'), 'claude-sonnet-5')
+            self.assertEqual(chat_model.main(self.config)[0], 'claude-cli/claude-sonnet-5')
+            self.assertEqual(route.route(self.config).api, 'claude')
+        self.assertFalse(list((self.data / 'ai').glob('*.key')))
+
+    def test_one_that_does_not_answer_changes_nothing(self):
+        self.choose('anthropic', KEY)
+        before = {p.name: p.read_bytes() for p in (self.data / 'ai').iterdir()}
+        with self.assertRaisesRegex(own_ai.Refused, 'nothing changed') as said:
+            self.choose('anthropic', KEY + 'wrong', answer=(False, 'Unauthorized.'))
+        self.assertNotIn(KEY, str(said.exception))
+        with self.assertRaises(RuntimeError):
+            own_ai.choose(self.config, 'anthropic', KEY + 'other', check=mock.Mock(side_effect=RuntimeError), models=lambda *a: ['m'])
+        self.assertEqual({p.name: p.read_bytes() for p in (self.data / 'ai').iterdir()}, before)
+
+    def test_what_is_refused(self):
+        for args in (('openclaw',), ('anthropic', ''), ('anthropic', 'short'), ('anthropic', KEY + '\nx')):
+            with self.assertRaises(own_ai.Refused):
+                self.choose(*args)
+        with mock.patch.object(own_ai.claude_program, 'program', return_value=None), self.assertRaisesRegex(own_ai.Refused, 'not on this computer'):
+            self.choose('claude')
+        self.config['openclaw_off'] = True  # its settings file is OpenClaw's own
+        with self.assertRaises(own_ai.Refused):
+            self.choose('anthropic', KEY)
+
+    def test_the_middle_model_comes_first(self):
+        rows = [{'id': name} for name in ('claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5')]
+        self.assertEqual(own_ai.offered('claude', claude=lambda config: rows)[0], 'claude-sonnet-5-5')
+        self.assertEqual(own_ai.offered('anthropic', KEY, asked=lambda way: rows)[0], 'claude-sonnet-5-5')
+
+
+class Moving(Home):
+    def test_an_export_takes_the_keys_only_when_asked_as_with_openclaws(self):
+        self.choose('anthropic', KEY)
+        found = {name: kind for kind, _, name in moving.plan(self.path, self.home / 'none', self.home / 'none', home=self.home)}
+        self.assertEqual({n: k for n, k in found.items() if '/ai/' in n}, {'secrets/data/ai/settings.json': 'secret', 'secrets/data/ai/anthropic.key': 'secret'})
+
+    def test_whether_a_computer_has_openclaw_does_not_move_along(self):
+        theirs, ours = {'openclaw_config': '/x/openclaw.json', 'timezone': 'UTC'}, dict(self.config)
+        there = self.home / 'there.json'
+        self.assertEqual(own_place.stays(ours, there), ours)  # nothing there yet: as the export says
+        there.write_text(json.dumps(theirs))
+        self.assertEqual(own_place.stays(ours, there), {'database': ours['database']})
+        there.write_text(json.dumps(ours))
+        self.assertEqual(own_place.stays({**theirs}, there), {'timezone': 'UTC', **own_place.config(self.home)})
+
+
+class Installer(Home):
+    def setUp(self):
+        super().setUp()
+        self.path.unlink()
+        self.which = {'node': '/bin/node'}
+        for target, name, value in ((installer.shutil, 'which', self.which.get), (installer, 'resolve_tool', lambda path: path),
+                                    (installer, 'run', lambda args, **kw: types.SimpleNamespace(returncode=0, stdout='v24.22.1\n', stderr='')),
+                                    (installer.onboarding.portable, 'tailscale', lambda: None), (installer.service, 'available', lambda: True)):
+            self.enterContext(mock.patch.object(target, name, value))
+        os.environ.update(ASSISTANT_TAILSCALE_OWNER='robin@northfold.example', ASSISTANT_DASHBOARD_HOST='box.example.ts.net', ASSISTANT_CONNECTORS='none')
+
+    def said(self, step):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            step()
+        return out.getvalue()
+
+    def test_a_computer_without_openclaw_passes_the_check_and_never_hears_of_it(self):
+        found = []
+        said = self.said(lambda: found.append(installer.check_prerequisites()))
+        self.assertEqual((found[0][0], found[0][1]['never']), (True, True))
+        args = types.SimpleNamespace(from_main=False, json=False, agree=False)
+        for json_too in (False, True):
+            args.json = json_too
+            said += self.said(lambda: installer.setup_steps.plan(installer, installer.Paths(), args))
+        self.assertNotIn('openclaw', said.lower())
+        self.assertIn('Settings and keys', said)
+
+    def test_with_openclaw_it_goes_as_before(self):
+        self.which['openclaw'] = '/bin/openclaw'
+        self.assertFalse(installer.own_install.never(installer.Paths().config))
+        del self.which['openclaw']
+        (self.home / '.openclaw').mkdir()
+        (self.home / '.openclaw/openclaw.json').write_text('{"agents": {}}')
+        self.assertFalse(installer.own_install.never(installer.Paths().config))  # its settings are here, only its program isn't
+
+    def test_the_settings_it_writes(self):
+        values = {'owner_name': 'Robin', 'timezone': 'UTC', 'telegram_owner': '', 'tailscale_owner': 'r', 'dashboard_host': 'h', 'connectors': 'none', 'email': '', 'boundary': ''}
+        config = installer.new_config(values, {'never': True}, installer.Paths())
+        self.assertLessEqual(own_place.config(self.home).items(), config.items())
+        self.assertNotIn('openclaw', config)
+
+
+if __name__ == '__main__':
+    unittest.main()

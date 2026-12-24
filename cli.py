@@ -21,6 +21,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+if __name__ == '__main__':
+    from machine import own_place
+    own_place.enter(sys.argv)  # before anything reads where its files are
+
 _spec = importlib.util.spec_from_file_location('assistant', Path(__file__).resolve().with_name('assistant.py'))
 assistant = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(assistant)
@@ -733,6 +737,24 @@ def cmd_telegram(config, args):
           ' Add it to your home screen and turn on notifications (Settings, the bell). Back on any time: assistant telegram on <your Telegram user ID>')
     for note in notes:
         print('  ' + note)
+
+
+def cmd_ai(config, args):
+    """Which AI a Machine without OpenClaw uses. The key comes over a prompt that shows nothing, or stdin; never an argument."""
+    from machine.engine import own_ai
+    try:
+        if not args.use:
+            own_ai.place(config)
+            found = own_ai.chosen(config)
+            return out_json({'model': found}) if args.json else print(f'Your Machine uses {found}.' if found else 'No AI chosen yet. Choose one: assistant ai ' + ' or '.join(own_ai.NAMES))
+        ui = onboarding.UI(sys.stdin.isatty())
+        key = None
+        if args.use in own_ai.KEYS:
+            key = ui.secret(f'Your key from {own_ai.KEYS[args.use]} (it doesn’t show)') if ui.interactive else sys.stdin.read(2000).strip()
+        model = own_ai.choose(config, args.use, key, args.model)
+    except own_ai.Refused as refused:
+        raise CliError(str(refused)) from None
+    out_json({'model': model}) if args.json else print(f'Your Machine uses {own_ai.NAMES[args.use]} now ({model}).')
 
 
 def cmd_openclaw(config, args):
@@ -1582,6 +1604,9 @@ def parser():
     c.add_argument('state', choices=('status', 'on', 'off'))
     c.add_argument('owner', nargs='?', help='with on: your Telegram user ID')
     c.add_argument('--remove-bot', action='store_true', help='with off: also delete the Telegram bot and its token from OpenClaw')
+    c = add('ai', 'The AI your Machine works with: your Claude plan, or an API key (asked for, or on stdin)', cmd_ai)
+    c.add_argument('use', nargs='?', choices=('claude', 'anthropic'))
+    c.add_argument('--model', help='one of its models, instead of the usual one')
     c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), leave it to you alone (unused), or bring it back', cmd_openclaw)
     c.add_argument('state', choices=('status', 'off', 'lean', 'unused', 'back'))
     c.add_argument('--yes', action='store_true', help='with off, lean or unused: you know what does less without OpenClaw (status lists it)')

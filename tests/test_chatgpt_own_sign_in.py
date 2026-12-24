@@ -229,9 +229,8 @@ class OwnSignIn(unittest.TestCase):
             self.refused('no_background', self.access, background=True)
         self.assertTrue(self.access())
 
-    def test_without_the_signature_package_no_sign_in_starts(self):
-        with mock.patch.object(own.importlib.util, 'find_spec', return_value=None):
-            self.refused('not_offered', own.Attempt, self.config)
+    def test_without_node_to_check_the_signature_no_sign_in_starts(self):
+        self.refused('not_offered', own.Attempt, {**self.config, 'node': '/nowhere/node'})
 
     def test_off_and_hosted_machines_have_none_of_it(self):
         self.sign_in()

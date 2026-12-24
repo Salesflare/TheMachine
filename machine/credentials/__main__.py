@@ -31,6 +31,10 @@ from pathlib import Path
 if not __package__:  # run as a file (the unit names this file, so an update restarts it: service.machine_units)
     sys.path[0] = str(Path(__file__).resolve().parents[2])  # the checkout instead of this folder
 
+if __name__ == '__main__':
+    from machine import own_place
+    own_place.enter(sys.argv)  # before anything reads where its files are
+
 import timeutil  # noqa: E402
 from machine import claude_signin
 from machine.credentials import CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
@@ -203,8 +207,8 @@ def own_sign_in(config, args, browse=None):
     if not own_chatgpt.offered(config):
         print('Not on this Machine: it needs "chatgpt_own_sign_in": true (and "chatgpt_own_hosted": true on a hosted one).', file=sys.stderr)
         return 2
-    if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in():
-        print('Signing in needs the Python package "cryptography". Install it, then try again.', file=sys.stderr)
+    if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in(config):
+        print('Signing in needs Node.js, which The Machine runs on too. Install it, then try again.', file=sys.stderr)
         return 2
     try:
         if args.command == 'chatgpt-sign-out':

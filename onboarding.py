@@ -539,10 +539,10 @@ def hooks_allowed(settings):
     return bool((entry.get('hooks') or {}).get('allowConversationAccess'))
 
 
-def openclaw_settings(root=None):
+def openclaw_settings(root=None, path=None):
     """openclaw.json (OPENCLAW_CONFIG_PATH, else in the state directory), read-only; {} when unreadable."""
-    path = Path(os.environ['OPENCLAW_CONFIG_PATH'].strip()).expanduser() if root is None and os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() \
-        else openclaw_dir(root) / 'openclaw.json'
+    path = path or (Path(os.environ['OPENCLAW_CONFIG_PATH'].strip()).expanduser() if root is None and os.environ.get('OPENCLAW_CONFIG_PATH', '').strip()
+                    else openclaw_dir(root) / 'openclaw.json')
     try:
         text = path.read_text()
     except OSError:
@@ -2934,7 +2934,10 @@ def doctor(config_path, workspace=None):
         '' if up else service.hint('logs'))
     # OpenClaw bridge
     openclaw = not openclaw_off.on(config) and tool(config, 'openclaw')
-    if not openclaw:
+    if openclaw_off.never(config):
+        ai = chat_model.main(config)[0]
+        add('✓' if ai else '✗', f'AI: {ai}' if ai else 'no AI chosen yet', '' if ai else 'assistant ai')
+    elif not openclaw:
         add(*(('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if openclaw is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')))
     else:
         listed = run([openclaw, 'plugins', 'list', '--json'], timeout=60)

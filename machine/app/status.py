@@ -250,7 +250,7 @@ def needs_you(config, checked=None):
             items.append({'id': 'setup-' + account['id'], 'text': f'{name} is not fully set up yet ({why}).',
                           'url': '#connections=add' if manage else None, 'action': 'Finish it' if manage else 'Run: assistant connect'})
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
-    model = main_model()
+    model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
