@@ -1557,7 +1557,7 @@ def telegram_app_path(config):
 
 
 def telegram_has_app(config):
-    import telegram_store
+    from machine.chat_stores import telegram_store
     try:
         return bool(telegram_store.read_app(telegram_app_path(config)))
     except (KeyError, TypeError):
@@ -1567,7 +1567,7 @@ def telegram_has_app(config):
 def telegram_app(config, ui, own=False):
     """The app ID file. The owner's own api_id and api_hash when this Machine has none (self-hosted), or when Telegram
     stopped accepting the one it has (`own`): kept in a file of their own, which a hosting never overwrites."""
-    import telegram_store
+    from machine.chat_stores import telegram_store
     path = telegram_app_path(config)
     if own or not telegram_store.read_app(path):
         path = telegram_base(config) / 'telegram-app-own.env'
@@ -1594,7 +1594,7 @@ def telegram_command(config, account, command, *more):
 
 def telegram_state(account):
     """The mirror's state for this account's store, {} when it has none yet."""
-    import telegram_store
+    from machine.chat_stores import telegram_store
     try:
         with closing(telegram_store.connect(account['store'], readonly=True)) as db:
             return telegram_store.get_state(db)
@@ -1614,7 +1614,7 @@ def step_telegram(config, account, ui):
     Link Desktop Device, or a code by phone), then the mirror as a user service. The cloud password goes straight
     to the login and is never kept."""
     from machine.setup import telegram_release
-    import telegram_store
+    from machine.chat_stores import telegram_store
     account['store'] = str(Path(account.get('store') or telegram_base(config) / 'telegram' / slug(account['id'])).expanduser())
     telegram_app(config, ui, own=Path(account['store'], telegram_store.DB_NAME).exists() and telegram_state(account).get('error') == 'app_blocked')
     try:
@@ -1640,7 +1640,7 @@ def step_telegram(config, account, ui):
 def telegram_login(config, account, ui):
     """One login through the mirror, which speaks JSON lines: what it shows goes to the dashboard (or the terminal),
     and the code or password the owner types goes to its stdin and nowhere else."""
-    import telegram_store
+    from machine.chat_stores import telegram_store
     telegram_stop_old(account)
     unit = telegram_unit(account)
     if service.available() and service.definition_path(unit, home()).exists():

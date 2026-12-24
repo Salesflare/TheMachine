@@ -7,7 +7,7 @@ import re
 import uuid
 
 from machine.people import bounces
-import chat_files
+from machine import chat_files
 from machine.store import todo_context
 import chat_groups
 from machine.people import crm_fixes

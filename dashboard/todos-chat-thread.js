@@ -359,11 +359,11 @@ function chatSendState(){const t=$('#chat-input'),b=$('[data-chat-send]'),x=$('[
  // With Talk live here, an empty box shows the wave where Send goes (as Send has nothing to send then)
  const w=$('.chat-compose [data-talk]'),talkHere=!!w&&talkOk();if(w)w.hidden=!talkHere||has||stop;
  b.disabled=!has||!ready;b.hidden=stop||talkHere&&!has;if(x){x.hidden=!stop;if(!stop)x.disabled=false}}
-// Files the owner added (chat_files.py), on their message or on the to-do they made: images as pictures that open full
+// Files the owner added (machine/chat_files.py), on their message or on the to-do they made: images as pictures that open full
 // size (events-photos.js), the rest as chips; each by fileLabel, as on the to-do
 function chatAttHTML(fs){fs=fs||[];if(!fs.length)return '';const docs=fs.filter(f=>!/^image\//.test(f.type)),url=f=>'api/chat-file?id='+encodeURIComponent(f.id);
  return html`<div class="chat-you-files">${filePhotos(fs).map(p=>html`<span class="chat-you-img">${photoThumb(p)}</span>`)}${docs.length?html`<div class="chat-files">${docs.map(f=>html`<a class="agent-file via-file" href="${safeHref(url(f))}" target="_blank" rel="noopener" download="${f.name}">${fileLabel(f)}</a>`)}</div>`:''}</div>`}
-// Files added to the next message (chat_files.py): from Add files, a paste or a drop, each uploaded at once and sent
+// Files added to the next message (machine/chat_files.py): from Add files, a paste or a drop, each uploaded at once and sent
 // with the message. The same limits as the service's: they say so before anything uploads.
 const CHAT_IMAGE=/\.(png|jpe?g|gif|webp)$/i,CHAT_EXT=/\.(png|jpe?g|gif|webp|pdf|txt|md|csv|tsv|json|log|rtf|eml|ics|docx|xlsx|pptx|odt|ods)$/i;
 const CHAT_ACCEPT='image/png,image/jpeg,image/gif,image/webp,.pdf,.txt,.md,.csv,.tsv,.json,.log,.rtf,.eml,.ics,.docx,.xlsx,.pptx,.odt,.ods';

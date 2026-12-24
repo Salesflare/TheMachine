@@ -127,7 +127,7 @@ def target(row, m, account):
         if not re.fullmatch(r'-?\d{1,20}', chat) or not mid.isdecimal():
             return None
     elif service == 'signal':
-        import signal_store
+        from machine.chat_stores import signal_store
         author, _, sent = mid.rpartition(':')
         if not signal_store.re_chat(chat) or not (author == 'me' or signal_store.re_person(author)) or not sent.isdecimal():
             return None

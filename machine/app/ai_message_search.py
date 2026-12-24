@@ -20,7 +20,7 @@ from machine.app.message_reads import day_start
 from machine.kinds import KINDS
 from machine.sources import android
 from machine.store import coverage_spans, events
-from telegram_store import SEARCH_COVERAGE as TELEGRAM_COVERAGE
+from machine.chat_stores.telegram_store import SEARCH_COVERAGE as TELEGRAM_COVERAGE
 
 READABLE = {**follow_ups.READ_CHANNELS, **dict.fromkeys(ai_meetings.KINDS, ai_meetings.CHANNEL)}
 SNIPPET_CHARS, FILE_PARTS, WEAK = 300, 4, 3

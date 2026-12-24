@@ -13,7 +13,7 @@ from machine import abilities
 import agent_jobs
 import bug_gate
 from machine.meetings import calendar_clashes
-import chat_files
+from machine import chat_files
 from machine.sending import doc_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups

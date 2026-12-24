@@ -19,16 +19,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chat_groups
-import chat_mirrors
+from machine.export import chat_mirrors
 import enrichment
 from machine.graph import core as graph
 import backup
 from machine import forgotten_people
 import machine.main as machine_main
 import moving
-import signal_store
+from machine.chat_stores import signal_store
 import telegram_mirror as tm
-import telegram_store as ts
+from machine.chat_stores import telegram_store as ts
 from machine.app import graph_actions
 from machine.sources import whatsapp as wa_source
 from machine.sources.slack import Slack

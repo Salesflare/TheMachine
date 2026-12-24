@@ -9,9 +9,9 @@ from types import SimpleNamespace as NS
 import unittest
 
 import signal_mirror
-import signal_store
+from machine.chat_stores import signal_store
 import telegram_mirror
-import telegram_store
+from machine.chat_stores import telegram_store
 from machine.main import App, Store
 from machine.sources import signal_chats, telegram
 from machine.sources.whatsapp import whatsapp_event

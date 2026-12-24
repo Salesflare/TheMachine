@@ -20,7 +20,7 @@ import urllib.request
 import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
-import chat_files
+from machine import chat_files
 import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
@@ -1171,7 +1171,7 @@ def make_handler(app):
             app.export_download(self, path.query)
 
         def get_api_chat_file(self, path):
-            # a file the owner added to a chat message (chat_files.py)
+            # a file the owner added to a chat message (machine/chat_files.py)
             try:
                 with app.store.connect() as db:
                     file_id = urllib.parse.parse_qs(path.query).get('id', [''])[0]

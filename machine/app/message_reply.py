@@ -11,7 +11,7 @@ reads it, with the message as its evidence) and returned for the dashboard to se
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
 sent here. The record is done once the send went through; a linked to-do counts the send separately.
 
-Files the window uploaded (chat_files.py, under its own draft key) go with a reply whose send path carries them
+Files the window uploaded (machine/chat_files.py, under its own draft key) go with a reply whose send path carries them
 (machine/kinds.py SENDS files: a WhatsApp reply one, the words its caption; an email up to five); the draft keeps them as
 any draft's attachments. Forward (forward:true, an email only) is a new email to
 whoever the window names, without the reply's thread headers, the email under the words as Gmail forwards it
@@ -24,7 +24,7 @@ import os
 import secrets
 import shutil
 
-import chat_files
+from machine import chat_files
 import chat_groups
 from machine.todos import check_now
 from machine.people import follow_ups
@@ -612,7 +612,7 @@ class MessageReplyApp:
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}
 
     def message_reply_files(self, args, event_id, found, forward):
-        """What the reply carries: (the window's uploads as [(id, name, bytes)], chat_files.py under the window's own draft
+        """What the reply carries: (the window's uploads as [(id, name, bytes)], machine/chat_files.py under the window's own draft
         key; a forward's email attachments as [(name, bytes)], read live: exactly those the window still shows, `keep`)."""
         uploads = []
         if args.get('files'):

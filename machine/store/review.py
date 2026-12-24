@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 
 from machine.people import bounces
-import chat_files
+from machine import chat_files
 import enrichment
 from machine.runs import experience
 from machine.graph import core as graph

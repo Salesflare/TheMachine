@@ -36,6 +36,8 @@ import message_seal
 import portable
 from machine.owner_error import OwnerError
 
+LAYER = 1  # files the owner adds to a message, kept until they go
+
 IMAGE_BYTES = 5 * 1024 * 1024
 FILE_BYTES = 10 * 1024 * 1024
 IMAGES_BYTES = 15 * 1024 * 1024

@@ -358,7 +358,7 @@ class Removal(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in photos.iterdir()), ['wp-home'])
 
     def test_files_a_crash_left_behind_go_with_the_next_sweep(self):
-        import chat_files
+        from machine import chat_files
         import whatsapp_images
         photos, chat, _ = self.kept_files()
         with mock.patch.object(work_removal, '_drop_files'):  # the rows went, the files not

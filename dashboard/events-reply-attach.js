@@ -7,7 +7,7 @@
 // - The camera goes while there are words in the box, as in WhatsApp, so the pill keeps room to type (the box's
 //   placeholder gone: events-reply-attach.css, which also drops a tap's leftover hover). The capture input opens the
 //   camera through Android's MachineChrome or iOS's WKWebView. The paperclip's input has no capture attribute.
-// - Each file uploads at once (chat_files.py, under this window's own key) and shows over the box as a chip with ×,
+// - Each file uploads at once (machine/chat_files.py, under this window's own key) and shows over the box as a chip with ×,
 //   as the to-do chat's do; Send takes them with the words, approved and sent as any reply is. Closed unsent, they go.
 // - Forward, beside Reply under an email's thread: a new email, not in the thread, To empty, "Fwd:" before the subject,
 //   the email under the words as Gmail forwards it (under •••), its files as chips. Send waits for those (off if they

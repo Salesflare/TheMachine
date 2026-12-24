@@ -166,7 +166,7 @@ try {
     // In characters, as PROMPT_LIMIT (machine/app/preparation.py) counts them: an emoji is one, not two.
     if (typeof request.message!=='string' || !request.message.trim()) throw refused('invalid_request');
     if (Array.from(request.message).length>60000) throw refused('prompt_too_long');
-    // Images the owner added to their chat message (chat_files.py): sent to the model as images. Other files are in
+    // Images the owner added to their chat message (machine/chat_files.py): sent to the model as images. Other files are in
     // the run's attachments folder, named in the message.
     const IMAGE=/^image\/(?:png|jpeg|gif|webp)$/;
     const attachments=Array.isArray(request.attachments)?request.attachments:[];

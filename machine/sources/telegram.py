@@ -20,14 +20,14 @@ from machine.owner_error import OwnerError
 
 
 class Telegram:
-    """The owner's own Telegram chats, read from the store the Telegram mirror keeps (telegram_store.py), read-only.
+    """The owner's own Telegram chats, read from the store the Telegram mirror keeps (machine/chat_stores/telegram_store.py), read-only.
     The mirror alone holds the Telegram session; nothing here talks to Telegram."""
 
     def __init__(self, config, account):
         self.config, self.account = config, account
 
     def open(self):
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = self.account.get('store')
         if not store or not (Path(store).expanduser() / telegram_store.DB_NAME).exists():
             raise SourceError('telegram_source_unavailable')
@@ -92,7 +92,7 @@ class Telegram:
         if not re.fullmatch(r'[0-9]{1,20}', str(user_id)):
             raise SourceError('telegram_invalid_person')
         self.profile()
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = Path(self.account['store']).expanduser()
         try:
             seal = telegram_store.sealer(store, self.config.get('database'), create=False)
@@ -116,7 +116,7 @@ class Telegram:
         if not re.fullmatch(r'-[0-9]{1,20}', str(chat_id)):
             raise SourceError('telegram_invalid_chat')
         self.profile()
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = Path(self.account['store']).expanduser()
         try:
             seal = telegram_store.sealer(store, self.config.get('database'), create=False)

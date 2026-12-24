@@ -1,4 +1,4 @@
-"""Signal as a source: the owner's own Signal chats, read from the store the Signal mirror keeps (signal_store.py), a
+"""Signal as a source: the owner's own Signal chats, read from the store the Signal mirror keeps (machine/chat_stores/signal_store.py), a
 message as an event (signal_event), the chats that are the owner's (owner_signal_chats), and its sync (sync_signal).
 Named signal_chats so it never stands in for Python's own signal module. Like WhatsApp in what it reads and sends; like
 Telegram chats in how (a mirror that alone runs the client, and an outbox for sends the owner approved)."""
@@ -25,7 +25,7 @@ class Signal:
         self.config, self.account = config, account
 
     def open(self):
-        import signal_store
+        from machine.chat_stores import signal_store
         store = self.account.get('store')
         if not store or not (Path(store).expanduser() / signal_store.DB_NAME).exists():
             raise SourceError('signal_source_unavailable')

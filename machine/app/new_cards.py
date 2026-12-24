@@ -8,7 +8,7 @@ import sqlite3
 import uuid
 
 import agent_jobs
-import chat_files
+from machine import chat_files
 from machine.graph import core as graph
 import i18n
 from machine.cards import card_task

@@ -11,7 +11,7 @@ import time
 
 from machine import abilities
 import backup
-import chat_files
+from machine import chat_files
 from machine.search import embeddings
 import enrichment
 import error_feed
@@ -485,7 +485,7 @@ class WorkersApp:
                 self.try_next_pick()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('try next pick error=%s', type(error).__name__)
-            try:  # files added to a chat message and never sent, and those of cards that are gone (chat_files.py)
+            try:  # files added to a chat message and never sent, and those of cards that are gone (machine/chat_files.py)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     chat_files.sweep(db, self.config, now())

@@ -2733,7 +2733,7 @@ it.
 - the notes learned about them (also the lines in the agent's memory notes that name them, and in the
   [kept versions](#notes-files-keep-their-history) of USER.md and MEMORY.md);
 - in the Telegram and Signal mirrors' own stores: their one-to-one chat, what they sent in groups, a send waiting for
-  them and a photo asked for. The mirrors keep nothing new from them (`chat_forgotten.py`). A store that can't be
+  them and a photo asked for. The mirrors keep nothing new from them (`machine/chat_stores/chat_forgotten.py`). A store that can't be
   opened then (locked, say) is tried again on the service's next round until it is done.
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those

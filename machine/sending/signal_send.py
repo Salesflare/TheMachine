@@ -1,6 +1,6 @@
 """Sending on Signal, as on WhatsApp: one owner-approved text into an existing chat of the owner's own linked Signal.
 check() validates a draft (next_actions.validate); SignalTransport hands an approved one to the Signal mirror's outbox
-(signal_store.py), which alone runs signal-cli and sends it, paced, once. Never a new chat, never media."""
+(machine/chat_stores/signal_store.py), which alone runs signal-cli and sends it, paced, once. Never a new chat, never media."""
 import contextlib
 import time
 from machine.owner_error import OwnerError
@@ -55,7 +55,7 @@ class SignalTransport:
         return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'signal')
 
     def open(self, action, readonly=True):
-        import signal_store
+        from machine.chat_stores import signal_store
         try:
             return signal_store, signal_store.connect(self.account(action)['store'], readonly=readonly)
         except Exception:

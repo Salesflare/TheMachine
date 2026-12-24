@@ -54,7 +54,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);actions.push(b.action);
   // Send: what it was asked to keep, then held here, so nothing is ever confirmed or sent
   if(b.action==='message_reply_send'){sends.push(b.args);await sendGate;res.statusCode=400;res.end('{"error":"Held in this test"}');return}
-  // a file the window uploads (chat_files.py), and taken back
+  // a file the window uploads (machine/chat_files.py), and taken back
   if(b.action==='chat_upload'){uploads.push(b.args);res.end(JSON.stringify({id:'cf_'+String(uploads.length).padStart(20,'0'),name:b.args.name,type:/\.png$/.test(b.args.name)?'image/png':'application/pdf',size:99}));return}
   if(b.action==='chat_file_remove'){removed.push(b.args);res.end('{"removed":true}');return}
   // Conversation info (message_info): one made-up person

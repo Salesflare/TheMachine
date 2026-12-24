@@ -14,7 +14,7 @@ import agent_jobs
 from machine.people import bounces
 import browser_login
 from machine.meetings import calendar_clashes
-import chat_files
+from machine import chat_files
 from machine.todos import clear_pace
 from machine.sending import doc_writes
 from machine.people import follow_ups

@@ -1,4 +1,4 @@
-"""Chat mirrors on the move (chat_mirrors.py): after an export with keys or a backup's restore onto a fresh install, a
+"""Chat mirrors on the move (machine/export/chat_mirrors.py): after an export with keys or a backup's restore onto a fresh install, a
 Telegram and a Signal store read back with the new Machine's own key (their sealed values and the Telegram session),
 and a Signal store in the workspace goes through the SQLite copy with what its WAL still holds. Made-up data only, in
 a temporary folder (test_backup's Machine)."""
@@ -11,11 +11,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import chat_mirrors
+from machine.export import chat_mirrors
 import message_seal
 import moving
-import signal_store as ss
-import telegram_store as ts
+from machine.chat_stores import signal_store as ss
+from machine.chat_stores import telegram_store as ts
 
 from test_backup import HAS_OPENSSL, NOW, Machine
 

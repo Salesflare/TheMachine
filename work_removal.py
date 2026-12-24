@@ -316,7 +316,7 @@ def _file_folders():
     """{table: (its key column, folder(config), the file or folder name of a key, None for one that is not a name)}:
     rows whose file or folder on disk is named by the row, which their sweepers find only by that row."""
     import agent_jobs  # noqa: PLC0415
-    import chat_files  # noqa: PLC0415
+    from machine import chat_files  # noqa: PLC0415
     import whatsapp_images  # noqa: PLC0415
     from machine.app import feedback  # noqa: PLC0415
     return {'whatsapp_photos': ('id', whatsapp_images.folder, _plain_name),

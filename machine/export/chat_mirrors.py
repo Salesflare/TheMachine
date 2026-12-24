@@ -1,4 +1,4 @@
-"""Chat mirrors' databases (telegram_store.py, signal_store.py) as an export, a backup and an import see them: which
+"""Chat mirrors' databases (machine/chat_stores/telegram_store.py, machine/chat_stores/signal_store.py) as an export, a backup and an import see them: which
 file is one, wherever it sits and whatever it is called; its copy through SQLite; and its sealed values carried from
 one Machine's key to the next.
 
@@ -15,8 +15,8 @@ import sqlite3
 from pathlib import Path
 
 import message_seal
-import signal_store
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.chat_stores import telegram_store
 
 STORES = (telegram_store, signal_store)
 SQLITE_HEADER = b'SQLite format 3\x00'

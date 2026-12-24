@@ -1,4 +1,4 @@
-"""The text of a file the owner added to a new to-do (chat_files.py), so the review can fill the to-do in from it.
+"""The text of a file the owner added to a new to-do (machine/chat_files.py), so the review can fill the to-do in from it.
 
 A PDF's text is read here with the standard library only: its content streams (plain or FlateDecode, also inside
 object streams), the text it shows (Tj, TJ, ' and "), with each font's ToUnicode map when it has one. Scanned pages

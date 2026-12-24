@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 import browser_login
-import chat_files
+from machine import chat_files
 import chat_model
 from machine.learning import corrections
 from machine.search import embeddings

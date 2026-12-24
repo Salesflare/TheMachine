@@ -1883,7 +1883,7 @@ class TelegramTransport:
     def account(self, action):
         return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'telegram')
     def open(self, action, readonly=True):
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = self.account(action)['store']
         try:
             return telegram_store, telegram_store.connect(store, readonly=readonly)

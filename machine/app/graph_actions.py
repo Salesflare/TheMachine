@@ -38,8 +38,8 @@ import linkedin_sequences
 from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
-import signal_store
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.chat_stores import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
@@ -248,7 +248,7 @@ def _has_salt(db):
 def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
+    from them (machine/chat_stores/chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
     person's own keys, linkedin_sequences.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
     is logged and owed (retry_chats). ids: the identifiers of the person deleted now, kept out of every mirror's store
     too, also one where they never wrote (a silent group member). Returns (how many messages went, the account ids of

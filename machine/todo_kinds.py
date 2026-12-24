@@ -92,8 +92,8 @@ KINDS = (
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, keyed=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
-    # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
-    TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
+    # A Notion heads-up (machine/todos/notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
+    TodoKind('notion_heads_up', 'machine.todos.notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
 
 

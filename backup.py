@@ -57,7 +57,7 @@ import subprocess
 import tempfile
 import threading
 
-import chat_mirrors
+from machine.export import chat_mirrors
 import message_seal
 import portable
 import timeutil

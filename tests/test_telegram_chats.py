@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 import next_actions as n  # noqa: E402
 import telegram_mirror as tm  # noqa: E402
 from machine.setup import telegram_release as tr  # noqa: E402
-import telegram_store as ts  # noqa: E402
+from machine.chat_stores import telegram_store as ts  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant_tg', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec)

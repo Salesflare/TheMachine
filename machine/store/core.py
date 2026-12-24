@@ -19,7 +19,7 @@ from machine.runs import activity
 from machine.runs import activity_log
 import ai_access
 from machine.people import bounces
-import chat_files
+from machine import chat_files
 import chat_model
 from machine.learning import corrections
 import deletion_reach
