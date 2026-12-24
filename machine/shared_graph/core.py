@@ -645,7 +645,7 @@ class Scope(shared_graph_private.Kept):
         if self._items_found is None:
             asked = json.dumps(sorted(self._items_asked))  # notes and a transcript go as the meeting they were added to does (_items)
             meetings = {r[0] for r in self._db.execute("SELECT CAST(substr(source_id,instr(source_id,':')+1) AS INTEGER) FROM events "
-                                                       "WHERE id IN (SELECT value FROM json_each(?)) AND kind IN ('meeting.notes','meeting.transcript')", (asked,))}
+                                                       "WHERE id IN (SELECT value FROM json_each(?)) AND instr(source_id,':')>0", (asked,))}
             self._items_found = _items(self._db, graph.project_event_ids(self._db, self._team_projects(), self._items_asked | meetings))
         return event_id in self._items_found
 
