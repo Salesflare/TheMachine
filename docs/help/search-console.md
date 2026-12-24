@@ -31,7 +31,7 @@ It works on a Machine on your own computer, once Gmail or Google Calendar is con
 3. Pick the Google account you open Search Console with, press **Open Google** and allow access there.
 4. Pick your sites. When Search Console has a whole domain, its separate addresses are part of it and aren't listed.
 
-In a browser on the Machine's own computer, it goes on by itself once you've allowed access. On your phone or another computer, your browser ends on a page that doesn't open. That's right: copy that page's address, go back to the dashboard and press **Paste**. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
+In The Machine's phone and desktop apps, and in a browser on the Machine's own computer, it goes on by itself once you've allowed access. In a browser on your phone or another computer, it ends on a page that doesn't open. That's right: copy that page's address, go back to the dashboard and press **Paste**. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 
 If it says the Search Console API is off in your Google Cloud project, press **Open Google Cloud** there. Sign in with the account that made your Google app, press **Enable**, wait a minute, then press **Try again**. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
 
