@@ -173,6 +173,39 @@ def phase(name):
         parts[name] = parts.get(name, 0) + time.monotonic() - start
 
 
+def made_again(what, seconds):
+    """Something kept between requests (stamps.Kept: `what`, a fixed word) that this request had to work out again."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is not None and isinstance(what, str):
+        made = timing.setdefault('made', {})
+        made[what] = made.get(what, 0) + seconds
+
+
+def counted(**numbers):
+    """Counts for the slow-page line (slow_page)."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is not None:
+        for name, n in numbers.items():
+            timing.setdefault('counts', {})[name] = timing.get('counts', {}).get(name, 0) + n
+
+
+# A person's, organization's or project's page over this many seconds is in the log with where the time went: far under
+# SLOW_REQUEST_SECONDS, since somebody clicked and waits. Fixed words and numbers only.
+SLOW_PAGE_SECONDS = 0.3
+PAGE_VIEWS = frozenset(w + tail for w in ('person', 'org', 'project') for tail in ('', '_head'))
+
+
+def slow_page(timing, total):
+    """The line for a slow page (PAGE_VIEWS), or None. made: what had to be worked out again (made_again)."""
+    if total < SLOW_PAGE_SECONDS or timing.get('view') not in PAGE_VIEWS:
+        return None
+    parts = [f'{k}={v:.2f}s' for k, v in timing.get('phases', {}).items()]
+    made = ','.join(f"{k.replace(' ', '_')}:{v:.2f}" for k, v in sorted(timing.get('made', {}).items(), key=lambda x: -x[1]) if v >= 0.005)
+    return ' '.join([f"slow page view={timing['view']} total={total:.2f}s cpu={time.thread_time() - timing['cpu']:.2f}s app_cpu={time.process_time() - timing['app_cpu']:.2f}s",
+                     f"core_wait={core_wait() - timing['core_wait']:.2f}s db_open={timing.get('db_open', 0):.2f}s db_connections={timing['db_connections']}",
+                     *parts, *(f'{k}={n}' for k, n in timing.get('counts', {}).items()), 'made=' + (made or '-')])
+
+
 def view_is(word):
     """Which page this request is for, a fixed word, for the slow-request line: several pages share one path."""
     timing = getattr(_REQUEST_TIMING, 'value', None)

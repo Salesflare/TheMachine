@@ -26,6 +26,7 @@ from machine.graph.core import MESSAGE_KINDS, PERSON_ID, addresses, relayed, res
 from machine.mail_senders import automated, bulk
 from machine.people_names import address_shown, handle_shown
 from machine.sources import phone_chats
+from machine.timing import counted, phase
 
 MEETINGS = kinds.of(family=kinds.MEETING)
 EVIDENCE = 40  # of a to-do's events, the first this many are judged: one that keeps growing costs the same
@@ -259,11 +260,12 @@ def apart(db, ids, card, rows=None):
 # judged in this process. A verdict holds while all it was made from is the same (_marks, _whose), so a changed to-do,
 # message or person is judged again and the rest is not, also after a Graph build that changed other people.
 _JUDGED, JUDGED_MOST = {}, 5000
-# {to-do id: (everybody on it, everybody it is only background to)} as long as nothing at all changed in what they are
-# read from (READ): a page asks twice, for the record and its timeline, and a page opened again asks the same.
+# {to-do id: (its words and messages, everybody on it, everybody it is only background to)} as long as nothing changed in
+# what they are read from besides (READ): a page asks twice, for the record and its timeline, and a page opened again asks
+# the same. A new message leaves it: it can't be on a to-do that was there before without the to-do changing.
 # Stamp and answers are one value, so a page on another thread never puts an older answer under a newer stamp.
 _SURE = {'now': (None, {})}
-READ = ('events', 'graph_events', 'graph_nodes', 'graph_identifiers', 'suggestions')
+READ = ('events_told', 'graph_events', 'graph_who', 'graph_identifiers')
 _WHOSE = {'now': (None, {})}  # {identifier: node id or None} (resolve), of the Graph's people as they are now
 
 
@@ -275,18 +277,19 @@ def _stored(db, sql, *args):
 
 
 def _marks(db, cards, held, on, people):
-    """{to-do id: a mark of what its verdict is made from}: its words, who is on its messages with their names and whether
-    they are a colleague, and those messages as stored."""
+    """({to-do id: a mark of what its verdict is made from}, the to-dos resting on a message that is not here): its words, who
+    is on its messages with their names and whether they are a colleague, and those messages as stored."""
     try:
         said = {r[0]: hash(r[1:]) for r in _stored(
             db, 'SELECT id,kind,metadata,CASE WHEN kind=? THEN title END,CASE WHEN kind=? THEN body END FROM events WHERE id IN (SELECT value FROM json_each(?))',
             phone_chats.KIND, phone_chats.KIND, json.dumps(sorted({i for card in cards for i in held[card['id']][:EVIDENCE]})))}
     except sqlite3.OperationalError:
-        return {}  # a bare graph without the events table
+        return {}, {card['id'] for card in cards}  # a bare graph without the events table
     who = {node: (r['name'], colleague(r)) for node, r in people.items()}
     there = {i: hash(tuple((node, direct, who[node]) for node, direct in rows if node in who)) for i, rows in on.items()}
+    gone = {card['id'] for card in cards if any(i not in said for i in held[card['id']][:EVIDENCE])}
     return {card['id']: hash((card['title'], card['body'], card['awaiting'], tuple(held[card['id']]), tuple(said.get(i) for i in held[card['id']][:EVIDENCE]),
-                              tuple(there.get(i) for i in held[card['id']]))) for card in cards}
+                              tuple(there.get(i) for i in held[card['id']]))) for card in cards}, gone
 
 
 def _whose(db, identifiers):
@@ -323,6 +326,7 @@ def judge(db, ids):
     _judged(db, db.execute('SELECT id,title,body,awaiting,event_ids FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall())
 
 
+@phase('page_todos')
 def _judged(db, cards, nodes=None):
     """{to-do id: (which of these people are on it, everybody it is only background to)} of the to-dos any of them is on
     (nodes None: anybody). A to-do is judged once, until something it was judged by changes."""
@@ -334,10 +338,11 @@ def _judged(db, cards, nodes=None):
             _SURE['now'] = (at, sure)
     here = lambda everyone: everyone if nodes is None else everyone & nodes  # noqa: E731
     cards = list(cards)
-    for card in cards:
-        if (known := sure.get(card['id'])) and here(known[0]):
-            out[card['id']] = here(known[0]), known[1]
-    cards = [card for card in cards if card['id'] not in sure]
+    said = {card['id']: hash((card['title'], card['body'], card['awaiting'], card['event_ids'])) for card in cards}
+    known = {i: found for i, mark in said.items() if (found := sure.get(i)) and found[0] == mark}
+    out.update({i: (here(on), away) for i, (_, on, away) in known.items() if here(on)})
+    counted(todos_kept=len(known), todos_looked_at=len(cards) - len(known))
+    cards = [card for card in cards if card['id'] not in known]
     if not cards:
         return out
     held = {}
@@ -358,7 +363,7 @@ def _judged(db, cards, nodes=None):
     cards = [dict(card) for card in cards if there[card['id']]]
     known = [_JUDGED[card['id']] for card in cards if card['id'] in _JUDGED]
     nodes_of = _whose(db, {i for kept in known for i in kept[2]})
-    marks = {} if nodes_of is None else _marks(db, cards, held, on, people)
+    marks, gone = ({}, ()) if nodes_of is None else _marks(db, cards, held, on, people)
     away = {}
     for card, mark in marks.items():
         kept = _JUDGED.get(card)
@@ -366,6 +371,7 @@ def _judged(db, cards, nodes=None):
             away[card] = kept[1]
     new = [card for card in cards if card['id'] not in away]
     if new:
+        counted(todos_judged=len(new))
         rows, seen = evidence(db, {i for card in new for i in held[card['id']][:EVIDENCE]}), _Seen(db, nodes_of)
         judged = {}
         for card in new:
@@ -379,8 +385,8 @@ def _judged(db, cards, nodes=None):
         if len(_JUDGED) + len(judged) > JUDGED_MOST:
             _JUDGED.clear()
         _JUDGED.update(judged)
-    if nodes is not None:  # a page's: made ahead, the next message in would end it before anybody asks
-        sure.update({card: (everyone[card], found) for card, found in away.items()})
+    # not one on a message that is gone: put back, it can be the newest again, and then nothing says so (events_told)
+    sure.update({card: (said[card], everyone[card], found) for card, found in away.items() if card not in gone})
     return {**out, **{card: (there[card], found) for card, found in away.items()}}
 
 

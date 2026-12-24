@@ -144,6 +144,39 @@ class SlowRequests(unittest.TestCase):
         self.assertFalse(wal.exists())
         self.assertFalse(shm.exists())
 
+    def test_a_persons_page_over_a_third_of_a_second_says_where_the_time_went_and_nothing_else(self):
+        from machine import stamps
+        from machine.web import graph_page
+        port, seconds = self.serve(), [0.35]
+
+        def page(app, node, source, whose):
+            with timing.phase('graph_record'), app.store.connect() as db:
+                stamps.Kept().get(('team records', node), ('file', 1), lambda: time.sleep(0.02))
+                time.sleep(seconds[0])
+                timing.counted(todos_kept=3)
+                timing.counted(todos_kept=2)
+                return {'name': db.execute("SELECT 'Secret Name'").fetchone()[0], 'kind': 'person'}
+
+        def ask():
+            c = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+            c.request('GET', '/api/graph?node=email:ann@client.example', headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            answer = c.getresponse()
+            self.assertEqual((answer.status, json.loads(answer.read())['name']), (200, 'Secret Name'))
+            c.close()
+        with patch.object(graph_page, 'record', page), patch.object(type(self.app), 'about_you_node', lambda app, node: False):
+            with self.assertLogs(a.LOG, 'INFO') as lines:
+                ask()
+                end = time.monotonic() + 5
+                while not any('slow page' in line for line in lines.output) and time.monotonic() < end:
+                    time.sleep(0.02)
+            line = next(r.getMessage() for r in lines.records if 'slow page' in r.getMessage())
+            self.assertRegex(line, r'^slow page view=person total=0\.\d\ds cpu=0\.\d\ds app_cpu=[\d.]+s core_wait=[\d.]+s db_open=[\d.]+s db_connections=1 '
+                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=team_records:0\.0\d$')
+            seconds[0] = 0
+            with self.assertNoLogs(a.LOG, 'INFO'):
+                ask()
+                time.sleep(0.2)
+
     def test_finish_analysis_commits_after_its_first_lock_timeout(self):
         store = self.app.store
         store.commit_page('test', {}, [{'account_id': 'test', 'kind': 'gmail.message', 'source_id': 'test',

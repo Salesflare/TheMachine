@@ -13,9 +13,11 @@ import os
 import re
 import sqlite3
 import threading
+import time
 import timeutil
 
 from machine import table_names
+from machine.timing import made_again
 
 LAYER = 0  # change counters per table, so a request's answer is kept until its tables change
 
@@ -195,6 +197,28 @@ def watch_events_moved(db):
         db.execute("UPDATE data_stamps SET n=random() WHERE name='events_moved'")
 
 
+# events_told: what a message already here says or whom it is from, changed or gone, for what is kept about older messages
+# (card_lead: who a to-do is about). A new message can't change that, unless it comes in under an earlier id (a backup put
+# back, an import), and neither does the review's bookkeeping; both change events' own counter all day.
+EVENTS_TOLD = (
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_update AFTER UPDATE OF id,kind,title,body,metadata ON events WHEN old.id IS NOT new.id "
+    "OR old.kind IS NOT new.kind OR old.title IS NOT new.title OR old.body IS NOT new.body OR old.metadata IS NOT new.metadata BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_delete AFTER DELETE ON events BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+)
+
+
+def watch_events_told(db):
+    """events_told's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_told',0)")
+    for sql in EVENTS_TOLD:
+        db.execute(sql)
+
+
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The
 # rest of activity_seen (a page visit, the to-dos shown, the active hour) is written by the page's own load and poll and
 # never read by the status, so each load made the next status build again in full.
@@ -300,7 +324,9 @@ class Kept:
             if hit and hit[0] == at:
                 self.items.move_to_end(key)
                 return hit[1]
+        began = time.monotonic()
         value = hit[1] if hit and holds and holds(hit[0], hit[1]) else make()
+        made_again(key[0] if isinstance(key, tuple) and key else key, time.monotonic() - began)
         with self.lock:
             self.items[key] = (at, value)
             self.items.move_to_end(key)
