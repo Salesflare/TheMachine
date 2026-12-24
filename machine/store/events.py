@@ -44,6 +44,7 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo, thread_rows
 from machine import kinds as event_kinds, reactions
+from machine.runs import quotes_left
 from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
 import message_seal
@@ -728,7 +729,7 @@ class EventsStore:
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
         events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
-        left = set()
+        left, quoted = set(), []  # quoted: (messages that went, their exact ties), whose tool calls go once this commits
         subjects = [e for e in events if e.get('subject_filtered')]
         events = [e for e in events if not e.get('subject_filtered')]
         excluded_source_ids = [*excluded_source_ids, *(e['source_id'] for e in subjects)]
@@ -759,7 +760,7 @@ class EventsStore:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
                     left.update(dropped)
-            self.exclude_sources(db, account, excluded_source_ids)
+            self.exclude_sources(db, account, excluded_source_ids, later=quoted)
             if not history:
                 if any(e['account_id'] != account for e in reports):
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -955,10 +956,13 @@ class EventsStore:
                 # evidence that quote them go once this commits (forget_quoting below): matching those reads every sealed
                 # call since the oldest of them, a minute on a large history, and under this write lock every other
                 # writer of the Machine waited past its busy timeout (Gmail's trash emptied 26 month-old messages)
-                tied = experience.ties(db, gone_found)
+                quoted.append((gone_found, experience.ties(db, gone_found)))
                 experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
+            # a note each (what was deleted, what an exclusion took out: one's jobs never go by the other's times), which
+            # brings it back when the app stops before what quotes them is gone
+            notes = [(quotes_left.keep(db, *what), *what) for what in quoted if what[0]]
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
@@ -995,14 +999,13 @@ class EventsStore:
                     ask(target)
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
-        if gone_found:
-            from machine import steps_apart
-            from machine.runs import experience
+        for note, found, tied in notes:
             try:
                 began = time.monotonic()
-                done = experience.forget_quoting(self.connect, gone_found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
-                LOG.info('deleted at source messages=%d tool_calls=%d seconds=%.1f', len(gone_found), done['calls'], time.monotonic() - began)
-            except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
+                if done := quotes_left.settle(self, note, found, tied):
+                    LOG.info('messages gone by=%s messages=%d tool_calls=%d seconds=%.1f', 'deletion' if found is gone_found else 'exclusion',
+                             len(found), done['calls'], time.monotonic() - began)
+            except sqlite3.Error as error:  # the page is in, and so is the note: the next round clears what is left
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)
 

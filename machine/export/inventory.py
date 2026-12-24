@@ -65,7 +65,7 @@ _BY_PART = {
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
-        recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls tool_servers
+        recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
@@ -122,7 +122,7 @@ OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activi
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed speed_days meet_seen network_aliases network_replies network_request_nodes network_sealed
-    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
+    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks quotes_left retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
 OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
@@ -425,6 +425,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week
     ai_codes: hashed sign-in codes
+    quotes_left: ids and hashed fingerprints of messages that went, only until what quotes them is cleared
     linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
     linkedin_limits: the account-wide LinkedIn limits, numbers only
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key

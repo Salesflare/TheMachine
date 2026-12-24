@@ -27,6 +27,7 @@ from machine.search import embeddings, newest
 from machine.sources import enrichment
 import error_feed
 from machine.runs import experience
+from machine.runs import quotes_left
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
@@ -95,7 +96,9 @@ def check_sealed(db):
             pass
 
 
-def exclude_sources(db, account, source_ids, reason='account_content_filter'):
+def exclude_sources(db, account, source_ids, reason='account_content_filter', later=None):
+    """later: a list that gets what ties tool calls and run evidence to them (experience.forget_quoting's found and tied), for
+    a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
     source_ids = set(source_ids)
     if source_ids and account in ('coding-claude', 'coding-codex'):
         _forget_coding_cursors(db, account, source_ids)
@@ -125,7 +128,11 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), review['id']))
                 review_whys.drop(db, review['id'], removed)
         if taken_out:  # their first-pass verdicts, memory-use lines, and the tool calls and run evidence tied to them, which no clock clears
-            experience.forget_messages(db, found)
+            if later is None:
+                experience.forget_messages(db, found)
+            else:
+                later.append((found, experience.ties(db, found)))
+                experience.forget_events(db, set(found))
             proposals.events_gone(db, removed)  # what was proposed from them loses its words
             deletion_reach.gone(db, 'message', removed, origins=dict.fromkeys(removed, account))  # every other row tied to them (inventory.LINKS)
     return len(removed)
@@ -758,6 +765,7 @@ class StoreCore:
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (machine/runs/run_record.py): new tables, empty
+            quotes_left.ensure(db)  # messages that went, until what quotes them is gone (machine/runs/quotes_left.py)
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
             if runtime_items.came_back(db):
                 db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
@@ -993,8 +1001,8 @@ class StoreCore:
                    if excluded_by_rules(rules, {'title': r['title'], 'body': r['body'], 'metadata': json.loads(r['metadata'])})]
             return self.exclude_sources(db, account, ids, reason='owner_exclude_rule')
 
-    def exclude_sources(self, db, account, source_ids, reason='account_content_filter'):
-        return exclude_sources(db, account, source_ids, reason)
+    def exclude_sources(self, db, account, source_ids, reason='account_content_filter', later=None):
+        return exclude_sources(db, account, source_ids, reason, later)
 
     def clear_coding_chats(self, account, at=None):
         from machine.sources.coding_chats import ACCOUNT_IDS

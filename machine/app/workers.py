@@ -27,6 +27,7 @@ from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks
 from machine.browser import AGENT_DB
+from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
 from machine.credentials import own_chatgpt
@@ -430,6 +431,7 @@ class WorkersApp:
         minutes; never stops the service."""
         # what a backup killed half way left goes now, not at the next night's; on its own, as it can be a lot
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
+        quotes_left.settle_soon(self.store)  # what quotes messages that went, when the app stopped before it was cleared
         cpu = StepCpu('upkeep')
         while not self.stop.wait(600):
             cpu.begin()
@@ -444,6 +446,11 @@ class WorkersApp:
                     mail_grants.retry(self.config, due_only=True)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
+            try:  # tool calls that quote messages that went, not cleared yet (machine/runs/quotes_left.py)
+                with cpu.step('quotes'):
+                    quotes_left.settle_all(self.store)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('quotes of messages that went error=%s', type(error).__name__)
             try:  # a chat store Delete permanently could not open yet drops those people now (graph_actions.retry_chats)
                 with cpu.step('chat_stores'):
                     from machine.app import graph_actions

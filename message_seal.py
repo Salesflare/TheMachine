@@ -114,6 +114,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (machine/sources/chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (machine/talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
+           'quotes_left': ('what',),  # ids and hashes of messages that went, until what quotes them is cleared (machine/runs/quotes_left.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (machine/runs/note_history.py)
