@@ -23,7 +23,7 @@ import re
 
 from machine.meetings import meeting_notes
 import timeutil
-from machine import todo_states
+from machine import table_names, todo_states
 
 # The meeting apps' own sending address for their notes mail, read from the From address: a sender, never the words
 MAIL_FROM = {'no-reply@zoom.us': 'Zoom', 'gemini-notes@google.com': 'Google Meet'}
@@ -188,7 +188,7 @@ def zoom_mail_notes(db, event):
         return None
     best = None
     for row in db.execute("SELECT id,kind,title,body,occurred_at,metadata FROM events WHERE deleted=0 AND kind IN (SELECT value FROM json_each(?)) "
-                          "AND occurred_at>=? AND occurred_at<=? AND instr(lower(json_extract(metadata,'$.from')),?) ORDER BY occurred_at",
+                          f"AND account_id IN {table_names.ACCOUNTS} AND occurred_at>=? AND occurred_at<=? AND instr(lower(json_extract(metadata,'$.from')),?) ORDER BY occurred_at,id",
                           (json.dumps(MAIL_KINDS), (end - dt.timedelta(minutes=MAIL_EARLY_MINUTES)).isoformat(),
                            (end + dt.timedelta(days=MAIL_NOTES_DAYS)).isoformat(), ZOOM_SENDER)).fetchall():
         row, m = dict(row), _meta(row)

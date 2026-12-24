@@ -833,7 +833,7 @@ def slack_named(db, rows, mention=None):
             m['dm_user_id'] = slack_names.slack_dm_user(m)
         elif m.get('conversation_type') == 'dm' and not m.get('dm_user_id') and r.get('account_id') and m.get('channel_id'):
             # the owner's send kept before its DM was kept by id (sent_echo): the other person who wrote in that DM
-            other = db.execute("SELECT json_extract(metadata,'$.user_id') FROM events WHERE +account_id=? AND kind='slack.message' "
+            other = db.execute("SELECT json_extract(metadata,'$.user_id') FROM events WHERE +account_id=? AND +kind='slack.message' "
                                "AND json_extract(metadata,'$.channel_id')=? AND json_extract(metadata,'$.user_id')!=? AND deleted=0 "
                                'ORDER BY occurred_at DESC LIMIT 1', (r['account_id'], m['channel_id'], str(m.get('user_id') or ''))).fetchone()
             if other and SLACK_ID.fullmatch(str(other[0] or '')):
