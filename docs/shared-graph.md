@@ -134,7 +134,9 @@ Work records are shared by default:
   also the replies they are no longer on. A reply that went before this rule is taken back at the next share.
   Who is on a message is read from the message as opened, never from what SQLite sees of a sealed one (cc, a
   meeting's guests and the kind of chat are sealed), so this holds with message protection on. The choice
-  outlives the record: someone who left the Graph (silent for over 400 days, or deleted) stays private by their address.
+  outlives the record: someone who left the Graph (silent for over 400 days) stays private by every address they had.
+  So does someone deleted permanently, by a [keyed hash](intelligence.md#deleting-someone) of those addresses, for mail from others that they are on.
+  A to-do shared with a teammate or the family follows the same rule: it lists no message of such a conversation.
 - **Held back:** colleagues (people at the Fleet's own domains) are never shared as records, and neither is a person
   whose reviewed threads are all sensitive.
 
@@ -436,7 +438,8 @@ On each Machine, next to the Graph:
 
 - `share_threads(thread, verdict, line, with_name, hand, hand_at, event_id, account_id, at)`: the review's verdict per
   thread, its one line, and the owner's hand choice (team or private).
-- `share_private(node_id, at)`: Keep private.
+- `share_private(node_id, at, identifiers)`: Keep private, with every identifier the person has had since (a JSON list,
+  written with the choice and after each build).
 - `team_records(fleet, member, rid, kind, body, at)`: what teammates shared, opened, one row per record.
 - `team_mail(fleet, member, tag, body, at)`: client threads teammates shared, opened.
 - `team_files(fleet, member, tag, name, mime, size, data, at)`: their attachments.

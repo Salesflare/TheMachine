@@ -361,7 +361,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     bot_conversations fleet:fleet todo:suggestion_id
     bot_jobs fleet:fleet todo:suggestion_id
     bot_outbox fleet:fleet todo:suggestion_id
-    share_private person:node_id
+    share_private person:node_id person:identifiers[]
     share_threads message:event_id
     side_changes person:node_id
     signal_chats store:id
