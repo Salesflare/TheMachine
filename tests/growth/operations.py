@@ -2,6 +2,7 @@
 actions and model tools that read, what a Do it and a review start with, and the background steps."""
 import sys
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 for where in (HERE.parent, HERE.parents[1]):
@@ -28,6 +29,35 @@ def ids_of(app):
         found['project'] = one("SELECT id FROM graph_nodes WHERE kind='project' ORDER BY strength DESC")
         found['name'] = one("SELECT name FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 40")
     return {k: v if v is not None else '' for k, v in found.items()}
+
+
+def files_search(app, common):
+    """A Personal to-do's run looks for a file: the same few there on every store, one on every Work email."""
+    from machine.search import attachment_passages, passages
+    there = []
+
+    def add():
+        with app.store.connect() as db:
+            attachment_passages.ensure(db)
+            mails = lambda side, most: db.execute("SELECT id,account_id FROM events WHERE kind='gmail.message' AND account_id=? ORDER BY id DESC LIMIT ?",  # noqa: E731
+                                                  (f'{side}-gmail', most)).fetchall()
+            home = mails('home', 20)
+            for event, account in [*home, *mails('work', -1)]:
+                db.execute("INSERT INTO attachment_files(event_id,account_id,digest,held) VALUES(?,?,'made-up',1)", (event, account))
+                passages.write(db, event, 'Attached', [{'text': f'{common} invoice number {event}', 'file': 'Invoice.pdf', 'page': 1}])
+        todo = app.store.suggest('growth-files', 'Find the invoice', 'Asked for it.', [home[0][0]])['id']
+        with app.store.connect() as db:
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('growth-files',?,'growth-files','ok','2026-01-01')", (todo,))
+        there.append(todo)
+
+    def search():
+        if not there:
+            add()
+        accounts = [a['id'] for a in app.config['accounts']]
+        with mock.patch.dict(app.config, {attachment_passages.IN_SEARCH: True}):
+            if not attachment_passages.for_search(app, 'growth-files', accounts, f'{common} invoice'):
+                raise LookupError('no file found')
+    return search
 
 
 def operations(app, ask, at):
@@ -101,4 +131,5 @@ def operations(app, ask, at):
     for name, call in app_profile.background(app).items():
         out.append(('worker', name, call))
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
+    out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # last: its first call adds files and a to-do
     return out

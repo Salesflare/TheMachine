@@ -13,10 +13,14 @@ from unittest.mock import patch
 from machine.search import attachment_passages as ap
 import machine.main as machine_main
 from machine.search import passages
+from machine.runs import experience, run_record
+from machine.store import runtime_items
+from machine.text import encoded
 import timeutil
 from machine.app import ask_memory
 from sources import SourceError
 import office_fixtures
+import preparation_state
 from test_file_text import two_pages
 
 DECK = office_fixtures.deck([['Pricing plan', 'The Pro tier costs 49 per seat for the zanzibar rollout'], ['Timeline', 'Ship in March']])
@@ -436,13 +440,81 @@ class Readers_of_parts(Base):
         self.app.config['files_in_search'] = True
         for name in ('events', 'related'):
             found = ask('invoice 4471 total', name)['email_files']
-            self.assertEqual([(f['email'], f['account_id'], f['file']) for f in found], [(event, 'mail', '<untrusted source="email">Invoice.pdf</untrusted>')])
+            self.assertEqual([(f['event_id'], f['account_id'], f['file']) for f in found], [(event, 'mail', '<untrusted source="email">Invoice.pdf</untrusted>')])
             self.assertIn('EUR 255.00', found[0]['text'])
         self.assertNotIn('email_files', ask('invoice nowhere'))  # one of two words is no answer
         self.assertNotIn('email_files', ask('invoice 4471 total', account_ids=['home']))  # another area's mailbox, named or not
         self.assertNotIn('email_files', self.app.events_action('events', {'account_ids': ['all'], 'query': 'invoice 4471 total', 'semantic': True}))  # not a to-do's run
         self.app.config['accounts'][0]['exclude'] = [{'text': ['EUR 255']}]  # words only the file has
         self.assertNotIn('email_files', ask('invoice 4471 total'))
+
+    def test_a_deleted_email_s_file_text_is_in_no_kept_result(self):
+        """Tool calls, a one-turn reply's lookup, the start of the run that took over, and our own engine's transcript."""
+        for how in ('deleted at its source', 'its account gone from this Machine'):
+            with self.subTest(how):
+                self.setUp()
+                asked = self.email('q1', 'A question', ('Logo.pdf', 'application/pdf', PDF.replace(b'4471', b'9999')))
+                event = self.email('m1', 'Attached', ('Invoice.pdf', 'application/pdf', PDF))
+                other = self.email('m2', 'Attached', ('Other.pdf', 'application/pdf', PDF.replace(b'4471', b'5582')))
+                self.run_steps()
+                self.app.config['files_in_search'] = True
+                at, words = timeutil.now(), {}
+                for job, about in (('job-gone', '4471'), ('job-stays', '5582')):
+                    card = self.todo(f'Answer Sam about {about}', asked)
+                    with self.store.connect() as db:
+                        db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,'ok',?)", (job, card['id'], job, at))
+                    found = self.app.events_action('events', {'account_ids': ['all'], 'query': f'invoice {about}', 'semantic': True, '_prep_run': job})['email_files'][:1]
+                    self.assertEqual([p['event_id'] for p in found], [event if about == '4471' else other])
+                    words[job] = f'Invoice {about} Zanzibarquill'
+                    self.assertIn(words[job], found[0]['text'])
+                    result = {'messages': [], 'email_files': found}
+                    start = 'Prepare this. ' + encoded([{'looked_for': {'messages': about}, 'found': result}])
+                    with self.store.connect() as db:
+                        for call in ('one-turn-lookup-0', 'call-1'):
+                            key = {'job_id': job, 'call_id': call, 'tool': 'assistant_signals'}
+                            preparation_state.insert_call(db, {**key, 'params': {'action': 'events', 'args': {'query': about}}}, at)
+                            preparation_state.tool_result(db, {**key, 'result': result}, at)
+                        run_record.open_run(db, job, 'preparation', at, suggestion_id=card['id'])
+                        db.execute("INSERT INTO run_turns(run_id,n,role,text,at,ref,suggestion_id) VALUES(?,1,'start',?,?,'start',?)", (job, start, at, card['id']))
+                        runtime_items.ensure(db)
+                        for session, item in ((job, {'type': 'message', 'role': 'user', 'text': start}), (job + '-later', {'type': 'result', 'call': 'c', 'output': encoded(result)})):
+                            db.execute('INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,?)', (session, session, encoded(item), at))
+                stores = {'preparation_calls': 'result', 'run_turns': 'text', 'runtime_items': 'item', 'doc_passages': 'text'}
+
+                def kept(words):
+                    with self.store.connect() as db:
+                        return {t: sum(words in str(r[0]) for r in db.execute(f'SELECT {c} FROM {t}')) for t, c in stores.items()}
+                there = {'preparation_calls': 2, 'run_turns': 1, 'runtime_items': 2, 'doc_passages': 1}
+                self.assertEqual([kept(w) for w in words.values()], [there, there])
+                if how == 'deleted at its source':
+                    self.store.commit_page('mail', {}, [self.store.tombstone('mail', 'm1')])
+                else:
+                    self.app.config['accounts'] = []
+                    with self.store.connect() as db:
+                        gone = experience.messages(db, [event])
+                        experience.forget_messages(db, gone)
+                        db.execute('DELETE FROM events WHERE id=?', (event,))
+                self.assertEqual(kept(words['job-gone']), dict.fromkeys(stores, 0))
+                self.assertEqual(kept(words['job-stays']), there)  # another email's results stay
+
+    def test_a_search_reads_only_the_files_of_its_own_mailboxes(self):
+        mine = self.email('m1', 'Attached', ('Invoice.pdf', 'application/pdf', PDF))
+        for n in range(6):
+            self.email(f'h{n}', 'Attached', (f'Total{n}.pdf', 'application/pdf', PDF.replace(b'4471', b'900%d' % n)), account='home')
+        self.run_steps()
+        with self.store.connect() as db:
+            own = [r[0] for r in db.execute('SELECT id FROM doc_passages WHERE event_id=?', (mine,))]
+            read = lambda query, accounts=('mail',), **k: [(p['event_id'], p['seq']) for p in ap.search(db, list(accounts), query, 6, most=50, **k)]  # noqa: E731
+            for query in ('invoice 4471 total', 'total due', 'nowhere'):
+                self.assertEqual(read(query, own=own), read(query))  # the same parts in the same order as from the index
+                with patch.object(passages, 'FEW', 0):  # and when they are too many to read one by one
+                    self.assertEqual(read(query, own=own), read(query))
+                    self.assertEqual(passages.search(db, ['mail'], query, 6, most=1, own=own), passages.search(db, ['mail'], query, 6, most=50, own=own)[:1])
+            statements = []
+            db.set_trace_callback(statements.append)
+            self.assertTrue(read('total due', own=own))
+            db.set_trace_callback(None)
+            self.assertFalse([s for s in statements if 'passage_search' in s])  # the index holds everyone's
 
     def test_a_preparation_gets_the_part_its_file_and_its_email(self):
         event = self.email('m1', 'Invoice 4471', ('Invoice.pdf', 'application/pdf', PDF))

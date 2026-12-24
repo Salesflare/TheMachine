@@ -18,7 +18,7 @@ from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
 from machine.graph import doc_links
-from machine.search import embeddings
+from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 import enrichment
@@ -1179,6 +1179,13 @@ class GraphActionsApp:
                     'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
+        """The "Possibly related" list and, when a run's searches name files too, which languages the owner's messages are in
+        (measured together only: without the files the sentence missed its mark)."""
+        both=self.config.get(languages.CONFIG) is True and self.config.get(attachment_passages.IN_SEARCH) is True
+        spoken=languages.of_area(self,self.lookup_side(suggestion_id)) if both else []
+        return self.related_found(suggestion_id,limit)+(languages.SEARCH.format(names=languages.named(spoken)) if spoken else '')
+
+    def related_found(self, suggestion_id, limit=8):
         """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence."""
         with self.store.connect() as db:
             row=db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()

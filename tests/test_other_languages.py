@@ -3,8 +3,10 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import machine.main as machine_main
+from machine.app.graph_actions import GraphActionsApp
 from machine.app.one_turn import OneTurnApp
 from machine.prompts import one_turn as prompts
 from machine.search import languages
@@ -48,18 +50,30 @@ class OtherLanguages(unittest.TestCase):
 
     def test_only_the_area_s_own_messages_count_and_only_with_the_setting(self):
         bodies = [('work-mail', SAID['English'])] * 30 + [('work-mail', SAID['Dutch'])] * 10 + [('home-mail', SAID['French'])] * 30
-        work, home = ('work', ['work-mail'], 'Work'), ('personal', ['home-mail'], 'Personal')
+        work, home = ('work', ['work-mail'], 'work'), ('personal', ['home-mail'], 'personal')
         app = self.app(bodies, other_languages=True)
         self.assertEqual(languages.of_area(app, work), ['English', 'Dutch'])
         self.assertEqual(languages.of_area(app, home), [])  # one language: nothing is said
         self.assertEqual(languages.of_area(app, None), [])
         self.assertEqual(languages.of_area(self.app(bodies), work), [])
+        app = self.app(bodies, other_languages=True)
+        with app.store.connect() as db, patch('machine.store.events.message_check', lambda db, config, area: lambda row: 'private' if row['body'] == SAID['Dutch'] else None):
+            self.assertEqual(languages.of_area(app, work), [])  # what is kept private tells nobody its language
 
     def test_the_one_turn_is_told_only_with_more_than_one_language(self):
         plain = prompts.rules_text(True)
         self.assertNotIn('language:', plain)
         self.assertIn('their messages are in English and Dutch', prompts.rules_text(True, spoken=['English', 'Dutch']))
         self.assertEqual(plain, prompts.rules_text(True, spoken=[]))
+
+    def test_a_run_s_start_says_them_only_with_files_in_search_on_too(self):
+        app = self.app([('work-mail', SAID['English'])] * 30 + [('work-mail', SAID['Dutch'])] * 10, other_languages=True)
+        app.lookup_side, app.related_found = lambda sid: ('work', ['work-mail'], 'work'), lambda sid, limit: 'LIST'
+        self.assertEqual(GraphActionsApp.related_lines(app, 's'), 'LIST')
+        app.config['files_in_search'] = True
+        self.assertIn('LIST\n\nThe messages here are in English and Dutch', GraphActionsApp.related_lines(app, 's'))
+        app.config['other_languages'] = False
+        self.assertEqual(GraphActionsApp.related_lines(app, 's'), 'LIST')
 
     def test_a_draft_in_another_language_than_the_message_it_answers_goes_to_the_full_run(self):
         app = self.app([('work-mail', SAID['English']), ('work-mail', 'ok')], other_languages=True)

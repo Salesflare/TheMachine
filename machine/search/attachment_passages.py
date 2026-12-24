@@ -630,7 +630,8 @@ SEARCH_FILES, SEARCH_WORDS = 2, 2  # parts named with one search; how many of it
 
 
 def for_search(app, job, accounts, query):
-    """The parts of email files that answer a to-do run's own search, best first: [{email, account_id, date, file, place, text}].
+    """The parts of email files that answer a to-do run's own search, best first: [{event_id, account_id, date, file, place, text}]
+    (event_id: the key a delete finds kept results by, machine/runs/experience.py MESSAGE_KEYS).
     Without it a run could only be handed files its to-do's title and question happened to name (prep_lines), never look for
     one. Under the same gate: the to-do's one area, its own mailboxes there among `accounts`, today's rules on each email
     and on the file's text. [] when the setting is off or nothing holds enough of the words."""
@@ -644,7 +645,9 @@ def for_search(app, job, accounts, query):
                          'UNION SELECT suggestion_id FROM preparation_runs WHERE job_id=?1)', (str(job),)).fetchone()
         area = todo_areas.current(row['account_ids'], configured, pinned=row['area']) if row else None
         mine = [a['id'] for a in configured if area and a.get('id') in accounts and todo_areas.area_of_account(a) == area]
-        found = search(db, mine, query, PREP_FILES * 2, most=PREP_PARTS) if mine else []
+        own = [r[0] for r in db.execute('SELECT p.id FROM (SELECT DISTINCT event_id FROM attachment_files WHERE account_id IN (SELECT value FROM json_each(?)) '
+                                        'AND held=1) f JOIN doc_passages p ON p.event_id=f.event_id', (json.dumps(mine),))]
+        found = search(db, mine, query, PREP_FILES * 2, most=PREP_PARTS, own=own) if own else []
         asked = set(passages.query_terms(query)[0])
         found = [p for p in found if len(asked & set(passages.stems(f"{p['head']} {p['text']}"))) >= min(SEARCH_WORDS, len(asked))]
     if not found:
@@ -658,7 +661,7 @@ def for_search(app, job, accounts, query):
     out = []
     for p in [p for p in found if not ai_text.has_code(p['title'], p['text'], {})][:SEARCH_FILES]:
         name, place = where(p['ref'])
-        out.append({'email': p['event_id'], 'account_id': p['account_id'], 'date': str(p['occurred_at'])[:10], 'file': mark(name[:120]),
+        out.append({'event_id': p['event_id'], 'account_id': p['account_id'], 'date': str(p['occurred_at'])[:10], 'file': mark(name[:120]),
                     **({'place': mark(place)} if place else {}), 'text': mark(passages.excerpt(p['text'], query, PREP_FILE_CHARS))})
     return out
 

@@ -9,10 +9,13 @@ import re
 import threading
 
 from machine.sources import browser_history
-from machine.store import review
+from machine.store import events as event_store, review
 from timeutil import now
 
 CONFIG = 'other_languages'
+# In a run's start, after what a search for it found already
+SEARCH = ('\n\nThe messages here are in {names}, and words only find their own language. What you still miss, search for in each of them in the same turn, '
+          'in the words someone writing it in that language would use.')
 SAMPLE, CHARS = 400, 600     # the newest messages looked at, and how much of each
 LEAST, SHARE, MOST = 5, .04, 3  # a language counts from this many of them and this part of those that could be told; so many are named
 HITS, AHEAD = 3, 2           # a message is told by this many different small words, this many more than any other language has
@@ -90,8 +93,10 @@ def of_area(app, side):
         if KEPT.get(key, ('',))[0] == now()[:10]:
             return KEPT[key][1]
     with app.store.connect() as db:
-        rows = db.execute('SELECT kind,title,body,metadata FROM events WHERE history=0 AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) '
+        kept = event_store.message_check(db, app.config, side[2])  # a private or sensitive one tells nobody its language
+        rows = db.execute('SELECT * FROM events WHERE history=0 AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) '
                           'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(accounts), SAMPLE)).fetchall()
+        rows = [r for r in rows if not kept(r)]
     found = spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], json.loads(r['metadata'] or '{}'), r['title']))
     found = found if len(found) > 1 else []
     with LOCK:

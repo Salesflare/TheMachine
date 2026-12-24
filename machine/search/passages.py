@@ -41,6 +41,7 @@ MAX_PASSAGES = 200
 HEAD_CHARS = 300
 BATCH = 200           # events a backfill step splits
 CHUNK = 20            # of them in one write transaction: the writer lock held a moment, never the whole step
+FEW = 500             # an account's parts that are read one by one instead of through everyone's index
 PER_DOC = 2           # parts of one document in one answer
 POOL = 60             # BM25's best parts reranked
 SEP = ' › '
@@ -384,14 +385,52 @@ def rarest(db, words, most):
     return words
 
 
+def within(db, own, terms, most):
+    """[[id]]: which of `own` (the ids of the wanted accounts' parts) to rank, at most `most` at a time: those with the rarest
+    of the words, counted among `own` alone (as rarest), then, for when those are too few, with any of them, the newest of
+    the rest filling it up. What other accounts hold never takes a place. Few of them (FEW): all are read, not the index."""
+    if len(own) <= FEW:
+        return [own]
+    mine, held = set(own), {}
+    for w in terms:
+        held[w] = {r[0] for r in db.execute('SELECT rowid FROM passage_search WHERE passage_search MATCH ?', (w,)) if r[0] in mine}
+    first, room = set(), most
+    for w in sorted((w for w in terms if held[w]), key=lambda w: len(held[w])):
+        room -= len(held[w])
+        if room < 0 and first:
+            break
+        first |= held[w]
+    first = set(sorted(first, reverse=True)[:most])
+    rest = set().union(*held.values()) - first
+    return [sorted(first)] + ([sorted(first) + sorted(rest, reverse=True)[:most - len(first)]] if rest and len(first) < most else [])
+
+
+def among(db, ids, terms, where, args):
+    """[(id, event id, rank)] of these parts that hold one of the words, best first, by BM25 as the index has it (the head
+    twice, below zero), counted among these parts alone. Reads their index words, hashed when sealed, never the index."""
+    words, held, sizes = [t.strip('"') for t in terms], [], 0
+    rows = db.execute('SELECT p.id,p.event_id,p.hwords,p.words FROM json_each(?) o CROSS JOIN doc_passages p ON p.id=o.value '
+                      'CROSS JOIN events e ON e.id=p.event_id ' + where, (json.dumps(ids), *args)).fetchall()
+    for i, event_id, head, text in rows:
+        head, text = head.split(), text.split()
+        sizes += len(head) + len(text)
+        if times := {w: n for w in words if (n := 2 * head.count(w) + text.count(w))}:
+            held.append((i, event_id, times, len(head) + len(text)))
+    usual = sizes / len(rows) if rows else 1
+    weight = {w: max(1e-6, math.log((len(rows) - n + .5) / (n + .5))) for w in words for n in [sum(w in t for _, _, t, _ in held)]}
+    score = lambda times, size: sum(weight[w] * n * 2.2 / (n + 1.2 * (.25 + .75 * size / usual)) for w, n in times.items())  # noqa: E731
+    return sorted(((i, event_id, -score(times, size)) for i, event_id, times, size in held), key=lambda r: (r[2], r[0]))
+
+
 def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, linked=(), near=None, per_doc=PER_DOC,
-           visible=None, now=None, days=None, carrier=None, part_visible=None, most=None):
+           visible=None, now=None, days=None, carrier=None, part_visible=None, most=None, own=None):
     """[{event_id, id, seq, head, ref, text, score}] best first: the parts of the accounts' documents (KINDS, or
     `only_kinds`) that answer the query, by words (BM25), reranked (the module's note). event_ids: only these documents.
     linked: event ids tied to the records asked about (the Graph). near: {event id: closeness in meaning} when
     embeddings are on. visible(row of the event): the caller's own gate (area, held), before any cut. most: for a question
     nobody typed, which holds common words too: when more parts than this have one of its words, only the rarest words
-    choose, as many as have `most` parts together (rarest). All of them still weigh in the order."""
+    choose, as many as have `most` parts together (rarest). All of them still weigh in the order. own (with most): the ids of
+    all these accounts' parts, which are then ranked among themselves (within, among), whatever other accounts hold."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
     sealer = getattr(db, 'sealer', None) if getattr(db, 'protected', False) else None
@@ -400,7 +439,7 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
         return []
     want = list(only_kinds or KINDS)
     terms = ['"' + t.replace('"', '""') + '"' for t in terms]
-    chosen = rarest(db, terms, most) if most else terms
+    chosen = rarest(db, terms, most) if most and own is None else terms
     columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
     joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
     # LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
@@ -421,9 +460,12 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
         sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
         args.extend(days)
     carriers = {}
-    for words in (chosen, terms)[:1 if chosen == terms else 2]:  # the rarest first; all of them when those name too few here
+    tries = within(db, own, terms, most) if own is not None else (chosen, terms)[:1 if chosen == terms else 2]
+    for some in tries:  # the rarest first; all of them when those name too few here
         rows = []
-        for i, event_id, rank in db.execute('SELECT p.id,p.event_id,hits.rank' + sql, [' OR '.join(words), *args]):
+        hits = among(db, some, terms, sql[sql.index('WHERE e.deleted=0'):], args) if own is not None else db.execute(
+            'SELECT p.id,p.event_id,hits.rank' + sql, [' OR '.join(some), *args])
+        for i, event_id, rank in hits:
             if carrier is not None:
                 if event_id not in carriers:
                     carriers[event_id] = carrier(event_id)
