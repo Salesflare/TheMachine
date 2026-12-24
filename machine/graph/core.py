@@ -1325,7 +1325,7 @@ def list_counts(db):
 
 # What the Graph tab counts, kept until the graph's people change (machine/stamps.py):
 # the tab asks on every open and every poll while it is open, and each was a pass over every node
-KEPT = stamps.Kept(8)
+KEPT = stamps.Kept(8, word=True)
 
 COUNT_LISTS = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in PAGED.values()) + ' FROM graph_nodes'
 

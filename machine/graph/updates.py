@@ -20,7 +20,7 @@ KINDS = {'person': 'people', 'org': 'orgs', 'project': 'projects'}
 LISTED = 20   # changed records listed per kind, newest first; the line counts them all
 SCAN = 2000   # rows read per source and day at most: a day of a big first look stays a quick read
 
-ROLES = stamps.Kept(1)  # [(role id, node id, kind, name)] of the people known by their role
+ROLES = stamps.Kept(1, word=True)  # [(role id, node id, kind, name)] of the people known by their role
 
 
 def since(now=None):

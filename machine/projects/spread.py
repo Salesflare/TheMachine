@@ -33,7 +33,7 @@ CATCH_ALL = 25   # groups from which any project is
 READ = 3000      # labeled messages read per project, newest first
 
 SCHEMA = 'CREATE TABLE IF NOT EXISTS project_spread_kept(project_id INTEGER PRIMARY KEY,groups INTEGER NOT NULL,kept_at TEXT NOT NULL)'
-KEPT = stamps.Kept(16)
+KEPT = stamps.Kept(16, word=True)
 
 
 def ensure(db):

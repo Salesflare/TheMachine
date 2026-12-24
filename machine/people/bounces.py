@@ -499,7 +499,7 @@ def steer(db, raw, options, *, route=None):
     return raw, options
 
 
-PEOPLE = stamps.Kept(4)  # bounced_people between connections, by the graph_nodes stamp
+PEOPLE = stamps.Kept(4, word='bounced')  # bounced_people between connections, by the graph_nodes stamp
 
 
 def bounced_people(db):

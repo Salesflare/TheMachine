@@ -21,7 +21,7 @@ WATCHED = ('share_private', 'share_rules', 'share_threads', 'graph_nodes', 'proj
 # graph_nodes without what each graph build rewrites (strength, profile, live: stamps.GRAPH_WHO), which a Scope never reads
 SCOPE_TABLES = ('share_private', 'share_rules', 'share_threads', 'graph_who', 'projects', 'boards', 'board_suggestions',
                 'event_projects', 'graph_events', 'slack_members', 'identity_names')
-KEPT = stamps.Kept(16)  # what the dashboard's requests work out from the sharing tables (WATCHED), by stamp
+KEPT = stamps.Kept(16, word=True)  # what the dashboard's requests work out from the sharing tables (WATCHED), by stamp
 
 # What's shared for one Work Fleet (SharedGraph.graph_overview) reads every message of the Fleet's accounts and judges
 # each (seconds on a big mailbox, on each open of the Fleet tab). Kept while nothing it reads changed: the tables of the

@@ -737,7 +737,7 @@ def slack_name_table(db, ids):
     return dict(_NAMES.get(key, stamps.stamp(db, ('identity_names', 'graph_nodes', 'slack_members')), lambda: graph_lookups.slack_names(db, key)))
 
 
-_NAMES = stamps.Kept(64)
+_NAMES = stamps.Kept(64, word='slack_names')
 
 
 def slack_ids_named(db, text, names=None):
