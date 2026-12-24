@@ -858,6 +858,14 @@ SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far bel
 DISTANCE = bytes(abs(b - 128) for b in range(256))  # a stored byte's |value| (bytes.translate)
 
 
+UNKNOWN = (-4.0, 4.0)  # around any margin over a floor
+
+
+def signals(db):
+    """The ids of the messages that are no history (events_to_embed answers it by itself)."""
+    return {r[0] for r in db.execute('SELECT id FROM events WHERE history=0 AND deleted=0')}
+
+
 class Index:
     """One model and size's stored vectors (signals' and their passages') in memory, for search to score them all at
     once instead of reading each from the database: 8 bits per value (each vector in steps of its largest value / 127,
@@ -867,7 +875,12 @@ class Index:
     lanes scores a probe against every vector in one pass of big-integer arithmetic (a lane of a few bytes per vector, a
     multiply-add per dimension), and each score has a bound on its error, so search reads and scores exactly only the
     vectors that could still rank (close). Kept by dimension, a dimension's values spread to their lanes in one copy
-    (one vector after another, gathering them took half of a search's scoring)."""
+    (one vector after another, gathering them took half of a search's scoring).
+
+    Read whole, the signals' vectors come first and history's after them: a search that never lists history scores the
+    signals and what was added since (parts), not a mailbox of years for every message a to-do rests on."""
+
+    first = whole = 0  # slots before `first` were a signal's when all was read, those from there to `whole` history's; added since: past `whole`
 
     def __init__(self, ident, dims, gentle=False):
         self.ident, self.dims, self.width, self.seq, self.gentle = ident, dims, dims, -1, gentle  # width: bytes per slot
@@ -919,15 +932,34 @@ class Index:
                     self.free.append(slot)
         within = '' if changed is None else ' AND event_id IN (SELECT value FROM json_each(?))'
         args = (model, self.dims) + (() if changed is None else (json.dumps(changed),))
+        rest, live = (self, ()) if changed is not None else (type(self)(self.ident, self.dims, self.gentle), signals(db))
         for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=?' + within, args):
-            self.put(event_id << SHIFT, blob)
+            (self if event_id in live else rest).put(event_id << SHIFT, blob)
         for event_id, seq, blob in db.execute('SELECT event_id,seq,vector FROM event_passages WHERE model=? AND dims=?' + within, args):
             if not 0 <= seq < (1 << SHIFT) - 1:
                 raise Unindexed('seq')
-            self.put((event_id << SHIFT) + seq + 1, blob)
+            (self if event_id in live else rest).put((event_id << SHIFT) + seq + 1, blob)
+        if rest is not self:
+            self.join(rest)
         for slot in self.free:
             for column in self.columns:
                 column[slot] = 0
+
+    def join(self, rest):
+        """History's vectors after the signals', once all are read."""
+        self.first = len(self.keys)
+        for name in ('keys', 'scales', 'sizes'):
+            if hasattr(self, name):
+                getattr(self, name).extend(getattr(rest, name))
+        self.whole = len(self.keys)
+        for j, column in enumerate(self.columns):
+            column += self.added[j::self.width]
+            column += rest.added[j::self.width]
+        self.added = bytearray()
+
+    def parts(self, run):
+        """Of a run with a value per slot, the slots a search of the signals alone scores."""
+        return run[:self.first] + run[self.whole:]
 
     def put(self, key, blob):
         if dims_of(blob) != self.dims:
@@ -959,13 +991,13 @@ class Index:
             time.sleep(GENTLE_REST)
         return len(self.keys) - 1
 
-    def lanes(self, probe):
+    def lanes(self, probe, short=False):
         """(per slot: sum(q * stored) + off, off, step, |probe|_1 / 2) for the probe in steps of its own, q = probe / step
         rounded. A score is then step * scale * (lane - off), within scale * |probe|_1 / 2 + step / 2 * size: each value's
         rounding times the other's. All slots at once: per dimension, every slot's stored value spread to a lane of
         `width` bytes in one integer, times q, summed; a lane holds |sum| <= 127 * 255 * D with its sign. Dimensions with
-        the same q are summed first and multiplied once."""
-        dims, n = self.dims, len(self.keys)
+        the same q are summed first and multiplied once. short: only the slots of parts."""
+        dims, n = self.dims, len(self.keys) - (self.whole - self.first if short else 0)
         step = max(map(abs, probe), default=0.0) / 127
         if not step or not n:
             return None
@@ -980,7 +1012,7 @@ class Index:
         for w, columns in alike.items():
             part = 0
             for column in columns:
-                buf[::width] = column
+                buf[::width] = self.parts(column) if short else column
                 part += int.from_bytes(buf, 'little')
             total += w * part
         half = 1 << (8 * width - 1)
@@ -991,20 +1023,27 @@ class Index:
             out[b::wide] = raw[b::width]
         return memoryview(out).cast('I' if wide == 4 else 'Q'), half + 128 * sum(q), step, math.fsum(map(abs, probe)) / 2
 
-    def bounds(self, probes, skip):
+    def bounds(self, probes, skip, live=None):
         """An independent snapshot of slot bounds for the probes, in margin above their floors. Use each vector's
-        own quantization error. The lock only protects the mutable columns and slot arrays, not any row reads."""
+        own quantization error. The lock only protects the mutable columns and slot arrays, not any row reads.
+        live: the ids of the signals, for a search that lists no history: only theirs are scored."""
         if any(len(vector) != self.dims for vector, _ in probes):
             return None
-        bounds = {}
+        bounds, part = {}, live is not None and self.whole > self.first
+        keys, scales, sizes = (self.parts(run) if part else run for run in (self.keys, self.scales, self.sizes))
+        if part and (moved := live - {key >> SHIFT for key in keys}):
+            # a signal that was history when all was read, or that got a slot from there: no bound, so it is scored exactly
+            bounds = {key: UNKNOWN for key in self.keys[self.first:self.whole] if key >= 0 and key >> SHIFT in moved and key >> SHIFT not in skip}
+            if len(bounds) > RELOAD_AT:
+                return self.bounds(probes, skip)
         for vector, floor in probes:
-            lanes = self.lanes(vector)
+            lanes = self.lanes(vector, part)
             if lanes is None:  # a probe of zeros: every cosine is 0
-                scores = ((key, -floor, -floor) for key in self.keys) if floor <= 0 else ()
+                scores = ((key, -floor, -floor) for key in keys) if floor <= 0 else ()
             else:
                 values, off, step, spread = lanes
                 scores = ((key, middle - error, middle + error)
-                          for key, scale, size, lane in zip(self.keys, self.scales, self.sizes, values)
+                          for key, scale, size, lane in zip(keys, scales, sizes, values)
                           for middle in ((lane - off) * step * scale - floor,)
                           for error in (scale * spread + step / 2 * size + SLACK,))
             for key, low, high in scores:
@@ -1119,7 +1158,7 @@ class SmallIndex(Index):
             total += (both & low) + ((both >> 8) & low)
         return array.array('H' if lane == 2 else 'I', total.to_bytes(lane * n, 'little'))
 
-    def bounds(self, probes, skip):
+    def bounds(self, probes, skip, live=None):
         """A Ranks of this moment for the probes, or None. Nothing of it changes with the index later on."""
         found = [self.scores(vector) for vector, _ in probes]
         return Ranks(array.array('q', self.keys), found, probes, skip) if found and all(s is not None for s in found) else None
@@ -1737,7 +1776,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             with held_index(db, connect, model, dims, False, small) as index:
                 # among a few named signals the rough scores of all say little: those are all read
                 bounds = index and (not small or only_ids is None) and index.bounds(
-                    [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip) or None
+                    [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip, signals(db) if signals_only else None) or None
             within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, args, bounds, keep, shown)
             among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
             if among is not None:

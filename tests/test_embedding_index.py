@@ -137,6 +137,37 @@ class Search(unittest.TestCase):
                 some += any(similarity is not None for _, similarity, _, _ in found)
         self.assertGreater(some, rounds * 4)  # the fixture has close ones: most searches find some by meaning
 
+    def test_without_history_only_signals_are_scored_with_the_same_results_whatever_changed_since(self):
+        """What a to-do's start lists never comes from history, which is most of a large mailbox: scoring it all took over a
+        second for every message the to-do rests on."""
+        rnd, scored, lanes = random.Random(8), [], emb.Index.lanes
+
+        def counted(index, probe, part=False):
+            found = lanes(index, probe, part)
+            scored.append(len(found[0]))
+            return found
+        with self.store.connect() as db:
+            db.executemany('UPDATE events SET history=1 WHERE id=?', [(i,) for i in self.events if i % 5])
+        for turn in range(8):
+            seeds = rnd.sample(self.events, 3)
+            for kwargs in ({'floor': 0.2}, {'floor': 0.05, 'limit': 40}, {'floor': 0.2, 'accounts': ['work']}, {'floor': 0.2, 'exclude': rnd.sample(self.events, 90)}):
+                with patch.object(emb.Index, 'lanes', counted):
+                    found = self.search(None, '', seeds, signals_only=True, **dict(kwargs))
+                self.assertEqual(found, self.every_vector(None, '', seeds, signals_only=True, **dict(kwargs)), (turn, kwargs))
+                self.assertTrue(found)
+            if not SETTINGS.get('program'):  # the small index (test_embedding_small.py) has a way of its own
+                self.assertLess(max(scored), 1000)  # of 1,860
+            with self.store.connect() as db:
+                some = rnd.sample(self.events, 12)
+                db.executemany('UPDATE events SET history=1-history WHERE id=?', [(i,) for i in some])  # no vector changed: the index isn't told
+                db.executemany('DELETE FROM event_vectors WHERE event_id=?', [(i,) for i in rnd.sample(self.events, 6)])  # slots come free
+                db.executemany('INSERT OR REPLACE INTO event_vectors(event_id,version,model,dims,vector) SELECT id,version,?,?,? FROM events WHERE id=?',
+                               [('m', DIMS, emb.pack(self.fake.vector()), i) for i in rnd.sample(self.events, 12)])
+        index, = emb.INDEXES.values()
+        with self.store.connect() as db:
+            now = emb.signals(db)
+        self.assertTrue(any(key >= 0 and key >> emb.SHIFT in now for key in index.keys[index.first:index.whole]))  # the case it is for
+
     def test_results_are_the_same_as_comparing_every_stored_vector_also_after_changes(self):
         reads = []
         real_read = emb.Index.read
