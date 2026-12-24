@@ -23,3 +23,18 @@ says what follows from it (`INTERCOM_ASSIGNED` in `machine/store/review.py`).
 
 Still wrong now and then on Luna: a refund the owner already said was made (7 of 20, 9 before), and a problem that another
 conversation in the same batch says is solved.
+
+## Later the same day
+
+Work on the extra answers a review asks for (a refused save is told back, and the whole answer comes again). Three reasons
+are gone: a made-up project ("Customer support") tying one customer's conversation to another customer's to-do, a refund amount written
+as "EUR 84.00", and a move on a board the owner doesn't have. Those extra answers had also been a second chance to add a
+missed to-do, so the line for an assigned conversation now says that being assigned is why it needs one. One the owner
+answered last says so.
+
+| Luna, measured | Before | Now |
+| --- | --- | --- |
+| `new`: needed made | 389 of 420 (60 rounds) | 336 of 350 (50 rounds) |
+| `new`: needless | 27 of 420 | 17 of 350 |
+| of which the owner had answered it | 27 of 60 | 17 of 50 |
+| `dev` and `new`: calls per review | 1.9 | 1.5 |
