@@ -20,13 +20,14 @@ def both(db, config, now, team=(), kin=None):
     try:
         if not _snapshot(db, config, now):
             return None
-        db.set_progress_handler(_log_too_long(db), 100_000)  # every few milliseconds of SQL
+        too_long = _log_too_long(db)
+        db.set_progress_handler(too_long, 100_000)  # every few milliseconds of SQL: what it stops may be taken for a missing table, so asked again below
         gathered = gather.Gathered(db)
         owner = fill.owner_of(db, config, gathered.evidence(db, config))
         made = lambda *side: graph._build_in(db, config, now, team, kin, False, history=True, snapshot=side)
         want = _would_write(db, made(*_from_messages(db, config, now), None), temps)
         have = _would_write(db, made(owner, None, gathered), temps)
-        return {table: n for table in want if (n := _differ(want[table], have[table]))}
+        return None if too_long() else {table: n for table in want if (n := _differ(want[table], have[table]))}
     except graph.Outdated:  # the messages say another address is the owner's than the lists do
         return None
     except sqlite3.OperationalError as error:
