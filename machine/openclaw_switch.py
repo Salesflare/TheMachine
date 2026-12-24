@@ -10,6 +10,7 @@ model calls of our own engine alone. OpenClaw's own settings wait next to them m
 changes in between stays. unused() leaves OpenClaw running as it is and only takes our bridge out of it, so it needs no service of a known kind; its
 jobs, chats and agents are no reason against it."""
 import contextlib
+import dataclasses
 import datetime as dt
 import json
 import shutil
@@ -58,9 +59,10 @@ class Refused(Exception):
         self.reasons = reasons
 
 
-def needs(config, now=None, lean=False, unused=False):
-    """Why OpenClaw can't be off (or `lean`, or `unused`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean, unused), *(ours_in_it(config) if unused else own_use(config, lean)), *rebuilding(config),
+def needs(config, now=None, lean=False, unused=False, untried=True):
+    """Why OpenClaw can't be off (or `lean`, or `unused`) here: sentences for the owner; [] when nothing needs it. untried False: leaves
+    out the models that only have to prove themselves first (proves)."""
+    return [*engine(config, lean, unused, untried), *(ours_in_it(config) if unused else own_use(config, lean)), *rebuilding(config),
             *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
 
 
@@ -79,22 +81,26 @@ def seen(config, look):
         return ['The Machine’s own database could not be read just now.']
 
 
-def engine(config, lean=False, unused=False):
+def engine(config, lean=False, unused=False, untried=True):
     """What our own engine can't do yet with this setup."""
     if not feature_flags.on(config, 'own_loop'):
         return ['The Machine’s own engine is off here, so OpenClaw does the AI work.']
     from machine.engine import host, kinds, release
-    from machine.engine.route import route
+    from machine.engine import route as routes
     from machine.engine.tools import owner_settings
     out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
     refs = used_models(config)
-    ways = {ref: route(config, *ref.split('/', 1)) for ref in refs}
+    ways = {ref: routes.route(config, *ref.split('/', 1)) for ref in refs}
     plans = bool(ways) and all(getattr(way, 'api', '') in PLANS and way.kind() != 'openclaw' for way in ways.values())  # their short questions never go through OpenClaw
     missing = [words for name, words in WORK.items() if not (does(config, kinds, name) or plans and name in ('once', 'batch_review'))]
     if missing:
         out.append('OpenClaw still does this work: ' + ', '.join(missing) + '.')
     if not refs:
         out.append('No AI is chosen yet.')
+    new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
+    if untried:
+        out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
+    ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
@@ -108,6 +114,14 @@ def engine(config, lean=False, unused=False):
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out
+
+
+def proves(config, engine=None):
+    """The models used here that none of us tested, tried now (machine/engine/trial.py): a sentence for each that failed."""
+    from machine.engine import route as routes, trial
+    new = {ref: routes.untried(config, *ref.split('/', 1)) for ref in used_models(config)}
+    return [f'{ref} didn’t pass the short trial that The Machine’s own engine does first. {trial.why(failed)}'
+            for ref, way in new.items() if way and (failed := trial.run(config, way, engine))]
 
 
 def kept_from(config, way, kind, lean):
@@ -438,7 +452,7 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         was = last.get('was')
     else:
         found = [unit] if unit else openclaw_gateway.units(run)
-        reasons = (check or (lambda c: needs(c, lean=to is not True)))(config)
+        reasons = (check or (lambda c: needs(c, lean=to is not True, untried=False) or proves(c) or needs(c, lean=to is not True)))(config)
         if not found:
             reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a systemd service here, so it can’t be stopped or started from here.']
         elif len(found) > 1:

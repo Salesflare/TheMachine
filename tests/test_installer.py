@@ -1403,6 +1403,8 @@ class InstallerTest(unittest.TestCase):
 
     def test_missing_openclaw_is_reported_with_a_fix(self):
         (self.bin / 'openclaw').unlink()
+        (self.home / '.openclaw').mkdir(exist_ok=True)
+        (self.home / '.openclaw/openclaw.json').write_text('{"agents": {}}')  # it was set up here: not a computer without it
         result = self.install('--no-start')
         self.assertEqual(result.returncode, 1)
         self.assertIn('FAIL  openclaw CLI not found', result.stdout)
@@ -1486,6 +1488,7 @@ class InstallerTest(unittest.TestCase):
         which = lambda name: {'node': str(self.bin / 'node'), 'npm': str(self.bin / 'npm')}.get(name)
         with mock.patch.dict(os.environ, {'HOME': str(self.home), 'OPENCLAW_CONFIG_PATH': str(settings), 'PATH': str(self.bin)}), \
              mock.patch.object(installer, 'run', side_effect=run), mock.patch.object(installer.shutil, 'which', side_effect=which), \
+             mock.patch.object(installer.own_install, 'never', return_value=False), \
              mock.patch.object(installer, 'say'), mock.patch.object(installer.openclaw_pin, 'check') as pinned:
             installer.offer_openclaw(UI([False]))  # no: nothing installed
             self.assertFalse(any(a[1:3] == ['install', '-g'] for a in ran))
