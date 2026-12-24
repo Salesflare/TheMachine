@@ -283,6 +283,40 @@ class Runs(unittest.TestCase):
             self.ends(error, T(2026, 11, day, 7, 5))
             self.assertEqual(self.runs()[-1]['state'], 'failed', error)
 
+    def test_a_draft_is_made_once_however_often_it_is_tried(self):
+        rid = self.make('every day at 7 draft a reply about the chairs')
+        with self.store.connect() as db:
+            db.execute("UPDATE routines SET origin='chat' WHERE id=?", (rid,))
+        self.now, ids = T(2026, 11, 9, 7, 1), []
+        self.app.routines_step()
+        ids.append(self.runs()[0]['id'])
+        self.ends('runtime_lost', T(2026, 11, 9, 7, 2))
+        self.now = T(2026, 11, 9, 7, 3)
+        self.app.routines_step()
+        ids.append(self.runs()[0]['id'])
+        with patch.object(machine_main.App, 'routine_draft_voice', lambda *a: None), patch.object(machine_main.App, 'routine_draft_todo') as made:
+            for run in (ids[0], ids[1], ids[1], ids[0]):
+                args = {'text': 'A draft is ready.', 'draft': {'title': 'Reply about the chairs', 'text': 'Fourteen chairs is fine.'},
+                        '_routine_session': f'agent:main:assistant-review-routine-{run}'}
+                try:
+                    self.app.action('routine_result', args)
+                except ValueError:
+                    pass
+        self.assertEqual([c.args[1] for c in made.call_args_list], [ids[1]])
+
+    def test_the_clock_that_changes_neither_breaks_nor_doubles_it(self):
+        """Every hour, on the night the clock goes back (the same hour comes twice) and the one it goes forward."""
+        self.make('every hour check my deals')
+        for day, hours in ((T(2026, 10, 25), (1, 2, 2, 3)), (T(2027, 3, 28), (0, 1, 3, 4))):
+            for hour in hours:
+                self.now = day.replace(hour=hour, minute=20)
+                self.app.routines_step()
+                self.ends('connection_error', day.replace(hour=hour, minute=22))
+                self.now = day.replace(hour=hour, minute=40)
+                self.app.routines_step()
+        periods = [r['period'] for r in self.runs()]
+        self.assertEqual(len(periods), len(set(periods)))
+
     def test_run_now_and_run_again_start_the_same_run_at_once(self):
         rid = self.make('every day at 7 tell me what changed in my deals')
         self.now = T(2026, 11, 9, 7, 1)
