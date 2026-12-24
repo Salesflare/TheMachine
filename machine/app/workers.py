@@ -76,6 +76,7 @@ GOOGLE_PHOTO_PAGES = 20
 # seconds, and only once the first card was shown, so the first cards come first and a new install's usage is spread
 # out instead of spent in its first minutes. A draft prepared ahead is on the owner's board as Preparing, so it doesn't
 # wait for this gap (2026-10-29: one waited 8 minutes behind a review's start); the usage budget still holds it.
+VOICE_STUDY_AFTER = 1800  # seconds after a start before the month's voice study: up to a minute of work, beside the first pages
 BACKGROUND_GAP_SECONDS = 600
 # The embedding server restarting or busy (embedding_worker): first retry after its own restart delay (30 s), then
 # twice as long each time up to 30 minutes; an error is logged once only when it lasts an hour.
@@ -798,7 +799,8 @@ class WorkersApp:
         if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
         if (self.config.get('review_worker') or {}).get('enabled'):  # read how they write from their own messages, now and then
-            self.store.voice_study_due()
+            since = self.__dict__.get('workers_since')
+            self.store.voice_study_due(starting=since is not None and time.monotonic() - since < VOICE_STUDY_AFTER)
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
