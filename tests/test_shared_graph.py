@@ -1000,8 +1000,43 @@ class SharedGraph(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph.set_project_visibility(db, 'project:1', 'everyone')
         with self.own.store.connect() as db:
-            view = self.own.team_overview(db, {})
+            view = self.own.team_overview(db)
             self.assertEqual([b['name'] for b in view['boards']], [])
+
+    def test_the_team_view_reads_only_the_rows_it_shows_in_the_same_order(self):
+        """It worked out every one of thousands of rows to show sixty."""
+        self.olive_mail()
+        self.add(self.own, *[mail('work', 200 + i, f'Client {i} <c{i}@client{i}.example>', 'own1@acme.example', 'Quote', BODY, 1 + i, f't-c{i}') for i in range(4)])
+        self.add(self.own, *[mail('work', 210 + i, 'Olive <own1@acme.example>', f'c{i}@client{i}.example', 'Re: Quote', 'Thanks.', 1 + i, f't-c{i}') for i in range(4)])
+        self.judge(self.own, *[(f'work-{200 + i}', 'client', 'They wrote') for i in range(4)])
+        self.rounds()
+        for box in (self.own, self.mem):
+            with box.store.connect() as db:
+                whole = box.team_overview(db)
+                self.assertGreater(len(whole['people']), 2)
+                with patch.dict(sg.shared_graph_boards.TEAM_ROWS, person=2, org=1), patch.object(sg, 'resolve', wraps=sg.resolve) as worked_out:
+                    short = box.team_overview(db)
+                self.assertLessEqual(worked_out.call_count, 3)
+            self.assertEqual((short['people'], short['orgs'], short['counts']), (whole['people'][:2], whole['orgs'][:1], whole['counts']))
+            self.assertEqual([p['strength'] for p in whole['people']], sorted((p['strength'] for p in whole['people']), reverse=True))
+
+    def test_the_team_is_made_ahead_only_once_somebody_opened_it(self):
+        """A large team's records are tens of MB: nothing keeps them on a Machine whose owner never opens them."""
+        from machine.shared_graph import kept
+        self.olive_mail()
+        self.rounds()
+        kept.KEPT.clear()
+        with self.mem.store.connect() as db:
+            self.mem.graph_ready(db)
+            self.assertFalse(kept.KEPT.items)
+            self.mem.team_overview(db)
+        with self.mem.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET name=name||'x' WHERE id=(SELECT min(id) FROM graph_nodes)")
+        with self.mem.store.connect() as db:
+            self.mem.graph_ready(db)
+            with patch.object(self.mem, '_team_graph') as again:
+                self.mem.team_graph(db)
+                again.assert_not_called()
 
     def test_the_team_view_answers_before_the_first_graph_round(self):
         """The Team view on a Machine with no graph secret yet (no Graph round since it joined) and its share tables
@@ -1011,7 +1046,7 @@ class SharedGraph(unittest.TestCase):
         with box.store.connect() as db:
             sg.ensure(db)
             self.assertFalse(db.in_transaction)  # its own setup writes are committed, not held for the read
-            view = box.team_overview(db, {})  # was: sqlite3.OperationalError, database is locked, after 20 s
+            view = box.team_overview(db)  # was: sqlite3.OperationalError, database is locked, after 20 s
         self.assertEqual(view['people'], [])
         self.assertTrue(box.meta('graph_secret'))
         with box.store.connect() as db:
@@ -1032,7 +1067,7 @@ class SharedGraph(unittest.TestCase):
         self.rounds()
         sent = json.dumps(self.team(self.mem))
         with self.mem.store.connect() as db:
-            board = next(b for b in self.mem.team_overview(db, {})['boards'] if b['name'] == 'Renewals')
+            board = next(b for b in self.mem.team_overview(db)['boards'] if b['name'] == 'Renewals')
         tiles = {p['name']: p for p in board['projects']}
         self.assertEqual(tiles['Renewal: Lee']['line'], 'Lee asked for the renewal quote')
         self.assertTrue(tiles['Renewal: Lee']['line_at'])
@@ -1043,7 +1078,7 @@ class SharedGraph(unittest.TestCase):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,project) VALUES('c1','c1','Call Lee','',"
                        "'[]','[]','pending',?,'Renewal: Lee')", (timeutil.now(),))
         with self.mem.store.connect() as db:
-            view = self.mem.team_overview(db, {})
+            view = self.mem.team_overview(db)
             tiles = {p['name']: p for b in view['boards'] for p in b['projects']}
         self.assertEqual((tiles['Renewal: Lee']['yours'], tiles['Renewal: Lee']['needs_you']), (True, True))
         # The team's list says the same (Mine / Needs me / All on the List as on the Board), and a tile has a state
@@ -1067,7 +1102,7 @@ class SharedGraph(unittest.TestCase):
         self.rounds()
         self.assertEqual(self.projects_of(self.mem)['Renewal: Lee']['org']['logo'], logo)
         with self.mem.store.connect() as db:
-            view = self.mem.team_overview(db, {})
+            view = self.mem.team_overview(db)
         tile = next(p for b in view['boards'] for p in b['projects'] if p['name'] == 'Renewal: Lee')
         self.assertEqual(tile['org']['logo'], logo)
         self.assertEqual(next(o for o in view['orgs'] if o.get('team_only'))['profile']['logo'], logo)
@@ -1092,7 +1127,7 @@ class SharedGraph(unittest.TestCase):
         self.own.graph_board_share(deals, [{'fleet': FLEET, 'member': 'mem3'}])
         self.rounds()
         with self.mem.store.connect() as db:
-            boards = {b['name']: b for b in self.mem.team_overview(db, {})['boards']}
+            boards = {b['name']: b for b in self.mem.team_overview(db)['boards']}
         self.assertEqual((boards['Renewals']['by'], boards['Renewals']['seen']), (['Olive'], 'team'))
         self.assertEqual((boards['Acquisition conversations']['by'], boards['Acquisition conversations']['seen']), (['Olive'], 'people'))
         self.assertNotIn('Hire: Ada', [p['name'] for p in boards['Renewals']['projects']])
@@ -1102,7 +1137,7 @@ class SharedGraph(unittest.TestCase):
             self.assertEqual(detail['org_name'], 'Client')
             self.assertEqual(self.mem.team_detail(db, detail['org'])['name'], 'Client')
         with self.adm.store.connect() as db:
-            self.assertNotIn('Acquisition conversations', [b['name'] for b in self.adm.team_overview(db, {})['boards']])  # Ada isn't on it
+            self.assertNotIn('Acquisition conversations', [b['name'] for b in self.adm.team_overview(db)['boards']])  # Ada isn't on it
         with self.own.store.connect() as db:
             nodes = ['project:' + str(r[0]) for r in db.execute('SELECT id FROM projects WHERE board_id IN (?,?)', (renewals, deals))]
             went = self.own.projects_went(db, nodes)
@@ -1148,7 +1183,7 @@ class SharedGraph(unittest.TestCase):
             self.assertIn('snapshot', [k for k, _ in bodies[went:]])
             self.assertEqual(len([b for k, b in bodies if '"logo_img"' in b]), 1)
         with self.mem.store.connect() as db:
-            view = self.mem.team_overview(db, {})
+            view = self.mem.team_overview(db)
             tile = next(p for b in view['boards'] for p in b['projects'] if p['name'] == 'Renewal: Lee')
             logo = tile['org']['logo']
             self.assertRegex(logo, r'^api/person-photo\?p=[0-9a-f]{32}$')
@@ -1164,7 +1199,7 @@ class SharedGraph(unittest.TestCase):
             self.rounds(3)
         self.assertEqual(len([b for k, b in bodies if '"logo_img"' in b]), 1)
         with self.mem.store.connect() as db:
-            view = self.mem.team_overview(db, {})
+            view = self.mem.team_overview(db)
             logo = next(o for o in view['orgs'] if o.get('team_only'))['profile']['logo']
             self.assertEqual(logo_image.decode_png(sgl.photo(db, logo[-32:])[0], strict=True)[:3],
                              (48, 48, bytes((10, 20, 30, 255)) * 48 * 48))
@@ -1176,7 +1211,7 @@ class SharedGraph(unittest.TestCase):
                        (json.dumps({'name': 'Client Co', 'logo': own_logo}), timeutil.now()))
         self.add(self.mem)
         with self.mem.store.connect() as db:
-            view = self.mem.team_overview(db, {})
+            view = self.mem.team_overview(db)
         self.assertEqual(next(p for b in view['boards'] for p in b['projects'] if p['name'] == 'Renewal: Lee')['org']['logo'], own_logo)
 
     def test_a_teammates_logo_picture_is_checked_and_drawn_again_and_a_picture_the_owner_set_never_goes(self):
@@ -1228,7 +1263,7 @@ class SharedGraph(unittest.TestCase):
         self.assertTrue(records['Renewal: Lee']['waiting'])
         self.assertIsNone(records['Note: Lee'].get('waiting'))  # its thread is sensitive: nothing of it goes
         with self.mem.store.connect() as db:
-            board = next(b for b in self.mem.team_overview(db, {})['boards'] if b['name'] == 'Renewals')
+            board = next(b for b in self.mem.team_overview(db)['boards'] if b['name'] == 'Renewals')
         self.assertEqual([p['name'] for p in board['projects']], ['Note: Lee', 'Renewal: Lee'])
         tiles = {p['name']: p for p in board['projects']}
         self.assertEqual((tiles['Renewal: Lee']['days'], tiles['Note: Lee']['days']), (5, 2))
@@ -1457,7 +1492,7 @@ class SharedGraph(unittest.TestCase):
         self.assertIn('Kim Wu', json.dumps(self.team(self.own)))
         with self.own.store.connect() as db:
             self.assertTrue(db.execute('SELECT left_at FROM team_sources WHERE member=?', ('mem3',)).fetchone()['left_at'])
-            self.assertIn('(left)', self.own.team_overview(db, {})['people'][0]['via'])
+            self.assertIn('(left)', self.own.team_overview(db)['people'][0]['via'])
 
     # -- the Network as a mailbox, and catching up Machine to Machine
     def away(self, box, days):
@@ -1784,7 +1819,7 @@ class SharedGraph(unittest.TestCase):
         self.judge(self.adm, *[(f'work-{10 + i}', 'client', 'Lee and Ada spoke') for i in range(1, 9)])
         self.rounds(3)
         with self.mem.store.connect() as db:
-            people = self.mem.team_overview(db, {})['people']
+            people = self.mem.team_overview(db)['people']
             entry = next(e for e in self.mem.team_graph(db) if e['kind'] == 'person')
         lee = next(p for p in people if p['name'] == 'Lee Park')
         self.assertEqual(lee['via'], 'via Ada and Olive')  # one person, both teammates, the closest first

@@ -51,7 +51,7 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, view_is, waited
 from machine.web import comments
 from machine.web import status_delta
 from machine.web import local_caller, local_sign_in, newest, passkey
@@ -216,6 +216,11 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 <pre>{detail}</pre></main></body></html>'''
 
 
+def record_word(node):
+    """'person', 'org' or 'project': a Graph record's kind by its id, for the slow-request line."""
+    return {'org': 'org', 'project': 'project'}.get(node.partition(':')[0], 'person')
+
+
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
     searches = newest.Newest()  # Search as you type: the newest only (newest.py)
@@ -280,6 +285,8 @@ def make_handler(app):
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
             speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
+            if timing.get('view'):  # which of the pages on one path it was (Graph: mine, team, a person): a fixed word, never whose
+                phases = f' view={timing["view"]}' + phases
             LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
                         time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],
@@ -893,10 +900,12 @@ def make_handler(app):
                     team.pop('rows', None)
                     self.output(200, found)
                 elif view == 'team' and app.fleet and not query.strip():
-                    mine = app.graph_action({'limit': 15})
+                    view_is('team')
                     with app.store.connect() as db:
-                        found = app.fleet.team_overview(db, mine)
-                        found['held'] = app.fleet.held_back(db)
+                        with phase('graph_team'):
+                            found = app.fleet.team_overview(db)
+                        with phase('graph_held'):
+                            found['held'] = app.fleet.held_back(db)
                     found.update(warmup=[])
                     self.output(200, found)
                 elif view == 'projects':  # open projects to put a to-do on (the project picker on a to-do)
@@ -910,6 +919,7 @@ def make_handler(app):
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
                     self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact
                 elif node and params.get('part', [''])[0] == 'head':  # the record's head first; its timeline comes with the whole page
+                    view_is(record_word(node) + '_head')
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 1})
                     found.update(owners=app.owner_choices(), recent=[], head_only=True)
                     if found.get('kind') == 'person':
@@ -917,7 +927,9 @@ def make_handler(app):
                     self.output(200, found)
                 elif node:
                     # a run of chat messages is one row; the event ids only (lines: False), as the timeline below shows them
-                    found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
+                    view_is(record_word(node))
+                    with phase('graph_record'):
+                        found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
                     found['owners'] = app.owner_choices()
                     rows = app.store.events([a['id'] for a in app.config['accounts']], event_ids=[int(i) for i in found['recent']])
                     found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (machine/graph/doc_links.py)
@@ -943,7 +955,7 @@ def make_handler(app):
                             LOG.info('contact share detail error=%s', type(error).__name__)
                     if app.fleet:  # the Shared Graph: Keep private, what teammates know
                         try:
-                            with app.store.connect() as db:
+                            with phase('graph_team'), app.store.connect() as db:
                                 labels = app.fleet.thread_labels(db, rows)
                                 if labels or app.fleet.is_private(db, node):
                                     found['keep_private'] = app.fleet.is_private(db, node)
@@ -953,7 +965,8 @@ def make_handler(app):
                             LOG.info('shared graph detail error=%s', type(error).__name__)
                     # The timeline: every source, newest first, a page at a time (/api/graph/timeline for the next).
                     team = found.get('team') or {}
-                    found['timeline'] = app.graph_timeline(found['id'], params.get('source', [''])[0], whose=params.get('whose', ['team'])[0], team=team)
+                    with phase('graph_timeline'):
+                        found['timeline'] = app.graph_timeline(found['id'], params.get('source', [''])[0], whose=params.get('whose', ['team'])[0], team=team)
                     found['recent'] = found['timeline'].pop('items')
                     found['slack_links'] = app.slack_links(found)
                     if app.fleet and 'keep_private' not in found and any(r.get('share') for r in found['recent']):

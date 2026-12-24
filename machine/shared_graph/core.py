@@ -2762,7 +2762,9 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
     def team_items(self, db, kind):
         """Teammates' records of one kind, as [(fleet, member, record)]."""
         ensure(db)
-        return logos.without_pictures([(r['fleet'], r['member'], json.loads(r['body'])) for r in db.execute('SELECT * FROM team_records WHERE kind=?', (kind,))])
+        # kept until a teammate's record changes: the owner's own Graph moves far more often (team_graph matches them again then)
+        return shared_graph_kept.KEPT.get(('team_items', kind), stamps.stamp(db, ('team_records',)), lambda: logos.without_pictures(
+            [(r['fleet'], r['member'], json.loads(r['body'])) for r in db.execute('SELECT fleet,member,body FROM team_records WHERE kind=?', (kind,))]))
 
     def hash_index(self, db):
         """{hash: local node id} for this Machine's own people (by address) and organizations (by domain), with every
@@ -2941,58 +2943,6 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 out.append({'member': mid, 'name': str(m.get('label') or m.get('name') or '')[:80], 'state': state})
         return sorted(out, key=lambda x: (x['state'] != 'not_started', x['name'].lower()))
 
-    def _mine_shared(self, db):
-        """Local node ids this Machine shares with a Fleet now (published), {node id: fleet}."""
-        secret = self.graph_secret()
-        out_keys = {r['key'] for r in db.execute("SELECT key FROM share_out WHERE kind='record'")}
-        if not out_keys:
-            return set()
-        return {r['id'] for r in db.execute("SELECT id FROM graph_nodes") if keyed(secret, 'record|' + r['id']) in out_keys}
-
-    def team_overview(self, db, mine):
-        """The Team view: the owner's shared records and teammates' ones, merged, with 'via <name>'. mine: graph.overview."""
-        ensure(db)
-        entries = self.team_graph(db)
-        shared = self._mine_shared(db) - {'project:' + str(i) for i in graph.hidden_project_ids(db)}
-        local = {}
-        for r in db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))',
-                            (json.dumps(sorted(shared | {e['local'] for e in entries if e['local']})),)):
-            local[r['id']] = graph.node_view(r)
-        people, orgs, projects, seen, pictures = [], [], [], set(), logos.pictures(db)
-        for e in entries:
-            view = dict(local.get(e['local']) or {})
-            rec = resolve(e, None)
-            item = view or {'id': e['key'], 'kind': e['kind'], 'name': rec['name'] or '?', 'strength': round(rec['score'], 2), 'last_at': rec['last'],
-                            'signals': 0, 'team_only': True, 'role': rec['role'], 'closeness': graph.closeness(rec['score'])}
-            if e['kind'] == 'project' and not view:
-                item.update(state='active', people=[])
-            photos.fill(db, item, view, e, pictures)  # its own logo or photo first, else the closest teammate's
-            if e['kind'] == 'person' and not view and rec.get('org'):
-                item['org_name'] = rec['org'].get('name')
-            if view and '@' in str(item.get('name') or '') and rec.get('name') and '@' not in rec['name']:
-                item['name'] = rec['name']  # only an address here; a teammate knows their name
-                item['role'] = item.get('role') or rec.get('role')
-            item['via'] = via(e['sources'])
-            item['strength'] = max(item.get('strength') or 0, round(rec['score'], 2))
-            seen.add(item['id'])
-            {'person': people, 'org': orgs, 'project': projects}[e['kind']].append(item)
-        for node_id, view in local.items():
-            if node_id in seen or node_id not in shared:
-                continue
-            {'person': people, 'org': orgs, 'project': projects}.get(view['kind'], []).append(view)
-        key = lambda n: -(n.get('strength') or 0)
-        boards = self.team_boards(db, entries, shared)
-        # Mine and Needs me on the team's list as on its boards; a tile's state for the list's State filter
-        marks = {p['id']: p for b in boards for p in b['projects']}
-        for item in projects:
-            tile = marks.get(item['id'])
-            item['yours'], item['needs_you'] = (bool(tile.get('yours')), bool(tile.get('needs_you'))) if tile else (not item.get('team_only'), False)
-        for tile in marks.values():
-            tile['state'] = (local.get(tile['id']) or {}).get('state') or 'active'
-        return {'team': True, 'people': sorted(people, key=key)[:60], 'orgs': sorted(orgs, key=key)[:30], 'projects': sorted(projects, key=key)[:40],
-                'quiet': [], 'new': [], 'boards': boards, 'counts': {'person': len(people), 'org': len(orgs), 'project': len(projects)},
-                'sharing': self.sharing()}
-
     def team_section(self, db, entry, refs=False):
         """What teammates shared about one entity: sources, timeline lines and client threads, each with whose it is.
         A teammate's thread the owner is on is the owner's own mail echoed back (a teammate's Machine from before it
@@ -3106,6 +3056,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         found = {}
         for fleet, scope in scopes.items():
             week = [{**dict(e), 'metadata': json.loads(e['metadata'] or '{}')} for e in _events(db, sorted(scope.accounts), since)]
+            week = [e for e in week if scope.may_be_held(e)]  # the rest is on no list, whoever is on it: only these threads are read further
             scope.automated_only({thread_of(e['kind'], e['metadata'], e['id']) for e in week})  # the same: not a pass over all mail
             scope.private_among({unit_of(e['kind'], e['metadata'], e['id']) for e in week},  # this week's threads only, not all mail
                                 {e['account_id'] for e in week if e['kind'] in CHAT_KINDS})

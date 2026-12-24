@@ -76,6 +76,7 @@ GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each,
 GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare or changed-checked: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
+GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
@@ -1099,6 +1100,7 @@ class GraphActionsApp:
                     continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
                 self.graph_fill()
+                self.graph_ready()
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
@@ -1149,6 +1151,38 @@ class GraphActionsApp:
             except Exception as error:
                 LOG.error('graph error=%s', type(error).__name__)
                 wait = 1800
+
+    def graph_ready(self):
+        """What the first person opened after a start or a Graph build would wait for, made ahead: who each to-do is about
+        (card_lead.judge), the Intercom conversations by address and what teammates shared. Once per build; each part and
+        slice of to-dos on a connection of its own, with a moment for page requests in between. Never beside a Do it or a
+        review: the rest is for the next minute."""
+        try:
+            with self.store.connect() as db:
+                at = (db.execute('SELECT built_at FROM graph_state WHERE id=1').fetchone() or [None])[0]
+            if at is None or at == self.__dict__.get('graph_ready_at'):
+                return
+            with self.store.connect() as db:
+                if apart.running(db, self.config):
+                    return
+                graph.intercom_index(db)
+                ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT ?',
+                                                (json.dumps(graph.TIMELINE_CARDS), card_lead.JUDGED_MOST // 2))]
+            for start in range(0, len(ids), GRAPH_READY_SLICE):
+                if self.stop.wait(0.05):
+                    return
+                with self.store.connect() as db:
+                    if apart.running(db, self.config):
+                        return
+                    card_lead.judge(db, ids[start:start + GRAPH_READY_SLICE])
+            if getattr(self, 'fleet', None):
+                with self.store.connect() as db:
+                    if apart.running(db, self.config):
+                        return
+                    self.fleet.graph_ready(db)
+            self.graph_ready_at = at
+        except Exception as error:  # noqa: BLE001 - the page works it out itself, as before, and the Graph's builds go on
+            LOG.info('graph ready error=%s', type(error).__name__)
 
     def gap_lines(self, suggestion_id):
         """What isn't known about the people on a task, from synced signals only (machine/todos/gap_note.py), for a preparation."""

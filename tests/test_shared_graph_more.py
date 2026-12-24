@@ -69,7 +69,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertEqual(theirs(self.mem, 'team_mail', 'tag'), theirs(self.adm, 'team_mail', 'tag'))  # as a teammate who was never out
         self.assertEqual(theirs(self.mem, 'team_records', 'rid'), theirs(self.adm, 'team_records', 'rid'))
         with self.mem.store.connect() as db:
-            self.assertEqual([p['name'] for p in self.mem.team_overview(db, {})['people']].count('Lee Park'), 1)
+            self.assertEqual([p['name'] for p in self.mem.team_overview(db)['people']].count('Lee Park'), 1)
 
     def test_someone_taken_out_loses_what_the_team_shared_with_them_and_only_that(self):
         self.olive_mail()
@@ -86,7 +86,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertIn(DEAL, self.received(self.mem))
         self.assertIn('Kim asks about a pilot', self.received(self.mem))
         with self.mem.store.connect() as db:
-            self.assertEqual({p['name'] for p in self.mem.team_overview(db, {})['people']} & {'Lee Park', 'Kim Vale'}, {'Lee Park', 'Kim Vale'})
+            self.assertEqual({p['name'] for p in self.mem.team_overview(db)['people']} & {'Lee Park', 'Kim Vale'}, {'Lee Park', 'Kim Vale'})
 
         def own_data(box):
             with box.store.connect() as db:
@@ -110,7 +110,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('Sale: Buyer', self.projects_of(self.mem))
         self.assertEqual(own_data(self.mem), before)  # Mo's own mail, people, to-dos and what Mo shared: as they were
         with self.mem.store.connect() as db:
-            names = {p['name'] for p in self.mem.team_overview(db, {})['people']}
+            names = {p['name'] for p in self.mem.team_overview(db)['people']}
             self.assertNotIn('Kim Vale', names)  # known only through the team: gone
             lee = db.execute("SELECT name FROM graph_nodes WHERE id='email:lee@client.example'").fetchone()
             self.assertEqual(lee['name'], 'Lee Park')  # known to Mo too: Mo's own record of Lee stays
