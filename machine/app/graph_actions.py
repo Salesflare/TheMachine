@@ -29,7 +29,7 @@ from machine import forgotten_people
 from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
-from machine.graph import apart as graph_apart, fill as graph_fill, follow as graph_follow, labels
+from machine.graph import apart as graph_apart, asked as graph_asked, fill as graph_fill, follow as graph_follow, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -37,7 +37,7 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
+from machine import ai_text, apart, mail_senders, openclaw_cli, peak_work, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
 from machine.chat_stores import signal_store
@@ -123,15 +123,15 @@ def build_ms(summary):
     return round(sum(((summary or {}).get('passes_ms') or {}).values())) or (summary or {}).get('took_ms') or 0
 
 
-def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why=''):
+def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why='', asked=''):
     """The log line for a slow build: its whole time (setup and publish included) and each part's, slowest first; None
     for a build that wasn't slow (most of them), so the log only says something when there is something to look at.
-    why: what started it (graph_worker), one word."""
+    why: what started it (graph_worker), one word; asked: who asked and what it waited for (machine/graph/asked.py)."""
     parts, total = (summary or {}).get('passes_ms') or {}, build_ms(summary)
     if total < slow_ms:
         return None
     slowest = sorted(parts.items(), key=lambda p: -p[1])
-    return 'graph build slow ' + (f'why={why} ' if why else '') + f'total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
+    return 'graph build slow ' + (f'why={why} ' if why else '') + (f'{asked} ' if asked else '') + f'total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
 
 
 def account_services(config, account_ids=None):
@@ -1129,6 +1129,7 @@ class GraphActionsApp:
                    else 'history' if wait < GRAPH_EVERY_SECONDS else 'timed')
             again = False
             self.graph_dirty.clear()
+            asked = self.graph_dirty.said() if isinstance(self.graph_dirty, graph_asked.Asked) else ''
             # a fix at the source asked for this build (correction_refresh): GBrain follows once the build has it; one
             # asked during the build sets it again, for the next build
             gbrain = self.__dict__.pop('gbrain_after_build', False)
@@ -1143,7 +1144,9 @@ class GraphActionsApp:
 )
                 if build_ms(summary):
                     speed_days.note('graph', build_ms(summary) / 1000)
-                line = slow_build_line(summary, why=why)
+                if isinstance(self.graph_dirty, graph_asked.Asked):
+                    self.graph_dirty.built()
+                line = slow_build_line(summary, why=why, asked=asked)
                 if line:
                     LOG.info(line)
                 if gbrain:
@@ -1161,11 +1164,14 @@ class GraphActionsApp:
                     with contextlib.suppress(Exception), self.store.connect() as db:  # without it the next start builds
                         graph_resume.save(db, *self.graph_kept)
                     self.graph_kept = None
-            except (graph.Outdated, graph_apart.Busy):
+            except (graph.Outdated, graph_apart.Busy) as met:
                 if gbrain:
                     self.gbrain_after_build = True
                 again = True
-                self.graph_dirty.set()
+                if isinstance(self.graph_dirty, graph_asked.Asked):
+                    self.graph_dirty.failed(['edits'] if isinstance(met, graph.Outdated) else peak_work.programs() or ['a_slot'])
+                else:
+                    self.graph_dirty.set()
                 self.stop.wait(GRAPH_RETRY_SECONDS)
             except graph_apart.Stopped as stopped:
                 if not (stopped.shutdown or self.stop.is_set()):  # the service stopping took the child with it: no error
