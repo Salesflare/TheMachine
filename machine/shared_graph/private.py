@@ -105,7 +105,7 @@ def whole(scope, event):
     """Whether what was said in this event may be drawn on for the team (brief facts, promises in meeting context,
     learnings): not a meeting, its notes or transcript on no board, which goes to the team as its one line only."""
     return (event['kind'] not in of(timeline='meetings') or event['id'] in scope.board_items
-            or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items))
+            or (event['kind'] in ITEM_KINDS and scope.on_team_board(event['id'])))
 
 
 def skipped(metadata, mine=()):

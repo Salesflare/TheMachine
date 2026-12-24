@@ -559,7 +559,7 @@ class Scope(shared_graph_private.Kept):
         self.hidden_threads = threads_of(db, self.hidden_events)
         self.granted_projects, self.board_threads, self.hand_threads = set(), set(), set()
         self.board_items = set()  # meetings, Intercom and chats of a board shared by name: shared by being on it
-        self._team_items, self._private_events = None, None
+        self._team_items, self._private_events, self._items_asked = None, None, frozenset()
         self._signals = {}  # signals(): the accounts' messages, read once for this scope and its copies (granted)
         self.calls = {r[0]: (r[1], r[2]) for r in db.execute('SELECT thread,verdict,hand FROM share_threads')}  # the review's and the owner's
         self.kept_conversations = _kept_conversations(db)  # Only you by hand on a direct message or chat: for all of it
@@ -626,11 +626,28 @@ class Scope(shared_graph_private.Kept):
     def team_items(self):
         """Meetings, Intercom and chats of the projects on a board the team sees: they go by being on it."""
         if self._team_items is None:
-            hidden = graph.hidden_project_ids(self._db)
-            ids = {r[0] for r in self._db.execute("SELECT p.id FROM projects p JOIN boards b ON b.id=p.board_id "
-                                                  "WHERE coalesce(b.visibility,'team')='team' AND p.closed_at IS NULL")} - hidden
-            self._team_items = _items(self._db, graph.project_event_ids(self._db, ids))
+            self._team_items = _items(self._db, graph.project_event_ids(self._db, self._team_projects()))
         return self._team_items
+
+    def _team_projects(self):
+        return {r[0] for r in self._db.execute("SELECT p.id FROM projects p JOIN boards b ON b.id=p.board_id "
+                                               "WHERE coalesce(b.visibility,'team')='team' AND p.closed_at IS NULL")} - graph.hidden_project_ids(self._db)
+
+    def items_as_asked(self, event_ids):
+        """For the labels of these messages (thread_labels): only they are looked up, together at the first one asked, not
+        every message of every project on a board the team sees, which took most of a person's page."""
+        self._items_asked, self._items_found = set(event_ids), None
+
+    def on_team_board(self, event_id):
+        """Whether event_id is in team_items."""
+        if event_id not in self._items_asked or self._team_items is not None:
+            return event_id in self.team_items
+        if self._items_found is None:
+            asked = json.dumps(sorted(self._items_asked))  # notes and a transcript go as the meeting they were added to does (_items)
+            meetings = {r[0] for r in self._db.execute("SELECT CAST(substr(source_id,instr(source_id,':')+1) AS INTEGER) FROM events "
+                                                       "WHERE id IN (SELECT value FROM json_each(?)) AND kind IN ('meeting.notes','meeting.transcript')", (asked,))}
+            self._items_found = _items(self._db, graph.project_event_ids(self._db, self._team_projects(), self._items_asked | meetings))
+        return event_id in self._items_found
 
     @property
     def item_events(self):
@@ -705,7 +722,7 @@ def visibility(db, scope, event):
     metadata = event['metadata'] if isinstance(event['metadata'], dict) else json.loads(event['metadata'] or '{}')
     if secondhand(event['kind'], metadata, scope.mine):
         return None  # a teammate's mail or notes seen through the CRM: theirs to share, not even on a board shared by name
-    item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items)
+    item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and scope.on_team_board(event['id']))
     meeting = item or event['kind'] in MEETING_KINDS  # its guests are in no from/to/cc, on a board or not: read them all
     if meeting and not item and shared_graph_private.skipped(metadata, scope.mine):
         return 'other'  # canceled, or the owner declined: it never happened, so no line goes for it
@@ -2864,6 +2881,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             for scope in scopes.values():
                 scope.automated_only(threads)
                 scope.private_among(units, chats)
+                scope.items_as_asked(r['id'] for r in rows)
         out = {}
         for r in rows:
             for scope in scopes.values():

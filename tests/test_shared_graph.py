@@ -6,6 +6,7 @@ import contextlib
 import copy
 import datetime as dt
 import json
+import random
 import shutil
 import sqlite3
 import tempfile
@@ -991,6 +992,78 @@ class SharedGraph(unittest.TestCase):
             after = self.own.thread_labels(db, rows)
         self.assertEqual(len(made), 2)  # worked out again after the change
         self.assertNotIn('team', {x['share'] for x in after.values()})
+
+    def test_labels_look_up_only_the_messages_asked_and_say_what_reading_every_board_says(self):
+        """Labeling a person's rows read every message of every project on a board the team sees. Now those rows only: the same
+        labels for every kind of row, after any change (random ones here), all at once and a few at a time."""
+        self.olive_mail()
+        self.kickoff()
+        rng, at = random.Random(7), timeutil.now()
+        kinds = ('gmail.message', 'calendar.event', 'intercom.conversation', 'slack.message', 'whatsapp.message', 'telegram.message')
+        for i in range(60):
+            client = f'c{i % 9}@client{i % 4}.example'
+            meta = {'from': f'C <{client}>' if i % 3 else 'Olive <own1@acme.example>', 'to': 'own1@acme.example' if i % 3 else client, 'thread_id': f'r-{i % 25}',
+                    'channel_id': f'C{i % 5}', 'chat_id': f'c-{i % 5}', 'conversation_id': f'i-{i}', 'contact_email': client, 'slack_connect': i % 2 == 0,
+                    'attendees': [{'email': client}, {'email': 'own1@acme.example'}], 'organizer': {'email': 'own1@acme.example'}}
+            self.own.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f'r{i}', 'kind': kinds[i % len(kinds)], 'occurred_at': ago(i % 20),
+                                                     'title': f'Row {i}', 'body': BODY, 'deleted': False, 'metadata': meta}])
+        with self.own.store.connect() as db:
+            meetings = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='calendar.event'")]
+        for n, i in enumerate(meetings):  # what was added to a meeting goes as the meeting does
+            kind, source = (('meeting.notes', f'notes:{i}'), ('meeting.notes', f'machine-notes:{i}'), ('meeting.transcript', f'transcript:{i}'))[n % 3]
+            self.own.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': source, 'kind': kind, 'occurred_at': ago(1), 'title': 'Notes', 'body': BODY,
+                                                     'deleted': False, 'metadata': {'from': 'Olive <own1@acme.example>'}}])
+        self.add(self.own)
+        boards = [self.board(self.own, f'Board {n}', seen, {f'Project {n}{k}': [f'r{rng.randrange(60)}' for _ in range(6)] for k in range(2)})
+                  for n, seen in enumerate(('team', 'team', 'only_you'))]
+        self.own.graph_board_share(boards[2], [{'fleet': FLEET, 'member': 'mem3'}])
+        with self.own.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT * FROM events')]
+            people = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person'")]
+        threads = sorted({sg.thread_of(r['kind'], json.loads(r['metadata'] or '{}'), r['id']) for r in rows})
+        ids = [r['id'] for r in rows]
+
+        def change(db):
+            what, one = rng.randrange(9), rng.choice(ids)
+            if what == 0:
+                db.execute('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', (one, rng.randint(1, 6), 'review', at))
+            elif what == 1:
+                db.execute('DELETE FROM event_projects WHERE event_id=?', (one,))
+            elif what == 2:
+                db.execute('UPDATE projects SET closed_at=CASE WHEN closed_at IS NULL THEN ? END WHERE id=?', (at, rng.randint(1, 6)))
+            elif what == 3:
+                db.execute('UPDATE boards SET visibility=? WHERE id=?', (rng.choice(('team', 'only_you', 'people')), rng.choice(boards)))
+            elif what == 4:
+                graph.set_project_visibility(db, f'project:{rng.randint(1, 6)}', rng.choice(('team', 'only_you', None)))
+            elif what == 5:
+                sg.keep_private(db, rng.choice(people), rng.random() < 0.5)
+            elif what == 6:
+                sg.share_with(db, 'thread', rng.choice(threads), FLEET, rng.choice(([], ['mem3'])))
+            elif what == 7:
+                db.execute('UPDATE events SET deleted=1-deleted WHERE id=?', (rng.choice(meetings),))
+            for thread in rng.sample(threads, 4):
+                db.execute('INSERT OR REPLACE INTO share_threads(thread,verdict,hand,sorted_at,at) VALUES(?,?,?,?,?)',
+                           (thread, rng.choice((None, 'client', 'client', 'sensitive', 'internal', 'other', 'unsure', 'personal')), rng.choice((None, None, None, 'team', 'private')), at, at))
+        seen, notes = set(), set()
+        for _ in range(60):
+            with self.own.store.connect() as db:
+                change(db)
+            with self.own.store.connect() as db:
+                with patch.object(sg.Scope, 'items_as_asked', lambda scope, ids: None):
+                    whole = self.own.thread_labels(db, rows)
+                self.assertEqual(self.own.thread_labels(db, rows), whole)
+                few = rng.sample(rows, 5)
+                self.assertEqual(self.own.thread_labels(db, few), {r['id']: whole[r['id']] for r in few if r['id'] in whole})
+            seen |= {x['view'] for x in whole.values()}
+            notes |= {whole[r['id']]['view'] for r in rows if r['kind'].startswith('meeting.') and r['id'] in whole}
+        self.assertLessEqual({'team', 'private', 'pending', 'sensitive', 'personal', 'internal', 'other', 'ask'}, seen)
+        self.assertLessEqual({'team', 'private', 'pending'}, notes)
+        real = graph.project_event_ids
+        with self.own.store.connect() as db, patch.object(graph, 'project_event_ids', side_effect=lambda db, ids, among=None: real(db, ids, among)) as asked:
+            self.own.thread_labels(db, rows[-20:])
+            asked_for = [c.args[2] for c in asked.call_args_list if len(c.args) == 3]
+            self.assertEqual(len(asked_for), 1, 'once, all rows together')
+            self.assertEqual(len(asked.call_args_list), 1, 'only the messages asked, never every one on a board')
 
     def board(self, box, name, visibility, projects, stage='Talks'):
         with box.store.connect() as db:

@@ -3179,11 +3179,16 @@ def hidden_event_ids(db, shown=()):
     return project_event_ids(db, hidden_project_ids(db) - set(shown))
 
 
-def project_event_ids(db, ids):
-    """Messages of these projects: labeled into one, or linked by the graph."""
+def project_event_ids(db, ids, among=None):
+    """Messages of these projects: labeled into one, or linked by the graph. among: only which of these messages are."""
     ids = sorted(ids)
     if not ids:
         return set()
+    if among is not None:
+        asked, projects = json.dumps(sorted(among)), set(ids)
+        nodes = {'project:' + str(i) for i in ids}
+        return ({r[0] for r in db.execute('SELECT event_id,project_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(?))', (asked,)) if r[1] in projects} |
+                {r[0] for r in db.execute('SELECT event_id,node_id FROM graph_events WHERE probable=0 AND event_id IN (SELECT value FROM json_each(?))', (asked,)) if r[1] in nodes})
     return {r[0] for r in db.execute('SELECT event_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(?)) UNION '
                                      'SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?))',
                                      (json.dumps(ids), json.dumps(['project:' + str(i) for i in ids])))}
