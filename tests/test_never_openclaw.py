@@ -19,9 +19,11 @@ import installer  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
 from machine import openclaw_off, own_place  # noqa: E402
+from machine.app.own_ai import OwnAiApp  # noqa: E402
 from machine.engine import own_ai, route  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
+from machine.owner_error import OwnerError  # noqa: E402
 
 KEY = 'sk-ant-made-up-0123456789abcdef'
 
@@ -40,7 +42,7 @@ class Home(unittest.TestCase):
         self.path.write_text(json.dumps(self.config))
 
     def choose(self, *args, answer=(True, None), **more):
-        return own_ai.choose(self.config, *args, check=lambda config: answer, models=lambda *a: ['claude-sonnet-5', 'claude-opus-5'], **more)
+        return own_ai.choose(self.config, *args, check=lambda config, provider: answer, models=lambda *a: ['claude-sonnet-5', 'claude-opus-5'], **more)
 
 
 class Place(Home):
@@ -109,6 +111,70 @@ class Choosing(Home):
         rows = [{'id': name} for name in ('claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5')]
         self.assertEqual(own_ai.offered('claude', claude=lambda config: rows)[0], 'claude-sonnet-5-5')
         self.assertEqual(own_ai.offered('anthropic', KEY, asked=lambda way: rows)[0], 'claude-sonnet-5-5')
+
+
+class OtherWays(Home):
+    def test_a_key_of_any_provider_becomes_its_own_file_and_route(self):
+        for provider, api in (('openai', 'responses'), ('google', 'gemini'), ('mistral', 'mistral'), ('openrouter', 'openrouter')):
+            self.choose(provider, 'made-up-key-0123456789', 'a-model')
+            self.assertEqual(own_ai.uses(self.config), provider)
+            way = route.way_to(self.config, provider, 'a-model')
+            self.assertEqual((way.api, way.key), (api, 'made-up-key-0123456789'))
+
+    def test_chatgpt_is_the_owners_own_sign_in_and_never_the_key_from_before(self):
+        self.choose('openai', 'made-up-key-0123456789', 'gpt-6.2-sol')
+        with self.assertRaisesRegex(own_ai.Refused, 'Sign in with ChatGPT'):
+            self.choose('chatgpt', model='gpt-6.2-sol')
+        self.assertEqual(own_ai.uses(self.config), 'openai')
+        with mock.patch.object(own_ai.own_chatgpt, 'status', return_value={'plan': True}):
+            self.choose('chatgpt', model='gpt-6.2-sol')
+        self.assertEqual((own_ai.uses(self.config), chat_model.main(self.config)[0]), ('chatgpt', 'openai/gpt-6.2-sol'))
+        self.assertNotIn('openai', route.settings(self.config)['models']['providers'])
+
+    def test_each_way_has_its_own_short_test(self):
+        self.choose('claude', model='claude-sonnet-5') if own_ai.claude_program.program(self.config) else None
+        with mock.patch.object(own_ai.trial, 'check', return_value={'ok': False, 'code': 'sign_in', 'tools': False}):
+            self.assertEqual(own_ai.answers(self.config, 'claude'), (False, own_ai.trial.why('sign_in')))
+        with mock.patch.object(own_ai.chatgpt_plan, 'run', return_value='ok') as run:
+            self.assertEqual(own_ai.answers(self.config, 'chatgpt'), (True, None))
+        self.assertTrue(run.call_args.kwargs['asked'])
+        with mock.patch.object(own_ai.chatgpt_plan, 'run', side_effect=own_ai.chatgpt_plan.Down('x')):
+            self.assertEqual(own_ai.answers(self.config, 'chatgpt'), (False, None))
+        with mock.patch.object(own_ai.account, 'check', return_value=(True, None)) as check:
+            self.assertEqual(own_ai.answers(self.config, 'anthropic'), (True, None))
+        check.assert_called_once()
+
+
+class Dashboard(Home):
+    def app(self):
+        app = OwnAiApp()
+        app.config = self.config
+        return app
+
+    def wait(self, app):
+        with app._own_ai_lock:  # the try holds it to its end
+            return app.own_ai_view()
+
+    def test_a_key_is_tried_beside_the_request_and_is_in_no_answer_or_log(self):
+        app = self.app()
+        with mock.patch.object(own_ai, 'choose', side_effect=[own_ai.Refused('Anthropic did not answer, so nothing changed.'), RuntimeError(KEY), 'claude-sonnet-5']) as choose, \
+                self.assertLogs('personal-assistant') as log:
+            shown = []
+            for _ in range(3):
+                shown += [app.own_ai_action('own_ai', {'provider': 'anthropic', 'key': KEY + ' '}, True)['own_ai'], self.wait(app)]
+        self.assertEqual(choose.call_args.args, (self.config, 'anthropic', KEY))
+        self.assertEqual([view['problem'] for view in shown[1::2]], ['Anthropic did not answer, so nothing changed.', 'Your Machine couldn’t save that. Try again.', None])
+        self.assertNotIn(KEY, json.dumps(shown) + ''.join(log.output))
+
+    def test_only_the_owner_and_only_here(self):
+        app = self.app()
+        for args, owner in (({'provider': 'anthropic', 'key': KEY}, False), ({'provider': 'other'}, True), ({'provider': 'anthropic', 'key': 7}, True)):
+            with self.assertRaises(ValueError):
+                app.own_ai_action('own_ai', args, owner)
+        self.config['openclaw_off'] = True
+        self.assertIsNone(app.own_ai_view())
+        with self.assertRaises(OwnerError):
+            app.own_ai_action('own_ai', {'provider': 'claude'}, True)
 
 
 class Tools(Home):
