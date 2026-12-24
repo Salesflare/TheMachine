@@ -815,6 +815,12 @@ def _events(db, accounts, since):
                       (since, json.dumps(list(accounts)))).fetchall()
 
 
+def _events_of(db, event_ids):
+    """Just these messages, as _events reads them."""
+    return db.execute('SELECT id,account_id,kind,source_id,occurred_at,title,NULL AS body,metadata FROM events '
+                      'WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at', (json.dumps(event_ids),)).fetchall()
+
+
 def _bodies(db, event_ids):
     """{event id: body} of just these messages."""
     found = {}
@@ -3055,8 +3061,9 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         since = (timeutil.clock() - dt.timedelta(days=days)).isoformat()
         found = {}
         for fleet, scope in scopes.items():
-            week = [{**dict(e), 'metadata': json.loads(e['metadata'] or '{}')} for e in _events(db, sorted(scope.accounts), since)]
-            week = [e for e in week if scope.may_be_held(e)]  # the rest is on no list, whoever is on it: only these threads are read further
+            # only the messages of a thread that can be on the list are read: the rest of the week's are not opened again
+            held = [i for i, thread, conversation in shared_graph_kept.threads(db, sorted(scope.accounts), since) if scope.may_be_held(thread, conversation)]
+            week = [{**dict(e), 'metadata': json.loads(e['metadata'] or '{}')} for e in _events_of(db, held)]
             scope.automated_only({thread_of(e['kind'], e['metadata'], e['id']) for e in week})  # the same: not a pass over all mail
             scope.private_among({unit_of(e['kind'], e['metadata'], e['id']) for e in week},  # this week's threads only, not all mail
                                 {e['account_id'] for e in week if e['kind'] in CHAT_KINDS})
