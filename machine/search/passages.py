@@ -365,12 +365,23 @@ def within(db, own, terms, most):
     return [sorted(first)] + ([sorted(first) + sorted(rest, reverse=True)[:most - len(first)]] if rest and len(first) < most else [])
 
 
-def among(db, ids, terms, where, args):
+# Which parts a search may find: ?2 the accounts, ?3 the kinds, ?4 the documents, ?5 to ?6 the days; one not asked for is
+# NULL. ?1 is the words asked for (_HITS), or the parts to look through (_AMONG).
+_WHERE = ('WHERE e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?2)) AND e.kind IN (SELECT value FROM json_each(?3)) '
+          'AND (?4 IS NULL OR p.event_id IN (SELECT value FROM json_each(?4))) AND (?5 IS NULL OR (e.occurred_at>=?5 AND e.occurred_at<?6))')
+# LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
+# ranked cursor outermost, so the joins run only as far as the caller reads.
+_HITS = ('SELECT p.id,p.event_id,hits.rank FROM (SELECT rowid,rank FROM passage_search WHERE passage_search MATCH ?1 '
+         "AND rank MATCH 'bm25(2.0,1.0)' ORDER BY rank LIMIT -1) AS hits CROSS JOIN doc_passages p ON p.id=hits.rowid "
+         f'CROSS JOIN events e ON e.id=p.event_id {_WHERE}')
+_AMONG = f'SELECT p.id,p.event_id,p.hwords,p.words FROM json_each(?1) o CROSS JOIN doc_passages p ON p.id=o.value CROSS JOIN events e ON e.id=p.event_id {_WHERE}'
+
+
+def among(db, ids, terms, args):
     """[(id, event id, rank)] of these parts that hold one of the words, best first, by BM25 as the index has it (the head
     twice, below zero), counted among these parts alone. Reads their index words, hashed when sealed, never the index."""
     words, held, sizes = [t.strip('"') for t in terms], [], 0
-    rows = db.execute('SELECT p.id,p.event_id,p.hwords,p.words FROM json_each(?) o CROSS JOIN doc_passages p ON p.id=o.value '
-                      'CROSS JOIN events e ON e.id=p.event_id ' + where, (json.dumps(ids), *args)).fetchall()
+    rows = db.execute(_AMONG, (json.dumps(ids), *args)).fetchall()
     for i, event_id, head, text in rows:
         head, text = head.split(), text.split()
         sizes += len(head) + len(text)
@@ -402,29 +413,15 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     chosen = rarest(db, terms, most) if most and own is None else terms
     columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
     joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
-    # LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
-    # ranked cursor outermost, so the joins run only as far as the caller reads.
-    sql = (" FROM (SELECT rowid,rank FROM passage_search WHERE passage_search MATCH ? "
-           "AND rank MATCH 'bm25(2.0,1.0)' ORDER BY rank LIMIT -1) AS hits CROSS JOIN doc_passages p ON p.id=hits.rowid "
-           "CROSS JOIN events e ON e.id=p.event_id "
-           "WHERE e.deleted=0 "
-           "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))")
-    args = [json.dumps(list(accounts)), json.dumps(want)]
-    if event_ids is not None:
-        ids = [int(i) for i in event_ids]
-        if not ids:
-            return []
-        sql += ' AND p.event_id IN (SELECT value FROM json_each(?))'
-        args.append(json.dumps(ids))
-    if days:
-        sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
-        args.extend(days)
+    ids = None if event_ids is None else [int(i) for i in event_ids]
+    if ids == []:
+        return []
+    args = (json.dumps(list(accounts)), json.dumps(want), None if ids is None else json.dumps(ids), *(days or (None, None)))
     carriers = {}
     tries = within(db, own, terms, most) if own is not None else (chosen, terms)[:1 if chosen == terms else 2]
     for some in tries:  # the rarest first; all of them when those name too few here
         rows = []
-        hits = among(db, some, terms, sql[sql.index('WHERE e.deleted=0'):], args) if own is not None else db.execute(
-            'SELECT p.id,p.event_id,hits.rank' + sql, [' OR '.join(some), *args])
+        hits = among(db, some, terms, args) if own is not None else db.execute(_HITS, (' OR '.join(some), *args))
         for i, event_id, rank in hits:
             if carrier is not None:
                 if event_id not in carriers:

@@ -516,8 +516,8 @@ def step(app, seconds=SECONDS):
     resting = app.__dict__.setdefault('attachments_resting', {})
     with app.store.connect() as db:
         ready = [i for i in accounts if resting.get(i, 0) < started and history.first_import_done(db, i) and app.mail_spacing_resting(i)]
-        waiting = db.execute(f"SELECT DISTINCT event_id,account_id FROM attachment_files WHERE held IS NULL AND account_id IN ({','.join('?' * len(ready))}) "
-                             'ORDER BY event_id DESC LIMIT ?', (*ready, READS)).fetchall() if ready else []
+        waiting = db.execute("SELECT DISTINCT event_id,account_id FROM attachment_files WHERE held IS NULL AND account_id IN (SELECT value FROM json_each(?)) "
+                             'ORDER BY event_id DESC LIMIT ?', (json.dumps(list(ready)), READS)).fetchall() if ready else []
     budget, checked, done = {'files': DOWNLOADS}, set(), 0
     for r in waiting:
         account = accounts[r['account_id']]
