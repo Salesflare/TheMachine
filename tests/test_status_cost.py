@@ -256,7 +256,7 @@ class RequestsCloseTheirConnections(unittest.TestCase):
     def serve(self):
         return served.serve(self, a)
 
-    def test_one_connection_per_request_closed_at_its_end(self):
+    def test_one_connection_per_request_and_the_next_request_uses_it(self):
         port = self.serve()
         opened = Opened(self)
         mine = []
@@ -281,11 +281,16 @@ class RequestsCloseTheirConnections(unittest.TestCase):
             while len([l for l in logged.output if 'slow request' in l]) < 2 and time.monotonic() < deadline:
                 time.sleep(0.01)
         lines = [l for l in logged.output if 'slow request' in l]
-        self.assertEqual([int(l.split('db_connections=')[1]) for l in lines], [1, 1])  # was 25 each
-        self.assertEqual(len(mine), 2)
-        for db in mine:
-            with self.assertRaises(sqlite3.ProgrammingError, msg='no connection outlives its request'):
-                db.execute('SELECT 1')
+        self.assertEqual([int(l.split('db_connections=')[1]) for l in lines], [1, 0])  # was 25 each, then one each
+        self.assertEqual(len(mine), 1)
+        # What stays open is one of the few the service keeps (Store.READY, tests/test_ready_connections.py), in no transaction
+        self.assertLessEqual(len(self.app.store._ready), self.app.store.READY)
+        for db in opened.connections:
+            if db in self.app.store._ready:
+                self.assertFalse(db.in_transaction)
+            else:
+                with self.assertRaises(sqlite3.ProgrammingError, msg='no other connection outlives its request'):
+                    db.execute('SELECT 1')
 
 
 class ModelReadyNeverWaits(unittest.TestCase):
