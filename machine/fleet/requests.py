@@ -444,7 +444,7 @@ class Requests:
                 for person, address in found:
                     evidence = db.execute(
                         f"SELECT e.id,e.account_id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.deleted=0 "
-                        f"AND e.kind='gmail.message' AND e.account_id IN ({','.join('?' * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 1",
+                        f"AND +e.kind='gmail.message' AND +e.account_id IN ({','.join('?' * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 1",
                         (person['id'], *accounts)).fetchone()
                     if evidence:
                         break
