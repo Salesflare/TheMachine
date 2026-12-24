@@ -590,10 +590,12 @@ def stored(db, settings, vector):
 def reseal(db, sealer):
     """The small vectors kept so far sealed, or with no sealer plain again (this connection's rows open them): when messages
     become sealed, and back (message_seal.protect)."""
-    for table in ('event_vectors', 'event_passages'):
+    for table, small, put in (
+            ('event_vectors', 'SELECT rowid,vector FROM event_vectors WHERE length(vector)%4<>0', 'UPDATE event_vectors SET vector=? WHERE rowid=?'),
+            ('event_passages', 'SELECT rowid,vector FROM event_passages WHERE length(vector)%4<>0', 'UPDATE event_passages SET vector=? WHERE rowid=?')):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
-            for rowid, blob in db.execute(f'SELECT rowid,vector FROM {table} WHERE length(vector)%4<>0').fetchall():
-                db.execute(f'UPDATE {table} SET vector=? WHERE rowid=?', (sealer.seal_vector(blob) if sealer else blob, rowid))
+            for rowid, blob in db.execute(small).fetchall():
+                db.execute(put, (sealer.seal_vector(blob) if sealer else blob, rowid))
 
 
 def dims_of(blob):
@@ -833,7 +835,20 @@ RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) s
 # Reading every vector into the index takes some 40 us each in plain Python: up to INLINE vectors a search does it on
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
 INLINE, BUILDING, FAILED, RETRY_S = 20000, set(), {}, 600  # FAILED: key -> when an index couldn't be read (Unindexed)
-AMONG = ' AND {}.event_id IN (SELECT value FROM json_each(?))'  # a search's read narrowed to some signals, by the vector's key
+# Whose vectors (v) and passages (p) a search may compare: its accounts' messages (e) as they are now. A condition that is not
+# asked is NULL. CROSS JOIN: each vector, then its event by id. A plain join walked every event of the accounts (most have no
+# vector) by events_account_time and looked each vector up: a search took twice as long. The AMONG ones read only some signals.
+MAY_RANK = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND (:signals=0 OR e.history=0) '
+            'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds))) AND (:ids IS NULL OR e.id IN (SELECT value FROM json_each(:ids))) '
+            'AND (:since IS NULL OR e.occurred_at>=:since AND e.occurred_at<:until)')
+OF_VECTORS = f'FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE {MAY_RANK} AND v.version=e.version AND v.model=:model AND v.dims=:dims'
+OF_PASSAGES = f'FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE {MAY_RANK} AND p.version=e.version AND p.model=:model AND p.dims=:dims'
+VECTORS = f'SELECT v.event_id,v.vector {OF_VECTORS}'
+VECTORS_AMONG = f'SELECT v.event_id,v.vector {OF_VECTORS} AND v.event_id IN (SELECT value FROM json_each(:among))'
+VECTOR_KEYS_AMONG = f'SELECT v.event_id {OF_VECTORS} AND v.event_id IN (SELECT value FROM json_each(:among))'
+PASSAGES = f'SELECT p.event_id,p.start,p.chars,p.vector {OF_PASSAGES} ORDER BY p.rowid'
+PASSAGES_AMONG = f'SELECT p.event_id,p.start,p.chars,p.vector {OF_PASSAGES} AND p.event_id IN (SELECT value FROM json_each(:among)) ORDER BY p.rowid'
+PASSAGE_KEYS_AMONG = f'SELECT p.event_id,p.seq {OF_PASSAGES} AND p.event_id IN (SELECT value FROM json_each(:among))'
 GENTLE_EACH, GENTLE_REST, HURRY = 250, .03, threading.Event()  # warm: rests this long after so many vectors, until a search waits (HURRY)
 SEARCHED = [0.0]  # when this process last had a search someone waited on (time.time())
 SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far below what a ranking shows)
@@ -996,7 +1011,7 @@ class Index:
         return bounds
 
     @staticmethod
-    def close(db, vectors_sql, passages_sql, args, bounds, keep, visible=None):
+    def close(db, asked, bounds, keep, visible=None):
         """Keep every event whose upper bound reaches the keep-th *visible* lower bound (or zero when fewer).
         Check the highest upper bounds first: neither a hidden nor an out of scope event may raise the bar."""
         if bounds is None:
@@ -1004,9 +1019,9 @@ class Index:
         events = sorted({key >> SHIFT for key in bounds})
         if not events:
             return set()
-        within = (*args, json.dumps(events))
-        seen = itertools.chain((r[0] << SHIFT for r in db.execute(vectors_sql + AMONG.format('v'), within)),
-                               ((r[0] << SHIFT) + r[1] + 1 for r in db.execute(passages_sql + AMONG.format('p'), within)))
+        asked = {**asked, 'among': json.dumps(events)}
+        seen = itertools.chain((r[0] << SHIFT for r in db.execute(VECTOR_KEYS_AMONG, asked)),
+                               ((r[0] << SHIFT) + r[1] + 1 for r in db.execute(PASSAGE_KEYS_AMONG, asked)))
         best = {}
         for key in seen:
             if key in bounds:
@@ -1128,15 +1143,14 @@ class Ranks:
         return out
 
     @staticmethod
-    def close(db, vectors_from, passages_from, args, ranks, keep, visible=None):
+    def close(db, asked, ranks, keep, visible=None):
         """The `keep` closest events over their floor, scored exactly (as Index.close, which knows bounds)."""
         most = FIRST
         while True:
             near = ranks.best(most)
-            within = (*args, json.dumps(sorted({key >> SHIFT for keys in near for key in keys} - ranks.skip)))
+            asked = {**asked, 'among': json.dumps(sorted({key >> SHIFT for keys in near for key in keys} - ranks.skip))}
             best = {}
-            for event_id, blob in itertools.chain(db.execute('SELECT v.event_id,v.vector ' + vectors_from + AMONG.format('v'), within),
-                                                  db.execute('SELECT p.event_id,p.vector ' + passages_from + AMONG.format('p'), within)):
+            for event_id, *_, blob in itertools.chain(db.execute(VECTORS_AMONG, asked), db.execute(PASSAGES_AMONG, asked)):
                 score = max((c - floor, c) for vector, floor in ranks.probes for c in (closeness(vector, blob),))
                 best[event_id] = max(score, best.get(event_id, score))
             order = sorted((i for i in best if best[i][0] >= 0), key=lambda i: (*best[i], i), reverse=True)
@@ -1351,19 +1365,6 @@ def words_lead(order, word_hits, room):
         return list(order)
     cut = room - len(lead)
     return order[:cut] + lead + [i for i in order[cut:] if i not in lead]
-
-
-def _candidate_scope(kinds, only_ids, days=None):
-    """SQL and arguments narrowing the events a search may rank (alias e)."""
-    sql, args = '', []
-    for column, values in (('kind', kinds), ('id', only_ids)):
-        if values is not None:
-            sql += f' AND e.{column} IN (SELECT value FROM json_each(?))'
-            args.append(json.dumps(list(values)))
-    if days:
-        sql += " AND e.occurred_at>=? AND e.occurred_at<?"
-        args.extend(days)
-    return sql, args
 
 
 def visible_ids(db, ids, visible):
@@ -1615,16 +1616,10 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             # A seed may have changed/deleted while its embedding request was running.
             versions = {r[0]: r[1] for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in seeds) + ')', seeds)} if seeds else {}
             live_probes = [vector for event_id, version, vector in probes if versions.get(event_id) == version]
-            # CROSS JOIN: each vector, then its event by id. A plain join walked every event of the accounts (most have no
-            # vector) by events_account_time and looked each vector up: a search took twice as long.
             alone, size = bool(asked) and not live_probes, len(asked) if asked else 0
-            history = ' AND e.history=0' if signals_only else ''
-            scope, scope_args = _candidate_scope(kinds, only_ids, days)
-            vectors_from = ('FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
-                            'AND e.deleted=0 AND v.version=e.version AND v.model=? AND v.dims=?' + history + scope)
-            passages_from = ('FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
-                             'AND e.deleted=0 AND p.version=e.version AND p.model=? AND p.dims=?' + history + scope)
-            args = (json.dumps(list(accounts)), model, dims, *scope_args)
+            may = {'accounts': json.dumps(list(accounts)), 'model': model, 'dims': dims, 'signals': int(bool(signals_only)),
+                   'kinds': None if kinds is None else json.dumps(list(kinds)), 'ids': None if only_ids is None else json.dumps(list(only_ids)),
+                   'since': days[0] if days else None, 'until': days[1] if days else None}
             # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
             # similarity is shown) are read and scored exactly below. Without an index every vector is.
             small = bool(settings.get('program'))
@@ -1632,14 +1627,9 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 # among a few named signals the rough scores of all say little: those are all read
                 bounds = index and (not small or only_ids is None) and index.bounds(
                     [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip) or None
-            if isinstance(bounds, Ranks):
-                within = Ranks.close(db, vectors_from, passages_from, args, bounds, keep, shown)
-            else:
-                within = Index.close(db, 'SELECT v.event_id ' + vectors_from, 'SELECT p.event_id,p.seq ' + passages_from,
-                                     args, bounds, keep, shown)
-            narrow = ('', '') if within is None else (AMONG.format('v'), AMONG.format('p'))
-            if within is not None:
-                args = (*args, json.dumps(sorted(within | set(keyword or ()))))
+            within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, may, bounds, keep, shown)
+            among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
+            may['among'] = None if among is None else json.dumps(list(among))
 
             def compare(blob):
                 """(margin over its floor, similarity) of the vector's best comparison, None without any. A search by its
@@ -1651,7 +1641,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                     return c - query_floor, c
                 vector = unpack(blob)
                 return max([(c - floor, c) for c in (cosine(p, vector) for p in live_probes)] + [(c - query_floor, c) for c in ([cosine(asked, vector)] if asked else [])], default=None)
-            for event_id, blob in db.execute('SELECT v.event_id,v.vector ' + vectors_from + narrow[0], args):
+            for event_id, blob in db.execute(VECTORS if among is None else VECTORS_AMONG, may):
                 if event_id in skip:
                     continue
                 best = compare(blob)
@@ -1660,7 +1650,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if best and best[0] >= 0:
                     scored.append((*best, event_id))
             # In stored order either way: of a signal's equally close passages (the same words twice) the first stays.
-            for event_id, start, chars, blob in db.execute('SELECT p.event_id,p.start,p.chars,p.vector ' + passages_from + narrow[1] + ' ORDER BY p.rowid', args):
+            for event_id, start, chars, blob in db.execute(PASSAGES if among is None else PASSAGES_AMONG, may):
                 if event_id in skip:
                     continue
                 best = compare(blob)
