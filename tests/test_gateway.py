@@ -86,7 +86,7 @@ class GatewayTests(unittest.TestCase):
  def test_an_openclaw_that_is_not_used_is_not_read_and_our_own_errors_still_come_in(self):
   j=FakeJournal();j.entries=[(T,SEND)];config={'accounts':[{**account,'service':'gateway'}],'openclaw_off':'unused'}
   with patch_everywhere(timeutil,'now',return_value=T.isoformat()):
-   with mock.patch.object(self.store,'unreported_faults',return_value=[]) as ours:machine_sources_gateway.sync_gateway(self.store,config,account,j)
+   with patch.object(self.store,'unreported_faults',return_value=[]) as ours:machine_sources_gateway.sync_gateway(self.store,config,account,j)
   self.assertEqual((j.calls,self.rows(),ours.call_count),([],[],1))
   later=T+dt.timedelta(hours=2)
   with patch_everywhere(timeutil,'now',return_value=later.isoformat()):machine_sources_gateway.sync_gateway(self.store,{**config,'openclaw_off':None},account,j)

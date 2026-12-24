@@ -354,6 +354,8 @@ gets something from OpenClaw: work its own engine doesn't do yet, a model it can
   It no longer asks OpenClaw's Browser panel whether you have taken control there.
 - **Telegram:** The Machine sends its to-dos to the same bot, with a button that opens them on the dashboard. OpenClaw stays that bot's only reader, so
   there are no Do it or Snooze buttons. The buttons on to-dos of the last 30 days are replaced; one on an older message, or on a notice, reaches OpenClaw as text.
+- **Tools you signed in to through OpenClaw** (`mcp.servers` with `auth: "oauth"`): The Machine never uses or renews OpenClaw's sign-in. It has its own, given once per
+  tool on the dashboard under Connections, **Sign-ins**. Until then a to-do that needs that tool says so. The same holds for `off` and `lean`.
 - **Web search:** with the model's own search, not the provider that is set up in OpenClaw.
 
 `assistant openclaw back` puts the bridge in again and OpenClaw's work back.

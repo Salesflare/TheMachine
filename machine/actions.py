@@ -151,6 +151,7 @@ OWNER_ACTIONS = {
     'setup_dismiss',
     'setup_restore',
     'tip_done',
+    'tool_sign_in',
     'try_answer',
     'try_setting',
     'undo_merge',
@@ -271,6 +272,7 @@ OWNER_ACTIONS |= CARD_ACTIONS
 # the person's Fast choice for to-do chats.
 CHAT_ACTIONS = {
     'chat_fast_set',
+    'ai_switch',  # Settings, Model: Included AI or their own, so what starts next waits for it
     'chat_file_remove',
     'chat_model_default',
     'chat_model_set',
@@ -759,6 +761,7 @@ DASHBOARD_ACTIONS = frozenset({
     'setup_restore',
     'tip_done',
     'todo_ready',
+    'tool_sign_in',
     'try_answer',
     'try_setting',
     'undo_merge',

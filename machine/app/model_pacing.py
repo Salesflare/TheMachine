@@ -13,6 +13,7 @@ from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine import ai_training, claude_signin, openclaw_off
 from machine.engine import gateway_ask
+from machine.owner_error import OwnerError
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 import model_budget
@@ -36,8 +37,13 @@ def month_used_up(budget, now_s):
     return budget['used_up'] if isinstance(budget.get('used_up'), bool) else budget['used'] >= budget['cap'] > 0
 
 
+SWITCH_WAIT = 30  # seconds a start waits for the AI the owner just switched to
+SWITCH_SETTLE = 4  # after the new main model is in its config: OpenClaw has read it by then (2 s measured)
+SWITCH_FAILED = 600  # a run that began on the AI before the switch and failed this soon after it starts again on the new one
+
+
 class ModelPacingApp:
-    ACTIONS = {}  # its actions are still App.action's own branches
+    ACTIONS = {'ai_switch': 'ai_switch_action'}
 
     def note_usage_limit(self, receipt, draft_model=None):
         """A run ended on the sign-in's usage limit: everything the service starts waits until it resets (the time the
@@ -400,6 +406,50 @@ class ModelPacingApp:
             LOG.error('backfill brief error=%s', type(error).__name__)
             return ''
 
+    def ai_switch_action(self, name, args, owner_dashboard=False):
+        """Settings, Model: the owner is switching between Included AI and their own. Said before the account is asked, so a
+        Do it, chat message or review pressed right after waits for the new AI (switch_hold)."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner picks the model, on the dashboard')
+        if args.get('to') not in (INCLUDED, 'own'):
+            raise OwnerError('Pick your AI')
+        self.switch_hold()
+        if models_included(self.config) != (args['to'] == INCLUDED):
+            self.ai_switching = time.monotonic() + SWITCH_WAIT
+        return {'status': 'ok'}
+
+    def switch_hold(self):
+        """Whether a start waits a moment for the AI being switched to: until its model is in place and read, SWITCH_WAIT
+        at most. Also notes when the main model moved to or from Included AI, whoever switched it (the account's page)."""
+        here, at = models_included(self.config), time.monotonic()
+        if here != self.__dict__.setdefault('ai_included', here):
+            self.ai_included, self.ai_switched, self.ai_switching = here, (at, now()), None
+        until, switched = self.__dict__.get('ai_switching'), self.__dict__.get('ai_switched')
+        if until and at >= until:
+            self.ai_switching = until = None
+        return bool(until) or bool(switched) and at - switched[0] < SWITCH_SETTLE
+
+    def failed_in_switch(self, started):
+        """Whether a run that failed now began on the AI before a switch: it says nothing about the new one, so it starts
+        again there and counts as no failure."""
+        held, switched = self.switch_hold(), self.__dict__.get('ai_switched')
+        if self.__dict__.get('ai_switching'):
+            return True
+        if not switched or time.monotonic() - switched[0] > SWITCH_FAILED or not started:
+            return False
+        begun = (dt.datetime.fromisoformat(started) - dt.datetime.fromisoformat(switched[1])).total_seconds()
+        return held or begun < SWITCH_SETTLE
+
+    def usage_before_switch(self):
+        """Whether the last usage reading is from before a switch that is settled now: read again at once."""
+        held, switched = self.switch_hold(), self.__dict__.get('ai_switched')
+        return not held and bool(switched) and getattr(self, 'model_usage_read_at', math.inf) < switched[0]
+
+    def shown_model_status(self):
+        """The model and its plan's usage for Settings; None while the last reading is of the AI before a switch."""
+        status = getattr(self, 'model_status', None)
+        return status if not status or (status.get('provider') == INCLUDED) == models_included(self.config) else None
+
     def model_usage_worker(self):
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the
         model calls, so its usage reading is the one to ask; that reading never costs model usage; for a Claude plan
@@ -430,6 +480,11 @@ class ModelPacingApp:
             woken = False
             for seconds in range(300):
                 if self.stop.wait(1):
+                    break
+                if self.usage_before_switch():
+                    self.model_usage_read_at = time.monotonic()  # one early reading for a switch, also when it fails
+                    if getattr(self, 'chat_catalog', None):
+                        self.chat_catalog.read_at = 0.0
                     break
                 if self.model_usage_wake.is_set():
                     woken = True

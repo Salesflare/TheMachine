@@ -224,11 +224,10 @@ class Needs(Here):
         self.config['gbrain'] = {'on': True}
         self.one('GBrain')
 
-    def test_other_agents_a_tool_sign_in_and_a_search_provider_are_named(self):
+    def test_other_agents_and_a_search_provider_are_named(self):
         whole = dict(self.settings)
         for more, words in (({'agents': {**whole['agents'], 'entries': {'main': {}, 'garden': {}}}}, 'agents of your own: garden.'),
                             ({'agents': {**whole['agents'], 'list': [{'id': 'main'}, {'id': 'garden'}]}}, 'garden'),
-                            ({'mcp': {'servers': {'notes': {'url': 'https://mcp.example.com', 'auth': 'oauth'}, 'own': {'command': 'x'}}}}, 'signed in to: notes.'),
                             ({'tools': {'web': {'search': {'provider': 'brave'}}}}, 'search provider')):
             with self.subTest(words):
                 self.settings = {**whole, **more}
@@ -275,7 +274,7 @@ class Unused(Here):
         self.settings['agents']['list'] = [{'id': 'main'}, {'id': 'theirs'}]
         self.write_settings()
         self.config['telegram_owner'] = '77'
-        self.assertEqual(len(openclaw_switch.needs(self.config)), 4)
+        self.assertEqual(len(openclaw_switch.needs(self.config)), 3)
         self.assertEqual(self.needed(), [])
         less = ' '.join(openclaw_switch.less(self.config, unused=True))
         self.assertIn('sign-in of its own for: crm', less)
@@ -301,6 +300,18 @@ class Unused(Here):
             with self.subTest(ways), mock.patch.object(openclaw_switch, 'used_models', return_value=['openai/a', 'openai/b']), \
                     mock.patch('machine.engine.route.route', side_effect=ways), mock.patch.object(openclaw_switch, 'kept_from', return_value=[]):
                 self.assertEqual('sorting new messages' in ' '.join(openclaw_switch.engine(self.config)), reason)
+
+    def test_a_plan_alone_is_enough_once_it_may_be_used_for_the_machines_own_work(self):
+        self.config['own_loop_kinds'] = [k for k in KINDS if k not in ('once', 'batch_review')]
+        for api, yes, reasons in (('chatgpt', True, 0), ('chatgpt', False, 1), ('claude', False, 0)):
+            way = SimpleNamespace(api=api, kind=lambda api=api: api, provider='openai' if api == 'chatgpt' else 'claude-cli', searches=lambda: True)
+            for lean, unused in ((False, False), (True, False), (False, True)):
+                with self.subTest(api=api, yes=yes, lean=lean, unused=unused), mock.patch.object(openclaw_switch, 'used_models', return_value=['a/b']), \
+                        mock.patch('machine.engine.route.route', return_value=way), mock.patch.object(openclaw_switch, 'kept_from', return_value=[]), \
+                        mock.patch.object(openclaw_switch.own_chatgpt, 'status', return_value={'plan': True, 'background': yes}):
+                    found = openclaw_switch.engine(self.config, lean, unused)
+                    self.assertEqual(len(found), reasons, found)
+                    self.assertEqual('work it does by itself' in ' '.join(found), bool(reasons))
 
     def test_a_search_provider_there_gives_way_to_the_models_own(self):
         self.settings['tools'] = {'web': {'search': {'provider': 'brave'}}}

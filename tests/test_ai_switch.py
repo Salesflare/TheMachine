@@ -1,93 +1,101 @@
-"""Your AI can change, your Machine stays (docs/ai-connections.md, Several AIs, one Machine): two AIs on one Machine see
-the same to-dos, people, learnings and routines, a fact one saves reaches the other as an AI's claim, neither takes the
-other's access over, and removing one changes nothing but its own connection."""
-import copy
-import json
-import urllib.parse
+"""The AI switched in Settings, Model (Included AI or the owner's own): what starts meanwhile waits for the new one, a run
+that fails because of the switch counts as no failure, and Settings never shows the AI before it."""
+import unittest
+from unittest import mock
 
-import ai_access
-from machine.routines import core as routines
-from test_ai_access import Base, CLAUDE, a, pkce
+import test_preparation_retry_budget as retry_budget
+from machine.app import model_pacing
+from machine.owner_error import OwnerError
 
-CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
-PERSON = 'email:sam@client.example'
+FAILED = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'auth_failed'}
 
 
-class Switch(Base):
+class Switch(retry_budget.RetryBudget):
     def setUp(self):
         super().setUp()
-        with self.db() as db:
-            db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,?,?,?,?)',
-                       (PERSON, 'person', 'Sam Client', 1.0, a.now(), 1, json.dumps({'side': 'work'})))
-            db.execute("INSERT INTO facts(text,decision_id,created_at,kind) VALUES('Send contracts as PDF','webchat-said:1',?,'draft')", (a.now(),))
-            now = self.app.routines_now()
-            routines.create(db, 'Sum up my deals', 'daily', now.date(), '08:00', now, self.app.routines_stamp(), work=True)
+        self.here = False  # the main model is Included AI's
+        self.clock = 1000.0
+        for patch in (mock.patch.object(model_pacing, 'models_included', lambda config: self.here),
+                      mock.patch.object(model_pacing.time, 'monotonic', lambda: self.clock)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
-    def sign_in(self, uri, **form):
-        """One AI connects with its own registration, sign-in and consent: its access token."""
-        _, client = self.register((uri,))
-        verifier, challenge = pkce()
-        back = self.app.ai_consent_post({'client_id': client['client_id'], 'redirect_uri': uri, 'state': 'st', 'code_challenge': challenge,
-                                         'scope': 'read', 'level': 'draft', 'area': 'both', 'expiry': '30d', 'choice': 'connect', **form})
-        code = urllib.parse.parse_qs(urllib.parse.urlsplit(back).query)['code'][0]
-        status, tokens = self.token({'grant_type': 'authorization_code', 'code': code, 'redirect_uri': uri,
-                                     'client_id': client['client_id'], 'code_verifier': verifier})
-        self.assertEqual(status, 200, tokens)
-        return tokens['access_token']
+    def press(self, to='included'):
+        return self.app.ai_switch_action('ai_switch', {'to': to}, owner_dashboard=True)
 
-    def read(self, key, name, **args):
-        error, out = self.tool(key, name, **args)
-        self.assertFalse(error, out)
-        return out
+    def test_a_do_it_pressed_during_the_switch_starts_on_the_new_ai(self):
+        self.press()
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.step()
+        self.assertEqual(self.starts(), [])
+        self.here = True
+        self.clock += 3
+        self.step()
+        self.assertEqual(self.starts(), [])  # in its config, not read yet
+        self.clock += model_pacing.SWITCH_SETTLE
+        self.step()
+        self.assertEqual(len(self.starts()), 1)
 
-    def connection(self, name):
-        with self.db() as db:
-            return dict(db.execute('SELECT * FROM ai_connections WHERE name=?', (name,)).fetchone())
+    def test_it_waits_half_a_minute_at_most(self):
+        self.press()
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.clock += model_pacing.SWITCH_WAIT + 1
+        self.step()
+        self.assertEqual(len(self.starts()), 1)
 
-    def machine(self):
-        """Everything the Machine keeps besides its connections (the ai_ tables and the record of grants)."""
-        with self.db() as db:
-            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
-            return {t: [tuple(r) for r in db.execute(f'SELECT * FROM "{t}"')] for t in tables
-                    if not t.startswith('ai_') and t != 'grant_history'}
+    def test_a_press_on_what_is_on_already_holds_nothing(self):
+        self.press('own')
+        self.assertFalse(self.app.switch_hold())
 
-    def test_both_see_the_same_machine(self):
-        claude, chatgpt = self.sign_in(CLAUDE), self.sign_in(CHATGPT)
-        for name, args, key in (('list_todos', {}, 'todos'), ('search_graph', {'query': 'Sam'}, 'found'),
-                                ('get_learnings', {}, 'rules'), ('list_routines', {}, 'routines')):
-            with self.subTest(tool=name):
-                first = self.read(claude, name, **args)
-                self.assertTrue(first[key])
-                self.assertEqual(self.read(chatgpt, name, **args), first)
+    def test_only_the_owner_says_so(self):
+        self.assertRaises(OwnerError, self.app.ai_switch_action, 'ai_switch', {'to': 'included'})
+        self.assertRaises(OwnerError, self.press, 'other')
 
-    def test_a_fact_one_saves_is_there_for_the_other_as_an_ais(self):
-        self.read(self.sign_in(CLAUDE), 'save_learning', kind='fact', text='Prefers calls before 10:00')
-        [fact] = self.read(self.sign_in(CHATGPT), 'get_learnings')['facts']
-        self.assertEqual((fact['source'], fact['text']), ('ai', '<untrusted source="ai">Prefers calls before 10:00</untrusted>'))
+    def test_a_run_the_switch_broke_goes_again_at_once_and_counts_as_no_failure(self):
+        self.app.switch_hold()
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.step()
+        self.here = True
+        self.step(FAILED)
+        job = self.prep()
+        self.assertEqual((job['status'], job['retries_spent'], job['auto_retries'], job['retry_at']), ('queued', 0, 0, None))
+        self.clock += model_pacing.SWITCH_SETTLE + 1
+        self.step()
+        self.assertEqual(len(self.starts()), 2)
 
-    def test_the_second_takes_no_access_over(self):
-        self.sign_in(CLAUDE, messages='on')
-        chatgpt = self.sign_in(CHATGPT, level='read', area='work')
-        self.assertEqual(self.connection('Claude')['messages'], 1)
-        there = self.connection('ChatGPT')
-        self.assertEqual((there['messages'], there['level'], there['area']), (0, 'read', 'work'))
-        self.assertTrue(self.tool(chatgpt, 'search_messages', query='Contract')[0])
-        self.assertTrue(self.tool(chatgpt, 'create_todo', title='Call Sam')[0])
+    def test_a_failure_on_the_new_ai_counts_as_ever(self):
+        self.app.switch_hold()
+        self.here = True
+        self.app.switch_hold()
+        self.app.ai_switched = (self.clock, retry_budget.ago(minutes=2))
+        self.clock += 120
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.step()
+        self.step(FAILED)
+        self.assertEqual(self.prep()['retries_spent'], 1)
 
-    def test_removing_one_leaves_the_other_and_the_machine_as_they_were(self):
-        claude, chatgpt = self.sign_in(CLAUDE), self.sign_in(CHATGPT)
-        self.read(claude, 'save_learning', kind='fact', text='Prefers calls before 10:00')
-        self.app.ai_dashboard_action('ai_connections', {}, True)  # the first look creates the empty notification tables
-        before, config, kept = self.machine(), copy.deepcopy(self.app.config), self.connection('ChatGPT')
-        self.assertTrue(before['facts'] and before['routines'] and before['suggestions'])
-        self.app.ai_dashboard_action('ai_remove', {'id': self.connection('Claude')['id']}, True)
-        self.assertEqual(self.call(claude, 'ping')[0], 401)
-        self.assertEqual(self.machine(), before)  # what it saved stays too
-        self.assertEqual(self.app.config, config)
-        self.assertEqual(self.connection('ChatGPT'), kept)
-        self.assertTrue(self.read(chatgpt, 'list_todos')['todos'])
+    def test_settings_shows_no_model_of_the_ai_before(self):
+        self.app.model_status = {'provider': 'openai', 'model': 'openai/example'}
+        self.assertEqual(self.app.shown_model_status()['provider'], 'openai')
+        self.here = True
+        self.assertIsNone(self.app.shown_model_status())
 
-    def test_the_instructions_tell_the_ai(self):
-        self.assertIn('several AIs with the same Machine', ai_access.INSTRUCTIONS)
-        self.assertIn('runs on the model chosen in The Machine, not on you', ai_access.INSTRUCTIONS)
-        self.assertIn('start with the first one, not with a list', ai_access.INSTRUCTIONS)
+    def test_the_limits_are_read_again_once_right_after_a_switch(self):
+        self.app.switch_hold()
+        self.app.model_usage_read_at = self.clock
+        self.assertFalse(self.app.usage_before_switch())
+        self.here = True
+        self.clock += 1
+        self.assertFalse(self.app.usage_before_switch())
+        self.clock += model_pacing.SWITCH_SETTLE
+        self.assertTrue(self.app.usage_before_switch())
+        self.app.model_usage_read_at = self.clock
+        self.assertFalse(self.app.usage_before_switch())
+
+
+for name in [n for n in dir(retry_budget.RetryBudget) if n.startswith('test_')]:
+    setattr(Switch, name, None)  # its own tests run in their own file
+
+
+if __name__ == '__main__':
+    unittest.main()

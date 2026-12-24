@@ -429,10 +429,12 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
-    'onboarding.py': ['WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
+    'onboarding.py': ['missing', 'WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
     'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
+    'machine/app/start_message.py': ['REFUSED_REASON', 'REFUSED_ELSE'],  # why a to-do couldn't start
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
+    'machine/app/tool_sign_ins.py': ['WHY', 'OTHER'],
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
     'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
@@ -570,9 +572,17 @@ def server_strings(root=ROOT):
         for node in ast.walk(tree):
             if isinstance(node, ast.Dict):  # {'label': 'View in browser'}, {'error': 'Not available'}: text the dashboard shows
                 for k, v in zip(node.keys, node.values):
-                    if (isinstance(k, ast.Constant) and k.value in SHOWN_KEYS and isinstance(v, ast.Constant) and isinstance(v.value, str)
-                            and v.value[:1].isupper() and re.search(r'[a-z]{2}', v.value)):
+                    if not (isinstance(k, ast.Constant) and k.value in SHOWN_KEYS):
+                        continue
+                    if isinstance(v, ast.Constant) and isinstance(v.value, str) and v.value[:1].isupper() and re.search(r'[a-z]{2}', v.value):
                         found.append(v.value.strip())
+                    elif not isinstance(v, ast.Constant):  # one made with a name in it, or one of two
+                        found += [text.strip() for text in _owner_texts(v)]
+            # why a to-do stopped: its last word before the owner's press, stored and shown as it is
+            if isinstance(node, ast.Assign) and any(getattr(x, 'id', None) == 'reason' for x in node.targets):
+                found += [text.strip() for text in _owner_texts(node.value) if text[:1].isupper()]
+            if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'preparation_blocked' and len(node.args) > 3:
+                found += [text.strip() for text in _owner_texts(node.args[3])]
             if _owner_error(node):  # a message for the owner, raised or made here: every literal it can be
                 found += [text.strip() for text in _owner_texts(node.args[0])]
             if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args:

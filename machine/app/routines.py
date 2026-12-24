@@ -35,7 +35,7 @@ from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service
-from machine import steps_apart
+from machine import openclaw_off, steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -344,6 +344,8 @@ class RoutinesApp:
             routines.room(db)  # before the old job goes off
         # A job one of our own runs made for the owner (routines_own_jobs): the same press turns it off, so nothing runs twice
         own = bool(row['todo']) and str(row['origin'] or '').startswith('openclaw:')
+        if own and openclaw_off.on(self.config) and routine_imports.still_on(self.config, row['origin'][9:]):  # not ours to change now
+            raise OwnerError('OpenClaw still has this as a job of its own. Turn it off there first, then add it here.')
         if own and routine_imports.still_on(self.config, row['origin'][9:]) and not self.openclaw_job_off(row['origin'][9:]):
             raise OwnerError('Couldn’t turn the old job off. Try again in a minute.')
         with self.routines_lock(), self.store.connect() as db:
@@ -376,6 +378,8 @@ class RoutinesApp:
 
     def openclaw_job_off(self, job_id):
         """Turn one OpenClaw job off through the Gateway (openclaw-cron-off.mjs): only from routine_old_job."""
+        if openclaw_off.on(self.config):
+            return False
         from machine.config import ROOT
         from machine.model_usage import node_bin, node_env
         from machine.text import encoded
@@ -393,7 +397,7 @@ class RoutinesApp:
                    'templates': routine_templates.view(db, self.cleanup_spam_needs(), self.config)}
             for routine in out['routines']:  # a week of good runs: turn the old OpenClaw job off? (only while it is on)
                 row = routines.get(db, routine['id'])
-                routine['old_job'] = routines.old_job_due(db, row, now) and routine_imports.still_on(self.config, row['origin'][9:])
+                routine['old_job'] = not openclaw_off.on(self.config) and routines.old_job_due(db, row, now) and routine_imports.still_on(self.config, row['origin'][9:])
             for routine in out['routines'] + out['suggested']:  # asked for in a to-do: a link back to it
                 got = routine['todo'] and db.execute('SELECT id,title FROM suggestions WHERE id=?', (routine['todo'],)).fetchone()
                 routine['todo'] = dict(got) if got else None

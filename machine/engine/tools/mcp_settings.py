@@ -1,5 +1,6 @@
 """The owner's tool servers as OpenClaw's config has them (mcp.servers), the names their tools go by, and their sign-ins. All of
-it is read here, never written: OpenClaw keeps the sign-ins and renews them, so two programs never use up one renewal."""
+it is read here, never written: OpenClaw keeps the sign-ins and renews them, so two programs never use up one renewal. A Machine that
+doesn't use OpenClaw has its own (machine/credentials/tool_sign_in.py), and never touches those."""
 from __future__ import annotations
 
 import contextlib
@@ -14,8 +15,8 @@ import threading
 import time
 from pathlib import Path
 
-from machine import openclaw_cli
-from machine.credentials import openclaw_side
+from machine import openclaw_cli, openclaw_off
+from machine.credentials import openclaw_side, tool_sign_in
 from machine.engine.tools.mcp_client import SignIn, Trouble
 
 LAYER = 3
@@ -131,10 +132,21 @@ def kept_key(config, name, url, rejected=None):
     return key if key and key != rejected and good else None
 
 
+def own_key(config, name, url, rejected):
+    try:
+        return tool_sign_in.access(config, name, url, rejected)
+    except tool_sign_in.Refused as refused:
+        if str(refused) == 'unreachable':
+            raise Trouble(f'{name} did not renew its sign-in just now. Try again later.') from None
+        raise SignIn(f'{name} needs the owner to sign in to it for The Machine: on the dashboard, Connections, Sign-ins.') from None
+
+
 def signer(config, name, given):
     """What gives this server's sign-in at each request."""
     if given.get('auth') != 'oauth':
         return lambda rejected=None: None
+    if openclaw_off.on(config):
+        return lambda rejected=None: own_key(config, name, given['url'], rejected)
     about = given.get('oauth') if isinstance(given.get('oauth'), dict) else {}
 
     def sign(rejected=None):

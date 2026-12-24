@@ -179,6 +179,16 @@ class CatalogTest(unittest.TestCase):
         self.assertGreater(len(i18n_extract.viewer_strings()), 10)
 
 
+    def test_a_sentence_the_server_makes_for_a_to_do_or_needs_you_is_in_every_catalog(self):
+        # "I tried twice but couldn't finish this" stayed English in a Dutch app, and "{} is not fully set up yet" was read
+        # into another frame, half Dutch: neither was in a catalog, since only a plain string in a dict was looked at.
+        found = {text for texts in i18n_extract.server_strings().values() for text in texts}
+        said = {'I tried twice but couldn’t finish this. Tap Try again, or change the request.', '{} is not fully set up yet ({}).',
+                'I couldn’t start this. Tap Try again, or change the request.', 'not signed in to Google yet'}
+        self.assertLessEqual(said, found)
+        for lang in LANGS:
+            self.assertEqual([text for text in said if not load(f'{lang}.json').get(text)], [], lang)
+
     def test_a_count_with_one_word_is_read_from_a_plural_pair(self):
         # "64 organizations" under the Organizations title stayed English in every language: the extractor skipped
         # "{} organizations" (one word after the count), so no catalog had it.

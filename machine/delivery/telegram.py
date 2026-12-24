@@ -110,7 +110,7 @@ def telegram_request(config,args):
         return {'messageId': 'web-' + uuid.uuid4().hex[:12]}
     if str(args.get('messageId') or '').startswith('web-'):
         return {'messageId': args['messageId']}  # a card kept off Telegram (Settings, Notifications): nothing there to edit
-    if openclaw_off.unused(config) and not telegram_bot.direct(config):  # no token we can read: as with Telegram off
+    if openclaw_off.on(config) and not telegram_bot.direct(config):  # no token we can read: as with Telegram off
         return {'messageId': str(args.get('messageId') or 'web-' + uuid.uuid4().hex[:12])}
     if telegram_bot.direct(config):  # without OpenClaw, straight to the owner's bot
         try:
