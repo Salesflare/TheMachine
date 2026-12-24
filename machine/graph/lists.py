@@ -271,6 +271,8 @@ class Lists:
                     todo |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&32768', (n,))}
         self.add_pairs(pairs)
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
+        had = state(self.db)
+        set_state(self.db, {**had, 'read': had.get('read', 0) + 1})  # a build that computes meanwhile starts again (gather.Gathered.stale)
         return people, done
 
     def published(self, roots, had, pairs):
