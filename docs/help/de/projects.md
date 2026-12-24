@@ -89,7 +89,7 @@ Prüfungen fügen passende Projekte hinzu und ordnen sie einer Phase zu. Wenn de
 
 Ein neues Board oder ein gespeichertes Board, das vorgeschlagen wurde, durchsucht einmal deinen gesamten Nachrichtenverlauf. Es erstellt für jede passende Organisation ein Projekt und ordnet es einer Phase zu. Währenddessen steht in der Kopfzeile „Dein Verlauf wird durchsucht …“. Danach wird angezeigt, wie viele Projekte hinzugefügt wurden und auf deine Entscheidung warten. Bei einem Board nur für dich bleiben die gefundenen Projekte für dich sichtbar.
 
-Über **Nachfassen…** im **⋯** eines Boards kannst du automatische Nachfassnachrichten einrichten, wenn jemand nicht antwortet. Weitere Informationen findest du unter [Nachfassnachrichten](follow-ups.md).
+Über **Nachfassen…** im **⋯** eines Boards kannst du automatische Nachfassnachrichten einrichten, wenn jemand nicht antwortet. Weitere Informationen findest du unter [Nachfassen](follow-ups.md).
 
 ## Fertig, wenn
 

@@ -1,28 +1,28 @@
 ---
 title: Taakpagina's
 area: fleet
-summary: Een rustige pagina voor iemand buiten het Network, met een link in je e-mail. Die persoon antwoordt met één tik, zonder account.
+summary: Een overzichtelijke pagina voor iemand buiten het Network, waarnaar vanuit je e-mail wordt gelinkt. Diegene kan met één tik reageren, zonder account.
 covers: task-pages
-code: task_pages.py, task_invites.py, dashboard.html
+code: machine/fleet/task_pages.py, machine/fleet/task_invites.py, dashboard.html
 order: 4
-translated: f5a3d79bc2168432
+translated: b48ff2c6ac5273ae
 ---
 ## Een taakpagina toevoegen
 
-Als je een to-do **Via e-mail** overdraagt, druk je op **Taakpagina toevoegen** (of **Nee, bedankt**).
+Wanneer je een to-do **Via e-mail** overdraagt, kies je **Taakpagina toevoegen** (of **Nee, bedankt**).
 
-1. Bekijk het voorbeeld. **Weglaten** haalt een deel weg dat de ander niet mag zien; **Terugzetten** zet het terug.
-2. Kies hoe lang de link werkt: 7, 14 of 30 dagen.
-3. Druk op **Aan e-mail toevoegen**. De link komt in je concept, en je verstuurt de e-mail zelf.
+1. Controleer het voorbeeld. Kies **Weglaten** voor alles wat diegene niet mag zien. Met **Terugzetten** voeg je het weer toe.
+2. Kies hoelang de link geldig blijft: 7, 14 of 30 dagen.
+3. Kies **Aan e-mail toevoegen**. De link wordt in je concept gezet. Je verstuurt de e-mail zelf.
 
-## Wat de ander ziet
+## Wat diegene ziet
 
-De taak en wat je wilde tonen, met drie antwoorden: Ik ben ermee bezig, Gedaan, of Dit lukt me niet. Het antwoord komt terug op je to-do.
+De taak en wat je hebt gekozen om te laten zien, met drie antwoorden: Ik pak dit op, Gedaan of Dit lukt niet. Het antwoord verschijnt op je to-do.
 
-Tik op **Taakpagina** bij de to-do om hem in je browser te openen zoals de ander hem ziet.
+Kies **Taakpagina** op de to-do om de pagina in je browser te bekijken zoals die voor de ander wordt weergegeven.
 
-De pagina is verzegeld met een sleutel die alleen in de link zit. Onze servers weten alleen bij welke stap hij is.
+De pagina is beveiligd met een sleutel die alleen in de link staat. Onze servers zien alleen in welke stap de pagina is.
 
-## Stoppen met delen
+## Delen stoppen
 
-Druk op **Stoppen met delen** op de to-do. De pagina wordt meteen verwijderd en de link werkt niet meer.
+Kies **Stoppen met delen** op de to-do. De pagina wordt meteen verwijderd en de link werkt niet meer.

@@ -51,7 +51,7 @@ Puede explicar por qué: no es suya, ya está hecha o no tiene tiempo esta seman
 
 ## Alguien que no está en la Network
 
-Elige **Por correo**: tu Machine prepara un correo para que lo envíes. Mientras escribes, primero te sugiere gente de tu Fleet y luego personas de tu empresa. Añade una página de tarea para que puedan responder con un solo toque: consulta [Páginas de tarea](task-pages.md).
+Elige **Por correo**: tu Machine prepara un correo para que lo envíes. Mientras escribes, primero te sugiere gente de tu Fleet y luego personas de tu empresa. Añade una página de tarea para que puedan responder con un solo toque: consulta [Páginas de tareas](task-pages.md).
 
 Solo para tareas de Trabajo. Marca lo que quieres incluir: unas líneas sobre la tarea, su borrador, enlaces y archivos. El contenido Personal y Solo tú no se comparte. **Preparar correo** añade el correo a la tarea. Léelo y envíalo desde tu propio buzón. No se hace seguimiento.
 

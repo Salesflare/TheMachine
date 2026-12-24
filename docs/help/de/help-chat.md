@@ -17,7 +17,7 @@ Hilfe läuft als kurzer, separater Chat auf dem eigenen Modell deiner Machine. U
 
 Die Antwort passt sich deinem Kenntnisstand an: meist in einfachen Worten, bei technischen Fragen ausführlicher. Dein Kenntnisstand wird anhand deiner Einrichtung, deiner Rolle und der Art deiner Fragen eingeschätzt. Übermittelt wird nur diese Einschätzung.
 
-Hilfe zeigt zuerst, was The Machine bereits kann, und schlägt nur dann einen Skill vor, wenn keine integrierte Funktion dafür geeignet ist. Siehe [Gestalte deine Machine](personalize.md).
+Hilfe zeigt zuerst, was The Machine bereits kann, und schlägt nur dann einen Skill vor, wenn keine integrierte Funktion dafür geeignet ist. Siehe [Gestalte es nach deinen Wünschen](personalize.md).
 
 ## Was das Team sieht
 

@@ -1,41 +1,41 @@
 ---
 title: Organisations
 area: graph
-summary: Les entreprises mentionnées dans vos messages : leur page, leurs contacts et leurs projets, et comment les ajouter, les modifier ou les fusionner.
-code: machine/graph/core.py, machine/people/crm.py, enrichment.py, dashboard.html
+summary: Les entreprises mentionnées dans vos messages : leur page, leurs contacts et leurs projets, ainsi que la façon de les ajouter, de les modifier ou de les fusionner.
+code: machine/graph/core.py, machine/people/crm.py, machine/sources/enrichment.py, dashboard.html
 order: 3
-translated: b23c57b79ec5ff76
+translated: e5677147ceb7cacb
 ---
-Les entreprises sont repérées à partir des adresses et des noms dans vos messages. Leur secteur, leur taille, leur lieu et leur logo sont recherchés automatiquement : consultez [Informations sur les organisations](organization-data.md).
+Les entreprises repérées à partir des adresses et des noms dans vos messages. Leur secteur, leur taille, leur emplacement et leur logo sont recherchés automatiquement : consultez [Détails de l’organisation](organization-data.md).
 
 ## Page d’une organisation
 
-Elle est construite comme celle d’une personne : son logo, son nom et son activité, une ligne sur vos échanges, puis **Contact** (son site web et LinkedIn), **Avec vous** (ce qu’elle représente pour vous), les personnes qui y travaillent et sa **Chronologie**.
+Elle est conçue comme celle d’une personne : son logo, son nom et son activité, une phrase sur vos relations, puis **Contact** (son site web et son profil LinkedIn), **Avec vous** (ce qu’elle représente pour vous), les personnes qui y travaillent et sa **Chronologie**.
 
-Ses **Projets** affichent d’abord ceux qui sont en cours, chacun avec son étape. **Documents** répertorie les documents appartenant à ses collaborateurs ou modifiés en dernier par eux ([Documents](docs.md#on-people-and-projects)). Sa chronologie rassemble les messages de ses collaborateurs, les conversations Intercom venant de son domaine et les changements concernant ses projets. Consultez [Chronologie](people.md#timeline).
+La liste **Projets** affiche d’abord les projets en cours, avec leur étape. **Documents** répertorie les documents appartenant aux personnes de l’organisation ou modifiés en dernier par celles-ci ([Docs](docs.md#on-people-and-projects)). Sa chronologie comprend les messages de ces personnes, les conversations Intercom provenant de son domaine et les changements concernant ses projets. Consultez [Chronologie](people.md#timeline).
 
-**Demander à Fleet qui la connaît** permet de trouver un contact dans votre Fleet.
+**Demander au Fleet qui la connaît** vous aide à trouver un contact dans votre Fleet.
 
 ## Ajouter une organisation
 
-**Nouvelle organisation** en haut de la page Organisations, ou **+** dans la barre supérieure sur un téléphone. Saisissez son nom et son site web. Si une organisation similaire existe déjà dans votre Graph, le formulaire l’affiche en premier pour que vous puissiez ouvrir sa page à la place. **Ajouter** ouvre la nouvelle page.
+Utilisez **Nouvelle organisation** en haut de la page Organisations, ou **+** dans la barre supérieure sur un téléphone. Indiquez un nom et son site web. Si une organisation similaire existe déjà dans votre Graph, le formulaire l’affiche en premier pour vous permettre de l’ouvrir à la place. **Ajouter** ouvre la nouvelle page.
 
-Vous pouvez supprimer une organisation que vous avez ajoutée depuis son menu **⋯**, à condition que personne n’en fasse partie.
+Vous pouvez supprimer une organisation que vous avez ajoutée depuis son menu **⋯**, tant qu’aucune personne n’y est rattachée.
 
 ## Modifier une organisation
 
-**Modifier** en haut de la page permet de changer ses informations et ce qu’elle représente pour vous. Pour changer son logo, cliquez dessus : **Importer une photo**, choisissez une image trouvée pour cette organisation ou **Retirer la photo**. Le nouveau logo s’ouvre en entier sur fond blanc, dans le cercle de recadrage, pour qu’une image large puisse y tenir. Faites-le glisser et zoomez pour l’ajuster, puis **Enregistrer**.
+**Modifier** en haut de la page permet de changer ses informations et ce qu’elle représente pour vous. Pour modifier son logo, cliquez dessus : **Importer une photo**, choisissez une image trouvée pour l’organisation ou **Retirer la photo**. Le nouveau logo s’affiche en entier dans le cercle de recadrage, sur fond blanc, pour qu’un logo large puisse s’adapter. Faites-le glisser et zoomez pour ajuster le cadrage, puis **Enregistrer**.
 
 ## Fusionner deux organisations
 
-Les organisations qui semblent être des doublons sont comptabilisées en haut de la page Organisations. **Vérifier** les affiche sous **Même organisation ?** : **Fusionner** ou **Pas la même**.
+Les organisations qui semblent être des doublons sont indiquées en haut de la page Organisations. **Vérifier** les affiche sous **Même organisation ?** : choisissez **Fusionner** ou **Pas la même**.
 
-Pour les fusionner vous-même, choisissez **⋯**, puis **Même organisation que…** sur la page d’une organisation. Elle sera rattachée à une autre, avec ses collaborateurs, ses projets et ses notes.
+Pour fusionner vous-même deux organisations, sélectionnez **⋯**, puis **Même organisation que…** sur la page de l’une d’elles. Elle sera rattachée à l’autre, avec ses personnes, ses projets et ses notes.
 
-**Ajouter un site web…** permet d’ajouter un autre de ses sites, par exemple son adresse en .io à côté de celle en .com. Les personnes dont l’adresse e-mail utilise ce domaine lui sont rattachées, et les informations de l’organisation sont recherchées pour chaque site web.
+**Ajouter un site web…** permet d’ajouter un autre de ses sites web, par exemple son adresse en .io à côté de celle en .com. Les personnes ayant une adresse sur ce domaine y sont rattachées, et les informations de l’organisation sont recherchées pour chaque site web.
 
-Ils sont répertoriés sous **Sites web**, chacun avec l’option **Séparer** pour annuler le rattachement. Les modifications apportées ensuite à l’organisation fusionnée sont conservées.
+Les sites sont répertoriés sous **Sites web**, chacun avec l’option **Séparer** pour annuler l’association. Les modifications apportées ensuite à l’organisation fusionnée sont conservées.
 
-## E-mails de warm-up
+## E-mails de préchauffage
 
-Les e-mails des outils de warm-up sont mis à l’écart sous « Masqué comme e-mail de warm-up », avec l’option **Annuler** pour chaque domaine.
+Les e-mails provenant d’outils de préchauffage sont masqués sous « Masqué comme e-mail de préchauffage », avec l’option **Annuler** pour chaque domaine.

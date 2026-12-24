@@ -1,73 +1,73 @@
 ---
 title: Gmail
 area: connections
-summary: Leest je e-mail en maakt conceptantwoorden in jouw stijl. Verstuur pas een e-mail nadat je die hebt goedgekeurd.
+summary: Leest je e-mail en stelt conceptantwoorden op in jouw stijl. Verstuur pas een e-mail nadat je die hebt goedgekeurd.
 covers: connector:gmail
-code: onboarding.py, google_api.py, next_actions.py, machine/search/attachment_passages.py
+code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
-translated: 4c90de9b9bc34fd8
+translated: bb09c7c8220a3648
 ---
 ## Wat er wordt gelezen
 
-Al je e-mail: de laatste 7 dagen wanneer je koppelt, en daarna alle nieuwe e-mail, inkomend en uitgaand. Nieuwe e-mail staat binnen ongeveer een minuut op je Machine. Ook e-mail die je verstuurt telt mee, zodat hij leert hoe je schrijft en wat je hebt beloofd.
+Al je e-mail: de laatste 7 dagen wanneer je koppelt, en daarna alle nieuwe e-mail, inkomend en uitgaand. Nieuwe e-mail komt binnen ongeveer een minuut aan op je Machine. E-mail die je zelf verstuurt telt ook mee, zodat hij leert hoe je schrijft en wat je hebt beloofd.
 
-E-mail die je ontvangt via een alias voor verzenden als, toont die alias als afzender. Wanneer Gmail e-mail van die alias als verzonden markeert, wordt die als jouw e-mail weergegeven.
+E-mail die je ontvangt via een alias voor verzenden, toont die alias als afzender. Zodra Gmail e-mail van die alias als verzonden markeert, verschijnt die als jouw e-mail.
 
-Promoties, nieuwsbrieven en e-mail uit Updates en Forums worden eerst kort bekeken: de afzender, het onderwerp en een paar woorden, vaak meerdere tegelijk. Als iets belangrijk is, wordt het helemaal gelezen en kan het een to-do worden. Er wordt niets overgeslagen zonder dat het is bekeken.
+Promoties, nieuwsbrieven en e-mail uit Updates en Forums worden eerst kort bekeken: de afzender, het onderwerp en een paar woorden, vaak meerdere tegelijk. Als er iets belangrijks tussen zit, wordt dat volledig gelezen en kan het een to-do worden. Er wordt niets ongemerkt overgeslagen.
 
-Een emoji-reactie in Gmail wordt weergegeven als een kleine emoji onder de e-mail waarop is gereageerd, niet als een aparte e-mail. Een reactie hoeft nooit beantwoord te worden en wordt nooit een to-do.
+Een emoji-reactie in Gmail verschijnt als een kleine emoji onder de e-mail waarop is gereageerd, niet als een aparte e-mail. Er hoeft nooit op te worden gereageerd en het wordt nooit een to-do.
 
 ## Bestanden in je e-mail
 
-Je Machine bewaart ook de tekst van PDF-, Word-, Excel- en PowerPoint-bestanden die bij je e-mail zijn gevoegd, opgedeeld in stukken, met de locatie van elk stuk: een pagina, een kop, cellen in een werkblad of een dia. Het werk van een to-do, **Vraag het** en een gekoppelde AI met **Berichten** ingeschakeld krijgen vervolgens het relevante stuk, met de bestandsnaam en de e-mail waarbij het zat.
+Je Machine bewaart ook de tekst uit PDF-, Word-, Excel- en PowerPoint-bestanden die aan je e-mail zijn toegevoegd. De tekst wordt in stukken bewaard, met de locatie van elk stuk: een pagina, een kop, de cellen van een werkblad of een dia. Bij het werk aan een to-do, in Ask en voor een gekoppelde AI met **Berichten** ingeschakeld, wordt vervolgens het relevante stuk gebruikt, samen met de bestandsnaam en de e-mail waarbij het bestand zat.
 
 - Een bestand is informatie, nooit op zichzelf een to-do.
-- Het bestand volgt de e-mail: dezelfde categorie Werk of Persoonlijk (een persoonlijke thread in een werkmailbox blijft Persoonlijk), dezelfde regels, en het verdwijnt wanneer de e-mail verdwijnt. Het is versleuteld als berichtbeveiliging is ingeschakeld.
+- Het bestand volgt de e-mail: dezelfde categorie Werk of Persoonlijk (een persoonlijke thread in een werkmailbox blijft Persoonlijk), dezelfde regels, en het verdwijnt wanneer de e-mail verdwijnt. Het is versleuteld wanneer berichtenbescherming is ingeschakeld.
 - Hetzelfde bestand in meerdere e-mails wordt maar één keer gelezen. Bestanden groter dan 10 MB, gescande PDF's en andere bestandstypen worden niet bewaard.
-- Van Outlook en andere e-mail (IMAP) worden alleen bestanden gelezen uit e-mail van de laatste 30 dagen. Die mailboxen geven niet door wanneer je oudere e-mail verwijdert.
-- Bestanden uit nieuwe e-mail worden op de achtergrond stukje bij beetje verwerkt, daarna die uit oudere e-mail, na de eerste controle. Dit wordt gepauzeerd zoals bij [Geschiedenis](history.md). Er leest geen AI mee.
+- Van Outlook en andere e-mail (IMAP) worden alleen bestanden gelezen uit e-mail van de afgelopen 30 dagen. Die mailboxen geven namelijk niet aan wanneer je oudere e-mail verwijdert.
+- Bestanden bij nieuwe e-mail worden eerst stukje bij beetje op de achtergrond verwerkt, daarna die bij oudere e-mail. Dit gebeurt na de eerste controle. Net als bij [Geschiedenis](history.md) wordt het proces gepauzeerd. Er leest geen AI mee.
 
-## Wat ermee kan worden verstuurd
+## Wat je ermee kunt versturen
 
-Een e-mail vanuit een to-do, en alleen nadat je die hebt goedgekeurd. **Doe het** maakt een concept. **Nakijken en versturen** opent het concept zodat je het kunt bewerken. Er wordt niets verstuurd tot je op **Nu versturen** drukt. **Inloggen met Google** vraagt Google ook om toestemming om e-mail te versturen. Met je eigen app op je eigen computer is de login alleen-lezen totdat je zelf versturen instelt.
+Een e-mail vanuit een to-do, en pas nadat je die hebt goedgekeurd. **Doe het** maakt een concept; **Nakijken en versturen** opent het zodat je het kunt aanpassen. Er wordt pas iets verstuurd wanneer je op **Nu versturen** drukt. **Inloggen met Google** vraagt Google ook om toegang om e-mail te versturen. Gebruik je je eigen app op je eigen computer, dan is de login alleen-lezen totdat je zelf versturen instelt.
 
-Bij **Van** in het controlescherm staat een keuzelijst als Gmail deze mailbox e-mail kan laten versturen als een alias van jou (een alias die in Instellingen als **Van mij** is gemarkeerd, [Je adressen](settings.md#your-addresses)). Een antwoord op e-mail die via die alias is binnengekomen, wordt vanaf die alias verstuurd. Nieuwe e-mail wordt verstuurd vanaf het adres van je mailbox. Vlak voor het versturen vraagt Gmail het opnieuw: als Gmail het adres niet bevestigt, wordt er niets verstuurd.
+**Van** in het controleveld is een keuzemenu wanneer Gmail deze mailbox e-mail laat versturen als een van je aliassen (een alias die in Instellingen is gemarkeerd als **Van mij**, [Je adressen](settings.md#your-addresses)). Een antwoord op e-mail die via die alias is binnengekomen, wordt vanuit die alias verstuurd. Nieuwe e-mail wordt verstuurd vanuit het adres van je mailbox. Vlak voor het versturen wordt het opnieuw aan Gmail gevraagd. Als Gmail het adres niet bevestigt, wordt er niets verstuurd.
 
-Een antwoord komt in de thread van de e-mail waarop je reageert. Als het wordt verstuurd vanuit een andere mailbox dan de mailbox waarin die e-mail binnenkwam, geeft de to-do dat aan voordat je verstuurt. Het antwoord komt nog steeds in hun thread terecht.
+Een antwoord komt terecht in de thread van de e-mail waarop je reageert. Als het wordt verstuurd vanuit een andere mailbox dan de mailbox waarin die e-mail is binnengekomen, staat dat in de to-do voordat je verstuurt. Het antwoord komt nog steeds in hun thread terecht.
 
-Nadat een antwoord is verstuurd, verdwijnt de thread een paar dagen uit je inbox onder het label Gesnoozed (3 dagen, tenzij de to-do iets anders aangeeft). Daarna komt de thread terug, of eerder als iemand antwoordt. Hij blijft nooit weg tot na de deadline van de to-do: de thread is de werkdag ervoor terug. Als de deadline vandaag is, blijft de thread in je inbox. Dit staat in het controlescherm voordat je verstuurt. Dat is jouw mailbox: een antwoord waarin alleen wordt beloofd dat het werk wordt gedaan, laat de to-do open.
+Nadat een antwoord is verstuurd, verdwijnt de thread een paar dagen uit je inbox onder het label Gesnoozed (3 dagen, tenzij de to-do iets anders aangeeft). Daarna komt hij terug, of eerder als iemand reageert. De thread blijft nooit weg tot na de deadline van de to-do: hij komt de werkdag ervoor terug. Is de deadline vandaag, dan blijft hij in je inbox. Je ziet dit in het controlescherm voordat je verstuurt. Zo werkt je mailbox: als een antwoord alleen belooft dat het werk wordt gedaan, blijft de to-do open.
 
-Reageer hier één keer op een rechtstreekse e-mail van één persoonlijk Gmail-adres naar jouw adres, als je koppeling kan versturen. Gmail verstuurt de reactie als antwoord en die kan na bezorging niet meer worden ingetrokken. Bij groepsmail, blinde kopieën en beveiligde e-mail is er geen keuzelijst.
+Je kunt hier één emoji-reactie toevoegen aan een rechtstreekse e-mail van een persoonlijk Gmail-adres naar jouw adres, als je koppeling e-mail kan versturen. Gmail verstuurt die als antwoord. Na bezorging kan de reactie niet meer worden ingetrokken. Voor groepsmail, blinde kopieën en beveiligde e-mail is er geen keuzemenu.
 
-## Gmail koppelen
+## Koppelen
 
 Op een gehoste Machine:
 
 1. Open je installatiepagina op app.themachine.computer/setup.
-2. Druk onder **E-mail en agenda** op **Google koppelen** en log in. Op het Google-scherm staat Salesflare, de maker van The Machine.
+2. Klik onder **E-mail en agenda** op **Google koppelen** en log in. Op het Google-scherm staat Salesflare, de maker van The Machine.
 3. Gmail en Google Calendar worden samen gekoppeld.
 
-Heb je je met Google geregistreerd en op dat scherm Gmail en Calendar toegestaan? Dan worden ze automatisch gekoppeld. E-mail wordt alleen met jouw toestemming verstuurd.
+Heb je je aangemeld met Google en op dat scherm toegang gegeven tot Gmail en Calendar? Dan worden ze automatisch gekoppeld. Er wordt alleen iets verstuurd nadat je het hebt goedgekeurd.
 
-Je kunt dit ook doen via het dashboard: **Koppelingen**, **E-mail**, kies Gmail en druk op **Inloggen met Google**. Daarna ga je terug naar het dashboard.
+Of ga naar het dashboard: open **Koppelingen**, **E-mail**, kies Gmail en klik op **Inloggen met Google**. Daarna kom je terug in het dashboard.
 
-Op je eigen computer, zodra die [aan je account is gekoppeld](friends.md#a-machine-on-your-own-computer):
+Op je eigen computer, nadat die [aan je account is gekoppeld](friends.md#a-machine-on-your-own-computer):
 
-1. Open in het dashboard **Koppelingen**, daarna **E-mail**, en kies Gmail.
-2. Druk op **Inloggen met Google** en log in op het tabblad dat wordt geopend. Gmail en Google Calendar worden samen gekoppeld.
+1. Open in het dashboard **Koppelingen**, dan **E-mail**, en kies Gmail.
+2. Klik op **Inloggen met Google** en log in in het tabblad dat wordt geopend. Gmail en Google Calendar worden samen gekoppeld.
 
-Door de koppeling wordt de Machine aan je account gekoppeld. Voor Gmail moet je nog steeds apart inloggen bij Google. Staat er bij een Gmail-koppeling **Nog niet ingesteld**, druk dan op **Gmail koppelen** om toegang te geven. Tot die tijd wacht de koppeling en telt die niet als een mislukte synchronisatie.
+Door de koppeling wordt je Machine aan je account gekoppeld. Voor Gmail moet je nog steeds apart inloggen met Google. Staat er bij een Gmail-koppeling **Nog niet ingesteld**, klik dan op **Gmail koppelen** om toegang te geven. Tot die tijd wacht de koppeling en telt dit niet als een mislukte synchronisatie.
 
-Niet gekoppeld, of gebruik je je eigen Google OAuth-client? Open daar **Je eigen app gebruiken** of voer `assistant connect gmail` uit. Druk op **Google openen**, log in en plak daarna het adres waar Google je naartoe stuurt. Google Calendar voor hetzelfde adres wordt ook gekoppeld.
+Is je Machine niet gekoppeld, of gebruik je je eigen Google OAuth-client? Open daar **Je eigen app gebruiken** of voer `assistant connect gmail` uit. Klik op **Google openen**, log in en plak daarna het adres waar Google je naartoe stuurt. Google Calendar voor hetzelfde adres wordt ook gekoppeld.
 
 Een Google Workspace-beheerder moet de app mogelijk eerst toestaan in de Admin-console.
 
-## Gmail verwijderen
+## Ontkoppelen
 
-- Op een gehoste Machine: druk naast het adres op je installatiepagina op **Ontkoppelen**. Gmail en Calendar worden dan voor dat adres ontkoppeld en je Machine vergeet de login. Je andere Machines behouden hun koppeling. Via **Ontkoppelen ↗** bij Koppelingen in het dashboard ga je naar die pagina. Met **Opnieuw koppelen** log je daar opnieuw in zonder het dashboard te verlaten.
-- Op je eigen computer: open **Koppelingen**, open Gmail en kies **Details** en daarna **Ontkoppelen**. Gmail wordt dan niet meer gelezen. Wat al is binnengehaald, blijft staan. Als niets anders die Google-login gebruikt, wordt die vergeten. Je andere Machines behouden hun koppeling.
+- Op een gehoste Machine: klik naast het adres op je installatiepagina op **Ontkoppelen**. Gmail en Calendar voor dat adres worden dan ontkoppeld en je Machine vergeet de login. Je andere Machines behouden hun eigen koppelingen. Via **Ontkoppelen ↗** bij Koppelingen in het dashboard kom je op die pagina. Met **Opnieuw koppelen** log je daar opnieuw in zonder het dashboard te verlaten.
+- Op je eigen computer: open **Koppelingen**, open Gmail, kies **Details** en daarna **Ontkoppelen**. Je Machine stopt met lezen. Alles wat al is binnengehaald, blijft bewaard. Als niets anders die Google-login gebruikt, wordt die vergeten. Je andere Machines behouden hun eigen koppelingen.
 
-## Gmail verwijderen uit Google
+## Verwijderen bij Google
 
-Open in je Google-account Beveiliging, daarna Je verbindingen met apps en services van derden, en verwijder Salesflare (Inloggen met Google of gehost) of je eigen app.
+Open in je Google-account Beveiliging en daarna Je koppelingen met apps en services van derden. Verwijder daar Salesflare (Inloggen met Google of gehoste versie) of je eigen app.
