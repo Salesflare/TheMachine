@@ -73,6 +73,7 @@ from machine.owner_error import OwnerError
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
 GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
+GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
@@ -819,7 +820,7 @@ class GraphActionsApp:
 
     def graph_check(self, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; after each one with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
+        night; once an hour with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
         and once when none could be done for a day."""
         saved, differs, how = getattr(self, 'config_path', None), None, ''
         try:
@@ -830,6 +831,8 @@ class GraphActionsApp:
                 if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
                     return
             if mode == 'compare':
+                if time.monotonic() - self.__dict__.get('graph_checked_at', -GRAPH_CHECKED_SECONDS) < GRAPH_CHECKED_SECONDS:
+                    return
                 how = 'compare'
             else:
                 fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
@@ -840,6 +843,7 @@ class GraphActionsApp:
             if not busy:
                 differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), day, how, saved=saved, yields=gives_way)
             if differs is not None:
+                self.graph_checked_at = time.monotonic()
                 LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
                         ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
                 speed_days.note('graph_check', time.monotonic() - began)

@@ -75,7 +75,7 @@ about half of it. Filling never starts while a Do it or a review runs, and its p
 starts. Checking does the same on a Machine with room for one heavy thing at a time (`openclaw_cli.SLOTS`).
 
 **The switch.** `graph_lists` in config.json, read at every build, so no restart is needed: `on` (also without it),
-`compare` (builds read the messages; after each timed one, the check below only counts) or `off`. What changes while it is off is noted, so on again goes on from there.
+`compare` (builds read the messages; at most once an hour, the check below only counts) or `off`. What changes while it is off is noted, so on again goes on from there.
 
 **When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
 they were made with changed: the owner's addresses, accounts or time zone, warm-up or room rules, someone deleted for good,
