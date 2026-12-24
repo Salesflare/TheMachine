@@ -197,6 +197,33 @@ def watch_events_moved(db):
         db.execute("UPDATE data_stamps SET n=random() WHERE name='events_moved'")
 
 
+# calendar_told: a meeting of the calendars that came, went or changed what it says, for what is kept about each
+# (machine/shared_graph/series.py). A random number each time, as events_moved.
+_CALENDAR = "BEGIN UPDATE data_stamps SET n=random() WHERE name='calendar_told'; END"
+CALENDAR_TOLD = (
+    f"CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_insert AFTER INSERT ON events WHEN new.kind='calendar.event' {_CALENDAR}",
+    "CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_update AFTER UPDATE OF id,kind,metadata ON events "
+    f"WHEN old.kind='calendar.event' OR new.kind='calendar.event' {_CALENDAR}",
+    f"CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_delete AFTER DELETE ON events WHEN old.kind='calendar.event' {_CALENDAR}",
+)
+
+
+def watch_calendar_told(db):
+    """calendar_told's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    for sql in CALENDAR_TOLD:
+        db.execute(sql)
+    db.execute("INSERT INTO data_stamps(name,n) VALUES('calendar_told',random()) ON CONFLICT(name) DO UPDATE SET n=random()")
+
+
+def calendar_told(db):
+    """(the database file, the counter), or None when it isn't kept here."""
+    n = counter(db, 'calendar_told')
+    made = db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name GLOB 'stamp_calendar_told_*'").fetchone()[0]
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+    return (path, n) if n is not None and made == len(CALENDAR_TOLD) and path else None
+
+
 # events_told: what a message already here says or whom it is from, changed or gone, for what is kept about older messages
 # (card_lead: who a to-do is about). A new message can't change that, unless it comes in under an earlier id (a backup put
 # back, an import), and neither does the review's bookkeeping; both change events' own counter all day.

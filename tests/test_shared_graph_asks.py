@@ -12,7 +12,7 @@ from unittest.mock import patch
 import test_shared_graph as shared
 from machine.graph import core as graph
 from machine.shared_graph import core as sg
-from machine.shared_graph import kept
+from machine.shared_graph import kept, private, series
 import timeutil
 
 FLEET, ago, mail = shared.FLEET, shared.ago, shared.mail
@@ -289,6 +289,64 @@ class Asks(unittest.TestCase):
             with patch.object(sg.Scope, '_unit_rows', autospec=True, side_effect=sg.Scope._unit_rows) as read:
                 self.assertEqual([n for n in range(8) if scope.private_on(f'sl:C0TEAM0001:{n}.1')], [3])
             self.assertEqual(read.call_count, 1)
+
+    def meetings(self, n=40):
+        self.connect()
+        self.add(self.own, *[{'account_id': 'cal', 'source_id': f'cal-{i}', 'kind': 'calendar.event', 'occurred_at': ago(i % 9), 'title': 'Weekly', 'body': '', 'deleted': False,
+                              'metadata': {'organizer': {'email': 'own1@acme.example'}, 'attendees': [{'email': VERA if i == 1 else LEE}], 'recurring_event_id': f'week{i % 4}'}} for i in range(n)])
+
+    def series(self):
+        """The series someone kept private is on, asked as a person's page does and by reading every meeting."""
+        with self.own.store.connect() as db:
+            units = {f'cal:week{i}' for i in range(4)}
+            found = self.own.scopes(db)[FLEET].private_among(units)
+            with patch.object(series, 'private_on', return_value=None):
+                self.assertEqual(found, self.own.scopes(db)[FLEET].private_among(units))
+            return found[1]
+
+    def opened(self, ask):
+        with patch.object(private, 'item_people', wraps=private.item_people) as read:
+            return ask(), read.call_count
+
+    def test_only_a_changed_meeting_is_opened_again_and_who_is_private_is_asked_each_time(self):
+        self.meetings()
+        ask = lambda: series.private_on(scope, db, {f'cal:week{i}' for i in range(4)})[1]  # noqa: E731
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+        self.assertEqual(self.series(), {'cal:week1'})
+        with self.own.store.connect() as db:
+            scope = self.own.scopes(db)[FLEET]
+            self.assertEqual(self.opened(ask), ({'cal:week1'}, 0))
+        self.add(self.own, mail('work', 5, f'Lee Park <{LEE}>', 'own1@acme.example', 'Quote', 'Text', 1, 't-b'))  # another message: nothing to read
+        self.rewrite('events', 'metadata', 'cal-2', attendees=[{'email': VERA}])
+        with self.own.store.connect() as db:
+            self.assertEqual(self.opened(ask), ({'cal:week1', 'cal:week2'}, 1))
+        self.sql("UPDATE events SET deleted=1 WHERE source_id='cal-1'")
+        self.assertEqual(self.series(), {'cal:week2'})
+        self.sql("UPDATE events SET deleted=0 WHERE source_id='cal-1'")
+        self.assertEqual(self.series(), {'cal:week1', 'cal:week2'})
+        with self.own.store.connect() as db:
+            sg.set_rule(db, LEE, 'private')
+        self.assertEqual(self.opened(self.series)[0], {f'cal:week{i}' for i in range(4)})
+        self.sql("DELETE FROM events WHERE source_id='cal-2'")
+        with self.own.store.connect() as db:
+            sg.set_rule(db, LEE, None)
+        self.assertEqual(self.series(), {'cal:week1'})
+
+    def test_a_meeting_moved_to_another_series_or_not_saved_yet_counts_at_once(self):
+        self.meetings()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+        self.assertEqual(self.series(), {'cal:week1'})
+        self.rewrite('events', 'metadata', 'cal-1', recurring_event_id='week3')
+        self.assertEqual(self.series(), {'cal:week3'})
+        with self.own.store.connect() as db:  # in a write of its own: not kept, read as it is there
+            now = json.loads(db.execute("SELECT metadata FROM events WHERE source_id='cal-1'").fetchone()[0])
+            db.execute("UPDATE events SET metadata=? WHERE source_id='cal-1'", (json.dumps({**now, 'recurring_event_id': 'week0'}),))
+            self.assertIsNone(series.private_on(self.own.scopes(db)[FLEET], db, {'cal:week0'}))
+            self.assertEqual(self.own.scopes(db)[FLEET].private_among({'cal:week0', 'cal:week3'})[1], {'cal:week0'})
+            db.rollback()
+        self.assertEqual(self.series(), {'cal:week3'})
 
     def test_a_kind_of_thread_it_has_no_key_for_is_never_guessed(self):
         """A thread of a kind added later has no lookup yet: then every message is read, as before."""
