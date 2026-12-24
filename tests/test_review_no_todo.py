@@ -258,8 +258,7 @@ class NoTodo(unittest.TestCase):
         card, claim, newer = self.covered('From 1 December it is 1.610 euro instead of 1.480. Say yes in time.\n\nOn Tuesday Sam wrote:\n> 777 euro')
         with self.assertRaises(NotFinished) as asked:
             self.end(claim, [newer], (newer, card))
-        self.assertIn(f'to-do {card} "Tell Bo whether to replace the gutter" lacks 1/12, 1610', str(asked.exception))
-        self.assertNotIn('777', str(asked.exception))
+        self.assertIn(f'to-do {card} "Tell Bo whether to replace the gutter" lacks 1/12, 1610\n', str(asked.exception))  # not the quoted 777
         self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')  # it says it covers it: taken
 
     def test_openclaw_is_asked_neither(self):
@@ -292,6 +291,76 @@ class NoTodo(unittest.TestCase):
         card = self.card(0)
         self.store.decide(card, 'complete', '', 'done', 'dashboard')
         self.assertEqual(self.later('nobody', card=card)['status'], 'complete')
+
+    def reminded(self):
+        """An open to-do, and a review that marks it done on Sam's plain reminder. (the to-do, the review, the reminder)"""
+        card = self.card(0)
+        self.finish(*self.fine(0))
+        self.mail('again', 't0')
+        claim, (event,) = self.next_batch()
+        self.store.looks_handled(card, 'Sam asked for it again', [event])
+        return card, claim, event
+
+    def mark(self, card):
+        with self.store.connect() as db:
+            return db.execute('SELECT handled_hint FROM suggestions WHERE id=?', (card,)).fetchone()[0]
+
+    def test_a_to_do_marked_done_on_a_message_it_covers_is_asked_about_and_opens_again(self):
+        # A plain reminder closed the to-do it was about; its own line said that to-do covers it
+        for who in (None, 'owner'):
+            with self.subTest(next=who or 'the to-do'):
+                self.setUp()
+                card, claim, event = self.reminded()
+                with self.assertRaises(NotFinished) as asked:
+                    self.end(claim, [event], (event, who or card))
+                self.assertIn(f'to-do {card} "Sign the form"', str(asked.exception))
+                self.assertIn('you marked a to-do as done', str(asked.exception))
+                self.assertTrue(self.mark(card))  # nothing changes before it answered
+                self.assertEqual(self.end(claim, [event], (event, who or card))['status'], 'complete')
+                self.assertIsNone(self.mark(card))
+
+    def test_one_that_is_over_stays_marked(self):
+        card, claim, event = self.reminded()
+        with self.assertRaises(NotFinished):
+            self.end(claim, [event], (event, card))
+        self.assertEqual(self.end(claim, [event], (event, 'nobody'))['status'], 'complete')
+        self.assertTrue(self.mark(card))
+
+    def test_no_word_the_second_time_leaves_the_mark(self):
+        card, claim, event = self.reminded()
+        with self.assertRaises(NotFinished):
+            self.end(claim, [event], (event, card))
+        self.assertEqual(self.end(claim, [event])['status'], 'complete')
+        self.assertTrue(self.mark(card))
+
+    def test_a_finish_that_says_it_is_over_is_not_asked(self):
+        card, claim, event = self.reminded()
+        self.assertEqual(self.end(claim, [event], (event, 'nobody'))['status'], 'complete')
+        self.assertTrue(self.mark(card))
+
+    def test_a_message_put_on_the_to_do_and_then_taken_as_done_is_asked_about(self):
+        card = self.card(0)
+        self.finish(*self.fine(0))
+        self.mail('again', 't0')
+        claim, (event,) = self.next_batch()
+        self.store.suggest('k', 'Sign the form today', 'Sam asks again.', [event], 'digest', '08:30', card_id=card, match=True)
+        self.store.looks_handled(card, 'Sam asked for it again', [event])
+        with self.assertRaisesRegex(NotFinished, 'you also put the message on it'):
+            self.end(claim, [event])
+        self.assertEqual(self.end(claim, [event], (event, card))['status'], 'complete')
+        self.assertIsNone(self.mark(card))
+
+    def test_a_mark_of_an_earlier_review_is_left_alone(self):
+        card, claim, event = self.reminded()
+        self.end(claim, [event], (event, 'nobody'))
+        self.mail('third', 't0')
+        claim, (event,) = self.next_batch()
+        try:
+            self.end(claim, [event], (event, card))
+        except NotFinished as asked:
+            self.assertNotIn('you marked a to-do', str(asked))
+            self.end(claim, [event], (event, card))
+        self.assertTrue(self.mark(card))
 
     def test_a_batched_run_is_never_asked(self):
         self.assertEqual(self.finish(self.line(0, 'owner'), reviewed_ids=[], released_ids=[])['status'], 'complete')
