@@ -814,7 +814,7 @@ document.addEventListener('input',e=>{if(e.target.dataset.keep)lazyPart('keptbox
 const plainDetails=t=>String(t||'').replace(/(?:~|\/home|\/tmp|\/var|\/Users|memory|data)\/[^\s,;:)"'”]+/g,'…').replace(/\b(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g,'…');
 // A run's latest three steps, one line each, in a box that keeps its height from the start: the to-do doesn't grow
 // line by line while it works.
-const stepItems=list=>html`${(list||[]).slice(-1).map(x=>html`<li title="${x.title}">${x.title}</li>`)}`;
+const stepItems=list=>{if(state?.robot_at_work)lazyPart('atwork').catch(()=>{});return html`${(list||[]).slice(-1).map(x=>html`<li title="${x.title}" data-look="${x.look||''}">${x.title}</li>`)}`};
 // A plain reply while it is written (machine/app/one_turn.py), where its draft lands.
 const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db">${liveDrafts.get(id)}</div></div>`:'';
 // Why a queued run waits (s.preparation_hold from the dispatcher: why, until): said on its to-do instead of "I'll start
