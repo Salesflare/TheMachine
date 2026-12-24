@@ -238,7 +238,7 @@ def _left_out(config, account, title, body, sender):
     return exclusions.excluded_by_rules(account.get('exclude'), event) or exclusions.email_subject_excluded(config, event['title'])
 
 
-_NOISE = re.compile(r'(?:^|_)(?:picture|avatar|image|icon|color|colour|permissions?|password|token|hash)(?:$|_)|Picture', re.I)
+_NOISE = re.compile(r'(?:^|_)(?:picture|avatar|image|icon|colou?r|permissions?|password|token|hash)(?:$|_)|Picture', re.I)
 
 
 def slim(value, most=ROWS, deep=0):
