@@ -21,7 +21,8 @@ HINTED = 8         # records with the label asked for, at most
 def _labeled(db, kinds=('person', 'org')):
     """[(label, {'id', 'kind', 'name'})] of every record with one, those the owner is most in touch with first."""
     try:
-        rows = db.execute("SELECT id,kind,name,json_extract(info,'$.role') role FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,rowid",
+        rows = db.execute("SELECT id,kind,name,json_extract(info,'$.role') role FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) "
+                          "AND json_extract(info,'$.role')<>'' ORDER BY strength DESC,rowid",  # few have one: the rest is never handed over
                           (json.dumps(list(kinds)),)).fetchall()
     except sqlite3.OperationalError:
         return []  # no Graph yet
