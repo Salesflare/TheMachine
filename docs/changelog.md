@@ -4,13 +4,49 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 21, 2026
 
-Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.
+Ask me to repeat it turns chat requests into routines. Drafts that know your calendar look at your calendar before drafting replies about dates.
 
 **Highlights**
 
-- **Work chats under Work.** The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
-- **Do it handles nudges.** Do it can handle a nudge in one turn. ([#3614](https://github.com/Salesflare/TheMachine/pull/3614), [Help](help/do-it.md))
-- **Calendar meeting details.** Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do. ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
+- **Ask me to repeat it.** Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [Help](help/routines.md))
+- **Drafts that know your calendar.** When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [Help](help/do-it.md))
+- **Work chats under Work.** The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415), [Help](help/inbox.md))
+
+### December 23, 2026
+
+Released in [release-20261223-2319](https://github.com/Salesflare/TheMachine/releases/tag/release-20261223-2319).
+
+**Added**
+
+- Repeating tasks requested in chat can become routines ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [Help](help/routines.md))
+- The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default) ([#3854](https://github.com/Salesflare/TheMachine/pull/3854))
+- ChatGPT sign-in works on phones, desktop apps, and browsers (off by default) ([#3736](https://github.com/Salesflare/TheMachine/pull/3736), [#3717](https://github.com/Salesflare/TheMachine/pull/3717))
+- WhatsApp voice notes and photos can show their words in the Inbox (off by default) ([#3665](https://github.com/Salesflare/TheMachine/pull/3665), [#3674](https://github.com/Salesflare/TheMachine/pull/3674))
+
+**Improved**
+
+- Search and large mailboxes work faster with lots of data ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [#3796](https://github.com/Salesflare/TheMachine/pull/3796), [#3685](https://github.com/Salesflare/TheMachine/pull/3685), [#3665](https://github.com/Salesflare/TheMachine/pull/3665))
+- Long to-do lists stay responsive as they grow ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685))
+- To-dos and search can identify who someone is to you ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
+- Do it checks your calendar for dates mentioned in messages ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [Help](help/do-it.md))
+- Do it can find private calendar events even without their titles ([#3796](https://github.com/Salesflare/TheMachine/pull/3796))
+- Quick replies answer calendar questions in one turn ([#3796](https://github.com/Salesflare/TheMachine/pull/3796))
+- The app says when your own AI takes over from Included AI ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
+- The watch face uses less memory and no longer gets stuck showing an empty face ([#3755](https://github.com/Salesflare/TheMachine/pull/3755), [#3736](https://github.com/Salesflare/TheMachine/pull/3736))
+- Reviews look back once for messages left unanswered (off by default) ([#3717](https://github.com/Salesflare/TheMachine/pull/3717))
+- The Linux app saves its offline copy again ([#3717](https://github.com/Salesflare/TheMachine/pull/3717))
+
+**Fixed**
+
+- The Machine for Edge says Edge, not Chrome, in its button and settings ([#3838](https://github.com/Salesflare/TheMachine/pull/3838))
+- To-dos stay open until all work is done, and unrelated updates no longer close them ([#3854](https://github.com/Salesflare/TheMachine/pull/3854))
+- Usage-limit messages are given only once ([#3854](https://github.com/Salesflare/TheMachine/pull/3854))
+- Talk handles confirmations correctly and recovers after reloads (off by default) ([#3756](https://github.com/Salesflare/TheMachine/pull/3756), [#3736](https://github.com/Salesflare/TheMachine/pull/3736))
+- An answer that was cut off no longer leaves the page stuck loading ([#3717](https://github.com/Salesflare/TheMachine/pull/3717))
+- Do it no longer saves links to files that were never created ([#3736](https://github.com/Salesflare/TheMachine/pull/3736))
+- Telegram sends only the draft shown with the message ([#3736](https://github.com/Salesflare/TheMachine/pull/3736))
+- Deleted calendar events stay deleted when older answers arrive ([#3685](https://github.com/Salesflare/TheMachine/pull/3685))
+- A broken custom connector no longer prevents the dashboard from opening ([#3699](https://github.com/Salesflare/TheMachine/pull/3699))
 
 ### December 22, 2026
 
@@ -61,7 +97,7 @@ Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/rel
 
 - Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
 - Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440))
-- Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
+- Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415), [Help](help/inbox.md))
 - Rankshift data can appear in Pages and chat; AI visibility is off by default ([#3404](https://github.com/Salesflare/TheMachine/pull/3404))
 - Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default ([#3410](https://github.com/Salesflare/TheMachine/pull/3410))
 - Owner-only Listen all day experiment uses meeting transcripts; off by default ([#3405](https://github.com/Salesflare/TheMachine/pull/3405))

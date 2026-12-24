@@ -1,4 +1,161 @@
 {
+ "2026-12-23": {
+  "added": [
+   {
+    "text": "Repeating tasks requested in chat can become routines",
+    "refs": [
+     "o3844"
+    ]
+   },
+   {
+    "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
+    "refs": [
+     "o3854"
+    ]
+   },
+   {
+    "text": "ChatGPT sign-in works on phones, desktop apps, and browsers (off by default)",
+    "refs": [
+     "o3736",
+     "o3717"
+    ]
+   },
+   {
+    "text": "WhatsApp voice notes and photos can show their words in the Inbox (off by default)",
+    "refs": [
+     "o3665",
+     "o3674"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Search and large mailboxes work faster with lots of data",
+    "refs": [
+     "o3844",
+     "o3796",
+     "o3685",
+     "o3665"
+    ]
+   },
+   {
+    "text": "Long to-do lists stay responsive as they grow",
+    "refs": [
+     "o3699",
+     "o3685"
+    ]
+   },
+   {
+    "text": "To-dos and search can identify who someone is to you",
+    "refs": [
+     "o3844"
+    ]
+   },
+   {
+    "text": "Do it checks your calendar for dates mentioned in messages",
+    "refs": [
+     "o3699"
+    ]
+   },
+   {
+    "text": "Do it can find private calendar events even without their titles",
+    "refs": [
+     "o3796"
+    ]
+   },
+   {
+    "text": "Quick replies answer calendar questions in one turn",
+    "refs": [
+     "o3796"
+    ]
+   },
+   {
+    "text": "The app says when your own AI takes over from Included AI",
+    "refs": [
+     "o3844"
+    ]
+   },
+   {
+    "text": "The watch face uses less memory and no longer gets stuck showing an empty face",
+    "refs": [
+     "o3755",
+     "o3736"
+    ]
+   },
+   {
+    "text": "Reviews look back once for messages left unanswered (off by default)",
+    "refs": [
+     "o3717"
+    ]
+   },
+   {
+    "text": "The Linux app saves its offline copy again",
+    "refs": [
+     "o3717"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "The Machine for Edge says Edge, not Chrome, in its button and settings",
+    "refs": [
+     "o3838"
+    ]
+   },
+   {
+    "text": "To-dos stay open until all work is done, and unrelated updates no longer close them",
+    "refs": [
+     "o3854"
+    ]
+   },
+   {
+    "text": "Usage-limit messages are given only once",
+    "refs": [
+     "o3854"
+    ]
+   },
+   {
+    "text": "Talk handles confirmations correctly and recovers after reloads (off by default)",
+    "refs": [
+     "o3756",
+     "o3736"
+    ]
+   },
+   {
+    "text": "An answer that was cut off no longer leaves the page stuck loading",
+    "refs": [
+     "o3717"
+    ]
+   },
+   {
+    "text": "Do it no longer saves links to files that were never created",
+    "refs": [
+     "o3736"
+    ]
+   },
+   {
+    "text": "Telegram sends only the draft shown with the message",
+    "refs": [
+     "o3736"
+    ]
+   },
+   {
+    "text": "Deleted calendar events stay deleted when older answers arrive",
+    "refs": [
+     "o3685"
+    ]
+   },
+   {
+    "text": "A broken custom connector no longer prevents the dashboard from opening",
+    "refs": [
+     "o3699"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "76a102816ff7ea4796d3d1c008ecdfe32dd94810",
+  "release": "release-20261223-2319"
+ },
  "2026-12-22": {
   "added": [
    {
