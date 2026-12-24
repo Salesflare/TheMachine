@@ -21,7 +21,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history
-from machine import quotes, telegram_cache
+from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
@@ -356,9 +356,6 @@ def tombstone(db, account, source_id):
             'metadata': json.loads(row['metadata']), 'deleted': True, 'gone': 'deleted'}
 
 
-PLAIN_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
-
-
 def forget_copied(db, kinds, accounts):
     """In a copy of the database for an export (moving._without_browsing): these kinds' events, and every event of
     these accounts, go, with every row tied to them (an event_id) or to the accounts (an account_id). False when the
@@ -366,20 +363,20 @@ def forget_copied(db, kinds, accounts):
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
     if 'events' not in tables or not {'id', 'kind', 'account_id'} <= {r[1] for r in db.execute('PRAGMA table_info(events)')}:
         return False
-    # Only placeholders and this schema's own plain table names (checked, never a value) are put into the SQL
     accounts, kinds = list(accounts), list(kinds)
     args = (json.dumps(kinds), json.dumps(accounts))
     for table in tables:
-        if table == 'events' or not PLAIN_NAME.fullmatch(table):
+        if table == 'events':
             continue
         try:
             columns = {r[0] for r in db.execute('SELECT name FROM pragma_table_info(?)', (table,))}
         except sqlite3.OperationalError:  # a virtual table's module this Python lacks: it holds no ids
             continue
         if 'event_id' in columns:
-            db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?)) OR account_id IN (SELECT value FROM json_each(?)))', args)
+            db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE event_id IN (SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?)) '
+                                       'OR account_id IN (SELECT value FROM json_each(?)))', table), args)
         elif 'account_id' in columns and accounts:
-            db.execute('DELETE FROM "' + table + '" WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(list(accounts)),))
+            db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE account_id IN (SELECT value FROM json_each(?))', table), (json.dumps(list(accounts)),))
     db.execute('DELETE FROM events WHERE kind IN (SELECT value FROM json_each(?)) OR account_id IN (SELECT value FROM json_each(?))', args)
     return True
 
@@ -1084,7 +1081,7 @@ class EventsStore:
         (the share's own read history). Returns how many messages moved."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            tables = {r[0]: {c[1] for c in db.execute(f'PRAGMA table_info("{r[0]}")')}
+            tables = {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
                       for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                           "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
             count = db.execute('SELECT count(*) FROM events WHERE account_id=?', (shared_id,)).fetchone()[0]
@@ -1107,13 +1104,12 @@ class EventsStore:
                         db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
                 for table in sorted(tables):
                     if table != 'events' and 'event_id' in tables[table]:
-                        # table: a name sqlite_master lists, quoted as an identifier; the column is fixed
-                        db.execute(f'DELETE FROM "{table.replace(chr(34), chr(34) * 2)}" WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(twins)),))
+                        db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE event_id IN (SELECT value FROM json_each(?))', table), (json.dumps(list(twins)),))
                 db.execute('DELETE FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(twins)),))
             db.execute('UPDATE events SET account_id=? WHERE account_id=?', (own_id, shared_id))
             for table in sorted(tables):
                 if table not in ('events', *keep_tables) and 'account_id' in tables[table]:
-                    db.execute(f'UPDATE OR IGNORE "{table.replace(chr(34), chr(34) * 2)}" SET account_id=? WHERE account_id=?', (own_id, shared_id))
+                    db.execute(table_names.sql(db, 'UPDATE OR IGNORE {table} SET account_id=? WHERE account_id=?', table), (own_id, shared_id))
             held = list_refs.holding(db, 'suggestions', 'account_ids', [shared_id])  # by its side table; without one, the scan
             cards = (db.execute('SELECT id,account_ids FROM suggestions WHERE account_ids LIKE ? ORDER BY rowid', (f'%"{shared_id}"%',)) if held is None else
                      db.execute('SELECT id,account_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps([h[0] for h in held]),)))

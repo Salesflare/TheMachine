@@ -232,6 +232,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     from its line).
   - `machine/names.py`: what the owner calls a service, app or agent; every key from data shown on screen goes
     through it, so a tool underneath (gog, wacli, msgraph-cli) is never a name (`tests/test_owner_names.py`).
+  - `machine/table_names.py`: the one place that puts a table's or column's name in a statement, for what goes over every table: only a
+    name that database has, quoted. Every other query is written out (`tests/test_fixed_sql.py`).
   - `machine/owner_name.py`: the owner's own name for what greets them, signs their drafts or names them on a page to pick a time: config, else USER.md, else (a
     greeting only) their work mailbox's. Whose message is whose keeps to `owner_name` (`machine/own_addresses.py`, `machine/graph/core.py`).
   - `machine/services.py`: every service a connection reads (`gmail`, `slack`, `web_page`), one row each: its name,

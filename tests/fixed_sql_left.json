@@ -99,8 +99,7 @@
  "machine/app/graph_actions.py": {
   "graph_action": 2,
   "graph_timeline": 2,
-  "related_by_words": 2,
-  "related_found": 1,
+  "related_by_words": 1,
   "row_for": 2
  },
  "machine/app/handled_check.py": {
@@ -222,10 +221,6 @@
  "machine/export/chat_mirrors.py": {
   "opens": 1
  },
- "machine/export/home.py": {
-  "_keep_signins": 4,
-  "copy_db": 1
- },
  "machine/export/inventory.py": {
   "_order": 1
  },
@@ -282,27 +277,23 @@
   "retire_splits": 1
  },
  "machine/graph/board_reviews.py": {
-  "_split": 2,
   "backfill_answer": 1,
   "backfill_counterparts": 2,
   "counterpart_keys": 1,
   "fit_brief": 1,
-  "split_plan": 1,
-  "undo_fit": 1
+  "split_plan": 1
  },
  "machine/graph/chat_proof.py": {
   "_bodies": 1
  },
  "machine/graph/core.py": {
   "_has_column": 1,
-  "_known_in": 1,
   "_meeting_copies": 1,
   "_node_counts": 1,
   "_signals": 2,
   "_watch": 4,
   "card_people": 1,
   "card_project_guess": 4,
-  "delete_person": 19,
   "detail": 3,
   "edits_state": 1,
   "ensure": 3,
@@ -312,17 +303,13 @@
   "link_cards": 2,
   "mark_resource": 1,
   "open_between": 6,
-  "page": 3,
   "person_edit": 1,
   "person_edits_for": 1,
   "picture_links": 2,
   "project_todos": 1,
   "projects_for": 1,
-  "put_back_person_rows": 6,
-  "put_back_stage": 1,
   "relate": 4,
   "save_board": 2,
-  "save_project": 2,
   "set_picture": 1,
   "set_role": 2,
   "signature_pairs": 1,
@@ -332,9 +319,6 @@
  "machine/graph/doc_links.py": {
   "link": 1,
   "project_side": 1
- },
- "machine/graph/organizations.py": {
-  "file_apart": 2
  },
  "machine/graph/rows.py": {
   "unnamed_titles": 1
@@ -485,7 +469,6 @@
   "only_in": 1
  },
  "machine/stamps.py": {
-  "_trigger_sql": 5,
   "watch_fleet_view": 3,
   "watch_graph_shared": 1,
   "watch_removals": 2
@@ -548,9 +531,7 @@
   "_calendar": 2,
   "conversation_ids": 6,
   "events": 1,
-  "forget_copied": 2,
   "meeting": 1,
-  "merge_account": 3,
   "once_without": 1,
   "phone_revoke": 1,
   "readings": 1
@@ -694,20 +675,14 @@
  "machine/work_report.py": {
   "report": 3
  },
- "message_keyring.py": {
-  "sealed_checks": 3
- },
  "message_seal.py": {
   "_columns": 1,
-  "_guard_sql": 15,
-  "_protect": 3,
+  "_protect": 1,
   "_same_words": 1,
   "_search_triggers": 1,
   "_set_search": 3,
-  "_unprotect": 3,
-  "_values": 4,
-  "guard_column": 1,
-  "leftovers": 7
+  "_unprotect": 1,
+  "guard_column": 1
  },
  "retention.py": {
   "_batches": 1,
@@ -716,9 +691,6 @@
  },
  "sandbox/fixture.py": {
   "build": 1
- },
- "sandbox/run.py": {
-  "made_up": 1
  },
  "scripts/test.py": {
   "run_one": 1
@@ -734,8 +706,6 @@
  },
  "work_removal.py": {
   "_chunks": 2,
-  "_file_rows": 2,
-  "_leaving": 1,
-  "purge": 1
+  "_file_rows": 2
  }
 }

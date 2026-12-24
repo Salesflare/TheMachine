@@ -55,7 +55,7 @@ import portable
 from machine.sources import reading as sources
 from machine.todos import task_sync
 import timeutil
-from machine import stamps
+from machine import stamps, table_names
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill
 from machine.store import entities, review_whys
@@ -293,7 +293,7 @@ def _leaving(db, account_ids):
     """What these accounts brought in, read only: (tables with their columns, event ids, the to-dos made only from
     them, the decisions on those)."""
     gone_accounts = set(account_ids)
-    tables = {r[0]: {c[1] for c in db.execute(f'PRAGMA table_info("{r[0]}")')}
+    tables = {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
@@ -440,8 +440,10 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                 continue
             for column, values in (('decision_id', decisions), ('suggestion_id', cards), ('event_id', events), ('account_id', gone_accounts)):
                 if column in columns and values:
-                    # table: a name sqlite_master lists, quoted as an identifier; column: one of the four fixed names above
-                    _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
+                    values = list(values)
+                    for i in range(0, len(values), 500):
+                        part = values[i:i + 500]
+                        db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE {columns} IN ({marks})', table, column, len(part)), part)
         grant_history.forget_work(db, fleets)  # what the Fleet left allowed: the accounts' rows went by their column just above
         fleet_log.forget_work(db, fleets)  # and the owner's kept decisions on its requests
         bot_jobs.forget(db, fleets)  # and what was said to the bot through it
