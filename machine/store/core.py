@@ -23,7 +23,7 @@ from machine import chat_files
 import chat_model
 from machine.learning import corrections
 import deletion_reach
-from machine.search import embeddings
+from machine.search import embeddings, newest
 from machine.sources import enrichment
 import error_feed
 from machine.runs import experience
@@ -693,13 +693,7 @@ class StoreCore:
                 db.execute('ALTER TABLE events ADD COLUMN linkedin_seen_ms INTEGER')
             db.execute("CREATE INDEX IF NOT EXISTS events_linkedin_seen ON events(account_id,json_extract(metadata,'$.conversation_id'),occurred_at DESC,id DESC) "
                        "WHERE linkedin_seen_ms IS NOT NULL AND deleted=0")
-            # A channel's or a chat's messages by its id (plain with message protection on): sharing asks, for the threads on
-            # a page, whether someone kept private is in the conversation (shared_graph_private.Kept._unit_rows), without a
-            # pass over every message. Only the rows that have the id: a second or so to make on half a million signals
-            db.execute("CREATE INDEX IF NOT EXISTS events_channel ON events(json_extract(metadata,'$.channel_id')) "
-                       "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL")
-            db.execute("CREATE INDEX IF NOT EXISTS events_chat ON events(json_extract(metadata,'$.chat_id')) "
-                       "WHERE json_extract(metadata,'$.chat_id') IS NOT NULL")
+            newest.ensure(db)  # by channel or chat, and by From and To; what a database with messages lacks is made after the start
             # The few kinds a record's timeline reads in full on each page open (graph.timeline: the owner's to-dos, Zoom
             # summaries, Intercom conversations, notes and transcripts added to meetings), each a pass over all events
             # without these. One partial index per kind, never one on kind itself: SQLite would then pick it over the
