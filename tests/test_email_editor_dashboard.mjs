@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);posts.push({action:b.action,...b.args});
-  if(b.action==='revise_draft'){await saveGate;const saved=tidy?tidy(b.args.body):b.args.body;res.end(JSON.stringify({status:'revised',revision:'v'+(posts.length+1),body:saved,subject:b.args.subject}));return}}
+  if(b.action==='revise_draft'){const revision='v'+(posts.length+1);await saveGate;const saved=tidy?tidy(b.args.body):b.args.body;res.end(JSON.stringify({status:'revised',revision,body:saved,subject:b.args.subject}));return}}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
