@@ -52,7 +52,7 @@ class WithoutOpenClaw(unittest.TestCase):
     def test_an_update_goes_in_with_no_openclaw_program_once_the_machine_works_without_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / 'config.json'
-            for off, fine in ((True, True), ('unused', True), ('lean', True), (None, False)):
+            for off, fine in ((True, True), ('unused', True), ('lean', True), (None, True)):  # None: gone since, and its update still goes in
                 config.write_text(json.dumps({'openclaw_off': off}))
                 with self.subTest(off), mock.patch.object(installer, 'run', side_effect=lambda args, **kw: subprocess.CompletedProcess(args, 0, 'v24.22.1\n', '')), \
                         mock.patch.object(installer, 'say'), mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=config)), \
@@ -1607,7 +1607,7 @@ class InstallerTest(unittest.TestCase):
         said = []
         ui = installer.onboarding.UI(); ui.say = said.append
         ui.yes = mock.Mock(side_effect=AssertionError('nothing to ask'))
-        with mock.patch.object(installer.shutil, 'which', return_value=None):
+        with mock.patch.object(installer.shutil, 'which', return_value=None), mock.patch.object(installer.own_install, 'never', return_value=False):
             installer.offer_openclaw(ui)
         self.assertIn('Node.js', said[0])
         self.assertIn('nodejs.org', said[0])
@@ -2109,7 +2109,8 @@ class WizardTest(unittest.TestCase):
         ui = type('UI', (), {'say': lambda self, text: said.append(text), 'yes': lambda self, *a: self.fail('asked')})()
         node = lambda args, **kwargs: subprocess.CompletedProcess(args, 0, 'v24.21.0\n', '')
         with mock.patch.object(installer.shutil, 'which', side_effect=lambda name: '/usr/bin/' + name if name in ('node', 'npm') else None), \
-             mock.patch.object(installer, 'resolve_tool', side_effect=lambda binary: binary), mock.patch.object(installer, 'run', side_effect=node):
+             mock.patch.object(installer, 'resolve_tool', side_effect=lambda binary: binary), mock.patch.object(installer, 'run', side_effect=node), \
+             mock.patch.object(installer.own_install, 'never', return_value=False):
             installer.offer_openclaw(ui)
         self.assertIn('It needs Node.js >=24.22.1 <25 or >=26.12.1 with npm first', '\n'.join(said))
 

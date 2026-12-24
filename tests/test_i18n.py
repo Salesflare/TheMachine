@@ -139,11 +139,8 @@ class CatalogTest(unittest.TestCase):
 
     def test_owners_read_the_machine_not_openclaw(self):
         # Owners don't know what OpenClaw is: a status or error line says The Machine. OpenClaw stays only where it is
-        # explained or is what the owner deals with: the Connections note that says what it is, the OpenClaw app on an
-        # Android phone, and terminal-only text (setup errors, commands to type).
+        # what the owner deals with: the OpenClaw app on an Android phone, and terminal-only text (setup errors, commands to type).
         allowed = {
-            # Connections, Reviews: the one place that says what OpenClaw is
-            'Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.',
             # Android: The Machine app first; the owner can still install and pair the OpenClaw app on their phone
             'Use the OpenClaw app instead',
             'In the OpenClaw app on your phone, add a Gateway and scan this code, or copy it and paste it there:',

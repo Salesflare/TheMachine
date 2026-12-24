@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 import chat_model  # noqa: E402
 import installer  # noqa: E402
 import models  # noqa: E402
+import onboarding  # noqa: E402
 from machine import openclaw_off, own_place  # noqa: E402
 from machine.engine import own_ai, route  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
@@ -129,6 +130,27 @@ class Tools(Home):
                     with self.subTest(kind=kind, tool=tool, path=str(path)):
                         self.assertTrue(rules.decide(kind, tool, params, addresses.Seen()).refused)
         self.assertFalse(rules.decide('preparation', 'read', {'path': str(workspace / 'notes.md')}, addresses.Seen()).refused)
+
+
+class Words(Home):
+    def test_no_source_to_connect_names_it(self):
+        offered = onboarding.catalog(self.config)
+        self.assertNotIn('gateway', [source['service'] for source in offered])
+        shown = [{k: v for k, v in source.items() if k not in ('note', 'form')} for source in offered]  # android's: only on the OpenClaw app's own way
+        self.assertNotIn('openclaw', json.dumps(shown).lower())
+        self.assertEqual([s['service'] for s in offered if 'openclaw' in str((s['form'] or {}).get('note')).lower() and s['service'] != 'android'], [])
+        self.assertIn('gateway', [source['service'] for source in onboarding.catalog({})])
+
+    def test_what_a_terminal_says(self):
+        for service in ('linkedin', 'x', 'android'):
+            note = str((onboarding.setup_of(service) or {}).get('note') or '')
+            self.assertNotIn('OpenClaw', openclaw_off.note(self.config, note))
+        with self.assertRaises(onboarding.SetupError) as said:
+            onboarding.step_android(self.config, {}, None)
+        self.assertNotIn('OpenClaw', str(said.exception) + str(vars(said.exception)))
+        self.assertEqual(openclaw_off.doctor(self.config, False), ('✗', 'no AI chosen yet', 'assistant ai'))
+        self.choose('anthropic', KEY)
+        self.assertEqual(openclaw_off.doctor(self.config, False), ('✓', 'AI: anthropic/claude-sonnet-5'))
 
 
 class Moving(Home):

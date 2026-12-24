@@ -44,6 +44,25 @@ def never(config):
     return (config or {}).get(FLAG) == NEVER
 
 
+def offers(config, service):
+    """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
+    return not (never(config) and service == 'gateway')
+
+
+def note(config, text):
+    """What a source says in a terminal before it asks anything. The browser it signs in with is ours where OpenClaw never was."""
+    return 'Sign in from your dashboard: Connections, + Add.' if never(config) and 'OpenClaw' in text else text
+
+
+def doctor(config, command):
+    """The doctor's line (mark, words, fix) on a Machine that starts nothing of OpenClaw's. command None: it isn't on this computer."""
+    if never(config):
+        import chat_model  # noqa: PLC0415 - it imports this module
+        ai = chat_model.main(config)[0]
+        return ('✓', f'AI: {ai}') if ai else ('✗', 'no AI chosen yet', 'assistant ai')
+    return ('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if command is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')
+
+
 def in_file(path):
     """on, for the installer: from the settings file itself, which a first install doesn't have yet."""
     try:
