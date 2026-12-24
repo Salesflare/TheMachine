@@ -1363,13 +1363,14 @@ class ViewsStore(ConversationStore):
         changed = touched | {i for i, row in current.items() if before.get(i) != row or i not in listed} | (before.keys() - current.keys())
         cards = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
                                              (json.dumps(sorted(changed)),))]
-        gone = (changed & listed) - {c['id'] for c in cards}  # merged into another, or removed
+        there = {r[0] for r in db.execute('SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(listed)),))}
+        gone = listed - there  # merged into another, or removed: a done one too
         # an old done one that isn't on the list stays off it: the page reads those by themselves (done_page)
         cards = [c for c in cards if c['id'] in current or c['id'] in listed or c['id'] in before]
         closed = {r['id']: r['closed_at'] for r in self.done_rows(db, only=[c['id'] for c in cards])}
         self.listed_cards(db, cards, closed, self._card_views)
         # one more is done: the oldest one past the list's length goes, as snapshot counts them
-        ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed and c['status'] in todo_states.CLOSED} | closed
+        ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed | gone and c['status'] in todo_states.CLOSED} | closed
         latest = sorted(sorted(ended.items()), key=lambda c: c[1] or '', reverse=True)  # done_rows' order: two closed at once by id
         kept = self.done_shown(latest, 100 if done is None else done)
         return [c for c in cards if c['id'] in current or c['id'] in kept], gone | (ended.keys() - kept.keys())

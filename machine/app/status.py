@@ -30,7 +30,7 @@ from machine import claude_signin, stamps
 from machine.credentials import health as credentials_health
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
-from machine.timing import aside, answering, phase
+from machine.timing import aside, answering, phase, view_is
 from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
@@ -325,7 +325,11 @@ class StatusApp:
         with phase('status_cache'):
             recent = self.status_recent(done, early=early) if early or answering() else None
             recent = recent or early and self.status_older(done)
-            built = recent[0] if recent else answering() and (self.status_after_press(done) or (self.status_older(done, STATUS_WAIT) or (None,))[0]) or self.status_kept(done)
+            built = recent[0] if recent else answering() and self.status_after_press(done)
+            if not built:
+                if answering():
+                    view_is(self.status_waits(done, early))
+                built = self.status_kept(done)
         with phase('status_live'):
             result = self.status_fresh(built, str(args.get('agent') or ''))
         if recent and early:
@@ -383,26 +387,23 @@ class StatusApp:
                 made = kept['patched'] = (last, time.monotonic(), self.status_patched(last))
             return made[2]
 
-    def status_older(self, done, wait=0.0):
-        """The app opened after a while (nothing kept from the last STATUS_RECENT): (the kept status with its to-dos and
-        connections as they are now, its age), while the current one is built on the side. That build is every part of
-        the page, 5 to 22 s on a busy computer, and whoever opened the app looked at the list from before all that time. A page's first
-        read shows it as a copy and asks again; a poll waits `wait` for the current one first, and its next has the rest.
+    def status_older(self, done):
+        """A page's first read after a while without one (nothing kept from the last STATUS_RECENT): (the kept status with
+        its to-dos and connections as they are now, its age). The page shows it as a copy and asks again at once; that ask
+        waits for the whole status, 5 to 22 s on a busy computer, and starts its build, which would slow this answer down.
         None: nothing kept, another config, an action since that isn't about one to-do."""
         kept = self.__dict__.get('_status_kept') or {}
         last = kept.get('each', {}).get(done)
-        whole = self.__dict__.get('_status_whole', float('-inf'))
-        if not last or last['checked'] <= whole or last['mark'][0][2] != self.status_config():
+        if not last or last['checked'] <= self.__dict__.get('_status_whole', float('-inf')) or last['mark'][0][2] != self.status_config():
             return None
-        asked = time.monotonic()
-        aside(lambda: self.status_kept(done, side=True), 'status')
-        if wait:
-            with phase('status_wait'), kept['news']:
-                kept['news'].wait_for(lambda: (kept['each'].get(done) or last)['checked'] > asked, wait)
-            now_kept = kept['each'].get(done)
-            if now_kept and now_kept['checked'] > asked:
-                return now_kept['result'], 0
-        return {**self.status_patch(kept, last), 'connectors': self.status_connectors()}, int(asked - last['started'])
+        return {**self.status_patch(kept, last), 'connectors': self.status_connectors()}, int(time.monotonic() - last['started'])
+
+    def status_waits(self, done, early):
+        """Why this ask waits for a whole build, for the slow-request line (timing.view_is): a fixed word, nothing of the owner's."""
+        last = (self.__dict__.get('_status_kept') or {}).get('each', {}).get(done)
+        why = ('none' if not last else 'action' if last['checked'] <= self.__dict__.get('_status_whole', float('-inf')) else
+               'config' if last['mark'][0][2] != self.status_config() else 'old')
+        return ('first_' if early else 'poll_') + why
 
     def status_patched(self, last):
         """The kept status with the to-dos made again that changed since its build began: the ones the owner acted on, and
@@ -412,6 +413,9 @@ class StatusApp:
         touched = {card for card, at in list(self.__dict__.get('_status_cards', {}).items()) if at >= last['started']}
         with self.store.connect() as db:
             touched |= {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM decisions WHERE rowid>?', (last['decided'],))}
+            touched |= {r[0] for r in db.execute('SELECT suggestion_id FROM preparations WHERE updated_at>=?', (last['at'],))}  # a run that went on
+            there = {r[0] for r in db.execute('SELECT id FROM decisions WHERE id IN (SELECT value FROM json_each(?))',
+                                              (json.dumps([d['id'] for d in result['decisions']]),))}  # a removed to-do's are gone with it
             cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
             counts = self.store.press_parts(db, newest=last['done'] is not None)
         self.status_cards(cards, more=True)
@@ -423,7 +427,7 @@ class StatusApp:
             counts['done_tally'] = self.store.done_tally()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done tally error=%s', type(error).__name__)
-        return {**result, **counts, 'suggestions': shown}
+        return {**result, **counts, 'suggestions': shown, 'decisions': [d for d in result['decisions'] if d['id'] in there]}
 
     def status_mark(self, done, kept):
         """What the kept status was built from, as (the rest, the connections' cards): the database, the config, and the
@@ -565,7 +569,7 @@ class StatusApp:
                 with phase('status_wait'):
                     kept['lock'].wait(30)
                 waited = True
-            kept['busy'], started, cpu = True, time.monotonic(), time.thread_time()
+            kept['busy'], at, started, cpu = True, now(), time.monotonic(), time.thread_time()
         result = None
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
@@ -578,7 +582,7 @@ class StatusApp:
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'open': was_open, 'decided': decided,
+                    keep({'done': done, 'mark': mark, 'at': at, 'started': started, 'checked': started, 'result': result, 'open': was_open, 'decided': decided,
                           'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
         if not rest:
