@@ -615,6 +615,7 @@
  "An update kept your own files.": "更新後も自分のファイルはそのままです。",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "お持ちのスキルの更新：{}から、バージョン{}。インストールする前にお読みください。Machineにできることは変わりません。",
  "Analysis expired; begin a fresh review": "分析の有効期限が切れました。新しく確認を始めてください",
+ "Analytics": "分析",
  "And {} more threads": {
   "other": "ほか{}件のスレッド"
  },
@@ -1552,8 +1553,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Microsoft To Doを接続すると、未完了のタスクを取り込めます。ToDoもMicrosoft To Doに表示され、完了状態は双方向に同期されます。",
  "Connect Microsoft documents": "Microsoftのドキュメントに接続",
  "Connect Outlook for {} first": "先にOutlookを接続してください（{}用）",
- "Connect Rankshift": "Rankshiftに接続",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "Rankshiftに接続すると、AIの回答でブランドが言及される頻度の日次データを、ページとチャットで確認できます。",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "RankshiftまたはTrakkrを接続すると、AIの回答でブランドが言及される頻度の日次データを、ページとチャットで使えます。",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Signalのチャット、IMAP対応のメールボックス、iCloud、Proton、Exchangeまたは任意のCalDAVサーバーのカレンダーを接続できます。",
  "Connect Stripe": "Stripeに接続",
  "Connect Stripe ↗": "Stripeに接続 ↗",
@@ -1561,8 +1561,6 @@
  "Connect TickTick again": "TickTickに再接続",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "TickTickを接続すると、タスクを取り込んでTickTickでToDoを確認できます。どちらかでタスクを完了にすると、もう一方にも同期されます。",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Todoistを接続すると、期限のあるタスクがToDoになり、ToDoはTodoistにも表示されます。どちらかで完了にすると、両方で完了になります。",
- "Connect Trakkr": "Trakkrを接続",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "Trakkrを接続すると、AIの回答でブランドがどのように言及されているかを示す日次スコアが、ページとチャットに表示されます。",
  "Connect WhatsApp": "WhatsAppに接続",
  "Connect WhatsApp? {} emails mention it.": {
   "other": "WhatsAppを連携しますか？{}件のメールで言及されています。"
@@ -5802,6 +5800,7 @@
  "Ran {}. {} is running again.": "{}を実行しました。{}が再び稼働しています。",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Rankshift APIトークン",
+ "Rankshift and Trakkr, under Analytics": "RankshiftとTrakkrが「分析」に",
  "Rankshift asks for a new API token": "Rankshiftで新しいAPIトークンが必要です",
  "Rankshift didn’t accept that token": "Rankshiftでこのトークンが認識されませんでした",
  "Rankshift didn’t allow that token": "Rankshiftでこのトークンは許可されませんでした",
@@ -9515,8 +9514,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "AIプラン（ChatGPT、Claude）のログイン情報とAPIキー",
  "Your AI plan’s usage limit was reached.": "AIプランの利用上限に達しました。",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "AIの利用上限に達しました。上限がリセットされると、初回の確認が自動で始まります。",
- "Your AI visibility from Rankshift": "RankshiftでのAI表示状況",
- "Your AI visibility from Trakkr": "TrakkrでのAI上のブランド露出",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "APIキーが使えなくなりました。クレジットを確認するか、新しいキーを追加するか、別のAIを使ってください。",
  "Your API token from Todoist’s Developer settings.": "Todoistの「開発者」設定にあるAPIトークンです。",
  "Your CRM and I are on speaking terms.": "CRMとはうまくやっています。",

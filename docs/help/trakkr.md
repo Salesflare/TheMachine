@@ -25,12 +25,10 @@ A Trakkr API key. Trakkr's API comes with its Scale plan. It reads up to five ac
 ## Connect it
 
 1. In Trakkr: **Exports**, **API keys**. Create a key and copy it.
-2. In the dashboard: **Connections**, **+ Add**, Trakkr. On your own computer, `assistant connect trakkr` asks for it too.
+2. In the dashboard: **Connections**, **Analytics**, Trakkr. On your own computer, `assistant connect trakkr` asks for it too.
 3. Paste the key, keep **Work** (or pick **Personal**) and press **Connect**.
 
 It checks the key right away and names the connection after your brand. If Trakkr later refuses the key, Trakkr in **Connections** asks for a new one.
-
-Trakkr is being tried out on a few Machines first, so it may not show under **+ Add** yet.
 
 ## Remove it
 

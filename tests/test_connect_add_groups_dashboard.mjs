@@ -38,6 +38,8 @@ const sources=[
  S('google_meet','Google Meet','meetings','Meeting transcripts and Gemini notes from Google Meet.',{hosted_signin:'google_meet'}),
  S('intercom','Intercom','customers','Customer conversations in your Intercom workspace.',{hosted_signin:'intercom'}),
  S('linkedin','LinkedIn','chat','Your LinkedIn messages.'),
+ S('trakkr','Trakkr','analytics','How often AI answers mention your brand, next to your competitors.'),
+ S('rankshift','Rankshift','analytics','How often AI answers mention your brand, next to your competitors.'),
  S('rss','RSS feed','other','Posts from the feeds you follow.'),
  S('shortcut','Shortcut','work','Stories that change state, with their owners and deadlines.'),
  S('stripe','Stripe','customers','Failed payments, disputes, churn and big new subscriptions.',{hosted_signin:'stripe'}),
@@ -96,7 +98,7 @@ try{
     assert.deepEqual(top.tiles.map(x=>[x.name,x.why,x.tag]),[['Trello','Setup didn’t finish',null],['Stripe','12 emails from Stripe in 30 days',null],
      ['Zoom','9 Zoom meetings on your calendar',null]],`${tag}: at most 3 suggestions with their why, connected and unknown ones left out`);
    }else assert.ok(!groups.some(g=>g.suggested)&&!heads.includes('Suggested for you'),`${tag}: no signal, no Suggested section`);
-   assert.deepEqual(rest.map(g=>g.head),['Email','Calendar','Chat','Meetings','Docs and files','Customers','Projects and tasks','Code','Other'],`${tag}: the groups in order`);
+   assert.deepEqual(rest.map(g=>g.head),['Email','Calendar','Chat','Meetings','Docs and files','Customers','Projects and tasks','Code','Analytics','Other'],`${tag}: the groups in order`);
    // every source the list gives shows in a group, a two-group one (Teams) in each
    const shown=new Set(rest.flatMap(g=>g.tiles.map(x=>x.name)));
    for(const x of sources)assert.ok(shown.has(x.label),`${tag}: ${x.label} shows in its kind`);
@@ -120,6 +122,7 @@ try{
    assert.deepEqual(rest.find(g=>g.head==='Meetings').tiles.map(x=>x.name),['Google Meet','Teams meetings','Zoom']);
    assert.deepEqual(rest.find(g=>g.head==='Projects and tasks').tiles.map(x=>x.name),['Shortcut','Trello']);
    assert.deepEqual(rest.find(g=>g.head==='Code').tiles.map(x=>x.name),['Codex','GitHub']);
+   assert.deepEqual(rest.find(g=>g.head==='Analytics').tiles.map(x=>[x.name,x.logo]),[['Rankshift','brand/logos/rankshift.svg'],['Trakkr','brand/logos/trakkr.svg']]);
    // Teams: two tiles, one sign-in, both connected
    const chat=tile('Chat','Microsoft Teams'),meet=tile('Meetings','Teams meetings');
    assert.deepEqual([chat.what,chat.signin,chat.on,meet.what,meet.signin,meet.on],['Chats and meeting chats from Teams. Replies only after you press Send.','teams',true,

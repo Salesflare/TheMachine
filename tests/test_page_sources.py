@@ -32,7 +32,7 @@ class Numbers(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.clock = self.enterContext(pinned(service.NOW))
         app = self.app = object.__new__(main.App)
-        app.config = dict(living_pages=True, ai_visibility=True, bootstrap_days=7, accounts=[dict(id='work', service='gmail', boundary='work:Example')])
+        app.config = dict(living_pages=True, bootstrap_days=7, accounts=[dict(id='work', service='gmail', boundary='work:Example')])
         app.store = main.Store(Path(folder.name) / 'test.sqlite')
         app.store.accounts = app.config['accounts']
         app.background_pause = lambda **kw: False

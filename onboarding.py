@@ -36,7 +36,7 @@ import portable
 from machine.setup import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
-from machine import feature_flags, grant_history, openclaw_cli, openclaw_off
+from machine import grant_history, openclaw_cli, openclaw_off
 from machine import services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
@@ -325,8 +325,7 @@ def catalog(config, *, waiting=()):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
         if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
-        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \
-                or not feature_flags.service_on(config, service):  # a connector still behind its flag (machine/services.py)
+        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config):
             continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
@@ -2156,7 +2155,6 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         raise SetupError(f'{label(service)} needs its own sign-in', fix)
     config = load(config_path)
     if service == 'shop' and not shop.enabled(config): raise SetupError('Shop sign-in is off on this Machine')  # noqa: E701
-    if not feature_flags.service_on(config, service): raise SetupError(f'{label(service)} isn’t available on this Machine yet')  # noqa: E701
     if service in ('obsidian', 'imessage'):  # their own ways in (desktop app, a folder here, Obsidian Sync, the Mac); obsidian_local only now (a time zone)
         return (imessage if service == 'imessage' else importlib.import_module('machine.sources.obsidian_local')).connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):

@@ -173,8 +173,8 @@ TOOLS = {
                                  "or can be connected. It sees only this connection's area.", {
         'type': 'object', 'properties': {
             'service': {'type': 'string', 'description': 'Only this source, by name: whatsapp, Google Calendar'},
-            'group': {'type': 'string', 'enum': ['mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'],
-                      'description': 'Only this kind; customers: CRM and support, work: tasks and projects'}}}),
+            'group': {'type': 'string', 'enum': ['mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'analytics', 'other'],
+                      'description': 'Only this kind; customers: CRM and support, work: tasks and projects, analytics: numbers like AI visibility'}}}),
     'connect_source': ('read', "Helps the owner connect a source to The Machine, or sign one in again that stopped. Connects nothing "
                                "itself: it gives a link to that source's own page on their Machine, where they press the button. Call it "
                                "for requests like 'connect my Telegram' or 'sign Slack in again', and again once the owner says it is done (state: "

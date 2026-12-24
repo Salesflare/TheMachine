@@ -615,6 +615,7 @@
  "An update kept your own files.": "업데이트해도 내 파일은 그대로 유지됐어요.",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "보유한 스킬 업데이트, 보낸 사람: {}, 버전 {}. 설치하기 전에 읽어 보세요. 내 Machine이 할 수 있는 일을 바꾸지는 못해요.",
  "Analysis expired; begin a fresh review": "분석이 만료됐어요. 새로 검토해 주세요",
+ "Analytics": "분석",
  "And {} more threads": {
   "other": "스레드 {}개 더"
  },
@@ -1552,8 +1553,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "열려 있는 할 일을 가져오려면 Microsoft To Do를 연결하세요. 할 일도 Microsoft To Do에 표시되고, 완료 상태는 양방향으로 동기화돼요.",
  "Connect Microsoft documents": "Microsoft 문서 연결",
  "Connect Outlook for {} first": "{}용 Outlook을 먼저 연결",
- "Connect Rankshift": "Rankshift 연결하기",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "Rankshift를 연결하면 Pages와 채팅에서 AI 답변에 브랜드가 언급되는 빈도를 매일 확인할 수 있어요.",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "Rankshift나 Trakkr를 연결하면 AI 답변에 브랜드가 얼마나 자주 언급되는지 보여 주는 일일 수치를 페이지와 채팅에서 쓸 수 있어요.",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Signal 채팅, IMAP을 사용하는 모든 메일함, iCloud, Proton, Exchange 또는 모든 CalDAV 서버의 캘린더를 연결하세요.",
  "Connect Stripe": "Stripe 연결",
  "Connect Stripe ↗": "Stripe 연결 ↗",
@@ -1561,8 +1561,6 @@
  "Connect TickTick again": "TickTick 다시 연결하기",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "할 일을 가져오고 TickTick에서 확인하려면 TickTick을 연결하세요. 어느 쪽에서든 할 일을 완료로 표시하면 다른 쪽에도 동기화돼요.",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Todoist를 연결하면 마감된 작업이 할 일로 등록되고, 할 일도 Todoist에 표시돼요. 어느 쪽에서 완료해도 양쪽 모두 완료돼요.",
- "Connect Trakkr": "Trakkr 연결하기",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "Trakkr를 연결하면 AI 답변에서 내 브랜드가 언급된 횟수를 보여 주는 일일 점수를 확인할 수 있어요. Pages와 채팅에서 이용할 수 있어요.",
  "Connect WhatsApp": "WhatsApp 연결",
  "Connect WhatsApp? {} emails mention it.": {
   "other": "WhatsApp을 연결할까요? 이메일 {}개에서 WhatsApp을 언급해요."
@@ -5802,6 +5800,7 @@
  "Ran {}. {} is running again.": "{}을 실행했어요. {}이 다시 실행 중이에요.",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Rankshift API 토큰",
+ "Rankshift and Trakkr, under Analytics": "분석에서 Rankshift와 Trakkr 연결",
  "Rankshift asks for a new API token": "Rankshift에서 새 API 토큰을 요청해요",
  "Rankshift didn’t accept that token": "Rankshift에서 해당 토큰을 승인하지 않았어요",
  "Rankshift didn’t allow that token": "Rankshift에서 해당 토큰을 허용하지 않았어요",
@@ -9515,8 +9514,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "AI 요금제(ChatGPT, Claude) 로그인 및 API 키",
  "Your AI plan’s usage limit was reached.": "AI 요금제의 사용 한도에 도달했어요.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "AI 사용 한도에 도달했어요. 한도가 초기화되면 첫 검토가 자동으로 시작돼요.",
- "Your AI visibility from Rankshift": "Rankshift에서 확인한 내 AI 노출도",
- "Your AI visibility from Trakkr": "Trakkr에서 확인하는 내 AI 노출 현황",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "API 키가 더 이상 작동하지 않아요. 크레딧을 확인하거나 새 키를 추가하거나 다른 AI를 사용해 보세요.",
  "Your API token from Todoist’s Developer settings.": "Todoist 개발자 설정에서 복사한 API 토큰이에요.",
  "Your CRM and I are on speaking terms.": "CRM과 서로 소통하고 있어요.",
