@@ -1,4 +1,4 @@
-// Settings, Model: choosing the AI on a Machine that never had OpenClaw (machine/app/own_ai.py). First the ChatGPT card
+// Settings, Model: choosing the AI on a Machine without OpenClaw or that took its AI over from there (machine/app/own_ai.py). First the ChatGPT card
 // (settings-chatgpt.js), then this list: the Claude plan of the computer's own Claude Code, or an API key. The Machine
 // tries it with a short question and keeps the one it had when that isn't answered. A key goes to the Machine once and
 // is never shown again.

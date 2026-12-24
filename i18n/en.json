@@ -5379,6 +5379,7 @@
  "OpenClaw": "OpenClaw",
  "OpenClaw could not remove the Telegram bot: {}": "OpenClaw could not remove the Telegram bot: {}",
  "OpenClaw still has this as a job of its own. Turn it off there first, then add it here.": "OpenClaw still has this as a job of its own. Turn it off there first, then add it here.",
+ "OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.": "OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.",
  "OpenStreetMap": "OpenStreetMap",
  "Opened": "Opened",
  "Opened it again in your Machine’s browser.": "Opened it again in your Machine’s browser.",

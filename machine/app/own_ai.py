@@ -1,4 +1,4 @@
-"""Settings, Model: choosing the AI on a Machine that never had OpenClaw (machine/engine/own_ai.py), from any device: the owner's
+"""Settings, Model: choosing the AI on a Machine that has no OpenClaw or took its AI over from there (machine/engine/own_ai.py), from any device: the owner's
 ChatGPT plan (signing in is machine/app/chatgpt_own.py's), their Claude plan through the `claude` program on the Machine's computer,
 or an API key. A try takes up to some minutes, so it runs beside the request and the dashboard reads how it went. A key is in the one
 request that brings it, never in an answer, an error or the log."""
@@ -23,7 +23,7 @@ class OwnAiApp:
                 'keys': [{'provider': name, 'name': own_ai.NAMES[name], 'link': link} for name, link in own_ai.KEYS.items()]}
 
     def own_ai_tidy(self):
-        if openclaw_off.never(self.config):
+        if openclaw_off.ours(self.config):
             try:
                 own_ai.tidy(self.config)
             except OSError as error:
