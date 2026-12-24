@@ -125,9 +125,9 @@ def _untouched(db, row):
     return None
 
 
-def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, again=False):
-    """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about. again: it was asked before, so
-    only what it can't have meant is."""
+def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, asked=None):
+    """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about. asked: the messages it was
+    asked about before, None when it wasn't asked yet; then only what it can't have meant is."""
     batch = {i['id'] for i in items if not i.get('excluded')} - set(hidden)
     if not batch:
         return {}
@@ -143,10 +143,10 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
             found.setdefault(event_id, (reason, f"{event_id} \"{str(rows[event_id]['title'] or '')[:80]}\"" + (f': {more}' if more else '')))
     for event_id, line in others_todo(db, batch, no_todo, about_other).items():
         ask(event_id, 'others_todo', line)
-    if again:
-        return found
-    for event_id, line in owner_next(db, batch, no_todo).items():
+    for event_id, line in owner_next(db, batch - (asked or set()), no_todo).items():  # said twice, it is meant
         ask(event_id, 'owner_next', line)
+    if asked is not None:
+        return found
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
         ask(event_id, 'not_saved')
     if reviewed_ids is not None:

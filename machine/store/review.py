@@ -1764,7 +1764,8 @@ class ReviewStore:
 
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look), and once more when
-        it then puts one down to a to-do about someone else. That it asked, and why, is saved first, so the next finish is taken as
+        it then puts one down to a to-do about someone else, or says the owner acts next on one it was not asked about (a question names
+        a dozen at most). That it asked, and why, is saved first, so the next finish is taken as
         it is. Only with the flag review_who_next."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
@@ -1775,8 +1776,9 @@ class ReviewStore:
             if again and any(i.get('asked_other') for i in items):
                 return
             hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
+            asked = {i['id'] for i in items if isinstance(i.get('asked_next'), str)} if again else None
             left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden,
-                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]), again)
+                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]), asked)
             words, named = review_second_look.question(left)
             if not named:
                 return
