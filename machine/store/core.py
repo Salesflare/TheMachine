@@ -1120,6 +1120,10 @@ class StoreCore:
             if self._ready is not None and len(self._ready) < self.READY and not db.in_transaction and \
                     not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone():
                 db.execute('PRAGMA shrink_memory')  # the pages it read
+                # What was read and kept on it (crm.aliases, by its own changes) doesn't know what other connections write
+                as_new = db.as_new
+                db.__dict__.clear()
+                db.__dict__.update(as_new, as_new=as_new)
                 self._ready.append(db)
                 return
         except (sqlite3.Error, AttributeError):  # AttributeError: the service stopped meanwhile
@@ -1185,6 +1189,7 @@ class StoreCore:
                 message_seal.attach(db, self.sealer)
                 db.execute('PRAGMA secure_delete=ON')  # a deleted or replaced message leaves no copy in a free page
             db.kept_rows = db.row_factory
+            db.as_new = dict(db.__dict__)
             if timing is not None:
                 timing['db_connections'] += 1
         else:  # kept from this request's last connect, or an earlier request's: as a new one would be

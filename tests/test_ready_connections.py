@@ -109,6 +109,17 @@ class ReadyConnections(unittest.TestCase):
         os.replace(other, self.store.path)
         self.assertEqual(self.round(lambda db: db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='only_here'").fetchone()[0]), 1)
 
+    def test_what_was_kept_on_it_does_not_hide_what_another_connection_wrote(self):
+        from machine.people import crm
+        self.service()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO org_aliases(alias,target,created_at) VALUES('old.example','new.example','2026-01-01')")
+        self.assertEqual(self.round(crm.aliases), {'old.example': 'new.example'})
+        with sqlite3.connect(self.store.path) as other:
+            other.execute('DELETE FROM org_aliases')
+        other.close()
+        self.assertEqual(self.round(crm.aliases), {})
+
     def test_only_a_few_stay_and_none_after_the_service(self):
         with self.store.keep_open():
             with timing.round_connections(), self.store.connect(), self.store.connect(), self.store.connect(), self.store.connect(), self.store.connect():
