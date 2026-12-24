@@ -93,12 +93,12 @@ def model_state(s):
 
 def ai_state(s):
     """model_state, on a Machine without OpenClaw."""
-    if s.paths.config.exists() and s.ins.own_ai.chosen(s.config()):
+    if s.paths.config.exists() and s.ins.own_install.own_ai.chosen(s.config()):
         return state('done', 'Your Machine has an AI.')
     key = 'Or use an Anthropic API key, in your own terminal: assistant ai anthropic'
     path, found = s.ins.claude_code()
     if not path or not found or found['plan'] == 'free':
-        return state('needs_you', 'Make an Anthropic API key and give it to your Machine in your own terminal.', link=s.ins.own_ai.KEYS['anthropic'],
+        return state('needs_you', 'Make an Anthropic API key and give it to your Machine in your own terminal.', link=s.ins.own_install.own_ai.KEYS['anthropic'],
                      command=f'{s.paths.cli} ai anthropic', terminal=True)
     if not found['signed_in']:
         return state('needs_you', 'Sign in to Claude Code to run your Machine on your Claude plan. ' + key, command='claude auth login', terminal=True)
@@ -171,8 +171,8 @@ def run_model(s):
 
 def run_ai(s):
     try:
-        s.ins.own_ai.choose(s.config(), 'claude')
-    except s.ins.own_ai.Refused as refused:
+        s.ins.own_install.own_ai.choose(s.config(), 'claude')
+    except s.ins.own_install.own_ai.Refused as refused:
         return str(refused), 'claude auth login'
 
 
