@@ -7,12 +7,20 @@ LAYER = 0  # what a label may hold (a leaf)
 WORDS = r"[^\W\d_](?:[^\W_]|[ ,’'&€$£\-/])+"  # a name's accents, an amount too
 MAX = 28
 TAGS = re.compile(r'[@#]|\$(?=[^\W\d_])')  # @sam, #offers, $USD
+SENDS = ('email', 'linkedin', 'x', 'slack', 'whatsapp', 'telegram', 'signal', 'teams', 'imessage', 'intercom')  # the steps that send words to someone
+REPLIES = ('x', 'intercom')  # of those, the ones whose button may say Reply
 GENERIC = ('done', 'mark done', 'dismiss', 'reject', 'snooze', 'change', 'prepare', 'continue', 'do it', 'yes')
 
 
 def label_text(value):
     """A label without what a chat app makes a mention or a tag of."""
     return re.sub(' {2,}', ' ', TAGS.sub('', value)).strip(' ') if TAGS.search(value) else value
+
+
+def send_label(kind, label):
+    """A sending step's button always says Send, or Reply where that is what it does: a run's own words for it (the owner's
+    language, like "Versturen") are replaced, never refused. The app shows it in the owner's language."""
+    return label if re.match(r'(?:Send|Reply)\b' if kind in REPLIES else r'Send(?: |$)', label) else 'Send'
 
 
 def handoff_label(to_name):

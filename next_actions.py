@@ -642,6 +642,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     if value.get('kind') == 'handoff' and value.get('label') and isinstance(value['label'], str) and not value['label'].startswith('Hand off'):
         # Its button always says Hand off: a run's own words for it (the owner's language) are replaced, never refused
         value = {**value, 'label': step_labels.handoff_label(value.get('to_name'))}
+    if value.get('kind') in step_labels.SENDS and value.get('label') and isinstance(value['label'], str):
+        value = {**value, 'label': step_labels.send_label(value['kind'], value['label'])}
     beside = sorted({'do_now', 'send_now'} & set(value))
     if beside:  # a doc edit with do_now in the step came back three times over, since the refusal named neither (2026-11-13)
         raise ValueError(f"{' and '.join(beside)} goes beside next_actions in the save, not inside a step")
@@ -750,7 +752,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use a Gmail or Outlook account of this task’s company')
         result = {'kind': 'email', 'account_id': account['id'], 'from': account['email']}
         if value.get('label'):
-            if value['label']!='Send' and not value['label'].startswith('Send '):raise OwnerError('Email button labels must say Send, such as Send reply')
             result['label']=value['label']
         for field in ('to', 'cc', 'bcc'):
             addresses = value.get(field, [])
@@ -838,8 +839,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use the LinkedIn account belonging to this task')
         result = {'kind': 'linkedin', 'account_id': account['id']}
         if value.get('label'):
-            if value['label'] != 'Send' and not value['label'].startswith('Send '):
-                raise OwnerError('LinkedIn button labels must say Send, such as Send reply')
             result['label'] = value['label']
         if bool(value.get('conversation_id')) == bool(value.get('profile')):
             raise ValueError('A LinkedIn message needs either the conversation_id from this task or a profile slug, not both')
@@ -868,8 +867,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use the X account belonging to this task')
         result = {'kind': 'x', 'account_id': account['id'], 'handle': account['handle']}
         if value.get('label'):
-            if not re.match(r'(?:Send|Reply)\b', value['label']):
-                raise OwnerError('X button labels must say Send or Reply, such as Reply on X')
             result['label'] = value['label']
         threads = x_threads or {}
         if bool(value.get('reply_to')) == bool(value.get('conversation_id')):
@@ -901,8 +898,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use the Slack account of this task’s company')
         result = {'kind': 'slack', 'account_id': account['id']}
         if value.get('label'):
-            if value['label'] != 'Send' and not value['label'].startswith('Send '):
-                raise OwnerError('Slack button labels must say Send, such as Send to Sam')
             result['label'] = value['label']
         if bool((value := slack_person(value, reply_spots)).get('user_id')) == bool(value.get('to_email')):
             raise ValueError('A Slack message needs either the person’s Slack user_id (from a Slack signal) or their work email as to_email (graph with query:<their name> gives it)')
@@ -940,8 +935,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use one of the owner’s WhatsApp accounts')
         result = {'kind': 'whatsapp', 'account_id': account['id']}
         if value.get('label'):
-            if value['label'] != 'Send' and not value['label'].startswith('Send '):
-                raise OwnerError('WhatsApp button labels must say Send, such as Send reply')
             result['label'] = value['label']
         chat = (whatsapp_chats or {}).get(str(value.get('chat_id') or ''))
         if not chat or chat.get('account_id') != account['id']:
@@ -977,8 +970,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise OwnerError('Use one of the owner’s Telegram accounts')
         result = {'kind': 'telegram', 'account_id': account['id']}
         if value.get('label'):
-            if value['label'] != 'Send' and not value['label'].startswith('Send '):
-                raise OwnerError('Telegram button labels must say Send, such as Send reply')
             result['label'] = value['label']
         chat = (telegram_chats or {}).get(str(value.get('chat_id') or ''))
         if not chat or chat.get('account_id') != account['id']:
@@ -1006,8 +997,6 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result = {'kind': 'intercom', 'account_id': account['id'], 'admin_id': str(account['reply_admin_id']),
                   'as_name': account.get('reply_admin_name') or 'your Intercom admin'}
         if value.get('label'):
-            if not re.match(r'(?:Send|Reply)\b', value['label']):
-                raise OwnerError('Intercom button labels must say Send or Reply, such as Send reply')
             result['label'] = value['label']
         conversation = (intercom_conversations or {}).get(str(value.get('conversation_id') or ''))
         if not conversation or conversation.get('account_id') != account['id']:
