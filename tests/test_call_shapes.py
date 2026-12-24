@@ -169,9 +169,14 @@ class CallShapes(unittest.TestCase):
         for text, saved in (('Send to José', ''), ('Send the €120 invoice', ''), ("Send Sam & Ana's $50", ''), ('Send @sam a reply', 'Send sam a reply'),
                             ('Send #3', 'Send 3'), ('Send to #offers', 'Send to offers'), ('Send $USD', 'Send USD'), ('Send @', 'Send')):
             self.assertEqual(self.take({'kind': 'linkedin', 'account_id': 'work-linkedin', 'conversation_id': 'c1', 'body': 'x', 'label': text})['label'], saved or text)
-        for text in ('@Do #it', 'Send\nnow', 'Send <b>', '1 reply', 'Send [x](y)', 'Send a.com', '€120'):
+        for text in ('Send <b>', 'Send [x](y)', 'Send a.com'):
             with self.assertRaisesRegex(ValueError, 'short specific'):
                 self.take({'kind': 'linkedin', 'account_id': 'work-linkedin', 'conversation_id': 'c1', 'body': 'x', 'label': text})
+        for text in ('@Do #it', 'Send\nnow', '1 reply', '€120', 'Versturen'):  # a sending button says Send, whatever the run called it
+            self.assertEqual(self.take({'kind': 'linkedin', 'account_id': 'work-linkedin', 'conversation_id': 'c1', 'body': 'x', 'label': text})['label'], 'Send')
+        for text in ('Draft\nnow', 'Draft <b>', '1 reply', '€120'):
+            with self.assertRaisesRegex(ValueError, 'short specific'):
+                self.take({'kind': 'prepare', 'label': text, 'instructions': 'x'})
 
     def test_do_now_goes_beside_the_steps_and_the_refusal_says_so(self):
         edit = {'kind': 'doc_write', 'op': 'edit', 'file_id': 'doc1', 'changes': SAMPLE['changes']}
