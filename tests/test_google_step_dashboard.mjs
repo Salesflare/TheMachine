@@ -104,6 +104,27 @@ try{
    assert.deepEqual(answers,[`${BACK}?state=${STATE}&code=c`]);
    await context.close();
   }
+  { // the app no longer listens (too late), or never could (its port taken): Google again, or the address
+   const {context,page,pane,text,shot}=await open(AWAY,run(2),['machinePhone',{signIn:true,googleSignIn:true}]);
+   await pane.locator('[data-google="open"]').click();await pane.getByText('Waiting for Google…').waitFor();
+   await page.evaluate(()=>dispatchEvent(new CustomEvent('machinegoogle',{detail:null})));
+   await pane.getByText('Nothing comes back? Paste the address').waitFor();assert.doesNotMatch(await text(),/Waiting for Google/);
+   assert.equal(await pane.locator('[data-google="open"].primary').innerText(),'Open Google again ↗');await shot('8-app-gone');
+   await pane.locator('[data-google="open"]').click();await pane.getByText('Waiting for Google…').waitFor();  // again: it listens again
+   assert.equal(await pane.getByText('Paste the address').count(),0);
+   await page.evaluate(()=>dispatchEvent(new CustomEvent('machinegoogle',{detail:null})));
+   await pane.locator('[data-google="field"]').click();await pane.locator('#connect-answer').fill(`${BACK}?state=${STATE}&code=c`);await pane.locator('#connect-answer').press('Enter');
+   await pane.getByText('Working…').waitFor();assert.deepEqual(answers,[`${BACK}?state=${STATE}&code=c`]);
+   await context.close();
+  }
+  { // Cancel: the app hears it, so it stops listening; without Google opened there is nothing to stop
+   for(const opened of [false,true]){
+    const {context,page,pane}=await open(AWAY,run(2),['machineDesktop',{signIn:true,googleSignIn:true}]);
+    if(opened){await pane.locator('[data-google="open"]').click();await pane.getByText('Waiting for Google…').waitFor()}
+    await pane.locator('[data-connect-stop]').click();await pane.locator('.connect-google').waitFor({state:'detached'});
+    assert.deepEqual(await page.evaluate(()=>went),opened?[LINK,'computer.themachine.app://sign-in-stopped']:[]);await context.close();
+   }
+  }
   { // an app from before this one can't hear Google: it pastes
    const {context,pane}=await open(AWAY,run(2),['machinePhone',{signIn:true}]);
    assert.equal(await pane.locator('#connect-answer').count(),1);await context.close();

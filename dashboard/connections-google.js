@@ -2,7 +2,7 @@
 // Calendar, Search Console; machine/sources/google_step.py). connections-cards.js draws it only once this part is in.
 // Google comes back only to 127.0.0.1 of the device with the browser. The Machine listens there on its own computer
 // (google.here), The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
-// the page was closed). Any other browser shows a page that doesn't open: they copy its address and paste it.
+// the page was closed, null once it doesn't listen: they open Google again, or paste). Any other browser shows a page that doesn't open: they copy its address and paste it.
 // Its style comes with it
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
 .connect-steps{display:grid;gap:16px;margin:8px 0 0;padding-left:22px}.connect-steps li{padding-left:2px}.connect-steps li>span,.connect-steps label{display:block;margin-bottom:8px;line-height:1.45}.connect-google a.btn-link.primary{background:var(--mint);border-color:var(--mint);color:var(--charcoal)}
@@ -15,17 +15,19 @@ const G_WHY={address:()=>t('That isn’t the address of that page. It starts wit
  denied:()=>t('Access wasn’t allowed on Google’s page. Open it again to allow it.'),other:g=>t('That was another Google account. Sign in as {}.',g.email),closed:()=>t('Google’s page was closed. Open it again to go on.')};
 const gPaste=()=>!!navigator.clipboard?.readText&&!gStep.noPaste;
 function googleStep(r){const g=r.question.google,key=r.session+'/'+r.question.id;if(gStep.key!==key)gStep={key,why:g.why,open:g.why==='address'};
- const app=gApp(),self=(app||g.here&&gLocal)&&!gStep.paste,open=gStep.open,why=G_WHY[gStep.why]?.(g),clip=gPaste();
+ const app=gApp(),self=(app||g.here&&gLocal)&&!gStep.paste,open=gStep.open,gone=gStep.gone,why=G_WHY[gStep.why]?.(g),clip=gPaste();
  const who=t(g.again?'Sign in as {} and allow access again.':'Sign in as {} and allow read-only access.',g.email);
- const go=html`<a class="btn-link${open?'':' primary'}" href="${safeHref(g.url)}" target="_blank" rel="noopener" data-google="open">${t(open||why?'Open Google again':'Open Google')} ↗</a>`;
+ const go=html`<a class="btn-link${open&&!gone?'':' primary'}" href="${safeHref(g.url)}" target="_blank" rel="noopener" data-google="open">${t(open||why?'Open Google again':'Open Google')} ↗</a>`;
  const said=why?html`<p class="alert" role="status">${why}</p>`:'';
- if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open?html`<span class="muted" role="status">${t('Waiting for Google…')}</span>`:''}</div>${open&&!app?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
+ if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open&&!gone?html`<span class="muted" role="status">${t('Waiting for Google…')}</span>`:''}</div>${gone||open&&!app?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
  return html`${said}<form class="connect-form connect-google" data-google-form><ol class="connect-steps"><li><span>${who} ${t('Your browser then shows a page that doesn’t open. That’s right.')}</span>${go}</li><li><label for="connect-answer">${t('Copy that page’s address, come back here and paste it.')}</label><div class="connect-row"><input id="connect-answer" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…">${clip?html`<button type="button"${open?html` class="primary"`:''} data-google="paste">${t('Paste')}</button>`:html`<button${open?html` class="primary"`:''}>${t('Continue')}</button>`}</div></li></ol></form>`}
 // The field has the cursor once Google's page has opened; not on a phone, where the keyboard would cover the steps
 function googleDraw(){$('#connect-add').dataset.sig='';renderConnectRun();if(gStep.open&&!matchMedia('(pointer:coarse)').matches)$('#connect-answer')?.focus()}
 function googleSend(text){text=text.trim();if(text&&connectRun?.question?.google)connectAnswer(text)}
+// Cancel: the app stops listening too
+document.addEventListener('click',e=>{if(gStep.open&&gApp()&&e.target.closest('[data-connect-stop]')){gStep={};location.assign('computer.themachine.app://sign-in-stopped')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-google]'),does=b?.dataset.google,g=connectRun?.question?.google;if(!g)return;
- if(does==='open'){if(gApp()){e.preventDefault();location.assign(g.url)} // as the ChatGPT sign-in: the app sees the address leave
+ if(does==='open'){gStep.gone=false;if(gApp()){gStep.paste=false;e.preventDefault();location.assign(g.url)} // as the ChatGPT sign-in: the app sees the address leave
   gStep.open=true;gStep.why='';setTimeout(googleDraw)} // once the link itself has opened
  else if(does==='field'){gStep.paste=true;googleDraw()}
  else if(does==='paste'){let text='';try{text=await navigator.clipboard.readText()}catch{gStep.noPaste=true;googleDraw();$('#connect-answer')?.focus();toast(t('Paste it in the field yourself.'));return}
@@ -33,6 +35,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-goog
 document.addEventListener('submit',e=>{if(e.target.closest('[data-google-form]')){e.preventDefault();googleSend($('#connect-answer').value)}});
 document.addEventListener('paste',e=>{if(e.target.closest?.('[data-google-form]'))setTimeout(()=>googleSend($('#connect-answer')?.value||''))});
 // What came back holds a one-time code: only to the Machine, never shown
-addEventListener('machinegoogle',e=>{const g=connectRun?.question?.google;if(!g||typeof e.detail!=='string')return;
+addEventListener('machinegoogle',e=>{const g=connectRun?.question?.google;if(!g)return;
+ if(e.detail===null){if(gStep.open&&!(g.here&&gLocal)){gStep.gone=true;googleDraw()}return} // on the Machine's own computer the Machine itself has the port
  if(!e.detail){gStep.open=false;gStep.why='closed';googleDraw();return}
  const back=new URL(g.url).searchParams.get('redirect_uri');if(back)googleSend(back+'?'+e.detail)});

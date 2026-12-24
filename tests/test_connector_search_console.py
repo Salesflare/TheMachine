@@ -364,6 +364,23 @@ class Connecting(Base):
         self.assertEqual({f.name: f.read_bytes() for f in home.rglob('*') if f.is_file()}, was)
         self.assertEqual([p.name for p in home.parent.iterdir()], [home.name])
 
+    def test_a_new_sign_in_that_fails_its_last_check_gives_the_old_one_back(self):
+        account, _ = self.connect('Work · Acme', SAM, BACK)
+        home = sc.home_of(self.config, account['id'])
+        (home / 'data' / 'mark').write_text('the one from before')
+        was = {str(f.relative_to(home)): f.read_bytes() for f in home.rglob('*') if f.is_file()}
+        self.world(ended=True)
+
+        def back(ui):  # Google says yes and the new one lists the sites; then the check of the whole connection fails
+            self.world(ended=False)
+            return BACK
+        with patch.object(onboarding, 'check', return_value='search_console_permission'), self.assertRaises(onboarding.SetupError):
+            self.connect(back, account_id=account['id'], reconnect=True)
+        self.assertEqual({str(f.relative_to(home)): f.read_bytes() for f in home.rglob('*') if f.is_file()}, was)
+        self.world(ended=True)
+        self.connect(back, account_id=account['id'], reconnect=True)  # one that works takes its place
+        self.assertFalse((home / 'data' / 'mark').exists())
+
     def test_disconnecting_removes_only_its_own_sign_in(self):
         account, _ = self.connect('Work · Acme', SAM, BACK)
         onboarding.disconnect(self.path, account['id'])

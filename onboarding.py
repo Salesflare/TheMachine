@@ -2185,8 +2185,9 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
     place = Path(place).expanduser() if place else None
     before = place.read_text() if place and place.is_file() else None
     try:
-        STEPS.get(service, step_plugin)(config, account, ui)
-        error = None if service == 'ticktick' else check_new(config, account, ui, service)  # TickTick checks before saving
+        with importlib.import_module('machine.sources.google_step').keeping(config, account):
+            STEPS.get(service, step_plugin)(config, account, ui)
+            error = None if service == 'ticktick' else check_new(config, account, ui, service)  # TickTick checks before saving
     except SetupError:
         if before is not None and place.read_text() != before:
             write_private(place, before)

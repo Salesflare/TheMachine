@@ -1,8 +1,14 @@
 """Google's page in a setup with the owner's own Google app (machine/sources/google_step.py): a browser on this computer finishes
 by itself, and closing Google's page, coming back late or a wrong address asks again with a link that works. No live calls."""
+import base64
 import http.client
+import json
+import os
 import socket
+import stat
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -162,6 +168,57 @@ class AsksAgainTest(Setup):
         with patch.object(ui, 'say') as say, self.assertRaisesRegex(onboarding.SetupError, 'not the address'):
             google_step.sign_in(onboarding, ui, 'sam@acme.example', False, lambda: link(self.back), lambda landed: '')
         self.assertIn('allow read-only access', say.call_args[0][0])
+
+
+class KeepsWhatWorkedTest(unittest.TestCase):
+    """gog writes a new sign-in over the old one at once. When the setup then fails, Gmail and Calendar get the old one back."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.ring = Path(folder.name) / 'keyring'
+        self.ring.mkdir()
+        listed = json.dumps({'clients': [{'client': 'work', 'path': str(Path(folder.name) / 'credentials-work.json')}]})
+        run = patch.object(onboarding, 'run', lambda args, **more: subprocess.CompletedProcess(args, 0, listed, ''))
+        run.start()
+        self.addCleanup(run.stop)
+        self.config, self.account = {'gog': '/fake/gog'}, {'id': 'g', 'service': 'gmail', 'transport': 'gog', 'email': 'Sam@acme.example', 'client': 'work'}
+        for key in ('token:work:sam@acme.example', 'token-sub:work:123', 'token:work:kim@acme.example', 'client/work/client-secret'):
+            self.file(key).write_text('old')
+
+    def file(self, key):
+        return self.ring / ('_gogcli_key_v1_' + base64.urlsafe_b64encode(key.encode()).decode().rstrip('='))
+
+    def setup_that(self, fails, *writes):
+        with google_step.keeping(self.config, self.account):
+            for key in writes:
+                self.file(key).write_text('new')
+            if fails:
+                raise fails
+
+    def test_a_failed_setup_puts_the_old_sign_in_back(self):
+        for service in ('gmail', 'calendar'):
+            self.account['service'] = service
+            for error in (onboarding.SetupError('Stopped'), subprocess.TimeoutExpired('gog', 1)):
+                with self.assertRaises(type(error)):
+                    self.setup_that(error, 'token:work:sam@acme.example', 'token-sub:work:123')
+                for key in ('token:work:sam@acme.example', 'token-sub:work:123'):
+                    self.assertEqual(self.file(key).read_text(), 'old')
+                    if os.name != 'nt':
+                        self.assertEqual(stat.S_IMODE(self.file(key).stat().st_mode), 0o600)
+                self.assertEqual(len(list(self.ring.iterdir())), 4)
+
+    def test_one_that_works_stays(self):
+        self.setup_that(None, 'token:work:sam@acme.example')
+        self.assertEqual(self.file('token:work:sam@acme.example').read_text(), 'new')
+
+    def test_another_address_that_signed_in_meanwhile_is_left_alone(self):
+        with self.assertRaises(onboarding.SetupError):
+            self.setup_that(onboarding.SetupError('Stopped'), 'token:work:kim@acme.example')
+        self.assertEqual(self.file('token:work:kim@acme.example').read_text(), 'new')
+        with self.assertRaises(onboarding.SetupError):  # also when this one's goes back
+            self.setup_that(onboarding.SetupError('Stopped'), 'token:work:sam@acme.example', 'client/work/client-secret')
+        self.assertEqual([self.file(k).read_text() for k in ('token:work:sam@acme.example', 'token:work:kim@acme.example', 'client/work/client-secret')], ['old', 'new', 'new'])
 
 
 if __name__ == '__main__':

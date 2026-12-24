@@ -12,12 +12,17 @@ in one of three ways:
 Closing Google's page, coming back late, or a wrong address or account never ends the setup: it asks again, with a link that
 works and `why`. A terminal is asked once. The address holds a one-time code, worth nothing without the verifier gog keeps:
 it is never logged or shown."""
+import base64
+import binascii
 import contextlib
 import hmac
 import http.server
+import json
+import os
 import re
 import threading
 import urllib.parse
+from pathlib import Path
 
 import i18n
 
@@ -62,6 +67,59 @@ def sign_in(ob, ui, email, again, start, finish):
             return
         if not web:
             raise ob.SetupError(*WHY[why])
+
+
+@contextlib.contextmanager
+def keeping(config, account):
+    """Around a setup and its check: when either fails or stops, the Google sign-in this account had before is put back. gog
+    writes a new one over it as soon as Google said yes, also with a box left unticked."""
+    before = _files(config, account)
+    try:
+        yield
+    except BaseException:
+        if before:
+            _put_back(before, _files(config, account), account)
+        raise
+
+
+def _files(config, account):
+    """{file: its bytes} of the Google sign-ins this account reads with: Search Console's own folder, or gog's keyring."""
+    import onboarding as ob
+    try:
+        if account.get('service') == 'search_console':
+            from connectors import search_console
+            return {f: f.read_bytes() for f in search_console.home_of(config, account['id']).rglob('*') if f.is_file()}
+        if account.get('service') not in ('gmail', 'calendar') or account.get('transport') != 'gog' or not config.get('gog'):
+            return {}
+        listed = ob.run([config['gog'], 'auth', 'credentials', 'list', '--json'], env=ob.gog_env(config), timeout=20)
+        rings = {Path(c['path']).parent / 'keyring' for c in json.loads(listed.stdout)['clients']}
+        return {f: f.read_bytes() for ring in rings for f in ring.glob('_gogcli_key_v1_*') if _key(f).startswith(('token:', 'token-sub:'))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def _key(file):
+    """What a file of gog's keyring holds: token:<app>:<address>, token-sub:<app>:<Google's ID>, client/..."""
+    name = file.name.removeprefix('_gogcli_key_v1_')
+    try:
+        return base64.urlsafe_b64decode(name + '=' * (-len(name) % 4)).decode()
+    except (binascii.Error, ValueError):
+        return ''
+
+
+def _put_back(before, now, account):
+    changed = [f for f, was in before.items() if now.get(f) != was]
+    if account.get('service') != 'search_console':  # never another address's, signed in again meanwhile
+        own = [f for f in changed if _key(f).lower().endswith(':' + str(account.get('email')).lower())]
+        changed = own and own + [f for f in changed if _key(f).startswith('token-sub:')]
+    for file in now.keys() - before.keys() if account.get('service') == 'search_console' else ():  # what the new one added
+        file.unlink(missing_ok=True)
+    for file in changed:
+        file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fresh = file.with_name(file.name + '.back')
+        with open(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as out:
+            out.write(before[file])
+        os.replace(fresh, file)
 
 
 def refused(result):
