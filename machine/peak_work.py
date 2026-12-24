@@ -84,6 +84,12 @@ def stop():
         _busy.set()
 
 
+def programs():
+    """Which programs of the service's own run now (CHILDREN), as far as this computer lets it note them."""
+    with _lock:
+        return sorted({m[0] for m in _open} & set(CHILDREN))
+
+
 @contextlib.contextmanager
 def mark(work):
     """This kind of work runs while the block does. It costs two short reads, and one a second."""
