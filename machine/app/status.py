@@ -253,9 +253,9 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
-    choose = openclaw_off.never(config)  # its AI is chosen in Settings (machine/app/own_ai.py)
-    if choose and not model:
-        items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': '#settings/model', 'action': 'Choose', 'stay': True})
+    choose = openclaw_off.chooses_ai(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
+    if openclaw_off.never(config) and not model:
+        items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
