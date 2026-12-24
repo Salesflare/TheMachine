@@ -80,8 +80,10 @@ class StartMessage:
         self.marked = at
 
     def slowest(self, floor=0.1, most=8):
-        """The parts that took at least `floor` seconds, slowest first, as name:seconds."""
+        """The parts that took at least `floor` seconds, slowest first, as name:seconds, then what the others took together."""
         spans = sorted(((s, n) for n, s in self.spans.items() if s >= floor), reverse=True)[:most]
+        others = sum(self.spans.values()) - sum(s for s, _ in spans)
+        spans += [(others, 'others')] if others >= floor else []
         return ','.join(f'{n}:{s:.1f}' for s, n in spans) or '-'
 
     def base_room(self):

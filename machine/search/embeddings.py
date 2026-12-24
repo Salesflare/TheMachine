@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import array
 import collections
+import concurrent.futures
 import contextlib
 import heapq
 import http.client
@@ -408,6 +409,22 @@ def preparation_vectors(settings, texts, timeout, foreground):
         raise
     finally:
         LANE.preparation -= time.monotonic() - start
+
+
+def shared(answer, timeout):
+    """The answer of a request another thread has under way (a future), within this thread's own time for a preparation.
+    Counts as this thread's own request does: its wait, and its failure."""
+    start, budget = time.monotonic(), getattr(LANE, 'preparation', None)
+    try:
+        return answer.result(max(0.0, timeout if budget is None else min(timeout, budget)))
+    except (EmbeddingError, concurrent.futures.TimeoutError) as error:
+        failed = error if isinstance(error, EmbeddingError) else EmbeddingError('busy' if budget is None else 'preparation_budget')
+        if getattr(LANE, 'failures', None) is not None:
+            LANE.failures.append(str(failed))
+        raise failed from None
+    finally:
+        if budget is not None:
+            LANE.preparation = budget - (time.monotonic() - start)
 
 
 @contextlib.contextmanager

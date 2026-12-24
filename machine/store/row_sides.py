@@ -28,6 +28,7 @@ The backfill runs with the nightly retention (retention.run), in short batches, 
 so it is done once per row and a second night finds nothing to do."""
 from __future__ import annotations
 
+import functools
 import json
 
 from timeutil import now
@@ -106,6 +107,12 @@ def fact_side(db, row, accounts):
     if side is None and row['suggestion_id']:
         side = todo_side(db, row['suggestion_id'], accounts)
     return side
+
+
+def fact_sides(db, facts, accounts):
+    """{fact id: its side} of many facts (fact_side), each to-do read once."""
+    of = functools.lru_cache(maxsize=None)(lambda sid: todo_side(db, sid, accounts))
+    return {f['id']: f['side'] if f.get('side') in AREAS else of(f['suggestion_id']) if f['suggestion_id'] else None for f in facts}
 
 
 def fact(db, fact_id):

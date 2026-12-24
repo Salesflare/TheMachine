@@ -200,6 +200,8 @@ class Start(unittest.TestCase):
         start = start_message.StartMessage(3000)
         start.spans = {'related': 2.04, 'facts': 0.5, 'hint': 0.01}
         self.assertEqual(start.slowest(), 'related:2.0,facts:0.5')
+        start.spans.update(hint=0.07, area=0.08)  # each too little to name, together not
+        self.assertEqual(start.slowest(), 'related:2.0,facts:0.5,others:0.1')
 
     def test_why_a_call_was_unavailable_is_logged_once_as_a_code(self):
         status = {'action': 'status', 'kind': 'routine', 'job_id': 'e' * 32}
