@@ -507,13 +507,14 @@ def toward(path, want, run, sleep, wait):
             config.pop(openclaw_off.WANT)
         onboarding.save(path, config)
     now, cut = here(config), last.get('to') if last and not last.get('done') else None
+    anew = False
     why = [] if want == 'on' or now == 'on' or cut else stays_needed(config, now == 'lean', sleep)
     if cut and want != 'on' and cut != 'back':
         turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
         now = cut
     elif cut or now != 'on' and (want == 'on' or why):
         back(path, run, sleep=sleep, **wait)
-        now = 'on'
+        now, anew = 'on', True
     if want == 'on':
         return []
     if now == 'off' and alive(run, last.get('unit') or openclaw_gateway.unit(run)):  # someone started it since
@@ -521,6 +522,8 @@ def toward(path, want, run, sleep, wait):
     for to in ('off', 'lean') if want == 'off' else ('lean',):
         if now == to:
             break
+        if to == 'lean' and anew and (left := stays_needed(config, True, sleep)):  # a Gateway answers before it can make our calls
+            return left
         try:
             turn(path, True if to == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
             break
@@ -534,11 +537,11 @@ def toward(path, want, run, sleep, wait):
 def stays_needed(config, lean, sleep):
     """Why a Machine that is off or lean needs all of OpenClaw again. Asked again before it counts: a Gateway that starts anew, or a file that
     is just being written, is over in a moment."""
-    for pause in (15, 15, 30) if lean else (5, 0):
+    for pause in (0, 20, 20, 20) if lean else (0, 5):
+        sleep(pause)
         why = needs(config, lean=lean, busy=False)
         if not why:
             return []
-        sleep(pause)
     return why
 
 
