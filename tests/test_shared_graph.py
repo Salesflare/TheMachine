@@ -491,6 +491,39 @@ class SharedGraph(unittest.TestCase):
         self.assertNotIn('Wire alert', titles)  # automated mail
         self.assertNotIn('Old terms', titles)  # not this week
 
+    def test_held_back_opens_a_message_once_and_follows_every_change(self):
+        """It opened and read every message of the week on each load, to list a few of them."""
+        from machine.shared_graph import kept
+        kept._THREADS.clear()
+        self.olive_mail()
+        self.add(self.own, mail('work', 90, 'Bo Hale <bo@buyer.example>', 'own1@acme.example', 'Acquisition terms', 'Term sheet attached.', 1, 't-deal'))
+
+        def held():
+            with self.own.store.connect() as db, patch.object(kept, 'thread_of', wraps=kept.thread_of) as opened:
+                now = self.own.held_back(db)
+                again = opened.call_count
+                kept_before, calls = dict(kept._THREADS), kept._THREADS
+                calls.clear()
+                self.assertEqual(self.own.held_back(db), now)  # the same as from nothing
+                calls.clear()
+                calls.update(kept_before)
+            return [h['title'] for h in now], again
+        before, first = held()
+        self.assertGreater(first, 3)
+        self.assertNotIn('Acquisition terms', before)
+        self.assertEqual(held(), (before, 0))
+        self.judge(self.own, ('work-90', 'sensitive', 'Bo sent terms'))  # a call is no change to the messages
+        self.assertEqual(held(), (['Acquisition terms', *before], 0))
+        self.add(self.own, mail('work', 93, 'Bo Hale <bo@buyer.example>', 'own1@acme.example', 'Re: Acquisition terms', 'Signed.', 0, 't-deal'))
+        self.assertEqual(held(), (['Re: Acquisition terms', *before], 1))  # only the new one
+        with self.own.store.connect() as db:  # one moves to another thread
+            m = json.loads(db.execute("SELECT metadata FROM events WHERE source_id='work-93'").fetchone()[0])
+            db.execute("UPDATE events SET metadata=? WHERE source_id='work-93'", (json.dumps({**m, 'thread_id': 't-else'}),))
+        self.assertEqual(held(), (['Acquisition terms', *before], 1))
+        with self.own.store.connect() as db:
+            db.execute("UPDATE events SET deleted=1 WHERE source_id='work-90'")
+        self.assertEqual(held(), (before, 0))
+
     def test_a_personal_thread_in_a_work_account_never_goes_not_by_hand_nor_a_later_review(self):
         self.add(self.own, mail('work', 6, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Your daughter', 'Congrats on the graduation!', 1, 't-p'))
         self.judge(self.own, ('work-6', 'personal', 'Lee wrote'))

@@ -3,14 +3,48 @@
 (App.graph_ready). Every kept answer is held against one worked out from nothing."""
 import json
 import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from machine.graph import card_lead
+from machine.web.graph_page import Same
 from test_timeline import graph, intercom, meeting, tg
 import test_timeline
 
 IVY, LEO, MAX = 'email:ivy@globex.example', 'email:leo@globex.example', 'email:max@other.example'
+
+
+class SameAnswer(unittest.TestCase):
+    def test_asks_that_wait_share_the_next_turn_and_never_one_that_started_before_them(self):
+        same, started, go, made = Same(), threading.Event(), threading.Event(), []
+
+        def make():
+            made.append(len(made))
+            if len(made) == 1:
+                started.set()
+                go.wait(10)
+            return made[-1]
+        with ThreadPoolExecutor(6) as pool:
+            first = pool.submit(same.answer, 'a', make)
+            self.assertTrue(started.wait(10))
+            rest = [pool.submit(same.answer, 'a', make) for _ in range(4)]
+            self.assertEqual(pool.submit(same.answer, 'b', lambda: 'b').result(10), 'b')  # another page waits for nobody
+            while pool._work_queue.qsize():
+                time.sleep(0.01)
+            time.sleep(0.1)
+            go.set()
+            self.assertEqual(first.result(10), 0)
+            self.assertEqual([f.result(10) for f in rest], [1] * 4)  # what was saved during the first turn is in theirs
+        self.assertEqual((made, same.turns), ([0, 1], {}))
+        self.assertEqual(same.answer('a', make), 2)
+
+    def test_an_error_reaches_everyone_and_the_next_ask_tries_again(self):
+        same = Same()
+        with self.assertRaises(ValueError):
+            same.answer('a', lambda: int('x'))
+        self.assertEqual((same.answer('a', lambda: 1), same.turns), (1, {}))
 
 
 class GraphOpen(unittest.TestCase):
@@ -156,6 +190,34 @@ class GraphOpen(unittest.TestCase):
         with patch.object(card_lead, 'judge', side_effect=AttributeError):
             self.app.graph_ready()
         self.assertEqual(self.judged(self.app.graph_ready), 2)
+
+    def test_the_lists_come_without_the_boards_and_all_else_is_the_same(self):
+        """People and Organizations ask for part=lists; every other part is as in the whole answer, which has the boards."""
+        import http.client
+        import served
+        from machine.graph import boards
+        self.run_sql("INSERT INTO boards(id,name,stages,source,created_at) VALUES(1,'Partners','[{\"name\":\"Lead\"}]','owner',?)", tg.at(1))
+        self.run_sql("INSERT INTO projects(id,name,created_at,board_id,stage,value) VALUES(1,'Globex deal',?,1,'Lead',10)", tg.at(1))
+        with self.store.connect() as db, patch.object(boards.graph, 'boards') as made:
+            self.assertEqual(boards.board_list(db), [{'id': 1, 'name': 'Partners', 'side': True, 'visibility': 'team', 'default': False,
+                                                      'stages': [{'name': 'Lead'}, {'name': graph.STALLED, 'side': True}], 'deal': True}])
+            made.assert_not_called()
+        self.app.token, self.app.owner_token, self.app.stop = 'test-token', 'owner-key', threading.Event()
+        self.app.config = {**self.app.config, 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
+        port = served.serve(self)
+
+        def get(path):
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+            conn.request('GET', path, headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            answer = json.loads(conn.getresponse().read())
+            conn.close()
+            return answer
+        whole, lists, pick = get('/api/graph'), get('/api/graph?part=lists'), get('/api/graph?part=pick')
+        apart = {'boards', 'board_suggestions', 'project_names', 'person_names'}
+        self.assertEqual(set(whole) - set(lists), apart)
+        self.assertEqual({k: v for k, v in lists.items() if k != '_token'}, {k: v for k, v in whole.items() if k not in apart | {'_token'}})
+        self.assertEqual(pick, {'board_list': whole['board_list'], 'person_names': whole['person_names']})
+        self.assertEqual([b['name'] for b in whole['boards']], ['Partners'])
 
     def test_nothing_is_made_ahead_beside_a_do_it_or_a_review(self):
         self.app.stop, self.app.fleet = threading.Event(), None

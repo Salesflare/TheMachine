@@ -486,6 +486,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   `MachineCardsStore` mixin: The Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
+  `machine/web/graph_page.py` (what a Graph record's page and the Graph's lists answer, once for all who ask at the same time),
   `machine/web/comments.py` (what a browser gets, without its comments), `machine/web/newest.py` (search as you type: one
   search at a time per page, and only the newest waits),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
