@@ -234,7 +234,7 @@ class GraphOpen(unittest.TestCase):
             self.assertEqual(len(graph.intercom_index(db)), 4)
 
     def test_made_ahead_after_a_build_and_not_again_while_nothing_changed(self):
-        self.app.stop, self.app.fleet = threading.Event(), None
+        self.app.stop, self.app.graph_dirty, self.app.fleet = threading.Event(), threading.Event(), None
         self.assertEqual(self.judged(self.app.graph_ready), 2)
         self.assertEqual(self.judged(lambda: self.app.graph_timeline(LEO)), 0)
         with patch.object(card_lead, 'judge') as judge:
@@ -245,7 +245,7 @@ class GraphOpen(unittest.TestCase):
             judge.assert_called()
 
     def test_an_error_ahead_of_a_page_never_stops_the_graph_worker(self):
-        self.app.stop, self.app.fleet = threading.Event(), None
+        self.app.stop, self.app.graph_dirty, self.app.fleet = threading.Event(), threading.Event(), None
         with patch.object(card_lead, 'judge', side_effect=AttributeError):
             self.app.graph_ready()
         self.assertEqual(self.judged(self.app.graph_ready), 2)
@@ -303,11 +303,14 @@ class GraphOpen(unittest.TestCase):
             self.assertEqual(graph.own_domain(None, key, team), 'org:' + str(key or '') in team[0] or any(i.endswith(tail) for i in team[1]), key)
 
     def test_nothing_is_made_ahead_beside_a_do_it_or_a_review(self):
-        self.app.stop, self.app.fleet = threading.Event(), None
+        self.app.stop, self.app.graph_dirty, self.app.fleet = threading.Event(), threading.Event(), None
         with patch('machine.apart.running', return_value=True):
             self.assertEqual(self.judged(self.app.graph_ready), 0)
         with patch('machine.apart.running', side_effect=[False, True]):  # one starts meanwhile
             self.assertEqual(self.judged(self.app.graph_ready), 0)
+        self.app.graph_dirty.set()  # an edit: its build goes first
+        self.assertEqual(self.judged(self.app.graph_ready), 0)
+        self.app.graph_dirty.clear()
         self.assertEqual(self.judged(self.app.graph_ready), 2)  # the next minute
 
 
