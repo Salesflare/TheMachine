@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 import fake_openai
 from machine import chatgpt_plan
+from machine.engine import own_ai
 from machine.credentials import __main__ as command
 from machine.credentials import own_chatgpt as own
 from machine.credentials.vault import VaultError
@@ -427,6 +428,13 @@ class OwnSignIn(unittest.TestCase):
         self.assertTrue(self.record()['background'])
         self.assertEqual(run('chatgpt-sign-out'), (0, 'Signed out.\n'))
         self.assertEqual(run('chatgpt-sign-in', return_value=False)[0], 1)
+        with mock.patch.object(command.webbrowser, 'open', side_effect=AssertionError), mock.patch.object(own.Attempt, 'wait', lambda self: 'signed_in'), \
+                mock.patch('machine.engine.own_ai.choose') as choose:
+            code, text = run('chatgpt-sign-in', '--background', '--link', '--use')
+            self.assertEqual((code, text.splitlines()[-1], choose.call_args.args[1]), (0, 'signed_in', 'chatgpt'))
+            self.assertIn('https://auth.openai.com/', text)
+            choose.side_effect = own_ai.Refused('no')
+            self.assertEqual(run('chatgpt-sign-in', '--link', '--use')[1].splitlines()[-1], 'no_answer')
         self.assertEqual(run('chatgpt-sign-in', config={own.FLAG: False})[0], 2)
 
 
