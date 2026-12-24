@@ -134,8 +134,7 @@ def _intercom(config, account, what, query, id, offset):
             value = {'operator': 'OR', 'value': [{'field': 'contact_ids', 'operator': '=', 'value': i} for i in ids]}
         else:
             value = {'operator': 'OR', 'value': [{'field': f, 'operator': '~', 'value': query} for f in ('source.body', 'source.subject')]}
-        rows = [_brief(account, connector, r) for r in search('conversations', value)]
-        return {'found': [r for r in rows if not _left_out(config, account, r['title'], r['first_message'], r['from'])],
+        return {'found': [_brief(account, connector, r) for r in search('conversations', value) if not _left_out(config, account, *_said_first(r))],
                 'note': 'Words are found in a conversation’s first message only. Read one whole with look conversation.'}
     if what == 'contacts':
         return {'found': [slim({k: p.get(k) for k in ('id', 'role', 'name', 'email', 'phone', 'external_id', 'location', 'custom_attributes', 'unsubscribed_from_emails')}
@@ -149,6 +148,13 @@ def _intercom(config, account, what, query, id, offset):
 
 def _day(value):
     return time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(value)) if type(value) is int and 0 < value < 1 << 33 else None
+
+
+def _said_first(raw):
+    """A conversation's title, first message and sender, whole."""
+    source = raw.get('source') if isinstance(raw.get('source'), dict) else {}
+    author = source.get('author') if isinstance(source.get('author'), dict) else {}
+    return plain_html(str(raw.get('title') or source.get('subject') or '')), plain_html(str(source.get('body') or '')), str(author.get('email') or author.get('name') or '')
 
 
 def _brief(account, connector, raw):
@@ -170,11 +176,16 @@ def _conversation(config, account, connector, raw, helpers):
         raise Refused('The owner keeps conversations like this one out of The Machine.')
     return slim({'id': event['source_id'], 'title': event['title'], 'customer': about.get('contact_name'), 'customer_email': about.get('contact_email'), 'state': about.get('state'),
                  'assignee': about.get('assignee_name'), 'updated': event['occurred_at'], 'url': about.get('source_url')}) | {
-                     'text': _times(event['body']), **({'shortened': True} if about.get('truncated') else {})}
+                     'text': _ends(_times(event['body'])), **({'shortened': True} if about.get('truncated') else {})}
 
 
 def _times(text):
     return re.sub(r'(?m)^(\d{9,11})(?= · )', lambda m: _day(int(m[1])) or m[1], text)
+
+
+def _ends(text, most=14_000):
+    """A long conversation's beginning and its latest words: what is asked for is mostly at the end."""
+    return text if len(text) <= most else f'{text[:most // 4]}\n[… {len(text) - most} characters left out here …]\n{text[-(most - most // 4):]}'
 
 
 def _article(raw, most):
@@ -201,13 +212,24 @@ def _salesflare(config, account, what, query, id, offset):
         return {'found': slim(source.get('/pipelines'), 50)}
     if what == 'feed':
         rows = [r for r in source.get(f'/accounts/{id}/feed', {'limit': 20}) or [] if isinstance(r, dict)]
-        rows = [r for r in rows if not _left_out(config, account, r.get('subject') or r.get('title'), str(r.get('body') or r.get('notes') or ''), str(r.get('from') or ''))]
+        rows = [r for r in rows if not _left_out(config, account, *_crm_words(r))]
         return {'found': [slim(r) for r in rows]}
     params = {'limit': ROWS, **({'offset': offset} if offset else {}), **({'account': id} if id and what in ('tasks', 'opportunities') else {}), **({'search': query} if query else {})}
     rows = source.get('/' + what, params)
     if not isinstance(rows, list):
         raise SourceError('salesflare_invalid_list')
     return {'found': [slim(r) for r in rows[:ROWS]], **({'more': f'Ask again with offset {offset + ROWS}.'} if len(rows) >= ROWS else {})}
+
+
+def _crm_words(row):
+    """A feed row's subject, words and sender: a mail has them one level down (salesflare.salesflare_email_event)."""
+    mail = row['email'] if isinstance(row.get('email'), dict) else {}
+    parts = mail.get('body') if isinstance(mail.get('body'), list) else [mail.get('body')]
+    body = '\n'.join(plain_html(str(p.get('content') or '') if isinstance(p, dict) else str(p or '')) for p in parts)
+    sender = (mail.get('addresses') or {}).get('from') if isinstance(mail.get('addresses'), dict) else row.get('from')
+    sender = ' '.join(str(s.get('email') or '') if isinstance(s, dict) else str(s or '') for s in (sender if isinstance(sender, list) else [sender]))
+    words = '\n'.join(plain_html(str(row.get(k) or '')) for k in ('body', 'notes', 'description'))
+    return mail.get('subject') or row.get('subject') or row.get('title'), body + '\n' + words, sender
 
 
 def _left_out(config, account, title, body, sender):

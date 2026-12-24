@@ -202,6 +202,7 @@
  "Not added: {}. Fix it and try again (a draft from here has no attachments).",
  "Not allowed",
  "Not done: e{} {}.",
+ "Not done: the code is for {}, and this field is on another site.",
  "Not done: {}.",
  "Not enough free disk to keep a copy of OpenClaw ({} MB) and room to put it back before updating it. It stays on the version it runs.",
  "Not enough free disk to put OpenClaw's data from before back ({} MB). Nothing changed.",

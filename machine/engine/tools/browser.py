@@ -12,10 +12,12 @@ import re
 import shutil
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
-from machine import browser_person
+from machine import browser_person, site_names
 from machine.browser import task_tabs
+from machine.engine import codes
 from machine.engine.tools import browser_chrome, browser_files, browser_owner, browser_record, browser_start, policy
 from machine.engine.tools.browser_chrome import DialogOpen, Gone, Late, Trouble
 
@@ -171,6 +173,7 @@ class Browser:
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
+        self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
         self.waits_until = 0  # how long this call may wait for them
 
     def call(self, args):
@@ -687,7 +690,7 @@ class Browser:
         elif kind == 'type':
             if left := self.keeps(tab, need(ref), str(step.get('text') or '')):
                 return left
-            chrome.write(tab, need(ref), str(step.get('text') or ''), bool(step.get('slowly')))
+            chrome.write(tab, need(ref), self.coded(tab, need(ref), str(step.get('text') or '')), bool(step.get('slowly')))
             if step.get('submit'):
                 chrome.press(tab, 'Enter')
                 if not last:
@@ -738,8 +741,20 @@ class Browser:
         if now.get('native'):
             self.chrome.choose(tab, ref, many)
         else:
-            self.chrome.write(tab, ref, '' if value is None else str(value))
+            self.chrome.write(tab, ref, self.coded(tab, ref, '' if value is None else str(value)))
         return None
+
+    def coded(self, tab, ref, text):
+        """The text with the sign-in code in it where codes.PLACE stands: only for a field of the site that code is for, looked at now."""
+        if codes.PLACE not in text:
+            return text
+        if not self.code:
+            raise Trouble('Not done: no sign-in code was looked up. Use service_lookup, service mail, look code.')
+        site, code = self.code
+        at = urllib.parse.urlsplit(self.chrome.origin(tab, ref))
+        if at.scheme != 'https' or not site_names.own_site(at.hostname) or site_names.registrable(at.hostname) != site:
+            raise Trouble(f'Not done: the code is for {site}, and this field is on another site.')
+        return codes.put(text, code)
 
     def wait(self, tab, step):
         most = min(WAIT, max(0.1, (step.get('timeMs') or step.get('timeoutMs') or (10_000 if any(step.get(k) for k in ('text', 'textGone', 'url')) else 1000)) / 1000))

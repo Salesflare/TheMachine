@@ -8,18 +8,16 @@ import re
 
 import journal_scrub
 import timeutil
-from machine.site_names import registrable
+from machine import mail_quotes
+from machine.meetings import calendar_busy
+from machine.site_names import own_site, registrable
 from machine.sources import exclusions, live_lookup
-from machine.sources.calendar import Calendar, calendar_event, shown_times
+from machine.sources.calendar import Calendar, calendar_event, calendar_owned, calendar_owner_name, shown_times
 from machine.sources.gmail import Gmail, message_event
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES, SourceError
 
 DAYS, MOST, PAGES = 62, 80, 5  # of one calendar question: its days, the events of its answer, the pages read of one calendar
-FRESH, MAILS = 15 * 60, 10  # seconds a code's mail may be old; the newest mails looked at in one mailbox
-# where anyone puts up a page of their own: a page there is not the company whose name is in the address
-ANYONES = ('sites.google.com', 'docs.google.com', 'script.google.com', 'forms.gle', 'storage.googleapis.com', 'github.io', 'gitlab.io', 'vercel.app', 'netlify.app',
-           'pages.dev', 'workers.dev', 'web.app', 'firebaseapp.com', 'herokuapp.com', 'blogspot.com', 'wixsite.com', 'weebly.com', 'notion.site', 'sharepoint.com',
-           'forms.office.com', 'cloudfront.net', 'amazonaws.com', 'azurewebsites.net', 'windows.net')
+FRESH, MAILS = 15 * 60, 25  # seconds a code's mail may be old; the newest mails looked at in one mailbox
 
 
 class LiveReadsApp:
@@ -44,10 +42,13 @@ class LiveReadsApp:
             more = more or cut
             for event in events:
                 about = event['metadata']
+                if not ours and not calendar_owned(about):
+                    continue  # someone else's calendar says nothing of when the owner is busy
                 if ours and (not words or words in f"{event['title']} {event['body']}".casefold()):
                     found.append((event['occurred_at'], {'title': event['title'], **shown_times(event['occurred_at'], about), 'text': event['body'][:500], 'calendar': account['id'],
-                                                         **({'shows_as': 'free'} if about.get('transparency') == 'transparent' else {})}))
-                elif not ours and not words and about.get('transparency') != 'transparent' and not about.get('event_type'):
+                                                         **({'whose': calendar_owner_name(about)} if about.get('access') == 'shared_read_only' else {}),
+                                                         **({} if calendar_busy.blocks(about) else {'shows_as': 'free'})}))
+                elif not ours and not words and calendar_busy.blocks(about):
                     found.append((event['occurred_at'], {'title': 'Busy', **shown_times(event['occurred_at'], about), 'calendar': 'one outside this to-do’s area'}))
         if failed and len(failed) == len(there):
             raise live_lookup.Refused('The calendars gave no answer just now. Carry on with the calendar messages that are collected.')
@@ -56,10 +57,11 @@ class LiveReadsApp:
                 **({'not_read': failed} if failed else {})}
 
     def signin_code(self, job, host):
-        """The newest code that came by mail for this site, in the to-do's own area: {'code', 'from', 'arrived'}."""
+        """The newest code that came by mail for this site, in the to-do's own area: {'code', 'site', 'from', 'arrived'}. The runner keeps
+        the code from the model (machine/engine/tools/lookups.py)."""
         host = str(host or '').lower().rstrip('.')
         site = registrable(host)
-        if '.' not in site or re.fullmatch(r'[\d.]+', host) or any(host == a or host.endswith('.' + a) for a in ANYONES):
+        if not own_site(host):
             raise live_lookup.Refused('A code is only looked up for the site your browser is signing in to, and this page is not one.')
         _, _, _, area = self.doc_run({'job_id': job})
         boxes = [a for a in live_lookup.readable(self.config, MAIL_SERVICES) if self.doc_reaches(a, area)]
@@ -70,7 +72,7 @@ class LiveReadsApp:
             try:
                 for event in _new_mail(self.config, account, since):
                     at = dt.datetime.fromisoformat(event['occurred_at'])
-                    codes = _for(site, event) and codes_in(f"{event['title']}\n{event['body']}")
+                    codes = _for(site, event) and codes_in(_own_words(event))
                     if codes and at >= since and (best is None or at > best[0]):
                         best = at, codes, event
             except (SourceError, KeyError, OSError, ValueError):
@@ -79,7 +81,10 @@ class LiveReadsApp:
             raise live_lookup.Refused('The mailbox gave no answer just now. Ask again in a moment.' if failed == len(boxes) else
                                       f'No mail with a code for {site} came in the last {FRESH // 60} minutes. It can take a minute: wait in the browser, then ask again.')
         at, codes, event = best
-        return {'codes': codes, 'from': event['metadata'].get('from'), 'arrived': f'{at.astimezone(timeutil.local_tz()):%H:%M}'}
+        return {'code': codes[0], 'site': site, 'from': event['metadata'].get('from'), 'arrived': f'{at.astimezone(timeutil.local_tz()):%H:%M}'}
+
+
+_PASSED_ON = re.compile(r'\s*(?:re|aw|antw|sv|vs|fwd?|wg|tr|doorst|rv|enc|i)\s*:', re.I)
 
 
 def _days(first, last):
@@ -124,7 +129,15 @@ def _new_mail(config, account, since):
 def _for(site, event):
     """Whether this mail is the site's own: sent from its domain, or naming it. A page can't get another site's code this way."""
     sender = re.search(r'@([\w.-]+)', str(event['metadata'].get('from') or '').rpartition('<')[2] or str(event['metadata'].get('from') or ''))
-    return bool(sender and registrable(sender[1]) == site) or bool(re.search(r'(?<![\w-])' + re.escape(site) + r'(?![\w-]|\.\w)', f"{event['title']}\n{event['body']}", re.I))
+    return bool(sender and registrable(sender[1]) == site) or bool(re.search(r'(?<![\w-])' + re.escape(site) + r'(?![\w-]|\.\w)', _own_words(event), re.I))
+
+
+def _own_words(event):
+    """The mail without what it quotes or passes on: an old code in there is no answer to this sign-in."""
+    if _PASSED_ON.match(event['title']):
+        return ''
+    lines = str(event['body'] or '').replace('\r', '').split('\n')
+    return '\n'.join([event['title'], *(line for line, old in zip(lines, mail_quotes.quoted(lines, event['title'])) if not old)])
 
 
 def codes_in(text):

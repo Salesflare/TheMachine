@@ -20,7 +20,7 @@ from machine.app.docs import DocsApp  # noqa: E402
 from machine.engine import codes, gate, runner  # noqa: E402
 from machine.engine import tools as engine_tools  # noqa: E402
 from machine.engine.kinds import KINDS, rules  # noqa: E402
-from machine.engine.tools import lookups, owner_settings  # noqa: E402
+from machine.engine.tools import browser, lookups, owner_settings  # noqa: E402
 from machine.main import APP_MIXINS  # noqa: E402
 from machine.sources.live_lookup import Refused  # noqa: E402
 from machine.sources.reading import SourceError  # noqa: E402
@@ -82,6 +82,16 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
         self.assertEqual([e['title'] for e in self.days(query='board')['found']], ['Board'])
         self.assertEqual({scope.rpartition('/')[2] for _, _, scope in self.asked}, {'calendar.readonly'})
 
+    def test_when_another_area_is_busy(self):
+        day = {'start': {'date': '2027-03-20'}, 'end': {'date': '2027-03-21'}}
+        self.meetings = {'work': [], 'home': [meeting('Focus', 5, eventType='focusTime'), meeting('At home', 6, eventType='workingLocation'),
+                                              {'id': 'b', 'summary': 'Birthday', 'eventType': 'birthday', **day}, {'id': 'l', 'summary': 'Leave', 'transparency': 'opaque', **day}]}
+        self.assertEqual([e['title'] for e in self.days()['found']], ['Busy', 'Busy'])
+        self.config['accounts'][3]['calendar_id'] = 'partner@example.com'  # a partner's calendar, read with the owner's sign-in
+        with mock.patch('machine.app.live_reads.calendar_event', lambda *a, **k: {'title': 'Theirs', 'body': '', 'occurred_at': '2027-03-05T08:00:00+00:00',
+                                                                                 'metadata': {'access': 'shared_read_only', 'attendees': []}}):
+            self.assertEqual(self.days()['found'], [])
+
     def test_what_cant_be_asked_of_the_calendar(self):
         for first, last in (('soon', ''), ('2027-03-09', '2027-03-01'), ('2027-01-01', '2027-12-31')):
             with self.subTest(first), self.assertRaises(Refused):
@@ -99,7 +109,7 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
                                mail('2', 'Acme <no-reply@acme.com>', 'Your code', 'Your verification code is 111222.', 5),
                                mail('3', 'Bank <no-reply@bank.example>', 'Your code', 'Your verification code is 999888.', 1)]}
         found = self.signin_code('j', 'login.acme.com')
-        self.assertEqual((found['codes'], 'acme.com' in found['from']), (['482913'], True))  # the newest of that site, never the bank's
+        self.assertEqual((found['code'], found['site'], 'acme.com' in found['from']), ('482913', 'acme.com', True))  # the newest of that site, never the bank's
         with self.assertRaisesRegex(Refused, 'No mail with a code for evil.example'):
             self.signin_code('j', 'evil.example')
         for host in ('sites.google.com', 'someone.github.io', '10.0.0.1', 'localhost', ''):
@@ -108,10 +118,17 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
 
     def test_a_sender_of_another_name_that_names_the_site(self):
         self.mails = {'work': [mail('1', 'no-reply@mailer.example', 'Sign in', 'Sign in to Acme with this code\n\n482 913\n\nhttps://acme.com/help')]}
-        self.assertEqual(self.signin_code('j', 'acme.com')['codes'], ['482 913'])
+        self.assertEqual(self.signin_code('j', 'acme.com')['code'], '482 913')
         for near in ('notacme.com', 'acme.com.evil.example', 'cme.com'):
             with self.subTest(near), self.assertRaises(Refused):
                 self.signin_code('j', near)
+
+    def test_a_code_in_what_a_mail_quotes_or_passes_on(self):
+        old = 'Your verification code is 482913. https://acme.com'
+        self.mails = {'work': [mail('1', 'ann@else.example', 'Fwd: Your code', old), mail('2', 'ann@acme.com', 'Re: Your code', 'Thanks!\n\n> ' + old),
+                               mail('3', 'ann@acme.com', 'Your code', 'Did you see this?\n\nOn Thu, 24 Dec 2026 at 11:00, Bo <bo@acme.com> wrote:\n> ' + old)]}
+        with self.assertRaisesRegex(Refused, 'No mail with a code'):
+            self.signin_code('j', 'acme.com')
 
     def test_only_new_and_only_its_own_area(self):
         self.mails = {'work': [mail('1', 'a@acme.com', 'Code', 'Your verification code is 482913.', 40)], 'home': [mail('2', 'a@acme.com', 'Code', 'Your verification code is 555666.')]}
@@ -145,10 +162,12 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
     def test_the_code_goes_into_the_browser_and_nowhere_else(self):
         run = self.run_of()
         said = lookups.do(run, 'service_lookup', {'service': 'mail', 'look': 'code', 'query': 'bank.example'})
-        self.assertIn('482-913', said)
+        self.assertNotRegex(said, '482.?913')  # the model never has it
+        self.assertIn(codes.PLACE, said)
+        self.assertEqual(run.browser.code, ('acme.com', '482913'))
         for text in ('482913', '482-913', 'it is 482 913.'):
             self.assertNotIn('913', codes.clean(run, text))
-        self.assertEqual(codes.clean(run, {'n': 482913, 'other': 14829135, 'x': 'A482913'}), {'n': codes.GONE, 'other': 14829135, 'x': 'A482913'})
+        self.assertEqual(codes.clean(run, {'n': 482913, 'other': 14829135, 'x': 'A482913', 'G-482913': 1}), {'n': codes.GONE, 'other': 14829135, 'x': 'A482913', codes.GONE: 1})
         kept = [engine_tools.kept(run, item) for item in ({'type': 'result', 'call': '1', 'output': said}, {'type': 'text', 'text': 'I got 482913'},
                 {'type': 'call', 'id': '2', 'name': 'exec', 'arguments': '{"command": "echo 482913", "n": 482913}'},
                 {'type': 'call', 'id': '3', 'name': 'browser', 'arguments': '{"action": "type", "ref": "4", "text": "482913"}'})]
@@ -161,8 +180,23 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
         with mock.patch.object(gate.policy, 'load', lambda *_, **__: SimpleNamespace(decide=lambda *_: SimpleNamespace(refused='', marks={}, awaited=False))):
             for name in ('assistant_signals', 'browser'):
                 gate.call(run, 'c', name, json.dumps({'action': 'x', 'body': 'code 482913'}), tool)
-        self.assertEqual([p['body'] for p in got], ['code ' + codes.GONE, 'code 482913'])
+        self.assertEqual([p['body'] for p in got], ['code ' + codes.GONE, 'code ' + codes.PLACE])
         self.assertNotIn('482913', json.dumps(steps))
+
+    def test_the_browser_puts_it_only_on_its_own_site(self):
+        at = {}
+        here = browser.Browser({}, SimpleNamespace(), lambda: False)
+        here.chrome = SimpleNamespace(origin=lambda tab, ref: at['origin'])
+        self.assertEqual(here.coded(None, 1, 'hello'), 'hello')
+        with self.assertRaisesRegex(browser.Trouble, 'no sign-in code'):
+            here.coded(None, 1, codes.PLACE)
+        here.code = 'acme.com', '482913'
+        at['origin'] = 'https://login.acme.com'
+        self.assertEqual([here.coded(None, 1, t) for t in (codes.PLACE, codes.PLACE + '[1]', codes.PLACE + '[6]', codes.PLACE + '[7]')], ['482913', '4', '3', ''])
+        for origin in ('https://evil.example', 'http://acme.com', 'https://acme.com.evil.example', 'null', ''):  # the frame the field is in, not the tab
+            at['origin'] = origin
+            with self.subTest(origin), self.assertRaisesRegex(browser.Trouble, 'another site'):
+                here.coded(None, 1, codes.PLACE)
 
     def test_only_with_the_page_open(self):
         for url in ('', 'http://acme.com', 'about:blank'):

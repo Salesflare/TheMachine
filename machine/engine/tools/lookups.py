@@ -63,6 +63,9 @@ def _code(run):
     if page.scheme != 'https' or not page.hostname:
         raise live_lookup.Refused('A code is only looked up while your browser is on the page that asks for it. Open that page first.')
     found = run.act('signin_code', {'job_id': run.job, 'host': page.hostname})
-    for code in found['codes']:
-        codes.note(run, code)
-    return {**found, 'note': f'Type it on {page.hostname} and nowhere else. It is kept nowhere; don’t say it.'}
+    code = codes.plain(found.pop('code'))
+    codes.note(run, code)
+    browser.code = found['site'], code
+    return {**found, 'code': f'{len(code)} signs, not shown', 'note': (
+        f'Type {codes.PLACE} in its field: the browser puts the code there, only on {found["site"]}. For a page with a box for each sign, type {codes.PLACE}[1] in the first, '
+        f'{codes.PLACE}[2] in the second, and so on.')}
