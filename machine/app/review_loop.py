@@ -11,6 +11,9 @@ Three guards:
   (unfinished). Its claim is marked review_not_finished, counts as a failure on the batch (review_split), and its next
   batched run no longer hands a body it can't read whole to an agent turn (batch_review.batch_read): that message is
   reviewed on its start and end (batch_shorten).
+  The report says in fixed words (CODES) why the run was an agent turn, how closing the batch went and which kind of AI
+  ran it: without them 61 such reports named no cause (2026-12-24). An engine's own run that stops short ends as an
+  error (review_not_finished), with the same words.
 - Resuming the same claim backs off: 1, 2, 4... minutes by its attempts, up to max_retry_seconds (resume_gap).
 - At most RUNS_PER_HOUR regular runs start in an hour (over_cap). Past that, none starts until the hour has room, and
   ERROR goes to the log and the error reports once an hour. The first look, its digging and the owner's Review now are
@@ -18,11 +21,23 @@ Three guards:
 import datetime as dt
 
 import error_feed
+from machine import chatgpt_plan
 from machine.config import LOG
+from machine.owner_error import OwnerError
+import models
 
 RUNS_PER_HOUR = 20  # usually 2-5 an hour; a board being sorted runs a minute apart for a few runs
 UNFINISHED = 'review_not_finished'  # the claim's last_error once an ok run left it unfinished (Store.review_failed's class)
 HERE = 'machine/app/review_loop.py'
+# Everything a report of an unfinished review can say of its cause: whole codes, all known to error_words.py
+WHY = {**{part: 'agent_' + part for part in ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped', 'next_steps')},
+       'failed': 'agent_batch_failed', 'learning': 'agent_learning', 'body_unread': 'agent_body_unread', 'no_room': 'agent_no_room'}
+REFUSED = ('finish_unread', 'finish_replies', 'finish_waiting', 'finish_left_out', 'finish_expired', 'finish_other_run', 'finish_not_in_batch',
+           'finish_shape', 'finish_refused', 'finish_error')
+NOT_TRIED = 'finish_not_tried'
+AI = ('ai_included', 'ai_claude_plan', 'ai_chatgpt_plan', 'ai_own')
+UNKNOWN = 'agent_unknown'  # a run begun before this was kept
+CODES = (*WHY.values(), *REFUSED, NOT_TRIED, *AI, UNKNOWN)
 
 
 def resume_gap(attempts, settings):
@@ -46,6 +61,39 @@ def report(db, kind, message, function, version=None):
     """ERROR in the log and the error reports (source review): fixed words of this code, never a message's text."""
     LOG.error('review loop %s: %s', kind, message)
     error_feed.record(db, 'review', 'ReviewLoop.' + kind, message, HERE, function, None, version)
+
+
+def ai(config, ref):
+    """Which kind of AI answers with this model: Included AI, a Claude or ChatGPT plan, or one of the owner's own (a key, a local model)."""
+    if (ref or '').partition('/')[0] == models.INCLUDED:
+        return 'ai_included'
+    if (ref or '').startswith('claude-cli/') or (ref or '').startswith('anthropic/') and models.claude_plan_route(config):
+        return 'ai_claude_plan'
+    return 'ai_chatgpt_plan' if ref and (chatgpt_plan.takes(config, ref) or models.oauth_configured(config, ref)) else 'ai_own'
+
+
+def begun(db, run_id, whys, kind):
+    """Keep why this run is an agent turn (WHY's keys, the first two) and which kind of AI it has."""
+    db.execute('UPDATE review_runs SET agent_why=? WHERE run_id=?', (' '.join([*(WHY[w] for w in whys[:2]), kind]), run_id))
+
+
+def refusal(error):
+    """A refused finish_analysis as one code: the error's own (`refusal`), else by its type."""
+    kept = getattr(error, 'refusal', None)
+    return kept if kept in REFUSED else 'finish_refused' if isinstance(error, OwnerError) else 'finish_shape' if isinstance(error, ValueError) else 'finish_error'
+
+
+def note_refusal(db, analysis_id, run_id, error):
+    db.execute('UPDATE analyses SET refused=? WHERE id=? AND owner_run=?', (f'{run_id} {refusal(error)}', analysis_id, run_id))
+
+
+def cause(db, run_id):
+    """The codes of a run that left its claim open: why it was an agent turn, its AI, and the last refusal of its finish."""
+    row = db.execute('SELECT agent_why FROM review_runs WHERE run_id=?', (run_id,)).fetchone()
+    claim = db.execute("SELECT refused FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (run_id,)).fetchone()
+    of, _, code = str(claim and claim[0] or '').partition(' ')
+    said = str(row and row[0] or UNKNOWN).split() + [code if of == run_id else NOT_TRIED]
+    return ' '.join(w for w in said if w in CODES)
 
 
 def unfinished_claim(db, run_id):

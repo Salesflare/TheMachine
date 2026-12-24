@@ -16,6 +16,7 @@ from pathlib import Path
 import error_feed as ef
 import error_words
 import google_api
+from machine.app import review_loop
 from machine.sources.slack import SLACK_LABELS, Slack
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,6 +179,7 @@ class Codes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.found, cls.unread, cls.unused = read_codes(app_sources())
+        cls.found['machine/app/review_loop.py'] = cls.found['machine/app/review_loop.py'] | set(review_loop.CODES)  # said in a report, never raised
         cls.codes = {c for codes in cls.found.values() for c in codes}
 
     def test_every_fixed_code_comes_through_readable(self):

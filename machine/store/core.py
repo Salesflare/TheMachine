@@ -419,7 +419,7 @@ class StoreCore:
             if 'retry_at' not in checkpoint_columns:
                 db.execute('ALTER TABLE checkpoints ADD COLUMN retry_at TEXT')
             review_columns = {r['name'] for r in db.execute('PRAGMA table_info(analyses)')}
-            for column in ['owner_session', 'owner_run', 'last_error', 'error_at', 'resumed_at', 'resumed_from', 'whys']:
+            for column in ['owner_session', 'owner_run', 'last_error', 'error_at', 'resumed_at', 'resumed_from', 'whys', 'refused']:
                 if column not in review_columns:
                     db.execute('ALTER TABLE analyses ADD COLUMN ' + column + ' TEXT')
             if 'attempts' not in review_columns:
@@ -437,7 +437,7 @@ class StoreCore:
             if 'auto' not in {r['name'] for r in db.execute('PRAGMA table_info(profile_runs)')}:
                 db.execute('ALTER TABLE profile_runs ADD COLUMN auto INTEGER NOT NULL DEFAULT 0')
             worker_columns = {r['name'] for r in db.execute('PRAGMA table_info(review_runs)')}
-            for column in ['retry_at', 'unavailable_since', 'error_phase', 'last_error', 'last_error_phase', 'error_at']:
+            for column in ['retry_at', 'unavailable_since', 'error_phase', 'last_error', 'last_error_phase', 'error_at', 'agent_why']:
                 if column not in worker_columns:
                     db.execute('ALTER TABLE review_runs ADD COLUMN ' + column + ' TEXT')
             if 'preview' not in worker_columns:

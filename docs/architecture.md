@@ -255,7 +255,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   promises, facts and notes whole, also when the agent prompt's smaller limit leaves some out.
 
   A run that ends ok but leaves its claim unfinished (an agent turn that never got to finish_analysis) is a review
-  loop: an error in the log and the error reports, and a failure counted on its batch. Its next run reviews the claim
+  loop: an error in the log and the error reports, and a failure counted on its batch. The report says in fixed words
+  why the run was an agent turn, what refused its finish (if anything did) and which kind of AI ran it, never a
+  message's text; a review on The Machine's own engine that stops short ends as an error with the same words. Its next run reviews the claim
   batched and defers a body too long to read here instead of handing it to an agent turn again, so that message is
   set aside after two deferrals until it changes. Resuming the same claim waits 1, 2, 4 minutes and so on by its
   attempts, up to `max_retry_seconds`. At most `max_runs_per_hour` (20) regular runs start in an hour; past that the
