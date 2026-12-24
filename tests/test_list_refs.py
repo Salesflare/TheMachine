@@ -267,7 +267,6 @@ class ListRefs(unittest.TestCase):
             db.execute('CREATE TABLE card_uses(decision_id TEXT PRIMARY KEY,event_ids TEXT)')
             self.assertIsNone(list_refs.holding(db, 'card_uses', 'event_ids', [1]))
             self.assertIsNone(list_refs.keys(db, 'card_uses', 'event_ids', [1]))
-            self.assertEqual(list_refs.where(db, 'card_uses', 'event_ids', [1]), ('1', []))
             db.execute("INSERT INTO card_uses VALUES('d','[1,2]')")
             deletion_reach.gone(db, 'message', [1])
             self.assertEqual(db.execute('SELECT event_ids FROM card_uses').fetchone()[0], '[2]')

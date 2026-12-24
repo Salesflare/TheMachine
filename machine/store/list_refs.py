@@ -217,18 +217,21 @@ def ensure(db):
     return []
 
 
+_ROWS = {mirror: f'SELECT min(rowid),max(rowid) FROM "{of[0]}"' for mirror, of in MIRRORS.items()}  # of its list's table
+_KEPT = {mirror: f'SELECT count(*) FROM "{mirror}"' for mirror in MIRRORS}
+
+
 def fill(db, mirrors=None):
     """Each side table again from its list, FILL_ROWS list rows per statement, in the caller's transaction. Running it
     again gives the same rows. Returns {side table: rows}."""
     out = {}
     for mirror in mirrors or MIRRORS:
-        table = MIRRORS[mirror][0]
         clear, insert = FILL[mirror]
-        low, high = db.execute(f'SELECT min(rowid),max(rowid) FROM "{table}"').fetchone()  # table: from MIRRORS
+        low, high = db.execute(_ROWS[mirror]).fetchone()
         for start in range(low or 0, (high or -1) + 1, FILL_ROWS):
             db.execute(clear, (start, start + FILL_ROWS - 1))
             db.execute(insert, (start, start + FILL_ROWS - 1))
-        out[mirror] = db.execute(f'SELECT count(*) FROM "{mirror}"').fetchone()[0]  # mirror: from MIRRORS
+        out[mirror] = db.execute(_KEPT[mirror]).fetchone()[0]
     return out
 
 
@@ -248,15 +251,6 @@ def holding(db, table, column, ids):
         for row in db.execute(HOLDING[mirror], (json.dumps(ids[start:start + CHUNK]),)):
             out[row[0]] = tuple(row)
     return sorted(out.values())
-
-
-def where(db, table, column, ids):
-    """(sql, args) for a SELECT on `table`: only the rows whose `column` may hold one of `ids`, by its side table
-    ('rowid IN ...'); without one, every row ('1', the scan as before). The caller's own check on each list decides."""
-    found = holding(db, table, column, ids)
-    if found is None:
-        return '1', []
-    return 'rowid IN (SELECT value FROM json_each(?))', [json.dumps([row[0] for row in found])]
 
 
 def keys(db, table, column, ids):

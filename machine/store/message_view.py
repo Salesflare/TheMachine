@@ -52,6 +52,13 @@ BUILT_IN = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.mess
             'meeting.notes': 'card', 'meeting.transcript': 'card', 'machine.fault': 'card', 'machine.parked_fix': 'card',
             'machine.moved': 'card', 'fleet.request': 'card'}
 
+
+def text_only(item):
+    """An email whose saved text is all there is to show: only Gmail's HTML can be read live (MailApp.email_view), so
+    the page doesn't ask for an Outlook or IMAP one's."""
+    return {'text_only': True} if 'email' in (item['kind'], item.get('view')) else {}
+
+
 # The app a built-in kind's link opens in ("Open in Salesflare"); a connector names its own in APP
 BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram',
                 'calendar': 'Calendar', 'outlook': 'Outlook', 'ms_graph': 'Outlook'}
@@ -208,14 +215,14 @@ def address_names(db, addresses, *, people=None):
     if not addresses:
         return {}
     wanted = sorted({'email:' + a for a in addresses})
-    marks = ','.join('?' * len(wanted))
+    asked = (json.dumps(wanted),)
     contacts = {}
     for address, person in (people or {}).items():
         contacts.setdefault(person['node'], []).append(address)
     try:
-        rows = [*db.execute(f"SELECT * FROM graph_nodes WHERE kind='person' AND id IN ({marks})", wanted),
-                *graph_identifiers.rows(db, 'n.*', wanted, f"SELECT n.* FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
-                                        f"WHERE n.kind='person' AND j.value IN ({marks})", wanted)]
+        rows = [*db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", asked),
+                *graph_identifiers.rows(db, 'n.*', wanted, "SELECT n.* FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
+                                        "WHERE n.kind='person' AND j.value IN (SELECT value FROM json_each(?))", asked)]
         if extra := contacts.keys() - {r['id'] for r in rows}:
             rows.extend(db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
                                    (json.dumps(sorted(extra)),)))

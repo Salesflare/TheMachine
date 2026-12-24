@@ -305,8 +305,8 @@ class FirstLookStore:
         if not runs:
             return []
         items = {}
-        for row in db.execute(f"SELECT items FROM analyses WHERE owner_run IN ({','.join('?' * len(runs))}) "
-                              "AND status IN ('running','complete') ORDER BY started_at, rowid", runs):
+        for row in db.execute("SELECT items FROM analyses WHERE owner_run IN (SELECT value FROM json_each(?)) "
+                              "AND status IN ('running','complete') ORDER BY started_at, rowid", (json.dumps(list(runs)),)):
             for item in json.loads(row['items'] or '[]'):
                 try:
                     items.setdefault(int(item['id']), item)
@@ -490,8 +490,8 @@ class FirstLookStore:
         conversation (its first evidence, and the rest of that thread among its evidence), or None. Another message the
         to-do also carries (its "+1 more", from someone else) never names it."""
         ids = json.loads(card['event_ids'] or '[]')
-        rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN ('
-                                                     + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+        rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                                                     (json.dumps(ids),))} if ids else {}
         rows = [rows[i] for i in ids if i in rows and rows[i]['kind'] != 'owner.card']
         if not rows:
             return None

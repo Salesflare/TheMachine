@@ -323,8 +323,7 @@ def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
         else:
             entity = None
             if touching:  # split off: the entity these identifiers were before, when it has none left; else a new one
-                marks = ','.join('?' * len(ids))
-                for row in db.execute(f'SELECT entity_id FROM entity_identifiers WHERE identifier IN ({marks}) AND valid_to IS NOT NULL ORDER BY id DESC', ids):
+                for row in db.execute('SELECT entity_id FROM entity_identifiers WHERE identifier IN (SELECT value FROM json_each(?)) AND valid_to IS NOT NULL ORDER BY id DESC', (json.dumps(list(ids)),)):
                     if row[0] not in rows_of and row[0] not in wanted.values() and db.execute('SELECT 1 FROM entities WHERE id=? AND kind=?', (row[0], kind)).fetchone():
                         entity = row[0]
                         break

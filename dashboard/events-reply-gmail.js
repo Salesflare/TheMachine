@@ -57,6 +57,11 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
  d.classList.add('mail-read');$('#send-dialog .send-top').before(list);d.classList.add('gm-on');undo.push(()=>{list.remove();d.classList.remove('gm-on')});draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());
  for(const e of['wheel','keydown','pointerdown'])on(d,e,()=>fit=0);
+ // over the words where the thread isn't in view (a phone's, a popped out one): the subject and a line of the message
+ // it answers, which a tap opens, as a folded message in the thread
+ const answered=(box.mails||[]).find(o=>o.event_id===s.event);
+ if(answered){const re=make('details',{class:'mg-re'});setHTML(re,html`<summary>${subj?html`<b translate="no">${subj}</b>`:''}<span class="reply-gist" data-gist></span></summary><div class="email-body" data-ev="${answered.event_id}"></div>`);
+  $('#send-dialog .send-top').append(re);mailBodies(re,[answered]);undo.push(()=>re.remove())}
  // the compose (gmCompose, events-reply-inline.js): a card under the thread on a computer, the whole pane on a phone
  const c=gmCompose(d,s,list,draw,()=>fit=0,b=>d.classList.toggle('mail-read',b),undo,on),compose=c.go,
   // another message's: its own window (in the Inbox's pane, by its address)
