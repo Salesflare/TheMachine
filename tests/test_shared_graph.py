@@ -1,6 +1,7 @@
 """The Shared Graph (machine/shared_graph/core.py, docs/shared-graph.md): a Work Fleet's Machines share their Work records, timelines
 and client threads, sealed Machine to Machine. A fake Network stands in for the control plane, honest or not: it keeps
 the sealed blobs until every Machine they were sealed for took them, and can't read, change, replay or forge them. No network, no model."""
+import collections
 import contextlib
 import copy
 import datetime as dt
@@ -1070,6 +1071,67 @@ class SharedGraph(unittest.TestCase):
             with patch.object(self.mem, '_team_graph') as again:
                 self.mem.team_graph(db)
                 again.assert_not_called()
+
+    def test_after_a_restart_the_team_is_made_ahead_when_a_page_asked_for_it_lately(self):
+        from machine import timing
+        from machine.shared_graph import kept
+        self.olive_mail()
+        self.rounds()
+        made = lambda: [k for k in kept.KEPT.items if k[0] == 'team_graph']
+
+        def ready():
+            kept.KEPT.clear()  # as after a restart
+            self.mem.__dict__.pop('team_asked', None)
+            with self.mem.store.connect() as db:
+                self.mem.graph_ready(db)
+            return bool(made())
+        with self.mem.store.connect() as db:
+            self.mem.team_graph(db)  # a background round, not a page
+            self.mem.graph_ready(db)
+        self.assertFalse(ready())
+        with patch.object(timing._REQUEST_TIMING, 'value', collections.defaultdict(int, read=True), create=True), self.mem.store.connect() as db:
+            self.mem.team_graph(db)
+        with self.mem.store.connect() as db:
+            self.mem.graph_ready(db)
+        self.assertTrue(ready())
+        self.mem.set_meta('graph_team_asked', '2020-01-01')
+        self.assertFalse(ready())
+
+    def test_a_teammates_news_opens_only_the_records_that_changed(self):
+        """Held against a read of everything: one changed, one gone, one new, and one kind for another."""
+        from machine.shared_graph import kept, logos
+        self.olive_mail()
+        self.rounds()
+
+        def read(fresh):
+            if fresh:
+                kept._RECORDS.clear()
+                kept.KEPT.clear()
+            with self.mem.store.connect() as db, patch.object(logos, 'without_picture', wraps=logos.without_picture) as opened:
+                return kept.team_records(db), opened.call_count
+
+        def change(sql, *args):
+            with self.mem.store.connect() as db:
+                sg.ensure(db)
+                db.execute(sql, args)
+        put = 'INSERT OR REPLACE INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)'
+        fleet, who = next((f, m) for f, m in self.mem.team_sources())
+        row = lambda rid, kind, **body: (put, fleet, who, rid, kind, json.dumps({'r': rid, 'k': kind, 'name': rid, **body}), '2026-10-01')
+        change(*row('p1', 'person', photo_h='a' * 32, photo_key='b' * 32, photo_img='aGk='))
+        change(*row('o1', 'org', d=['h1'], logo_h='c' * 32, logo_key='d' * 32, logo_img='aG8='))
+        read(True)
+        for step, opened in ((row('p1', 'person', role='Buyer'), 1), (row('p2', 'person'), 1), (("DELETE FROM team_records WHERE rid='p2'",), 0),
+                             (row('o1', 'project', board='Sales'), 1), (row('o1', 'org', d=['h1'], logo_h='c' * 32, logo_key='d' * 32, logo_img='aG8='), 1),
+                             (("UPDATE team_records SET member='mem9' WHERE rid='p1'",), 1), (("UPDATE team_records SET at='2026-10-02'",), 0)):
+            change(*step)
+            found, count = read(False)
+            self.assertEqual(count, opened, step)
+            self.assertEqual(found, read(True)[0], step)
+        self.assertNotIn('logo_img', next(r for _, _, r in found['items']['org'] if r['r'] == 'o1'))
+        self.assertEqual(found['pictures']['by_d'], {'h1': 'd' * 32})
+        with self.mem.store.connect() as db:
+            self.assertEqual(logos.photo(db, 'd' * 32), (b'ho', 'image/png'))
+            self.assertIsNone(logos.photo(db, 'b' * 32))  # its record has none any more
 
     def test_the_team_view_answers_before_the_first_graph_round(self):
         """The Team view on a Machine with no graph secret yet (no Graph round since it joined) and its share tables
