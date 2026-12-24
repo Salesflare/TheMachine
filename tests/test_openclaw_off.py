@@ -477,7 +477,7 @@ class Switch(Here):
         self.units.return_value = [UNIT, 'openclaw-gateway-two.service']
         self.refused(self.off, 'openclaw-gateway-two.service, ' + UNIT)
         self.units.return_value = []
-        self.refused(self.off, 'systemd')
+        self.refused(self.off, 'background service')
         self.assertEqual(self.ran, [])
         self.as_it_was()
 

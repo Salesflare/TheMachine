@@ -13,6 +13,8 @@ import contextlib
 import dataclasses
 import datetime as dt
 import json
+import os
+import re
 import shutil
 import sqlite3
 import time
@@ -27,7 +29,7 @@ import timeutil
 from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
 from machine.config import ROOT
-from machine.credentials import openclaw_side, own_chatgpt, tool_sign_in
+from machine.credentials import openclaw_side, tool_sign_in
 from machine.model_usage import telegram_on
 from machine.runs import going
 from machine.upkeep import memory_rebuild
@@ -61,8 +63,8 @@ class Refused(Exception):
 
 
 def needs(config, now=None, lean=False, unused=False, untried=True):
-    """Why OpenClaw can't be off (or `lean`, or `unused`) here: sentences for the owner; [] when nothing needs it. untried False: leaves
-    out the models that only have to prove themselves first (proves)."""
+    """Why OpenClaw can't be off (or `lean`, or `unused`) here: sentences for the owner; [] when nothing needs it.
+    untried False: leaves out the models that only have to prove themselves first (proves)."""
     return [*engine(config, lean, unused, untried), *(ours_in_it(config) if unused else own_use(config, lean)), *rebuilding(config),
             *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
 
@@ -92,20 +94,18 @@ def engine(config, lean=False, unused=False, untried=True):
     out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
     refs = used_models(config)
     ways = {ref: routes.route(config, *ref.split('/', 1)) for ref in refs}
+    new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
+    ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
     plans = bool(ways) and all(getattr(way, 'api', '') in PLANS and way.kind() != 'openclaw' for way in ways.values())  # their short questions never go through OpenClaw
     missing = [words for name, words in WORK.items() if not (does(config, kinds, name) or plans and name in ('once', 'batch_review'))]
     if missing:
         out.append('OpenClaw still does this work: ' + ', '.join(missing) + '.')
     if not refs:
         out.append('No AI is chosen yet.')
-    new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
     if untried:
         out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
-    ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
-    if any(way and getattr(way, 'api', '') == 'chatgpt' and way.kind() != 'openclaw' for way in ways.values()) and not own_chatgpt.status(config).get('background'):
-        out.append('Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.')
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
             for setting in kept_from(config, way, kind, lean)}
     without = {**config, openclaw_off.FLAG: openclaw_off.LEAN if lean else openclaw_off.UNUSED if unused else True}
@@ -122,9 +122,11 @@ def engine(config, lean=False, unused=False, untried=True):
 def proves(config, engine=None):
     """The models used here that none of us tested, tried now (machine/engine/trial.py): a sentence for each that failed."""
     from machine.engine import route as routes, trial
-    new = {ref: routes.untried(config, *ref.split('/', 1)) for ref in used_models(config)}
+    new = {ref: way for ref in used_models(config) if (way := routes.untried(config, *ref.split('/', 1)))}
+    if new:
+        print(f"Trying {', '.join(new)} with a few short questions first. A model on a computer of your own can take ten minutes or more.", flush=True)
     return [f'{ref} didn’t pass the short trial that The Machine’s own engine does first. {trial.why(failed)}'
-            for ref, way in new.items() if way and (failed := trial.run(config, way, engine))]
+            for ref, way in new.items() if (failed := trial.run(config, way, engine))]
 
 
 def kept_from(config, way, kind, lean):
@@ -393,11 +395,39 @@ def app_up(run, sleep):
 
 def gateway(run, unit, enabled, on, anew=False):
     """The Gateway's unit started (anew: also when it runs) or stopped, also for the next login when it was so. Whether it worked."""
+    if service.manager() == 'launchd':
+        return on_a_mac(run, unit, enabled, on, anew)
     steps = [['enable' if on else 'disable']] if enabled else []
     for step in (*steps, ['restart' if anew else 'start'] if on else ['stop']):
         if run(['systemctl', '--user', *step, unit], timeout=120).returncode:
             return False
     return on or not alive(run, unit)
+
+
+def on_a_mac(run, unit, enabled, on, anew):
+    """The same on a Mac: OpenClaw's LaunchAgent loaded or unloaded, as it keeps a stopped one alive."""
+    switched_off = ['launchctl', 'disable', f'gui/{os.getuid()}/{unit}']
+    if on:
+        done = service.start(unit, run) if not anew and service.loaded(unit, run) else service.enable(unit, run)
+        if not enabled:  # launchd loads only one that is switched on, and it wasn't for the next login
+            run(switched_off, timeout=15)
+        return done.returncode == 0
+    if enabled and run(switched_off, timeout=15).returncode or service.stop(unit, run).returncode:
+        return False
+    until = time.monotonic() + service.LOAD_WAIT
+    while alive(run, unit):  # launchd answers before the program has ended
+        if time.monotonic() >= until:
+            return False
+        time.sleep(1)
+    return True
+
+
+def at_login(run, unit):
+    """Whether the Gateway starts by itself at the next login."""
+    if service.manager() == 'launchd':
+        listed = run(['launchctl', 'print-disabled', f'gui/{os.getuid()}'], timeout=15).stdout or ''
+        return not re.search(rf'^\s*"{re.escape(unit)}" => (disabled|true)\s*$', listed, re.M)
+    return run(['systemctl', '--user', 'is-enabled', unit], timeout=15).stdout.strip() == 'enabled'
 
 
 def alive(run, unit):
@@ -456,7 +486,7 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         found = [unit] if unit else openclaw_gateway.units(run)
         reasons = (check or (lambda c: needs(c, lean=to is not True, untried=False) or proves(c) or needs(c, lean=to is not True)))(config)
         if not found:
-            reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a systemd service here, so it can’t be stopped or started from here.']
+            reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a background service here, so it can’t be stopped or started from here.']
         elif len(found) > 1:
             reasons = [*reasons, 'More than one service can be OpenClaw’s Gateway here, so it isn’t sure which one to stop: ' + listed(found) + '.']
         busy = at_work(config, run, found[0]) if not reasons else 0
@@ -469,7 +499,7 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
             raise Refused(['Nothing needs OpenClaw here, but some things do less without it. If that is fine, add --yes:', *fewer])
         if not unit:
             unit = found[0]
-            enabled = run(['systemctl', '--user', 'is-enabled', unit], timeout=15).stdout.strip() == 'enabled'
+            enabled = at_login(run, unit)
     keep(path, to=name, was=was, unit=unit, enabled=enabled)
     write(path, to)
     touched = False
@@ -512,7 +542,7 @@ def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep)
         raise Refused(['OpenClaw is off or lean here. First bring it back: assistant openclaw back'])
     openclaw_cli.closed = False  # this command asks OpenClaw itself
     if not halfway and not openclaw_off.unused(config):
-        reasons = (check or (lambda c: needs(c, unused=True)))(config)
+        reasons = (check or (lambda c: needs(c, unused=True, untried=False) or proves(c) or needs(c, unused=True)))(config)
         if reasons:
             raise Refused(reasons)
         if (fewer := less(config, unused=True)) and not agreed:

@@ -283,7 +283,7 @@ def proven(config, way):
 
 def untried(config, provider, model):
     """The way to a model that only has to prove itself here before our engine may use it, else None."""
-    found = way_to(config, provider, model)
+    found = on_claude(config, provider, model) or way_to(config, provider, model)
     return found if found and found.effort != thinking.ELSEWHERE and not proven(config, found) else None
 
 

@@ -330,13 +330,17 @@ Routines > Suggested: adding it there turns the job in OpenClaw off. `assistant 
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
-Gateway again, and The Machine uses it once it answers. Linux with systemd only. Updates of The Machine need no `openclaw` program while it is off.
+Gateway again, and The Machine uses it once it answers. On Linux the Gateway has to be a systemd user service; on a Mac it is
+OpenClaw's LaunchAgent (`~/Library/LaunchAgents/ai.openclaw.gateway.plist`), which is unloaded and kept from loading at login. Updates of The Machine need no `openclaw` program while it is off.
 
 On a computer of your own The Machine then starts the assistant's browser itself: the same Chrome profile, so the same sign-ins, for runs and for reading
 and sending on LinkedIn and X (`machine/reader_browser.py`). It does so only once the Gateway has really stopped and nobody else has the profile, and closes
 a Chrome it started when no page is open in it any more. `assistant openclaw back` closes that browser first; if it doesn't close, OpenClaw stays off and the
 command says so. A Chrome that hangs is never killed: close it yourself.
 On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`), so an update or restart of The Machine leaves it open.
+
+A model that nobody at The Machine tested is tried first, by `off`, `lean` and `unused` alike: a few short questions with made-up words
+([Which providers run in our own engine](models.md#which-providers-run-in-our-own-engine)). When that fails, nothing changes and the command says why.
 
 `assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
 for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also

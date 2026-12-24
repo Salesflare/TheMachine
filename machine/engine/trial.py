@@ -3,8 +3,9 @@
 run() asks how much text its model takes at once, where the server says so, and then makes a few short calls with made-up words:
 two tools at once and an answer from what they gave, streamed; on an address of the owner's own a text of LONG with a word at its
 start, as some servers drop what doesn't fit without a word; a picture when the owner's settings say that the model reads them; and one look on
-the web where the provider has that. What it found is kept per model and address (known), so it is asked once. It costs a few
-hundredths of a dollar at most on a key. `assistant openclaw off` and `lean` do it for the models in use, and so does the check of a
+the web where the provider has that. What it found is kept per model and address (known), so it is asked once. A Claude plan is
+tried through the owner's own `claude` program, signed in by them, and once for all its models. It costs a few
+cents at most on a key. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
 newly chosen model while OpenClaw is off (account.check)."""
 from __future__ import annotations
 
@@ -25,10 +26,12 @@ import uuid
 import zlib
 from pathlib import Path
 
+import chat_model
 import model_key
 import models
 import timeutil
 from machine.credentials.vault import write_private
+from machine.engine import claude_program
 
 LOG = logging.getLogger('personal-assistant')
 AT_HOME = 32_768  # Ollama takes this much memory for it at once, so no more than this where the owner set nothing
@@ -53,14 +56,17 @@ WHY = {
     'usage_limited': 'Its usage limit is reached.',
     'rate_limited': 'The provider said that there were too many requests.',
     'context_overflow': f'It takes less than {LEAST:,} tokens of text at once, and The Machine needs that much.',
+    'sign_in': 'The `claude` program on this computer isn’t signed in to a Claude plan.',
+    'no_program': 'The `claude` program isn’t on this computer.',
     'unreachable': 'It can’t be reached.',
     'no_way': 'The Machine doesn’t know how to reach this provider.',
     'timed_out': 'It took too long to answer.',
     'refused': 'The provider refused the request.'}
 
 
+AFTER = ('forgets', 'stream', 'picture')  # what is asked once its tools worked
 ANSWERS = ('tools', 'stream', 'forgets', 'picture')  # a wrong answer, which a good model gives now and then
-PASSES_BY = ('usage_limited', 'rate_limited', 'timed_out', 'unreachable', 'auth_failed')  # says nothing of the model: not kept
+PASSES_BY = ('usage_limited', 'rate_limited', 'timed_out', 'unreachable', 'auth_failed', 'sign_in', 'no_program')  # says nothing of the model: not kept
 
 
 class Failed(Exception):
@@ -88,7 +94,7 @@ def _all(config):
 
 def _name(way):
     """Of one model at one address: nothing of the key or the address can be read back from it."""
-    return hashlib.sha256('\n'.join((way.api, way.base_url, way.model)).encode()).hexdigest()[:32]
+    return hashlib.sha256('\n'.join((way.api, way.base_url, '' if way.api == claude_program.API else way.model)).encode()).hexdigest()[:32]
 
 
 def known(config, way):
@@ -254,7 +260,8 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
             raise Failed('size')
         if tried.window < LEAST:
             raise Failed('small')
-        engine, passed = Until(engine or host.of(config), seconds), []
+        on_claude = way.api == claude_program.API
+        engine, passed = Until(engine or (claude_program if on_claude else host).of(config), seconds), []
         for check in filter(None, (_tools, _long if home else None, _picture if sees else None)):
             for number in range(TRIES):
                 try:
@@ -265,12 +272,12 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
                         raise
         if sees:
             passed.append('pictures')
-        if way.api == 'responses' and urllib.parse.urlsplit(way.base_url).hostname == WEB:
+        if on_claude or way.api == 'responses' and urllib.parse.urlsplit(way.base_url).hostname == WEB:
             with contextlib.suppress(Failed):  # without it its runs only don't look on the web by themselves
                 _search(engine, tried)
                 passed.append('search')
     except (Failed, OSError, RuntimeError) as error:
-        code = {'connection_error': 'unreachable'}.get(str(error), str(error)) if isinstance(error, Failed) else 'engine'
+        code = {'connection_error': 'unreachable'}.get(str(error), str(error)) if isinstance(error, Failed) else 'sign_in' if way.api == claude_program.API else 'engine'
         LOG.info('provider trial failed provider=%s code=%s seconds=%d', way.provider, code, time.monotonic() - began)
         if code in WHY and code not in PASSES_BY:  # what will be so again tomorrow; a trial that once passed stays
             if not known(config, way):
@@ -283,12 +290,16 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
 
 def check(config, ref, provider_entry=None, key=None, seconds=60, engine=None):
     """{'ok', 'code', 'tools'}: the same for a key or an address the owner just typed, before anything of it is saved. ref: `openai/gpt-...`.
-    provider_entry: as in openclaw.json's models.providers (baseUrl, api, models); key: in memory only, on its way to that provider.
+    `claude-cli/claude-...`: the owner's plan, no key and no entry. provider_entry: as in openclaw.json's models.providers (baseUrl, api, models); key: in memory only, on its way to that provider.
     code: one of WHY or of the engine's, never the provider's words; None when it passed. Raises nothing. An address of the
     owner's own may need more than a minute: it reads a long text. Once the same model and address are saved, passed() says yes."""
     from machine.engine import route as routes, thinking  # noqa: PLC0415 - it imports this module
     provider, _, model = str(ref or '').partition('/')
     try:
+        if not provider_entry and not key and chat_model.claude_code(config or {}, ref):
+            way = routes.on_claude(config, provider, model)
+            failed = run(config, way, engine, seconds=seconds) if way else 'no_program'
+            return {'ok': not failed, 'code': failed, 'tools': not failed or failed in AFTER}
         if provider_entry:
             way = routes.own_entry(config, routes.settings(config), {**provider_entry, **({'apiKey': key} if key else {})}, provider, model)
         else:
@@ -298,7 +309,7 @@ def check(config, ref, provider_entry=None, key=None, seconds=60, engine=None):
         failed = run(config, way, engine, image, seconds) if way and model else 'no_way'
     except (KeyError, TypeError, ValueError, AttributeError):  # not a provider we know, or not an entry OpenClaw would take
         failed = 'no_way'
-    return {'ok': not failed, 'code': failed, 'tools': not failed or failed in ('forgets', 'stream', 'picture')}
+    return {'ok': not failed, 'code': failed, 'tools': not failed or failed in AFTER}
 
 
 def passed(config, ref):
