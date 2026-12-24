@@ -161,6 +161,7 @@ class CatalogTest(unittest.TestCase):
             'From your OpenClaw notes. Only what you tick is kept.',
             # Terminal: `assistant` setup errors and commands to type
             'No OpenClaw Gateway systemd unit found',
+            'This Machine takes its AI from OpenClaw’s settings.',  # `assistant ai`, where OpenClaw decides
             'OpenClaw could not remove the Telegram bot: {}',
             'Sign in to LinkedIn once in the OpenClaw browser first: openclaw browser --browser-profile openclaw open https://www.linkedin.com/login',
             'Sign in to X once in the OpenClaw browser first: openclaw browser --browser-profile openclaw open https://x.com/login',

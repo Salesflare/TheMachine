@@ -35,6 +35,7 @@ from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
 from machine.app.conversation import ConversationApp
 from machine.app.docs import DocsApp
+from machine.app.live_reads import LiveReadsApp
 from machine.app.backup_settings import BackupApp
 from machine.app.export import ExportApp
 from machine.app.family_questions import FamilyQuestionsApp
@@ -188,7 +189,7 @@ APP_MIXINS += (SyncApp,)
 APP_MIXINS += (ActionRunsApp, SendLaterApp)
 APP_MIXINS += (WorkersApp,)
 APP_MIXINS += (StatusApp,)
-APP_MIXINS += (DocsApp,)
+APP_MIXINS += (DocsApp, LiveReadsApp)
 APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp)
 APP_MIXINS += (FeedbackApp,)
 APP_MIXINS += (HandledCheckApp,)

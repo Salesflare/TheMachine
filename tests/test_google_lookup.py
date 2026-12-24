@@ -138,8 +138,8 @@ class GoogleLookup(unittest.TestCase):
     def test_what_a_run_is_told(self):
         self.look('contacts', 'kim')
         settings = owner_settings.of(self.config)
-        self.assertEqual(settings.lookups, [('google', 'work'), ('google', 'home')])
-        tool = lookups.tools('preparation', settings)[0]
+        self.assertEqual(settings.lookups[:2], [('google', 'work'), ('google', 'home')])
+        tool = lookups.tools('preparation', {'lookups': settings.lookups[:2]})[0]
         self.assertEqual(tool['parameters']['properties']['look']['enum'], ['files', 'file', 'contacts'])
         self.assertNotIn('account_id', tool['parameters']['properties'])
         self.assertIn('not the gog command', tool['description'])
@@ -151,7 +151,7 @@ class GoogleLookup(unittest.TestCase):
         self.scopes = {'work': ['gmail.readonly'], 'home': []}
         with self.assertRaises(Refused):
             self.look('contacts', 'kim')
-        self.assertEqual(owner_settings.of(self.config).lookups, [])  # a sign-in for mail only: the run isn't told of it
+        self.assertNotIn('google', dict(owner_settings.of(self.config).lookups))  # a sign-in for mail only: the run isn't told of it
 
 
 if __name__ == '__main__':

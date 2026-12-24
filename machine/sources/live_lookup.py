@@ -33,6 +33,12 @@ def accounts(config):
             and a.get('enabled') is not False and abilities.signals_on(a)]
 
 
+def readable(config, services):
+    """The owner's own connections of these services that bring something in."""
+    return [a for a in (config or {}).get('accounts') or [] if isinstance(a, dict) and a.get('service', 'gmail') in services and not a.get('shared')
+            and a.get('enabled') is not False and abilities.signals_on(a)]
+
+
 def covers(config, server):
     """Whether this tool server (its settings) is of a service The Machine is connected to itself: nobody signs in to that twice."""
     try:

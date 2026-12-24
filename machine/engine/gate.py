@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from machine.engine import sessions
+from machine.engine import codes, sessions
 from machine.engine.tools import addresses, policy
 from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noqa: F401 - what the engine's own tests compare with the plugin
 
@@ -83,14 +83,14 @@ def call(run, call_id, name, arguments, tool):
     try:
         if tool is None:
             raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(_has(run))}.')
-        params = parsed(arguments)
+        params = parsed(arguments) if name == 'browser' else codes.clean(run, parsed(arguments))
         said = policy.load(run.config_path, run.config, web_search=lambda: 'web_search' in _has(run)).decide(kind, name, params, seen(run))
         if said.refused:
             raise Refused(said.refused)
         if writes:
             action = params.get('action')
             admitted = run.act('preparation_tool_intent', {**step, 'tool': policy.plain_name(name), 'tool_action': action if isinstance(action, str) else None,
-                                                           'params': journal(getattr(tool, 'kept_call', lambda _, given: given)(run, params)), **said.marks})
+                                                           'params': journal(codes.clean(run, getattr(tool, 'kept_call', lambda _, given: given)(run, params))), **said.marks})
             if not admitted.get('active') or admitted.get('refused'):
                 raise Refused(str(admitted.get('refused') or admitted.get('reason') or OVER))
             if said.awaited:
@@ -109,6 +109,6 @@ def call(run, call_id, name, arguments, tool):
         error = words(problem)
         text = json.dumps({'error': error}, ensure_ascii=False)
     if writes:
-        text_kept, error = (getattr(tool, 'kept_text', lambda _, words: words)(run, words) for words in (text, error))
+        text_kept, error = (codes.clean(run, getattr(tool, 'kept_text', lambda _, words: words)(run, words)) for words in (text, error))
         run.act('preparation_tool_result', {**step, **({'result': None, 'error': error[:2000]} if error else {'result': journal({'content': [{'type': 'text', 'text': text_kept}]})})})
     return text if len(text) <= RESULT else text[:RESULT] + '\n[… cut here: ask for less at a time, or for the next page]'

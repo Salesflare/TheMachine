@@ -341,9 +341,10 @@ def running(db):
 
 def running_here(db):
     """running, on the way back: what waits because nobody here can start it holds nothing up, since that is what goes back for it."""
-    waits = "status IN ('starting','recovering') AND error='openclaw_unavailable'"
-    held = {row[0] for row in db.execute(f'SELECT run_id FROM review_runs WHERE {waits}')} if waiting_work.has(db, 'review_runs') else set()
-    if db.execute(f"SELECT 1 FROM preparations WHERE status IN ('starting','running') AND NOT coalesce({waits},0) LIMIT 1").fetchone() \
+    reviews = db.execute("SELECT run_id,error FROM review_runs WHERE status IN ('starting','recovering')").fetchall() if waiting_work.has(db, 'review_runs') else ()
+    held = {run for run, error in reviews if error == 'openclaw_unavailable'}
+    started = db.execute("SELECT status,error FROM preparations WHERE status IN ('starting','running')").fetchall()
+    if any(status == 'running' or error != 'openclaw_unavailable' for status, error in started) \
             or any(row['id'] not in held for rows in going.background(db).values() for row in rows):
         return ['Work is going on right now. Try again when it is done.']
     return []

@@ -19,6 +19,7 @@ from machine.credentials import openclaw_side
 from machine.engine import route
 from machine.engine.tools import browser_owner, browser_start, hand_over, lookups, mcp_settings, memory, search, skill_list
 from machine.sources import google_lookup, live_lookup
+from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 
 LAYER = 3
 BROWSER, NO_BROWSER = 'own_loop_browser', 'own_loop_browser is off'  # until our browser tool waits well for an owner who types in it: a to-do that needs one is handed over
@@ -90,7 +91,8 @@ def of(config, way=None, skills=True):
     out = Settings()
     out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
     state = openclaw_gateway.state_dir(config)
-    out.lookups = [(a['service'], str(a['id'])) for a in live_lookup.accounts(config)] + [(google_lookup.SERVICE, str(a['id'])) for a in google_lookup.accounts(config)]
+    out.lookups = [(a['service'], str(a['id'])) for a in live_lookup.accounts(config)] + [(google_lookup.SERVICE, str(a['id'])) for a in google_lookup.accounts(config)] \
+        + [(name, str(a['id'])) for name, services in ((lookups.CALENDAR, CALENDAR_SERVICES), (lookups.MAIL, MAIL_SERVICES)) for a in live_lookup.readable(config, services)]
     try:
         found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except FileNotFoundError:

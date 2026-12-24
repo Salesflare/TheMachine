@@ -412,6 +412,29 @@ def has_code(value):
     return any(w in lower for w in _CODE_WORDS) and _near(value, _CODE_WORDS, 160, 160, _codes) != value
 
 
+def codes(value):
+    """The one-time codes text() would replace in this text, as written there."""
+    value = str(value or '')
+    parts = _near(value, _CODE_WORDS, 160, 160, _codes).split(mark(CODE)) if any(w in value.lower() for w in _CODE_WORDS) else [value]
+    found, at = [], len(parts[0])
+    for part in parts[1:]:
+        code = re.compile(_CODE, re.I).match(value, at)
+        if not code:  # not where it should be: nothing is guessed
+            break
+        found.append(code[0])
+        at = code.end() + len(part)
+    return found
+
+
+def is_code(value):
+    """Whether this is a code and nothing else: digits, or letters and digits, as sign-in mails put it on a line of its own."""
+    return re.fullmatch(_CODE, str(value or ''), re.I) is not None
+
+
+def about_signing_in(value):
+    return _SIGN_IN.search(str(value or '')) is not None and any(w in str(value).lower() for w in _CODE_WORDS)
+
+
 # ------------------------------------------------------------------ temporary signed URLs
 
 _SIGNED_STRICT = {'x-amz-signature', 'x-amz-credential', 'x-amz-security-token', 'x-goog-signature',
