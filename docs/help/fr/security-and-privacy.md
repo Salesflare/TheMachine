@@ -33,7 +33,7 @@ La restauration d’une Machine hébergée conserve aussi les suppressions et d�
 
 Cette trace ne couvre pas les 30 dernières minutes avant la perte d’un serveur, une restauration restreinte (choisie par l’assistance quand la trace ne peut pas être entièrement utilisée) ni les connexions supprimées après un changement de clé.
 
-Les sauvegardes sont un filet de sécurité. Gardez donc une copie de ce que vous ne pouvez pas perdre : **Tout**, sous **Paramètres** › **Général** › **Exporter**. Voir [Transférer vers un autre ordinateur](moving.md).
+Les sauvegardes sont un filet de sécurité. Gardez donc une copie de ce que vous ne pouvez pas perdre : **Tout**, sous **Paramètres** › **Général** › **Exporter**. Voir [Passer à un autre ordinateur](moving.md).
 
 Sur votre ordinateur, activez **Sauvegarde** sous **Paramètres** › **Général** › **Exporter**. Chaque nuit, une copie chiffrée est envoyée sur un autre disque ou serveur de votre choix. Nous n’en conservons aucune copie. Une clé de récupération ne s’affiche qu’une fois : imprimez-la ou enregistrez-la ailleurs que sur cet ordinateur. Sans elle, la sauvegarde ne peut pas être ouverte.
 

@@ -29,7 +29,7 @@ Las pestañas sin contenido no aparecen.
 - **Abrir el navegador de la Machine ↗**: el navegador que usa tu Machine para sitios como LinkedIn.
 - **Reglas de Fleet**: consulta [Reglas para compartir](sharing-rules.md).
 - **Exportar**:
-  - **Todo**: todo lo que sabe tu Machine, en un archivo cifrado para trasladarlo o guardarlo, y **Importar** para cargar un archivo. Consulta [Pasar a otro ordenador](moving.md).
+  - **Todo**: todo lo que sabe tu Machine, en un archivo cifrado para trasladarlo o guardarlo, y **Importar** para cargar un archivo. Consulta [Trasladar a otro ordenador](moving.md).
   - **Conocimiento para otra IA**: lo que ha aprendido tu Machine, en archivos que puede leer cualquier IA. Consulta [Conocimiento para otra IA](knowledge-export.md).
 
 ## Versión

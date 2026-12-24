@@ -33,7 +33,7 @@ A restauração de uma Machine hospedada também mantém excluído o que você a
 
 Esse registro não inclui os últimos 30 minutos antes da perda de um servidor, uma restauração restrita (opção do suporte quando não é possível usar o registro por completo) nem conexões removidas após uma troca de chave.
 
-Os backups são uma rede de segurança, então mantenha sua própria cópia do que não pode perder: **Tudo**, em **Configurações** › **Geral** › **Exportar**. Veja [Transferir para outro computador](moving.md).
+Os backups são uma rede de segurança, então mantenha sua própria cópia do que não pode perder: **Tudo**, em **Configurações** › **Geral** › **Exportar**. Veja [Mudar para outro computador](moving.md).
 
 No seu próprio computador, ative **Backup** em **Configurações** › **Geral** › **Exportar**. Todas as noites, uma cópia criptografada é enviada para outro disco ou servidor que você escolher. Nós não guardamos nenhuma cópia. Você verá uma chave de recuperação uma única vez: imprima-a ou salve-a longe deste computador. Sem ela, não será possível abrir o backup.
 

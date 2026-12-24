@@ -84,7 +84,7 @@ Si l’app se ferme pendant l’enregistrement, ce qui a déjà été enregistr�
 
 ## Montre Wear OS
 
-L’app Android inclut une app compagnon pour Wear OS 4 et versions ultérieures, sans connexion distincte. Elle permet d’utiliser [Parler en direct](talk-live.md#on-your-watch) depuis votre poignet, ainsi qu’une complication, une tuile et une liste de vos tâches (**Parler**, **Marquer comme fait** et **Mettre en attente**), et d’enregistrer des notes de réunion. Consultez [Application Wear OS](wear-os.md).
+L’app Android inclut une app compagnon pour Wear OS 4 et versions ultérieures, sans connexion distincte. Elle permet d’utiliser [Parler en direct](talk-live.md#on-your-watch) depuis votre poignet, ainsi qu’une complication, une tuile et une liste de vos tâches (**Parler**, **Marquer comme fait** et **Mettre en attente**), et d’enregistrer des notes de réunion. Consultez [Application pour montre Wear OS](wear-os.md).
 
 ## Partager avec The Machine
 

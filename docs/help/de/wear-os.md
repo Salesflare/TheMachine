@@ -1,138 +1,138 @@
 ---
-title: Wear OS-Uhren-App
+title: Wear OS-App
 area: getting-started
-summary: Auf einer Wear OS-Uhr Aufgaben per Sprache hinzufügen, sofort Antworten erhalten, mit The Machine sprechen, Meetingnotizen aufnehmen und den ganzen Tag zuhören lassen (ein Experiment).
+summary: Füge Aufgaben per Sprache hinzu, erhalte sofort Antworten, sprich mit The Machine, nimm Besprechungsnotizen auf und höre den ganzen Tag zu (Experiment) – auf einer Wear OS-Uhr.
 covers: wear-os
-code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
+code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: f0720e7bb5b379dc
+translated: 5a5114887bf3f15e
 ---
-Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) auf Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung, die auf deinem gekoppelten Android-Handy bereits besteht. Auf der Uhr ist weder eine separate Kopplung noch eine Anmeldung nötig.
+Die Wear OS-Begleit-App ist in [The Machine für Android](mobile-app.md) bei Google Play enthalten (Wear OS 4 und höher). Sie nutzt die Anmeldung deiner gekoppelten Android-Uhr, du musst die Uhr also nicht separat koppeln oder dich dort anmelden.
 
-Die Uhr speichert niemals die Adresse, Cookies oder Zugangsdaten deiner Machine. Jede Anfrage geht über Googles Wearable Data Layer von der Uhr zur Handy-App. Von dort aus kommuniziert das Handy mit deiner Machine.
+Auf der Uhr werden niemals die Adresse deiner Machine, Cookies oder Anmeldedaten gespeichert. Jede Anfrage geht über Googles Wearable Data Layer von der Uhr an die Handy-App. Von dort aus kommuniziert dein Handy mit deiner Machine.
 
-## Einrichten
+## Einrichtung
 
-1. Installiere The Machine auf deinem Android-Handy über Google Play und melde dich an.
+1. Installiere The Machine über Google Play auf deinem Android-Handy und melde dich an.
 2. Öffne Google Play auf deiner Wear OS-Uhr und installiere The Machine unter „Apps auf deinem Handy“.
-3. Deine Aufgaben werden automatisch von deinem Handy übertragen, ohne dass du die Handy-App öffnen musst. Bis die ersten Aufgaben eintreffen, zeigt die Uhr **Wird aktualisiert…** an.
-4. Optional: Füge die Kachel **Aufgabe hinzufügen**, die Kachel **Sprechen**, die Kachel **Aufgaben**, die Zifferblatt-Komplikation **Aufgaben** und die Kachel **The Machine** hinzu (die kleine Machine, weiter unten).
+3. Deine Aufgaben werden automatisch von deinem Handy übertragen, ohne dass du die Handy-App öffnen musst. Bis die ersten Aufgaben eintreffen, wird auf der Uhr **Wird aktualisiert…** angezeigt.
+4. Optional: Füge die Kachel **Aufgabe hinzufügen**, die Kachel **Talk**, die Kachel **Aufgaben**, die Zifferblattkomplikation **Aufgaben** und die Kachel **The Machine** hinzu (die kleine Machine weiter unten).
 
-## Aufgaben per Sprache hinzufügen
+## Aufgabe per Sprache hinzufügen
 
-**Aufgabe hinzufügen** ist die erste Schaltfläche auf dem Hauptbildschirm der Uhr und hat eine eigene Kachel. Drück darauf und sag, was zu tun ist. Die Uhr hört sofort zu. Wenn du aufhörst zu sprechen, fügt deine Machine es als Aufgabe hinzu, genau wie mit **Neue Aufgabe** in der App. **Hinzugefügt** zeigt den Titel an. Einige Minuten lang kannst du sie mit **Rückgängig** entfernen, als wäre sie nie hinzugefügt worden. Möchtest du stattdessen tippen, drück auf **Tastatur**. Beim ersten Mal fragt die Uhr nach Zugriff auf das Mikrofon.
+**Aufgabe hinzufügen** ist die erste Schaltfläche auf dem Hauptbildschirm der Uhr und hat eine eigene Kachel. Tippe darauf und sag, was zu tun ist. Die Uhr hört sofort zu. Sobald du aufhörst zu sprechen, fügt deine Machine es als Aufgabe hinzu, genau wie bei **Neue Aufgabe** in der App. **Hinzugefügt** zeigt den Titel der Aufgabe. Einige Minuten lang kannst du sie mit **Rückgängig** entfernen, als wäre sie nie hinzugefügt worden. Wenn du stattdessen tippen möchtest, tippe auf **Tastatur**. Beim ersten Mal fragt die Uhr nach Zugriff auf das Mikrofon.
 
-Wenn dein Handy nicht in der Nähe ist, speichert die Uhr die Aufgabe. Sobald dein Handy wieder da ist, wird sie an deine Machine übertragen.
+Wenn dein Handy nicht in der Nähe ist, speichert die Uhr die Aufgabe. Sobald dein Handy wieder da ist, wird sie an deine Machine gesendet.
 
 ## Sofortige Antworten
 
-Lege The Machine als App für den digitalen Assistenten fest, der durch langes Drücken gestartet wird. Drück dann lange und stell deine Frage. Einige häufige Fragen werden innerhalb von etwa einer Sekunde beantwortet. Die Antworten kommen von Aufgaben und Meetings, die bereits auf deiner Uhr sind, ganz ohne KI-Anfrage:
+Lege The Machine als Assistentin für langes Drücken auf deiner Uhr fest. Halte die Taste gedrückt und frag etwas. Auf einige häufige Fragen erhältst du in etwa einer Sekunde eine Antwort aus den Aufgaben und Besprechungen, die bereits auf deiner Uhr sind, ganz ohne KI-Anfrage:
 
 - „Was steht auf meiner Liste?“: Anzahl der Aufgaben unter **Für dich** und die ersten drei Aufgaben.
-- „Was kommt als Nächstes?“: Die oberste Aufgabe unter **Für dich**.
-- „Gibt es etwas Dringendes?“: Aufgaben, die heute fällig oder überfällig sind.
-- „Wann ist mein nächstes Meeting?“: Das nächste Meeting innerhalb der kommenden 24 Stunden und die Uhrzeit.
-- „Füg … zu meiner Liste hinzu“ oder „Erinnere mich daran, …“: Fügt eine Aufgabe hinzu, wie mit **Aufgabe hinzufügen**.
+- „Was kommt als Nächstes?“: die oberste Aufgabe unter **Für dich**.
+- „Gibt es etwas Dringendes?“: heute fällige oder überfällige Aufgaben.
+- „Wann ist meine nächste Besprechung?“: die nächste Besprechung innerhalb der kommenden 24 Stunden und wann sie stattfindet.
+- „Füge … zu meiner Liste hinzu“ oder „Erinnere mich daran, …“: fügt eine Aufgabe hinzu, genau wie **Aufgabe hinzufügen**.
 
-Die Uhr erkennt diese Fragen in ihrer eigenen Sprache. Tippe auf eine Aufgabe in der Antwort, um sie zu öffnen, oder auf **Sprechen**, um weiterzumachen. Bei allen anderen Fragen startet **Sprechen** sofort. Stell die Frage dort noch einmal. Werden dieselben Fragen über **Aufgabe hinzufügen** gestellt, erhältst du die Antwort, statt eine Aufgabe hinzuzufügen.
+Die Uhr erkennt diese Fragen in ihrer eigenen Sprache. Tippe auf eine Aufgabe in der Antwort, um sie zu öffnen, oder auf **Talk**, um weiterzusprechen. Alles andere, wonach du fragst, startet sofort **Talk**. Stell die Frage dort noch einmal. Wenn du diese Fragen über **Aufgabe hinzufügen** stellst, erhältst du eine Antwort, statt dass eine Aufgabe daraus wird.
 
-## Direkt am Handgelenk sprechen
+## Live am Handgelenk sprechen
 
-Tippe auf dem Hauptbildschirm oder auf der Kachel **Sprechen** auf **Sprechen**. Du kannst auch dem Assistenten, der durch langes Drücken gestartet wird, eine andere Frage stellen. So startest du das vollständige Talk in der Seitenleiste. Es geht deine Aufgaben unter **Für dich** nacheinander durch, liest und ändert Entwürfe, stellt Aufgaben zurück, markiert sie als erledigt, fügt Aufgaben hinzu, sucht nach Personen, Projekten, Meetings und Versprechen, erinnert sich an frühere Gespräche und unterstützt „Ausführen“ und „Fehler melden“. Weitere Informationen findest du unter [Live sprechen](talk-live.md#on-your-watch).
+Tippe auf **Talk** auf dem Hauptbildschirm oder auf die Kachel **Talk**. Du kannst auch der Assistentin durch langes Drücken eine andere Frage stellen. So startest du Talk in der vollständigen Seitenleiste. Talk geht deine Aufgaben unter **Für dich** nacheinander durch, liest und bearbeitet Entwürfe, stellt Aufgaben zurück, markiert sie als erledigt, fügt Aufgaben hinzu, sucht Personen, Projekte, Besprechungen und Versprechen heraus, erinnert sich an frühere Gespräche und unterstützt „ausführen“ sowie „Fehler melden“. Weitere Informationen findest du unter [Live sprechen](talk-live.md#on-your-watch).
 
-Wenn eine andere App The Machine öffnet, wartet Talk, bis du auf **Sprechen** tippst.
+Wenn eine andere App The Machine öffnet, wartet Talk darauf, dass du auf **Talk** tippst.
 
-Öffne eine beliebige Aufgabe auf der Uhr und tippe auf **Sprechen**, um nur über diese Aufgabe zu sprechen (bis zu 10 Minuten; Talk in der Seitenleiste dauert bis zu 30 Minuten und zeigt in der letzten Minute einen Countdown).
+Öffne eine beliebige Aufgabe auf der Uhr und tippe auf **Talk**, um nur über diese Aufgabe zu sprechen (bis zu 10 Minuten; Talk in der Seitenleiste dauert bis zu 30 Minuten und zeigt in der letzten Minute einen Countdown an).
 
-Für den Ton werden Mikrofon und Lautsprecher der Uhr verwendet. Wenn Bluetooth-Ohrhörer verbunden sind, kommen sie stattdessen zum Einsatz. Der Ton wird über dein gekoppeltes Android-Handy übertragen. Sprich einfach dazwischen, um zu unterbrechen. Das Mikrofon der Uhr ist nur eingeschaltet, wenn **Live** aktiv und die Stummschaltung aus ist. Der Ton wird niemals gespeichert. Eine laufende Aktivität hält Talk bei ausgeschaltetem Bildschirm am Laufen. Wenn du dich verabschiedest, wird Talk beendet.
+Für die Audioübertragung nutzt die Uhr ihr Mikrofon und ihren Lautsprecher oder, falls verbunden, Bluetooth-Kopfhörer. Die Übertragung läuft über dein gekoppeltes Android-Handy. Sprich einfach dazwischen, um zu unterbrechen. Das Mikrofon der Uhr ist nur eingeschaltet, wenn **Live** aktiv und die Stummschaltung aus ist. Audio wird niemals gespeichert. Eine laufende Aktivität hält Talk bei ausgeschaltetem Bildschirm aktiv. Wenn du dich verabschiedest, wird Talk beendet.
 
-Wenn die Verbindung zu deinem Handy kurz abbricht, zeigt die Uhr **Verbindung wird wiederhergestellt…** an und setzt dasselbe Talk fort. Wenn Talk bereits auf deinem Computer geöffnet ist, bietet die Uhr **Dort beenden und hier starten** an.
+Wenn die Verbindung zu deinem Handy kurz abbricht, zeigt die Uhr **Verbindung wird wiederhergestellt…** an und setzt dasselbe Gespräch fort. Wenn Talk bereits auf deinem Computer geöffnet ist, bietet die Uhr **Dort beenden und hier starten** an.
 
-Beim Senden per Sprache gelten dieselben Regeln wie auf deiner Machine: Der vollständige Entwurf wird laut vorgelesen (Empfänger, Cc, Bcc, Betreff, Dateien und Text). Nur ein eindeutiges Ja löst den Versand aus. **Rückgängig** zählt auf dem Bildschirm der Uhr und per Sprache herunter. Zu lange Entwürfe warten, bis du den Bildschirm deines Handys oder Computers verwendest.
+Beim Senden per Sprache gelten dieselben Regeln wie auf deiner Machine: Der gesamte Entwurf wird laut vorgelesen (Empfänger, Cc, Bcc, Betreff, Dateien und Text). Nur ein eindeutiges Ja löst den Versand aus. **Rückgängig** zeigt auf dem Bildschirm der Uhr und per Sprache einen Countdown an. Zu lange Entwürfe warten auf den Bildschirm deines Handys oder Computers.
 
-Die Uhr zeigt keine Entwürfe an und markiert sie nicht als gelesen. Du kannst Entwürfe selbst auf deinem Handy oder Computer lesen.
+Auf der Uhr werden Entwürfe weder angezeigt noch als gelesen markiert. Du kannst sie selbst auf deinem Handy oder Computer lesen.
 
 ## Aufgaben am Handgelenk
 
-Füge die Komplikation **Aufgaben** zu deinem Zifferblatt hinzu, um zu sehen, wie viele Aufgaben unter **Für dich** warten. Die Anzahl ist dieselbe wie in der App unter **Für dich**. Tippe darauf, um die Uhren-App zu öffnen. Die Kachel **Aufgaben** zeigt die Titel der drei obersten Aufgaben. In der Uhren-App werden alle Aufgaben unter **Für dich** in der Reihenfolge der App aufgeführt. Anfragen aus deiner Fleet und Aufgaben nach den ersten 100 bleiben auf deinem Handy. Am Ende der Liste steht ihre Anzahl.
+Füge deinem Zifferblatt die Komplikation **Aufgaben** hinzu, um zu sehen, wie viele Aufgaben unter **Für dich** warten. Die Zahl entspricht der, die **Für dich** in der App anzeigt. Tippe darauf, um die Uhren-App zu öffnen. Die Kachel **Aufgaben** zeigt die Titel der obersten 3 Aufgaben. In der Uhren-App werden alle Aufgaben unter **Für dich** in derselben Reihenfolge wie in der App aufgelistet. Anfragen aus deiner Fleet und alle Aufgaben nach den ersten 100 bleiben auf deinem Handy. Am Ende der Liste steht ihre Anzahl.
 
-Tippe auf eine beliebige Aufgabe, um ihren Titel, eine einzeilige Zusammenfassung und ihren Fälligkeitstermin zu lesen („Morgen fällig“, „Do., fällig“). Tippe dann auf **Sprechen**, **Als erledigt markieren** oder **Zurückstellen**. Auf der Uhr gibt es keine direkte Schaltfläche zum Senden. Das Senden erfolgt nur über das Vorlesen und Bestätigen in Talk oder auf deinem Handy oder Computer.
+Tippe auf eine Aufgabe, um ihren Titel, eine einzeilige Zusammenfassung und den Fälligkeitstermin zu lesen („Morgen fällig“, „Do. fällig“). Tippe dann auf **Talk**, **Als erledigt markieren** oder **Zurückstellen**. Auf der Uhr gibt es keine direkte Schaltfläche zum Senden. Gesendet wird nur über das Vorlesen und Bestätigen in Talk oder auf deinem Handy oder Computer.
 
-Um Akku zu sparen, fragt die Uhr nie nach einem festen Zeitplan nach neuen Aufgaben. Deine Machine überträgt aktualisierte Aufgaben, wenn sie ein Update sendet, nach einer Aktion und alle 15 Minuten, solange eine Uhr gekoppelt ist, auch wenn die Handy-App geschlossen ist. Wenn du die Uhren-App, die Kachel oder die Komplikation öffnest und die Aufgaben älter sind, fordert die Uhr neue Aufgaben von deinem Handy an.
+Um Akku zu sparen, fragt die Uhr nicht regelmäßig nach neuen Aufgaben. Dein Handy überträgt neue Aufgaben, wenn deine Machine eine Aktualisierung sendet, nach einer Aktion und alle 15 Minuten, solange eine Uhr gekoppelt ist, auch wenn die Handy-App geschlossen ist. Wenn du die Uhren-App, die Kachel oder die Komplikation öffnest und die Aufgaben älter sind, fragt die Uhr dein Handy nach neuen.
 
 ## Die kleine Machine
 
-Füge die Kachel **The Machine** hinzu, um den Roboter deiner Machine am Handgelenk zu sehen. Sein LED-Gesicht zeigt, wie es läuft: entspannt mit einer Anzahl der Dinge, die deine Aufmerksamkeit brauchen, ab und zu nachdenkend, während es eine Aufgabe **Ausführen** soll, fröhlich, wenn alles erledigt ist, und schlafend, wenn du auf deinem Handy abgemeldet bist oder es noch nicht geantwortet hat. Tippe darauf, um die Uhren-App zu öffnen.
+Füge die Kachel **The Machine** hinzu, um den Roboter deiner Machine am Handgelenk zu sehen. Sein LED-Gesicht zeigt, was gerade los ist: Es wirkt entspannt und zeigt an, was deine Aufmerksamkeit braucht, denkt hin und wieder nach, während es an einer Aufgabe mit **Ausführen** arbeitet, freut sich, wenn alles erledigt ist, und schläft, wenn du auf deinem Handy abgemeldet bist oder es noch nicht geantwortet hat. Tippe darauf, um die Uhren-App zu öffnen.
 
-Wenn die kleine Machine einschläft, weil dein Handy nicht geantwortet hat, fragt sie automatisch noch einmal nach und wacht auf, sobald dein Handy antwortet. Du musst die App nicht öffnen.
+Wenn die kleine Machine einschläft, weil dein Handy nicht geantwortet hat, fragt sie selbst erneut nach und wacht auf, sobald dein Handy reagiert. Du musst die App nicht öffnen.
 
-Auf anderen Zifferblättern heißt unsere Komplikation **Aufgaben**. Sie zeigt die Anzahl der Dinge, die deine Aufmerksamkeit brauchen, und funktioniert auf jedem Zifferblatt.
+Auf anderen Zifferblättern heißt unsere Komplikation **Aufgaben**. Sie zeigt an, was deine Aufmerksamkeit braucht, und funktioniert auf jedem Zifferblatt.
 
-### Das Zifferblatt von The Machine
+### Das Zifferblatt The Machine
 
-Unter Wear OS 6 bringt die Uhren-App ihr eigenes Zifferblatt mit. Nach der Installation der App wird es in der Zifferblattliste angezeigt. Dein Zifferblatt wird aber nur geändert, wenn du es selbst auswählst. Um es zu verwenden, drück unten in der Uhren-App auf **Zifferblatt von The Machine verwenden** oder halte dein Zifferblatt gedrückt und wähle **The Machine** aus. Wear OS fragt einmal, ob die App dein Zifferblatt ändern darf. Wenn du Nein gesagt hast, wähle es stattdessen aus der Liste aus.
+Unter Wear OS 6 bringt die Uhren-App ein eigenes Zifferblatt mit. Es erscheint nach der Installation der App in deiner Zifferblattliste, aber dein Zifferblatt ändert sich nicht, solange du es nicht selbst auswählst. Um es zu verwenden, tippe unten in der Uhren-App auf **The Machine-Zifferblatt verwenden** oder halte dein Zifferblatt gedrückt und wähle **The Machine** aus. Wear OS fragt einmal, ob die App dein Zifferblatt ändern darf. Wenn du abgelehnt hast, wähle es stattdessen aus der Liste aus.
 
-Die Schaltfläche wird nur angezeigt, solange du das Zifferblatt noch nicht verwendest.
+Die Schaltfläche wird nur angezeigt, solange das Zifferblatt noch nicht ausgewählt ist.
 
-Das Zifferblatt zeigt Uhrzeit und Datum, die kleine Machine in der Mitte mit einem Abzeichen für Dinge, die deine Aufmerksamkeit brauchen, und unten den Akkustand. Die Machine ist Teil des Zifferblatts und keine Komplikation, die du austauschen kannst. Tippe darauf, um die Uhren-App zu öffnen. Wenn alles erledigt ist, jubelt sie und ruht sich danach aus, um Akku zu sparen.
+Das Zifferblatt zeigt die Uhrzeit und das Datum, die kleine Machine in der Mitte mit einer Anzeige für alles, was deine Aufmerksamkeit braucht, und unten den Akkustand. The Machine ist Teil des Zifferblatts und keine austauschbare Komplikation. Tippe darauf, um die Uhren-App zu öffnen. Wenn alles erledigt ist, freut sich die kleine Machine und ruht sich dann aus, um Akku zu sparen.
 
-Solange etwas deine Aufmerksamkeit braucht, zeigt sie jeweils eine Pose und bewegt sich ein wenig, wenn du auf deine Uhr schaust: Sie winkt, liest, streckt sich, trinkt Kaffee oder hört Musik. Alle drei Minuten nimmt sie eine andere Pose ein. Spät am Abend gähnt sie und beschränkt sich auf die entspannten Posen. Am Wochenende kommt ein Schmetterling vorbei.
+Solange etwas deine Aufmerksamkeit braucht, nimmt sie jeweils eine Pose ein und bewegt sich ein wenig, wenn du auf die Uhr schaust: Sie winkt, liest, streckt sich, trinkt Kaffee oder hört Musik. Alle drei Minuten nimmt sie eine andere Pose ein. Spät am Abend gähnt sie und bleibt bei den ruhigen Posen. Am Wochenende kommt ein Schmetterling vorbei.
 
-Während deine Machine eine Aufgabe **Ausführen** soll, arbeitet sie ab und zu: Sie tippt, denkt nach oder liest die Zeitung. Die Anzahl bleibt sichtbar. Sie hört auf, wenn die Arbeit erledigt ist, oder nach 10 Minuten, falls ein Vorgang länger dauert.
+Wenn deine Machine eine Aufgabe mit **Ausführen** bearbeitet, ist sie hin und wieder bei der Arbeit: Sie tippt, denkt nach oder liest die Zeitung. Die angezeigte Anzahl bleibt unverändert. Sobald die Arbeit erledigt ist, hört sie auf. Dauert ein Vorgang länger als 10 Minuten, hört sie nach 10 Minuten auf.
 
-Die beiden Ringe an den Seiten kannst du selbst auswählen. Zu Beginn zeigen sie das Wetter (oder Schritte, wenn keine Wetterdaten verfügbar sind) und deine Herzfrequenz. Halte das Zifferblatt gedrückt und tippe auf **Anpassen**, um sie zu ändern. Tippe auf einen Ring, um die zugehörige App zu öffnen. Der Herzfrequenzring öffnet die Herzfrequenz-App deiner Uhr.
+Die beiden Ringe an den Seiten kannst du selbst auswählen. Anfangs zeigen sie das Wetter (oder die Schrittzahl, wenn keine Wetterdaten verfügbar sind) und deine Herzfrequenz an. Halte das Zifferblatt gedrückt und tippe auf **Anpassen**, um sie zu ändern. Tippe auf einen Ring, um die entsprechende App zu öffnen. Der Ring für die Herzfrequenz öffnet die Herzfrequenz-App deiner Uhr.
 
-Auf einem Always-on-Bildschirm wird das Zifferblatt grau und dunkel: ohne Leuchten, Farbe oder Bewegung. Die kleine Machine behält ihre aktuelle Pose und Stimmung bei: entspannt mit ihrer Anzahl, jubelnd oder schlafend. Uhrzeit, Akkustand, Ringe und die Anzahl deiner Aufgaben werden weiterhin aktualisiert.
+Auf einem Always-on-Bildschirm wird das Zifferblatt grau und dunkel: ohne Leuchten, Farbe oder Bewegung. Die kleine Machine behält ihre aktuelle Pose und Stimmung bei: entspannt mit ihrer Anzahl, jubelnd oder schlafend. Uhrzeit, Akku, Ringe und die Anzahl deiner Aufgaben werden weiter aktualisiert.
 
-## Meetingnotizen aufnehmen
+## Besprechungsnotizen aufnehmen
 
-Tippe auf der Uhr oder auf der Kachel **Sprechen** auf **Meeting aufnehmen**. Auf dem Bildschirm erscheint eine Erinnerung, den anderen Meetingteilnehmenden mitzuteilen, dass die Aufnahme läuft. Die Aufnahme beginnt erst, wenn du auf **Aufnahme starten** drückst.
+Tippe auf der Uhr auf **Meeting aufnehmen** (oder auf der Kachel **Talk**). Auf dem Bildschirm steht eine Erinnerung, den anderen Personen in der Besprechung mitzuteilen, dass die Aufnahme läuft. Die Aufnahme beginnt erst, wenn du auf **Aufnahme starten** tippst.
 
-Während der Aufnahme zeigt die Uhr einen Live-Timer, die Schaltflächen **Pausieren** und **Stoppen** sowie ein Symbol für eine laufende Aktivität auf dem Zifferblatt. Die Aufnahme dauert höchstens 2 Stunden. Mit **Pausieren** wird das Mikrofon ausgeschaltet und der Timer angehalten. Mit **Fortsetzen** geht die Aufnahme weiter.
+Während der Aufnahme zeigt die Uhr einen laufenden Timer, die Schaltflächen **Pausieren** und **Stoppen** sowie ein Symbol für eine laufende Aktivität auf dem Zifferblatt. Die Aufnahme kann bis zu 2 Stunden dauern. **Pausieren** schaltet das Mikrofon aus und hält den Timer an. Mit **Fortsetzen** wird dieselbe Aufnahme weitergeführt.
 
-Ist der Akku der Uhr mitten in der Aufnahme leer geworden, hat sie neu gestartet oder wurde sie aktualisiert? Die Notizen basieren auf dem bis dahin Aufgenommenen, bis zu den letzten 30 Sekunden. Sie werden erstellt, sobald die Uhr wieder eingeschaltet und in der Nähe deines Handys ist. Öffne The Machine auf der Uhr, um sie sofort zu senden.
+Ist der Akku der Uhr mittendrin leer, startet sie neu oder wird aktualisiert? Die Notizen werden aus dem bis dahin Aufgenommenen erstellt (bis zur letzten halben Minute), sobald die Uhr wieder eingeschaltet und in der Nähe deines Handys ist. Öffne The Machine auf der Uhr, um die Aufnahme sofort zu senden.
 
-Der Ton wird in 30-Sekunden-Abschnitten an dein Handy übertragen. Deine Machine transkribiert ihn wie bei der [Spracheingabe](voice-input.md), ordnet ihn dem Meeting im Kalender zu, das sich zeitlich damit überschneidet, und erstellt Meetingnotizen und Nachfassaufgaben. Überschneiden sich mehrere Meetings, wird ein Meeting mit anderen Personen gegenüber einem Meeting bevorzugt, an dem du allein teilnimmst. Ein Meeting mit einem Zoom-, Meet- oder Teams-Link wird gegenüber einem ohne Link bevorzugt. Lässt sich kein eindeutiges Meeting zuordnen, werden die Notizen als deine eigenen gespeichert.
+Die Audiodaten werden in 30-Sekunden-Clips an dein Handy übertragen. Deine Machine transkribiert sie wie bei der [Spracheingabe](voice-input.md), ordnet sie der Besprechung im Kalender zu, mit der sie sich überschneiden, und erstellt Besprechungsnotizen und Nachfassaufgaben. Wenn sich mehrere Besprechungen überschneiden, hat eine Besprechung mit anderen Personen Vorrang vor einer, an der du allein teilnimmst. Eine Besprechung mit einem Zoom-, Meet- oder Teams-Link hat Vorrang vor einer ohne Link. Gibt es keine eindeutige Besprechung, werden die Notizen als deine eigenen gespeichert.
 
-Sobald die Notizen bereit sind, zeigen dein Handy und deine Uhr **Notizen sind bereit** an. Eine Aufgabe namens **Notizen von deiner Aufnahme um 14:02** (oder **Notizen aus** gefolgt vom Namen des Meetings) enthält die vollständige Zusammenfassung. Mit **Notizen lesen** kannst du sie öffnen. Ein nächster Schritt, um den sich niemand sonst gekümmert hat, wird dir zugewiesen.
+Sobald die Notizen bereit sind, zeigen dein Handy und deine Uhr **Notizen sind bereit** an. Eine Aufgabe mit dem Titel **Notizen aus deiner Aufnahme um 14:02** (oder **Notizen aus** dem Namen der Besprechung) enthält die vollständige Zusammenfassung. Mit **Notizen lesen** öffnest du sie. Ein nächster Schritt, um den sich niemand sonst gekümmert hat, wird dir zugewiesen.
 
-Der Ton wird von der Uhr und dem Handy gelöscht, sobald deine Machine den Empfang jedes Abschnitts bestätigt. Nichts wird an Dritte außerhalb des von deiner Machine konfigurierten KI-Anbieters gesendet.
+Die Audiodaten werden sowohl von der Uhr als auch vom Handy gelöscht, sobald deine Machine den Empfang jedes Clips bestätigt. Nichts wird an Dritte außerhalb des konfigurierten KI-Anbieters deiner Machine gesendet.
 
 ## Den ganzen Tag zuhören
 
-Ein Experiment, das standardmäßig ausgeschaltet ist. Du kannst es selbst mit `"wear_listen_all_day": true` in den `config.json` deiner Machine einschalten. Es wird sonst nirgends angeboten. Danach zeigt der Hauptbildschirm der Uhr **Den ganzen Tag zuhören** an.
+Ein Experiment, das standardmäßig ausgeschaltet ist. Du kannst es selbst mit `"wear_listen_all_day": true` in den `config.json` deiner Machine einschalten. Es wird nirgendwo sonst angeboten. Danach wird auf dem Hauptbildschirm der Uhr **Den ganzen Tag zuhören** angezeigt.
 
-Während die Uhr zuhört, wird **Hört den ganzen Tag zu** mit einem roten Punkt ganz oben auf dem Hauptbildschirm angezeigt. Auf dem Zifferblatt erscheint das Symbol für eine laufende Aktivität. Ein Tippen pausiert die Wiedergabe und schaltet das Mikrofon aus. Mit **Zuhören beenden** wird sie beendet.
+Während des Zuhörens steht **Hört den ganzen Tag zu** mit einem roten Punkt ganz oben auf dem Hauptbildschirm. Auf dem Zifferblatt wird außerdem das Symbol für eine laufende Aktivität angezeigt. Mit einem Tippen pausierst du die Funktion und schaltest das Mikrofon aus. Mit **Zuhören beenden** wird sie beendet.
 
-Die Uhr zeichnet nur Stimmen auf: Töne mit der Tonhöhe einer sprechenden Person, die sich wie eine Stimme verändert. Jeder Sprachabschnitt wird nach einer Minute Stille oder spätestens nach 10 Minuten an deine Machine gesendet. Ein Abschnitt während eines Kalendermeetings wird den Notizen dieses Meetings hinzugefügt.
+Die Uhr behält nur Sprache: Geräusche mit der Tonhöhe einer sprechenden Person, die sich wie die Stimme bewegt. Jeder Gesprächsabschnitt wird an deine Machine gesendet, sobald eine Minute lang Stille herrscht oder nach 10 Minuten. Ein Gesprächsabschnitt während einer Besprechung im Kalender wird zu den Besprechungsnotizen hinzugefügt.
 
-Die übrigen Abschnitte werden unauffällig als Gespräche gespeichert. Abschnitte, zwischen denen höchstens ein paar Minuten liegen, werden zu einem Gespräch mit einem Transkript und einem Satz Notizen zusammengefasst. Sie fließen wie deine anderen Quellen in die Suche, deinen Graph und den Speicher ein, erstellen aber keine Aufgabe „Notizen von deiner Aufnahme“. Nur echte Nachfassaufgaben werden zu Aufgaben, zum Beispiel etwas, das du versprochen hast oder worum dich jemand gebeten hat. Als Quelle dient dabei das Gespräch.
+Die übrigen Gesprächsabschnitte werden unauffällig als Gespräche gespeichert: Abschnitte, zwischen denen nur wenige Minuten oder weniger liegen, werden zu einem Gespräch zusammengefasst, mit einem Transkript und einem Satz Notizen. Sie fließen wie deine anderen Quellen in die Suche, deinen Graph und das Gedächtnis ein, erstellen aber keine Aufgabe „Notizen aus deiner Aufnahme“. Nur ein tatsächlicher nächster Schritt wird zu einer Aufgabe, zum Beispiel etwas, das du versprochen hast oder worum dich jemand gebeten hat. Als Quelle dient das Gespräch.
 
-Stille, Geräusche wie Rascheln, Schritte oder Verkehr, ein gleichmäßiges Brummen wie von einem Ventilator oder Kühlschrank sowie kurze Geräusche verlassen die Uhr nie. Das gilt auch für einen Abschnitt, in dem nur wenig Stimme zu hören ist, und für Musik mit kaum Pausen, etwa viele Popsongs. Gespräche aus dem Fernseher oder leise im Hintergrund laufende Musik werden gespeichert. Gespräche über Musik, die fast genauso laut ist, werden möglicherweise nicht gespeichert. Der Ton jedes Abschnitts wird von der Uhr und dem Handy gelöscht, sobald deine Machine ihn erhalten hat.
+Stille, Geräusche wie Rascheln, Schritte oder Verkehr, gleichmäßiges Brummen wie von einem Ventilator oder Kühlschrank und kurze Geräusche verlassen die Uhr nie. Das gilt auch für Abschnitte mit nur wenig Sprache sowie für Musik, die kaum Pausen hat, wie viele Popsongs. Gespräche im Fernsehen oder vor leise abgespielter Musik werden gespeichert. Gespräche über Musik, die fast genauso laut ist, werden möglicherweise nicht gespeichert. Der Ton jedes Abschnitts wird von der Uhr und dem Handy gelöscht, sobald deine Machine ihn erhalten hat.
 
-Nach einem App-Update, einem Neustart der Uhr oder wenn die Uhr das Zuhören beendet, um Speicherplatz zu sparen, kann Android einer App nicht erlauben, das Mikrofon selbst wieder einzuschalten. Auf dem Zifferblatt und in den Mitteilungen wird dann **Zuhören nach einem Update beendet** (oder nach einem Neustart) angezeigt. Mit einem Tippen kannst du das Zuhören wieder starten. Wenn du es pausiert oder beendet hast, bleibt es dabei und es wird nichts angezeigt.
+Nach einer App-Aktualisierung, einem Neustart der Uhr oder wenn die Uhr die App beendet, um Speicher freizugeben, lässt Android eine App das Mikrofon nicht selbst wieder einschalten. Dann zeigt die Uhr auf dem Zifferblatt und in den Mitteilungen **Zuhören nach einer Aktualisierung beendet** (oder nach einem Neustart) an. Mit einem Tippen kannst du wieder zuhören. Wenn du die Funktion pausiert oder beendet hast, bleibt sie so und es wird nichts angezeigt.
 
-Ein eingeschaltetes Mikrofon verbraucht Akku. Deshalb nimmt die Uhr in stillen Momenten nur Stichproben auf: Sie hört jede 5 Sekunden eine halbe Sekunde lang zu. Dazwischen ist das Mikrofon ausgeschaltet und die Uhr im Ruhezustand. Sobald sie etwas hört, das eine Stimme sein könnte, bleibt das Mikrofon eingeschaltet, bis der Sprachabschnitt endet. Deshalb werden die ersten 2 oder 3 Sekunden eines Gesprächs normalerweise nicht aufgenommen, manchmal fehlen bis zu etwa 5 Sekunden. Kurze Bemerkungen wurden ohnehin nie gespeichert.
+Ein eingeschaltetes Mikrofon verbraucht Akku. Wenn es still ist, nimmt die Uhr daher nur kurze Stichproben auf: Sie hört jede 5 Sekunden eine halbe Sekunde lang zu. Dazwischen ist das Mikrofon ausgeschaltet und die Uhr im Ruhemodus. Sobald sie etwas hört, das eine Stimme sein könnte, bleibt das Mikrofon eingeschaltet, bis der Gesprächsabschnitt endet. Deshalb fehlen normalerweise die ersten 2 oder 3 Sekunden eines Gesprächs, gelegentlich bis zu etwa 5 Sekunden. Kurze Äußerungen wurden ohnehin nie gespeichert.
 
-Das Mikrofon schaltet sich auch automatisch aus, wenn die Uhr nicht am Handgelenk getragen wird, der Schlafenszeitmodus aktiv ist oder der Theatermodus eingeschaltet ist. Auf dem Hauptbildschirm steht dann **Nicht am Handgelenk: Mikrofon aus** oder **Schlafenszeit: Mikrofon aus**. Sobald du die Uhr wieder trägst, wird das Zuhören automatisch fortgesetzt. Nicht jede Uhr meldet Apps, wenn sie abgenommen wird.
+Das Mikrofon schaltet sich außerdem automatisch aus, wenn du die Uhr abnimmst oder den Schlafenszeit- oder Theatermodus aktivierst. Auf dem Hauptbildschirm wird dann **Nicht am Handgelenk: Mikrofon aus** oder **Schlafenszeit: Mikrofon aus** angezeigt. Sobald du die Uhr wieder trägst, hört sie automatisch weiter zu. Nicht jede Uhr informiert Apps darüber, wenn sie abgenommen wird.
 
-Um weniger Daten zu übertragen, komprimiert die Uhr den Ton auf etwa ein Zehntel der ursprünglichen Größe (mit einer aktuellen Handy-App) und sendet ihn gebündelt alle paar Minuten statt alle 30 Sekunden. Während des Ladens wird er sofort gesendet. Deshalb kommen die Notizen einige Minuten später.
+Um weniger Daten zu übertragen, komprimiert die Uhr das Audio auf etwa ein Zehntel seiner ursprünglichen Größe (mit einer aktuellen Handy-App) und sendet es alle paar Minuten in Paketen statt alle 30 Sekunden. Während die Uhr geladen wird, sendet sie sofort. Daher kommen die Notizen einige Minuten später.
 
-Ein zweites Experiment, `"listen_richer_notes": true`, macht die Notizen ausführlicher. Ein Abschnitt wird nur einem Meeting zugeordnet, an dem du teilnehmen wirst. Niemals einem Meeting, das du abgelehnt hast, dem Meeting eines Kollegen in einem geteilten Kalender, an dem du nicht teilnimmst, oder einem Fokusblock. Wenn es für dieses Meeting ein eigenes Transkript aus Google Meet, Zoom oder einer anderen Meeting-App gibt, werden die Notizen nach Ende des Meetings daraus erstellt.
+Ein zweites Experiment, `"listen_richer_notes": true`, macht die Notizen ausführlicher. Ein Gesprächsabschnitt wird nur einer Besprechung zugeordnet, an der du teilnimmst, niemals einer, die du abgelehnt hast, einer Besprechung von Kolleginnen oder Kollegen in einem geteilten Kalender, an der du nicht teilnimmst, oder einem Fokusblock. Gibt es für diese Besprechung ein eigenes Transkript, etwa aus Google Meet, Zoom oder einer anderen Besprechungs-App, werden die Notizen nach Ende der Besprechung daraus erstellt.
 
-Wenn dieses Experiment eingeschaltet ist, erhält ein Gespräch außerhalb eines Meetings einen kurzen Titel, der das Thema beschreibt, statt „Gespräch“.
+Ist diese Funktion aktiviert, erhält ein Gespräch außerhalb einer Besprechung einen kurzen Titel, der beschreibt, worum es ging, statt einfach „Gespräch“ zu heißen.
 
-Ein drittes Experiment, `"listen_voice_labels": true`, gibt an, wer was gesagt hat. Deine Machine unterscheidet die Sprechenden selbst: Deine Beiträge werden als „Du“ bezeichnet, die anderen als „Sprecher 2“, „Sprecher 3“ und so weiter. In den Notizen wird jedes Versprechen der Person zugeordnet, die es gemacht hat. Wenn die Gäste des Meetings oder ein laut gesagter Name eindeutig sind, verwenden die Notizen diesen Namen.
+Ein drittes Experiment, `"listen_voice_labels": true`, gibt an, wer was gesagt hat. Deine Machine unterscheidet selbst zwischen den Sprecherinnen und Sprechern: Deine Beiträge erscheinen als „Du“, die anderen als „Sprecher 2“, „Sprecher 3“ und so weiter. In den Notizen wird jedes Versprechen der Person zugeordnet, die es gegeben hat. Wenn sich die Namen der Gäste der Besprechung oder ein laut gesagter Name eindeutig zuordnen lassen, verwenden die Notizen den Namen.
 
-Deine Machine lernt deine Stimme nur anhand deiner eigenen Spracheingaben. Verwende die Spracheingabe zuerst insgesamt etwa eine Minute lang. Das Gelernte bleibt auf deiner Machine. Über **Einstellungen**, **Allgemein**, **Deine Stimme**, **Löschen** kannst du es löschen. Andere Sprechende werden nur während der Verarbeitung eines Abschnitts berücksichtigt und niemals gespeichert. Für diesen Vorgang verlässt kein Ton deine Machine. Die Zuordnungen können gelegentlich falsch sein, vor allem bei kurzen Bemerkungen.
+Deine Machine lernt deine Stimme nur anhand deiner eigenen Spracheingaben kennen. Verwende die Spracheingabe zunächst insgesamt etwa eine Minute lang. Das Gelernte bleibt auf deiner Machine. Mit **Einstellungen**, **Allgemein**, **Deine Stimme** und **Löschen** kannst du es löschen. Andere Sprecherinnen und Sprecher werden nur während der Verarbeitung eines Gesprächsabschnitts berücksichtigt und nie gespeichert. Dafür verlässt kein Audio deine Machine. Die Sprecherkennzeichnungen können gelegentlich falsch sein, vor allem bei kurzen Äußerungen.
 
-Unter **Zuhören beenden** zeigt die Uhr nach 15 Minuten den Akkuverbrauch pro Stunde an, danach den Akkustand zu Beginn des Zuhörens und den aktuellen Stand. Die Zeit auf dem Ladegerät wird nicht mitgezählt. Die Messung beginnt von vorn, wenn du die Uhr vom Ladegerät nimmst. Wenn du das Zuhören beendest, bleibt der letzte Messwert erhalten. Sag den Menschen um dich herum Bescheid, wenn das Zuhören eingeschaltet ist.
+Unter **Zuhören beenden** zeigt die Uhr nach 15 Minuten den Akkuverbrauch pro Stunde an, danach den Akkustand zu Beginn des Zuhörens und den aktuellen Stand. Die Zeit am Ladegerät zählt nicht dazu. Der Messwert wird zurückgesetzt, sobald du die Uhr vom Ladegerät nimmst. Nach dem Beenden bleibt der letzte Messwert stehen. Sag den Menschen um dich herum Bescheid, wenn die Funktion eingeschaltet ist.
 
 ## Wenn dein Handy nicht in der Nähe ist
 
-Wenn dein Handy nicht in der Nähe ist, zeigt die Uhr **Handy nicht verbunden** an. Live-**Sprechen** erfordert ein Handy und startet erst wieder, wenn es verbunden ist. Aktionen wie **Aufgabe hinzufügen**, **Als erledigt markieren**, **Zurückstellen** und aufgezeichnete Meetingabschnitte werden privat auf der Uhr gespeichert und automatisch gesendet, sobald dein Handy wieder verbunden ist. Wenn deine Machine nicht erreichbar ist, bleiben sie in der Warteschlange und werden erneut gesendet.
+Wenn dein Handy nicht in der Nähe ist, zeigt die Uhr **Handy nicht verbunden** an. Für **Talk** ist eine Live-Verbindung zum Handy nötig. Talk startet erst wieder, wenn die Verbindung hergestellt ist. Aktionen wie **Aufgabe hinzufügen**, **Als erledigt markieren**, **Zurückstellen** und aufgenommene Besprechungsclips werden privat auf der Uhr zwischengespeichert und automatisch gesendet, sobald dein Handy wieder verbunden ist. Wenn deine Machine nicht erreichbar ist, bleiben sie in der Warteschlange und werden erneut gesendet.
 
-Eine Aufnahme, die noch nicht gesendet wurde, wird niemals automatisch gelöscht. Unter **Meeting aufnehmen** wird sie mit den Optionen **Jetzt senden** und **Verwerfen** aufgeführt.
+Eine Aufnahme, die noch nicht gesendet wurde, wird niemals automatisch gelöscht. Unter **Meeting aufnehmen** wird sie mit **Jetzt senden** und **Verwerfen** aufgeführt.
 
-Alles, was noch aussteht, gehört zu der Machine, bei der du auf deinem Handy angemeldet warst, als du es erstellt hast. Wenn du auf deinem Handy inzwischen bei einer anderen Machine angemeldet bist, verwirft die Uhr die ausstehenden Daten und teilt dir das mit, statt sie an diese Machine zu senden.
+Alles in der Warteschlange gehört zu der Machine, bei der du auf deinem Handy angemeldet warst, als du es erstellt hast. Wenn du jetzt auf deinem Handy bei einer anderen Machine angemeldet bist, verwirft die Uhr den Eintrag und weist dich darauf hin, statt ihn dorthin zu senden.
