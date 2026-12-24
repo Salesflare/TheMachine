@@ -4,6 +4,7 @@ graph calls (graph_action), finding and listing people, organizations and projec
 import base64
 import binascii
 import contextlib
+import gc
 import hashlib
 import json
 import logging
@@ -77,6 +78,7 @@ GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each,
 GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare or changed-checked: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
+GRAPH_READY_CLOSEST = 20  # people whose Timeline's copies are told apart ahead of their page (graph_ready)
 GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
@@ -359,6 +361,15 @@ def said_instead(store, fact_id):
 
 
 FORGET_OFFER_SECONDS = 30 * 60  # an id from the candidates the chat was offered, while the owner answers which one
+
+
+def settle():
+    """Look for unreachable objects now, all of them, and leave what stays out of the next looks. What is made ahead is
+    a lot that stays: Python's own full look at them stops everything for 0.15 s or more, and came with
+    the first page opened after it."""
+    gc.unfreeze()
+    gc.collect()
+    gc.freeze()
 
 
 class GraphActionsApp:
@@ -1193,6 +1204,11 @@ class GraphActionsApp:
                     if apart.running(db, self.config):
                         return
                     self.fleet.graph_ready(db)
+            from machine.shared_graph import copies as timeline
+            with self.store.connect() as db:
+                closest = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT ?", (GRAPH_READY_CLOSEST,))]
+                timeline.ahead(db, self.config['accounts'], closest, lambda: self.stop.wait(0.02) or self.graph_dirty.is_set())
+            settle()
             self.graph_ready_at = at
             LOG.info('graph ready seconds=%.1f', time.monotonic() - began)
         except Exception as error:  # noqa: BLE001 - the page works it out itself, as before, and the Graph's builds go on
