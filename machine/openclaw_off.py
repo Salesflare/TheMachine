@@ -13,6 +13,7 @@ LAYER = 0
 FLAG = 'openclaw_off'
 LEAN = 'lean'
 UNUSED = 'unused'
+WANT = 'openclaw_want'  # what a hosted Machine is told to be, 'off' or 'lean'; without it nobody switches it by itself
 
 
 class Off(FileNotFoundError):
@@ -33,6 +34,9 @@ def lean(config):
 def unused(config):
     """Whether OpenClaw runs here for the owner alone, and The Machine leaves it be."""
     return (config or {}).get(FLAG) == UNUSED
+def followed(config):
+    """Whether OpenClaw comes back by itself when our own engine can't do the work here (openclaw_switch.follow)."""
+    return on(config) and bool((config or {}).get(WANT))
 
 
 def in_file(path):

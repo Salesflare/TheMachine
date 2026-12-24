@@ -169,6 +169,8 @@ class ToolSignIn(unittest.TestCase):
         self.assertEqual(act(do='sign_out', server='crm')['tool_sign_ins'][0]['state'], 'none')
         with self.assertRaises(OwnerError):
             act(do='sign_in', server='own')
+        app.config = {**self.config, 'openclaw_off': None, 'openclaw_want': 'off'}  # before a hosted Machine switches
+        self.assertEqual([(x['state'], x['works']) for x in app.tool_sign_ins_view()], [('none', True)])
         app.config = {**self.config, 'openclaw_off': None}  # OpenClaw has its own then
         self.assertIsNone(app.tool_sign_ins_view())
 
