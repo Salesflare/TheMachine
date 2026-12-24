@@ -13,11 +13,14 @@ import datetime as dt
 import json
 import sqlite3
 
+from machine import stamps
 import timeutil
 
 KINDS = {'person': 'people', 'org': 'orgs', 'project': 'projects'}
 LISTED = 20   # changed records listed per kind, newest first; the line counts them all
 SCAN = 2000   # rows read per source and day at most: a day of a big first look stays a quick read
+
+ROLES = stamps.Kept(1)  # [(role id, node id, kind, name)] of the people known by their role
 
 
 def since(now=None):
@@ -89,8 +92,13 @@ def _nodes(db, identifiers):
             found.setdefault(r[0], r[1:])
         left = json.dumps(sorted(set(identifiers) - set(found)))
     if left != '[]':
-        for r in _rows(db, "SELECT json_extract(info,'$.role_id'),id,kind,name FROM graph_nodes WHERE json_extract(info,'$.role_id') IN (SELECT value FROM json_each(?))", (left,)):
-            found.setdefault(r[0], r[1:])
+        # looked for in every node, on each page of each list: kept until who is in the graph changes
+        roles = ROLES.get('role ids', stamps.stamp(db, ('graph_who',)), lambda: [tuple(r) for r in _rows(
+            db, "SELECT json_extract(info,'$.role_id') role,id,kind,name FROM graph_nodes WHERE json_extract(info,'$.role_id') IS NOT NULL", ())])
+        left = set(json.loads(left))
+        for r in roles:
+            if r[0] in left:
+                found.setdefault(r[0], r[1:])
     return found
 
 
