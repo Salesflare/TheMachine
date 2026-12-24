@@ -22,6 +22,7 @@ const server=createServer(async(req,res)=>{
   if(drop&&/^connect_(poll|answer)$/.test(action)){drop--;req.socket.destroy();return}
   if(action==='connect_poll')polls++;
   if(action==='connect_answer'){answers.push(args.value);const next=args.value.startsWith('http://127.0.0.1:')?{...run(0),question:null}:run(args.question+1,{...now.question.google,why:'address'});now=next;res.end(JSON.stringify(now));return}
+  if(action==='connect_cancel')now={};  // as the Machine: nothing is running then
   if(/^connect_(running|poll)$/.test(action)){res.end(JSON.stringify(now));return}
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[]}));return}
  }
