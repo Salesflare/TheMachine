@@ -7,6 +7,8 @@ import sys
 import threading
 import time
 import weakref
+from pathlib import Path
+from time import perf_counter
 
 from machine import busy_threads, peak_work, speed_days
 from machine.config import LOG
@@ -20,6 +22,7 @@ LAYER = 0  # request timing, shared by web and store
 SLOW_REQUEST_SECONDS = 5.0
 SLOW_WRITE_SECONDS = 2.0
 SLOW_WRITE_WINDOW = 600
+STRETCH = 0.1  # a stretch of a held lock under this many seconds isn't looked at (StoreConnection._stretch)
 STEP_CPU_SECONDS = 600  # how often a worker's loop says where its CPU went (StepCpu)
 _SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count, their longest hold)
 _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
@@ -49,10 +52,22 @@ class StoreConnection(Connection):
 
     _writer = None
     write_caller = None
+    _at = _slowest = None  # while it holds the lock: when its last statement ended; its longest stretch (_stretch)
     reads = None  # a worker's round keeps this connection for its next step: weak references to this step's cursors
     _schema_read = False  # this transaction has the lock and the schema: nobody can change it before it ends
     give_back = None  # Store._give_back, when the service keeps a few open
     queued_run = False  # this transaction queued a run: the preparation worker is woken once it is in (Store.connect)
+
+    def _stretch(self, what):
+        """One stretch of a held lock ended: a query, what the code did between two, or the commit. The longest is kept, with
+        the place in our code, for the line about a long one."""
+        now = perf_counter()
+        took, self._at = now - self._at, now
+        if took > max(STRETCH, self._slowest[0]):
+            frame = sys._getframe(2)
+            while frame.f_back and frame.f_code.co_filename in (__file__, contextlib.__file__):
+                frame = frame.f_back
+            self._slowest = took, what, f'{Path(frame.f_code.co_filename).stem}.{frame.f_code.co_name}:{frame.f_lineno}'
 
     def _write_released(self):
         if self._schema_read and not self.in_transaction:
@@ -70,13 +85,14 @@ class StoreConnection(Connection):
                     _SLOW_WRITES[caller] = last, skipped + 1, max(longest, ended - started)
                     return
                 _SLOW_WRITES[caller] = ended, 0, 0.0
-            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d longest=%.3fs',
-                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped, longest)
+            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d longest=%.3fs slowest=%.1fs %s %s',
+                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped, longest, *self._slowest)
 
     def _write_started(self, sql):
         if not self._writer and self.in_transaction and _WRITE.match(sql):
             # For implicit writes SQLite exposes no timestamp within the statement. Time from its successful return.
             self._writer = time.monotonic(), time.thread_time(), self.write_caller or sys._getframe(2).f_code
+            self._at, self._slowest = perf_counter(), (0.0, 'none', '-')
 
     def _indexed_write(self, sql):
         """Before a transaction's first write to an indexed table: SCHEMA_CHECK. True when the connection has no
@@ -105,6 +121,8 @@ class StoreConnection(Connection):
                 super().commit()
 
     def execute(self, sql, parameters=(), /):
+        if self._writer:
+            self._stretch('between')
         try:
             result = self._write(super().execute, sql, parameters)
             if self.reads is not None:
@@ -112,6 +130,8 @@ class StoreConnection(Connection):
                     self.reads = [r for r in self.reads if r() is not None]
                 self.reads.append(weakref.ref(result))
         finally:
+            if self._writer:
+                self._stretch('query')
             self._write_released()
         self._write_started(sql)
         return result
@@ -119,9 +139,13 @@ class StoreConnection(Connection):
     def executemany(self, sql, parameters, /):
         if not self.in_transaction and not isinstance(parameters, (list, tuple)):
             parameters = list(parameters)  # worked out before the lock is taken, not under it
+        if self._writer:
+            self._stretch('between')
         try:
             result = self._write(super().executemany, sql, parameters)
         finally:
+            if self._writer:
+                self._stretch('query')
             self._write_released()
         self._write_started(sql)
         return result
@@ -142,21 +166,33 @@ class StoreConnection(Connection):
                 cursor.close()
 
     def commit(self):
+        if self._writer:
+            self._stretch('between')
         try:
             return super().commit()
         finally:
+            if self._writer:
+                self._stretch('commit')
             self._write_released()
 
     def rollback(self):
+        if self._writer:
+            self._stretch('between')
         try:
             return super().rollback()
         finally:
+            if self._writer:
+                self._stretch('commit')
             self._write_released()
 
     def __exit__(self, *error):
+        if self._writer:
+            self._stretch('between')
         try:
             return super().__exit__(*error)
         finally:
+            if self._writer:
+                self._stretch('commit')
             self._write_released()
 
 

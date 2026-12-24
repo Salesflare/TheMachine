@@ -52,6 +52,7 @@ import openclaw_records
 import retention
 from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
+from machine.timing import StepCpu
 import team_learnings
 from timeutil import local_tz, now
 import timeutil
@@ -429,85 +430,103 @@ class WorkersApp:
         minutes; never stops the service."""
         # what a backup killed half way left goes now, not at the next night's; on its own, as it can be a lot
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
+        cpu = StepCpu('upkeep')
         while not self.stop.wait(600):
+            cpu.begin()
             try:
-                self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
+                with cpu.step('log_file'):
+                    self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('database log upkeep error=%s', type(error).__name__)
             try:  # sign-ins older versions kept only to revoke at Google again: dropped, never revoked (mail_grants.retry)
-                from machine.sources import mail_grants
-                mail_grants.retry(self.config, due_only=True)
+                with cpu.step('sign_outs'):
+                    from machine.sources import mail_grants
+                    mail_grants.retry(self.config, due_only=True)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
             try:  # a chat store Delete permanently could not open yet drops those people now (graph_actions.retry_chats)
-                from machine.app import graph_actions
-                graph_actions.retry_chats(self.store, self.config)
+                with cpu.step('chat_stores'):
+                    from machine.app import graph_actions
+                    graph_actions.retry_chats(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('chat store delete retry error=%s', type(error).__name__)
             try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (machine/backup/core.py)
-                if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
-                    peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
-                on = backup.settings(self.config)['on']
-                self.store.backup_card(own_notes_account(self.config), backup_watch.check(on, backup.load_state(self.config['database']) if on else {}, timeutil.clock()))
+                with cpu.step('backup'):
+                    if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
+                        peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
+                    on = backup.settings(self.config)['on']
+                    self.store.backup_card(own_notes_account(self.config), backup_watch.check(on, backup.load_state(self.config['database']) if on else {}, timeutil.clock()))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('backup error=%s', type(error).__name__)
             try:
-                if retention.due(self.store.connect, timeutil.clock(), local_tz()):
-                    report = peak_work.mark('cleanup')(retention.run)(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
-                    LOG.info('retention %s', json.dumps(report, sort_keys=True))
+                with cpu.step('retention'):
+                    if retention.due(self.store.connect, timeutil.clock(), local_tz()):
+                        report = peak_work.mark('cleanup')(retention.run)(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
+                        LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)
             try:  # tonight's compaction, once its run is done and outside 01:30-03:30 (retention.compact_tick)
-                compacted = peak_work.mark('cleanup')(retention.compact_tick)(self.store.connect, timeutil.clock(), local_tz(), self.config)
-                if compacted is not None:
-                    LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
+                with cpu.step('compaction'):
+                    compacted = peak_work.mark('cleanup')(retention.compact_tick)(self.store.connect, timeutil.clock(), local_tz(), self.config)
+                    if compacted is not None:
+                        LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
             try:  # once: how many messages reviews missed while OpenClaw cut long answers (review_missed.py)
-                self.review_missed_step()
+                with cpu.step('missed'):
+                    self.review_missed_step()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('missed messages count error=%s', type(error).__name__)
             try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
-                from machine.search import passages
-                passages.backfill(self.store)
+                with cpu.step('passages'):
+                    from machine.search import passages
+                    passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
-                from machine.graph import doc_links
-                doc_links.walk(self.store, self.config)
+                with cpu.step('doc_links'):
+                    from machine.graph import doc_links
+                    doc_links.walk(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents in messages error=%s', type(error).__name__)
             try:  # which people, organizations and projects the kept documents and notes are about (machine/graph/doc_about.py)
-                from machine.graph import doc_about
-                doc_about.step(self.store, self.config)
+                with cpu.step('doc_about'):
+                    from machine.graph import doc_about
+                    doc_about.step(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents about records error=%s', type(error).__name__)
             try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes
-                from machine.search import result_search
-                result_search.backfill(self.store)
+                with cpu.step('result_passages'):
+                    from machine.search import result_search
+                    result_search.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('result passages backfill error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
-                self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
+                with cpu.step('whats_new'):
+                    self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('whats new pick error=%s', type(error).__name__)
             try:  # Try next: today's one feature to try, after What's new's pick (machine/app/try_next.py)
-                self.try_next_pick()
+                with cpu.step('try_next'):
+                    self.try_next_pick()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('try next pick error=%s', type(error).__name__)
             try:  # files added to a chat message and never sent, and those of cards that are gone (machine/chat_files.py)
-                with self.store.connect() as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    chat_files.sweep(db, self.config, now())
+                with cpu.step('chat_files'):
+                    with self.store.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        chat_files.sweep(db, self.config, now())
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('chat files sweep error=%s', type(error).__name__)
             try:  # the dashboard's :8443 Serve entry (the phone app) that another tool's Serve config dropped
-                from machine.upkeep import serve_heal
-                serve_heal.heal(self.config)
+                with cpu.step('serve_heal'):
+                    from machine.upkeep import serve_heal
+                    serve_heal.heal(self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('serve heal error=%s', type(error).__name__)
             try:  # OpenClaw's memory rebuild that never ends by itself: a quiet night for it (machine/upkeep/memory_rebuild.py)
-                self.memory_rebuild_step()
+                with cpu.step('memory_rebuild'):
+                    self.memory_rebuild_step()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('memory rebuild window error=%s', type(error).__name__)
 
