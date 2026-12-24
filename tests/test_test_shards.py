@@ -384,6 +384,7 @@ class Workflow(unittest.TestCase):
                 (dispatch(portable_only='windows'), {'plan': None, 'gate': apart, 'portable': ['windows-latest']}),
                 (dispatch(portable_only='both'), {'plan': None, 'gate': apart, 'portable': both}),
                 (dispatch(portable_only='macos', own_runner=True), {'plan': None, 'gate': apart, 'portable': ['macos-latest']}),
+                (dispatch(portable_only='installs'), {'plan': None, 'gate': apart, 'clean-install': None}),
                 # nothing to test: no shards anywhere
                 ({**dispatch(portable_only='macos'), 'needs.plan.outputs.shards': '[]'}, {'plan': None, 'gate': apart})):
             with self.subTest(context=context):

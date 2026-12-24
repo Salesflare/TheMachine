@@ -28,10 +28,10 @@ on:
         default: false
       portable_only:
         # the weekly macOS or Windows job alone, in the plan's shards, to prove a fix there: no Linux tests, and the run
-        # counts as no full run (tested-portable)
-        description: Only the macOS or Windows tests (every file), nothing else
+        # counts as no full run (tested-portable). installs: only the clean installs without OpenClaw, some minutes in all
+        description: Only the macOS or Windows tests (every file), or only the clean installs
         type: choice
-        options: [none, macos, windows, both]
+        options: [none, macos, windows, both, installs]
         default: none
   schedule:
     - cron: '17 5 * * 1'  # weekly, so a new OpenClaw release that breaks something shows up here
@@ -451,7 +451,7 @@ jobs:
     # and checked, the service runs, Help and Do it answer, and an update goes in. Our own runners have OpenClaw and no systemd
     # for a person, so this small job runs on GitHub's, on a Mac as well (under a minute): weekly and by hand, not on each push.
     needs: plan
-    if: (inputs.portable_only || 'none') == 'none' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
+    if: inputs.portable_only == 'installs' || (inputs.portable_only || 'none') == 'none' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
     strategy:
       fail-fast: false
       matrix:
@@ -598,7 +598,7 @@ jobs:
     # whichever runner GitHub hands out, for the same minutes plus about one of setup a shard.
     needs: plan
     # A manual run with portable_only runs only these (and the plan), for the OS it names, even with own_runner.
-    if: needs.plan.outputs.shards != '[]' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none'))
+    if: needs.plan.outputs.shards != '[]' && inputs.portable_only != 'installs' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none'))
     name: portable (${{ matrix.os }}, shard ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
