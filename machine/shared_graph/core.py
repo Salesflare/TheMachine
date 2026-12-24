@@ -524,10 +524,7 @@ def _items(db, event_ids):
                                             (json.dumps(sorted(event_ids)), json.dumps(ITEM_KINDS)))}
     meetings = sorted(i for i, k in found.items() if k == 'calendar.event')
     if meetings:
-        found.update((r[0], r[1]) for r in db.execute(
-            "SELECT n.id,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "
-            "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
-            "AND n.deleted=0", (json.dumps(meetings),)))
+        found.update((r['id'], r['kind']) for r in graph.notes_of(db, meetings))
     return set(found)
 
 

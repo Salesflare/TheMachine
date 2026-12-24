@@ -46,31 +46,34 @@ def _read(db, at, before, pause):
     from machine.shared_graph import private  # noqa: PLC0415 - it asks this module
     cursor = db.cursor()
     cursor.row_factory = None  # as stored: nothing is opened to see what changed
-    ids, texts = array.array('q'), array.array('q')
+    now = {}  # {meeting: a hash of its stored text}
     for event, text in cursor.execute("SELECT id,metadata FROM events WHERE kind='calendar.event'"):
-        ids.append(event)
-        texts.append(hash(text))
-        if len(ids) > MOST:
+        now[event] = hash(text)
+        if len(now) > MOST:
             return None
     entries, places, had, people = [None], {None: 0}, {}, {}
     if before is not None and before.at[0] == at[0]:
         had = {event: (text, before.entries[k]) for event, text, k in zip(before.ids, before.texts, before.which)}
-    said = {event: had[event][1] for event, text in zip(ids, texts) if event in had and had[event][0] == text}
-    new = [event for event in ids if event not in said]
+    said = {event: had[event][1] for event, text in now.items() if event in had and had[event][0] == text}
+    new = [event for event in now if event not in said]
     for start in range(0, len(new), SLICE):
         if start and pause:
             time.sleep(pause)  # a page that needs none of this goes first
-        for e in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + SLICE]),)):
-            metadata = json.loads(e['metadata'] or '{}')
-            unit = private.unit_of(e['kind'], metadata, e['id'])
-            said[e['id']] = (unit, tuple(sorted({people.setdefault(a, a) for a in private.addresses(metadata)})),
+        cursor, opened, rows = stamps._raw(db, 'SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + SLICE]),))
+        for row in rows:
+            now[row[0]] = hash(row[2])  # of the very text opened here: it may have changed since the read above
+            event, kind, text = opened(cursor, row) if opened else row
+            metadata = json.loads(text or '{}')
+            unit = private.unit_of(kind, metadata, event)
+            said[event] = (unit, tuple(sorted({people.setdefault(a, a) for a in private.addresses(metadata)})),
                              tuple(sorted({people.setdefault(a, a) for a in private.item_people(metadata)}))) if unit.startswith('cal:') else None
-    which = array.array('l')
-    for event in ids:
-        entry = said.get(event)
+    ids, texts, which = array.array('q'), array.array('q'), array.array('l')
+    for event, entry in said.items():  # one that went meanwhile isn't kept
         if entry not in places:
             places[entry] = len(entries)
             entries.append(entry)
+        ids.append(event)
+        texts.append(now[event])
         which.append(places[entry])
     return _Kept(at, ids, texts, which, entries)
 
@@ -94,9 +97,15 @@ def ahead(db):
 def private_on(scope, db, units):
     """(by address, by an item's people, by link) as Kept.private_among has it, for these series ('cal:...'), or None
     when they can't be kept here: every meeting is read then."""
-    kept = _kept(db)
-    if kept is None:
-        return None
+    for _ in range(3):
+        kept = _kept(db)
+        found = None if kept is None else _found(kept, scope, db, units)
+        if found is None or _at(db) == kept.at:
+            return found
+    return None  # the calendars keep changing between what is kept and which meetings are there
+
+
+def _found(kept, scope, db, units):
     found, asked = (set(), set(), set()), {}
 
     def private(address):
