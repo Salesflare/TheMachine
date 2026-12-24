@@ -141,7 +141,7 @@ def renewed(scope, db, memo, hold, private=None):
     and the parts worked out on demand left to work out again. memo: {thread: automated} shared by the scopes of
     one read-only request (automated_only); private: {unit: its answers}, the same for private_among."""
     out = copy.copy(scope)
-    out._db, out._automated, out._team_items, out._private_events = db, None, None, None
+    out._db, out._automated, out._team_items, out._private_events, out._items_asked = db, None, None, None, frozenset()
     out._automated_memo = memo
     out._private_found, out._private_memo = {}, private  # read from the messages, which change all the time
     out._signals = {}  # the messages themselves too (Scope.signals)
