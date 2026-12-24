@@ -270,12 +270,8 @@ def sealed_checks(database, key):
     if path.is_file():
         with closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as db:
             if message_seal.is_protected(db):
-                for table, column, plain in message_seal.sealed_columns(db):
-                    # names from message_seal's fixed lists (sealed_columns), never input; checked to be plain names
-                    if not (re.fullmatch(r'[a-z_]+', table) and re.fullmatch(r'[a-z_]+', column)):
-                        continue
-                    kind = "typeof({c})='blob'" if plain is None else "typeof({c})='text' AND instr({c},'" + message_seal.SEALED_KEY + "')"
-                    for (value,) in db.execute(f'SELECT {column} FROM {table} WHERE {kind.format(c=column)} LIMIT 3'):
+                for table, column, _ in message_seal.sealed_columns(db):
+                    for (value,) in db.execute(message_seal.SOME_SEALED[(table, column)]):
                         if message_seal.is_sealed(value) or message_seal.is_sealed_json(value):
                             sealer.open_any(value)
                             checked += 1

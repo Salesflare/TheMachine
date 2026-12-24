@@ -814,17 +814,32 @@ def sealed_columns(db):
     return out
 
 
-# Table and column names in this module's SQL are never input: they come from the fixed events columns, DERIVED and DERIVED_JSON
-# lists (sealed_columns), kept only where the database really has them; values are always bound parameters.
-def _guard_sql(table, column, plain):
-    """Triggers that seal whatever reaches the table in the clear, from any code path."""
-    value = f"mc_seal_json({column},'{table}.{column}')" if plain is not None else f'mc_seal({column})'
-    when_new = (f"typeof(new.{column})='text' AND new.{column} IS NOT mc_seal_json(new.{column},'{table}.{column}')" if plain is not None
-                else f"typeof(new.{column})='text' AND new.{column}!=''")
-    return [f"CREATE TRIGGER mc_{table}_{column}_insert AFTER INSERT ON {table} WHEN {when_new} BEGIN "
-            f"UPDATE {table} SET {column}={value} WHERE rowid=new.rowid; END",
-            f"CREATE TRIGGER mc_{table}_{column}_update AFTER UPDATE OF {column} ON {table} WHEN {when_new} BEGIN "
-            f"UPDATE {table} SET {column}={value} WHERE rowid=new.rowid; END"]
+# Every sealed column's statements, written out from this module's own lists (sealed_columns keeps those the database has):
+# {(table, column): text}. The guards' text is on record by its hash (seal_backfills): changed, every column is read again.
+_ALL_SEALED = ([(t, c, c == 'metadata') for t in ('events', 'event_versions') for c in ('title', 'body', 'metadata')]
+               + [(t, c, False) for t, cs in DERIVED.items() for c in cs] + [(t, c, True) for t, c, _ in DERIVED_JSON])
+COLUMN_ROWS = 500  # values of a column read at a time: a whole column of a large mailbox is hundreds of megabytes
+_SEALED_VALUE = {(t, c): f"mc_seal_json({c},'{t}.{c}')" if j else f'mc_seal({c})' for t, c, j in _ALL_SEALED}
+_IN_THE_CLEAR = {(t, c): f"typeof(new.{c})='text' AND new.{c} IS NOT mc_seal_json(new.{c},'{t}.{c}')" if j else f"typeof(new.{c})='text' AND new.{c}!=''"
+                 for t, c, j in _ALL_SEALED}
+# Triggers that seal whatever reaches the table in the clear, from any code path
+_GUARDS = {(t, c): (f"CREATE TRIGGER mc_{t}_{c}_insert AFTER INSERT ON {t} WHEN {_IN_THE_CLEAR[(t, c)]} BEGIN "
+                    f"UPDATE {t} SET {c}={_SEALED_VALUE[(t, c)]} WHERE rowid=new.rowid; END",
+                    f"CREATE TRIGGER mc_{t}_{c}_update AFTER UPDATE OF {c} ON {t} WHEN {_IN_THE_CLEAR[(t, c)]} BEGIN "
+                    f"UPDATE {t} SET {c}={_SEALED_VALUE[(t, c)]} WHERE rowid=new.rowid; END")
+           for t, c, _ in _ALL_SEALED}
+_FIRST_ROWS = {(t, c): f'SELECT rowid,{c} FROM {t} ORDER BY rowid LIMIT ?' for t, c, _ in _ALL_SEALED}
+_NEXT_ROWS = {(t, c): f'SELECT rowid,{c} FROM {t} WHERE rowid>? ORDER BY rowid LIMIT ?' for t, c, _ in _ALL_SEALED}
+_PUT = {(t, c): f'UPDATE {t} SET {c}=? WHERE rowid=?' for t, c, _ in _ALL_SEALED}
+_CLEAR = {(t, c): f"SELECT rowid,{c} FROM {t} WHERE typeof({c})='text' AND {c}!=''" + (f' AND mc_is_sealed_json({c})=0' if j else '')
+          for t, c, j in _ALL_SEALED}
+# A few sealed values of a column (message_keyring.sealed_checks)
+SOME_SEALED = {(t, c): f'SELECT {c} FROM {t} WHERE ' + (f"typeof({c})='text' AND instr({c},'{SEALED_KEY}')" if j else f"typeof({c})='blob'") + ' LIMIT 3'
+               for t, c, j in _ALL_SEALED}
+
+
+def _guard_sql(table, column):
+    return _GUARDS[(table, column)]
 
 
 def triggers(db):
@@ -861,7 +876,7 @@ def ensure_triggers(db):
     """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table."""
     present = triggers(db)
     for table, column, plain in sealed_columns(db):
-        for sql in _guard_sql(table, column, plain):
+        for sql in _guard_sql(table, column):
             name = sql.split()[2]
             if name not in present:
                 try:
@@ -893,12 +908,11 @@ _BACKFILL_SQL = {
              f'SELECT rowid,"{c}" FROM "{t}" WHERE rowid>? AND rowid<=? AND typeof("{c}")=\'text\' AND "{c}"!=\'\''
              + (f' AND mc_is_sealed_json("{c}")=0' if j else ''),
              f'UPDATE "{t}" SET "{c}"=? WHERE rowid=? AND "{c}" IS ?')
-    for t, c, j in [(t, c, c == 'metadata') for t in ('events', 'event_versions') for c in ('title', 'body', 'metadata')]
-    + [(t, c, False) for t, cs in DERIVED.items() for c in cs] + [(t, c, True) for t, c, _ in DERIVED_JSON]}
+    for t, c, j in _ALL_SEALED}
 
 
 def _guard_hash(table, column, plain):
-    return hashlib.sha256('\n'.join(_guard_sql(table, column, plain)).encode()).hexdigest()
+    return hashlib.sha256('\n'.join(_guard_sql(table, column)).encode()).hexdigest()
 
 
 def unguarded(db):
@@ -906,7 +920,7 @@ def unguarded(db):
     present = triggers(db)
     done = {r[0] for r in db.execute('SELECT guard_hash FROM seal_backfills')} if 'seal_backfills' in _tables(db) else set()
     return [(t, c, p) for t, c, p in sealed_columns(db)
-            if _guard_hash(t, c, p) not in done or any(present.get(s.split()[2]) != s for s in _guard_sql(t, c, p))]
+            if _guard_hash(t, c, p) not in done or any(present.get(s.split()[2]) != s for s in _guard_sql(t, c))]
 
 
 def _forget(db, table, column, plain):
@@ -936,7 +950,7 @@ def guard_column(db, table, column, plain):
     except (KeyError, TypeError):
         raise ValueError(repr((table, column))) from None  # not a sealed column of this module's lists
     present = triggers(db)
-    wanted = _guard_sql(table, column, plain)
+    wanted = _guard_sql(table, column)
     if any(present.get(s.split()[2]) != s for s in wanted):
         db.execute('BEGIN IMMEDIATE')
         try:  # the old record goes with the old guards, in the same transaction: a sealing cut short is done again
@@ -1002,15 +1016,12 @@ def _same_words(db):
         db.execute(sql)
 
 
-COLUMN_ROWS = 500  # values of a column read at a time: a whole column of a large mailbox is hundreds of megabytes
-
-
 def _values(db, table, column):
     """(rowid, value) of every row, a part at a time: its reader may write the rows it got (a rowid never changes)."""
-    rows = db.execute(f'SELECT rowid,{column} FROM {table} ORDER BY rowid LIMIT {COLUMN_ROWS}').fetchall()
+    rows = db.execute(_FIRST_ROWS[(table, column)], (COLUMN_ROWS,)).fetchall()
     while rows:
         yield from rows
-        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? ORDER BY rowid LIMIT {COLUMN_ROWS}', (rows[-1][0],)).fetchall()
+        rows = db.execute(_NEXT_ROWS[(table, column)], (rows[-1][0], COLUMN_ROWS)).fetchall()
 
 
 def protect(db):
@@ -1029,7 +1040,7 @@ def _protect(db):
         for rowid, value in _values(db, table, column):  # opened by the row factory
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new is not value and new != value:
-                db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (new, rowid))
+                db.execute(_PUT[(table, column)], (new, rowid))
                 changed += 1
         counts[f'{table}.{column}'] = changed
     ensure_triggers(db)
@@ -1070,7 +1081,7 @@ def _unprotect(db):
         for rowid, value in _values(db, table, column):
             if is_sealed(value) or is_sealed_json(value):
                 raise SealError(STAYED_SEALED)
-            db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (value, rowid))
+            db.execute(_PUT[(table, column)], (value, rowid))
     _set_search(db, False)
     _reword(db, None)
 
@@ -1080,12 +1091,11 @@ def leftovers(db, seal=False):
     them: a table made after the database was sealed (joining a Fleet, say) is covered from then on."""
     sealer, found = db.sealer, 0
     for table, column, plain in sealed_columns(db):
-        rows = db.execute(f"SELECT rowid,{column} FROM {table} WHERE typeof({column})='text' AND {column}!=''"
-                          + (f" AND mc_is_sealed_json({column})=0" if plain is not None else '')).fetchall()
+        rows = db.execute(_CLEAR[(table, column)]).fetchall()
         for rowid, value in rows:
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new != value:
                 found += 1
                 if seal:
-                    db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (new, rowid))
+                    db.execute(_PUT[(table, column)], (new, rowid))
     return found

@@ -222,7 +222,7 @@ class SealGuardNoQueue(unittest.TestCase):
         self.assertEqual(self.plain_rows(), 0)
         with self.connect() as raw:
             sql = raw.execute("SELECT sql FROM sqlite_master WHERE name='mc_network_replies_body_insert'").fetchone()[0]
-        self.assertEqual(sql, message_seal._guard_sql('network_replies', 'body', None)[0])
+        self.assertEqual(sql, message_seal._guard_sql('network_replies', 'body')[0])
 
     def test_the_backfill_runs_fixed_sql_for_the_listed_columns_only(self):
         with self.store.connect() as db:
