@@ -679,7 +679,7 @@ def notes(db, node_ids):
     ids = [str(i) for i in node_ids or []]
     if not ids or not db.execute("SELECT 1 FROM sqlite_master WHERE name='gbrain_notes'").fetchone():
         return {}
-    return {r[0]: r[1] for r in db.execute(f"SELECT node_id,text FROM gbrain_notes WHERE node_id IN ({','.join('?' * len(ids))})", ids)}
+    return {r[0]: r[1] for r in db.execute("SELECT node_id,text FROM gbrain_notes WHERE node_id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))}
 
 
 def counts(db):

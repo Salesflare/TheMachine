@@ -361,9 +361,10 @@ def _plain_name(name):
 def _learned(db, tables, cards, decisions):
     """The ids of the facts and rules learned on these to-dos or from these decisions."""
     facts = set()
-    for column, values in (('suggestion_id', cards), ('decision_id', decisions)):
+    for column, sql, values in (('suggestion_id', 'SELECT id FROM facts WHERE suggestion_id IN (SELECT value FROM json_each(?))', cards),
+                                ('decision_id', 'SELECT id FROM facts WHERE decision_id IN (SELECT value FROM json_each(?))', decisions)):
         if values and column in tables.get('facts', ()):
-            facts |= {r[0] for r in _chunks(db, f'SELECT id FROM facts WHERE {column} IN ({{}})', values)}
+            facts |= {r[0] for r in db.execute(sql, (json.dumps(list(values)),))}
     return facts
 
 

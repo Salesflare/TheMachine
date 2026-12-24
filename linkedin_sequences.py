@@ -1411,6 +1411,11 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
 PREVIEW_PEOPLE = 1000
 PREVIEW_SEQUENCES = 24
 PREVIEW_HISTORY = 4096
+_FIRST_OF = _FIRST_SENDS + ' AND p.sequence IN (SELECT value FROM json_each(?)) GROUP BY s.person_id'
+_BEGUN = f'SELECT sequence,at FROM ({_FIRST_OF}) WHERE at>=? ORDER BY at LIMIT ?'
+_WAITING = (f'WITH first_sends AS ({_FIRST_OF}) SELECT p.*,f.at AS first_at FROM linkedin_welcome_people p '
+            "LEFT JOIN first_sends f ON p.id=f.person_id WHERE p.sequence IN (SELECT value FROM json_each(?)) AND p.state='waiting' "
+            f"AND p.step!='accept' AND p.due_at<? ORDER BY {SEND_ORDER} LIMIT ?")
 
 
 def _scheduled(db, target, at, config):
@@ -1428,13 +1433,8 @@ def _scheduled(db, target, at, config):
     start = _at(at).astimezone(dt.timezone.utc)
     end = start + dt.timedelta(days=7)
     end_at = _utc(end)
-    ids = ','.join('?' * len(live))
-    first_sends = f'{_FIRST_SENDS} AND p.sequence IN ({ids}) GROUP BY s.person_id'
-    rows = db.execute(
-        f'WITH first_sends AS ({first_sends}) SELECT p.*,f.at AS first_at FROM linkedin_welcome_people p '
-        f"LEFT JOIN first_sends f ON p.id=f.person_id WHERE p.sequence IN ({ids}) AND p.state='waiting' "
-        f"AND p.step!='accept' AND p.due_at<? ORDER BY {SEND_ORDER} LIMIT ?",
-        (*live, *live, end_at, PREVIEW_PEOPLE + 1)).fetchall()
+    ids = json.dumps(list(live))
+    rows = db.execute(_WAITING, (ids, ids, end_at, PREVIEW_PEOPLE + 1)).fetchall()
     if not rows or len(rows) > PREVIEW_PEOPLE:
         return {}, None
     lanes = {}
@@ -1464,8 +1464,7 @@ def _scheduled(db, target, at, config):
     history = db.execute(f"SELECT s.kind,s.at {_SEND_ROWS} AND s.kind IN ('invite','message') AND s.at>=? "
                          'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account=?) ORDER BY s.at LIMIT ?',
                          (since, account_id, PREVIEW_HISTORY + 1)).fetchall()
-    begins = db.execute(f'SELECT sequence,at FROM ({first_sends}) WHERE at>=? ORDER BY at LIMIT ?',
-                        (*live, since, PREVIEW_HISTORY + 1)).fetchall()
+    begins = db.execute(_BEGUN, (ids, since, PREVIEW_HISTORY + 1)).fetchall()
     inbox = db.execute(f'SELECT updated_at {_INBOX_SENDS} ORDER BY updated_at LIMIT ?',
                        (since, PREVIEW_HISTORY + 1)).fetchall() if _has(db, 'action_jobs') else []
     if len(history) + len(begins) + len(inbox) > PREVIEW_HISTORY:

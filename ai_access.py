@@ -1775,8 +1775,8 @@ def created_today(db, connection_id, tools=('create_todo', 'create_draft'), card
     """The connection's successful calls of these tools in the last day, and the ones whose model turn started (start_try):
     its own (card 0) or presses in its card (1)."""
     since = stamp(_now() - dt.timedelta(days=1))
-    return db.execute(f"SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool IN ({','.join('?' * len(tools))}) AND outcome IN ('ok','tried') AND at>? AND card=?",
-                      (connection_id, *tools, since, card)).fetchone()[0]
+    return db.execute("SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool IN (SELECT value FROM json_each(?)) AND outcome IN ('ok','tried') AND at>? AND card=?",
+                      (connection_id, json.dumps(list(tools)), since, card)).fetchone()[0]
 
 
 def people_free_at(db, connection_id):

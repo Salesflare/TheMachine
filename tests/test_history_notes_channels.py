@@ -673,7 +673,7 @@ class Channels(unittest.TestCase):
         [fact] = self.facts()
         self.assertEqual((fact['side'], fact['source']), ('personal', 'history:whatsapp'))
         with self.store.connect() as db:
-            shared = db.execute('SELECT id FROM facts WHERE 1=1 ' + team_learnings._owner_facts(db)).fetchall()
+            shared = db.execute('SELECT id FROM facts WHERE 1=1 ' + team_learnings._FACT_FORMS[team_learnings._fact_form(db)]).fetchall()
         self.assertEqual(shared, [])
 
     # dedup, removed, newer
