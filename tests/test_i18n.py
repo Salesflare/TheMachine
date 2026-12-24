@@ -152,6 +152,8 @@ class CatalogTest(unittest.TestCase):
             'Open the OpenClaw app on the phone.',
             'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.',
             'No Android phone is paired with OpenClaw',
+            # Only for an owner who ran `assistant openclaw unused` and whose OpenClaw folder is gone since (machine/engine/own_move.py)
+            'OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.',
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
