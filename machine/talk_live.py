@@ -9,7 +9,7 @@ The dashboard gives the voice model its own tools (TOOLS): two that read (this t
 can change the draft, snooze or mark done, never send), and two for approving a send by voice.
 
 A spoken yes approves exactly one draft, and only when the owner has heard it: the voice reads it out in full (who it
-goes to with every Cc and Bcc, the subject, the files it attaches, the whole text). readback.py checks the voice said
+goes to with every Cc and Bcc, the subject, the files it attaches, the whole text). machine/readback.py checks the voice said
 what matters: every person and file, every number and negation, and the rest closely. A text too long to read, or one
 missed twice, is reviewed on the screen. It works with the phone in a pocket or on another page; the draft shows on
 screen too when it can. The Machine pins the revision it handed the voice (`ask_to_send`), the voice asks a confirm
@@ -43,13 +43,15 @@ import unicodedata
 from pathlib import Path
 
 import locale_prefs
-import readback
+from machine import readback
 import timeutil
 from machine import openclaw_off
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
-ROOT = Path(__file__).resolve().parent
+LAYER = 1  # a spoken conversation: its tools, rules, confirmations and lines
+
+ROOT = Path(__file__).resolve().parents[1]
 LOG = logging.getLogger('personal-assistant')
 LIMIT_SECONDS = 600          # one conversation at most; the dashboard warns a minute before
 WARN_SECONDS = 540

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import machine.main as machine_main
-import talk_live
+from machine import talk_live
 from machine.store import decision_rows, proposals
 from pinned import pinned
 

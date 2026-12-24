@@ -94,7 +94,7 @@ KIND_LISTS = {
     'sandbox/fixture.py': 2,
     'machine/shared_graph/core.py': 1,
     'machine/shared_graph/private.py': 5,
-    'talk_live.py': 1,
+    'machine/talk_live.py': 1,
     'dashboard/events-list.js': 1,
     'dashboard/graph-followups.js': 1,
     'dashboard/graph-record.js': 1,
@@ -220,7 +220,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(kinds.TO_PERSON, every[:-1])
         self.assertEqual(kinds.SEND_NOW, ('email', 'linkedin', 'slack', 'x'))
         self.assertEqual(set(next_actions.SEND_KINDS), {*every, 'email_demo'})
-        self.assertEqual(set(__import__('talk_live').SEND_KINDS), {*every, 'doc_write'})
+        self.assertEqual(set(__import__('machine.talk_live', fromlist=['x']).SEND_KINDS), {*every, 'doc_write'})
         from machine.app import handled_check
         from machine.delivery import push
         self.assertEqual(set(push.NUDGE_KINDS), {*every[:-1], 'handoff'})

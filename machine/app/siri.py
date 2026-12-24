@@ -36,7 +36,7 @@ from machine.actions import SIRI_ACTIONS
 from machine.kinds import SENDS
 from machine.store import action_effects, decision_rows, proposals
 from machine.owner_error import OwnerError
-import talk_live
+from machine import talk_live
 
 OWNER = {'id': 'siri', 'name': 'Siri', 'area': 'both', 'messages': False}  # the owner's own reads: every area, no messages
 SAID = 5          # items Siri reads out of a list

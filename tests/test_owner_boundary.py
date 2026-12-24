@@ -374,7 +374,7 @@ class OwnerBoundary(unittest.TestCase):
         root = Path(a.__file__).parent
         # Lists named *_ACTIONS that are not about who may call an action
         other = {('preparation_state.py', 'FINISH_ACTIONS'),  # what a continuation may always save
-                 ('talk_live.py', 'TODO_ACTIONS')}  # the to-do buttons Talk live can press, each still an owner action
+                 ('machine/talk_live.py', 'TODO_ACTIONS')}  # the to-do buttons Talk live can press, each still an owner action
         found, seen, checked = [], set(), 0
         for path in sorted(root.rglob('*.py')):
             name = path.relative_to(root).as_posix()

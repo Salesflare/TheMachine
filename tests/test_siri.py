@@ -18,7 +18,7 @@ from machine.runs import activity_log  # noqa: E402
 import ai_access  # noqa: E402
 from machine import actions  # noqa: E402
 from machine.store import proposals  # noqa: E402
-import talk_live  # noqa: E402
+from machine import talk_live  # noqa: E402
 
 SID, OTHER = 'a' * 16, 'b' * 16
 PERSON = 'person:dana@client.example'

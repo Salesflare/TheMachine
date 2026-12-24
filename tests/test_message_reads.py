@@ -204,7 +204,7 @@ class MessageReads(unittest.TestCase):
         self.assertLessEqual(len(reads.encoded(wide)), reads.ANSWER_CHARS)
 
     def test_talk_and_the_bridge_offer_both_reads(self):
-        import talk_live
+        from machine import talk_live
         got = self.app.talk_machine_tool('read_around', {'id': 'event:%d' % self.id('w4'), 'before': 1, 'after': 1})
         self.assertEqual([m['id'] for m in got['found']], ['event:%d' % self.id(s) for s in ('w3', 'w4', 'w5')])
         self.assertTrue(got['found'][1]['asked'] and got['found'][1]['owner_sent'])

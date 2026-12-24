@@ -22,6 +22,8 @@ from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 
+LAYER = 0  # whether a draft was read out as it goes out: words in, what was left out (a leaf)
+
 UNMATCHED = 20
 # Words that carry little on their own, per language: left out or said otherwise, they never fail a reading
 FUNCTION = {

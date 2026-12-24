@@ -1,4 +1,4 @@
-// Talk live (talk_live.py): the Gateway side of a live voice conversation in a to-do's chat. The Gateway holds the
+// Talk live (machine/talk_live.py): the Gateway side of a live voice conversation in a to-do's chat. The Gateway holds the
 // OpenAI credentials (an API key, or a ChatGPT sign-in) and makes a short-lived, single-use session; this helper hands
 // the browser's WebRTC offer on to it and the answer back. The secret stays here and in the service: never the browser.
 //
@@ -26,7 +26,7 @@ const GATEWAY_CALLS = '/plugins/openai/realtime/calls';
 const MAX_SDP = 262144;
 const VOICE = /^[a-z]{2,12}$/;   // the owner's pick in Settings (voice_input.TALK_VOICES)
 // OpenAI's GA Realtime model, not GPT-Live: with GPT-Live the Gateway owns the conversation's tools, and the
-// dashboard's own read-only tools and on-screen proposals (talk_live.py) wouldn't apply. GA works with an API key and,
+// dashboard's own read-only tools and on-screen proposals (machine/talk_live.py) wouldn't apply. GA works with an API key and,
 // where the account has access, with a ChatGPT sign-in (through the Gateway's offer broker).
 const REALTIME_MODEL = 'gpt-realtime-2.1';
 

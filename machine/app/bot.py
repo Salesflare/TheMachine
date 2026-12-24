@@ -18,7 +18,7 @@ from machine.sources import slack_bot
 from machine.store import proposals
 from models import has_model
 from machine.fleet import network
-import talk_live
+from machine import talk_live
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
