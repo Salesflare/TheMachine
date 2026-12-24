@@ -11,7 +11,7 @@ import sqlite3
 import subprocess
 import threading
 
-import bounces
+from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
 import i18n

@@ -16,7 +16,7 @@ from machine.meetings import calendar_clashes
 import chat_files
 import doc_writes
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 import grant_history
 import i18n
 import locale_prefs

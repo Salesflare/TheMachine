@@ -928,7 +928,7 @@ def make_handler(app):
                             found['log'] = record_log.recent(db, graph.resolve(db, found['id']))
                     except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
                         LOG.info('recent changes error=%s', type(error).__name__)
-                    if found.get('kind') == 'project':  # its follow-ups: on or not, the next one, what went out (follow_ups.py)
+                    if found.get('kind') == 'project':  # its follow-ups: on or not, the next one, what went out (machine/people/follow_ups.py)
                         try:
                             with app.store.connect() as db:
                                 found['follow_up'] = app.follow_up_project(db, found['id'])

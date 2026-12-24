@@ -1,4 +1,4 @@
-"""Follow-ups in the service (follow_ups.py has the follow-ups themselves): the step that finds the owner's threads
+"""Follow-ups in the service (machine/people/follow_ups.py has the follow-ups themselves): the step that finds the owner's threads
 waiting for an answer, bounces, the lines a to-do shows, a change from chat and the send. Moved out of assistant.App as
 is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
@@ -10,8 +10,8 @@ import sqlite3
 import time
 import uuid
 
-import bounces
-import follow_ups
+from machine.people import bounces
+from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
 from machine.config import WORKSPACE
@@ -49,7 +49,7 @@ class FollowUpsApp:
                'follow_up_stop': 'follow_up_stop_action', 'follow_up_pause': 'follow_up_pause_action',
                'follow_up_settings': 'follow_up_settings_action', 'follow_up_save': 'follow_up_settings_action'}
 
-    # Automated follow-ups (follow_ups.py): drafted in a low-priority background pass, sent only through the outbox.
+    # Automated follow-ups (machine/people/follow_ups.py): drafted in a low-priority background pass, sent only through the outbox.
     def follow_up_board_views(self, db):
         """The board view's follow-up state, asked after the board (api/graph/follow-ups): per board whether they're on
         and the next date ({'boards': {id: …}}), per project its next follow-up or the note ({'projects': {node: …}})."""
@@ -326,7 +326,7 @@ class FollowUpsApp:
                     return None
                 news = follow_ups.reply_since(db, job, action, self.follow_up_mine())
                 return ('changed', news) if news else None
-            # Its To bounced since the draft (bounces.py): held, and moved to a working address when there is one
+            # Its To bounced since the draft (machine/people/bounces.py): held, and moved to a working address when there is one
             bad = bounces.flags(db, action.get('to') or []) if action.get('kind') == 'email' else {}
             if bad:
                 return 'bounced', sorted(bad)
@@ -588,7 +588,7 @@ class FollowUpsApp:
             return follow_ups.panel(db, scope, ref, self.follow_up_sendable(), now(), self.follow_up_work()['sides'])
 
     def follow_up_settings_action(self, name, args, owner_dashboard=False):
-        # Automated follow-ups on a board or one project (follow_ups.py): the owner's own setting, on the dashboard
+        # Automated follow-ups on a board or one project (machine/people/follow_ups.py): the owner's own setting, on the dashboard
         if not owner_dashboard:
             raise OwnerError('Only the owner sets follow-ups, on the dashboard')
         scope, ref = args.get('scope'), args.get('id')

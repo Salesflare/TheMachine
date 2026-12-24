@@ -34,7 +34,7 @@ waiting on), a due follow-up is that to-do's nudge: it comes back with the nudge
 follow-up to-do is made beside it. Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
 and a round only ends by itself (note, Stalled) after a follow-up that went out from here.
 
-A bounced address (bounces.py) gets no follow-up by email. When the person has another working address the follow-up
+A bounced address (machine/people/bounces.py) gets no follow-up by email. When the person has another working address the follow-up
 goes there (the draft's To moves: bounces.steer; "Bounced, now to <address>"). When every To of the owner's last email
 in the project bounced with no working address, it moves to another allowed channel where the conversation already is
 (as switch does), else the project shows "Email bounced" (state off, reason bounced). A draft whose To bounced after it
@@ -116,7 +116,7 @@ import random
 import re
 
 from machine.runs import activity_log
-import bounces
+from machine.people import bounces
 import grant_history
 from machine import mail_senders
 from machine import folding, kinds, reactions, services, todo_states
@@ -745,7 +745,7 @@ def mine_default(event):
 def messages(db, project_id, mine=mine_default):
     """A project's messages, oldest first: {'id', 'at', 'mine', 'channel'}."""
     # Labeled into it (event_projects), or the Graph's own link (graph_events: its threads); never a delivery report
-    # (bounces.py): a bounce in the thread is no reply
+    # (machine/people/bounces.py): a bounce in the thread is no reply
     reports = 'AND e.id NOT IN (SELECT event_id FROM email_bounce_events) ' if db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='email_bounce_events'").fetchone() else ''
     rows = db.execute(f"SELECT e.id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN (SELECT value FROM json_each(?)) {reports}AND e.id IN ("

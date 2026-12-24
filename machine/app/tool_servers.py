@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import follow_ups
+from machine.people import follow_ups
 import gbrain
 import github_route
 from machine import kept_answer

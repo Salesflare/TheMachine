@@ -8,7 +8,7 @@ from pathlib import Path
 import ms_graph
 from machine.sending import signatures
 from machine.mail_quotes import mail_html, new_html
-import bounces
+from machine.people import bounces
 from machine.sources.gmail import attachment_names, message_event, unreadable
 from machine.main import Store
 from machine.store.voices import own_text

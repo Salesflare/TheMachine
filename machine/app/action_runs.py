@@ -15,7 +15,7 @@ import ai_access
 import agent_jobs
 from machine.sending import calendar_writes
 import doc_writes
-import follow_ups
+from machine.people import follow_ups
 import i18n
 from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
@@ -363,7 +363,7 @@ class ActionRunsApp:
         else:
             timing['preflight_ms'] = elapsed_ms(preflight)
         if scheduled and not self.send_later_recheck(scheduled):return 'held'
-        # The thread read again right before it goes: anything new since the draft holds it (follow_ups.py). A follow-up
+        # The thread read again right before it goes: anything new since the draft holds it (machine/people/follow_ups.py). A follow-up
         # reads it fresh too; any other reply the owner approved checks what was collected (reply_since)
         recheck=self.follow_up_recheck(job,action)
         with self.store.connect() as db:

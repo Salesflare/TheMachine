@@ -15,7 +15,7 @@ import sqlite3
 import urllib.request
 import uuid
 
-import bounces
+from machine.people import bounces
 import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph

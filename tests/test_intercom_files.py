@@ -10,7 +10,7 @@ import unittest
 
 from connectors import intercom
 from machine.owner_error import OwnerError
-import follow_ups
+from machine.people import follow_ups
 import machine.cards as machine_cards
 import machine.main as machine_main
 from machine.store import decisions

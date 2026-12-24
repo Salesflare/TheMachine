@@ -432,7 +432,7 @@ def same_thread_card(db, rows, days=60):
         return None
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
     statuses = CARD_OPEN + todo_states.CLOSED
-    # A follow-up to-do (follow_ups.py) is about one nudge: it closes by itself when they reply, so their reply is a
+    # A follow-up to-do (machine/people/follow_ups.py) is about one nudge: it closes by itself when they reply, so their reply is a
     # new matter and never folds into it.
     cards = db.execute(f"SELECT * FROM suggestions WHERE status IN ({','.join('?' * len(statuses))}) AND (created_at>=? OR status IN {todo_states.sql(todo_states.OPEN)}) "
                        "AND id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE suggestion_id IS NOT NULL) "

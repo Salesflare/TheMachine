@@ -6,16 +6,16 @@ import json
 import re
 import uuid
 
-import bounces
+from machine.people import bounces
 import chat_files
 from machine.store import todo_context
 import chat_groups
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 import doc_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
 from machine.people import lookalike
@@ -581,7 +581,7 @@ class CardActionsApp:
         replied=replied_to(emails)
         for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
             if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied))}
-        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (bounces.py)
+        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (machine/people/bounces.py)
             route=bounces.follow_up_route(db,args.get('suggestion_id')) if args.get('suggestion_id') else None
             for key in ('next_actions','next_action'):
                 if args.get(key):

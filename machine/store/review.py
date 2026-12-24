@@ -9,7 +9,7 @@ import re
 import sqlite3
 import uuid
 
-import bounces
+from machine.people import bounces
 import chat_files
 import enrichment
 from machine.runs import experience

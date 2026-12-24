@@ -1809,10 +1809,10 @@ def network_marks(db, marks, fleets=None, people=None):
 
 
 def with_bounces(db, result):
-    """Marks a person's email addresses that bounced (bounces.py) in a graph view: each email row gets bounced_at,
+    """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
     goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    import bounces
+    from machine.people import bounces
     people = []
 
     def walk(value):
@@ -3390,7 +3390,7 @@ def save_board(db, args, now):
         names = {was: renamed[was.casefold()] for was in kept if renamed[was.casefold()] != was}
         for table in ('projects', 'project_moves'):  # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
             db.execute(f'UPDATE {table} SET stage=coalesce((SELECT value FROM json_each(?) WHERE key={table}.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
-        __import__('follow_ups').rename_stages(db, board_id, names)  # and its follow-up setting
+        __import__('machine.people.follow_ups', fromlist=['x']).rename_stages(db, board_id, names)  # and its follow-up setting
         for was, rows in gone.items():  # removed stages (read before the renames) hand their projects to the nearest earlier stage that stays
             earlier = [n for n in kept if before.index(n) < before.index(was)]
             to = renamed[earlier[-1].casefold()] if earlier else stages[0]['name']

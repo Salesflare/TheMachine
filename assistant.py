@@ -60,7 +60,7 @@ from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
@@ -121,8 +121,8 @@ import model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401
-import follow_ups
-import bounces
+from machine.people import follow_ups
+from machine.people import bounces
 from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing

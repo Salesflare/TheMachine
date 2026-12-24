@@ -34,7 +34,7 @@ function phoneShown(v){const t=String(v||'').trim();if(!/^\+\d{8,15}$/.test(t))r
   :cc==='31'&&n.length===9?[n.slice(0,1),n.slice(1,5),n.slice(5)]:cc==='44'&&n.length===10?[n.slice(0,4),n.slice(4)]:cc==='33'&&n.length===9?[n.slice(0,1),...n.slice(1).match(/\d{2}/g)]
   :n.replace(/\B(?=(\d{3})+(?!\d))/g,' ').split(' ');
  return '+'+cc+' '+g.join(' ')}
-// An address that bounced (bounces.py): "Bounced Oct 28", muted, beside it; never struck through, so it stays readable.
+// An address that bounced (machine/people/bounces.py): "Bounced Oct 28", muted, beside it; never struck through, so it stays readable.
 const bounceDay=v=>localeDate(new Date(v),DL,{day:'numeric',month:'short'});
 const bounceNote=at=>at?html`<span class="bounce-note">${t('Bounced {}',bounceDay(at))}</span>`:'';
 // A meeting still to come, compact: its day and time (All day for an all-day one), who else is on it.

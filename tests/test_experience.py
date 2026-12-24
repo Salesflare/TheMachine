@@ -15,7 +15,7 @@ from unittest import mock
 
 import experience_fixtures as fx
 import cli
-import follow_ups
+from machine.people import follow_ups
 from machine.runs import run_record
 from machine.shared_graph import core as shared_graph
 import machine.main as machine_main

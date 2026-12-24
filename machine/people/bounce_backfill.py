@@ -2,7 +2,7 @@
 import datetime as dt
 import json
 
-import bounces
+from machine.people import bounces
 from machine.sources.exclusions import first_rule
 from machine.sources.rows import SKIPPED, Skips
 from sources import SourceError

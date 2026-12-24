@@ -16,7 +16,7 @@ import test_architecture as arch
 import ai_access
 import enrichment
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 import grant_history
 import machine.main as machine_main
 import onboarding
@@ -381,7 +381,7 @@ NO_GRANT = {
     ('ai_access.py', 'ensure'): "a connection's shown name only (human_name), never its access",
     ('machine/fleet/core.py', 'ensure'): 'a one-time migration of 2026-10 (Off became Never): where it still runs, the start\'s look records it as found',
     ('machine/fleet/core.py', 'fold_rules'): 'a one-time migration (rules per Fleet): where it still runs, the start\'s look records it as found',
-    ('follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",
+    ('machine/people/follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",
     ('enrichment.py', 'set_pref'): "another module's progress note kept in enrich_prefs, never the people switch",
     ('enrichment.py', 'people_due'): 'a progress note (people_backfill)',
     ('enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',

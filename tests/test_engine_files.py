@@ -19,7 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import follow_ups  # noqa: E402
+from machine.people import follow_ups  # noqa: E402
 import models  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import commands, files, policy  # noqa: E402
@@ -34,7 +34,7 @@ from test_file_text import pdf, stream, two_pages  # noqa: E402
 
 PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
-PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
+PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'machine/people/follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
            'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py')}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')

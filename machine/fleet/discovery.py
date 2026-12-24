@@ -193,7 +193,7 @@ class Discovery:
         return out
 
     def _region_code(self):
-        import crm_fixes
+        from machine.people import crm_fixes
         return crm_fixes.calling_code(self.config)
 
     def own_number_sources(self):

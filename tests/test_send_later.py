@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import follow_ups
+from machine.people import follow_ups
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 from test_follow_ups import FakeOutbox, GMAIL, LINKEDIN

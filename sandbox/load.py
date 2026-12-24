@@ -1249,8 +1249,8 @@ def load_boards(db, fixture, ids, base):
                              'attendees': ['alex@lumenlabs.example', 'contact@' + p['org']]}}
                 call = insert_events(db, [event], base)
                 graph.label(db, call.values(), p['name'], 'review', base.isoformat())
-    # Follow-ups on for the partner board (follow_ups.py), asking first: the header and the cards show the next one
-    import follow_ups
+    # Follow-ups on for the partner board (machine/people/follow_ups.py), asking first: the header and the cards show the next one
+    from machine.people import follow_ups
     follow_ups.ensure(db)
     row = db.execute("SELECT id FROM boards WHERE name='Partner listings'").fetchone()
     if row:

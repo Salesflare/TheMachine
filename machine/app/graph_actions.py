@@ -15,7 +15,7 @@ from pathlib import Path
 import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 from machine.graph import doc_links
 from machine.search import attachment_passages, embeddings, languages

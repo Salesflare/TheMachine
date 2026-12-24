@@ -97,7 +97,7 @@ def filtered(db, config, events, *, historical=False):
         eid = -1 - (int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], 'big') >> 1)
         for address, _ in record(db, {**e, 'id': eid}, {**found, 'recipients': recipients}, own):
             if not historical:
-                import follow_ups
+                from machine.people import follow_ups
                 requeue_lookup(db, address)
                 follow_ups.bounced(db, eid, address, now=now())
 

@@ -104,7 +104,7 @@ FEATURES = {
     'gbrain': ('gbrain.py', 'def '),
     'voice-input': ('voice_input.py', 'def pcm'),
     'omarchy': ('machine/omarchy.py', 'def theme'),
-    'follow-ups': ('follow_ups.py', 'def schedule'),
+    'follow-ups': ('machine/people/follow_ups.py', 'def schedule'),
     'talk-live': ('talk_live.py', 'def lines'),
     'recurring': ('machine/todos/recurring.py', 'def tick'),
     'email-composer': ('machine/app/mail.py', 'def compose_email_action'),

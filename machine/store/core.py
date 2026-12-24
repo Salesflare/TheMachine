@@ -18,7 +18,7 @@ import time
 from machine.runs import activity
 from machine.runs import activity_log
 import ai_access
-import bounces
+from machine.people import bounces
 import chat_files
 import chat_model
 from machine.learning import corrections
@@ -27,7 +27,7 @@ from machine.search import embeddings
 import enrichment
 import error_feed
 from machine.runs import experience
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
 from machine.fleet import handoff_mail
@@ -750,8 +750,8 @@ class StoreCore:
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
-            follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
-            bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
+            follow_ups.ensure(db)  # automated follow-ups on boards and projects (machine/people/follow_ups.py): new tables only
+            bounces.ensure(db)  # addresses that bounce (machine/people/bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty

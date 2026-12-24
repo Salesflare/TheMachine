@@ -13,7 +13,7 @@ from machine.app import follow_ups as app_follow_ups, handled_check, promise_che
 from machine.sources import slack as slack_source
 from machine.store import evidence_moments, review as store_review
 import datetime as dt
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import machine.main as machine_main
 import timeutil

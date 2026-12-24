@@ -10,7 +10,7 @@ cap per message and for the whole answer. A mixin of assistant.App (APP_MIXINS).
 import datetime as dt
 import json
 
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import message_seal

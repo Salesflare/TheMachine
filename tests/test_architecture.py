@@ -385,7 +385,7 @@ SHARED_SCHEMA = {
 # invariant the owner keeps (sealing, cards' state, counts), so the list may only shrink: write through a function of
 # the owner instead. One table per line, sorted, so parallel pull requests merge.
 OTHER_WRITERS = {
-    'action_jobs': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
+    'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
@@ -402,7 +402,7 @@ OTHER_WRITERS = {
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
     'decisions': {'machine/graph/core.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
-    'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
+    'deliveries': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
                    'sandbox/load.py', 'machine/app/skills.py'},
@@ -464,17 +464,17 @@ OTHER_WRITERS = {
     'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
     'person_photos': {'enrichment.py'},
-    'person_profiles': {'bounces.py', 'enrichment.py'},
+    'person_profiles': {'machine/people/bounces.py', 'enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
-    'preparations': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
+    'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
-    'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
+    'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
-    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
@@ -487,7 +487,7 @@ OTHER_WRITERS = {
     'rule_changes': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
     'skill_clusters': {'machine/app/skills.py'},
     'skills': {'sandbox/load.py'},
-    'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
+    'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
@@ -1266,7 +1266,7 @@ class ProposalLog(unittest.TestCase):
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still
     # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
     # list only gets shorter: new code calls proposals.note after its write.
-    NO_HOOK = {'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
+    NO_HOOK = {'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
                'machine/store/promises.py', 'machine/app/skills.py'}
     SKIP = {'.git', 'node_modules', 'tests', 'docs', '__pycache__', 'sandbox'}
 

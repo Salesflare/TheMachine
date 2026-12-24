@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.sources import imap_mail
 from machine import mail_senders

@@ -503,7 +503,7 @@ class FleetApp:
         Nothing goes out from here, and their answer to the handoff still settles the to-do (CHECKIN_PREFIX). With no
         channel the Machine can send on: {'chat': True, 'why': ...}, and the chat opens instead. A to-do no longer with
         them (they answered meanwhile): {'gone': True}, nothing to do."""
-        import follow_ups
+        from machine.people import follow_ups
         from machine.store.decisions import CHECKIN_PREFIX, handoff_wait
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (card_id,)).fetchone()

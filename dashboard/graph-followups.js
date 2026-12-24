@@ -1,4 +1,4 @@
-// Automated follow-ups (follow_ups.py) on the to-do list: a board's grouped to-do, its progress while a batch goes out,
+// Automated follow-ups (machine/people/follow_ups.py) on the to-do list: a board's grouped to-do, its progress while a batch goes out,
 // and what a tap on them does. A project's page, a board's "Follow-ups on" line and their settings are in the Graph's
 // part (graph-followups-settings.js); the grouped to-do's fast review is in graph-followups-review.js (LAZY
 // 'followups'): both load when first needed (dashboard_parts.LAZY).

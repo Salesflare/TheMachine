@@ -11,13 +11,13 @@ import time
 import urllib.request
 
 import agent_jobs
-import bounces
+from machine.people import bounces
 import browser_login
 from machine.meetings import calendar_clashes
 import chat_files
 from machine.todos import clear_pace
 import doc_writes
-import follow_ups
+from machine.people import follow_ups
 from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
 import i18n
@@ -1298,7 +1298,7 @@ class ViewsStore(ConversationStore):
                 card['rev'] = revisions[card['id']]
         views(db, cards, jobs=False)
         views(db, cards, jobs=True)
-        # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (follow_ups.py)
+        # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (machine/people/follow_ups.py)
         following = follow_ups.cards_view(db, [x['id'] for x in cards])
         for x in cards:
             if x['id'] in following:

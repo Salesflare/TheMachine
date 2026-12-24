@@ -18,7 +18,7 @@ from machine.owner_error import OwnerError
 import backup
 import backup_review
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 import grant_history
 import machine.main as machine_main
 import onboarding

@@ -138,7 +138,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (machine/knowledge/trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)
-           'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
+           'follow_up_advice': ('why',),  # why a run would stop following up (machine/people/follow_ups.py)
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (machine/skills/core.py)
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),

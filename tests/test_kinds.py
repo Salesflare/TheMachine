@@ -49,7 +49,7 @@ KIND_LISTS = {
     'machine/fleet/contact.py': 1,
     'machine/fleet/learnings.py': 1,
     'machine/fleet/requests.py': 4,
-    'follow_ups.py': 2,
+    'machine/people/follow_ups.py': 2,
     'machine/todos/gap_note.py': 1,
     'machine/graph/core.py': 12,
     'machine/graph/board_reviews.py': 1,
@@ -192,7 +192,7 @@ class Registry(unittest.TestCase):
 
     def test_it_says_what_the_code_says_today(self):
         """Until each list moves here, the registry and the list it replaces agree, kind by kind."""
-        import follow_ups
+        from machine.people import follow_ups
         from machine.graph import core as graph
         import next_actions
         from machine.store import cards, message_view

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import crm_fixes
+from machine.people import crm_fixes
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine import kinds

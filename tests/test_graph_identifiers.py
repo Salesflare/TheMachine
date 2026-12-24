@@ -15,7 +15,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
 from machine import stamps  # noqa: E402
 from machine.store import graph_identifiers, views  # noqa: E402
-import bounces  # noqa: E402
+from machine.people import bounces  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 8, 9, tzinfo=dt.timezone.utc)
 ACCOUNTS = [{'id': 'work', 'email': 'sam@acme.example'}]

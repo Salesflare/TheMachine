@@ -50,7 +50,7 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
                 continue
             seen.add(e['id'])
             if row['kind'] == 'gmail.message' and bounce_reports.system_sender(em.get('from')):
-                continue  # a delivery report answers nothing (bounces.py tells what bounced)
+                continue  # a delivery report answers nothing (machine/people/bounces.py tells what bounced)
             who = activity_who(e, em, owner_slack_ids, teammates, domains)
             if keep is None or keep(e, who):
                 found_here.append({'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': who})

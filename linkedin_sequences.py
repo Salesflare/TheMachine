@@ -545,7 +545,7 @@ def running(db, s, config):
         return 'flag'
     if s['state'] != 'on' or s['approved'] != s['revision']:
         return s['why'] or s['state']
-    import follow_ups
+    from machine.people import follow_ups
     if follow_ups.careful(db):
         return 'careful'
     return None

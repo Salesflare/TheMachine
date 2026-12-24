@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import test_ux as ux
-import bounces
+from machine.people import bounces
 import enrichment
 import message_seal
 from machine.app.inbox import direct_person

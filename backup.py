@@ -523,7 +523,7 @@ def _revoke(db, config, grant):
         found = json.loads(row[0]) if row and row[0] else {}
         key = 'on' if setting == 'follow_ups' else 'auto'
         if isinstance(found, dict) and found.get(key) is True:
-            import follow_ups  # noqa: PLC0415
+            from machine.people import follow_ups  # noqa: PLC0415
             with contextlib.suppress(follow_ups.OwnerError):  # its board or project is gone: nothing left to turn off
                 follow_ups.save(db, kind, ref, {**found, key: False}, timeutil.stamp())
                 return True
@@ -902,7 +902,7 @@ def restrict(store, config_path):
     import ai_access  # noqa: PLC0415
     import backup_review  # noqa: PLC0415
     from machine.fleet import core as fleet_module  # noqa: PLC0415
-    import follow_ups  # noqa: PLC0415
+    from machine.people import follow_ups  # noqa: PLC0415
     import team_learnings  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
     config = json.loads(Path(config_path).read_text())

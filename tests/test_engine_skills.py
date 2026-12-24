@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import follow_ups  # noqa: E402
+from machine.people import follow_ups  # noqa: E402
 import installer  # noqa: E402
 from machine.engine import kinds, runner, tools  # noqa: E402
 from machine.engine.tools import owner_settings, skill_list  # noqa: E402

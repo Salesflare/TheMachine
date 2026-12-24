@@ -24,7 +24,7 @@ import sqlite3
 import uuid
 
 from machine.runs import activity_log
-import follow_ups
+from machine.people import follow_ups
 import grant_history
 from machine.graph import core as graph
 import i18n

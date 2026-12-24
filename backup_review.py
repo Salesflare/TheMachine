@@ -205,7 +205,7 @@ def put_back(store, config_path, item, fleet=None):
             config[head] = back == 'on'
         onboarding.save(config_path, config)
     else:
-        import follow_ups  # noqa: PLC0415
+        from machine.people import follow_ups  # noqa: PLC0415
         with store.connect() as db:
             row = db.execute('SELECT settings FROM follow_up_rules WHERE scope=? AND ref=?', (kind, ref)).fetchone()
             settings = json.loads(row[0] or '{}') if row else {}
