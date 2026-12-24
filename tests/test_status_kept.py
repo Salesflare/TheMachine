@@ -52,11 +52,11 @@ class StatusKept(unittest.TestCase):
     def status(self):
         return self.app.action('status', {'full': True, 'done': 25})
 
-    def as_a_request(self):
+    def as_a_request(self, ask=None):
         """The status as a dashboard request asks for it: what is handed aside then runs on the side thread."""
         timing._REQUEST_TIMING.value = spent = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
         try:
-            return self.status()
+            return (ask or self.status)()
         finally:
             timing._REQUEST_TIMING.value = None
             timing.close_kept(spent)
@@ -518,11 +518,59 @@ class StatusKept(unittest.TestCase):
         self.app.model_usage = {'used': 7}
         self.assertEqual(self.recent()['model_usage'], {'used': 7})
 
-    def test_a_first_read_never_takes_one_older_than_a_few_minutes(self):
-        self.status()
-        started = self.app._status_kept['last']['started']
-        with patch('machine.app.status.time.monotonic', return_value=started + status.STATUS_RECENT + 1):
-            self.assertNotIn('_kept', self.recent())
+    def grown_old(self, seconds=status.STATUS_RECENT + 60):
+        """The kept list as it is after a while in which nobody asked."""
+        kept = self.app._status_kept
+        old = {**kept['last'], 'started': kept['last']['started'] - seconds, 'checked': kept['last']['checked'] - seconds, 'next': 0.0}
+        kept['last'], kept['each'] = old, {25: old}
+        return old
+
+    def held_up(self):
+        """Builds wait from here on, until the event it gives is set."""
+        release, built = threading.Event(), self.app.status_built
+
+        def slow(done):
+            release.wait(20)
+            return built(done)
+        self.app.status_built = slow
+        self.addCleanup(release.set)
+        return release
+
+    def test_the_app_opened_after_a_while_shows_the_to_dos_as_they_are_now_before_the_whole_list_is_built(self):
+        """A kept list from hours ago: a page waited for a whole build, 5 to 22 s on a busy computer. Its first read has the
+        to-dos of now with that list's age; a poll the same without one, and the next one the whole list."""
+        self.store.commit_page('work', {}, [mail(1), mail(2)])
+        gone, stays = (self.store.suggest(k, k, 'Body', [i])['id'] for i, k in enumerate(('Reply to Sam', 'Call Ann'), 1))
+        self.status(); self.grown_old(7200)
+        self.decide(gone, 'complete')
+        self.store.suggest('new', 'Book the room', 'Body', [2])
+        release = self.held_up()
+        for read in (lambda: self.as_a_request(self.recent), self.as_a_request):
+            with patch('machine.app.status.STATUS_WAIT', 0.05):
+                out = read()
+            shown = {c['title']: c['status'] for c in out['suggestions']}
+            self.assertEqual((shown['Reply to Sam'], shown['Call Ann'], shown['Book the room']), ('completed', 'pending', 'pending'))
+            self.assertTrue(out.pop('_kept', 7200) >= 7200)
+        self.assertEqual(out['suggestion_counts'], {'completed': 1, 'pending': 2})
+        release.set(); self.assertTrue(timing.aside_settled(20))
+        self.assertLess(time.monotonic() - self.app._status_kept['last']['started'], 60, 'and the whole one is built behind it')
+
+    def test_an_old_list_is_not_shown_after_a_setting_or_another_config(self):
+        self.status(); old = self.grown_old()
+        self.app.config = {'accounts': [WORK], 'other': 1}
+        self.assertIsNone(self.app.status_older(25))
+        self.app.config = {'accounts': [WORK]}
+        self.assertIsNotNone(self.app.status_older(25))
+        self.app._status_kept['last'], self.app._status_kept['each'] = old, {25: old}
+        self.app.status_written()  # a setting: what it changed is nowhere in the to-dos
+        self.assertIsNone(self.app.status_older(25))
+
+    def test_a_to_do_pressed_long_ago_is_still_made_again_in_a_list_from_before_it(self):
+        self.status(); self.grown_old(7200)
+        self.app.status_written('first')
+        self.app._status_cards['first'] -= status.STATUS_RECENT + 60
+        self.app.status_written('second')
+        self.assertEqual(set(self.app._status_cards), {'first', 'second'})
 
     def test_a_restarted_machine_has_none_from_before(self):
         self.status()
