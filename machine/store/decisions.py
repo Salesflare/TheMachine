@@ -1651,7 +1651,8 @@ class DecisionsStore:
         Machine whose owner never goes through Looks done. A run that only judged it done already (outcome
         already_done, no message behind it) never closes it: it keeps looking done until the owner's Mark done or Not
         done. If its first notification was held when the evidence came in and has never gone out, close without the
-        grace period. Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
+        grace period. One that was snoozed when the sign came in gets its day from the end of the snooze: while it sleeps
+        nobody sees that it looks done (2026-12-24: it closed the moment it was back). Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
         a send is under way. The first run after an update also closes ones that stood long enough already.
         Returns the closed ids."""
         stamp, closed = now(), []
@@ -1674,8 +1675,9 @@ class DecisionsStore:
                 except ValueError:
                     said = None
                 proof = said.get('event_ids') if isinstance(said, dict) else ()
-                if since > cutoff and not (
-                    proof and (row['deliver_after'] or '') > since
+                woke = db.execute('SELECT max(at) FROM todo_moves WHERE suggestion_id=? AND from_status=?', (row['id'], todo_states.SNOOZED)).fetchone()[0] or ''
+                if max(since, woke) > cutoff and not (
+                    proof and not woke and (row['deliver_after'] or '') > since
                     and not db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND "
                                        "(message_id IS NOT NULL OR notification_message_id IS NOT NULL "
                                        "OR last_notified_at IS NOT NULL OR pushed_at IS NOT NULL "
