@@ -226,7 +226,7 @@ def _ensure(db):
         db.execute('ALTER TABLE share_threads ADD COLUMN suggest TEXT')
     if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
         db.execute('ALTER TABLE share_private ADD COLUMN identifiers TEXT')  # what they go by (JSON), for once the Graph lets go of them
-        db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # 'side': not by the owner's hand (private.by_side)
+        db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # not by the owner's hand (private.by_side)
         with contextlib.suppress(sqlite3.OperationalError):  # no Graph yet
             shared_graph_private.store(db)  # now, from their records as they are: the next build may let go of an address
     import message_seal
@@ -463,11 +463,11 @@ def set_hand(db, event_id, choice):
 
 def write_private(db, gone=(), identifiers=None, new=None, by=None):
     """share_private's rows after a build (private.store) or for someone back after a deletion: those that go, those with
-    other identifiers now ({node: identifiers}), and new ones, by the owner's hand or by='side' (private.by_side)."""
+    other identifiers now ({node: identifiers}), and new ones, by the owner's hand or for by[node] (private.by_side)."""
     db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(gone)])
     db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in (identifiers or {}).items()])
     db.executemany('INSERT OR IGNORE INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,?)',
-                   [(n, now(), json.dumps(sorted(ids)), by) for n, ids in (new or {}).items()])
+                   [(n, now(), json.dumps(sorted(ids)), (by or {}).get(n)) for n, ids in (new or {}).items()])
 
 
 def keep_private(db, node_id, on=True):
@@ -482,6 +482,7 @@ def keep_private(db, node_id, on=True):
     if on:
         db.execute('INSERT OR REPLACE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (node, now(), json.dumps(sorted(ids - {node}))))
     else:  # with every identifier kept with it, also as one of another choice: none of them holds again once they leave the Graph
+        ids |= {r[0] for r in db.execute('SELECT node_id FROM share_private WHERE by=?', (node,))}  # who left the Graph while at this organization
         write_private(db, ids, {n: k - ids for n, k in kept.items() if n not in ids and k & ids})
     return bool(on)
 

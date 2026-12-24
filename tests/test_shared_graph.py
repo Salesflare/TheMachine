@@ -853,6 +853,24 @@ class SharedGraph(unittest.TestCase):
         self.built()
         self.assertEqual([g for g, _ in self.goes('work-52')], [True])
 
+    def test_who_left_while_their_organization_was_kept_private_is_let_go_of_with_it(self):
+        """No switch of their own is on, and they have no page: private for as long as the organization is, not for good."""
+        self.private_vera()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example', False)
+            org = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='email:vera@secret.example'").fetchone()[0])['org']
+            sg.keep_private(db, org)
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        self.built((timeutil.clock() + dt.timedelta(days=395)).isoformat())
+        with self.own.store.connect() as db:
+            self.assertEqual(db.execute("SELECT by FROM share_private WHERE node_id='email:vera@secret.example'").fetchone()[0], org)
+            if not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (org,)).fetchone():  # a page of it to switch off on
+                db.execute("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,'org','Secret','{\"domain\": \"secret.example\"}',1,1)", (org,))
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        with self.own.store.connect() as db:
+            sg.keep_private(db, org, False)
+        self.assertEqual((self.choices(), [g for g, _ in self.goes('work-52', 'work-1')]), ({}, [True, True]))
+
     def choices(self):
         with self.own.store.connect() as db:
             return {n: sorted(ids) for n, ids in sg.shared_graph_private.stored(db).items()}
