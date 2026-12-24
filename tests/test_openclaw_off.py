@@ -26,7 +26,7 @@ import talk_live  # noqa: E402
 from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
-from machine.engine import account, host, kinds, release, runner  # noqa: E402
+from machine.engine import account, host, kinds, release, runner, tools  # noqa: E402
 from machine.engine.tools import browser_start, owner_settings  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
@@ -641,13 +641,23 @@ class WhileOff(Here):
         self.assertEqual([a for a in asked if 'plugins' in a], [])
 
 
-    def test_a_browser_setting_added_while_off_ends_the_run_with_its_reason(self):
+    def test_a_browser_setting_added_while_off_keeps_only_the_browser_shut(self):
+        """The to-do runs, since it may need no browser. A call to the browser opens nothing, and names the setting we don't follow."""
         ours = runner.Runner(SimpleNamespace(config=self.config, store=self.store()), engine=object())
         start = {'action': 'start', 'job_id': 'j1', 'provider': 'included', 'model': 'gpt-6-luna', 'kind': 'preparation'}
+        self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+        self.write_settings()
         with mock.patch('shutil.which', return_value='/x/openclaw'), \
-                mock.patch.object(openclaw_switch.openclaw_gateway, 'running', return_value=False):
+                mock.patch.object(openclaw_switch.openclaw_gateway, 'running', return_value=False), \
+                mock.patch.object(browser_start, 'ready', side_effect=AssertionError('no browser')):
             self.assertTrue(ours.takes(start))
-            self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+            run = SimpleNamespace(kind=kinds.KINDS['preparation'], config=self.config, way=None)
+            for call in ({'action': 'open', 'url': 'https://other.example/'}, {'action': 'open', 'url': 'https://example.com/', 'notes': 'Nothing yet.'}):
+                said = json.loads(tools.call(run, 'c1', 'browser', json.dumps(call)))['error']
+                self.assertIn('browser.ssrfPolicy.hostnameAllowlist', said)
+                self.assertIn('nothing was opened', said)
+            # a setting about what every to-do needs does end the run, with its reason
+            self.settings['agents']['defaults']['sandbox'] = {'mode': 'all'}
             self.write_settings()
             self.assertFalse(ours.takes(start))
             found = preparation.PreparationApp.without_openclaw(None, ours, start)

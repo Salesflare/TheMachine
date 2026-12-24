@@ -501,6 +501,52 @@ class Pages(unittest.TestCase):
                 with mock.patch.object(browser, 'THEIRS', 1):
                     self.assertIn('no reason to stop', self.do('snapshot'))
 
+    def test_what_the_owner_filled_in_is_named_and_not_written_over(self):
+        """A run read the owner's word in a field and put the to-do's own over it (December 2026)."""
+        turns = browser_person.Turns()
+        theirs = lambda words, value: self.b.chrome.run(self.b.tab, self.b.tab.main, self.b.tab.session,  # noqa: E731
+                                                        "(w, v) => { const e = [...document.querySelectorAll('input,textarea,select')].find(e => e.name === w); e.type === 'checkbox' ? e.checked = v : e.value = v; }", words, value)
+        with mock.patch.object(browser_person, 'TURNS', turns), mock.patch.object(browser_person, 'QUIET', 0.3):
+            self.open('/form')
+            name, mail, notes, news = (self.ref(f'"{w}"') for w in ('Full name', 'Email', 'Notes', 'Newsletter'))
+            self.assertNotIn('themselves', self.act('fill', fields=[{'ref': mail, 'text': 'ada@example.com'}]))
+            turns.person('view', 'click')
+            theirs('name', 'OWNER ')
+            theirs('news', True)
+            said = self.act('fill', fields=[{'ref': name, 'text': 'Ada Example'}])
+            self.assertIn(browser.THEIR_FIELDS.format(f'{name}, {news}'), said)
+            self.assertIn('= "OWNER"', said)
+            said = self.act('fill', fields=[{'ref': name, 'text': 'Ada Example'}, {'ref': notes, 'text': 'Two'}, {'ref': news, 'value': False}])
+            self.assertIn(f'Done, but for this:\n{browser.LEFT.format(name)}\n{browser.LEFT.format(news)}', said)  # the rest is done, in the same call
+            self.assertIn('= "Two"', said)
+            said = self.do('snapshot')
+            self.assertIn('= "OWNER"', said)
+            self.assertNotIn('themselves', said)  # said once
+            self.assertIn('Done.\nChanged on the page', self.act('type', ref=name, text='Ada Example'))  # meant so
+            theirs('notes', 'Mine')
+            turns.person('view', 'click')
+            time.sleep(0.4)  # and done before the run asks for anything
+            self.assertIn(browser.THEIR_FIELDS.format(notes), self.do('snapshot'))
+            self.assertIn(browser.LEFT.format(notes), self.act('type', ref=notes, text='Two', submit=True))
+
+    def test_what_the_run_wrote_itself_is_not_the_owners(self):
+        turns = browser_person.Turns()
+        with mock.patch.object(browser_person, 'TURNS', turns), mock.patch.object(browser_person, 'QUIET', 0.3):
+            self.open('/form')
+            name, notes = self.ref('"Full name"'), self.ref('"Notes"')
+            real = self.b.chrome.settle
+
+            def settle(*args, **more):  # the owner comes in after the first field, and the site shows it its own way
+                self.b.chrome.settle = real
+                self.b.chrome.run(self.b.tab, self.b.tab.main, self.b.tab.session, "() => { document.querySelector('[name=name]').value = 'Ada-Exam'; }")
+                turns.person('view', 'click')
+                raise browser_chrome.Trouble(browser_person.AGAIN)
+            self.b.chrome.settle = settle
+            said = self.act('fill', fields=[{'ref': name, 'text': 'Ada Example'}, {'ref': notes, 'text': 'Two'}])
+            self.assertIn('in the middle of this step', said)
+            self.assertNotIn('themselves', said)
+            self.assertIn('Done.', self.act('fill', fields=[{'ref': name, 'text': 'Ada Example'}]))
+
     def test_a_download_that_takes_its_time(self):
         self.open('/files')
         item = {'name': 'big.zip', 'guid': 'made-up-0009', 'since': time.time(), 'size': None, 'state': 'inProgress'}

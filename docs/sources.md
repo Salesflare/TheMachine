@@ -769,6 +769,7 @@ A to-do whose Do it run has been in the browser for 45 seconds or more, or that 
 - It brings the tab that task uses to the front on the computer the browser runs on, or opens the task's page again when that tab is gone (never another tab).
 - With `browser_url` (or `browser_vnc`) it also opens that viewer, on Telegram too when it is an https page.
 - With `browser_vnc`, you and a run take turns in that viewer: while you click or type there, the run waits, and it reads the page again before it goes on, about ten seconds after your last click or key or once you close the viewer.
+- What you filled in on a page meanwhile stays: our own engine leaves those fields as they are, also where the to-do says something else, and its result names the difference.
 - The run doesn't notice clicks and typing in the browser's own window, on the computer it runs on. To take over there, stop the run first. This is the same with OpenClaw and with our own engine (`own_loop_browser`).
 
 ### View in browser

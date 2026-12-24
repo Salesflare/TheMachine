@@ -80,13 +80,15 @@
     const label = name(el, kind), state = [], native = el.tagName === 'SELECT';
     let line = `e${id} ${kind === 'textbox' && el.type === 'password' ? 'password' : kind} ${quoted(label)}`;
     said.set(id, [kind, label]);
-    listed.push({id, kind: kind === 'textbox' && el.type === 'password' ? 'password' : kind, name: shown(label), off: off(el), secret: secret(el, label)});
+    const one = {id, kind: kind === 'textbox' && el.type === 'password' ? 'password' : kind, name: shown(label), off: off(el), secret: secret(el, label), holds: ''};
+    listed.push(one);
     if (TYPED.has(kind) || kind === 'file') {
       const value = native ? [...el.selectedOptions].map(o => clean(o.label)).join(', ') : kind === 'file' ? [...(el.files || [])].map(f => f.name).join(', ')
         : el.isContentEditable ? textOf(el) : 'value' in el ? el.value : el.getAttribute('aria-valuenow') || '';
       if (secret(el, label)) state.push(value ? 'filled' : 'empty'); else if (value) line += ' = ' + quoted(value, 200);
+      one.holds = secret(el, label) ? value && 'filled' : cut(value, 1000);
     }
-    if (el.type === 'checkbox' || el.type === 'radio') state.push(el.checked ? 'checked' : 'unchecked');
+    if (el.type === 'checkbox' || el.type === 'radio') state.push(one.holds = el.checked ? 'checked' : 'unchecked');
     else if (el.hasAttribute('aria-checked')) state.push(el.getAttribute('aria-checked') === 'true' ? 'checked' : 'unchecked');
     if (el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-current') && el.getAttribute('aria-current') !== 'false') state.push('on');
     if (el.hasAttribute('aria-expanded')) state.push(el.getAttribute('aria-expanded') === 'true' ? 'open' : 'closed');
