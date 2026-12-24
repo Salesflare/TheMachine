@@ -134,6 +134,10 @@ class Sealer(unittest.TestCase):
             self.assertNotIn(CANARY, sealed)
             self.assertTrue(message_seal.is_sealed_json(sealed))
             self.assertEqual(json.loads(self.sealer.open_json(sealed)), metadata)
+            value, texts = message_seal.opened_member(sealed, self.sealer)
+            self.assertEqual(value, metadata)
+            for held in (v for v in metadata.values() if isinstance(v, str)):
+                self.assertTrue(any(json.dumps(held, ensure_ascii=False) in t for t in texts), held)
             self.assertEqual(self.sealer.seal_json(sealed), sealed)
 
     def test_index_words_fold_like_sqlite_and_hide_the_word(self):
