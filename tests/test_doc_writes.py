@@ -16,7 +16,7 @@ from connectors import docs
 from machine.sending import doc_writes as w
 from machine.sources import mail_grants
 import next_actions as n
-import talk_live
+from machine import talk_live
 from test_connectors import Response
 from test_connector_docs import ACCOUNT, GMAIL, OUTLOOK, OWNER, GoogleFake, docx, helpers_for
 import test_ux as ux

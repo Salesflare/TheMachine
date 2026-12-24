@@ -22,7 +22,7 @@ import error_feed
 import locale_prefs
 from machine.config import LOG
 import next_actions
-import service
+from machine.setup import service
 from machine.sources.reading import SourceError
 from timeutil import local_tz
 

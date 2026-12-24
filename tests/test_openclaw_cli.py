@@ -150,15 +150,15 @@ class Defaults(unittest.TestCase):
         import model_fallback
         import models
         from machine.skills import core as skills
-        import voice_input
-        import whatsapp_images
+        from machine.voice import voice_input
+        from machine.ai import photo_reading
         from machine.app import whatsapp_images as whatsapp_images_app
-        import whatsapp_voice
+        from machine.voice import voice_notes
         from machine import model_usage, signin_search
         from machine.upkeep import memory_rebuild
         waits = (models.model_ready, voice_input.openai_transcribe, model_fallback.turn, model_check.probe,
                  memory_rebuild.switch_jobs, memory_rebuild.close, memory_rebuild.step, skills.Catalog.__init__)
-        skips = (voice_input.openai_ready, whatsapp_voice.ready, whatsapp_voice.transcribe, whatsapp_images.describe,
+        skips = (voice_input.openai_ready, voice_notes.ready, voice_notes.transcribe, photo_reading.describe,
                  model_fallback.probe, model_check.warm_up, signin_search.provider_set_up, signin_search.search,
                  chat_model.gateway_call, chat_model.read_catalog, model_usage.usage_status, model_usage.model_usage,
                  memory_rebuild.list_jobs, memory_rebuild.turn_jobs, memory_rebuild.start_rebuild,

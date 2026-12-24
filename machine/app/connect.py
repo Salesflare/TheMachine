@@ -279,7 +279,7 @@ class ConnectApp:
             return {**view, 'live': live, 'restarting': restarting}
         if name == 'connect_scope':
             # Work (with its company) or Personal, for a sign-in and the accounts on the same address: the owner's
-            # own marking, which a Work Fleet's removal follows (work_removal.py). Also for one the account page signs in.
+            # own marking, which a Work Fleet's removal follows (machine/work_removal.py). Also for one the account page signs in.
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
                 raise OwnerError('That account is not connected here')

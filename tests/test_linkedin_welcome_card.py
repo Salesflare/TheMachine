@@ -151,7 +151,7 @@ class Card(Base):
             self.act('linkedin_welcome_view')
 
     def test_every_restore_takes_the_approval_back_and_stops_who_was_waiting(self):
-        import backup
+        from machine.backup import core as backup
         import tempfile
         from pathlib import Path
         self.turn_on()

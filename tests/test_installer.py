@@ -361,7 +361,7 @@ class InstallerTest(unittest.TestCase):
 
     def test_only_a_first_install_sets_the_starting_thinking_level(self):
         import inspect
-        source = inspect.getsource(installer.main)
+        source = inspect.getsource(installer.install)
         self.assertIn('fresh = not paths.config.exists()', source)
         self.assertLess(source.index('fresh = not paths.config.exists()'), source.index('setup_config('))
         self.assertIn('fresh, not args.no_start', source)
@@ -1747,6 +1747,19 @@ exit 0
                 mock.patch.object(installer, 'health', return_value=True):
             self.assertEqual(installer.main(['--non-interactive', '--no-start', '--from-main']), 0)
         signed.assert_not_called()
+
+    def test_a_setup_that_asks_holds_the_nightly_update_until_it_ends(self):
+        from machine.setup import open_setup
+        env = {**self.env(), 'PATH': os.environ['PATH']}  # with git
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env, clear=True), mock.patch.object(installer, 'ROOT', Path(tmp)):
+            subprocess.run(['git', 'init', '-q', tmp], check=True)
+            seen = []
+            with mock.patch.object(installer, 'install', side_effect=lambda *a: seen.append(bool(open_setup.opened(tmp))) or 0):
+                for terminal, args in ((True, []), (True, ['--non-interactive']), (False, [])):
+                    with mock.patch.object(installer.sys, 'stdin', mock.Mock(isatty=lambda: terminal)):
+                        self.assertEqual(installer.main([*args, '--from-main']), 0)
+                    self.assertEqual(open_setup.opened(tmp), '')
+        self.assertEqual(seen, [True, False, False])
 
     def test_failed_uninstall_never_purges_running_service_data(self):
         self.assertEqual(self.install('--no-start').returncode, 0)

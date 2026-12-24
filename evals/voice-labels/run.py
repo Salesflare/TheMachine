@@ -1,4 +1,4 @@
-"""Voice labels eval (voice_labels_worker.py): synthetic conversations from mini LibriSpeech dev-clean-2 (public read
+"""Voice labels eval (machine/voice/voice_labels_worker.py): synthetic conversations from mini LibriSpeech dev-clean-2 (public read
 speech, CC BY 4.0) with known turns, labeled 30 s at a time as Listen all day sends them, scored by turn.
 
 Each conversation has an "owner" with three short clips of their own as the profile (as Voice input clips would give
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
-import voice_labels_worker as worker  # noqa: E402
+from machine.voice import voice_labels_worker as worker  # noqa: E402
 
 CORPUS = 'https://www.openslr.org/resources/31/dev-clean-2.tar.gz'
 RATE, CHUNK = 16000, 30.0

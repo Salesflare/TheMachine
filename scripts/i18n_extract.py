@@ -424,8 +424,8 @@ def _unique(items):
 # Server text the dashboard shows. Every module's raised messages are read (they come back as a request's error); these
 # modules only talk to a terminal, a model or another Machine, never to the dashboard.
 NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'message_seal.py', 'message_keyring.py', 'machine/setup/openclaw_pin.py',
-                 'machine/setup/wacli_release.py', 'machine/engine/release.py', 'service.py', 'portable.py', 'machine/setup/rollout_health.py', 'i18n.py', 'locale_prefs.py',
-                 'dashboard_parts.py', 'machine/ai/reach.py', 'backup.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
+                 'machine/setup/wacli_release.py', 'machine/engine/release.py', 'machine/setup/service.py', 'portable.py', 'machine/setup/rollout_health.py', 'i18n.py', 'locale_prefs.py',
+                 'dashboard_parts.py', 'machine/ai/reach.py', 'machine/backup/core.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; machine/backup/core.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
@@ -458,7 +458,7 @@ SERVER_TEXT = {
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
-    'talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
+    'machine/talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }
 # Constants the dashboard also shows capitalized (cap()) as a label

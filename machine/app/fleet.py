@@ -42,7 +42,7 @@ from machine.shared_graph import kept as shared_graph_kept
 from machine.sources.reading import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
-import work_removal
+from machine import work_removal
 from machine.learning import kept_lessons
 from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
@@ -574,7 +574,7 @@ class FleetApp:
             return None, None
 
     def fleet_remove_work(self, item):
-        """The control plane, through the Network: remove a Work Fleet's company data (work_removal.py), then restart."""
+        """The control plane, through the Network: remove a Work Fleet's company data (machine/work_removal.py), then restart."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')
         result = work_removal.remove(self.config_path, item.get('domains') or [], item.get('companies') or [], store=self.store,

@@ -181,3 +181,24 @@ def scope_label(boundary):
         from machine.names import scope_part  # noqa: PLC0415
         return scope_part(boundary, t=lambda text: text)
     return str(boundary or '')
+
+
+# What a person is in the owner's own life by: their own word, Family or Friends, or being family or a friend (own_life)
+OWN_LIFE = ('owner', 'network', 'relation')
+
+
+def account_side(account):
+    """'work' or 'personal' for one connected account, the way its cards are labeled (assistant.suggestion_scope): its
+    own scope when set, else its boundary (work:... or personal:...). None for the server itself and for an account
+    that was never placed."""
+    scope = account.get('scope')
+    if scope in ('work', 'personal'):
+        return scope
+    kind = str(account.get('boundary') or '').partition(':')[0]
+    return kind if kind in ('work', 'personal') else None
+
+
+def own_life(info):
+    """Whether a person (a graph_nodes info) is Personal as part of the owner's own life (OWN_LIFE): the owner said so,
+    they're in Family or Friends, or they're family or a friend. Never shared with a Work Fleet."""
+    return info.get('side') == 'personal' and info.get('side_why') in OWN_LIFE

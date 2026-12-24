@@ -285,8 +285,8 @@ SEARCH_ASK_ACTIONS = {
     'search_ask_examples',
 }
 OWNER_ACTIONS |= SEARCH_ASK_ACTIONS
-# Voice input (voice_input.py): the owner's mic in the dashboard's message boxes, and its choices in Settings. The text
-# lands in the box; it never sends anything. voice_forget: Settings' Delete for the owner's voice profile (voice_labels.py).
+# Voice input (machine/voice/voice_input.py): the owner's mic in the dashboard's message boxes, and its choices in Settings. The text
+# lands in the box; it never sends anything. voice_forget: Settings' Delete for the owner's voice profile (machine/voice/voice_labels.py).
 VOICE_ACTIONS = {
     'voice_forget',
     'voice_prefs',
@@ -299,7 +299,7 @@ OWNER_ACTIONS |= VOICE_ACTIONS
 OWNER_ACTIONS |= {'todo_ready'}
 OWNER_ACTIONS |= {'draft_touched'}  # a draft opened to edit or send stays as it is (machine/app/draft_first.py)
 OWNER_ACTIONS |= {'draft_on_open'}  # the draft of a to-do they opened (machine/app/draft_on_open.py): never sent, once per state
-# Talk live (talk_live.py): a spoken conversation about a to-do, from the owner's dashboard only. It reads, asks the
+# Talk live (machine/talk_live.py): a spoken conversation about a to-do, from the owner's dashboard only. It reads, asks the
 # to-do's chat as a typed message would, and sends one draft on screen only after a confirm question and a clear yes.
 TALK_ACTIONS = {
     'draft_seen',

@@ -28,7 +28,7 @@ The same table types the rows from before these columns, once (ensure): `actor` 
 What the owner had on screen reaches write() without a parameter on every path: the web handler wraps the action in
 tapped(), and a row by the owner for that same to-do takes the revision and the shell from it.
 
-Nothing here holds message text. The rows leave with their to-do, as before (work_removal.py, graph.delete_person)."""
+Nothing here holds message text. The rows leave with their to-do, as before (machine/work_removal.py, graph.delete_person)."""
 from __future__ import annotations
 
 import contextlib

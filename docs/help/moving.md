@@ -3,7 +3,7 @@ title: Move to another computer
 area: getting-started
 summary: Export everything your Machine knows in one encrypted file, and import it on another Machine, hosted or your own.
 covers: moving
-code: moving.py, cli.py, machine/app/export.py
+code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
 ---

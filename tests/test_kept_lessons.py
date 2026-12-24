@@ -14,7 +14,7 @@ from unittest import mock
 
 from machine.learning import kept_lessons
 import machine.main as machine_main
-import work_removal
+from machine import work_removal
 from machine.export import knowledge
 from pinned import pinned
 

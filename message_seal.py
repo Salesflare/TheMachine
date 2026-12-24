@@ -23,7 +23,7 @@ protects against reading the database without that account: a copied database fi
 file, someone signed in as another user. It does not protect against root on the same server, which can read the key
 or the running app's memory; nor against what other programs keep (OpenClaw's session transcripts, a chat bridge's
 own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin, or by the upload from The Machine app (machine/sources/phone_app.py), both INBOX. Backups and exports carry the key with the database, so they stay readable for the owner.
-The built-in backup (backup.py) never carries the key itself: it carries the key sealed with the owner's recovery key
+The built-in backup (machine/backup/core.py) never carries the key itself: it carries the key sealed with the owner's recovery key
 (RECOVERY_NAME, below), which only the owner holds.
 
 A hosting layer may keep the key off the disk instead (`held_elsewhere`): `message-content.key` is then a link to a file
@@ -109,10 +109,10 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_in': ('question', 'draft'),'fleet_out': ('question', 'answer'), 'network_replies': ('body',),
            'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text',), 'chat_stops': ('text',),  # a stopped chat reply's partial text
            'chat_files': ('name',),
-           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
-           'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
+           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (machine/sources/whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
+           'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (machine/sources/whatsapp_voice.py)
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (machine/sources/chat_groups.py)
-           'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
+           'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (machine/talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
@@ -381,7 +381,7 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
 
 # The recovery key (docs/configuration.md#backup): one key the owner prints or stores away from the Machine. It is
 # never written to the disk here. What is kept is the message key sealed with it (RECOVERY_NAME, next to the database,
-# so every backup carries it) and, with backups on, the backup repository's password derived from it (backup.py). With
+# so every backup carries it) and, with backups on, the backup repository's password derived from it (machine/backup/core.py). With
 # the printed key alone a restore opens the backup repository and then the message key.
 RECOVERY_NAME = 'message-content.recovery'
 RECOVERY_BYTES = 32  # 256 random bits: 52 letters and digits, then a group that catches a typo

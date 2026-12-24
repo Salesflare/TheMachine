@@ -5,6 +5,8 @@ dashboard's qrSvg draws them (telegram_mirror.qr_matrix gives the same shape). t
 known codes."""
 from __future__ import annotations
 
+LAYER = 0  # text in, a QR code's rows out (a leaf)
+
 # version: (EC codewords per block, [(blocks, data codewords per block), ...]) for level M
 BLOCKS = {1: (10, [(1, 16)]), 2: (16, [(1, 28)]), 3: (26, [(1, 44)]), 4: (18, [(2, 32)]), 5: (24, [(2, 43)]),
           6: (16, [(4, 27)]), 7: (18, [(4, 31)]), 8: (22, [(2, 38), (2, 39)]), 9: (22, [(3, 36), (2, 37)]),

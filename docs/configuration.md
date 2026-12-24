@@ -378,7 +378,7 @@ keeps), WhatsApp's `wacli` store (`wacli store cleanup --days N` drops chats qui
 
 ## Backup
 
-`backup` in config.json turns on the built-in backup of a self-hosted Machine (`backup.py`). It is off until
+`backup` in config.json turns on the built-in backup of a self-hosted Machine (`machine/backup/core.py`). It is off until
 **Backup** in Settings, General, Export (`machine/app/backup_settings.py`) or `assistant backup setup --repository <where>` sets `{"on": true, "repository": "<where>"}`; `restic` names the
 program when it is not on the PATH. The repository is any place restic takes: a folder on another disk, `sftp:`, or a
 cloud bucket, whose access keys go in `restic.env` as `KEY=value` lines.
@@ -441,7 +441,7 @@ the newest value of each permission. A restore applies the newest journal before
 snapshot it puts back. It only takes away: what was removed, turned off or narrowed since (a connected AI's access,
 area or expiry, a sharing rule, a security setting, a reply sign-in, pairing) is applied. What was turned on or
 widened since stays as the snapshot had it. Settings, General, Export, Backup lists each one by name with its value
-before the restore, to keep as it is or put back (`backup_review.py`). A sharing rule whose Only
+before the restore, to keep as it is or put back (`machine/backup/review.py`). A sharing rule whose Only
 about or Never about list changed since (a name added, dropped or swapped for another), or whose Work-only option
 (only people from your work accounts) changed, asks you before each answer until you check it; it has no Put back, since
 that would bring the snapshot's older list back with it, so you set it on the Fleet's page. Lists are compared by a keyed fingerprint the snapshot carries. A journal or a snapshot from before

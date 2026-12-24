@@ -7,7 +7,7 @@ import uuid
 import ai_access
 import i18n
 import next_actions
-import talk_live
+from machine import talk_live
 import timeutil
 from machine import action_basis, mail_quotes
 from machine.app import ai_drafts

@@ -3,7 +3,7 @@ title: Voice input
 area: cards
 summary: Talk instead of typing. What you say lands in the message box for you to check, and nothing is sent.
 covers: voice-input
-code: voice_input.py, voice_worker.py, dashboard.html
+code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
 ---

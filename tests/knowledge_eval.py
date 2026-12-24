@@ -531,7 +531,7 @@ LLM_CASES = (
 def run_llm(app, model=None):
     """Talk's main tools (search, open_record, calendar, recall) with a model choosing the calls; [(question, ok, answer)]."""
     import urllib.request
-    import talk_live
+    from machine import talk_live
     key = os.environ.get('OPENAI_API_KEY')
     if not key:
         raise SystemExit('--llm needs OPENAI_API_KEY')

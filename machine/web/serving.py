@@ -66,7 +66,7 @@ older_caddy = {'at': 0.0}
 
 def proxy_key(config):
     """The key your own Caddy proves itself with in X-Tailnet-Proxy: data/tailnet-proxy-key, a key of this Machine's
-    own that no export or import carries (moving.py). '' while there is none. Read at most every 10 seconds."""
+    own that no export or import carries (machine/export/moving.py). '' while there is none. Read at most every 10 seconds."""
     hit = _PROXY_KEY.get('key')
     if hit and hit[0] > time.monotonic():
         return hit[1]

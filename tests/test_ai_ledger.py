@@ -11,7 +11,7 @@ import test_ai_access as t
 
 import ai_access
 import retention
-import work_removal
+from machine import work_removal
 
 NOW = dt.datetime(2026, 11, 2, 9, 0, tzinfo=dt.timezone.utc)
 COLUMNS = ['id', 'at', 'connection_id', 'tool', 'outcome', 'grant_id', 'grant_version', 'activity_id']

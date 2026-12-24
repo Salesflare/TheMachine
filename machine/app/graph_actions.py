@@ -67,7 +67,7 @@ from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from machine.sources.reading import gog_read, SourceError
 from timeutil import local_day, local_tz, now
-import work_removal
+from machine import work_removal
 from machine.owner_error import OwnerError
 
 
@@ -162,7 +162,7 @@ def forget_in_notes(root, needles):
 def delete_person_everywhere(store, config, node_id, workspace=None):
     """Delete permanently (graph.delete_person), then what kept their words elsewhere: the log of what prompts read,
     earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
-    name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
+    name them. The owner's Delete permanently and a restore that applies a later deletion (machine/backup/core.py) both use it."""
     with store.connect() as db:
         sequenced = linkedin_sequences.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         known = person_identifiers(db, node_id)  # their chat ids, for every mirror, also one that never saw them write

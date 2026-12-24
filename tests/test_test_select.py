@@ -59,7 +59,7 @@ class Selection(unittest.TestCase):
         # every 8th module (each one is a full selection, a few seconds on a busy runner), plus ones loaded in odd ways
         modules = [path for path in REPO.paths if path.endswith('.py') and not path.startswith(('tests/', 'scripts/'))][::8]
         # Browser tests run `from machine.web.serving import ...`, which also loads machine.web.
-        modules += ['qr.py', 'i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py',
+        modules += ['machine/qr.py', 'i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py',
                     'machine/store/conversation.py', 'machine/web/__init__.py', 'onboarding.py']
         for path in dict.fromkeys(modules):
             mod = select.module_name(path)
@@ -115,10 +115,10 @@ class Selection(unittest.TestCase):
         self.assertEqual(select.code_view('scripts/x.sh', '#!/bin/sh\n  # see docs/x.md\ncat docs/y.md\n'), 'cat docs/y.md\n')
 
     def test_a_deleted_module_runs_its_importers(self):
-        repo = select.Repo(REPO.paths, extra_modules=['qr.py'])
-        got = select.select(['qr.py'], repo=repo)
+        repo = select.Repo(REPO.paths, extra_modules=['machine/qr.py'])
+        got = select.select(['machine/qr.py'], repo=repo)
         if got is not None:
-            self.assertIn('test_setup_card_dashboard.mjs', got)  # python -c 'import qr'
+            self.assertIn('test_setup_card_dashboard.mjs', got)  # python -c 'from machine import qr'
 
     def test_a_python_change_leaves_the_browser_tests_that_never_run_python(self):
         got = picked('machine/store/conversation.py')

@@ -23,7 +23,7 @@ from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from, s
 from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
 from machine import notify
-import qr
+from machine import qr
 from machine import security_levels
 from machine.sources.reading import credential
 from machine.todos import still_needed

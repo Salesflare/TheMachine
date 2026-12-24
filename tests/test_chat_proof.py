@@ -250,7 +250,7 @@ class ChatProof(unittest.TestCase):
         self.assertIsNone(self.outcome(said(27, 'robin@lumio.example'), said(26, 'robin@lumio.example', conv='c2', name='Robin Stone')))
 
     def test_one_read_off_a_picture_is_not_what_they_wrote(self):
-        from whatsapp_images import MARK
+        from machine.sources.whatsapp_images import MARK
         self.assertIsNone(self.outcome(wrote(27, f'{MARK}\nText in it:\nrobin@lumio.example'), chat='wa:00000000031'))
 
     # An address the owner already dealt with: anybody can say it is theirs

@@ -15,6 +15,14 @@ REVIEW_PREFIX = 'agent:main:assistant-review-signals-'  # machine/store/review.p
 # run id is the job id, machine/app/profile.py). A to-do's run has a session of its own; the plugin names its run.
 OWN_SESSION_PREFIXES = (REVIEW_PREFIX, 'agent:main:assistant-review-profile-', 'agent:main:assistant-review-skills-')
 
+STAMP_COLUMNS = ('run_id TEXT', 'run_attempt INTEGER')  # on each table whose rows the AI writes (columns)
+# The tables that carry them (columns): a new one is added here, so no table name from a caller reaches the SQL
+STAMPED_TABLES = ('facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations', 'person_summaries', 'skills',
+                  'whatsapp_photos', 'whatsapp_voice_notes')
+_COLUMN_SQL = {table: (f'PRAGMA table_info("{table}")',
+                       tuple((column.split()[0], f'ALTER TABLE "{table}" ADD COLUMN {column}') for column in STAMP_COLUMNS))
+               for table in STAMPED_TABLES}
+
 _CALL = contextvars.ContextVar('run_stamp_call', default=None)
 
 
@@ -69,3 +77,18 @@ def stamp(db, run_id=None):
     except sqlite3.OperationalError:
         row = None
     return run_id, (row[0] if row else None)
+
+
+def columns(db, *tables):
+    """The stamp columns (run_id, run_attempt) on tables whose rows the AI writes, added once; old rows stay NULL. A
+    table that isn't there is skipped. Its owner fills them as it writes a row (stamp). Only the tables in
+    STAMPED_TABLES: the statements are fixed text built from that list, never from the caller's string."""
+    for table in tables:
+        try:
+            info, adds = _COLUMN_SQL[table]
+        except (KeyError, TypeError):
+            raise ValueError(repr(table)) from None  # not in STAMPED_TABLES
+        have = {r[1] for r in db.execute(info)}
+        for name, sql in adds:
+            if have and name not in have:
+                db.execute(sql)

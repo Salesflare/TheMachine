@@ -1,4 +1,4 @@
-// Talk live (talk_live.py): a spoken conversation with The Machine about the open to-do, with OpenAI's Realtime voice.
+// Talk live (machine/talk_live.py): a spoken conversation with The Machine about the open to-do, with OpenAI's Realtime voice.
 // The Machine starts the session (the OpenAI sign-in and the session's secret never come here) and hands on this page's
 // WebRTC offer; the audio then goes directly between this page and OpenAI. The owner can talk over it (OpenAI stops
 // and listens). The voice gets this page's tools: two that read, through the Machine, and `ask_chat`, which hands a

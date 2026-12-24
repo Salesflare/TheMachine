@@ -16,7 +16,7 @@ from pinned import pinned
 
 ROOT = Path(__file__).parent.parent
 import machine.main as machine_main  # noqa: E402
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.export import inventory  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 from machine.store import event_versions  # noqa: E402

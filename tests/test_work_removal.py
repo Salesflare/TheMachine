@@ -13,7 +13,7 @@ import machine.main as machine_main
 import onboarding
 from machine.sources import reading as sources
 
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 
 NOW = '2026-10-21T10:00:00+00:00'
 ACCOUNTS = [
@@ -370,7 +370,7 @@ class Removal(unittest.TestCase):
 
     def test_files_a_crash_left_behind_go_with_the_next_sweep(self):
         from machine import chat_files
-        import whatsapp_images
+        from machine.sources import whatsapp_images
         photos, chat, _ = self.kept_files()
         with mock.patch.object(work_removal, '_drop_files'):  # the rows went, the files not
             work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)

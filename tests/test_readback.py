@@ -3,11 +3,11 @@ rest closely, the way people say it; not when the voice left out or changed what
 import sys
 import unittest
 
-import readback
+from machine import readback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import readback as r  # noqa: E402
+from machine import readback as r  # noqa: E402
 
 SAM = {'to': ['Sam']}
 LONG = ('Thanks for the call today. As agreed, we go ahead with the yearly plan for the whole team, starting on the first '

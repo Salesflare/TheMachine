@@ -200,7 +200,7 @@ class MergeRestartsMirrors(unittest.TestCase):
     service, as after an install. Fake systemctl only; nothing here touches this computer's units."""
 
     def setUp(self):
-        import service
+        from machine.setup import service
         from machine import faults
         self.service, self.faults = service, faults
         tmp = tempfile.TemporaryDirectory()

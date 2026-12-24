@@ -23,7 +23,7 @@ import preparation_state
 import retention
 from machine.runs import run_record
 from machine.runs import run_stamp
-import work_removal
+from machine import work_removal
 
 NOW = dt.datetime(2026, 11, 28, 4, 0, tzinfo=dt.timezone.utc)
 OLD = (NOW - dt.timedelta(days=120)).isoformat()

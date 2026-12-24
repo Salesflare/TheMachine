@@ -26,7 +26,7 @@ import threading
 
 from ai_access import untrusted
 import claude_print
-import moving
+from machine.export import moving
 from machine.experiments import box, repository
 
 LOG = logging.getLogger('personal-assistant')

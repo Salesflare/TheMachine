@@ -10,7 +10,7 @@ import threading
 import time
 
 from machine import abilities
-import backup
+from machine.backup import core as backup
 from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
@@ -444,7 +444,7 @@ class WorkersApp:
                 graph_actions.retry_chats(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('chat store delete retry error=%s', type(error).__name__)
-            try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
+            try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (machine/backup/core.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
                     peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
                 on = backup.settings(self.config)['on']

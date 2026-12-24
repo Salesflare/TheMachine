@@ -18,7 +18,7 @@ import machine.sources.gmail as machine_sources_gmail
 from machine.store import action_outcomes, proposals
 from machine.store.decisions import draft_saved
 from machine.sources import reading as sources
-import talk_live
+from machine import talk_live
 
 T0 = '2026-10-19T09:00:00+00:00'
 

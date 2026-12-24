@@ -13,9 +13,9 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-import moving
+from machine.export import moving
 import portable
-import service
+from machine.setup import service
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

@@ -70,7 +70,7 @@ from machine.store import browsing_refs, done_checks, message_view, open_drafts,
 from machine.sending.outlook_snooze import snooze_send_status
 from machine.todos import recurring
 from machine.runs import run_record
-import talk_live
+from machine import talk_live
 from machine.todos import task_sync
 from timeutil import local_tz, now
 from machine import todo_areas, todo_states

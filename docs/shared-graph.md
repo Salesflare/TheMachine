@@ -360,7 +360,7 @@ shared stays with the team. Let back in, they get what the team shares now, each
 - What they shared stays with the Fleet, shown as "via Sam (left)". No other mail of theirs is kept for the company or
   sealed to admins.
 - What they got from the Fleet is removed from their Machine once it sees it's no longer in the Fleet (`_graph_forget`,
-  as `work_removal.py` does for company data). What they already read can't be unread.
+  as `machine/work_removal.py` does for company data). What they already read can't be unread.
 - Someone taken out but still in the Fleet loses what the team shared with them too, and keeps their own data (see
   Taking back). Nothing is sealed to them any more: their Machine removes it on the admin's signed `remove`.
 

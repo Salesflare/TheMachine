@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Talk live (talk_live.py): the wave next to the mic in a to-do's chat starts a spoken conversation. The bar shows Live,
+// Talk live (machine/talk_live.py): the wave next to the mic in a to-do's chat starts a spoken conversation. The bar shows Live,
 // the clock, Mute and End; a minute before 10 minutes it warns, and at 10 it ends. What both sides say lands in the chat.
 // What it is asked to do goes to the chat as a typed message would. A spoken yes sends only the draft the voice read out, after
 // it asked about it, and only when the Machine (talk_send, stubbed here) judged it a yes. OpenAI is a

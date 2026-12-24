@@ -7,7 +7,7 @@ import urllib.parse
 
 import ai_access
 from machine.ai import experience as ai_experience
-import talk_live
+from machine import talk_live
 from machine.store import proposals, review_whys
 from test_ai_access import CLAUDE, Base, a, pkce
 

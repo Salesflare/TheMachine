@@ -213,7 +213,7 @@ def inputs(db, messages):
 def _photo_apart(text):
     """(what the owner wrote, what a photo they sent shows): a photo's reading (whatsapp_images.MARK) is the model's
     words about the picture, maybe a screenshot of someone else's, so it is never quoted as the owner's."""
-    from whatsapp_images import MARK
+    from machine.sources.whatsapp_images import MARK
     said, _, read = ' '.join(str(text or '').split()).partition(MARK)
     shows = read.split('Shows:', 1)[1].split(' Text in it:', 1)[0].strip() if 'Shows:' in read else ''
     return said.strip(), shows[:PHOTO_CHARS]

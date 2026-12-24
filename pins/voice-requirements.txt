@@ -1,7 +1,7 @@
-# Voice input's local engine (voice_input.py): installed on first use into its own virtualenv, wheels only,
+# Voice input's local engine (machine/voice/voice_input.py): installed on first use into its own virtualenv, wheels only,
 # every package pinned by hash. Made from a resolved install of faster-whisper; update all of it together.
 # Complete and installed with --no-deps: faster-whisper's media decoder (av, with FFmpeg in it) stays out, and
-# voice_worker.py puts a stand-in in its place. Clips are PCM, so nothing is ever decoded.
+# machine/voice/voice_worker.py puts a stand-in in its place. Clips are PCM, so nothing is ever decoded.
 anyio==4.15.1 \
     --hash=sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101
 click==8.5.0 \

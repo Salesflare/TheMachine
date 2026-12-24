@@ -19,7 +19,7 @@ import unittest.mock
 ROOT = Path(__file__).resolve().parent.parent
 import learnings
 import message_seal
-import moving
+from machine.export import moving
 import plain_columns
 from machine.store import review_whys
 from seams import patch_everywhere  # noqa: E402
@@ -963,7 +963,7 @@ class Protected(unittest.TestCase):
         memory.write_bytes(saved)
         self.assertTrue(message_seal.wait_for_key(self.path, say=said.append, every=0.01, limit=0.03))
         self.assertTrue(machine_main.Store(self.path).protected)
-        import work_removal
+        from machine import work_removal
         config = Path(self.temp.name) / 'config.json'
         config.write_text(json.dumps({'database': str(self.path), 'accounts': []}))
         folder = work_removal.backup(config, {'database': str(self.path), 'accounts': []})
@@ -1020,7 +1020,8 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
     'machine.projects.success',
-    'machine.routines.core', 'machine.runs.run_stamp', 'machine.todos.recurring', 'team_learnings')}
+    'machine.routines.core', 'machine.todos.recurring', 'team_learnings')}
+ENSURED['machine/run_call.py'] = 'machine.runs.run_stamp'  # its columns(), on the tables run_stamp.ensure names
 
 
 def source_modules():

@@ -19,7 +19,7 @@ from machine.export import coverage, inventory
 import message_seal
 from machine.runs import result_files
 import timeutil
-import work_removal
+from machine import work_removal
 from seams import patch_everywhere  # noqa: E402
 
 NOW = '2026-11-29T10:00:00+00:00'

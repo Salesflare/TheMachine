@@ -67,6 +67,7 @@ from machine.kinds import BROWSING, KINDS, of
 from machine.sources import phone_chats
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
+from machine.work_or_personal import account_side, OWN_LIFE, own_life  # noqa: F401 (handed out as graph.<name> too)
 from machine.owner_identity import has_table as _table, Owner  # noqa: F401 (handed out as graph.<name> too)
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
@@ -197,7 +198,6 @@ WORK_VERDICTS = {'client', 'sensitive', 'internal'}  # the sharing review's call
 # Why a person is Personal because they are part of the owner's own life, not because of what their threads are about:
 # the owner said so, they're in the owner's Family or Friends, or what they are to the owner is family or a friend.
 # A Work Fleet never gets them (shared_graph.Scope); the owner marking them Work is the only way out.
-OWN_LIFE = ('owner', 'network', 'relation')
 
 
 def ensure(db):
@@ -531,23 +531,6 @@ def side_changes(db, nodes, now):
         if n[1] == 'person' and n[0] in before and info.get('side_by') != 'owner' and before[n[0]] != info.get('side'):
             out.append((n[0], SIDE_RULE, before[n[0]], info.get('side'), info.get('side_why'), now))
     return out
-
-
-def account_side(account):
-    """'work' or 'personal' for one connected account, the way its cards are labeled (assistant.suggestion_scope): its
-    own scope when set, else its boundary (work:... or personal:...). None for the server itself and for an account
-    that was never placed."""
-    scope = account.get('scope')
-    if scope in ('work', 'personal'):
-        return scope
-    kind = str(account.get('boundary') or '').partition(':')[0]
-    return kind if kind in ('work', 'personal') else None
-
-
-def own_life(info):
-    """Whether a person (a graph_nodes info) is Personal as part of the owner's own life (OWN_LIFE): the owner said so,
-    they're in Family or Friends, or they're family or a friend. Never shared with a Work Fleet."""
-    return info.get('side') == 'personal' and info.get('side_why') in OWN_LIFE
 
 
 def circles(fleets):

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402

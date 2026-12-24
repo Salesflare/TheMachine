@@ -1,4 +1,4 @@
-// Voice input through the owner's OpenAI access (voice_input.py, OpenAIVoice): OpenClaw's own audio transcription,
+// Voice input through the owner's OpenAI access (machine/voice/voice_input.py, OpenAIVoice): OpenClaw's own audio transcription,
 // loaded once and kept for a few minutes, so a clip takes a second or two instead of the 8 to 10 seconds the
 // `openclaw infer audio transcribe` CLI needs to start each time. OpenClaw holds the credentials (an API key, or a
 // ChatGPT sign-in that allows audio); they never pass here or to the service.

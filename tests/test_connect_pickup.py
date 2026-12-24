@@ -14,7 +14,7 @@ from unittest.mock import patch
 import assistant
 from machine.fleet import core as fleet
 from machine.fleet import network_crypto as nc
-import service
+from machine.setup import service
 from test_device_connect import context, fleet_with
 from seams import patch_everywhere  # noqa: E402
 

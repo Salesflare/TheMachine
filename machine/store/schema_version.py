@@ -1,6 +1,6 @@
 """The database's schema version: `PRAGMA user_version` says which schema a database is at, and `schema_migrations`
 keeps one row per step that brought it there (its number, what it was, when, what it did). An export's manifest
-carries it (moving.py), so an archive says which schema wrote it, and a newer program opening an older database
+carries it (machine/export/moving.py), so an archive says which schema wrote it, and a newer program opening an older database
 knows where it starts.
 
 Tables are made with CREATE TABLE IF NOT EXISTS and columns added when missing, so the schema needs no numbered step
@@ -24,14 +24,14 @@ MIGRATIONS = {
     2: 'private_gone: ids of private messages that went (an exclusion or Delete permanently), for the knowledge export',
     3: 'note_versions: earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py), a new table, empty',
     4: "r2_*: the R2 check's own run database (evals/regeneration/rebuild.py), listed; a Machine's tables are unchanged",
-    5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
+    5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (machine/sources/whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
     7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
     8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (machine/grant_history.py), a new table",
     9: 'result_files: Do it result files kept as records (machine/runs/result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
     11: "r2b_*: the R2b check's own run database (evals/regeneration/kinds.py), listed; a Machine's tables are unchanged",
-    12: "whatsapp_media_left_out: messages whose photo or voice note the owner's rules left out, ids only (whatsapp_images.py), a new table, empty",
+    12: "whatsapp_media_left_out: messages whose photo or voice note the owner's rules left out, ids only (machine/sources/whatsapp_images.py), a new table, empty",
     13: 'done_elsewhere_judged and done_elsewhere_turns: what a Mark done read and the turns it spent (done_elsewhere.py), new tables, empty',
     14: "browser_devices, browser_inbox and browser_forgotten: browsers that send their history through The Machine's extension (browser_history.py), new tables, empty",
     15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (machine/routines/mail_cleanup.py), new table, empty',

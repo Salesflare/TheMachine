@@ -74,7 +74,7 @@ import preparation_state
 from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
-import talk_live
+from machine import talk_live
 from timeutil import local_tz, now
 from machine import todo_areas
 from machine import owner_name

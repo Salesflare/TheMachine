@@ -2,7 +2,7 @@
 import json
 import unittest
 from pathlib import Path
-import moving
+from machine.export import moving
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 from test_moving import Moving, HAS_OPENSSL

@@ -1,4 +1,4 @@
-"""Read photos on WhatsApp (whatsapp_images.py, machine/app/whatsapp_images.py): off until the owner turns it on, work chats
+"""Read photos on WhatsApp (machine/sources/whatsapp_images.py, machine/app/whatsapp_images.py): off until the owner turns it on, work chats
 unless personal chats are on too, a photo kept like an email attachment (sealed, gone with its message), what it says
 joined to its message as content, and the dashboard's view. Made-up images; wacli and the model are always faked, so
 nothing reaches WhatsApp."""
@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 import message_seal
 from machine.runs import run_stamp
-import whatsapp_images as w
+from machine.ai import photo_reading
+from machine.sources import whatsapp_images as w
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
@@ -421,11 +422,11 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(self.runs(), [('ok', [('failed', 'no_answer'), ('ok', '')])])
 
     def test_a_failed_route_names_each_model_it_reached(self):
-        self.assertEqual(w.reached({'ok': False, 'error': {'message': 'All image models failed (2): made-up/eyes: Image model failed '
+        self.assertEqual(photo_reading.reached({'ok': False, 'error': {'message': 'All image models failed (2): made-up/eyes: Image model failed '
                                                                      '(made-up/eyes): Connection error. | made-up/other: Image model failed (made-up/other): x'}}),
                          ['made-up/eyes', 'made-up/other'])
-        self.assertEqual(w.reached({'ok': False, 'error': {'message': 'Image model failed (made-up/eyes): Connection error.'}}), ['made-up/eyes'])
-        self.assertEqual(w.reached({'ok': False}), [])
+        self.assertEqual(photo_reading.reached({'ok': False, 'error': {'message': 'Image model failed (made-up/eyes): Connection error.'}}), ['made-up/eyes'])
+        self.assertEqual(photo_reading.reached({'ok': False}), [])
 
     def test_a_message_revoked_right_before_the_reading_is_kept_stays_revoked(self):
         """The reading and its message are written in one transaction, checked there: a revocation that lands after
@@ -682,7 +683,7 @@ class DownloadTests(unittest.TestCase):
         description, text = w.parse('DESCRIPTION: ' + 'x' * 2000 + '\nTEXT: ' + 'y' * 9000)
         self.assertLessEqual(len(description), w.DESCRIPTION_LIMIT + 1)
         self.assertLessEqual(len(text), w.TEXT_LIMIT + 1)
-        self.assertIsNone(w.describe({}, '/tmp/x', run=lambda c, **k: subprocess.CompletedProcess(c, 0, '{"ok": false}', '')))
+        self.assertIsNone(photo_reading.describe({}, '/tmp/x', run=lambda c, **k: subprocess.CompletedProcess(c, 0, '{"ok": false}', '')))
 
     def test_only_its_own_photos_reach_the_page(self):
         self.assertIsNone(w.shown(None, {}, {'photo': {'id': '../../etc/passwd'}}))

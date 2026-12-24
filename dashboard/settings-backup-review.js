@@ -1,4 +1,4 @@
-// Settings, Export, Backup after a restore (backup_review.py, docs/configuration.md#backup): each setting the restore
+// Settings, Export, Backup after a restore (machine/backup/review.py, docs/configuration.md#backup): each setting the restore
 // kept as the snapshot had it, or restricted, by name, with its value now and before, Keep and Put back. Its own part,
 // asked for after the backup part only when export_status says there is something to confirm (`restored`): it wraps
 // the Backup entry's body and go.

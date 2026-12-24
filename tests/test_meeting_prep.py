@@ -12,7 +12,7 @@ from unittest.mock import patch
 from machine.sources import enrichment
 import locale_prefs
 from machine.briefings import prep as meeting_prep
-import talk_live
+from machine import talk_live
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402

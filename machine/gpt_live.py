@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 
 import model_key
-import talk_live
+from machine import talk_live
 from model_direct import Down
 from machine.config import LOG
 

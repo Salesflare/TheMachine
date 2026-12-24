@@ -338,7 +338,7 @@ the Machine directly and never holding Machine credentials.
   offscreen WebView strictly pinned to the saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz
   mono PCM16 frames over `MachineWearTalk` `ArrayBuffer` messages and Web Audio, which runs in an AudioWorklet off the
   page's main thread: the app answers its one script address on the Machine's origin from `wear-talk-audio.js`;
-  reusing the Machine's exact `talk_live.py` confirmation/readback/Undo rules without adding any new send path). While
+  reusing the Machine's exact `machine/talk_live.py` confirmation/readback/Undo rules without adding any new send path). While
   it carries a Talk the phone app runs `WearTalkForeground`, a quiet foreground service so Android doesn't slow or
   freeze its audio with the screen locked: type `shortService` on Android 14+ (no permission or Play declaration of
   its own; about 3 minutes, renewed by the watch's `/machine/wear/talk/keep` message every 2 minutes, which Android

@@ -54,8 +54,8 @@ from machine.briefings import writer as meeting_writer
 from machine import notify
 from machine.todos import priority
 from machine.todos import still_needed
-import voice_input
-import voice_labels
+from machine.voice import voice_input
+from machine.voice import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.credentials import quiet
@@ -581,7 +581,7 @@ class WearApp:
                     meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
                             'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via, **({'pieces': [piece]} if listen else {})}
                 if meeting_writer.VOICES.search(transcript):  # its speaker labels are the Machine's reading of voices
-                    meta['speakers'] = 'voice'                # (voice_labels.py), not names anyone gave
+                    meta['speakers'] = 'voice'                # (machine/voice/voice_labels.py), not names anyone gave
                 digest = hashlib.sha256(transcript.encode()).hexdigest()
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),

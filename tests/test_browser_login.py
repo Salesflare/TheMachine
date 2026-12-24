@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import browser_login
-import moving
+from machine.export import moving
 import machine.actions as machine_actions
 import machine.main as machine_main
 

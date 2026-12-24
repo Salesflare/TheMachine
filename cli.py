@@ -33,7 +33,7 @@ from machine.setup import google_pair  # noqa: E402
 from machine import notify  # noqa: E402
 from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
-import service  # noqa: E402
+from machine.setup import service  # noqa: E402
 import support  # noqa: E402
 from machine import openclaw_cli, openclaw_off, todo_states
 from machine.cards import looks_done, waits_on_others
@@ -42,7 +42,7 @@ from machine.runs import going
 from machine.web import local_sign_in, passkey
 import timeutil
 
-_spec = importlib.util.spec_from_file_location('moving', Path(__file__).resolve().with_name('moving.py'))
+_spec = importlib.util.spec_from_file_location('machine.export.moving', Path(__file__).resolve().parent / 'machine/export/moving.py')
 moving = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(moving)
 
@@ -931,7 +931,7 @@ def _show_recovery_key(found, save=None):
 
 
 def cmd_backup(config, args):
-    import backup  # noqa: PLC0415
+    from machine.backup import core as backup  # noqa: PLC0415
     import message_seal  # noqa: PLC0415
     database =Path(config.get('database') or assistant.DEFAULT_CONFIG).expanduser()
     try:

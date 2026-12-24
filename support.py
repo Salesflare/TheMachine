@@ -20,7 +20,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-import service
+from machine.setup import service
 import timeutil
 from machine import openclaw_cli
 

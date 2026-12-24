@@ -41,7 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import portable  # noqa: E402
-import qr  # noqa: E402
+from machine import qr  # noqa: E402
 from machine.chat_stores import signal_store as ss  # noqa: E402
 import timeutil
 

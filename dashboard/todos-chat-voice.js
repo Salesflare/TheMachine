@@ -1,4 +1,4 @@
-// Voice input (voice_input.py): the mic in a message box. Tap to talk and tap again to stop, or hold it while talking.
+// Voice input (machine/voice/voice_input.py): the mic in a message box. Tap to talk and tap again to stop, or hold it while talking.
 // The clip becomes 16 kHz mono WAV here and goes to the Machine, which writes it out (on the Machine itself, or with the
 // owner's OpenAI key when they picked that in Settings). The text lands in the box to read and edit: nothing is sent. The
 // clip stays only in this page's memory until its text is back. Never the browser's own speech recognition: in Chrome

@@ -15,7 +15,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import help_chat  # noqa: E402
 import model_key  # noqa: E402
 import model_service  # noqa: E402
-import whatsapp_images  # noqa: E402
+from machine.ai import photo_reading  # noqa: E402
+from machine.sources import whatsapp_images  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from model_direct import Down  # noqa: E402
@@ -104,7 +105,7 @@ class OnceTest(test_own_loop.Base):
         path.write_bytes(PNG)
         config, seen = {**self.app(fake).config, **config}, {}
         with mock.patch.object(host, 'of', lambda config: self.engine), mock.patch.object(once.models, 'takes_images', lambda config, ref: sees):
-            return whatsapp_images.describe(config, path, model, run or mock.Mock(side_effect=AssertionError('OpenClaw asked')), seen), seen
+            return photo_reading.describe(config, path, model, run or mock.Mock(side_effect=AssertionError('OpenClaw asked')), seen), seen
 
     def test_a_photo(self):
         fake = FakeModel([says('Description: A made-up receipt.\nText: Total 7.40')])
