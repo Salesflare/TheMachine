@@ -236,11 +236,11 @@ def drive_transport(config):
     return drive_writes.DriveTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Writer') else None
 
 
-def google_changes_prompt(config):
-    """What a run in our engine is told of changes in Drive and on calendars that aren't connected: never its own (engine/tools/google_changes.py)."""
+def google_changes_prompt(config, gog=False):
+    """What a run in our engine is told of the next actions for a change in Drive and on calendars that aren't connected. gog: it has that command, with a sign-in."""
     calendars = [c for c in writable_calendars(config, told=True) if c['own'] and next(a for a in config['accounts'] if a['id'] == c['id']).get('service') == 'calendar']
-    return drive_writes.prompt(config, load_connector('docs'), CONNECTOR_HELPERS) + (
-        "\n- A calendar of the owner's that isn't connected here takes the same calendar next action, with calendar:<its id or exact name> and, to update or delete, "
+    return drive_writes.prompt(config, load_connector('docs'), CONNECTOR_HELPERS, gog) + (
+        "\n- A calendar of the owner's that isn't connected here " + ('also ' if gog else '') + "takes the calendar next action, with calendar:<its id or exact name> and, to update or delete, "
         "event:<Google's id of the event, as text>. service_lookup calendar gives both: look calendars, then days with that id." if calendars else '')
 
 

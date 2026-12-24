@@ -6,7 +6,6 @@ import re
 
 LAYER = 3
 BROWSER, SHELL = 'browser', 'exec'
-APPROVED = 'nothing a run has'  # the owner's press instead (tools/google_changes.py); the start message says how
 GOG = 'gog'  # its commands have a Google sign-in: only when OpenClaw's gog skill lends them one (lent)
 
 # A part of the file by its heading, up to the next heading of its level or higher -> the tool it is about
@@ -15,7 +14,7 @@ PARTS = {'## Browser': BROWSER, '### Fixing The Machine itself': SHELL}
 LINES = {
     '- When a native tool fails': SHELL,
     '- Before building something, check': SHELL,
-    '- Drive changes use gog': APPROVED,
+    '- Drive changes use gog': GOG,
     '- When an attachment comes back incomplete, read the raw message': GOG,
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,
@@ -66,11 +65,11 @@ def lent(switched):
     return {GOG} if any(getattr(one, 'key', '') == GOG for one in getattr(switched, 'lends', None) or ()) else set()
 
 
-def start(message, switched, changes=lambda: ''):
-    """The start message of a to-do's run, with how a change in Drive or on a calendar is offered (changes), and without its line on finding
+def start(message, switched, changes=lambda gog: ''):
+    """The start message of a to-do's run, with how a change in Drive or on a calendar can be offered (changes), and without its line on finding
     files with gog for a run that asks service_lookup (machine/sources/google_lookup.py)."""
     if '\n- Attachments folder: ' in message:
-        said = changes()
+        said = changes(GOG in lent(switched))
         message = re.sub(r'\n- Attachments folder: [^\n]*', lambda line: line[0] + said, message, count=1)
     if not any(service == 'google' for service, _ in getattr(switched, 'lookups', None) or ()):
         return message

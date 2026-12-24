@@ -253,7 +253,6 @@ def gog_env(config):
     env = {**GOG_RUNTIME, **os.environ}
     env.update(GOG_KEYRING_BACKEND='file', GOG_KEYRING_PASSWORD=credential(config, 'gog-password'))
     env.pop('DBUS_SESSION_BUS_ADDRESS', None)
-    env.pop('GOG_DISABLE_COMMANDS', None)  # a run's command that asks the app something: only reads go through here (engine/tools/google_changes.py)
     return env
 
 

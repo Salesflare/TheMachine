@@ -564,7 +564,7 @@ Every connection brings in signals; one that can send, reply, change events, wor
 
 **Calendars that aren't connected** (`machine/sources/other_calendars.py`): a `calendar` next action may name another calendar of a `gog` sign-in by `calendar` (its name or id) and `account_id`. It must be one the sign-in may write, and not one that is connected here. An event with guests and a whole repeating series are refused. The event is read again before the change.
 
-**In The Machine's own engine** a run can't make these changes any other way (`machine/engine/tools/google_changes.py`): a `gog` command that changes Drive or a calendar is refused before it starts, however it is wrapped, and so is such a tool of a connected tool server, by its name or by the address or method it is given. Every command also runs with gog's own `GOG_DISABLE_COMMANDS`, which stops one hidden in a script; a command that runs a script gets no Google sign-in of OpenClaw's gog skill at all. Only the run of a last step that the owner pressed themselves, with its page in Drive or Google Calendar as `url`, may. In the browser a run follows the rule for every last step there: it prepares, and the owner confirms.
+**A run may still make such a change itself**, as before: what the to-do or the owner asks for, it does with `gog` when it has that command with a sign-in (PREPARATION.md). The next action is for a change the run came up with, and for a Google Docs connection without `gog`.
 
 ### Sheet and Slides edits
 

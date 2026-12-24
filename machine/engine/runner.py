@@ -242,7 +242,7 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
-        message = rules.start(message, run.switched, lambda: google_changes_prompt(self.app.config))
+        message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
@@ -528,8 +528,6 @@ class Runner:
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
         if name == 'signin_code':  # no action: nothing outside the app may ask for one (machine/app/live_reads.py)
             return self.app.signin_code(args['job_id'], args['host'])
-        if name == 'confirmed_step':  # nor this: what a run may do is not for a call to ask about
-            return self.app.confirmed_step(args['job_id'])
         return self.app.store.slack_named_out(self.app.action(name, args))
 
     def said(self, run, done):

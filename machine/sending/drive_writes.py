@@ -538,13 +538,15 @@ class DriveTransport:
         return self._went(about.get('id'), about.get('webViewLink')) if there else {}
 
 
-def prompt(config, connector, helpers):
-    """What a run in our engine is told of it, when a Google sign-in here may change Drive. Asked of the sign-ins each time a run starts."""
+def prompt(config, connector, helpers, gog=False):
+    """What a run in our engine is told of it, when a Google sign-in here may change Drive. Asked of the sign-ins each time a run starts. gog: it has that
+    command with a sign-in, so what was asked for it does itself, as ever; the next action is for what it came up with."""
     there = offered(config, connector, helpers)
     if not there:
         return ''
     limit = ' That sign-in reaches only what The Machine made there.' if all(d.scope == FILE for d, _ in there) else ''
-    return ("\n- Google Drive: a change there is a next action the owner sees and presses, never a gog command, an API call or clicks of yours: {kind:'drive', op, ...}. "
+    return ('\n- Google Drive: ' + ('a change this to-do or the owner asks for, make with gog; one you came up with is' if gog else 'a change there is')
+            + " a next action for the owner to press: {kind:'drive', op, ...}. "
             "op:'folder' {name, to} makes a folder; 'upload' {files:[<paths, saved in the attachments folder first>], name?, to} adds files; 'move' {file, to}; "
             "'rename' {file, name}; 'reply' {file, comment, body} answers a comment on a file (its id: service_lookup google, look comments). file: its id or link. "
             "to: a folder's id, link or exact name; without it, My Drive. account_id: " + ', '.join(f'{a["id"]} ({a.get("email")})' for _, a in there)

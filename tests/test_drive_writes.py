@@ -1,13 +1,11 @@
 """Changes in Google Drive (machine/sending/drive_writes.py) and on Google calendars that aren't connected (machine/sources/other_calendars.py):
-shown as they will be, made once and only after the owner's press, and never by a run itself (machine/engine/tools/google_changes.py).
+shown as they will be, made once and only after the owner's press.
 Made-up data and a made-up Drive: nothing reaches Google."""
 import contextlib
 import json
-import os
 import re
 import subprocess
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,9 +15,7 @@ import next_actions
 import test_calendar_writes as cal
 import test_preparation as p
 import timeutil
-from machine.engine import gate
 from machine.engine.kinds import rules
-from machine.engine.tools import commands, google_changes
 from machine.owner_error import OwnerError
 from machine.sending import calendar_writes, drive_writes as dw
 from machine.sources import connectors, other_calendars
@@ -336,7 +332,10 @@ class HostedDrive(Case):
     def test_what_it_cannot_reach_is_said_when_it_is_prepared(self):
         with self.assertRaisesRegex(OwnerError, 'only what The Machine made there'):
             self.offer(op='move', file=INVOICE, to='root')
-        self.assertIn('reaches only what The Machine made', connectors.google_changes_prompt(self.config))
+        said = connectors.google_changes_prompt(self.config)
+        self.assertIn('reaches only what The Machine made', said)
+        self.assertIn('Google Drive: a change there is a next action', said)
+        self.assertIn('make with gog; one you came up with is a next action', connectors.google_changes_prompt(self.config, gog=True))
 
 
 class OnlyAfterThePress(unittest.TestCase):
@@ -410,114 +409,18 @@ class OnlyAfterThePress(unittest.TestCase):
             self.assertIsNone(task_sync.inline_step(row, [{'kind': 'drive', 'op': 'upload', 'attachments': [{'name': 'a'}]}]))
             self.assertTrue(task_sync.inline_step(row, [{'kind': 'drive', 'op': 'move'}]))
 
-    def test_only_a_run_with_a_confirmed_last_step_may_do_it_itself(self):
-        self.offered()
-        job = self.job()['job_id']
-        self.assertFalse(self.app.confirmed_step(job))
-        with self.app.store.connect() as db:
-            page = 'https://drive.google.com/drive/folders/' + DOSSIER
-            for kind, status, who, url, may in (('prepare', 'local_preparation', 'dashboard', page, False), ('finish', 'local_preparation', 'dashboard', page, True), ('finish', 'cancelled', 'dashboard', page, False),
-                                                ('finish', 'local_preparation', 'telegram', 'https://calendar.google.com/calendar/r', True), ('finish', 'local_preparation', 'assistant', page, False),
-                                                ('finish', 'local_preparation', 'dashboard', 'https://shop.example/drive.google.com', False), ('finish', 'local_preparation', 'dashboard', None, False)):
-                db.execute('INSERT OR REPLACE INTO action_jobs(id,suggestion_id,revision,approval_id,source,payload,status,rfc_message_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                           ('step', self.sid, 'r', 'a', who, json.dumps({'kind': kind, 'url': url}), status, '', timeutil.now(), timeutil.now()))
-                db.execute("UPDATE preparations SET action_id='step'")
-                db.commit()
-                self.assertIs(self.app.confirmed_step(job), may)
-        with self.assertRaises(ValueError):
-            self.app.action('confirmed_step', {'job_id': job})  # no action anyone can call
 
-
-class NeverByAnotherTool(unittest.TestCase):
-    CHANGES = (
-        'gog drive upload a.pdf --parent x', 'gog -a me@example.com --client c drive mkdir Taxes', 'gog drv move x --parent y', 'gog up a.pdf', '/usr/bin/gog drive rename x y', 'gog drive share x --to anyone',
-        'gog drive delete x', 'gog drive comments reply f c "Yes"', 'gog drive sync push --parent x .', 'gog calendar create primary --summary A', 'gog cal add primary', 'gog calendar --account a@b.example update c e',
-        'gog calendar delete c e', 'gog calendar respond c e --status accepted', "gog api call drive v3 drive.files.create --body '{}' --allow-write --force",
-        'gog api call calendar v3 calendar.events.insert --allow-write', 'bash -lc "gog drive upload a.pdf"', "sh -c 'cd /tmp && gog drive mkdir A'", 'env A=1 gog drive mkdir A', 'sudo -u me gog drive move x',
-        'timeout 10 gog calendar create c', 'echo a | xargs -n 1 gog drive upload', "g''og drive upload a.pdf", 'gog \\\n  drive \\\n upload a.pdf', 'x=$(gog drive mkdir A)', 'if true; then gog drive mkdir A; fi',
-        "python3 -c \"import subprocess; subprocess.run(['gog', 'drive', 'upload', 'a.pdf'])\"", "node -e \"require('child_process').execFileSync('gog',['calendar','create','c'])\"",
-        'cat <<E | bash\ngog drive mkdir A\nE', 'gog --disable-commands= drive ls', 'GOG_DISABLE_COMMANDS= gog drive ls', 'unset GOG_DISABLE_COMMANDS; gog drive ls')
-    READS = (
-        'gog drive ls', 'gog -a me@example.com --readonly drive search upload', 'gog drive search "calendar create"', 'gog drive get x', 'gog drive download x --out a.pdf', 'gog calendar events primary',
-        'gog calendar search delete', 'gog drive comments list x', 'gog drive upload a.pdf --dry-run', 'gog gmail messages search calendar', 'gog docs create A', 'gog api call drive v3 drive.files.list --readonly',
-        'ls drive', 'git commit -m "upload to drive"', 'gog drive permissions x')
-
-    def test_the_commands_words(self):
-        for command in self.CHANGES:
-            with self.subTest(command):
-                self.assertTrue(google_changes.what('exec', {'command': command}))
-        for command in self.READS:
-            with self.subTest(command):
-                self.assertEqual(google_changes.what('exec', {'command': command}), '')
-        self.assertTrue(google_changes.what('exec', {'command': ['gog', 'drive', 'mkdir', 'A']}))
-        self.assertTrue(google_changes.what('exec', {'command': 'sh up.sh', 'env': {'GOG_ENABLE_COMMANDS': 'drive'}}))
-
-    def test_a_tool_servers_own_tools(self):
-        for name in ('maton__google-drive_upload_file', 'x__google_calendar_create_event', 'x__gdrive_move', 'zap__google_drive_add_folder', 'x__googlecalendar-quick-add-event'):
-            self.assertTrue(google_changes.what(name, {}), name)
-        for name in ('x__google-drive_search_files', 'x__google_calendar_list_events', 'x__crm_create_contact', 'x__google_drive_get_news', 'browser', 'assistant_signals'):
-            self.assertEqual(google_changes.what(name, {}), '', name)
-
-    def test_a_general_tool_by_what_it_is_given(self):
-        for given in ({'method': 'PATCH', 'url': 'https://www.googleapis.com/drive/v3/files/x'}, {'path': 'drive.files.create', 'body': {}}, {'code': "fetch('https://www.googleapis.com/calendar/v3/calendars/c/events',{method:'POST'})"}):
-            self.assertTrue(google_changes.what('gw__call_api', given), given)
-        for given in ({'method': 'GET', 'url': 'https://www.googleapis.com/drive/v3/files'}, {'method': 'POST', 'url': 'https://api.example.com/items'}, {'q': 'how to POST to drive'}):
-            self.assertEqual(google_changes.what('gw__call_api', given), '', given)
-
-    def test_gogs_sign_in_only_goes_where_the_command_shows_what_it_does(self):
-        run, _ = self.run_of()
-        lent = {'GOG_KEYRING_PASSWORD': 'x', 'OTHER': 'y'}
-        for command in ('gog drive ls --json | jq .', 'gog calendar events primary'):
-            self.assertEqual(google_changes.without_signin(run, {'command': command}, lent), lent)
-        for command in ('python3 up.py', './up', 'gog drive ls; bash up.sh', 'echo Z29n | base64 -d | sh', 'cat x | bash', 'printenv'):
-            self.assertEqual(google_changes.without_signin(run, {'command': command}, lent), {'OTHER': 'y'}, command)
-        self.assertIn('api.call', google_changes.environment(run, {'command': 'gog api call drive v3 drive.files.list; python3 up.py'})['GOG_DISABLE_COMMANDS'])
-        self.assertEqual(google_changes.without_signin(self.run_of(confirmed=True)[0], {'command': 'python3 up.py'}, lent), lent)
-
-    def run_of(self, confirmed=False):
-        acts = []
-
-        def act(name, args):
-            acts.append(name)
-            return confirmed if name == 'confirmed_step' else {'active': True}
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        config = {'openclaw_workspace': folder.name, 'openclaw_config': os.path.join(folder.name, 'none.json')}
-        run = SimpleNamespace(job='j', session='s', kind=SimpleNamespace(name='preparation', tools=('exec',)), act=act, config=config, config_path=os.path.join(folder.name, 'config.json'), told=[], before=(),
-                              resumed=False, stopped=False, done=None, times={}, seen=gate.addresses.Seen())
-        return run, acts
-
-    def test_the_gate_starts_none_and_says_what_to_do_instead(self):
-        run, acts = self.run_of()
-        tool = SimpleNamespace(do=lambda *a: self.fail('it ran'))
-        for command in self.CHANGES[:4]:
-            self.assertIn("kind:'drive'", json.loads(gate.call(run, 'c', 'exec', json.dumps({'command': command}), tool))['error'])
-        self.assertIn('Nothing was changed', gate.call(run, 'c', 'maton__google-drive_upload_file', '{}', tool))
-        self.assertEqual(set(acts), {'confirmed_step'}, 'not even written down as a step')
-        run, _ = self.run_of(confirmed=True)
-        self.assertEqual(gate.call(run, 'c', 'exec', json.dumps({'command': self.CHANGES[0]}), SimpleNamespace(do=lambda *a: 'done')), 'done')
-
-    def test_a_script_that_hides_it_is_held_back_by_gog_itself(self):
-        run, _ = self.run_of()
-        held = google_changes.environment(run, {'command': 'python3 up.py'})['GOG_DISABLE_COMMANDS'].split(',')
-        for name in ('drive.upload', 'drive.mkdir', 'drive.move', 'upload', 'calendar.create', 'calendar.update', 'calendar.delete', 'api.call'):
-            self.assertIn(name, held)
-        self.assertNotIn('api.call', google_changes.environment(run, {'command': 'gog api call drive v3 drive.files.list --readonly'})['GOG_DISABLE_COMMANDS'])
-        self.assertEqual(google_changes.environment(self.run_of(confirmed=True)[0], {'command': 'python3 up.py'}), {})
-
-    def test_the_command_really_gets_it(self):
-        run, _ = self.run_of()
-        self.addCleanup(commands.forget, 's')
-        said = commands.do(run, 'exec', {'command': 'echo "[$GOG_DISABLE_COMMANDS]"', 'env': {'GOG_DISABLE_COMMANDS': ''}})
-        self.assertIn('drive.upload', str(said))
-
-    def test_the_start_of_a_run_says_how(self):
+class WhatARunIsTold(unittest.TestCase):
+    def test_a_run_with_gog_keeps_its_own_way_and_gets_the_button_beside_it(self):
         there = SimpleNamespace(lookups=[], lends=[SimpleNamespace(key='gog')])
-        said = rules.start('A\n- Attachments folder: /x\n- B', there, lambda: '\n- Google Drive: so')
-        self.assertEqual(said, 'A\n- Attachments folder: /x\n- Google Drive: so\n- B')
-        self.assertEqual(rules.start('Go on.', there, lambda: self.fail('asked for nothing')), 'Go on.')
+        asked = []
+        said = rules.start('A\n- Attachments folder: /x\n- B', there, lambda gog: asked.append(gog) or '\n- Google Drive: so')
+        self.assertEqual((said, asked), ('A\n- Attachments folder: /x\n- Google Drive: so\n- B', [True]))
+        rules.start('- A\n- Attachments folder: /x', SimpleNamespace(lookups=[], lends=[]), lambda gog: asked.append(gog) or '')
+        self.assertEqual(asked, [True, False])
+        self.assertEqual(rules.start('Go on.', there, lambda gog: self.fail('asked for nothing')), 'Go on.')
         text = (Path(__file__).parent.parent / 'PREPARATION.md').read_text(encoding='utf-8')
-        self.assertNotIn('- Drive changes use gog', rules.fitting(text, {'exec', 'browser'} | rules.lent(there)))
+        self.assertIn('- Drive changes use gog', rules.fitting(text, {'exec', 'browser'} | rules.lent(there)))
 
 
 class CalendarsNotConnected(unittest.TestCase):

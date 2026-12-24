@@ -128,7 +128,7 @@ class Base(unittest.TestCase):
                                                   'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
         return types.SimpleNamespace(config={'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
-                                     store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), confirmed_step=lambda job: False, action=self.act)
+                                     store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
 
     def wait(self, runs, job=None):
         for _ in range(400):
@@ -560,7 +560,7 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec', rules.GOG}), functools.reduce(lambda text, change: text.replace(*change), [(words, '') for words in rules.NOT_HERE] + list(rules.OTHERWISE), '\n'.join(line for line in lines if not line.startswith('- Drive changes use gog'))))  # all but what is told to OpenClaw alone: here such a change is the owner's press
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec', rules.GOG}), functools.reduce(lambda text, change: text.replace(*change), [(words, '') for words in rules.NOT_HERE] + list(rules.OTHERWISE), whole))  # all but what is told to OpenClaw alone
         for words in (*rules.NOT_HERE, rules.OTHERWISE[0][0]):
             self.assertEqual(whole.count(words), 1, words)
         less = rules.fitting(whole, {'assistant_signals'})

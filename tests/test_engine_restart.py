@@ -53,9 +53,6 @@ class App:
     def slack_named_out(self, result):
         return result
 
-    def confirmed_step(self, job):
-        return False
-
     def action(self, name, args):
         if name == 'preparation_tool_intent':
             return {'active': True}

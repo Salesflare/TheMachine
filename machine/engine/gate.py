@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from machine.engine import codes, sessions
-from machine.engine.tools import addresses, google_changes, policy
+from machine.engine.tools import addresses, policy
 from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noqa: F401 - what the engine's own tests compare with the plugin
 
 JOURNAL = 22_000  # bytes of one call kept in the to-do's steps
@@ -87,8 +87,6 @@ def call(run, call_id, name, arguments, tool):
         said = policy.load(run.config_path, run.config, web_search=lambda: 'web_search' in _has(run)).decide(kind, name, params, seen(run))
         if said.refused:
             raise Refused(said.refused)
-        if writes and (why := google_changes.refused(run, policy.plain_name(name), params)):  # the owner's to press
-            raise Refused(why)
         if writes:
             action = params.get('action')
             admitted = run.act('preparation_tool_intent', {**step, 'tool': policy.plain_name(name), 'tool_action': action if isinstance(action, str) else None,

@@ -17,7 +17,7 @@ Nothing on its own. It never answers an invitation, and it only invites people y
 
 If the sign-in may write calendars, you can add, change or delete an event without guests, on your own calendar or a shared one you may edit. Every change is your tap: in the [Calendar](calendar.md), or on a to-do that offers it. A sign-in from **Connect Google** only reads.
 
-On your own computer, a to-do can also offer a change on another calendar in that Google account, one that isn't in **Connections**. It names the calendar and the account, and only your tap makes the change.
+On your own computer, a to-do can also offer a change on another calendar in that Google account, one that isn't in **Connections**. It names the calendar and the account, and changes nothing until you tap. When you ask for the change yourself, your Machine can also make it directly.
 
 On your own calendar you can also invite people from the [Calendar](calendar.md) form. The button says how many get an invite, and Google sends the invitations on that tap. A to-do never invites anyone.
 

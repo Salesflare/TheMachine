@@ -123,14 +123,16 @@ For a large file, ask in the chat for the tab, cells or slides you mean. If a fi
 
 ## Files and folders in Google Drive
 
-When a to-do needs it, or you ask for it in its chat, your Machine can prepare one of these in Google Drive:
+Your Machine can suggest one of these in Google Drive on a to-do, with a button:
 
 - make a new folder
 - add files to a folder
 - move or rename a file or folder
 - reply to a comment on a file.
 
-The to-do shows the file, the folders and the Google account, and says so when others can open that folder. Nothing changes until you press the button and confirm. If something changed in Drive since, nothing happens and the to-do says so. It never deletes anything and never shares a file with anyone.
+The to-do shows the file, the folders and the Google account, and says so when others can open that folder. A suggested change waits until you press the button and confirm. If something changed in Drive since, nothing happens and the to-do says so. These buttons never delete anything and never share a file with anyone.
+
+When you ask for the change yourself and your Machine can make it, it does so directly and tells you what it did.
 
 On your own computer this uses a Google sign-in that already has access to your whole Drive. The Google Docs connection of a hosted Machine reaches only what your Machine made and the docs you picked for it.
 

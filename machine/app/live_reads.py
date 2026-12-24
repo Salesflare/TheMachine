@@ -4,9 +4,7 @@
   ask for it: only the engine's runner calls it, with the site its browser is on. Nothing of it is stored or logged.
 Finding other mail is assistant_signals' events with mailbox:true (machine/app/mail.py). Only reading."""
 import datetime as dt
-import json
 import re
-from urllib.parse import urlsplit
 
 import journal_scrub
 import timeutil
@@ -79,16 +77,6 @@ class LiveReadsApp:
         shown = [{'event': e['source_id'], 'title': e['title'], **shown_times(e['occurred_at'], e['metadata']), 'text': e['body'][:500]}
                  for e in sorted(found, key=lambda e: e['occurred_at']) if words in f"{e['title']} {e['body']}".casefold()]
         return {'found': shown[:MOST], **({'more': 'Not all of it: ask for fewer days.'} if more or len(shown) > MOST else {})}
-
-    def confirmed_step(self, job):
-        """Whether this run carries out a last step in Drive or a Google calendar that the owner pressed themselves (kind finish, its url
-        there): the one run that may make such a change itself. One done on the chat's word (do_now) is not that. No action either."""
-        with self.store.connect() as db:
-            row = db.execute("SELECT j.payload,j.source FROM preparations p JOIN action_jobs j ON j.id=p.action_id WHERE p.job_id=? AND j.status='local_preparation'", (str(job),)).fetchone()
-        step = json.loads(row[0]) if row and row[1] in ('dashboard', 'telegram') else {}
-        page = urlsplit(str(step.get('url') or ''))
-        return step.get('kind') == 'finish' and (page.hostname in ('drive.google.com', 'docs.google.com', 'calendar.google.com')
-                                                 or page.hostname in ('www.google.com', 'google.com') and page.path.startswith('/calendar'))
 
     def signin_code(self, job, host):
         """The newest code that came by mail for this site, in the to-do's own area: {'code', 'site', 'from', 'arrived'}. The runner keeps

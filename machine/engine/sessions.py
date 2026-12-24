@@ -21,7 +21,7 @@ LOST = ('(Your earlier work on this to-do is no longer here: something in it was
 
 HAND_OVER, HANDED_OVER = 'hand_over', 'handed_over'  # the tool that gives a to-do to OpenClaw (tools/hand_over.py), and how such a run ends
 PASSED_ON = ('(Another program of The Machine worked on this to-do and handed it to you, because it needs: {}. Read preparation_history before you change or send anything, '
-             'and do nothing again that it did. A change in Google Drive or on a calendar was not handed over: it stays a next action for the owner to press, so make none yourself. Its notes:\n{})')
+             'and do nothing again that it did. Its notes:\n{})')
 OWN = '<earlier-work>\n{}\n</earlier-work>'  # around it: mostly a model's own words, so an address in there counts as none it read (gate.seen, outbound-urls.ts)
 NOTES = 6000  # characters of the notes
 
