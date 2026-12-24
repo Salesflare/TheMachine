@@ -95,6 +95,50 @@ class FirstViewNoLockWait(unittest.TestCase):
         self.assertEqual(set(order), {*press, *rest})
         self.assertEqual(order.count('action_worker'), 1)
 
+    def test_the_workers_start_one_by_one_after_the_pages_that_wait_for_their_list(self):
+        """They all began at once when the first list was there, just as the pages that had waited for it were answered."""
+        order, asked, answered, made = [], threading.Event(), threading.Event(), threading.Event()
+        made.set()
+        self.addCleanup(answered.set)
+        action = a.App.action
+
+        def slow(app, name, *args, **kwargs):
+            if name == 'status':
+                asked.set()
+                answered.wait(20)
+            return action(app, name, *args, **kwargs)
+
+        def list_first(app):  # the page asks before the workers begin
+            asked.wait(20)
+            return made
+        at = lambda name: patch.object(a.App, name, lambda app, *args: order.append((name, time.monotonic())))
+        port = served.serve(self, patches=[*self.workers(), patch.object(a.App, 'action', slow), patch.object(a.App, 'first_list', list_first),
+                                           *map(at, ('action_worker', 'collector', 'review_worker', 'graph_worker'))])
+        page = threading.Thread(target=self.view, args=(port, ('/api/status',)))
+        page.start()
+        self.addCleanup(page.join)
+        self.assertTrue(asked.wait(20))
+        time.sleep(1)
+        self.assertEqual([n for n, _ in order], ['action_worker'], 'what a press started goes on')
+        answered.set()
+        end = time.monotonic() + 20
+        while len(order) < 4 and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertEqual([n for n, _ in order], ['action_worker', 'collector', 'review_worker', 'graph_worker'])
+        self.assertGreater(order[3][1] - order[1][1], 0.3)
+
+    def test_a_page_that_never_gets_its_list_holds_up_the_workers_for_seconds_only(self):
+        order, made = [], threading.Event()
+        made.set()
+        with patch('machine.app.serve.PAGES_FIRST', 0.3), patch.object(a.App, '_lists_asked', 1):
+            port = served.serve(self, patches=[*self.workers(), patch.object(a.App, 'first_list', lambda app: made),
+                                               patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
+            self.view(port, ('/healthz',))
+            end = time.monotonic() + 20
+            while not order and time.monotonic() < end:
+                time.sleep(0.02)
+        self.assertEqual(order, ['worker'])
+
     def test_a_first_list_that_never_comes_holds_up_nobody_for_good(self):
         order = []
         with patch('machine.app.serve.WHOLE_LIST', 0.3):

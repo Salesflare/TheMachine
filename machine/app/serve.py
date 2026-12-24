@@ -2,6 +2,7 @@
 and runs until stopped; packed_page keeps the dashboard page compressed once per page and coding. Moved out of
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from pathlib import Path
+import contextlib
 import signal
 import sqlite3
 import sys
@@ -15,6 +16,7 @@ import dashboard_parts
 from machine.search import embeddings
 import error_feed
 from machine import grant_history
+from machine.timing import core_wait, disk_read
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
 from machine import browser_control, browser_exit, peak_work, speed_days
@@ -41,6 +43,10 @@ PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
 FIRST_LIST = 10  # seconds what carries out a press waits at most for the first to-do list after a start (App.first_list)
 FIRST_LIST_SLOW = 5  # seconds: a first list that took longer is in the log
 WHOLE_LIST = 60  # and everything else (App.start_workers)
+# Then the rest starts one by one (App.begin): each this long after the one before, and while a page waits for its to-do
+# list up to PAGES_FIRST seconds in all. Some eighty threads that began at once took four cores for ten seconds, just when
+# the pages that had waited out the first list were being answered: 5 to 15 s more for them after every update.
+APART, PAGES_FIRST = 0.1, 10
 
 # How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
 # hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
@@ -49,6 +55,9 @@ TURN_SECONDS = 0.001
 
 
 class ServeApp:
+    _lists_asked, _lists_lock = 0, threading.Lock()  # the pages being answered with the to-do list right now (list_asked)
+    pages_until = 0.0
+
     ACTIONS = {'client_error': 'client_error_action'}
 
     def packed_page(self, etag, coding, page):
@@ -180,23 +189,23 @@ class ServeApp:
             worker.start()
             reply_workers.append(worker)
         self.list_wait(made, began + WHOLE_LIST)
-        threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
-        threading.Thread(target=self.programs_ready, name='start-answers', daemon=True).start()  # so the first press doesn't wait for a program
+        self.pages_until = time.monotonic() + PAGES_FIRST
+        self.begin(target=self.late_indexes, name='late-indexes')
+        self.begin(target=self.programs_ready, name='start-answers')  # so the first press doesn't wait for a program
         self.watch_first_look()
         for account in accounts:
             if shared_connectors.covered_by(accounts, account):
                 continue  # it rests while the owner's own connection reads that workspace (its card says so)
             # Brings in signals off (machine/abilities.py): no sync; a Docs connection still checks what it may do, now and then
-            threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
-                             daemon=True).start()
+            self.begin(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,))
         from machine.sources import coding_chats
         if coding_chats.account_ids(self.config):
-            threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
-        threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
-        threading.Thread(target=self.preparation_worker, daemon=True).start()
-        threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
-        threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
-        threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
+            self.begin(target=coding_chats.collect, args=(self,), name='coding-chats')
+        self.begin(target=self.live_arrival_worker, name='live-arrival')  # chats within seconds
+        self.begin(target=self.preparation_worker)
+        self.begin(target=self.whatsapp_photo_worker, name='whatsapp-photos')
+        self.begin(target=self.voice_warm_worker, name='voice-warm')
+        self.begin(target=self.follow_worker, name='follow')
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()
@@ -206,39 +215,56 @@ class ServeApp:
                 LOG.info('Sent %d message(s) whose to-do save had failed back to the review', back)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('failed saves requeue error=%s', type(error).__name__)
-        threading.Thread(target=self.review_worker, daemon=True).start()
-        threading.Thread(target=self.graph_worker, daemon=True).start()
+        self.begin(target=self.review_worker)
+        self.begin(target=self.graph_worker)
         paired = fleet and getattr(self, 'fleet', None) is fleet  # else unpaired (and paired again) while this started
         if paired:
-            threading.Thread(target=fleet.run, args=(self.fleet_stop,), daemon=True).start()
+            self.begin(target=fleet.run, args=(self.fleet_stop,))
             self.ai_reach_start(self.fleet_stop)
-        threading.Thread(target=self.ai_events_worker, name='ai-events', daemon=True).start()  # MCP Events (machine/ai/events.py)
-        threading.Thread(target=self.bot_worker, name='bot', daemon=True).start()  # messages to the bot (machine/app/bot.py); idle while off
-        threading.Thread(target=self.model_usage_worker, daemon=True).start()
+        self.begin(target=self.ai_events_worker, name='ai-events')  # MCP Events (machine/ai/events.py)
+        self.begin(target=self.bot_worker, name='bot')  # messages to the bot (machine/app/bot.py); idle while off
+        self.begin(target=self.model_usage_worker)
         if paired:
-            threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
-        threading.Thread(target=self.retention_worker, daemon=True).start()
-        threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
-        threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
-        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)
-        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
-        threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
+            self.begin(target=self.bug_queue_worker, name='bug-queue')
+        self.begin(target=self.retention_worker)
+        self.begin(target=self.grant_sweep_worker, name='grant-sweep')  # sign-ins no connection uses
+        self.begin(target=self.plain_keys_worker, name='plain-keys')  # once (machine/store/plain_keys.py)
+        self.begin(target=self.run_import_worker, name='run-import')  # once (machine/runs/run_import.py)
+        self.begin(target=self.result_files_worker, name='result-files')  # once (machine/runs/result_files.py)
+        self.begin(target=self.history_worker, name='history')  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
         self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
         if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
-            threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
+            self.begin(target=self.skills.catalog.worker, args=(self.stop,))
         if self.makes_vectors():
-            threading.Thread(target=self.embedding_worker, daemon=True).start()
-        threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
+            self.begin(target=self.embedding_worker)
+        self.begin(target=self.recall_worker, name='recall')  # for memory_search of our own engine; idle while own_loop is off
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
-        threading.Thread(target=self.enrichment_worker, daemon=True).start()
-        threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py
-        threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (machine/fleet/mail_wake.py)
-        threading.Thread(target=self.linkedin_sequences_worker, name='linkedin-sequences', daemon=True).start()  # linkedin_sequences.py
-        threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (machine/app/recurring.py)
-        threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (machine/app/routines.py)
+        self.begin(target=self.enrichment_worker)
+        self.begin(target=self.linkedin_connections_worker, name='linkedin-connections')  # machine/people/linkedin_connections.py
+        self.begin(target=self.mail_wake_worker, name='mail-wake')  # Outlook new-mail wakes (machine/fleet/mail_wake.py)
+        self.begin(target=self.linkedin_sequences_worker, name='linkedin-sequences')  # linkedin_sequences.py
+        self.begin(target=self.recurring_worker, name='recurring')  # recurring to-dos (machine/app/recurring.py)
+        self.begin(target=self.routines_worker, name='routines')  # routines (machine/app/routines.py)
         if getattr(self, 'protection_waits', False):
-            threading.Thread(target=self.protection_waiter, daemon=True).start()
+            self.begin(target=self.protection_waiter)
+
+    @contextlib.contextmanager
+    def list_asked(self):
+        with self._lists_lock:
+            self._lists_asked += 1
+        try:
+            yield
+        finally:
+            with self._lists_lock:
+                self._lists_asked -= 1
+
+    def begin(self, target, args=(), name=None):
+        """One more background thread of the start, APART from the one before and after the pages that wait for their list."""
+        while self._lists_asked and time.monotonic() < self.pages_until and not self.stop.wait(0.05):
+            pass
+        self.stop.wait(APART)
+        threading.Thread(target=target, args=args, name=name, daemon=True).start()
 
     def late_indexes(self):
         """What an update brings that reads a table that can be large: made while pages are answered."""
@@ -255,7 +281,7 @@ class ServeApp:
         it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
         where alone it takes a few. Waits for it FIRST_LIST seconds at most; the event it returns is set once it is made."""
         def make():
-            began, cpu = time.monotonic(), time.thread_time()
+            began, cpu, read = time.monotonic(), time.thread_time(), disk_read()
             try:
                 self.status_kept(DONE_FIRST)
                 self.status_quality()  # and the figures that go with the first answer
@@ -265,7 +291,8 @@ class ServeApp:
             finally:
                 made.set()
                 if time.monotonic() - began > FIRST_LIST_SLOW:
-                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f', time.monotonic() - began, time.thread_time() - cpu)
+                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f core_wait=%.1f disk_mb=%d', time.monotonic() - began, time.thread_time() - cpu,
+                             core_wait(), (disk_read() - read) >> 20)
         made, end = threading.Event(), time.monotonic() + FIRST_LIST
         threading.Thread(target=make, name='first-list', daemon=True).start()
         self.list_wait(made, end)

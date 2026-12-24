@@ -654,6 +654,10 @@ def make_handler(app):
                                         shared_labels='CFNetwork' in (self.headers.get('User-Agent') or '')))  # the iPhone app's own requests
 
         def get_api_status(self, path):
+            with app.list_asked():  # right after a start, what works in the background lets it go first (ServeApp.begin)
+                self.answer_status(path)
+
+        def answer_status(self, path):
             args = urllib.parse.parse_qs(path.query)
             since = (args.get('since') or [''])[0]
             # a page's first read (dashboard.html statusEarly), which may take the status kept a moment ago (StatusApp.status_recent)

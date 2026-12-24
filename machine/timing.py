@@ -274,6 +274,15 @@ def core_wait():
         return 0.0
 
 
+def disk_read():
+    """Bytes this thread has read from the disk itself, not from memory (Linux; 0 elsewhere)."""
+    try:
+        with open('/proc/thread-self/io', encoding='ascii') as f:
+            return next(int(line.split()[1]) for line in f if line.startswith('read_bytes'))
+    except (OSError, ValueError, StopIteration):
+        return 0
+
+
 def aside(write, what, once=True):
     """Run write() off the request: on the side thread when a request is being answered on this one, right away
     otherwise (a worker, a test). `what` names it for the log; with `once`, one of a kind waits at a time (the status
