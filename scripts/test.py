@@ -8,6 +8,7 @@ scripts/test.py test_moving.py tests/test_fleet_dashboard.mjs
 The biggest files start first; --in-order starts named files in the order given (CI's shards list theirs longest
 first, scripts/test_shards.py)."""
 import concurrent.futures
+import contextlib
 import os
 from pathlib import Path
 import shutil
@@ -235,6 +236,10 @@ def main():
             return 1
     cache = Path.home() / '.cache'
     cache.mkdir(exist_ok=True)
+    for left in cache.glob('themachine-tests-*'):  # a run that was killed left its home behind
+        with contextlib.suppress(OSError):
+            if time.time() - left.stat().st_mtime > 86400:
+                shutil.rmtree(left, ignore_errors=True)
     # A HOME under /tmp would exercise the service's forbidden PrivateTmp attachment path.
     with tempfile.TemporaryDirectory(prefix='themachine-tests-',dir=cache) as home:
         env = {k:v for k,v in os.environ.items() if not k.startswith(('ASSISTANT_','OPENCLAW_','GOG_'))
