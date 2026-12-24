@@ -2974,13 +2974,19 @@ def org_key(org_id):
     return org_id[4:] if org_id.startswith('org:') and len(org_id) > 4 else None
 
 
+@functools.lru_cache(maxsize=1)
+def _domains(identifiers):
+    """What follows the last @ of each: the boards ask for hundreds of domains, each compared with every colleague before."""
+    return frozenset(i.rpartition('@')[2] for i in identifiers if '@' in i)
+
+
 def own_domain(db, key, colleagues=None):
     """The owner's own company: their colleagues are at it, so it is never a project's counterpart. colleagues: what
     colleagues() read once, for a caller that asks for many organizations (fill_orgs)."""
     tail = '@' + str(key or '')
     if colleagues is not None:
         orgs, identifiers = colleagues
-        return 'org:' + str(key or '') in orgs or any(i.endswith(tail) for i in identifiers)
+        return 'org:' + str(key or '') in orgs or (tail[1:] in _domains(identifiers) if '@' not in tail[1:] else any(i.endswith(tail) for i in identifiers))
     return bool(db.execute("SELECT 1 FROM graph_nodes WHERE kind='person' AND json_extract(info,'$.colleague') IS 1 "
                            "AND json_extract(info,'$.org')=? LIMIT 1", ('org:' + str(key or ''),)).fetchone()) or bool(
         db.execute("SELECT 1 FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' "
