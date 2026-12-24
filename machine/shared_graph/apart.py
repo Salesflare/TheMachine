@@ -19,6 +19,7 @@ import sqlite3
 import sys
 
 from machine import apart, child_oom
+from machine.shared_graph import messages
 from machine.apart import reading as _connect, Busy, Killed, Stopped, _dumps, _loads, _set_state, _state, stopped  # noqa: F401 (for callers)
 
 LOG = logging.getLogger('personal-assistant')
@@ -36,13 +37,15 @@ def run(store, scope_args, keys, secret, kept, grants, reads=False):
         return None
     out = apart.call('machine.shared_graph.apart', lambda: {
         **where, 'scope': [sorted(a) if isinstance(a, (set, frozenset)) else a for a in scope_args], 'keys': list(keys),
-        'secret': secret, 'kept': set(kept), 'grants': [list(map(sorted, g)) for g in grants], 'state': _state()},
+        'secret': secret, 'kept': set(kept), 'grants': [list(map(sorted, g)) for g in grants], 'state': _state(),
+        'messages': messages.handed(scope_args[0])},
         'shared graph collect', 'fleet_graph', TIMEOUT)
     if out is None:
         return None
     try:
         answer = _loads(out)
         found, read = answer['found'], sorted(answer['read'])
+        messages.keep(scope_args[0], answer.get('messages'))
     except (pickle.UnpicklingError, EOFError, ValueError, TypeError, KeyError) as error:
         LOG.warning('shared graph collect in-process reason=%s', type(error).__name__)
         return None
@@ -84,6 +87,7 @@ def main():
     child_oom.raise_score()
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
+    messages.keep(request['scope'][0], request.get('messages'))
     db = _connect(request['path'], request['key'], request['protected'])
     try:
         with db:
@@ -91,7 +95,7 @@ def main():
             found, read = reading(db, request)
     finally:
         db.close()
-    sys.stdout.buffer.write(_dumps({'found': found, 'read': sorted(read)}))
+    sys.stdout.buffer.write(_dumps({'found': found, 'read': sorted(read), 'messages': messages.handed(request['scope'][0])}))
     sys.stdout.buffer.flush()
 
 
