@@ -79,6 +79,7 @@ class Gathered:
         self.every = every  # everyone's rows, not only those of what changed since the last build from the lists
         self.db, self._on, self._labelled = db, {}, None
         self.nodes, self.some_rows = None, False
+        self.read_at = None
         self.read, self.past = db.execute('SELECT total(bits&8!=0),total(bits&8=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&1)) '
                                           'FROM graph_message').fetchone()
         self.read, self.past = int(self.read), int(self.past)
@@ -91,6 +92,7 @@ class Gathered:
         self.rules = Rules(db, owner)
         self.it = it = lists.Lists(db, owner, self.rules, config, current)
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
+        self.read_at = lists.state(db).get('read')
         if lists.state(db).get('with') != fill.made_with(db, it):
             raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
         self.cap = units(graph.DAY_CAP)
@@ -468,6 +470,10 @@ class Gathered:
         for chunk in lists.chunks([n for n in {*self.node_of, *had} if had.get(n, (n, 0))[1] != self.nodes.get(n, 0)]):
             self.db.execute('INSERT OR IGNORE INTO temp.changed_events SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1',
                             (json.dumps(chunk),))
+
+    def stale(self, db):
+        """Whether another writer read messages into the lists since this build's snapshot: a publish would take them for its own."""
+        return lists.state(db).get('read') != self.read_at
 
     def published(self, db):
         """In the publish: what the next build starts from."""

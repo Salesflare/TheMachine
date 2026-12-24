@@ -990,7 +990,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         lap('wait')  # for the lock: what follows is how long the publish holds it
     pre = setup.counters(db)
     holds = not locked and graph_publish.holds(before, pre)
-    if gathered and not holds:
+    if gathered and (not holds or gathered.stale(db)):
         raise Outdated()  # it made only the rows that differ from what was there
     if lists == 'compare':
         db.execute('ROLLBACK')

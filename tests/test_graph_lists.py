@@ -21,7 +21,7 @@ import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
-from machine.graph import apart, core as graph, fill, gather, lists, setup  # noqa: E402
+from machine.graph import apart, core as graph, fill, gather, lists, publish as graph_publish, setup  # noqa: E402
 from machine.sources import phone_chats  # noqa: E402
 
 NOW = g.NOW.isoformat()
@@ -147,6 +147,26 @@ class Filling(Base):
         self.assertSame(want)
         self.assertIn('late.example', str(want))
 
+
+    def test_a_mail_another_writer_lists_while_a_build_computes_is_not_lost(self):
+        self.fill()
+        g.build(self.store)
+        with self.store.connect() as db:
+            known = db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id LIKE 'email:%' ORDER BY strength DESC,id LIMIT 1").fetchone()[0][6:]
+        real, came = graph_publish.compare, []
+
+        def compare(*args):
+            found = real(*args)
+            if not came:
+                came.append(1)
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), f'Known <{known}>', g.OWNER)])
+                self.fill()
+            return found
+        with mock.patch.object(graph_publish, 'compare', compare):
+            g.build(self.store)
+        want = self.from_messages()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
 
     def test_a_list_that_can_not_be_written_or_read_never_fails_a_build(self):
         self.fill()
