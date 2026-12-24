@@ -15,7 +15,7 @@ import help_chat
 import model_service
 from machine import chatgpt_plan
 from machine.app import family_questions, one_turn, search_ask
-from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
+from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
 from machine.owner_error import OwnerError
 from model_direct import Down
@@ -230,7 +230,7 @@ class Plan(unittest.TestCase):
         self.assertTrue(attempt.done.wait(5))
         view = app.chatgpt_own_view()
         self.assertEqual([view[k] for k in ('signed_in', 'plan', 'background', 'welcome', 'waiting', 'limited', 'problem')], [True, True, True, True, False, False, None])
-        self.assertEqual(own._record(own.vault(self.config))['said'][-1]['words'], ASKED + ' ' + BACKGROUND)
+        self.assertEqual(own._record(own.vault(self.config))['said'][-1]['words'], MOVED)  # what stood above the button
         self.assertNotIn('secret', json.dumps(view))
         self.assertFalse(act(do='seen')['chatgpt_own']['welcome'])
         self.assertFalse(act(do='background', on=False)['chatgpt_own']['background'])
@@ -270,6 +270,36 @@ class Plan(unittest.TestCase):
             self.assertIsNone(app.chatgpt_own_view())
             with self.assertRaises(ValueError):
                 act(do='sign_in')
+
+    def test_the_yes_that_is_kept(self):
+        """OpenClaw does the work here: one sentence, one yes to both. After ChatGPT ended it the same account's yes, or no, goes on.
+        Where OpenClaw does nothing, the second choice is asked on its own."""
+        app = ChatGPTOwnApp()
+        app.config = self.config
+
+        def signs_in(client_id='oaiapp_1', **args):
+            url = app.chatgpt_own_action('chatgpt_own', {'do': 'sign_in', 'background': True, **args}, owner_dashboard=True)['url']
+            attempt = app._chatgpt_attempt
+            self.openai.browser(url, client_id)
+            self.assertTrue(attempt.done.wait(5))
+            record = own._record(own.vault(self.config))
+            return record['background'], record['said'][-1]['words']
+
+        def ends(**change):
+            store = own.vault(self.config)
+            own._save(store, {**own._record(store), 'state': 'signed_out', 'last_error': {'code': 'x', 'at': 1}, **change})
+        own.sign_out(self.config)
+        self.assertEqual(signs_in(), (True, MOVED))
+        ends()
+        self.assertEqual(signs_in(), (True, KEPT))
+        ends(background=False)
+        self.assertEqual(signs_in(), (False, KEPT))
+        ends()
+        self.openai.subject = 'user-2'
+        self.assertEqual(signs_in('oaiapp_2', another=True), (True, MOVED))
+        own.sign_out(self.config)
+        app.config = {**self.config, 'openclaw_off': True}
+        self.assertEqual(signs_in('oaiapp_2'), (True, ASKED + ' ' + BACKGROUND))
 
     def test_the_card_shows_a_save_made_in_the_same_moment_as_the_last_one(self):
         # two saves within milliseconds can get the same file time: here they always do

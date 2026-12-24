@@ -699,7 +699,8 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     """What a hosted Machine is told to be (`want`: 'off', 'lean' or 'on'), again every few minutes and after each change of its AI. It goes as
     far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
     never stays without anyone who does it. act=False: only look. force, with 'on': back now, whatever runs. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
-    'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting'}."""
+    'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting',
+    'chatgpt_ready' (chatgpt_plan.ready)}."""
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
     before, why, undone_ = here(onboarding.load(path)), [], False
@@ -716,7 +717,8 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     unit = last.get('unit') or openclaw_gateway.unit(run)
     return {'want': want, 'is': here(config), 'why': why, 'changed': here(config) != before, 'undone': undone_,
             'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
-            'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config)}
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config),
+            'chatgpt_ready': chatgpt_plan.ready(config)}
 
 
 def toward(path, want, run, sleep, wait, force=False):
@@ -744,7 +746,9 @@ def toward(path, want, run, sleep, wait, force=False):
         gateway(run, last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False, False)
     if now == 'on' and (tools_ := signed_in_there(config)):  # nobody here reads what it would do less, so their tools don't stop unseen
         return ['The owner first signs in to these for The Machine, under Connections, Sign-ins: ' + listed(tools_) + '.']
-    for to in ('off', 'lean') if want == 'off' else ('lean',):
+    # The owner signed in anew so that it can be off: where it can't yet, all of OpenClaw simply stays
+    ways = ('lean',) if want == 'lean' else ('off',) if now == 'on' and config.get(own_chatgpt.MOVES) is True else ('off', 'lean')
+    for to in ways:
         if now == to:
             break
         if to == 'lean' and anew and (left := stays_needed(config, True, sleep)):  # a Gateway answers before it can make our calls

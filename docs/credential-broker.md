@@ -238,9 +238,15 @@ own name and with its own tokens. [machine/credentials/own_chatgpt.py](../machin
 sign-in for The Machine. It stands beside OpenClaw's own ChatGPT sign-in: it never reads, changes or pauses it, and it
 needs neither the service above nor a take-over.
 
-- **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine offers it only with
-  `"chatgpt_own_hosted": true` as well, off everywhere: OpenAI's terms want these tokens kept locally, under the person's control.
-- **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
+- **Offered on every Machine, never forced.** Nothing changes until the person presses the button and says yes on OpenAI's page.
+  `"chatgpt_own_sign_in": false` takes it away on one Machine, `"chatgpt_own_hosted": false` on a hosted one. The hosting
+  service can say that to one Machine or to all of them. The tokens stay on that Machine, a hosted one's own server included.
+- **Taking over from OpenClaw**: someone whose Machine works on their ChatGPT plan through OpenClaw gets a card at the top of
+  To-dos, and the same words in Settings, Model. **Later** hides it for a week, three times; it also comes back when a sign-in stops working.
+  OpenClaw stays until the new sign-in has answered a short question and may be used for all the work. Then a hosted Machine
+  that its hosting service moves (`chatgpt_own_moves`) stops OpenClaw at a quiet moment, as far as nothing else there needs it. If the
+  sign-in ends later, OpenClaw comes back by itself and the card says so. On a computer of your own nothing is stopped for you: `assistant openclaw off`.
+- **Signing in**: **Sign in with ChatGPT** on that card, the button in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
   While a sign-in works, a new one is tried with one short question first; if that isn't answered, the one before stays, and only
@@ -255,7 +261,8 @@ needs neither the service above nor a take-over.
   Canceled, or signed out, before that is done: nothing is kept. The signature is checked
   by Node.js, which The Machine runs on anyway, so nothing more has to be installed.
 - **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
-  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
+  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Someone who already uses their plan for all of it
+  through OpenClaw says yes to both at once: the sentence above the button says so. Each yes is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.
   No token goes into a log, an error, a status, an address or a command, and none into a backup or an export.
 - **Renewed** in the last ten minutes of an access token's hour, one at a time across processes, with the new pair on

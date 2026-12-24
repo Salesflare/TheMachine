@@ -68,6 +68,24 @@ class Move(unittest.TestCase):
         with self.app.store.connect() as db:
             self.assertIn('"times": 1', db.execute("SELECT detail FROM milestones WHERE name='chatgpt_own_later'").fetchone()[0])
 
+    def test_done_is_said_once_on_the_day_of_the_switch(self):
+        moves = {**HOSTED, chatgpt_own.MOVES: True}
+        self.app.config = {**moves, 'openclaw_off': True}
+        said = self.app.chatgpt_own_switched
+        self.assertFalse(said(READY))  # it never switched here
+        self.app.config = moves
+        self.assertFalse(said(READY))
+        self.app.config = {**moves, 'openclaw_off': 'lean'}
+        self.assertFalse(said(READY))
+        self.app.config = {**moves, 'openclaw_off': True}
+        self.assertTrue(said(READY))
+        self.assertTrue(said(READY))  # until a page showed it
+        self.at += dt.timedelta(days=1)
+        self.assertFalse(said(READY))
+        self.at -= dt.timedelta(days=1)
+        said(READY, told=True)
+        self.assertFalse(said(READY))
+
     def test_offered_everywhere_unless_switched_off(self):
         self.assertTrue(own.offered({}) and own.offered(HOSTED))
         self.assertFalse(own.offered({own.FLAG: False}) or own.offered({**HOSTED, own.HOSTED: False}))

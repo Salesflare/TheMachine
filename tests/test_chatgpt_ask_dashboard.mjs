@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/openai'){res.setHeader('Content-Type','text/html');res.end('<title>OpenAI stand-in</title>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body||'{}'),more={};if(action==='chatgpt_own'){posts.push(args);
-   if(args.do==='sign_in'){own={...own,waiting:true};more.url='/openai'}else if(args.do==='background')own={...own,background:args.on,move:args.on?'switching':'background'};else if(args.do==='later')own={...own,later:true};
+   if(args.do==='sign_in'){own={...own,waiting:true};more.url='/openai'}else if(args.do==='background')own={...own,background:args.on,move:args.on?'switching':'background'};else if(args.do==='told')own={...own,done:false};else if(args.do==='later')own={...own,later:true};
    res.end(JSON.stringify({...more,chatgpt_own:own}));return}}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -51,7 +51,7 @@ try{
   own={...OUT};await read();await page.locator('#chatgpt-own [data-cg="sign_in"]').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('3-settings');
   own=IN;await read();await page.locator('#chatgpt-own [role="switch"]').waitFor();await shot('4-settings-signed-in');
   await page.evaluate(()=>showTab('inbox'));await card.getByText('Your Machine switches over in a few minutes.').waitFor();assert.equal(await card.getByRole('button').count(),0);await fits('switching');await shot('5-switching');
-  own={...own,move:null};await read();await page.getByText('Done. Your Machine now works').waitFor();await shot('6-done');
+  own={...own,move:null,done:true};await read();await page.getByText('Done. Your Machine now works').waitFor();assert.deepEqual(posts.at(-1),{do:'told'});await shot('6-done');
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');
   own=OUT;await read();await act('later').click();await card.waitFor({state:'hidden'});assert.deepEqual(posts.at(-1),{do:'later'});
   own={...IN,background:false,move:'background'};await read();assert.ok(await card.isHidden());

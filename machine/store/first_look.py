@@ -191,6 +191,11 @@ def note_chatgpt_later(db, name, at, times, lapse=None):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'times': times, 'lapse': lapse})))
 
 
+def note_chatgpt_switch(db, name, at, state):
+    """How far the move to The Machine's own ChatGPT sign-in is: switching, done (its day) or told, so the owner hears it once."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, state))
+
+
 def note_ai_signin_reminder(db, name, **found):
     """The reminder about that lapse: the day it was last tried, and the lapse it was sent for. When it was told stays,
     and telling the next lapse starts over (note_ai_signin_told)."""

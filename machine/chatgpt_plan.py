@@ -64,6 +64,12 @@ def takes(config, model=None):
     return bool(ref) and ref[0] == model_direct.PROVIDER and not model_direct.api_key_route(config, ref)
 
 
+def ready(config):
+    """Whether this sign-in can do all the AI work here: it answered, the owner said yes to both, and ChatGPT is the AI in use."""
+    view = own_chatgpt.status(config)
+    return all(view.get(k) for k in ('signed_in', 'plan', 'answered', 'background')) and takes(config)
+
+
 def limited(config):
     """Whether OpenAI said the plan, or its limit for this app, is used up a moment ago (Settings says where to look)."""
     return any(state.get('limited', 0) > time.monotonic() for state in _state.values()) and own_chatgpt.offered(config)

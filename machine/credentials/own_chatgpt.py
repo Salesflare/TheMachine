@@ -48,6 +48,7 @@ from machine import openclaw_off
 from machine.credentials.vault import VAULT, Vault, VaultError, choose_key, folder, key_file
 
 FLAG, HOSTED = 'chatgpt_own_sign_in', 'chatgpt_own_hosted'
+MOVES = 'chatgpt_own_moves'  # a hosted Machine the control plane switches over once its sign-in is ready (docs/configuration.md)
 OWN = 'own_chatgpt'  # its key in the vault's document
 LOCK = 'own-chatgpt.lock'  # one renewal, sign-in or sign-out at a time, across processes
 NAME = 'The Machine'

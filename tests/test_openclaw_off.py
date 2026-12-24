@@ -682,6 +682,16 @@ class Switch(Here):
                 found = self.follow('off')
                 self.assertEqual((found['is'], self.gateway, bool(found['why'])), (is_, gateway, is_ != 'off'), found)
 
+    def test_with_a_chatgpt_sign_in_of_our_own_to_come_it_never_goes_lean(self):
+        self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'chatgpt_own_moves': True}))
+        self.ai('plan')  # only OpenClaw's
+        found = self.follow('off')
+        self.assertEqual((found['is'], self.gateway, bool(found['why']), found['chatgpt_ready']), ('on', 'active', True, False))
+        self.ai('key')
+        self.assertEqual(self.follow('off')['is'], 'off')
+        self.ai('none')  # it ended
+        self.assertEqual((self.follow('off')['is'], self.gateway), ('on', 'active'))
+
     def test_a_gateway_that_just_came_back_gets_a_moment_before_lean_counts_as_refused(self):
         self.follow('off')
         self.ai('plan')

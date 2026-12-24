@@ -38,15 +38,19 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 ## Straight to ChatGPT
 
-On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
+With a ChatGPT plan you can sign in for The Machine itself, under **Settings**, **Model**. What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
 
-Your question and the messages needed to answer it go to OpenAI. A question someone in your Family asks never uses this sign-in.
+If your Machine already works on your ChatGPT plan, a card on **To-dos** can ask you to sign in once more. Until you do, everything works as it does now. **Later** hides it for a week, a few times; the button stays in **Settings**, **Model**. After you sign in, your Machine switches over by itself. If ChatGPT ever ends the sign-in, your Machine goes back to how it worked before and asks you to sign in again.
+
+Under **Also for work it does by itself** you choose whether reviews, briefs and drafts use this sign-in too.
+
+Your question and the messages needed to answer it go to OpenAI, and what it reads for reviews, briefs and drafts when that is on. A question someone in your Family asks never uses this sign-in.
 
 Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself. In another browser you copy one address at the end: after you say yes, a page shows that doesn't open. Copy its address and paste it in **Settings**, **Model**.
 
-Your Machine keeps the sign-in on its own computer only. Once you're signed in, you see it and can sign out from any device.
+The sign-in is kept on the computer or server your Machine runs on, and nowhere else. Once you're signed in, you see it and can sign out from any device.
 
-A ChatGPT Business plan needs one setting first: a global admin opens [this page](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) and sets **Use ChatGPT plan** to **Allowed**. Until then ChatGPT says your organization restricts access. Not the admin? **Copy a note for them** has the text to send. Then press **Continue with ChatGPT** again.
+A ChatGPT Business plan needs one setting first: a global admin opens [this page](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) and sets **Use ChatGPT plan** to **Allowed**. Until then ChatGPT says your organization restricts access. Not the admin? **Copy a note for them** has the text to send. Then sign in again.
 
 Once you're signed in, **Also for work it does by itself** is a second choice, off until you turn it on: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.
 
