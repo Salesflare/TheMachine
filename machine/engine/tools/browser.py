@@ -32,6 +32,7 @@ STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
 THEIRS = 80        # seconds a call waits in all while the owner clicks or types in the live view: the engine ends a run it hears nothing of for 120
+UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
 FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
@@ -41,7 +42,7 @@ UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browse
 BACK = ('(The owner had control of this browser and gave it back: you can click and type again. What they typed or chose on this page stays, also '
         'where the task says something else: don’t write over it, and name the difference in your answer. What the site itself fills in is not theirs.)')
 
-BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, and can have changed it or done this step already.'
+BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, or can have had it, and can have changed it or done this step already.'
 MIDWAY = 'The owner used this browser in the middle of this step, and is done now. The step, or the first part of several, can be done already.'
 
 THEIR_FIELDS = 'The owner filled in {} themselves: leave that as it is, and name it in your answer where the task says something else. All the rest of the task is still yours to do.'
@@ -189,7 +190,7 @@ class Browser:
                 return Said(f'The browser has no action {action}.')
             self.waits_until = time.monotonic() + THEIRS
             try:
-                self.turn() if action in WATCHES else self.free()
+                self.turn() if action in WATCHES else self.free(True)
                 if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
                     return self.reread(tab)
                 self.busy = True
@@ -238,10 +239,18 @@ class Browser:
             if self.busy:
                 raise Trouble(browser_person.AGAIN)
 
-    def free(self):
-        """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen."""
+    def free(self, first=False):
+        """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen.
+        first: nothing of this call is done yet. Then it waits until that can be seen (THEIRS at most): a Gateway that starts
+        doesn't say so for half a minute, as when OpenClaw comes back or someone starts it by hand."""
         self.turn()
         has = self.owner()
+        while first and has is None and time.monotonic() < self.waits_until:
+            self.touched()
+            time.sleep(UNSEEN)
+            has = self.owner()
+            if self.stopped():
+                raise Trouble('This run is over.')
         if has is not False:
             self.touched()
         if has:
