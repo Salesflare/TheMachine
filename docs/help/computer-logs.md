@@ -29,7 +29,7 @@ A script is named by its own name, like machine/backup/core.py, not by python3 o
 
 A to-do that says what happened in plain words, why it matters and what you can do. The commands that show why are under Show more, except for a service that keeps restarting: its chat looks into that for you. Ask in its chat and The Machine looks into it. Anything it changes waits for your OK, as with Do it.
 
-When there is a safe fix, the to-do has Do it. For a service of yours that stays down it starts it again, and on Omarchy it brings the bar back. Do it runs only that command, and the result shows in the to-do's chat. It never touches The Machine's own services or the OpenClaw Gateway.
+When there is a safe fix, the to-do has Do it. For a service of yours that stays down it starts it again, and on Omarchy it brings the bar back. Do it runs only that command, and the result shows in the to-do's chat. It never touches The Machine's own services or an OpenClaw Gateway, if you have one.
 
 The same problem brings at most one to-do every two weeks, and never while its to-do is still open. At most two new ones a day. A to-do about a service that is down closes on the next Machine health check once the service runs again or is cleared.
 

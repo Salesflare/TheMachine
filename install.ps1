@@ -1,11 +1,10 @@
-# The Machine on Windows (beta): runs inside WSL2 (Linux), next to OpenClaw's Gateway.
+# The Machine on Windows (beta): runs inside WSL2 (Linux).
 #
 #   irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex
 #
 # It sets up WSL2 with Ubuntu (or uses the OpenClawGateway distro that OpenClaw's Windows Hub made), turns on
 # systemd there, installs Git, Python, Node.js 24 and Tailscale inside it, gets The Machine's newest signed release
-# and runs its own installer (./install.sh), which offers to install and set up OpenClaw. Nothing of The Machine runs
-# before the release's signature checks out. Rerunning it is safe: it updates to the newest signed release.
+# and runs its own installer (./install.sh). Nothing of The Machine runs before the release's signature checks out. Rerunning it is safe: it updates to the newest signed release.
 #
 # Settings (environment variables, since `irm | iex` takes no arguments):
 #   THE_MACHINE_DISTRO=<name>   the WSL distro to use (default: OpenClawGateway if it exists, else Ubuntu-24.04)
@@ -16,7 +15,7 @@ function Install-TheMachine {
     param([switch]$DryRun)
     $ErrorActionPreference = 'Continue'  # native commands report through exit codes, checked below
     $env:WSL_UTF8 = '1'  # wsl.exe prints UTF-16 otherwise
-    $app = '~/.openclaw/workspace/tools/personal-assistant'
+    $app = '~/.the-machine/app'
     # scripts/get-machine.sh, whole: it checks the signature before anything of the download runs. Change it there and
     # copy it here (tests/test_windows_installer.py compares them; scripts/release.py minimum moves both on).
     $getMachine = @'
@@ -25,7 +24,8 @@ function Install-TheMachine {
 #
 #   sh get-machine.sh                  get the newest release, then run its ./install.sh (in a terminal)
 #   sh get-machine.sh --no-install     only get it; nothing of it runs
-#   sh get-machine.sh --dir <folder>   somewhere else than ~/.openclaw/workspace/tools/personal-assistant
+#   sh get-machine.sh --where          only say which folder it goes in here
+#   sh get-machine.sh --dir <folder>   somewhere else than ~/.the-machine/app (with OpenClaw here: its workspace, tools/personal-assistant)
 #
 # The public release key is in this file (KEY below; tests/test_get_machine.py keeps it equal to deploy/release-signers).
 # Nothing from the repository runs, not even a git hook, before the newest release tag's signature checks out against
@@ -97,12 +97,17 @@ unused() {
 
 main() {
   set -eu
-  dir="$HOME/.openclaw/workspace/tools/personal-assistant" install=1 stage=''
+  dir="$HOME/.the-machine/app" install=1 stage=''
+  # Next to an OpenClaw that is installed (as machine/engine/own_install.py never() sees it), and where the app is already
+  old="$HOME/.openclaw/workspace/tools/personal-assistant"
+  settings="${OPENCLAW_CONFIG_PATH:-${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/openclaw.json}"
+  if [ -e "$old" ] || { [ ! -e "$dir" ] && { command -v openclaw >/dev/null 2>&1 || [ -s "$settings" ]; }; }; then dir=$old; fi
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-install) install='' ;;
+      --where) echo "$dir"; exit 0 ;;
       --dir) [ -n "${2:-}" ] || stop '--dir needs a folder'; dir=$2; shift ;;
-      *) stop "Unknown option: $1" 'the options are --no-install and --dir <folder>' ;;
+      *) stop "Unknown option: $1" 'the options are --no-install, --where and --dir <folder>' ;;
     esac
     shift
   done
@@ -261,12 +266,14 @@ tailscale set --operator='__USER__' >/dev/null 2>&1 || true
 echo "tailscale: $(tailscale ip -4 2>/dev/null | head -1)"
 '@).Replace('__USER__', $user)
 
+    $app = (In-Wsl $user ("set -- --where`n" + $getMachine) | Select-Object -Last 1).Trim()
+
     Step 'Getting The Machine'
     In-Wsl $user ("[ ! -d $app/.git ] || exit 0`nset -- --no-install`n" + $getMachine)
     In-Wsl $user ("app=$app`n" + @'
 set -e
 if [ ! -d $app/.git ]; then
-  echo 'The Machine is set up here already, in another folder than $app. Nothing changed; it updates itself at night.'
+  echo "The Machine is set up here already, in another folder than $app. Nothing changed; it updates itself at night."
   exit 1
 elif [ -f ~/.local/share/personal-assistant/config.json ]; then
   # Installed before: only to a release whose signature checks out. Without a config, ./install.sh does that itself.
@@ -274,14 +281,6 @@ elif [ -f ~/.local/share/personal-assistant/config.json ]; then
     echo 'The Machine was not updated. Fix what the line above says (often: no internet), then run this command again.'
     exit 1
   }
-  # This installer used to take main as it was. Such a checkout, with nothing of its owner's in it, goes to the release.
-  sha=$(python3 $app/scripts/release.py verify | sed -n 's/^release-.* commit \([0-9a-f]\{40\}\)$/\1/p')
-  [ -n "$sha" ] || { echo 'The newest release could not be checked. Nothing was installed. Run this command again later.'; exit 1; }
-  if ! git -C $app merge-base --is-ancestor HEAD "$sha" && git -C $app merge-base --is-ancestor HEAD origin/main &&
-     [ -z "$(git -C $app status --porcelain)" ]; then
-    git -C $app reset -q --keep "$sha"
-    echo 'It ran unreleased code; it is on the signed release now.'
-  fi
 fi
 git -C $app log -1 --format='The Machine %h (%cd)' --date=short
 '@)

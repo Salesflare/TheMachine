@@ -139,11 +139,8 @@ class CatalogTest(unittest.TestCase):
 
     def test_owners_read_the_machine_not_openclaw(self):
         # Owners don't know what OpenClaw is: a status or error line says The Machine. OpenClaw stays only where it is
-        # explained or is what the owner deals with: the Connections note that says what it is, the OpenClaw app on an
-        # Android phone, and terminal-only text (setup errors, commands to type).
+        # what the owner deals with: the OpenClaw app on an Android phone, and terminal-only text (setup errors, commands to type).
         allowed = {
-            # Connections, Reviews: the one place that says what OpenClaw is
-            'Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.',
             # Android: The Machine app first; the owner can still install and pair the OpenClaw app on their phone
             'Use the OpenClaw app instead',
             'In the OpenClaw app on your phone, add a Gateway and scan this code, or copy it and paste it there:',
@@ -158,10 +155,14 @@ class CatalogTest(unittest.TestCase):
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
+            'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is
+            # A routine that would run twice, once in the owner's own OpenClaw beside The Machine (machine/app/routines.py)
+            'OpenClaw still has this as a job of its own. Turn it off there first, then add it here.',
             # Learning, Bring these in: only shown when OpenClaw's own notes (MEMORY.md, USER.md) hold something to keep (machine/learning/bring_in.py)
             'From your OpenClaw notes. Only what you tick is kept.',
             # Terminal: `assistant` setup errors and commands to type
             'No OpenClaw Gateway systemd unit found',
+            'This Machine takes its AI from OpenClaw’s settings.',  # `assistant ai`, where OpenClaw decides
             'OpenClaw could not remove the Telegram bot: {}',
             'Sign in to LinkedIn once in the OpenClaw browser first: openclaw browser --browser-profile openclaw open https://www.linkedin.com/login',
             'Sign in to X once in the OpenClaw browser first: openclaw browser --browser-profile openclaw open https://x.com/login',

@@ -1,5 +1,6 @@
 """The owner's own Telegram bot without OpenClaw (`telegram_direct`, off by default): The Machine sends its to-dos to it and takes
-the taps itself. Only while OpenClaw is off here (`openclaw_off`): a bot has one reader at a time. The bot's token stays where
+the taps itself. Only while OpenClaw is off here (`openclaw_off`): a bot has one reader at a time. Where OpenClaw runs for the owner alone
+(`"unused"`) it stays that reader: we only send, with links in place of buttons (links_only). The bot's token stays where
 OpenClaw keeps it (openclaw.json), and the messages and buttons are the same, so going back needs nothing. No library: Telegram's
 own HTTP API (https://core.telegram.org/bots/api). The taps: machine/app/telegram_taps.py."""
 import html
@@ -11,6 +12,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import i18n
+from machine import notify, openclaw_off
+from machine.dashboard_link import dashboard_link
 from machine.model_usage import telegram_account, telegram_on
 
 API = 'https://api.telegram.org'
@@ -59,9 +63,15 @@ def token(config):
 
 
 def direct(config):
-    """Whether The Machine talks to the bot itself."""
+    """Whether The Machine sends to the bot itself."""
     config = config or {}
-    return config.get('telegram_direct') is True and config.get('openclaw_off') in (True, 'lean') and telegram_on(config) and bool(token(config))
+    allowed = openclaw_off.unused(config) or config.get('telegram_direct') is True and openclaw_off.on(config)
+    return allowed and telegram_on(config) and bool(token(config))
+
+
+def reads(config):
+    """Whether it is the bot's reader too. OpenClaw is where it runs for the owner alone."""
+    return direct(config) and not openclaw_off.unused(config)
 
 
 def resting():
@@ -165,10 +175,25 @@ def keyboard(presentation):
     return {'inline_keyboard': [row for row in rows if row]}
 
 
+def links_only(config, presentation):
+    """The buttons of a message whose taps OpenClaw would get: those that open something stay, and all others become one that opens the
+    to-do on the dashboard."""
+    buttons = [b for block in (presentation or {}).get('blocks') or () if block.get('type') == 'buttons' for b in block['buttons']]
+    links = [b for b in buttons if b['action']['type'] == 'url']
+    taps, root = [b['action']['value'] for b in buttons if b['action']['type'] != 'url'], dashboard_link(config)
+    if taps and root:
+        to_do = next((m[1] for m in (re.match(r'assistant:([a-f0-9]{16}):', value) for value in taps) if m), None)
+        url = notify.todo_link(root, to_do) if to_do else root
+        if url not in [b['action']['url'] for b in links]:
+            links.append({'label': i18n.t('Open'), 'action': {'type': 'url', 'url': url}})
+    return {'blocks': [{'type': 'buttons', 'buttons': links}]}
+
+
 def deliver(config, args):
     """What telegram_request sends or edits, straight to the bot: {'messageId'}. Raises as call() does."""
+    shown = keyboard(args.get('presentation')) if reads(config) else keyboard(links_only(config, args.get('presentation')))
     params = {'chat_id': str(config['telegram_owner']), 'text': as_html(fitting(args['message'])), 'parse_mode': 'HTML',
-              'link_preview_options': {'is_disabled': True}, 'reply_markup': args.get('reply_markup') or keyboard(args.get('presentation'))}
+              'link_preview_options': {'is_disabled': True}, 'reply_markup': reads(config) and args.get('reply_markup') or shown}
     if args['action'] == 'edit':
         method, params['message_id'] = 'editMessageText', int(args['messageId'])
     else:

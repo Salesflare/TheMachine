@@ -21,11 +21,11 @@ const connSrcCat=name=>{const x=connectList?.sources?.find(v=>v.name===name);ret
 // The category of the setup on screen, if one is (else none): its source's, else the one it started from
 function connFlowCat(){const v=$('#connect-add').dataset.view;if(!v||v==='grid')return '';
  return connSrcCat(connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||(connectGbrain?'gbrain':''))||[connectRun?.group,connShown].find(connCat)||'mail'}
-function renderHealthTabs(){if(connDrawing)return;connDrawing=true;try{connDraw()}finally{connDrawing=false}}
+function renderHealthTabs(){if(connDrawing)return;connDrawing=true;try{connDraw()}finally{connDrawing=false}if(state.tool_sign_ins||$('#tool-signins'))lazyRun('toolsignin',()=>toolSigninDraw())}
 function connDraw(){const cs=state.connectors||[],of=g=>cs.filter(c=>healthGroup(c)===g),bad=g=>of(g).filter(c=>connectorTone(c)==='orange').length,phone=CONN_PHONE.matches;
  // a kind asked for (a link) stays, also while its sources are still on the way
  const cats=CONNECT_GROUPS.filter(([g])=>of(g).length||connTiles.get(g)?.length||healthPicked&&g===healthPane);if(!cats.length)cats.push(CONNECT_GROUPS[0]);
- const extra=[...savedLoginCount||healthPicked&&healthPane==='signins'?[['signins','Sign-ins']]:[],['reviews','Checks']],ids=[...cats,...extra].map(p=>p[0]);
+ const extra=[...savedLoginCount||state.tool_sign_ins||healthPicked&&healthPane==='signins'?[['signins','Sign-ins']]:[],['reviews','Checks']],ids=[...cats,...extra].map(p=>p[0]);
  const flow=connFlowCat(),first=cats.find(([g])=>bad(g))?.[0];let current,open;
  if(flow){current=flow;open=true}
  else if(healthPane==='add'){current=phone&&connCat(connShown)?connShown:cats.some(([g])=>g==='mail')?'mail':cats[0][0];open=!phone}

@@ -5,7 +5,7 @@ pastes the address, and the dashboard hands it over ('answer')."""
 import threading
 
 import i18n
-from machine import chatgpt_plan
+from machine import chatgpt_plan, openclaw_off
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
@@ -26,7 +26,7 @@ class ChatGPTOwnApp:
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
-        if not (view.get('signed_in') or own_chatgpt.can_sign_in() and chatgpt_plan.takes(self.config)):
+        if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.never(self.config))):
             return None
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
@@ -91,6 +91,8 @@ class ChatGPTOwnApp:
             self._chatgpt_ended = outcome
         if outcome in ('signed_in', 'no_plan'):
             chatgpt_plan.forget()
+        if outcome == 'signed_in' and openclaw_off.never(self.config):  # there the plan is the whole AI, not a faster way to it
+            self.own_ai_use('chatgpt')
 
     def chatgpt_own_stop(self):
         attempt = self.__dict__.get('_chatgpt_attempt')

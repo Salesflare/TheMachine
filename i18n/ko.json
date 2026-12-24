@@ -1311,7 +1311,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "확인이 꺼져 있어요. 여기에 있는 할 일은 처음 한 번 확인해서 생긴 것이며, 아직 새 할 일은 도착하지 않아요.",
  "Checks can read your brain to write better to-dos.": "확인 기능은 더 나은 할 일을 작성하기 위해 brain을 읽을 수 있어요.",
  "Checks of new messages": "새 메시지 확인",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "확인 작업은 새 메시지를 조금씩 나눠 읽기 때문에, 실행이 밀리거나 실패하면 메시지 확인이 늦어질 수 있어요. The Machine이 사용하는 엔진인 OpenClaw가 오프라인이어도 소스에서는 계속 수집돼요. 단, Android는 OpenClaw와 휴대폰이 필요해요.",
  "Checks wait to save your {} 5-hour limit.": "확인 작업은 {}의 5시간 한도를 아끼려고 대기해요.",
  "Checks wait to save your {} week.": "확인 작업은 {}의 주간 한도를 아끼려고 대기해요.",
  "Checks wait until {} to save your {} 5-hour limit.": "확인 작업은 {}까지 대기해요. {}의 5시간 한도를 아끼기 위해서예요.",

@@ -135,6 +135,15 @@ class Pages(unittest.TestCase):
         self.assertIn('Nothing changed', self.said)
         self.assertIn('[unchecked]', self.act('fill', fields=[{'ref': ref, 'value': False}]))
 
+    def test_a_field_is_on_the_site_of_its_own_frame(self):
+        self.open('/frames')
+        tab = self.b.tab
+        self.assertEqual({self.b.chrome.origin(tab, ref) for ref in tab.refs}, {self.origin, self.origin.replace('127.0.0.1', 'localhost')})
+        self.open('/form')
+        self.b.code = 'example.com', '482913'
+        self.assertIn('another site', self.act('type', ref=self.ref('"Notes"'), text='SIGN_IN_CODE'))
+        self.assertNotIn('482913', self.do('snapshot'))
+
     def test_frames_of_this_site_and_of_another_are_read_and_clicked(self):
         said = self.open('/frames')
         self.assertEqual(said.count('button "Inner button"'), 2)
@@ -1274,7 +1283,7 @@ class Start(unittest.TestCase):
             for policy in ({'hostnameAllowlist': ['example.com']}, {'dangerouslyAllowPrivateNetwork': False}, {'allowRfc2544BenchmarkRange': True}, {'allowedHostnames': 'example.com'}, 'x'):
                 self.assertIn('doesn’t follow', browser_start.refused(browser_start.Place(own.base, self.folder, policy=policy), 'https://example.com/'), policy)
                 found = owner_settings.Settings()
-                owner_settings._read(found, {'browser': {'ssrfPolicy': policy}}) if isinstance(policy, dict) else None
+                owner_settings._read(found, {'browser': {'ssrfPolicy': policy}}, {}) if isinstance(policy, dict) else None
                 self.assertTrue(not isinstance(policy, dict) or found.keeps(['browser']) and not found.keeps(['exec']), policy)
             for where, url in ((hosted, 'http://localhost:8080/'), (own, 'http://169.254.169.254/latest'), (own, 'http://192.168.1.1/'), (own, 'file:///etc/passwd'), (own, 'chrome://settings'), (own, 'javascript:1'), (own, 'x')):
                 self.assertIsNotNone(browser_start.refused(where, url), url)

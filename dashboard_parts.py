@@ -204,6 +204,8 @@ LAZY = {
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
+    'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
+    'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
     'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)
@@ -299,6 +301,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings',),  # asked for only once Settings is in (renderModelUsage)
+    'ownai': ('settings', 'chatgptown'),  # asked for only once Settings is in (renderModelUsage); says how the ChatGPT card reads there
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
 }
 LAZY_RUN = re.compile(r'/\*@lazy\*/\n.*?(?:/\*@eager\*/\n|\Z)', re.S)

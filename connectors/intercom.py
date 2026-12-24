@@ -2,6 +2,7 @@
 
 Reading calls only GET /me, GET /conversations/<id>, GET /contacts/<id> and the conversation search (a read-only
 POST); any other method or path is refused before the token is read. It never assigns, closes, tags or writes a note.
+A to-do's run can also search contacts and read help articles (machine/sources/live_lookup.py), with the same token and as narrowly.
 
 Replies (Replier) are the one write: POST /conversations/<id>/reply with type admin, message_type comment and the
 admin_id of the person who signed in with Intercom for replies, plus the files on the approved draft (attachment_files,

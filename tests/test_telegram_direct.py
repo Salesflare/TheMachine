@@ -85,6 +85,35 @@ class Direct(unittest.TestCase):
             taps.listen(self.app)
             self.assertEqual(len(self.sent('getUpdates')), reads, off)
 
+    def test_beside_an_openclaw_of_the_owners_it_only_sends_with_links(self):
+        """OpenClaw reads that bot: a tap would reach it, never us."""
+        self.app.config.update(openclaw_off='unused', telegram_direct=False)
+        self.assertTrue(bot.direct(self.app.config))
+        self.assertFalse(bot.reads(self.app.config))
+        card = [{'label': 'Do it', 'action': {'type': 'callback', 'value': f'assistant:{self.sid}:accept'}}, {'label': 'Snooze', 'action': {'type': 'callback', 'value': f'assistant:{self.sid}:snooze'}},
+                {'label': 'Mail', 'action': {'type': 'url', 'url': 'https://mail.example/1'}}]
+        fleet = [{'label': 'Once', 'action': {'type': 'callback', 'value': 'assistant:fleet:q_0123456789abcdef:once'}}]
+        for buttons, links in ((card, ['https://mail.example/1', f'https://machine.example/#card={self.sid}']), (fleet, ['https://machine.example/'])):
+            telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'Hello', 'reply_markup': {'force_reply': True}, 'presentation': {'blocks': [{'type': 'buttons', 'buttons': buttons}]}})
+            shown = [b for row in self.sent('sendMessage')[-1]['reply_markup']['inline_keyboard'] for b in row]
+            self.assertEqual([b.get('url') for b in shown], links)
+        self.settings.write_text('{}')  # and with no token we can read nothing goes out, nor through OpenClaw
+        self.calls.clear()
+        with mock.patch.object(telegram.subprocess, 'run', side_effect=AssertionError('not through OpenClaw')):
+            self.assertTrue(telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'Hello'})['messageId'].startswith('web-'))
+            self.assertEqual(telegram.telegram_request(self.app.config, {'action': 'edit', 'messageId': '40', 'message': 'Hello'}), {'messageId': '40'})
+        self.assertEqual(self.calls, [])
+
+    def test_open_recap_choices_get_a_link_too(self):
+        self.app.config.update(openclaw_off='unused', telegram_direct=False)
+        with self.store.connect() as db:
+            for item_id, week, status, message in (('r_aaaaaaaaaaaa', '2999-W01', 'open', '51'), ('r_bbbbbbbbbbbb', '2999-W01', 'dropped', '52'), ('r_cccccccccccc', '2020-W01', 'open', '53')):
+                db.execute("INSERT INTO recap_items(id,week,n,kind,ref,line,data,status,message_id) VALUES(?,?,1,'snoozed','x','Still needed?','{}',?,?)", (item_id, week, status, message))
+                db.execute("INSERT OR IGNORE INTO recaps(week,status,created_at) VALUES(?,'sent','2026-01-01')", (week,))
+        self.app.telegram_links()
+        edited, = self.sent('editMessageText')
+        self.assertEqual((edited['message_id'], [b.get('url') for row in edited['reply_markup']['inline_keyboard'] for b in row]), (51, ['https://machine.example/']))
+
     def test_a_named_account_and_a_token_file(self):
         (self.root / 'token').write_text(TOKEN + '\n')
         self.settings.write_text(json.dumps({'channels': {'telegram': {'botToken': '1:other', 'accounts': {'mine': {'tokenFile': str(self.root / 'token')}}}}}))

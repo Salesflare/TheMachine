@@ -83,6 +83,15 @@ class GatewayTests(unittest.TestCase):
   self.assertIn('(3×)',run['title']);self.assertEqual(run['version'],2)
   self.assertEqual(len(self.rows()),2)
 
+ def test_an_openclaw_that_is_not_used_is_not_read_and_our_own_errors_still_come_in(self):
+  j=FakeJournal();j.entries=[(T,SEND)];config={'accounts':[{**account,'service':'gateway'}],'openclaw_off':'unused'}
+  with patch_everywhere(timeutil,'now',return_value=T.isoformat()):
+   with patch.object(self.store,'unreported_faults',return_value=[]) as ours:machine_sources_gateway.sync_gateway(self.store,config,account,j)
+  self.assertEqual((j.calls,self.rows(),ours.call_count),([],[],1))
+  later=T+dt.timedelta(hours=2)
+  with patch_everywhere(timeutil,'now',return_value=later.isoformat()):machine_sources_gateway.sync_gateway(self.store,{**config,'openclaw_off':None},account,j)
+  self.assertEqual(j.calls[-1],(None,f'@{int(T.timestamp())}'))  # used again: from then on
+
  def test_closed_windows_are_pruned_and_new_window_is_separate(self):
   j=FakeJournal();j.entries=[(T,SEND)]
   with patch_everywhere(timeutil,'now',return_value=T.isoformat()):machine_sources_gateway.sync_gateway(self.store,{},account,j)

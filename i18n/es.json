@@ -1329,7 +1329,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "Las revisiones están desactivadas: estas tareas vienen de un único primer vistazo y aún no llegan nuevas.",
  "Checks can read your brain to write better to-dos.": "Las revisiones pueden leer tu brain para escribir mejores tareas.",
  "Checks of new messages": "Revisiones de mensajes nuevos",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "Las revisiones leen tus mensajes nuevos en lotes pequeños, así que una ejecución ocupada o fallida puede retrasarlas. Las fuentes siguen recopilando mientras OpenClaw, el motor sobre el que funciona The Machine, está desconectado, excepto Android, que lo necesita a él y a tu teléfono.",
  "Checks wait to save your {} 5-hour limit.": "Las revisiones esperan para ahorrar tu límite de 5 horas de {}.",
  "Checks wait to save your {} week.": "Las revisiones esperan para ahorrar tu semana de {}.",
  "Checks wait until {} to save your {} 5-hour limit.": "Las revisiones esperan hasta las {} para ahorrar tu límite de 5 horas de {}.",

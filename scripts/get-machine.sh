@@ -3,7 +3,8 @@
 #
 #   sh get-machine.sh                  get the newest release, then run its ./install.sh (in a terminal)
 #   sh get-machine.sh --no-install     only get it; nothing of it runs
-#   sh get-machine.sh --dir <folder>   somewhere else than ~/.openclaw/workspace/tools/personal-assistant
+#   sh get-machine.sh --where          only say which folder it goes in here
+#   sh get-machine.sh --dir <folder>   somewhere else than ~/.the-machine/app (with OpenClaw here: its workspace, tools/personal-assistant)
 #
 # The public release key is in this file (KEY below; tests/test_get_machine.py keeps it equal to deploy/release-signers).
 # Nothing from the repository runs, not even a git hook, before the newest release tag's signature checks out against
@@ -75,12 +76,17 @@ unused() {
 
 main() {
   set -eu
-  dir="$HOME/.openclaw/workspace/tools/personal-assistant" install=1 stage=''
+  dir="$HOME/.the-machine/app" install=1 stage=''
+  # Next to an OpenClaw that is installed (as machine/engine/own_install.py never() sees it), and where the app is already
+  old="$HOME/.openclaw/workspace/tools/personal-assistant"
+  settings="${OPENCLAW_CONFIG_PATH:-${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/openclaw.json}"
+  if [ -e "$old" ] || { [ ! -e "$dir" ] && { command -v openclaw >/dev/null 2>&1 || [ -s "$settings" ]; }; }; then dir=$old; fi
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-install) install='' ;;
+      --where) echo "$dir"; exit 0 ;;
       --dir) [ -n "${2:-}" ] || stop '--dir needs a folder'; dir=$2; shift ;;
-      *) stop "Unknown option: $1" 'the options are --no-install and --dir <folder>' ;;
+      *) stop "Unknown option: $1" 'the options are --no-install, --where and --dir <folder>' ;;
     esac
     shift
   done

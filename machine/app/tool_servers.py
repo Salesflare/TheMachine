@@ -25,6 +25,7 @@ from machine import kept_answer
 from machine.app import start_message
 from machine.config import LOG
 from machine.owner_error import OwnerError
+from machine.sources import live_lookup
 from machine.store import tool_server_use
 from timeutil import now
 
@@ -88,6 +89,7 @@ class ToolServersApp:
         """The servers this run starts without. Switches a session that ran without some back, too: request
         ['servers_off'] is the whole list, [] to put every one back, and absent when there is nothing to change."""
         servers, session, off = configured(self.config), request['session_job_id'], []
+        servers = {n: s for n, s in servers.items() if not live_lookup.needless(self.config, s)}
         if servers:
             with self.store.connect() as db:
                 known = tool_server_use.first_seen(db, servers)  # a short write of its own: what follows only reads

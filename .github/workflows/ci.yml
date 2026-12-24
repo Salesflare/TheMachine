@@ -28,10 +28,10 @@ on:
         default: false
       portable_only:
         # the weekly macOS or Windows job alone, in the plan's shards, to prove a fix there: no Linux tests, and the run
-        # counts as no full run (tested-portable)
-        description: Only the macOS or Windows tests (every file), nothing else
+        # counts as no full run (tested-portable). installs: only the clean installs without OpenClaw, some minutes in all
+        description: Only the macOS or Windows tests (every file), or only the clean installs
         type: choice
-        options: [none, macos, windows, both]
+        options: [none, macos, windows, both, installs]
         default: none
   schedule:
     - cron: '17 5 * * 1'  # weekly, so a new OpenClaw release that breaks something shows up here
@@ -446,6 +446,34 @@ jobs:
           /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
           /usr/bin/python3 -m unittest -v test_experiments_build.Building.test_the_whole_way_with_the_real_box
 
+  clean-install:
+    # The Machine installed for real on a computer that never had OpenClaw (tests/clean_install.py): the engine's program is fetched
+    # and checked, the service runs, Help and Do it answer, and an update goes in. Our own runners have OpenClaw and no systemd
+    # for a person, so this small job runs on GitHub's, on a Mac as well (under a minute): weekly and by hand, not on each push.
+    needs: plan
+    if: inputs.portable_only == 'installs' || (inputs.portable_only || 'none') == 'none' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"  # this user's own systemd
+          for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
+      - name: Install, use and update
+        run: ${{ runner.os == 'Linux' && '/usr/bin/' || '' }}python3 tests/clean_install.py  # Ubuntu's own Python
+
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every
     # shard passed (scripts/ci_runs.py gate). No shards, as when the plan picked no tests, passes; a failed or canceled
@@ -570,7 +598,7 @@ jobs:
     # whichever runner GitHub hands out, for the same minutes plus about one of setup a shard.
     needs: plan
     # A manual run with portable_only runs only these (and the plan), for the OS it names, even with own_runner.
-    if: needs.plan.outputs.shards != '[]' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none'))
+    if: needs.plan.outputs.shards != '[]' && inputs.portable_only != 'installs' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none'))
     name: portable (${{ matrix.os }}, shard ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45

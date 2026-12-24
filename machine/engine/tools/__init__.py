@@ -23,12 +23,12 @@ import fnmatch
 import json
 import logging
 
-from machine.engine import gate
-from machine.engine.tools import browser, commands, files, hand_over, mcp, memory, owner_settings, search, signals, web
+from machine.engine import codes, gate
+from machine.engine.tools import browser, commands, files, hand_over, lookups, mcp, memory, owner_settings, search, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands, search, web, browser, mcp, hand_over]
+MODULES = [signals, memory, files, commands, search, web, browser, lookups, mcp, hand_over]
 
 
 def _module(run, name):
@@ -85,6 +85,16 @@ def call(run, call_id, name, arguments):
 
 
 def kept(run, item):
+    item = _kept(run, item)
+    if item.get('type') == 'call' and getattr(run, 'codes', None):  # as JSON, also where it is a bare number
+        try:
+            return {**item, 'arguments': json.dumps(codes.clean(run, gate.parsed(item.get('arguments'))), ensure_ascii=False)}
+        except gate.Refused:
+            return {**item, 'arguments': '{}'}
+    return codes.clean(run, item)
+
+
+def _kept(run, item):
     """An item of the run's conversation as it may be saved: what its tools keep out of every record is left out."""
     if item.get('type') == 'call':
         name, arguments = _unwrapped(item.get('name'), item.get('arguments'))

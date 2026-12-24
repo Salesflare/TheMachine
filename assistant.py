@@ -44,6 +44,10 @@ import urllib.parse
 import urllib.request
 import uuid
 from zoneinfo import ZoneInfo
+if __name__ == '__main__':
+    from machine import own_place
+    own_place.enter(sys.argv)  # before anything reads where its files are
+
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 from machine import abilities

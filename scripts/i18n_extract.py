@@ -434,6 +434,7 @@ SERVER_TEXT = {
     'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/start_message.py': ['REFUSED_REASON', 'REFUSED_ELSE'],  # why a to-do couldn't start
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
+    'machine/app/tool_sign_ins.py': ['WHY', 'OTHER'],
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
     'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says

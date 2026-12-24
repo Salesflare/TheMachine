@@ -334,6 +334,8 @@ Conversations updated in the last seven days (`bootstrap_days`), read newest fir
 
 A window that isn't through after five minutes makes way for what is new: its unread part is kept in the checkpoint (`older`) and read on in turns with new conversations, so a workspace of any size catches up and the card says it is still collecting until then. After more than a week without a good read, the next one starts where the last one ended, up to 90 days back. A conversation quiet for over 30 days by then is kept as history, never a to-do.
 
+A to-do's run in The Machine's own engine can look further: search conversations and contacts, and read one conversation or help article, live and only reading (`machine/sources/live_lookup.py`). A connected Salesflare answers the same way about accounts, contacts, tasks, opportunities and pipelines.
+
 The opening message and its replies keep their paragraph spacing, also on read-only Fleet connections. A regular reread restores spacing in place when the rest of the conversation is unchanged. It makes no additional API calls.
 
 Each conversation also keeps who on the team last closed or answered it and when the customer last wrote (admins only: bots, Fin and notes never count). An open to-do made only from Intercom closes by itself, with Undo, once someone on the team closed the conversation after the to-do was made, or answered it there and the customer hasn't written since, when a reply was all the to-do asked. A close or reply from before the to-do that the sync read in only after it counts too (each keeps when it was first read, `seen`): the review that made the to-do never saw it. The first sync after an update reads the conversations of open to-dos once more (up to 50) to fill this in.

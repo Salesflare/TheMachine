@@ -1311,7 +1311,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "检查已关闭：这里的待办来自一次性的初步检查，暂时不会有新待办。",
  "Checks can read your brain to write better to-dos.": "检查可以读取你的个人知识库，帮你写出更好的待办。",
  "Checks of new messages": "检查新消息",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "检查会分批读取新消息，因此运行繁忙或失败时，消息可能会延迟处理。OpenClaw是The Machine运行所依赖的引擎。它离线时，来源仍会持续收集消息，但Android除外，因为Android需要OpenClaw和你的手机。",
  "Checks wait to save your {} 5-hour limit.": "检查会暂停，以节省你的{}5小时限额。",
  "Checks wait to save your {} week.": "检查会暂停，以节省你的{}周限额。",
  "Checks wait until {} to save your {} 5-hour limit.": "检查会暂停到{}，以节省你的{}5小时限额。",

@@ -124,7 +124,7 @@ class ModelPacingApp:
                 found = model_check.last(db) or {}
         except (sqlite3.Error, OSError):
             return None
-        return found if found.get('ok') is False and found.get('limit') and found.get('model') == main_model() else None
+        return found if found.get('ok') is False and found.get('limit') and found.get('model') == main_model(self.config) else None
 
     def fallback_health(self):
         health = getattr(self, '_fallback_health', None)

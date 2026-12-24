@@ -29,9 +29,10 @@ import contextlib
 import hashlib
 import hmac
 import http.server
-import importlib.util
 import json
 import secrets
+import shutil
+import subprocess
 import threading
 import time
 import urllib.error
@@ -157,25 +158,40 @@ def _b64(text):
     return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
 
 
-def identity(token, client_id, nonce, keys, now):
+VERIFY = '''let text = ''; process.stdin.on('data', part => text += part).on('end', () => {
+  const crypto = require('node:crypto'), {n, e, words, signature} = JSON.parse(text);
+  const key = crypto.createPublicKey({key: {kty: 'RSA', n, e}, format: 'jwk'});
+  process.stdout.write(crypto.verify('RSA-SHA256', Buffer.from(words), key, Buffer.from(signature, 'base64url')) ? 'signed' : 'no');
+})'''
+
+
+def _signed(key, words, signature, node):
+    """Whether `words` carry the signature of this published RSA key, checked by Node's own cryptography: Node is here for the
+    rest of the app too, so a sign-in needs nothing more installed. What can't be checked is not signed."""
+    try:
+        done = subprocess.run([node, '-e', VERIFY], input=json.dumps({'n': key['n'], 'e': key['e'], 'words': words, 'signature': signature}),
+                   capture_output=True, text=True, timeout=TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return done.returncode == 0 and done.stdout == 'signed'
+
+
+def identity(token, client_id, nonce, keys, now, node='node'):
     """The claims of an ID token that is OpenAI's own, for this client and this attempt. Raises Refused('identity')."""
-    from cryptography.exceptions import InvalidSignature  # read here: only a sign-in needs it
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import padding, rsa
     try:
         head, body, signature = token.split('.')
         header, claims = json.loads(_b64(head)), json.loads(_b64(body))
         if header.get('alg') != 'RS256':
             raise Refused('identity')
         key = next(k for k in keys if k.get('kid') == header.get('kid') and k.get('kty') == 'RSA' and k.get('use', 'sig') == 'sig')
-        public = rsa.RSAPublicNumbers(*(int.from_bytes(_b64(key[part]), 'big') for part in ('e', 'n'))).public_key()
-        public.verify(_b64(signature), f'{head}.{body}'.encode(), padding.PKCS1v15(), hashes.SHA256())
+        if not _signed(key, f'{head}.{body}', signature, node):
+            raise Refused('identity')
         audience = claims.get('aud')
         audience = audience if isinstance(audience, list) else [audience]
         fits = (claims.get('iss') == ISSUER and client_id in audience and (len(audience) == 1 or claims.get('azp') == client_id)
                 and float(claims['exp']) > now - refresh.SKEW_TRUST and isinstance(claims.get('sub'), str) and claims['sub']
                 and hmac.compare_digest(str(claims.get('nonce') or '').encode(), nonce.encode()))
-    except (InvalidSignature, ValueError, TypeError, KeyError, AttributeError, StopIteration):
+    except (ValueError, TypeError, KeyError, AttributeError, StopIteration):
         raise Refused('identity') from None
     if not fits:
         raise Refused('identity')
@@ -195,9 +211,14 @@ def _pair(answer, record, now, skew):
             'renewing': None}
 
 
-def can_sign_in():
-    """Whether this computer can check OpenAI's signature on who signed in: that takes the `cryptography` package."""
-    return importlib.util.find_spec('cryptography') is not None
+def node(config):
+    """The Node that checks a signature: the one The Machine's helpers run on, or None."""
+    return shutil.which(str((config or {}).get('node') or 'node'))
+
+
+def can_sign_in(config):
+    """Whether this computer can check OpenAI's signature on who signed in."""
+    return node(config) is not None
 
 
 # ------------------------------------------------------------------ signing in
@@ -208,9 +229,9 @@ class Attempt:
     until the new one has passed. `another`: a different ChatGPT account, registered anew. `away`: the browser is on another device (nothing listens here)."""
 
     def __init__(self, config, background=False, words='', another=False, opener=None, now=time.time, away=False, works=None):
-        if not offered(config) or not can_sign_in():
+        if not offered(config) or not can_sign_in(config):
             raise Refused('not_offered')
-        self.store, self.opener, self.now = vault(config), opener, now
+        self.store, self.opener, self.now, self.node = vault(config), opener, now, node(config)
         self.works = works
         self.choice = {'background': bool(background), 'words': str(words)[:500]}
         self.state, self.nonce, self.verifier = (secrets.token_urlsafe(48) for _ in range(3))
@@ -283,7 +304,7 @@ class Attempt:
         answer, skew = _ask(TOKEN, {'grant_type': 'authorization_code', 'client_id': client, 'code': given['code'],
                                     'code_verifier': self.verifier, 'redirect_uri': self.redirect, 'resource': RESOURCE}, self.opener, self.now)
         keys = _ask(_published('jwks_uri', self.opener), opener=self.opener)[0].get('keys')
-        claims = identity(answer.get('id_token'), client, self.nonce, keys if isinstance(keys, list) else [], self.now() + skew)
+        claims = identity(answer.get('id_token'), client, self.nonce, keys if isinstance(keys, list) else [], self.now() + skew, self.node)
         if self.client_id and self.before.get('subject') and claims['sub'] != self.before['subject']:
             raise Refused('other_account')
         fresh, has = _pair(answer, {}, self.now(), skew), _record(self.store)

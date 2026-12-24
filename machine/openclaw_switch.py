@@ -1,4 +1,5 @@
-"""`assistant openclaw off | lean | back | status`: The Machine without OpenClaw, with only its ChatGPT sign-in, and with all of it again.
+"""`assistant openclaw off | lean | unused | back | status`: The Machine without OpenClaw, with only its ChatGPT sign-in, beside an OpenClaw that
+is the owner's alone, and with all of it again.
 
 needs() says, in plain sentences, what on this Machine still needs OpenClaw. While it says anything, off() changes nothing.
 It reads the settings, OpenClaw's own files and the database; it asks no model and changes nothing. What can't be read counts
@@ -6,10 +7,15 @@ as needed. off() writes down each step before it takes it (kept),
 stops the Gateway and keeps it from starting; nothing of OpenClaw's is removed. back() starts it
 again and lets the app use it only once it answers. lean() keeps it running with the settings of machine/openclaw_lean.py, for the
 model calls of our own engine alone. OpenClaw's own settings wait next to them meanwhile (BEFORE, GIVEN), and what the owner
-changes in between stays."""
+changes in between stays. unused() leaves OpenClaw running as it is and only takes our bridge out of it, so it needs no service of a known kind; its
+jobs, chats and agents are no reason against it."""
 import contextlib
+import dataclasses
 import datetime as dt
 import json
+import os
+import re
+import shutil
 import sqlite3
 import time
 from pathlib import Path
@@ -21,9 +27,14 @@ import openclaw_records
 from machine.setup import service
 import timeutil
 from machine.voice import voice_input
-from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
+from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT
+from machine.dashboard_link import dashboard_link
+from machine.sources import live_lookup
+from machine.credentials import openclaw_side, own_chatgpt, tool_sign_in
+from machine.model_usage import telegram_on
 from machine.runs import going
+from machine.upkeep import memory_rebuild
 
 LAYER = 4
 WORK = {  # what our own engine has to do here, by its name in `own_loop_kinds`, as the owner knows it
@@ -34,8 +45,12 @@ SHOWN = 6  # names in one sentence
 AGENT = 'main'  # OpenClaw's agent that The Machine uses
 STARTS = 180  # seconds for the Gateway to answer again
 BEFORE, GIVEN = '.before-lean', '.lean'  # next to openclaw.json: OpenClaw's settings as they were, and as lean() wrote them
+BRIDGE, BRIDGE_ID = ROOT / 'openclaw-plugin', 'personal-assistant-bridge'
+TAPS_DAYS = 30  # how old a Telegram message may be whose buttons are still replaced
 ROUTE = ROOT / 'openclaw-plugin' / 'route'  # all of ours that a lean Gateway loads
 MISSING = object()
+GATEWAY = 'openclaw-gateway.service'  # its usual name, for what status shows where none is found
+PLANS = ('chatgpt', 'claude')  # Route.api of the owner's own plans
 SETTLES = 5  # and for the app to stay up
 BUSY = 'OpenClaw is still working on something, maybe a chat of yours in it. Try again when it is done.'
 UNSAID = 'OpenClaw doesn’t say whether a chat of yours is going on in it. One that is would be cut off.'
@@ -47,11 +62,21 @@ class Refused(Exception):
     def __init__(self, reasons):
         super().__init__(' '.join(reasons))
         self.reasons = reasons
+        self.undone = False  # it had begun, so the app was started again for it
 
 
-def needs(config, now=None, lean=False):
-    """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
+def needs(config, now=None, lean=False, unused=False, untried=True, busy=True):
+    """Why OpenClaw can't be off (or `lean`, or `unused`) here: sentences for the owner; [] when nothing needs it.
+    untried False: leaves out the models that only have to prove themselves first (proves). busy False: what goes on right now, which ends by itself."""
+    return [*engine(config, lean, unused, untried), *(ours_in_it(config) if unused else own_use(config, lean)), *(rebuilding(config) if busy else ()),
+            *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *(running(db) if busy else ())])]
+
+
+def rebuilding(config):
+    """The night that OpenClaw's memory is rebuilt, for which we switched the owner's jobs off: only we switch them on again."""
+    folder = config.get('database') and Path(config['database']).expanduser().parent
+    held = folder and (memory_rebuild.holding(folder) or (memory_rebuild.read_state(folder) or {}).get('jobs'))  # jobs: those not on again yet
+    return ['OpenClaw is rebuilding its memory index, and The Machine turns your jobs there on again after it. Try again when it is done.'] if held else []
 
 
 def seen(config, look):
@@ -63,26 +88,34 @@ def seen(config, look):
         return ['The Machine’s own database could not be read just now.']
 
 
-def engine(config, lean=False):
+def engine(config, lean=False, unused=False, untried=True):
     """What our own engine can't do yet with this setup."""
     if not feature_flags.on(config, 'own_loop'):
         return ['The Machine’s own engine is off here, so OpenClaw does the AI work.']
     from machine.engine import host, kinds, release
-    from machine.engine.route import route
+    from machine.engine import route as routes
     from machine.engine.tools import owner_settings
     out = [] if release.starts(host.program(config)) else ['The Machine’s own engine doesn’t start on this computer.']
-    missing = [words for name, words in WORK.items() if not does(config, kinds, name)]
+    refs = used_models(config)
+    ways = {ref: routes.route(config, *ref.split('/', 1)) for ref in refs}
+    new = {ref: way for ref in refs if ways[ref] is None and (way := routes.untried(config, *ref.split('/', 1)))}
+    ways.update({ref: dataclasses.replace(way, passed=('search',)) for ref, way in new.items()})  # what its trial has yet to show
+    plans = bool(ways) and all(getattr(way, 'api', '') in PLANS and way.kind() != 'openclaw' for way in ways.values())  # their short questions never go through OpenClaw
+    missing = [words for name, words in WORK.items() if not (does(config, kinds, name) or plans and name in ('once', 'batch_review'))]
     if missing:
         out.append('OpenClaw still does this work: ' + ', '.join(missing) + '.')
-    refs = used_models(config)
     if not refs:
         out.append('No AI is chosen yet.')
-    ways = {ref: route(config, *ref.split('/', 1)) for ref in refs}
+    if untried:
+        out += [f'The Machine’s own engine hasn’t tried {ref} yet. `assistant openclaw off` tries it first, with a few short questions.' for ref in new]
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
+    if any(way and getattr(way, 'api', '') == 'chatgpt' and way.kind() != 'openclaw' for way in ways.values()) and not own_chatgpt.status(config).get('background'):
+        out.append('Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.')
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
             for setting in kept_from(config, way, kind, lean)}
-    if any(owner_settings.of(config, way).search == 'provider' for way in ways.values() if way):
+    without = {**config, openclaw_off.FLAG: openclaw_off.LEAN if lean else openclaw_off.UNUSED if unused else True}
+    if any(owner_settings.of(config, way).search == 'provider' and not owner_settings.of(without, way).search for way in ways.values() if way):
         out.append('Web searches go through a search provider that is set up in OpenClaw.')
     if owner_settings.NO_BROWSER in kept:
         kept.discard(owner_settings.NO_BROWSER)
@@ -90,6 +123,16 @@ def engine(config, lean=False):
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out
+
+
+def proves(config, engine=None):
+    """The models used here that none of us tested, tried now (machine/engine/trial.py): a sentence for each that failed."""
+    from machine.engine import route as routes, trial
+    new = {ref: way for ref in used_models(config) if (way := routes.untried(config, *ref.split('/', 1)))}
+    if new:
+        print(f"Trying {', '.join(new)} with a few short questions first. A model on a computer of your own can take ten minutes or more.", flush=True)
+    return [f'{ref} didn’t pass the short trial that The Machine’s own engine does first. {trial.why(failed)}'
+            for ref, way in new.items() if (failed := trial.run(config, way, engine))]
 
 
 def kept_from(config, way, kind, lean):
@@ -128,6 +171,45 @@ def rows(config, sql):
         return []
 
 
+def ours_in_it(config):
+    """What The Machine itself still gets from an OpenClaw that runs on for the owner."""
+    accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
+    return [*phone(accounts), *starts_browser(config, accounts, False), *brain_there(config), *given(config)]
+
+
+def phone(accounts):
+    if any(a.get('service') == 'android' and a.get('node_id') for a in accounts):
+        return ['Your Android phone sends its notifications through OpenClaw. The Machine’s own phone app can do that instead.']
+    return []
+
+
+def starts_browser(config, accounts, lean):
+    if browser_apart(config) or not lean and browser_ours(config, accounts):
+        return []
+    readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
+    return ['OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.']
+
+
+def brain_there(config):
+    brain = config.get('gbrain')
+    return ['GBrain works through OpenClaw.'] if isinstance(brain, dict) and brain.get('on') is True else []
+
+
+def given(config):
+    count = handed(config, False)
+    return [f'{count} open to-do{"s need" if count != 1 else " needs"} something only OpenClaw has.'] if count else []
+
+
+def signed_in_there(config):
+    """The tool servers that OpenClaw is signed in to and The Machine itself isn't, nor connected to the service in its own way."""
+    try:
+        servers = (json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8')).get('mcp') or {}).get('servers') or {}
+        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False and not live_lookup.covers(config, s)}
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [name for name, state in tool_sign_in.status(config, wants).items() if state != 'ok'] if wants else []
+
+
 def own_use(config, lean=False):
     """What the owner uses OpenClaw for themselves, and what comes in through it."""
     out, state = [], openclaw_gateway.state_dir(config)
@@ -150,10 +232,9 @@ def own_use(config, lean=False):
         chats = sorted(name for name, c in channels.items() if name != 'defaults' and isinstance(c, dict) and c.get('enabled') is not False)
         agents = settings.get('agents') or {}
         agents = {*(agents.get('entries') or {}), *(str(a.get('id')) for a in agents.get('list') or ())} - {AGENT}
-        servers = [n for n, s in ((settings.get('mcp') or {}).get('servers') or {}).items() if s.get('auth') == 'oauth' and s.get('enabled') is not False]
     except (OSError, ValueError, AttributeError):
         out.append('OpenClaw’s settings could not be read.')
-        chats, agents, servers = [], (), ()
+        chats, agents = [], ()
     if str(config.get('telegram_owner') or '').strip() and 'telegram' not in chats:
         chats.append('telegram')
     if 'telegram' in chats and own_bot(config):
@@ -162,20 +243,8 @@ def own_use(config, lean=False):
         out.append('OpenClaw still carries your chats on: ' + ', '.join(chats) + '.')
     if agents:
         out.append('OpenClaw has other agents of your own: ' + listed(agents) + '.')
-    if servers:
-        out.append('OpenClaw keeps you signed in to: ' + listed(servers) + '.')
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
-    if any(a.get('service') == 'android' and a.get('node_id') for a in accounts):
-        out.append('Your Android phone sends its notifications through OpenClaw. The Machine’s own phone app can do that instead.')
-    if not browser_apart(config) and (lean or not browser_ours(config, accounts)):
-        readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
-        out.append('OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.')
-    brain = config.get('gbrain')
-    if isinstance(brain, dict) and brain.get('on') is True:
-        out.append('GBrain works through OpenClaw.')
-    if count := handed(config, False):
-        out.append(f'{count} open to-do{"s need" if count != 1 else " needs"} something only OpenClaw has.')
-    return out
+    return [*out, *phone(accounts), *starts_browser(config, accounts, lean), *brain_there(config), *given(config)]
 
 
 def own_bot(config):
@@ -192,13 +261,14 @@ def listed(names):
     return ', '.join(names[:SHOWN]) + (f' and {len(names) - SHOWN} more' if len(names) > SHOWN else '')
 
 
-def less(config, lean=False):
+def less(config, lean=False, unused=False):
     """What works on without OpenClaw (or with it `lean`) but does less then: sentences for the owner, said before it goes. The app asks a
     lean Gateway for the plan's usage and nothing else, so all the rest is the same."""
     refs = used_models(config)
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
+    tools_ = [tool_sign_in.title(config, name) or name for name in signed_in_there(config)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
     chats, done = chats[0][0] if chats else 0, handed(config, True)
     said = [
@@ -215,7 +285,11 @@ def less(config, lean=False):
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
-        (own_bot(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.')]
+        (tools_, 'To-dos can’t use ' + listed(tools_) + ' until you sign in there for The Machine too: on the dashboard, Connections, Sign-ins. Only if you want them to.'),
+        (unused and telegram_on(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more.'),
+        (unused and telegram_on(config) and not bot_token(config), 'To-dos no longer come in Telegram.'),
+        (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),
+        (not unused and own_bot(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.')]
     return [words for applies, words in said if applies]
 
 
@@ -265,6 +339,17 @@ def running(db):
     return []
 
 
+def running_here(db):
+    """running, on the way back: what waits because nobody here can start it holds nothing up, since that is what goes back for it."""
+    reviews = db.execute("SELECT run_id,error FROM review_runs WHERE status IN ('starting','recovering')").fetchall() if waiting_work.has(db, 'review_runs') else ()
+    held = {run for run, error in reviews if error == 'openclaw_unavailable'}
+    started = db.execute("SELECT status,error FROM preparations WHERE status IN ('starting','running')").fetchall()
+    if any(status == 'running' or error != 'openclaw_unavailable' for status, error in started) \
+            or any(row['id'] not in held for rows in going.background(db).values() for row in rows):
+        return ['Work is going on right now. Try again when it is done.']
+    return []
+
+
 def handed(config, closed):
     """How many open (or closed) to-dos our engine gave to OpenClaw in the last 30 days, as they needed something only it has."""
     found = rows(config, "SELECT count(DISTINCT p.suggestion_id) FROM runtime_runs r JOIN preparation_runs p ON p.job_id=r.id JOIN suggestions s ON s.id=p.suggestion_id "
@@ -298,11 +383,13 @@ def state(path, run=onboarding.run):
     config, last = onboarding.load(path), kept(path)
     unit = last.get('unit') or openclaw_gateway.unit(run)
     lean_ = openclaw_off.lean(config)
-    off_ = openclaw_off.on(config) and not lean_
-    needed = [] if off_ else needs(config)
-    return {'off': off_, 'lean': lean_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
+    unused_, never_ = openclaw_off.unused(config), openclaw_off.never(config)
+    off_ = openclaw_off.on(config) and not lean_ and not unused_ and not never_
+    needed = [] if off_ or unused_ or never_ else needs(config)
+    return {'off': off_, 'lean': lean_, 'unused': unused_, 'never': never_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
             'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': needed,
-            'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'less': less(config, lean_)}
+            'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'cant_unused': [] if unused_ or not needed else needs(config, unused=True),
+            'less': [] if never_ else less(config, lean_, unused_)}
 
 
 def write(path, value=None):
@@ -324,11 +411,39 @@ def app_up(run, sleep):
 
 def gateway(run, unit, enabled, on, anew=False):
     """The Gateway's unit started (anew: also when it runs) or stopped, also for the next login when it was so. Whether it worked."""
+    if service.manager() == 'launchd':
+        return on_a_mac(run, unit, enabled, on, anew)
     steps = [['enable' if on else 'disable']] if enabled else []
     for step in (*steps, ['restart' if anew else 'start'] if on else ['stop']):
         if run(['systemctl', '--user', *step, unit], timeout=120).returncode:
             return False
     return on or not alive(run, unit)
+
+
+def on_a_mac(run, unit, enabled, on, anew):
+    """The same on a Mac: OpenClaw's LaunchAgent loaded or unloaded, as it keeps a stopped one alive."""
+    switched_off = ['launchctl', 'disable', f'gui/{os.getuid()}/{unit}']
+    if on:
+        done = service.start(unit, run) if not anew and service.loaded(unit, run) else service.enable(unit, run)
+        if not enabled:  # launchd loads only one that is switched on, and it wasn't for the next login
+            run(switched_off, timeout=15)
+        return done.returncode == 0
+    if enabled and run(switched_off, timeout=15).returncode or service.stop(unit, run).returncode:
+        return False
+    until = time.monotonic() + service.LOAD_WAIT
+    while alive(run, unit):  # launchd answers before the program has ended
+        if time.monotonic() >= until:
+            return False
+        time.sleep(1)
+    return True
+
+
+def at_login(run, unit):
+    """Whether the Gateway starts by itself at the next login."""
+    if service.manager() == 'launchd':
+        listed = run(['launchctl', 'print-disabled', f'gui/{os.getuid()}'], timeout=15).stdout or ''
+        return not re.search(rf'^\s*"{re.escape(unit)}" => (disabled|true)\s*$', listed, re.M)
+    return run(['systemctl', '--user', 'is-enabled', unit], timeout=15).stdout.strip() == 'enabled'
 
 
 def alive(run, unit):
@@ -373,6 +488,9 @@ def lean(path, run=onboarding.run, **more):
 def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
     """To off (True) or lean. agreed: the owner knows what does less then (less). One that was cut off goes on where it stopped."""
     config, last = onboarding.load(path), kept(path)
+    had(config)
+    if openclaw_off.unused(config) or 'unused' in (last.get('to'), last.get('from')):
+        raise Refused(['The Machine doesn’t use OpenClaw here. First let it: assistant openclaw back'])
     was, name = config.get(openclaw_off.FLAG), 'off' if to is True else 'lean'
     halfway = last.get('to') == name and not last.get('done')
     if was == to and not halfway and last.get('to') != 'back':
@@ -383,9 +501,9 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         was = last.get('was')
     else:
         found = [unit] if unit else openclaw_gateway.units(run)
-        reasons = (check or (lambda c: needs(c, lean=to is not True)))(config)
+        reasons = (check or (lambda c: needs(c, lean=to is not True, untried=False) or proves(c) or needs(c, lean=to is not True)))(config)
         if not found:
-            reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a systemd service here, so it can’t be stopped or started from here.']
+            reasons = [*reasons, 'OpenClaw’s Gateway doesn’t run as a background service here, so it can’t be stopped or started from here.']
         elif len(found) > 1:
             reasons = [*reasons, 'More than one service can be OpenClaw’s Gateway here, so it isn’t sure which one to stop: ' + listed(found) + '.']
         busy = at_work(config, run, found[0]) if not reasons else 0
@@ -398,7 +516,7 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
             raise Refused(['Nothing needs OpenClaw here, but some things do less without it. If that is fine, add --yes:', *fewer])
         if not unit:
             unit = found[0]
-            enabled = run(['systemctl', '--user', 'is-enabled', unit], timeout=15).stdout.strip() == 'enabled'
+            enabled = at_login(run, unit)
     keep(path, to=name, was=was, unit=unit, enabled=enabled)
     write(path, to)
     touched = False
@@ -416,7 +534,8 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
             slim(config, run)
             begin(config, run, unit, enabled, True, sleep=sleep, **wait)
             remember(config)
-    except Refused:
+    except Refused as refused:
+        refused.undone = True
         if was != openclaw_off.LEAN:
             whole(config)
         undone_ = gateway(run, unit, enabled, was is not True, touched)
@@ -430,16 +549,123 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
     keep(path, to=name, unit=unit, enabled=enabled, done=True)
 
 
-def back(path, run=onboarding.run, sleep=time.sleep, **wait):
-    """All of OpenClaw again. The app uses it only once the Gateway answers; until then it works on without. One that was cut off goes on."""
+def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep):
+    """OpenClaw left to the owner: the app lets go of it and our bridge comes out. Its Gateway, jobs, chats and settings stay as they are, and
+    it isn't restarted. One that was cut off goes on where it stopped."""
     config, last = onboarding.load(path), kept(path)
+    had(config)
+    halfway = last.get('to') == 'unused' and not last.get('done')
+    if openclaw_off.unused(config) and not halfway and last.get('to') != 'back':
+        return
+    if openclaw_off.on(config) and not openclaw_off.unused(config) or last.get('to') in ('off', 'lean'):
+        raise Refused(['OpenClaw is off or lean here. First bring it back: assistant openclaw back'])
+    openclaw_cli.closed = False  # this command asks OpenClaw itself
+    if not halfway and not openclaw_off.unused(config):
+        reasons = (check or (lambda c: needs(c, unused=True, untried=False) or proves(c) or needs(c, unused=True)))(config)
+        if reasons:
+            raise Refused(reasons)
+        if (fewer := less(config, unused=True)) and not agreed:
+            raise Refused(['The Machine can do without OpenClaw here, but some things do less then. If that is fine, add --yes:', *fewer])
+    unit = last.get('unit') or openclaw_gateway.unit(run) or GATEWAY
+    keep(path, to='unused', unit=unit)
+    write(path, openclaw_off.UNUSED)
+    try:
+        if not app_up(run, sleep):  # the app lets go of it first
+            raise Refused(['The Machine did not start again, so everything is as it was.'])
+        if in_openclaw(config) and command(config, run, 'plugins', 'disable', BRIDGE_ID).returncode:
+            raise Refused(['OpenClaw did not let go of The Machine’s part in it, so everything is as it was.'])
+    except Refused:
+        write(path)
+        app_up(run, sleep)
+        record(path).unlink(missing_ok=True)
+        raise
+    if openclaw_off.WANT in (config := onboarding.load(path)):  # sign_ins: they were for this
+        config.pop(openclaw_off.WANT)
+        onboarding.save(path, config)
+    new_buttons(config)
+    keep(path, to='unused', unit=unit, done=True)
+
+
+def sign_ins(path):
+    """Before `unused`: the dashboard asks for The Machine's own sign-ins to the owner's tools, while OpenClaw still does the work. (its address,
+    the tools still to do)"""
+    config = onboarding.load(path)
+    left = signed_in_there(config)
+    if left and not openclaw_off.on(config) and not config.get(openclaw_off.WANT):
+        config[openclaw_off.WANT] = openclaw_off.UNUSED  # the running app takes it without a restart
+        onboarding.save(path, config)
+    return dashboard_link(config, '#connections=signins'), [tool_sign_in.title(config, name) or name for name in left]
+
+
+def used_again(path, config, run, sleep, force=False):
+    """back(), from unused: our bridge goes in as it is now, and the app uses OpenClaw again."""
+    openclaw_cli.closed = False
+    if openclaw_off.unused(config) and not force and (reasons := seen(config, running_here)):
+        raise Refused(reasons)
+    if not openclaw_gateway.running(config, run):  # it takes our part in at its next start only, and until then nobody would do the work
+        raise Refused(['Your OpenClaw’s Gateway isn’t running, so The Machine works on without it. Start it, then try again: assistant openclaw back'])
+    keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'})
+    if command(config, run, 'plugins', 'install', '--link', '--force', '--accept-capabilities', str(BRIDGE), timeout=300).returncode or \
+            command(config, run, 'plugins', 'enable', BRIDGE_ID).returncode:
+        raise Refused(['OpenClaw did not take The Machine’s part in, so The Machine works on without it. Try again: assistant openclaw back'])
+    write(path)
+    if not app_up(run, sleep):
+        raise Refused(['The Machine did not start. Try again: assistant openclaw back'])
+    new_buttons(config)
+    record(path).unlink(missing_ok=True)
+
+
+def command(config, run, *words, timeout=120):
+    # the OpenClaw whose settings we read, also where it isn't the one this shell means
+    named = {**({'OPENCLAW_CONFIG_PATH': str(openclaw_side.settings_file(config))} if config.get('openclaw_config') else {}),
+             **({'OPENCLAW_STATE_DIR': str(openclaw_gateway.state_dir(config))} if config.get('openclaw_state') else {})}
+    return run([str(config.get('openclaw') or 'openclaw'), *words], timeout=timeout, **({'env': {**os.environ, **named}} if named else {}))
+
+
+def in_openclaw(config):
+    """Whether there is an OpenClaw whose settings have our bridge on. True too when they can't be read."""
+    if not shutil.which(str(config.get('openclaw') or 'openclaw')):
+        return False
+    try:
+        settings = onboarding.json5(files(config)[0].read_text(encoding='utf-8'))
+        return ((settings.get('plugins') or {}).get('entries') or {}).get(BRIDGE_ID, {}).get('enabled') is not False
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def new_buttons(config):
+    """The Telegram messages of the last weeks are written anew by the app, with buttons that work now: OpenClaw reads that bot, and would take
+    a tap on an old one as something the owner said to it."""
+    since = (timeutil.clock() - dt.timedelta(days=TAPS_DAYS)).isoformat()
+    try:
+        with contextlib.closing(sqlite3.connect(Path(config['database']).expanduser(), timeout=30)) as db, db:
+            db.execute(f"UPDATE deliveries SET needs_edit=1 WHERE message_id IS NOT NULL AND message_id NOT LIKE 'web-%' AND (updated_at>=? OR suggestion_id IN "
+                       f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)}))', (since,))
+    except (KeyError, sqlite3.Error):  # the switch itself is done
+        pass
+
+
+def bot_token(config):
+    from machine.delivery import telegram_bot
+    return bool(telegram_bot.token(config))
+
+
+def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
+    """All of OpenClaw again. The app uses it only once the Gateway answers; until then it works on without. One that was cut off goes on.
+    force: also while work goes on, which is cut off then."""
+    config, last = onboarding.load(path), kept(path)
+    had(config)
+    if openclaw_off.unused(config) or 'unused' in (last.get('to'), last.get('from')):
+        return used_again(path, config, run, sleep, force)
     if not openclaw_off.on(config) and (last.get('to') != 'back' or last.get('done')):
         return
     unit, enabled = last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
     slimmed = files(config)[1].exists()
-    if openclaw_off.on(config) and (reasons := seen(config, running)):  # its model calls go through a lean one, and its browser closes
+    if openclaw_off.on(config) and not force and (reasons := seen(config, running_here)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
     ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
@@ -457,6 +683,92 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     if not app_up(run, sleep):
         raise Refused(['OpenClaw runs again, but The Machine did not start. Try again: assistant openclaw back'])
     record(path).unlink(missing_ok=True)
+
+
+def had(config):
+    if openclaw_off.never(config):
+        raise Refused(['OpenClaw was never on this Machine. The Machine does everything itself.'])
+
+
+def here(config):
+    """How this Machine works now: 'off', 'lean', 'unused', 'never' or 'on'."""
+    return 'never' if openclaw_off.never(config) else 'lean' if openclaw_off.lean(config) else 'unused' if openclaw_off.unused(config) else 'off' if openclaw_off.on(config) else 'on'
+
+
+def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sleep, **wait):
+    """What a hosted Machine is told to be (`want`: 'off', 'lean' or 'on'), again every few minutes and after each change of its AI. It goes as
+    far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
+    never stays without anyone who does it. act=False: only look. force, with 'on': back now, whatever runs. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
+    'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting'}."""
+    if want not in ('off', 'lean', 'on'):
+        raise ValueError(want)
+    before, why, undone_ = here(onboarding.load(path)), [], False
+    if before == 'never':
+        why, act = ['OpenClaw was never on this Machine.'], False
+    elif before == 'unused' or 'unused' in (kept(path).get('to'), kept(path).get('from')):  # the owner's own switch, never this one's
+        why, act = ['The owner keeps OpenClaw for themselves here (assistant openclaw unused).'], False
+    if act:
+        try:
+            why = toward(path, want, run, sleep, wait, force)
+        except Refused as refused:
+            why, undone_ = refused.reasons, refused.undone
+    config, last = onboarding.load(path), kept(path)
+    unit = last.get('unit') or openclaw_gateway.unit(run)
+    return {'want': want, 'is': here(config), 'why': why, 'changed': here(config) != before, 'undone': undone_,
+            'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config)}
+
+
+def toward(path, want, run, sleep, wait, force=False):
+    """follow's changes. Why it isn't what was asked; [] when it is."""
+    config, last = onboarding.load(path), kept(path)
+    if here(config) in ('unused', 'never'):  # chosen since follow looked
+        return ['The owner keeps OpenClaw for themselves here (assistant openclaw unused).']
+    if (config.get(openclaw_off.WANT) or 'on') != want:  # first: from here on work that nobody can do waits instead of failing
+        config[openclaw_off.WANT] = want
+        if want == 'on':
+            config.pop(openclaw_off.WANT)
+        onboarding.save(path, config)
+    now, cut = here(config), last.get('to') if last and not last.get('done') else None
+    anew = False
+    why = [] if want == 'on' or now == 'on' or cut else stays_needed(config, now == 'lean', sleep)
+    if cut and want != 'on' and cut != 'back':
+        turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
+        now = cut
+    elif cut or now != 'on' and (want == 'on' or why):
+        back(path, run, sleep=sleep, force=force and want == 'on', **wait)
+        now, anew = 'on', True
+    if want == 'on':
+        return []
+    if now == 'off' and alive(run, last.get('unit') or openclaw_gateway.unit(run)):  # someone started it since
+        gateway(run, last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False, False)
+    if now == 'on' and (tools_ := signed_in_there(config)):  # nobody here reads what it would do less, so their tools don't stop unseen
+        return ['The owner first signs in to these for The Machine, under Connections, Sign-ins: ' + listed(tools_) + '.']
+    for to in ('off', 'lean') if want == 'off' else ('lean',):
+        if now == to:
+            break
+        if to == 'lean' and anew and (left := stays_needed(config, True, sleep)):  # a Gateway answers before it can make our calls
+            return left
+        try:
+            turn(path, True if to == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
+            break
+        except Refused as refused:
+            if refused.undone:
+                raise
+            why = why or refused.reasons
+    return why if here(onboarding.load(path)) != want else []
+
+
+def stays_needed(config, lean, sleep):
+    """Why a Machine that is off or lean needs all of OpenClaw again. Asked again before it counts: a Gateway that starts anew, or a file that
+    is just being written, is over in a moment."""
+    proves(config)  # a new model is tried here and now, so OpenClaw doesn't come back only for that; how it went is in needs
+    for pause in (0, 20, 20, 20) if lean else (0, 5):
+        sleep(pause)
+        why = needs(config, lean=lean, busy=False)
+        if not why:
+            return []
+    return why
 
 
 def files(config):
@@ -525,6 +837,8 @@ def after_update(path, run=onboarding.run, **wait):
     """What an app update leaves to do while OpenClaw is off or lean, and a line about it. The big bridge is not put in: a Gateway
     that is brought back loads it from here. A lean one starts anew when our small plugin changed."""
     config, last = onboarding.load(path), kept(path)
+    if openclaw_off.unused(config):
+        return 'OpenClaw is yours alone on this Machine: left as it is'
     if not openclaw_off.lean(config):
         return 'OpenClaw is off on this Machine: left as it is'
     with contextlib.suppress(OSError):

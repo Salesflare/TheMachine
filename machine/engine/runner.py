@@ -15,7 +15,7 @@ import model_fallback
 from machine.runs import run_record
 import timeutil
 from machine import feature_flags, openclaw_off
-from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
+from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
@@ -54,7 +54,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     offered = '\n'.join(filter(None, (switched.skills, skill_list.elsewhere(switched.skills_there, hand_over.NAME in has)))) if switched and 'read' in has else ''
-    return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has - ({hand_over.BROWSER} if hand_over.stands_in(kind, switched) else set())) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
+    return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), (has | rules.lent(switched)) - ({hand_over.BROWSER} if hand_over.stands_in(kind, switched) else set())) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
 class Run:
@@ -96,6 +96,9 @@ class Run:
             closed, self.closed = self.closed, True
         if not closed:
             tools.close(self, self.blocked)
+
+
+MOST_OUT = 16_000  # tokens of one answer
 
 
 class Runner:
@@ -238,11 +241,13 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
+        message = rules.start(message, run.switched)
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
-                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
+                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True,
+                'max_output': min(MOST_OUT, way.window // 4)}  # a session is folded at 70% of a context: its answer has to fit too
         run.read = checks.given(told)
         engine = self.engine_of(run)
         engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
@@ -478,6 +483,7 @@ class Runner:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         run.attached = ()  # a run that is over stays in the list; its pictures needn't
+        said = codes.clean(run, said)
         run.end(said)
         self.said(run, said)
 
@@ -519,6 +525,8 @@ class Runner:
 
     def act(self, name, args):
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
+        if name == 'signin_code':  # no action: nothing outside the app may ask for one (machine/app/live_reads.py)
+            return self.app.signin_code(args['job_id'], args['host'])
         return self.app.store.slack_named_out(self.app.action(name, args))
 
     def said(self, run, done):

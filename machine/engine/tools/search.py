@@ -21,7 +21,7 @@ import urllib.parse
 import uuid
 
 import timeutil
-from machine import child_oom, openclaw_cli, signin_search
+from machine import child_oom, openclaw_cli, openclaw_off, signin_search
 from machine.config import LOG
 from machine.engine import claude_program, host
 from machine.store import model_use
@@ -47,6 +47,13 @@ _found, _lock = {}, threading.Lock()  # (how, words): (until, text)
 def by(config, found, known, way):
     """Who searches for a run on this model: 'provider' (one set up in OpenClaw), 'model' (the model's own), '' (nobody).
     found: openclaw.json; known: the variables its keys may be in; way: the run's route (machine/engine/route.py Route)."""
+    if openclaw_off.on(config) and _there(found, known, way, config) == 'provider':
+        return 'model' if way is not None and way.searches() else ''  # only OpenClaw's own command asks that one
+    return _there(found, known, way, config)
+
+
+def _there(found, known, way, config):
+    """The same with OpenClaw on."""
     asked = ((found.get('tools') or {}).get('web') or {}).get('search') or {}
     if asked.get('enabled') is False:
         return ''
