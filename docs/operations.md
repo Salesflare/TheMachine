@@ -344,6 +344,11 @@ while OpenClaw starts the browser. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
 `openclaw.json` meanwhile stays. `assistant openclaw status` says when `lean` is possible and `off` isn't. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
 
+On a hosted Machine the hosting service can say what it should be (`openclaw_want`), and its agent asks for that every few minutes and after each change of the AI
+(`openclaw_switch.follow`). With an AI the engine can't use without OpenClaw, the Machine is `lean` or has all of OpenClaw back by itself, and goes
+off again when it can. A to-do pressed in between waits for that instead of failing. The same look says which of your work has waited longest
+without anyone who does it (`machine/waiting_work.py`: a kind and a time, never what it is about).
+
 ## Known limitations
 
 - **Change prompt and OpenClaw versions.** The native Telegram reply prompt (`openclaw-plugin/change-prompt.ts`) uses the Telegram extension API and a bridge for three client helpers. It resolves them from the installed build's export table, without a version pin or hardcoded content hashes, so it avoids a hardcoded build hash; compatibility still needs checking after updates. CI loads the real transport modules of 2026.11.33 and of the latest release. If a release removes or renames a helper, Change falls back to a plain prompt before sending (replies still work); an uncertain send never triggers that fallback. The Gateway SDK entry points used elsewhere (`plugin-sdk/gateway-runtime`, `system-event-runtime`, `plugin-entry`) are public but experimental; check them when upgrading OpenClaw.

@@ -9,6 +9,7 @@ import json
 LAYER = 0
 FLAG = 'openclaw_off'
 LEAN = 'lean'
+WANT = 'openclaw_want'  # what a hosted Machine is told to be, 'off' or 'lean'; without it nobody switches it by itself
 
 
 class Off(FileNotFoundError):
@@ -24,6 +25,11 @@ def on(config):
 def lean(config):
     """Whether the Gateway runs with almost nothing in it, only to sign our own engine's model calls in with ChatGPT."""
     return (config or {}).get(FLAG) == LEAN
+
+
+def followed(config):
+    """Whether OpenClaw comes back by itself when our own engine can't do the work here (openclaw_switch.follow)."""
+    return on(config) and bool((config or {}).get(WANT))
 
 
 def in_file(path):
