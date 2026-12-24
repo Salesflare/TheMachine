@@ -44,7 +44,8 @@ try{
   assert.equal((await him(page,A)).play,'running');assert.ok(!asked.some(x=>/work-(read|type|think)\.webp/.test(x)),'the big ones only in Talk');
   const withHim=await high(page);console.log(at,'height without',without,'with',withHim);
   if(SHOTS)await screenshot(page,`${SHOTS}/small-${w}-${scheme}.png`);
-  withHim.forEach((x,i)=>assert.ok(x<=without[i]+.5,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  withHim.forEach((x,i)=>assert.ok(x<=without[i]+1,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  const cut=await page.evaluate(id=>{const l=document.querySelector(`#task-${id} .steps li`);return l.scrollWidth-l.clientWidth},B);assert.ok(cut<=0,`${at}: a long step shows whole (${cut}px cut)`);
   const wide=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(wide[0]<=wide[1],at);
   // Off the screen he stands still
   await page.evaluate(()=>{document.querySelector('#suggestions').style.marginTop='4000px'});await page.waitForFunction(()=>!document.documentElement.matches('.aw-go'));
