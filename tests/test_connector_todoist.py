@@ -1010,7 +1010,9 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.assertEqual(self.store.follow_tasks()['edited'], 0)
         self.assertEqual(self.card(sid)['status'], 'pending')
-        self.assertEqual(self.store.close_looks_done(), [sid])
+        self.assertEqual(self.store.close_looks_done(), [])  # its day starts at the planned notification
+        with pinned('2026-12-08T09:00:00+00:00'):
+            self.assertEqual(self.store.close_looks_done(), [sid])
         self.sync()
         self.assertTrue(self.api.items[tid]['checked'])
         self.store.decide(sid, 'undo', '', 'restore-workshop', 'dashboard')

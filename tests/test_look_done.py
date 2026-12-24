@@ -117,28 +117,46 @@ class LookDone(unittest.TestCase):
         with patch_everywhere(timeutil, 'now', return_value=at):
             return self.store.close_looks_done()
 
-    def test_a_review_hint_closes_without_waiting_for_the_held_notification(self):
+    def held(self):
+        """Its first notification is planned for the 10th at 08:05 and never went out."""
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))
             db.execute("UPDATE deliveries SET status='queued',message_id=NULL,last_notified_at=NULL WHERE suggestion_id=?", (self.sid,))
+
+    def test_one_that_was_never_told_keeps_its_day_from_when_it_would_have_been(self):
+        # Two to-dos closed five minutes after they were made, before the owner could know of them (2026-12-24)
+        self.held()
         self.hinted()
-        self.assertEqual(self.close_at('2026-11-09T10:02:00+00:00'), [self.sid])
-        self.assertEqual(self.row()['status'], 'completed')
-        self.assertEqual(self.row()['undo_until'], '2026-11-10T10:02:00+00:00')
+        self.assertEqual(self.close_at('2026-11-09T10:02:00+00:00'), [])
+        self.assertEqual(self.close_at('2026-11-10T10:02:00+00:00'), [])  # a day since the sign, two hours since the plan
+        self.assertTrue(machine_cards.looks_done(self.row()))
+        self.assertEqual(self.close_at('2026-11-11T08:06:00+00:00'), [self.sid])
+        self.assertEqual(self.row()['undo_until'], '2026-11-12T08:06:00+00:00')
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 'cancelled')
+
+    def test_reopen_keeps_its_notification(self):
+        self.held()
+        self.hinted()
+        at = '2026-11-10T09:00:00+00:00'  # the time its notification was planned for has come
+        told = lambda db: db.execute('SELECT count(*)' + machine_delivery_deliver.QUEUED, (at, at)).fetchone()[0]  # noqa: E731
+        with self.store.connect() as db:
+            self.assertEqual(told(db), 0)  # none goes for one that looks done
+        with patch_everywhere(timeutil, 'now', return_value=at):
+            self.store.decide(self.sid, 'not_done', '', 'nd1', 'dashboard')
+        with self.store.connect() as db:
+            self.assertEqual(told(db), 1)
+        self.assertEqual(self.close_at('2026-11-20T10:00:00+00:00'), [])
 
     def test_a_do_it_or_a_change_after_the_hint_keeps_it_open(self):
         for choice, said in (('accept', ''), ('other', 'Ask for Friday instead')):
             with self.subTest(choice):
                 self.setUp()
-                with self.store.connect() as db:
-                    db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))
-                    db.execute("UPDATE deliveries SET status='queued',message_id=NULL,last_notified_at=NULL WHERE suggestion_id=?", (self.sid,))
+                self.held()
                 self.hinted()
                 with patch_everywhere(timeutil, 'now', return_value='2026-11-09T10:01:00+00:00'):
                     self.store.decide(self.sid, choice, said, 'pressed-' + choice, 'dashboard')
-                self.assertEqual(self.close_at('2026-11-09T10:02:00+00:00'), [])
+                self.assertEqual(self.close_at('2026-11-12T10:00:00+00:00'), [])
 
     def test_a_hint_that_stood_a_day_closes_by_itself_once(self):
         with self.store.connect() as db:  # already delivered, even if it still has a scheduled date
