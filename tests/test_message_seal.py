@@ -1020,7 +1020,8 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
     'machine.projects.success',
-    'machine.routines.core', 'machine.runs.run_stamp', 'machine.todos.recurring', 'team_learnings')}
+    'machine.routines.core', 'machine.todos.recurring', 'team_learnings')}
+ENSURED['machine/run_call.py'] = 'machine.runs.run_stamp'  # its columns(), on the tables run_stamp.ensure names
 
 
 def source_modules():

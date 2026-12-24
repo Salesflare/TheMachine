@@ -1,5 +1,5 @@
 """Model calls that had no Claude route (claude_print.py): the weekly missed-work audit (missed_work.model_run), a
-WhatsApp photo's read (whatsapp_images.describe) and a second-hand listing's photo check (machine.app.secondhand). On a Claude
+WhatsApp photo's read (photo_reading.describe) and a second-hand listing's photo check (machine.app.secondhand). On a Claude
 sign-in OpenClaw's `infer model run` and `infer image describe` never take Claude Code's route, so each failed there.
 Each test runs both routes: a ChatGPT or API Machine keeps the exact OpenClaw call it had. A stand-in Claude Code and
 OpenClaw only: nothing is sent."""
@@ -19,6 +19,7 @@ from machine.learning import missed_work
 import model_check
 import models
 import timeutil
+from machine.ai import photo_reading
 import whatsapp_images
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
@@ -153,7 +154,7 @@ class Routes(unittest.TestCase):
 
     def test_a_photo_is_read_through_claude_code_on_a_claude_model(self):
         run, seen = Runner(claude=streamed(READ)), {}
-        self.assertEqual(whatsapp_images.describe(self.config(CLAUDE), self.photo(), CLAUDE, run, seen),
+        self.assertEqual(photo_reading.describe(self.config(CLAUDE), self.photo(), CLAUDE, run, seen),
                          ('A receipt from a made-up cafe, total 7.40.', 'Corner Cafe\nTotal 7.40'))
         self.assertEqual(seen, {'provider': 'claude-cli', 'model': 'claude-sonnet-5-5'})
         args, kw = run.calls[0]
@@ -165,17 +166,17 @@ class Routes(unittest.TestCase):
     def test_a_photo_on_chatgpt_and_openclaws_own_routing_keep_their_exact_call(self):
         for config, model in ((self.config(OPENAI), OPENAI), (self.config(CLAUDE), None)):  # None: OpenClaw's own image routing, also on Claude
             run, path = Runner(openclaw=infer(READ)), self.photo()
-            self.assertEqual(whatsapp_images.describe(config, path, model, run)[0], 'A receipt from a made-up cafe, total 7.40.')
+            self.assertEqual(photo_reading.describe(config, path, model, run)[0], 'A receipt from a made-up cafe, total 7.40.')
             self.assertEqual(run.calls, [(['oc', 'infer', 'image', 'describe', '--file', str(path), '--prompt', whatsapp_images.PROMPT,
                                            '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])],
                                           {'capture_output': True, 'text': True, 'timeout': 180})])
 
     def test_a_photo_read_that_times_out_is_no_answer_and_a_sign_out_is_noted(self):
         for answer in (subprocess.TimeoutExpired('claude', 180), streamed('Overloaded', error=True, code=1)):
-            self.assertIsNone(whatsapp_images.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=answer)))
+            self.assertIsNone(photo_reading.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=answer)))
         self.assertFalse(claude_signin.refusing())
-        with self.assertRaises(whatsapp_images.SignedOut):
-            whatsapp_images.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=streamed(SIGNED_OUT, error=True, code=1)))
+        with self.assertRaises(photo_reading.SignedOut):
+            photo_reading.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=streamed(SIGNED_OUT, error=True, code=1)))
         self.assertTrue(claude_signin.refusing())
 
 

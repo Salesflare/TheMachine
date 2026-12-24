@@ -5,8 +5,8 @@ the app folder above machine/."""
 import logging
 import os
 from pathlib import Path
+from machine import voice_prefs
 
-import voice_input
 
 LAYER = 0
 
@@ -85,8 +85,8 @@ BRAND_ASSETS = {
     # Its Cyrillic letters, loaded only by a page that shows them (unicode-range in dashboard/base-tokens.css)
     '/brand/sans-cyrillic.woff2': ROOT / 'brand/fonts/inter-cyrillic.woff2',
     '/brand/sans-cyrillic-ext.woff2': ROOT / 'brand/fonts/inter-cyrillic-ext.woff2',
-    # Talk live's voices, a short sample each for Settings (voice_input.TALK_VOICES, LIVE_ALL)
-    **{f'/brand/voices/{name}.mp3': ROOT / f'brand/voices/{name}.mp3' for name in {*voice_input.TALK_VOICES, *voice_input.LIVE_ALL}},
+    # Talk live's voices, a short sample each for Settings (voice_prefs.TALK_VOICES, LIVE_ALL)
+    **{f'/brand/voices/{name}.mp3': ROOT / f'brand/voices/{name}.mp3' for name in {*voice_prefs.TALK_VOICES, *voice_prefs.LIVE_ALL}},
     # The services' logos for Connections, + Add, each loaded when shown (their sources and terms: dashboard/logos/NOTICE.md)
     **{f'/brand/logos/{logo.name}': logo for logo in sorted((ROOT / 'dashboard/logos').iterdir()) if logo.suffix in ('.svg', '.png')},
     # Every source's one-color mark for the small icons in rows (dashboard/todos-logos.js MONO; dashboard/logos/mono/NOTICE.md)

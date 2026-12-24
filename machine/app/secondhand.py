@@ -42,6 +42,7 @@ from machine.routines import core as routines
 from machine.routines import secondhand
 from machine import todo_areas
 import timeutil
+from machine.ai import photo_reading
 import whatsapp_images
 from machine.browser import browser_lease_script, browser_link
 from machine.owner_error import OwnerError
@@ -373,7 +374,7 @@ class SecondhandTemplate(routine_templates.Template):
                         return None
                     except subprocess.TimeoutExpired:
                         return None
-                said = whatsapp_images.by_our_engine(self.config, prompt, path, model, CHECK_TIMEOUT, 'secondhand')
+                said = photo_reading.by_our_engine(self.config, prompt, path, model, CHECK_TIMEOUT, 'secondhand')
                 if said is not None:
                     return said or None
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),

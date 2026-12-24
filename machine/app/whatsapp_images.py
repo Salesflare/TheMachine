@@ -14,6 +14,8 @@ import model_check
 import models
 from machine.runs import run_stamp
 import voice_input
+from machine.ai import photo_reading
+from machine.voice import voice_notes
 import whatsapp_images
 import whatsapp_voice
 from machine import openclaw_cli
@@ -199,7 +201,7 @@ class WhatsAppImagesApp:
         (whatsapp_media_event), so a revocation in between always wins. The run and each try are written before the
         call and closed after it, each in a short transaction of its own, and every model OpenClaw's image routing
         reached is a try of its own (whatsapp_photo_tries), so a fallback and a crash mid-call still show. Raises
-        openclaw_cli.SlotBusy when another `openclaw` command runs (background work, whatsapp_images.describe)."""
+        openclaw_cli.SlotBusy when another `openclaw` command runs (background work, photo_reading.describe)."""
         try:
             with self.store.connect() as db:
                 data, mime = whatsapp_images.data_of(db, self.config, row['id'])
@@ -228,9 +230,9 @@ class WhatsAppImagesApp:
                     attempt = run_stamp.tried(db, run_id, now(), _ref(asked) or (_ref(route[0]) if route else None))
                 seen, ok = {}, False
                 try:
-                    said = whatsapp_images.describe(self.config, path, asked, run, seen)
+                    said = photo_reading.describe(self.config, path, asked, run, seen)
                     ok = bool(said and any(said))
-                except whatsapp_images.SignedOut:
+                except photo_reading.SignedOut:
                     with self.store.connect() as db:
                         run_stamp.try_ended(db, run_id, attempt, 'failed', now(), 'signed_out', seen)
                     raise
@@ -244,7 +246,7 @@ class WhatsAppImagesApp:
                     stamp = (run_id, attempt)
                     break
                 said = None
-        except whatsapp_images.SignedOut:
+        except photo_reading.SignedOut:
             # Claude Code is signed out: no try counted, the photo waits, and the AI's check is asked again, so reads
             # hold (background_pause's `signin`) once it says so too, and go again once it answers
             with self.store.connect() as db:
@@ -277,7 +279,7 @@ class WhatsAppImagesApp:
 
     def whatsapp_photo_tries(self, run_id, attempt, asked, seen, ok):
         """Close a call's try (run_stamp.tried before it), and write down each other model OpenClaw's image routing
-        reached in that call (whatsapp_images.reached: the ones that didn't answer, then the one that did) as a try of
+        reached in that call (photo_reading.reached: the ones that didn't answer, then the one that did) as a try of
         its own, in order. Returns (the last try's number, the refs reached)."""
         failed = list(dict.fromkeys(seen.pop('failed', None) or ()))
         answered = '/'.join((seen['provider'], seen['model'])) if ok and seen.get('provider') and seen.get('model') else None
@@ -325,19 +327,19 @@ class WhatsAppImagesApp:
     # --- voice notes (whatsapp_voice.py): the same switches, only the text kept ---------------------------------------
 
     def whatsapp_voice_ready(self, run=openclaw_cli.try_run):
-        """What writes voice notes down here (whatsapp_voice.way), kept 10 minutes; None when nothing does. While another
+        """What writes voice notes down here (voice_notes.way), kept 10 minutes; None when nothing does. While another
         `openclaw` command runs: not yet (nothing kept), asked again on the next step."""
         kept = getattr(self, '_wa_voice_ready', None)
         if not kept or kept[0] < time.monotonic():
             try:
-                kept = self._wa_voice_ready = (time.monotonic() + 600, whatsapp_voice.way(self.config, run))
+                kept = self._wa_voice_ready = (time.monotonic() + 600, voice_notes.way(self.config, run))
             except openclaw_cli.SlotBusy:
                 return None
         return kept[1]
 
     def whatsapp_voice_step(self, run=openclaw_cli.try_run):
         """Write down a few noted voice notes. Returns how many it wrote down. Waits while a review or a preparation
-        runs, while background work is paused, and while nothing here can (whatsapp_voice.way)."""
+        runs, while background work is paused, and while nothing here can (voice_notes.way)."""
         accounts = self.whatsapp_photo_accounts()
         with self.store.connect() as db:
             connected = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == 'whatsapp']  # removed ones' notes go
@@ -353,7 +355,7 @@ class WhatsAppImagesApp:
                 done += self.whatsapp_voice_take(accounts[row['account_id']], row, run, through)
             except openclaw_cli.SlotBusy as busy:  # another `openclaw` command runs: the rest waits for a later step
                 LOG.info('whatsapp voice notes busy')
-                if isinstance(busy, whatsapp_voice.NotNow):  # and nothing is asked, or downloaded, before then
+                if isinstance(busy, voice_notes.NotNow):  # and nothing is asked, or downloaded, before then
                     self._wa_voice_ready = (time.monotonic() + busy.wait, None)
                 break
         return done
@@ -391,8 +393,8 @@ class WhatsAppImagesApp:
                         run_id = run_stamp.opened(db, self.config, 'voice', now(), self.store.code_version)
                         attempt = run_stamp.tried(db, run_id, now())
                     try:
-                        text = (whatsapp_voice.included(self.config, target, seen) if through == 'included'
-                                else whatsapp_voice.transcribe(self.config, target, run, seen))
+                        text = (voice_notes.included(self.config, target, seen) if through == 'included'
+                                else voice_notes.transcribe(self.config, target, run, seen))
                     except openclaw_cli.SlotBusy:  # never asked, or not now: uncounted, no miss, written down on a later step
                         with self.store.connect() as db:
                             whatsapp_voice.not_asked(db, now())

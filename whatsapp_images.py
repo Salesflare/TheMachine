@@ -41,22 +41,18 @@ import json
 import re
 import secrets
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
-import claude_print
 from machine.sources import enrichment
 from machine import file_text
-from machine.graph import core as graph
+from machine import run_call, work_or_personal
 import i18n
 from machine.sources import mail_attachments
 import message_seal
 import portable
-from machine.runs import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
-from machine import feature_flags, openclaw_cli
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)
 INLINE_BYTES = 48 * 1024  # a photo this small comes with the message itself, so the dashboard needs no second request
@@ -83,7 +79,7 @@ def ensure(db):
         status TEXT NOT NULL,mime TEXT,size INTEGER,description TEXT,text TEXT,tries INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(account_id,source_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_photos_status ON whatsapp_photos(status)')
-    run_stamp.columns(db, 'whatsapp_photos')  # the call that read it (read_done; machine/runs/run_stamp.py, 2026-11-29)
+    run_call.columns(db, 'whatsapp_photos')  # the call that read it (read_done; machine/runs/run_stamp.py, 2026-11-29)
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
     # since when the switch is on: voice notes are written down only from then on (whatsapp_voice.py). One already on
@@ -127,7 +123,7 @@ def voice_since(db, account_id):
 def view(db, account):
     """What the connection's card shows: the switches, and how many photos it read."""
     found = db.execute("SELECT count(*) FROM whatsapp_photos WHERE account_id=? AND status='read'", (account['id'],)).fetchone()[0]
-    return {**prefs(db, account['id']), 'read_count': found, 'work_connection': graph.account_side(account) == 'work'}
+    return {**prefs(db, account['id']), 'read_count': found, 'work_connection': work_or_personal.account_side(account) == 'work'}
 
 
 # --- which chats ----------------------------------------------------------------------------------------------------
@@ -144,9 +140,9 @@ def chat_side(db, account, chat_id):
         except ValueError:
             person = None
     side = (person or {}).get('side')
-    if side == 'personal' or (person and graph.own_life(person)):
+    if side == 'personal' or (person and work_or_personal.own_life(person)):
         return 'personal'
-    if graph.account_side(account) == 'work' or side == 'work':
+    if work_or_personal.account_side(account) == 'work' or side == 'work':
         return 'work'
     return 'personal'
 
@@ -411,104 +407,6 @@ def data_of(db, config, photo_id):
             raise message_seal.SealError(f'This photo is encrypted and {message_seal.KEY_NAME} is missing')
         data = db.sealer.open_bytes(data)
     return data, row['mime']
-
-
-class SignedOut(Exception):
-    """Claude Code said its sign-in can't be used: nothing was read, and the photo waits for it (describe)."""
-
-
-def reached(answer):
-    """The models OpenClaw's image routing tried that didn't answer, in order, as `provider/model` refs: its answer's
-    `attempts` when one answered, else the models its error names ("All image models failed (2): a/x: ... | b/y: ...",
-    or "Image model failed (a/x): ...")."""
-    if answer.get('ok'):
-        return [f"{a['provider']}/{a['model']}" for a in answer.get('attempts') or ()
-                if isinstance(a, dict) and isinstance(a.get('provider'), str) and isinstance(a.get('model'), str)]
-    message = str((answer.get('error') or {}).get('message') or '') if isinstance(answer.get('error'), dict) else ''
-    found = re.match(r'All image models failed \(\d+\): (.*)', message, re.S)
-    if found:
-        return list(dict.fromkeys(m[1] for part in found[1].split(' | ') if (m := re.match(r'([A-Za-z0-9_.-]+/[A-Za-z0-9_.:@-]+): ', part))))
-    single = re.search(r'Image model failed \(([A-Za-z0-9_.-]+/[A-Za-z0-9_.:@-]+)\)', message)
-    return [single[1]] if single else []
-
-
-def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
-    """What a model says about one picture, by The Machine's own engine (`own_loop`). None: not taken, or not reached, so
-    the caller's other way may ask. '' when an answer had begun and broke off: it may have been paid for, so nobody asks
-    again now. model None: the first image model the owner chose in OpenClaw, if any."""
-    if not feature_flags.on(config, 'own_loop'):
-        return None
-    from machine.engine.kinds import once  # here: only with the flag
-    import help_chat
-    import model_direct
-    import models
-    ref = model or next(iter(models.image_route(config)), None)
-    if not ref or not once.takes(config, ref):
-        return None
-    used = []
-    try:
-        data = Path(path).read_bytes()
-        said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=[(data, enrichment.image_type(data) or 'image/jpeg')])
-    except (model_direct.Down, OSError):
-        return None
-    except help_chat.Unavailable:
-        return ''
-    if isinstance(seen, dict):
-        seen.update(zip(('provider', 'model'), ref.split('/', 1)))
-        if used:
-            seen.update(tokens_in=used[0]['input'] + used[0]['cached'], tokens_out=used[0]['output'])
-    return said
-
-
-def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
-    """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
-    that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
-    models its routing tried before (reached). model: that model alone, or None for OpenClaw's own image routing.
-    OpenClaw 2026.11.10's `infer image describe --model` tries agents.defaults.imageModel's fallbacks after the model
-    asked, and has no way to turn them off: so a model is only named while no image route is set (no fallbacks to
-    add), and with one set the route goes in one call (whatsapp_photo_models). A Claude model on Claude
-    Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
-    message, no tools), since OpenClaw's image routing never takes that route. Any other goes through our own engine first
-    while `own_loop` is on (by_our_engine). Raises SignedOut when Claude Code says its
-    sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted. Raises openclaw_cli.SlotBusy
-    when another `openclaw` command runs (background work: never started, no try counted either)."""
-    claude = claude_print.ref(config, model) if model else None
-    if claude:
-        try:
-            data = Path(path).read_bytes()
-            said = claude_print.image(config, PROMPT, data, check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
-        except claude_print.Failed as error:
-            if claude_print.refused(error):
-                raise SignedOut() from None
-            return None
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        if isinstance(seen, dict):
-            seen.update(zip(('provider', 'model'), claude.split('/', 1)))
-        return parse(said)
-    said = by_our_engine(config, PROMPT, path, model, 120, 'photo', seen)
-    if said is not None:
-        return parse(said) if said else None
-    command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', PROMPT,
-               '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
-    try:
-        result = run(command, capture_output=True, text=True, timeout=180)
-        answer = json.loads(result.stdout)
-    except openclaw_cli.SlotBusy:
-        raise
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return None
-    outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None
-    if isinstance(answer, dict) and isinstance(seen, dict):  # what answered, and what it used when OpenClaw says so
-        seen['failed'] = reached(answer)
-        seen.update({key: answer.get(key) for key in ('provider', 'model') if isinstance(answer.get(key), str)})
-        usage = answer.get('usage') if isinstance(answer.get('usage'), dict) else {}
-        for key, names in (('tokens_in', ('input', 'input_tokens')), ('tokens_out', ('output', 'output_tokens'))):
-            count = next((usage[n] for n in names if type(usage.get(n)) is int), None)
-            if count is not None:
-                seen[key] = count
-    said = ' '.join(str(o.get('text') or '').strip() for o in outputs or [] if isinstance(o, dict)).strip()
-    return parse(said) if said else None
 
 
 # --- the dashboard -----------------------------------------------------------------------------------------------------

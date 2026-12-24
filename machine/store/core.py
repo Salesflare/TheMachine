@@ -32,6 +32,7 @@ from machine.graph import core as graph
 from machine.graph import boards as graph_boards
 from machine.fleet import handoff_mail
 from machine import grant_history
+from machine import voice_prefs
 import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -83,7 +84,6 @@ from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
-import voice_input
 import whatsapp_images
 import whatsapp_voice
 import timeutil
@@ -659,7 +659,7 @@ class StoreCore:
             whatsapp_images.ensure(db)
             whatsapp_voice.ensure(db)
             chat_model.initialize(db)
-            voice_input.initialize(db)
+            voice_prefs.initialize(db)
             talk_live.initialize(db)
             proposals.ensure(db)
             decision_rows.ensure(db)

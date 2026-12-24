@@ -21,6 +21,7 @@ from machine.sources import reading as sources
 import timeutil
 import whatsapp_images
 from machine.app import whatsapp_images as whatsapp_images_app
+from machine.voice import voice_notes
 import whatsapp_voice as v
 from machine import openclaw_cli
 import work_removal
@@ -654,12 +655,12 @@ class ClipTests(unittest.TestCase):
 
     def test_the_answer_is_cleaned_and_kept_short(self):
         long = OpenClaw(said='word ' * 5000 + '\x07')
-        text = v.transcribe({}, '/tmp/made-up.ogg', long)
-        self.assertLessEqual(len(text), v.TEXT_LIMIT)
+        text = voice_notes.transcribe({}, '/tmp/made-up.ogg', long)
+        self.assertLessEqual(len(text), voice_notes.TEXT_LIMIT)
         self.assertNotIn('\x07', text)
-        self.assertIsNone(v.transcribe({}, '/tmp/x', lambda c, **k: subprocess.CompletedProcess(c, 0, '{"ok": false}', '')))
-        self.assertFalse(v.ready({}, lambda c, **k: subprocess.CompletedProcess(c, 0, '[{"id": "openai", "configured": false}]', '')))
-        self.assertFalse(v.ready({}, lambda c, **k: (_ for _ in ()).throw(OSError())))
+        self.assertIsNone(voice_notes.transcribe({}, '/tmp/x', lambda c, **k: subprocess.CompletedProcess(c, 0, '{"ok": false}', '')))
+        self.assertFalse(voice_notes.ready({}, lambda c, **k: subprocess.CompletedProcess(c, 0, '[{"id": "openai", "configured": false}]', '')))
+        self.assertFalse(voice_notes.ready({}, lambda c, **k: (_ for _ in ()).throw(OSError())))
 
 
 class IncludedTests(Voice):
@@ -669,11 +670,11 @@ class IncludedTests(Voice):
         key = self.base / 'broker'
         key.write_text('made-up-credential')
         key.chmod(0o600)
-        self.config.update({v.FLAG: True, 'google_broker': {'url': 'https://app.example.com/google'}, 'credentials': {'google-broker': str(key)}})
+        self.config.update({voice_notes.FLAG: True, 'google_broker': {'url': 'https://app.example.com/google'}, 'credentials': {'google-broker': str(key)}})
         self.openclaw, self.asked = OpenClaw(configured=False), []
         self.reply = {'text': SAID, 'seconds': 12, 'model': 'made-up-transcribe'}
-        for patcher in (mock.patch.object(v.models, 'openclaw_model', lambda config: 'included/gpt-6-luna'),
-                        mock.patch.object(v.included, '__defaults__', (None, self.call))):
+        for patcher in (mock.patch.object(voice_notes.models, 'openclaw_model', lambda config: 'included/gpt-6-luna'),
+                        mock.patch.object(voice_notes.included, '__defaults__', (None, self.call))):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -698,13 +699,13 @@ class IncludedTests(Voice):
         self.assertEqual(list(self.base.rglob('*.ogg')), [])
 
     def test_only_with_the_flag_on_included_ai_and_then_whatever_openclaw_lists(self):
-        self.assertEqual(v.way(self.config, self.openclaw), 'included')
-        self.assertEqual(v.way(self.config, OpenClaw()), 'included')  # OpenClaw lists OpenAI as configured there without a key
-        self.assertEqual(v.way({**self.config, v.FLAG: False}, OpenClaw()), 'openclaw')
-        self.assertIsNone(v.way({**self.config, v.FLAG: False}, self.openclaw))
-        self.assertIsNone(v.way({**self.config, 'google_broker': {'url': 'http://app.example.com'}}, self.openclaw))
-        with mock.patch.object(v.models, 'openclaw_model', lambda config: 'openai/gpt-6-luna'):
-            self.assertIsNone(v.way(self.config, self.openclaw))
+        self.assertEqual(voice_notes.way(self.config, self.openclaw), 'included')
+        self.assertEqual(voice_notes.way(self.config, OpenClaw()), 'included')  # OpenClaw lists OpenAI as configured there without a key
+        self.assertEqual(voice_notes.way({**self.config, voice_notes.FLAG: False}, OpenClaw()), 'openclaw')
+        self.assertIsNone(voice_notes.way({**self.config, voice_notes.FLAG: False}, self.openclaw))
+        self.assertIsNone(voice_notes.way({**self.config, 'google_broker': {'url': 'http://app.example.com'}}, self.openclaw))
+        with mock.patch.object(voice_notes.models, 'openclaw_model', lambda config: 'openai/gpt-6-luna'):
+            self.assertIsNone(voice_notes.way(self.config, self.openclaw))
 
     def test_not_now_costs_the_clip_nothing_and_nothing_is_asked_until_then(self):
         self.turn_on()
@@ -717,7 +718,7 @@ class IncludedTests(Voice):
             self.assertEqual((len(self.asked), len(self.source.calls)), (1, 1))
             row = self.notes()[0]
             self.assertEqual((row['status'], row['tries'], row['misses']), ('waiting', 0, 0))
-            self.reply, self.at = {'text': SAID}, 1000.0 + v.HOLD + 1
+            self.reply, self.at = {'text': SAID}, 1000.0 + voice_notes.HOLD + 1
             self.assertEqual(self.step(app), 1)
 
     def test_a_failure_leaves_sent_audio_and_is_tried_again_later(self):
