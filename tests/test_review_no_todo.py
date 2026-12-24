@@ -8,7 +8,7 @@ from pathlib import Path
 
 from machine import feature_flags, main
 from machine.prompts import review as prompts
-from machine.store import review_saves, review_whys
+from machine.store import review_saves, review_second_look, review_whys, runtime_items
 from machine.store.review import NotFinished
 
 SESSION, RUN = 'agent:main:assistant-review-signals-a', 'a'
@@ -188,6 +188,18 @@ class NoTodo(unittest.TestCase):
         self.assertIn('Nothing to do is as good an answer', said)
         self.assertEqual(self.finish(self.line(0, 'nobody'))['status'], 'complete')
 
+    def test_their_promise_is_no_answer_when_the_owner_acts_first(self):
+        # "Send me your IBAN, then I'll pay it back" got their promise and no to-do (2026-12-24)
+        self.ours(RUN)
+        self.store.promise({'direction': 'theirs', 'event_id': self.ids[0], 'who': 'Sam Lee', 'what': 'pay back the deposit'})
+        with self.assertRaisesRegex(NotFinished, "Reason 0.*next: owner; only the other person's promise is saved"):
+            self.finish(self.line(0, 'owner'), *self.fine(0))
+        self.assertEqual(self.finish(self.line(0, 'owner'), *self.fine(0))['status'], 'complete')
+
+    def test_their_promise_stands_when_they_act_next(self):
+        self.store.promise({'direction': 'theirs', 'event_id': self.ids[0], 'who': 'Sam Lee', 'what': 'pay back the deposit'})
+        self.assertEqual(self.finish(self.line(0, 'other'), *self.fine(0))['status'], 'complete')
+
     def test_a_promise_is_an_answer(self):
         self.store.promise({'direction': 'theirs', 'event_id': self.ids[2], 'who': 'Sam', 'what': 'send the form'})
         self.assertEqual(self.finish(*self.fine(2))['status'], 'complete')
@@ -226,6 +238,48 @@ class NoTodo(unittest.TestCase):
             self.later('nobody')
         self.assertIn('Sign the form', str(asked.exception))
         self.assertIn('looks_handled when it is over', str(asked.exception))
+
+    def ours(self, run):
+        """This review runs in our own engine, not in OpenClaw."""
+        with self.store.connect() as db:
+            runtime_items.open_run(db, run, run, 'review', 'azure', 'gpt-6-luna', main.now(), True, None)
+
+    def covered(self, body):
+        """A to-do of message 0, and a review that puts a newer message with this body down to it. (that to-do, its claim, the message)"""
+        card = self.store.suggest('gutter', 'Tell Bo whether to replace the gutter', 'The quote is 1.480 euro, in zinc.', [self.ids[0]], 'digest', '08:30')['id']
+        self.finish(*self.fine(0))
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'newer', 'kind': 'gmail.message', 'occurred_at': main.now(), 'title': 'Gutter', 'body': body,
+                                             'metadata': {'from': 'sam@example.com', 'thread_id': 'other'}, 'deleted': False}])
+        claim, (newer,) = self.next_batch()
+        self.ours('b')
+        return card, claim, newer
+
+    def test_a_to_do_that_lacks_what_the_message_says_is_asked_about_once(self):
+        card, claim, newer = self.covered('From 1 December it is 1.610 euro instead of 1.480. Say yes in time.\n\nOn Tuesday Sam wrote:\n> 777 euro')
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, [newer], (newer, card))
+        self.assertIn(f'to-do {card} "Tell Bo whether to replace the gutter" lacks 1/12, 1610', str(asked.exception))
+        self.assertNotIn('777', str(asked.exception))
+        self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')  # it says it covers it: taken
+
+    def test_openclaw_is_asked_neither(self):
+        card, claim, newer = self.covered('It is 1.610 euro now.')
+        with self.store.connect() as db:
+            runtime_items.forget_run(db, 'b')
+        self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')
+        self.store.promise({'direction': 'theirs', 'event_id': newer, 'who': 'Sam Lee', 'what': 'replace the gutter'})
+        with self.store.connect() as db:
+            lines = [{'event_id': newer, 'why': 'Quote', 'next': 'owner'}]
+            self.assertEqual((review_second_look.owner_next(db, {newer}, lines), list(review_second_look.owner_next(db, {newer}, lines, ours=True))), ({}, [newer]))
+
+    def test_a_reminder_with_nothing_new_is_not(self):
+        card, claim, newer = self.covered('Did you decide on the € 1,480 yet?')
+        self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')
+
+    def test_a_to_do_updated_with_the_message_is_not(self):
+        card, claim, newer = self.covered('It is 1.610 euro now.')
+        self.assertEqual(self.store.suggest('gutter:price', 'Tell Bo whether to replace the gutter', 'It is 1.610 euro now.', [newer], 'digest', '08:30', card_id=card, match=True)['id'], card)
+        self.assertEqual(self.end(claim, [newer], (newer, card))['status'], 'complete')
 
     def test_the_to_do_that_already_says_it(self):
         self.assertEqual(self.later(None)['status'], 'complete')

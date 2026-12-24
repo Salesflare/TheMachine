@@ -29,7 +29,7 @@ from machine.sources.calendar import all_day_span, calendar_owned, calendar_owne
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
-from machine.store import event_versions, evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
+from machine.store import event_versions, evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, runtime_items, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 from machine import own_addresses
@@ -1798,7 +1798,7 @@ class ReviewStore:
             hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
             asked = {i['id'] for i in items if isinstance(i.get('asked_next'), str)} if again else None
             left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden,
-                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]), asked)
+                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]), asked, runtime_items.known(db, owner_run))
             words, named = review_second_look.question(left)
             if not named:
                 return
