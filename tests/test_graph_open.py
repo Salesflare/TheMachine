@@ -219,6 +219,30 @@ class GraphOpen(unittest.TestCase):
         self.assertEqual(pick, {'board_list': whole['board_list'], 'person_names': whole['person_names']})
         self.assertEqual([b['name'] for b in whole['boards']], ['Partners'])
 
+    def test_a_boards_to_dos_are_looked_up_by_their_signals_never_by_every_project(self):
+        """With a list of 1,320 projects it asked for each signal under each project: a second on every open of Projects."""
+        from machine.graph import boards
+        plans = []
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
+                       "SELECT 'todo'||id,'k'||id,'Plan','',json_array(id),'[\"work\"]','pending','2026-10-01' FROM events")
+
+            class Asked:
+                def execute(self, sql, args=()):
+                    if 'graph_events' in sql:
+                        plans.extend(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, args))
+                    return db.execute(sql, args)
+            found = boards._todos(Asked(), {LEO: 'Leo'})  # any node: the people here stand in for projects
+            self.assertEqual({i for i, _ in found[LEO] if i.startswith('todo')}, {'todo' + str(r[0]) for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=? AND probable=0', (LEO,))})
+        self.assertTrue(found[LEO])
+        self.assertTrue(any('graph_events_event' in p for p in plans), plans)
+
+    def test_the_owners_company_is_told_by_domain_as_before(self):
+        team = (frozenset({'org:acme.com'}), ('email:a@acme.co', 'slack:U1', 'email:b@x@odd.example', 'email:c@'))
+        for key in ('acme.com', 'acme.co', 'cme.co', 'odd.example', 'x@odd.example', 'U1', '', None, 'other.example'):
+            tail = '@' + str(key or '')
+            self.assertEqual(graph.own_domain(None, key, team), 'org:' + str(key or '') in team[0] or any(i.endswith(tail) for i in team[1]), key)
+
     def test_nothing_is_made_ahead_beside_a_do_it_or_a_review(self):
         self.app.stop, self.app.fleet = threading.Event(), None
         with patch('machine.apart.running', return_value=True):

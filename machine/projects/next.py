@@ -32,7 +32,7 @@ def activity(db, projects, now, identity=False):
     out, seen = collections.defaultdict(dict), set()
     current, colleagues, domains = graph.parse_time(now), None, {}
     args = (json.dumps(projects), json.dumps(graph.MESSAGE_KINDS), now,
-            json.dumps(MEETINGS + NOTES))
+            json.dumps(MEETINGS + NOTES), json.dumps(NOTES))  # only a note is matched by its words
     for e in db.execute(LINKED + """,
         summary AS MATERIALIZED (
           SELECT l.pid,
@@ -49,7 +49,8 @@ def activity(db, projects, now, identity=False):
                NULL source_id,NULL title,NULL body
         FROM summary s LEFT JOIN events e ON e.id=CAST(substr(s.message,instr(s.message,'|')+1) AS INTEGER) WHERE s.last IS NOT NULL
         UNION ALL
-        SELECT s.pid,e.id,e.kind,e.occurred_at,e.ingested_at,e.version,e.metadata,NULL,NULL,NULL,e.source_id,e.title,e.body
+        SELECT s.pid,e.id,e.kind,e.occurred_at,e.ingested_at,e.version,e.metadata,NULL,NULL,NULL,e.source_id,
+               CASE WHEN e.kind IN (SELECT value FROM json_each(?5)) THEN e.title END,CASE WHEN e.kind IN (SELECT value FROM json_each(?5)) THEN e.body END
         FROM summary s CROSS JOIN json_each(s.meetings) m CROSS JOIN events e ON e.id=m.value
         """, args):
         p = out[e['pid']]

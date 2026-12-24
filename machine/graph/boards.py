@@ -32,9 +32,10 @@ def _todos(db, projects):
     linked = {}
     # CROSS JOIN keeps the order: each open to-do's signals, then their graph rows by graph_events_event. Left to
     # itself SQLite built a temporary index over all of graph_events on every Graph load (50 ms on a big graph, now 3).
+    # The + keeps it there: with a list of node ids it may look up each signal under every project instead (1.1 s for 1,320).
     for r in db.execute("SELECT DISTINCT s.id,g.node_id FROM suggestions s CROSS JOIN json_each(s.event_ids) j CROSS JOIN graph_events g ON g.event_id=j.value "
                         "WHERE s.status IN (SELECT value FROM json_each(?)) AND (s.project IS NULL OR s.project='') AND g.probable=0 "
-                        "AND g.node_id IN (SELECT value FROM json_each(?))" + (' AND s.project_by IS NULL' if by else ''),
+                        "AND +g.node_id IN (SELECT value FROM json_each(?))" + (' AND s.project_by IS NULL' if by else ''),
                         (statuses, json.dumps(list(projects)))):
         linked.setdefault(r['node_id'], set()).add(r['id'])
     named, place = {}, {r['id']: (i, r['title']) for i, r in enumerate(rows)}
