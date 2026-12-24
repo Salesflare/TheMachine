@@ -159,4 +159,4 @@ It follows its connection's Work or Personal label, like mail. Work docs can rea
 
 ## Remove it
 
-Open **Connections**, then Microsoft OneDrive or Google Docs, **Details** and **Disconnect**. It stops reading. What it already brought in stays. On a hosted Machine, **Disconnect ↗** opens your setup page, which holds the sign-in.
+Open **Connections**, then Microsoft OneDrive or Google Docs, **Details** and **Disconnect**. It stops reading. What it already brought in stays. On a hosted Machine, **Remove ↗** opens its row on your setup page: press **Remove** there.
