@@ -84,7 +84,7 @@ class LiveReadsApp:
         return {'code': codes[0], 'site': site, 'from': event['metadata'].get('from'), 'arrived': f'{at.astimezone(timeutil.local_tz()):%H:%M}'}
 
 
-_PASSED_ON = re.compile(r'\s*(?:re|aw|antw|sv|vs|fwd?|wg|tr|doorst|rv|enc|i)\s*:', re.I)
+_PASSED_ON = re.compile(r'(?:re|aw|antw|sv|vs|fwd?|wg|tr|doorst|rv|enc|i)\s?:', re.I)
 
 
 def _days(first, last):
@@ -134,7 +134,7 @@ def _for(site, event):
 
 def _own_words(event):
     """The mail without what it quotes or passes on: an old code in there is no answer to this sign-in."""
-    if _PASSED_ON.match(event['title']):
+    if _PASSED_ON.match(event['title'].strip()):
         return ''
     lines = str(event['body'] or '').replace('\r', '').split('\n')
     return '\n'.join([event['title'], *(line for line, old in zip(lines, mail_quotes.quoted(lines, event['title'])) if not old)])
