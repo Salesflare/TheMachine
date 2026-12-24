@@ -25,6 +25,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(req.method==='POST'&&body){const b=JSON.parse(body);posts.push({action:b.action,...b.args});
   if(b.action==='routine_try'){if(b.args.id===ID)list=list.map(r=>({...r,test:{id:'t2',state:'ready',started_at:now,trial:b.args.words,result:'**Tried** it',got:!!b.args.steps?.get}}));else trying=[tryOne(b.args.words)];res.end(all());return}
   if(b.action==='routine_when'&&'cap' in b.args){list=list.map(r=>({...r,trigger:{...r.trigger,cap:b.args.cap,full:null}}));res.end(all());return}
+  if(b.action==='routine_run_again'){list=list.map(r=>({...r,runs:[{id:'e1',state:'running',started_at:now,why:null,used:[]}]}));res.end(all());return}
   if(b.action==='routine_edit'){await editGate;list=list.map(r=>({...r,steps:b.args.steps,...(b.args.name?{name:b.args.name}:{})}));res.end(all());return}
   if(b.action==='routine_state'&&b.args.id===TID){trying=[];res.end(all());return}
   if(b.action==='routine_accept'){list=[...list,{...suggestion(),state:'on'}];suggested=[];res.end(JSON.stringify({routines:list,suggested}));return}
@@ -228,8 +229,9 @@ try{
   // its own usage budget for the day used up: it says so, and no Raise the limit (that wouldn't start it)
   // One that didn't work (or is tried again later): Run again, on the messages that started it
   const runsBefore=list.map(r=>r.runs);list=list.map(r=>({...r,runs:[{id:'e1',state:'failed',started_at:now,why:'It tries again at 14:20.',used:[]}]}));await page.evaluate(()=>routinesView(true));
-  await page.locator('#routines-view [data-rt-do="again"]').click();await page.waitForFunction(()=>!document.querySelector('#routines-view [data-rt-do="again"]:disabled'));
-  assert.deepEqual(sent('routine_run_again'),[{action:'routine_run_again',id:list[0].id}]);assert.match(await page.locator('#routines-view .rt-why').first().innerText(),/tries again at 14:20/);
+  const againButton=page.locator(`[data-rt="${ID}"] [data-rt-do="again"]`);await againButton.waitFor();
+  assert.match(await page.locator(`[data-rt="${ID}"]`).innerText(),/tries again at 14:20/);await againButton.click();await againButton.waitFor({state:'detached'});
+  assert.deepEqual(sent('routine_run_again'),[{action:'routine_run_again',id:ID}]);
   list=list.map((r,i)=>({...r,runs:runsBefore[i]}));
   list=list.map(r=>({...r,trigger:{...r.trigger,cap:0,full:2,spent:true}}));await page.evaluate(()=>routinesView(true));
   await page.waitForFunction(id=>document.querySelector(`[data-rt="${id}"] .rt-cap`)?.textContent==='Paused for today: its daily usage budget is used up · 2 messages left out',ID);
