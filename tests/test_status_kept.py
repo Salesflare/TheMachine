@@ -518,7 +518,7 @@ class StatusKept(unittest.TestCase):
         self.app.model_usage = {'used': 7}
         self.assertEqual(self.recent()['model_usage'], {'used': 7})
 
-    def grown_old(self, seconds=status.STATUS_RECENT + 60):
+    def grown_old(self, seconds=240):
         """The kept list as it is after a while in which nobody asked."""
         kept = self.app._status_kept
         old = {**kept['last'], 'started': kept['last']['started'] - seconds, 'checked': kept['last']['checked'] - seconds, 'next': 0.0}
@@ -545,9 +545,12 @@ class StatusKept(unittest.TestCase):
         self.decide(gone, 'complete')
         self.store.suggest('new', 'Book the room', 'Body', [2])
         release = self.held_up()
-        for read in (lambda: self.as_a_request(self.recent), self.as_a_request):
+        for first in (True, False):
+            asked = time.monotonic()
             with patch('machine.app.status.STATUS_WAIT', 0.05):
-                out = read()
+                out = self.as_a_request(self.recent if first else self.status)
+            self.assertLess(time.monotonic() - asked, 10, 'never waits for the build')
+            self.assertEqual('_kept' in out, first)
             shown = {c['title']: c['status'] for c in out['suggestions']}
             self.assertEqual((shown['Reply to Sam'], shown['Call Ann'], shown['Book the room']), ('completed', 'pending', 'pending'))
             self.assertTrue(out.pop('_kept', 7200) >= 7200)
