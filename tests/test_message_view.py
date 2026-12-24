@@ -220,6 +220,12 @@ SAMPLES = {
     'rankshift.trend': ev('rankshift', 'trend:1', 'rankshift.trend', 'Example Tools AI visibility, last 30 days',
                           'Visibility by day: 2026-11-14 11.8%, 2026-11-15 12.4%\nAverage visibility: 12.1%\nMost cited sources: example.org (24 answers)',
                           **{'brand': 'Example Tools', 'from': '2026-10-16', 'to': '2026-11-15', 'source_url': 'https://dashboard.rankshift.ai/'}),
+    'search_console.day': ev('search', 'day:1', 'search_console.day', 'acme.example in Google Search, 2026-11-15',
+                             'Clicks: 40\nImpressions: 1,000\nClick rate: 4.0%\nAverage position: 14.3',
+                             **{'brand': 'acme.example', 'day': '2026-11-15', 'source_url': 'https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aacme.example'}),
+    'search_console.trend': ev('search', 'trend:1', 'search_console.trend', 'acme.example in Google Search, last 28 days',
+                               'Clicks: 1,120 (up 12% from 1,000)\nClicks by week, from: 2026-11-02 270, 2026-11-09 280\nTop searches: example tools (200 clicks · 900 impressions · position 1.2)',
+                               **{'brand': 'acme.example', 'from': '2026-10-19', 'to': '2026-11-15', 'source_url': 'https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aacme.example'}),
     'trakkr.day': ev('trakkr', 'day:1', 'trakkr.day', 'Example Tools AI visibility, 2026-11-15',
                      'Visibility score: 42.3 of 100\nPresence: 61.0% of AI answers mention it\nCompetitors: Rival One 55.0',
                      **{'brand': 'Example Tools', 'day': '2026-11-15', 'source_url': 'https://trakkr.ai/'}),
@@ -328,6 +334,12 @@ class Rules(unittest.TestCase):
                 self.assertIsNone(TIMESTAMP.search(s), (kind, s))
                 self.assertIsNone(INTERNAL.search(s), (kind, s))
                 self.assertIsNone(RAW.search(s), (kind, s))
+
+    def test_an_overviews_first_day_is_no_sender(self):
+        for kind in ('rankshift.trend', 'trakkr.trend', 'search_console.trend'):
+            m = SAMPLES[kind]['metadata']
+            row = message_view.list_row(kind, SAMPLES[kind]['title'], SAMPLES[kind]['body'], m if isinstance(m, dict) else json.loads(m))
+            self.assertEqual(row['who'], '')
 
     def test_nothing_said_twice(self):
         for kind, o in self.items.items():

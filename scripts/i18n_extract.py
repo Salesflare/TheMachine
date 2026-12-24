@@ -430,6 +430,7 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
 SERVER_TEXT = {
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
+    'machine/setup/search_console.py': ['ASKS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
     'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon

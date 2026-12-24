@@ -14,7 +14,7 @@ from machine import connection_state
 ITEM = re.compile(r'(.+?) \(?(-?\d[\d,]*(?:\.\d+)?)(%?)(?: ([^()]*))?\)?')  # "Oak 12.3%", "oak.example (6,246 answers)"
 ONE = re.compile(r'(-?\d[\d,]*(?:\.\d+)?)(%?)(?: .*)?')  # "12.3% (mentioned in 14 of 138 AI answers)", "42.3 of 100"
 MOST = 16  # rows in a table of a page
-LOWER = ('average_rank',)  # numbers that are better when lower
+LOWER = ('average_rank', 'average_position')  # numbers that are better when lower
 
 
 def kinds_of(service):
@@ -50,7 +50,8 @@ def lines(body):
 def called(label):
     """A service's own label for a number, in the page's words and language."""
     return {'Visibility': t('AI visibility'), 'Visibility score': t('AI visibility score'), 'Share of voice': t('Share of voice'), 'Citation rate': t('Citation rate'),
-            'Presence': t('Presence'), 'Average rank when mentioned': t('Average rank'), 'Mentions': t('Mentions')}.get(label, label)
+            'Presence': t('Presence'), 'Average rank when mentioned': t('Average rank'), 'Mentions': t('Mentions'), 'Clicks': t('Clicks'), 'Impressions': t('Impressions'), 'Click rate': t('Click rate'),
+            'Average position': t('Average position')}.get(label, label)
 
 
 def slug(label):
@@ -81,12 +82,14 @@ def stored(app, db, account, withheld):
 def brand_source(service, account, brand, rows, several, asked=None):
     """What one brand of a service has: its numbers by day, next to the competitors', and its tables."""
     prefix, metrics, first, models, cited = f'{service}/{brand}/', {}, None, None, None
+    tops = {}  # a site's top searches and pages (connectors/search_console.py)
     for row in rows:
         day = row['occurred_at'][:10]
         if 'from' in row['metadata']:  # a period's row: only what no day says
             cited = next(((v, c) for label, v, c in lines(row['body']) if label == 'Most cited sources'), None)
             if cited:
                 last = (row['metadata']['from'], row['metadata'].get('to') or day)
+            tops = {label: values for label, values, _ in lines(row['body']) if label in ('Top searches', 'Top pages')} or tops
             models = models or next((v for label, v, _ in lines(row['body']) if label.startswith('By AI model')), None)
             continue
         for label, values, _ in lines(row['body']):
@@ -113,6 +116,9 @@ def brand_source(service, account, brand, rows, several, asked=None):
         days = (dt.date.fromisoformat(last[1]) - dt.date.fromisoformat(last[0])).days + 1
         count = t('Answers citing it, last {} days', days) if 'answer' in cited[1] else t('Citations, last {} days', days)
         tables[prefix + 'sources'] = dict(name=t('Most cited sources'), columns=[t('Site'), count], rows=lambda _: [[n, shown(v, u)] for n, v, u in cited[0][:MOST]], fixed=True, top=8)
+    for label, slot, name, column in (('Top searches', 'searches', t('Top searches'), t('Searches')), ('Top pages', 'pages', t('Top pages'), t('Page'))):
+        if label in tops:
+            tables[prefix + slot] = dict(name=name, columns=[column, t('Clicks, last {} days', 28)], rows=lambda _, found=tops[label]: [[n, shown(v, u)] for n, v, u in found[:MOST]], fixed=True, top=8)
     if asked:
         tables[prefix + 'questions'] = dict(name=t('Questions where AI names you least'), columns=[t('Question'), t('Names you, all AI models'), t('Names instead')],
                                             rows=lambda days: weakest(*asked, days), top=3)

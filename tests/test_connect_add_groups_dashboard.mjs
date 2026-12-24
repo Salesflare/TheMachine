@@ -38,6 +38,7 @@ const sources=[
  S('google_meet','Google Meet','meetings','Meeting transcripts and Gemini notes from Google Meet.',{hosted_signin:'google_meet'}),
  S('intercom','Intercom','customers','Customer conversations in your Intercom workspace.',{hosted_signin:'intercom'}),
  S('linkedin','LinkedIn','chat','Your LinkedIn messages.'),
+ S('search_console','Google Search Console','analytics','How your sites do in Google Search: clicks, searches and pages.'),
  S('trakkr','Trakkr','analytics','How often AI answers mention your brand, next to your competitors.'),
  S('rankshift','Rankshift','analytics','How often AI answers mention your brand, next to your competitors.'),
  S('rss','RSS feed','other','Posts from the feeds you follow.'),
@@ -122,7 +123,7 @@ try{
    assert.deepEqual(rest.find(g=>g.head==='Meetings').tiles.map(x=>x.name),['Google Meet','Teams meetings','Zoom']);
    assert.deepEqual(rest.find(g=>g.head==='Projects and tasks').tiles.map(x=>x.name),['Shortcut','Trello']);
    assert.deepEqual(rest.find(g=>g.head==='Code').tiles.map(x=>x.name),['Codex','GitHub']);
-   assert.deepEqual(rest.find(g=>g.head==='Analytics').tiles.map(x=>[x.name,x.logo]),[['Rankshift','brand/logos/rankshift.svg'],['Trakkr','brand/logos/trakkr.svg']]);
+   assert.deepEqual(rest.find(g=>g.head==='Analytics').tiles.map(x=>[x.name,x.logo]),[['Google Search Console','brand/logos/search_console.svg'],['Rankshift','brand/logos/rankshift.svg'],['Trakkr','brand/logos/trakkr.svg']]);
    // Teams: two tiles, one sign-in, both connected
    const chat=tile('Chat','Microsoft Teams'),meet=tile('Meetings','Teams meetings');
    assert.deepEqual([chat.what,chat.signin,chat.on,meet.what,meet.signin,meet.on],['Chats and meeting chats from Teams. Replies only after you press Send.','teams',true,

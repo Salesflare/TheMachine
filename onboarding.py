@@ -325,6 +325,8 @@ def catalog(config, *, waiting=()):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
         if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
+        if service == 'search_console' and config.get('manage_url'):
+            continue  # a hosted Machine: its Google sign-in has no Search Console yet, so nothing is offered that can't work
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config):
             continue
         setup = setup_of(service) or {}
@@ -840,7 +842,7 @@ def missing(config, account):
         if account.get(key) in (value if isinstance(value, tuple) else (value,)):
             return f'{key} is still the example value'
     names = [account['credential']] if account.get('credential') else []
-    if account.get('transport') == 'gog':
+    if account.get('transport') in ('gog', 'gog-search'):
         names.append('gog-password')
     microsoft = account.get('service') in MICROSOFT
     if account.get('transport') == 'broker' and microsoft:
@@ -889,7 +891,7 @@ PROGRAMS = {'gog': 'gog (gogcli)', 'gh': 'GitHub’s gh', 'wacli': 'wacli'}
 
 def program_of(service_name):
     """Which of PROGRAMS reads a source, or '' (Node.js, or a reader that comes with the app)."""
-    google = service_name == 'docs' or service_name in service_registry.of(signin='google')
+    google = service_name in ('docs', 'search_console') or service_name in service_registry.of(signin='google')
     transports = (service_registry.SERVICES.get(service_name) or {}).get('transports') or ()
     return 'gog' if google else next((p for p in PROGRAMS if p in transports), '')
 
@@ -2081,7 +2083,8 @@ def step_microsoft(config, account, ui):
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare, 'ticktick': step_ticktick,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
-         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step}
+         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step,
+         'search_console': lambda *step: importlib.import_module('machine.setup.search_console').step(*step)}
 
 
 def sources():
@@ -2254,6 +2257,9 @@ def disconnect(config_path, account_id):
     elif kind == 'ticktick' and not account.get('credential_variable'):
         from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
+    elif kind == 'search_console':
+        from connectors.search_console import forget  # noqa: PLC0415 - as Todoist's
+        forget(config, account)  # its own sign-in only: never the one for mail and calendar
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account

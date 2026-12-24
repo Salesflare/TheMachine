@@ -45,6 +45,7 @@ From [Simple Icons](https://simpleicons.org) 16.30, released under
 | `googlephotos.svg` | Google Photos | googlephotos |
 | `googleplay.svg` | Google Play | googleplay |
 | `googletasks.svg` | Google Tasks | googletasks |
+| `search_console.svg` | Google Search Console | googlesearchconsole |
 | `hubspot.svg` | HubSpot | hubspot |
 | `icloud_calendar.svg` | iCloud Calendar | icloud |
 | `instagram.svg` | Instagram | instagram |
