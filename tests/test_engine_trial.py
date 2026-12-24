@@ -262,6 +262,7 @@ class Trials(Settings):
             self.assertEqual(server.wrong, [])
             way = routes.route(self.config)
             self.assertEqual((way.kind(), way.searches(), way.window), ('openai', True, routes.WINDOW))
+            self.assertIn('input_image', json.dumps(server.asked))
             self.assertNotIn('code word', json.dumps(server.asked))  # it is known how much it takes, and it is paid for
             self.assertEqual(once.run(self.config, 'Hello', engine=self.engine), 'OK, fine.')
             self.assertEqual(server.wrong, [])
