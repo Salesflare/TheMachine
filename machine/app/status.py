@@ -324,7 +324,8 @@ class StatusApp:
         early = args.get('recent')
         with phase('status_cache'):
             recent = self.status_recent(done, early=early) if early or answering() else None
-            built = recent[0] if recent else answering() and self.status_after_press(done) or self.status_kept(done)
+            recent = recent or early and self.status_older(done)
+            built = recent[0] if recent else answering() and (self.status_after_press(done) or (self.status_older(done, STATUS_WAIT) or (None,))[0]) or self.status_kept(done)
         with phase('status_live'):
             result = self.status_fresh(built, str(args.get('agent') or ''))
         if recent and early:
@@ -372,11 +373,36 @@ class StatusApp:
             return None
         if last['checked'] > written:
             return last['result']
-        with phase('status_patch'), kept['patch_lock']:  # made once for every page that asks after the same press
+        return self.status_patch(kept, last)
+
+    def status_patch(self, kept, last):
+        """status_patched, made once for every page that asks after the same press or at the same time."""
+        with phase('status_patch'), kept['patch_lock']:
             made = kept.get('patched')
-            if not made or made[0] is not last or made[1] <= self._status_written or time.monotonic() - made[1] >= STATUS_WAIT * 2:
+            if not made or made[0] is not last or made[1] <= self.__dict__.get('_status_written', float('-inf')) or time.monotonic() - made[1] >= STATUS_WAIT * 2:
                 made = kept['patched'] = (last, time.monotonic(), self.status_patched(last))
             return made[2]
+
+    def status_older(self, done, wait=0.0):
+        """The app opened after a while (nothing kept from the last STATUS_RECENT): (the kept status with its to-dos and
+        connections as they are now, its age), while the current one is built on the side. That build is every part of
+        the page, 5 to 22 s on a busy computer, and whoever opened the app looked at the list from before all that time. A page's first
+        read shows it as a copy and asks again; a poll waits `wait` for the current one first, and its next has the rest.
+        None: nothing kept, another config, an action since that isn't about one to-do."""
+        kept = self.__dict__.get('_status_kept') or {}
+        last = kept.get('each', {}).get(done)
+        whole = self.__dict__.get('_status_whole', float('-inf'))
+        if not last or last['checked'] <= whole or last['mark'][0][2] != self.status_config():
+            return None
+        asked = time.monotonic()
+        aside(lambda: self.status_kept(done, side=True), 'status')
+        if wait:
+            with phase('status_wait'), kept['news']:
+                kept['news'].wait_for(lambda: (kept['each'].get(done) or last)['checked'] > asked, wait)
+            now_kept = kept['each'].get(done)
+            if now_kept and now_kept['checked'] > asked:
+                return now_kept['result'], 0
+        return {**self.status_patch(kept, last), 'connectors': self.status_connectors()}, int(asked - last['started'])
 
     def status_patched(self, last):
         """The kept status with the to-dos made again that changed since its build began: the ones the owner acted on, and
@@ -488,7 +514,8 @@ class StatusApp:
         elif isinstance(card, str):
             cards = self.__dict__.setdefault('_status_cards', {})
             cards[card] = at
-            for old in [c for c, was in list(cards.items()) if at - was > STATUS_RECENT]:  # no kept list is that old
+            made = [e['started'] for e in (self.__dict__.get('_status_kept') or {}).get('each', {}).values()]
+            for old in [c for c, was in list(cards.items()) if was < min(made, default=at - STATUS_RECENT)]:  # no kept list is that old
                 cards.pop(old, None)
         else:
             self.__dict__['_status_whole'] = at
