@@ -534,7 +534,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(ci.PORTABLE, 'tested-portable')
         options = re.search(r'\n      portable_only:\n(?:        .*\n)+', self.WORKFLOW).group(0)
         self.assertIn('        default: none\n', options)
-        self.assertIn('        options: [none, macos, windows, both]\n', options)
+        self.assertIn('        options: [none, macos, windows, both, installs]\n', options)
 
 
 class Merge(unittest.TestCase):
