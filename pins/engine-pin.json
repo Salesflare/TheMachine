@@ -1,11 +1,11 @@
 {
   "repository": "Salesflare/TheMachine",
-  "tag": "engine-021b79e365bd",
-  "source": "021b79e365bdfe35a0f84595a3d50ef3354198a9e147ca8740c8d0d1f4ec412c",
+  "tag": "engine-66ad6988dc29",
+  "source": "66ad6988dc29d9fcd87b07d87cd72bde2b72dd7ecc7e00af29a5c4d9a80b0bc3",
   "sha256": {
-    "darwin_amd64": "80d204aa1547920fe21b5fc02216f9316e91a4d5d22ba79b38c7bb210f418c79",
-    "darwin_arm64": "fc94c958efcffe9f3a35cd5af94ed2f5239905c21c210c81c8e6760ded9542b3",
-    "linux_amd64": "7bd033c9bbc07dd71630a614b996c035a0b5bcb06a376b358d79e07bd5548564",
-    "linux_arm64": "1ecd17cd7f68ac11580b6e1f6a7378b318fc58a3a006addc04f992b53af3d307"
+    "darwin_amd64": "dfc2991b2352c7e6eb37166082bd7dbafd7f1c4ace37a059778db6f019a8b85b",
+    "darwin_arm64": "fa438be8478f8c26b8f0d40598fc6ee49c6d797fa64c388949cf4484a3f5ce5a",
+    "linux_amd64": "1b3fb9b8809d1de58821110318646851b7e2105b1c925a01f51406a14305f83a",
+    "linux_arm64": "edf77c870a319994e611ea7deb84dfe0069655dea165276a6df68a8541c05ebb"
   }
 }
