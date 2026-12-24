@@ -189,7 +189,7 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn('own_loop_browser is off', json.dumps(self.fake.asked[1]['input'], ensure_ascii=False))
 
     def test_a_stopped_run_hands_nothing_over(self):
-        run = mock.Mock(kind=KINDS['preparation'], switched=owner_settings.Settings(), stopped=True, done=None, seen=None, before=(), told=(), config={}, config_path='', browser=None, typed=None)
+        run = mock.Mock(kind=KINDS['preparation'], switched=owner_settings.Settings(), stopped=True, done=None, seen=None, before=(), told=(), config={}, config_path='', browser=None, typed=None, codes=None)
         run.switched.openclaw, run.switched.unmapped = True, {owner_settings.NO_BROWSER: ('browser',)}
         run.act.return_value = {'active': True}
         self.assertIn('no longer running', tools.call(run, 'c', 'browser', '{"action": "open"}'))
