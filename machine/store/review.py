@@ -103,7 +103,8 @@ TEAM_INBOX_RULE = ('Mail to {}, an address the owner marked as the team\'s: othe
 
 
 # Who an Intercom conversation is assigned to, for the review (Store.intercom_assignments): a teammate's is context only.
-INTERCOM_ASSIGNED = {'owner': 'Assigned to the owner in Intercom', 'nobody': 'Not assigned to anyone in Intercom yet',
+INTERCOM_ASSIGNED = {'owner': 'Assigned to the owner in Intercom, so asked of the owner: a to-do, unless it was answered or solved since, here or in another message of the batch',
+                     'nobody': 'Not assigned to anyone in Intercom yet',
                      'team': 'In a team inbox in Intercom, no one assigned yet: the team picks it up (Whose it is)',
                      'unknown': 'Assigned to someone in Intercom; whether that is the owner isn\'t known yet'}
 
