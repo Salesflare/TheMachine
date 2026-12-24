@@ -127,7 +127,7 @@ def _evidence(db, event_ids, read_now=True):
         return []
     if not read_now:
         return [(i, None) for i in dict.fromkeys(ids)]
-    versions = dict(db.execute(f"SELECT id,version FROM events WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall())
+    versions = dict(db.execute("SELECT id,version FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)).fetchall())
     return [(i, versions.get(i)) for i in dict.fromkeys(ids)]
 
 
@@ -152,7 +152,7 @@ def _side(db, suggestion_id, event_ids, accounts):
     if not ids:
         return None
     from machine.store import facts  # imported late, as row_sides does
-    found = [r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+    found = [r[0] for r in db.execute("SELECT DISTINCT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))]
     return facts.suggestion_scope(found, accounts) if found else None
 
 
@@ -361,8 +361,8 @@ def resting_on(db, event_ids, limit=200, state=None):
                       (*ids, *((state,) if state else ()), int(limit))).fetchall()
     rested = {}
     if rows:
-        for r in db.execute(f"SELECT proposal_id,event_id,event_version FROM proposal_evidence WHERE proposal_id IN ({','.join('?' * len(rows))}) "
-                            'ORDER BY rowid', [r['id'] for r in rows]):
+        for r in db.execute('SELECT proposal_id,event_id,event_version FROM proposal_evidence WHERE proposal_id IN (SELECT value FROM json_each(?)) '
+                            'ORDER BY rowid', (json.dumps([r['id'] for r in rows]),)):
             rested.setdefault(r['proposal_id'], []).append([r['event_id'], r['event_version']])
     return [{'id': r['id'], 'suggestion_id': r['suggestion_id'], 'revision': r['revision'], 'state': r['state'], 'made_by': r['made_by'],
              'said_by': r['said_by'], 'run': r['run_id'], 'made_at': r['made_at'], 'logged_at': r['logged_at'], 'title': r['title'], 'body': r['body'],

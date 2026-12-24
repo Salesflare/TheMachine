@@ -73,7 +73,7 @@ def use_view(db, use_events):
     ids = json.loads(use_events or '[]')
     if not ids:
         return None
-    kinds = [r[0] for r in db.execute('SELECT kind FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(ids)) + ')', ids)]
+    kinds = [r[0] for r in db.execute('SELECT kind FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))]
     return {'n': len(kinds), 'mail': all(k in USE_MAIL_KINDS for k in kinds)} if kinds else None
 
 
@@ -148,30 +148,37 @@ def awaiting_match(watch, event, owner_slack_ids=(), theirs=()):
     return not watch['sender'] or (m.get('sender_id') or m.get('from') or '') == watch['sender']
 
 
-def conversation_where(watch):
-    """(SQL, values) for a watch's own conversation, or None when it names none. With + on the other columns SQLite
-    reads it by that conversation's index (events_thread_id, events_channel, events_chat, events_conversation): its few
-    messages, not all the account's since."""
+# A watch's own conversation (own_conversation says which, with its values). With + on the other columns SQLite reads it by
+# that conversation's index (events_thread_id, events_channel, events_chat, events_conversation): its few messages, not all
+# the account's since.
+CONVERSATIONS = {'thread': "json_extract(metadata,'$.thread_id')=?", 'channel': "json_extract(metadata,'$.channel_id')=?",
+                 'chat': "(json_extract(metadata,'$.chat_id')=? OR json_extract(metadata,'$.conversation_id')=?)"}
+# awaiting_answer's query for each: that conversation, or the whole account; every message since, those after an id, or one
+_AWAITING = {(own, among): 'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE ' + (
+             f'{CONVERSATIONS[own]} AND {some}+account_id=? AND +kind=? AND +occurred_at>? AND deleted=0 ORDER BY +occurred_at' if own else
+             f'{some}account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at')
+             for own in (None, *CONVERSATIONS) for among, some in (('all', ''), ('after', 'id>? AND '), ('one', 'id=? AND '))}
+
+
+def own_conversation(watch):
+    """(which of CONVERSATIONS, its values) for a watch's own conversation, or None when it names none."""
     if watch['kind'] == 'gmail.message':
-        where, value = "json_extract(metadata,'$.thread_id')=?", watch.get('thread_id')
+        which, value = 'thread', watch.get('thread_id')
     elif watch['kind'] == 'slack.message':
-        where, value = "json_extract(metadata,'$.channel_id')=?", watch.get('channel_id')
+        which, value = 'channel', watch.get('channel_id')
     else:
-        where, value = "(json_extract(metadata,'$.chat_id')=? OR json_extract(metadata,'$.conversation_id')=?)", watch.get('conversation')
-    return (where, (value,) * where.count('?')) if value else None
+        which, value = 'chat', watch.get('conversation')
+    return (which, (value,) * CONVERSATIONS[which].count('?')) if value else None
 
 
 def awaiting_answer(db, watch, owner_slack_ids, event_id=None, after=0):
     """Find a reply, or recheck just the chosen event before acting on it. `after`: only among events newer than this ID."""
     theirs = awaited_addresses(db, watch)
-    where = 'id=? AND ' if event_id is not None else 'id>? AND ' if after else ''
-    params = (event_id,) if event_id is not None else (after,) if after else ()
+    among, params = ('one', (event_id,)) if event_id is not None else ('after', (after,)) if after else ('all', ())
     # An email that isn't a promise's may be answered outside its thread (awaiting_match)
-    own = conversation_where(watch) if event_id is None and (watch.get('promise') or watch['kind'] != 'gmail.message') else None
-    where, params, by = (own[0] + ' AND ' + where, (*own[1], *params), '+') if own else (where, params, '')
-    return next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE ' + where +
-                                       f'{by}account_id=? AND {by}kind=? AND {by}occurred_at>? AND deleted=0 ORDER BY {by}occurred_at',
-                                       (*params, watch['account_id'], watch['kind'], watch['since']))
+    own = own_conversation(watch) if event_id is None and (watch.get('promise') or watch['kind'] != 'gmail.message') else None
+    which, values = own or (None, ())
+    return next((e for e in db.execute(_AWAITING[which, among], (*values, *params, watch['account_id'], watch['kind'], watch['since']))
                  if awaiting_match(watch, dict(e), owner_slack_ids, theirs)), None)
 
 
@@ -242,7 +249,7 @@ def taken_in(db, card_id):
     """Note the version of each of the to-do's evidence messages now: what it was built from (edited_news)."""
     ids = json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (card_id,)).fetchone()[0] or '[]')
     versions = {str(r['id']): r['version'] for r in db.execute(
-        'SELECT id,version FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+        'SELECT id,version FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))} if ids else {}
     db.execute('UPDATE suggestions SET evidence_versions=? WHERE id=?', (encoded(versions), card_id))
 
 
@@ -256,7 +263,7 @@ def edited_news(db, card, title, body, event_ids):
     if not seen:
         return False
     edited = any(r['version'] > seen.get(str(r['id']), r['version']) for r in db.execute(
-        'SELECT id,version FROM events WHERE id IN (' + ','.join('?' * len(event_ids)) + ')', event_ids))
+        'SELECT id,version FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(event_ids)),)))
     return edited and (body[:5000] != card['body'] or title[:300] not in (card['title'], card['title_suggested']))
 
 
@@ -441,7 +448,7 @@ def same_thread_card(db, rows, days=60):
         ids = json.loads(card['event_ids'] or '[]')
         if not ids:
             continue
-        evidence = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids).fetchall()
+        evidence = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),)).fetchall()
         if thread_keys(evidence) & keys:
             return card
     return None
@@ -471,7 +478,7 @@ def owner_card_alike(db, own, rows, event_ids, project=None, limit=4):
             held = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)]
             same = bool(ids & set(held))
             if not same and keys and held:
-                evidence = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(held)) + ')', held).fetchall()
+                evidence = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(held)),)).fetchall()
                 same = bool(thread_keys(evidence) & keys)
             if same:
                 found[card['id']] = {'id': card['id'], 'title': card['title'], 'status': card['status']}
@@ -976,7 +983,7 @@ class CardsStore:
         suggested, title = title, current_title(card, title)
         old_ids = browsing_refs.kept(db, json.loads(card['event_ids'] or '[]'))  # one kept before the rule goes; a new one is refused
         ids = [*event_ids, *[i for i in old_ids if i not in event_ids]]  # the newest evidence leads the source line
-        evidence = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
+        evidence = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))}
         accounts = sorted(set(json.loads(card['account_ids'] or '[]')) | {r['account_id'] for r in rows})
         if card['area']:  # moved by the owner (move_card): it stays in that area, whatever account the new signal came in on
             accounts = json.loads(card['account_ids'] or '[]')
@@ -1125,8 +1132,8 @@ class CardsStore:
         ids = json.loads(card['event_ids'] or '[]')
         if event_id not in ids:
             ids.append(event_id)  # after the main source, which keeps leading the source line
-        rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN ('
-                                                    + ','.join('?' * len(ids)) + ')', ids)}
+        rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                    (json.dumps(ids),))}
         db.execute('UPDATE suggestions SET based_on=?,event_ids=?,source_line=? WHERE id=?',
                    (event_id, encoded(ids), source_line([rows[i] for i in ids if i in rows], db), suggestion_id))
         return {'based_on': event_id}
@@ -1457,7 +1464,7 @@ class CardsStore:
             asked = json.loads(row['use_events'] or '[]') if row['prep'] == 'blocked' and not row['error'] else []
             if not asked or row['status'] not in todo_states.RUN_CAN_ASK:  # pending: a prepared-ahead run's blocker
                 raise OwnerError('Nothing is waiting for that on this to-do')
-            live = browsing_refs.kept(db, [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(asked)) + ')', asked)])
+            live = browsing_refs.kept(db, [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(list(asked)),))])
             if not live:
                 raise OwnerError('Those messages are gone')
             view = use_view(db, encoded(live))

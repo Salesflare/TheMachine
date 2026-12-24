@@ -215,14 +215,14 @@ def address_names(db, addresses, *, people=None):
     if not addresses:
         return {}
     wanted = sorted({'email:' + a for a in addresses})
-    marks = ','.join('?' * len(wanted))
+    asked = (json.dumps(wanted),)
     contacts = {}
     for address, person in (people or {}).items():
         contacts.setdefault(person['node'], []).append(address)
     try:
-        rows = [*db.execute(f"SELECT * FROM graph_nodes WHERE kind='person' AND id IN ({marks})", wanted),
-                *graph_identifiers.rows(db, 'n.*', wanted, f"SELECT n.* FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
-                                        f"WHERE n.kind='person' AND j.value IN ({marks})", wanted)]
+        rows = [*db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", asked),
+                *graph_identifiers.rows(db, 'n.*', wanted, "SELECT n.* FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
+                                        "WHERE n.kind='person' AND j.value IN (SELECT value FROM json_each(?))", asked)]
         if extra := contacts.keys() - {r['id'] for r in rows}:
             rows.extend(db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
                                    (json.dumps(sorted(extra)),)))

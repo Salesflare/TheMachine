@@ -118,7 +118,7 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=()):
         return {}
     said = {int(n['event_id']): str(n.get('next') or '').strip() for n in _lines(no_todo)}
     answered = {*said, *(int(r['event_id']) for r in _lines(replies))}
-    rows = {r['id']: r for r in db.execute(f"SELECT id,account_id,kind,title,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(batch))}) AND deleted=0", sorted(batch))}
+    rows = {r['id']: r for r in db.execute('SELECT id,account_id,kind,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0', (json.dumps(sorted(batch)),))}
     saved = {i for i in batch if any(db.execute(q, (i,)).fetchone() for q in SAVED)}
     carded = {i for i in batch if db.execute(SAVED[0], (i,)).fetchone()}
     found = {}
