@@ -54,7 +54,7 @@ else makes it read again.
   **Automatic** falls back to this Machine.
 
 On Included AI, WhatsApp voice notes go through the control plane instead, whatever OpenClaw lists as configured
-(`whatsapp_voice.included`, flag `whatsapp_voice_included`, off by default). When it says not now (the month's voice share
+(`whatsapp_voice.included`, flag `whatsapp_voice_included`, on by default). When it says not now (the month's voice share
 or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation never goes there:
 it stays on the Machine.
 
