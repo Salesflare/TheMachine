@@ -4,15 +4,26 @@ either, and held a release for it.
 
 One trap: json_each gives a number as a number, and SQLite never matches that to a TEXT column (WHERE source_id IN
 (SELECT value FROM json_each('[7]')) misses '7', where IN (?) with 7 found it). So a list for a TEXT column holds text:
-json.dumps([str(i) for i in ids]) wherever an id could be a number. FOLDERS are the ones checked so far; a folder joins once its queries are fixed text."""
+json.dumps([str(i) for i in ids]) wherever an id could be a number.
+
+FOLDERS have none left. LEFT (fixed_sql_left.json) counts the ones other files still have, per function: none of them lets
+outside text in, and a new one doesn't come in. Rewrote some? python3 tests/test_fixed_sql.py --lower takes them out."""
 import ast
+import collections
+import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SQL = re.compile(r'\s*\(?\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\s', re.I)
+SQL = re.compile(r'\s*\(?\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH|CREATE|ALTER|DROP)\s', re.I)
+PART = re.compile(r'\s(?:AND|OR|WHERE|ORDER BY|SET)\s')  # more of a query, for the end of one
+RUNS = {'execute', 'executemany', 'executescript', 'query', '_rows', '_chunks'}  # what takes a query, whatever the text starts with
 HINT = 'write the query as fixed text: IN (SELECT value FROM json_each(?)) with json.dumps(list) for a list'
+
+LEFT = Path(__file__).with_name('fixed_sql_left.json')
+NOT_PRODUCT = ('tests/', 'evals/')
 
 FOLDERS = (
     'machine/chat_stores',
@@ -35,6 +46,10 @@ def pieces(node):
     elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         yield from pieces(node.left)
         yield from pieces(node.right)
+    elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        yield from pieces(node.left)
+        for part in node.right.elts if isinstance(node.right, ast.Tuple) else (node.right,):
+            yield from pieces(part)
     elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'format':
         for part in (node.func.value, *node.args, *(k.value for k in node.keywords)):
             yield from pieces(part)
@@ -84,17 +99,21 @@ def set_names(function):
 
 
 def put_together(source):
-    """[(line, function, part)] for the queries in this source with a part that isn't the code's own text."""
-    out = []
+    """[(line, function, part)] for the queries in this source with a part that isn't the code's own text. A query made
+    outside a function is made when the module loads, from the code alone."""
+    out, runs = [], set()
 
     def look(node, function, names):
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 look(child, child.name, {**names, **set_names(child)})
                 continue
-            if isinstance(child, (ast.JoinedStr, ast.BinOp, ast.Call)):
+            if isinstance(child, ast.Call) and getattr(child.func, 'attr', getattr(child.func, 'id', None)) in RUNS:
+                runs.update(id(a) for a in child.args[:2])
+            if function and isinstance(child, (ast.JoinedStr, ast.BinOp, ast.Call)):
                 parts = list(pieces(child))
-                if parts != [child] and isinstance(parts[0], ast.Constant) and isinstance(parts[0].value, str) and SQL.match(parts[0].value):
+                text = parts[0].value if isinstance(parts[0], ast.Constant) and isinstance(parts[0].value, str) else ''
+                if parts != [child] and (SQL.match(text) or any(isinstance(p, ast.Constant) and PART.match(str(p.value)) for p in parts) or (id(child) in runs and any(SQL.search(ast.unparse(p)) or not isinstance(p, ast.Constant) for p in parts))):
                     out.extend((child.lineno, function, ast.unparse(p)) for p in parts if not fixed(p, names))
                     continue
             look(child, function, names)
@@ -103,7 +122,31 @@ def put_together(source):
     return out
 
 
+def left():
+    """{file: {function: how many}} of the queries put together in the product's files outside FOLDERS."""
+    out = {}
+    for path in sorted(ROOT.rglob('*.py')):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith((*NOT_PRODUCT, *(f + '/' for f in FOLDERS))) or any(p.startswith('.') or p in ('node_modules', 'build') for p in path.relative_to(ROOT).parts):
+            continue
+        found = collections.Counter(function for _, function, _ in put_together(path.read_text(encoding='utf-8')))
+        if found:
+            out[rel] = dict(sorted(found.items()))
+    return out
+
+
 class FixedSql(unittest.TestCase):
+    def test_no_new_query_is_put_together(self):
+        listed, new, fewer = json.loads(LEFT.read_text(encoding='utf-8')), [], []
+        for rel, found in (now := left()).items():
+            for function, n in found.items():
+                if n > (had := listed.get(rel, {}).get(function, 0)):
+                    new += [f'{rel}:{line} {function}: {part}' for line, name, part in put_together((ROOT / rel).read_text(encoding='utf-8')) if name == function][had - n:]
+        for rel, had in listed.items():
+            fewer += [f'{rel} {function}' for function, n in had.items() if n > now.get(rel, {}).get(function, 0)]
+        self.assertEqual(new, [], HINT)
+        self.assertEqual(fewer, [], 'fixed text now, moved or gone: python3 tests/test_fixed_sql.py --lower')
+
     def test_queries_are_fixed_text(self):
         wrong, stays, files = [], set(), 0
         for folder in FOLDERS:
@@ -127,9 +170,14 @@ class FixedSql(unittest.TestCase):
                      "db.execute('SELECT 1 FROM {}'.format(table))",
                      "marks = ','.join('?' * len(ids)); db.execute(f'DELETE FROM t WHERE id IN ({marks})', ids)",
                      "db.executemany(f'UPDATE {table} SET a=?', ids)",
+                     "db.execute('SELECT 1 FROM t WHERE id IN (%s)' % ','.join('?' * len(ids)), ids)",
+                     "db.execute(ROWS.format(table=table))",
+                     "sql = ROWS; db.execute(sql + f' AND id IN ({ids})')",
+                     "return f'CREATE TRIGGER t AFTER INSERT ON {table} BEGIN SELECT 1; END'",
+                     "sql, args = OPEN, []; sql = sql + f' AND id IN ({ids})'",
                      "sql = 'SELECT 1 FROM t WHERE ' + table; db.execute(sql)",
                      "where = 'a=1'; where += table; db.execute(f'SELECT 1 FROM t WHERE {where}')"):
-            self.assertEqual(len(seen(body)), 1, body)
+            self.assertTrue(seen(body), body)
         for body in ("db.execute('SELECT 1 FROM t WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))",
                      "db.execute(f'SELECT 1 FROM t WHERE {OPEN} AND {states.sql(states.CLOSED)}')",
                      "db.execute('SELECT a' + (',b' if table else '') + ' FROM t')",
@@ -139,4 +187,9 @@ class FixedSql(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    if sys.argv[1:] == ['--lower']:  # never up: a new one stays a failure
+        before, now = json.loads(LEFT.read_text(encoding='utf-8')), left()
+        kept = {rel: {f: min(n, now[rel][f]) for f, n in had.items() if f in now.get(rel, {})} for rel, had in before.items()}
+        LEFT.write_text(json.dumps({rel: had for rel, had in kept.items() if had}, indent=1) + '\n', encoding='utf-8')
+    else:
+        unittest.main()
