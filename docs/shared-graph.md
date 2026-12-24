@@ -533,6 +533,11 @@ everything (`machine/shared_graph/since.py`):
 - Anything else, the daily snapshot, a round that couldn't send everything, or a restart: it reads everything. Who gets
   what is decided by the same rules either way.
 
+Which threads are automated mail, and which have someone kept private on them, comes from every message of the Work
+Fleet's accounts. What's shared and a publish compare each message's stored text with a digest kept in memory and open
+only the stretches of messages where something changed (`machine/shared_graph/messages.py`). A change to who is private,
+the accounts, the company's domains, your addresses or the rules themselves, or a restart, opens all of them again.
+
 Passing blobs on to a teammate who [asked](#catching-up) lists this Machine's copies again only when one came or went.
 
 A receiver opens a blob only when:
