@@ -15,6 +15,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -37,7 +38,6 @@ KNOWN = {
     'action: message info',
     'action: message person',
     'action: read around',
-    'action: to-do chat',
     'page: calendar, month',
     'page: calendar, week',
     'page: done to-dos',
@@ -123,6 +123,17 @@ class Steps:
             yield self
 
 
+def read_ahead(app, most=60):
+    """Waits for what an opened to-do has read ahead on a thread of its own (prep_context.ready_soon): it counts whole with
+    the call that asked for it. Else it is cut off wherever that call ends, another number each time, and the rest falls on
+    the next operation."""
+    end = time.monotonic() + most
+    while app._ready()['asked']:
+        if time.monotonic() > end:
+            raise TimeoutError('read ahead')
+        time.sleep(0.005)
+
+
 def sweep(folder, size):
     """({operation: steps}, {operation: how it failed}). The steps are the dearer of nothing changed and one new mail, each the least of two (what another thread did
     meanwhile is left out); a background step's first round too, which is where a look at everything hides."""
@@ -143,6 +154,7 @@ def sweep(folder, size):
                         said = call()
                         if kind == 'page' and isinstance(said, tuple) and said[0] >= 400:
                             failed[name] = f'HTTP {said[0]}'
+                        read_ahead(app)
                     except Exception as error:  # noqa: BLE001 - told in the test's own message
                         failed[name] = type(error).__name__
                     runs[state].append(steps.total() - before)
