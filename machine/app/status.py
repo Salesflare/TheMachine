@@ -16,7 +16,7 @@ import agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
-from machine import bot, busy_threads
+from machine import bot, busy_threads, feature_flags
 from machine.app import ai_signin, inbox, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
@@ -801,7 +801,7 @@ class StatusApp:
             LOG.warning('setup card error=%s', type(error).__name__); result['setup_card'] = None
         if self.config.get('living_pages') is True:
             result['living_pages'] = True
-        if self.config.get('robot_at_work') is True:
+        if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
