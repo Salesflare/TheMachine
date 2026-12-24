@@ -36,6 +36,7 @@ from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
 from machine.search import passages
 from machine.owner_error import OwnerError
+from machine import table_names
 from machine.text import ellipsis
 
 # One model turn's share of a transcript, in UTF-8 bytes: the prompt goes to the model as one program argument, which
@@ -541,8 +542,9 @@ def due(db, current, calendars):
     db.execute(TABLE)
     since = (current - dt.timedelta(days=RECENT_DAYS + 1)).isoformat()
     kinds = meeting_mail.RECORDS
-    rows = db.execute(f"SELECT id,kind,source_id,occurred_at,metadata FROM events WHERE kind IN ({','.join('?' * len(kinds))}) AND deleted=0 "
-                      "AND occurred_at>=? AND source_id NOT LIKE 'machine-notes:%' ORDER BY occurred_at DESC LIMIT 200", (*kinds, since)).fetchall()
+    rows = db.execute(f"SELECT id,kind,source_id,occurred_at,metadata FROM events WHERE account_id IN {table_names.ACCOUNTS} "
+                      f"AND kind IN ({','.join('?' * len(kinds))}) AND deleted=0 "
+                      "AND occurred_at>=? AND source_id NOT LIKE 'machine-notes:%' ORDER BY occurred_at DESC,id LIMIT 200", (*kinds, since)).fetchall()
     jobs = {r[0] for r in db.execute('SELECT event_id FROM meeting_writes')}
     out = []
     for r in rows:

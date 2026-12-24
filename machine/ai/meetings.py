@@ -14,6 +14,7 @@ import json
 from machine.graph import core as graph
 from machine.meetings import meeting_notes
 from machine.sources.calendar import calendar_owned
+from machine import table_names
 
 CHANNEL = 'meeting'  # what search_messages calls them
 TURNS = 5  # lines of a transcript that make notes one, however much else is in them
@@ -81,7 +82,8 @@ def of(db, event_ids):
     days = [graph.parse_time(r['occurred_at']) for r in rows.values()]
     if not days:
         return out
-    near = db.execute('SELECT id,kind,source_id,body,occurred_at,metadata FROM events WHERE deleted=0 AND kind IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<=?',
+    near = db.execute(f'SELECT id,kind,source_id,body,occurred_at,metadata FROM events WHERE account_id IN {table_names.ACCOUNTS} AND deleted=0 '
+                      'AND kind IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<=? ORDER BY id',
                       (json.dumps(KINDS), (min(days) - dt.timedelta(days=1)).isoformat(), (max(days) + dt.timedelta(days=2)).isoformat()))
     for note in sorted(near, key=lambda n: KINDS.index(n['kind'])):
         meeting = meeting_notes.match(db, dict(note))
