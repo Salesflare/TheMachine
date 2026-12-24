@@ -229,7 +229,7 @@ class Send(unittest.TestCase):
         action = self.ready()
         self.assertEqual((action['to_name'], action['as_name'], action['admin_id']), ('Casey Customer', 'Alex Example', '42'))
         self.assertEqual(n.preview(action), 'Intercom reply to Casey Customer, as Alex Example\n\nYes, under Settings > Export.')
-        for bad in ({'conversation_id': '999'}, {'account_id': 'intercom-fleet', 'conversation_id': '8'}, {'label': 'Close it'},
+        for bad in ({'conversation_id': '999'}, {'account_id': 'intercom-fleet', 'conversation_id': '8'},
                     {'message_type': 'note'}, {'admin_id': '43'}, {'assignee_id': '43'}, {'body': 'a' * 10001}, {'body': ' '}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)

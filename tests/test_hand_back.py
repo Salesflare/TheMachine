@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import machine.main as machine_main
 import next_actions
@@ -15,7 +16,7 @@ DRAFT = {'kind': 'email', 'label': 'Send reply', 'account_id': 'work', 'to': ['c
 FINISH = {'kind': 'finish', 'label': 'Pay the invoice', 'instructions': 'Pay it'}
 LINK = {'kind': 'open', 'label': 'Open the document', 'url': 'https://docs.example/d/1'}
 LOST = 'This save lost the email step “Send reply” that an earlier save of this run had'
-BAD = {**DRAFT, 'label': 'x' * 200}
+BAD = {**DRAFT, 'to': ['no address']}
 ENDS = ({'outcome': 'done'}, {'outcome': 'answered'}, {'outcome': 'needs_you', 'needs': 'confirm the retention period'},
         {'outcome': 'needs_you', 'needs': 'How long do you keep files?'})
 
@@ -60,6 +61,14 @@ class HandBack(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Slack reads'):
             self.save(DRAFT, **more)
 
+    def test_a_step_that_can_never_be_saved_is_not_asked_back(self):
+        """A reply on a doc without Google's reply consent: the refusal asks for the words and a link instead, and that save goes through."""
+        refused = next_actions.NotHere('Posting doc replies is not on for this account')
+        with patch.object(self.app, 'save_prepared', side_effect=refused), self.assertRaises(next_actions.NotHere):
+            self.save(DRAFT)
+        self.save(LINK)
+        self.assertEqual(self.stored(), ('prepared', 'needs_you', ['open']))
+
     def test_a_held_step_comes_back_whole_and_saves(self):
         self.hold()
         with self.assertRaisesRegex(ValueError, LOST) as caught:
@@ -81,7 +90,7 @@ class HandBack(unittest.TestCase):
                         self.save(*link, **end)
 
     def test_a_refused_step_comes_back_to_be_corrected(self):
-        with self.assertRaisesRegex(ValueError, 'label'):
+        with self.assertRaisesRegex(ValueError, 'email addresses'):
             self.save(BAD)
         with self.assertRaisesRegex(ValueError, 'corrected when it was refused'):
             self.save(outcome='answered')

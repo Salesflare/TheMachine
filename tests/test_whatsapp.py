@@ -169,7 +169,7 @@ class WhatsAppSend(unittest.TestCase):
   self.assertEqual((action['chat_id'],action['to_name'],action['max_length']),(CHAT,'Sam',4000))
   self.assertEqual(n.preview(action),'WhatsApp message to Sam\n\nYes, Friday works.')
   self.assertEqual(machine_cards.controls(self.row())['blocks'][0]['buttons'][0]['label'],'Send reply')
-  for bad in ({'chat_id':'999@s.whatsapp.net'},{'account_id':'other-whatsapp'},{'account_id':'work'},{'label':'Post it'},
+  for bad in ({'chat_id':'999@s.whatsapp.net'},{'account_id':'other-whatsapp'},{'account_id':'work'},
               {'body':'a'*4001},{'body':' '},{'media':['a.png']},{'to':'+3247000'}):
    with self.assertRaises(ValueError,msg=bad):self.save(**bad)
   with self.assertRaises(ValueError):n.revise(action,body='a'*4001)

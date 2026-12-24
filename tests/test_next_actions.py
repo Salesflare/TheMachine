@@ -379,6 +379,7 @@ class NextActions(unittest.TestCase):
                             'Reply':'Send','Send':'Send','Send reply':'Send reply','Send to Sam':'Send to Sam'}.items():
             self.assertEqual(n.label(n.validate(self.draft(label=given),config,['work'])),shown,given)
         self.assertEqual([step_labels.send_label(kind,'Reply on X') for kind in ('x','intercom','whatsapp')],['Reply on X','Reply on X','Send'])
+        self.assertEqual([step_labels.send_label('doc_reply',label) for label in ('Plaatsen','Reply')],['Post reply','Reply'])
 
     def test_a_last_step_says_what_it_does_and_what_goes_out(self):
         config=self.app().config
