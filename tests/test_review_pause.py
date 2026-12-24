@@ -186,6 +186,8 @@ class ReviewPause(unittest.TestCase):
         self.openclaw.write_text(json.dumps(config))
         self.assertIsNone(self.app.included_over())  # Included AI isn't set up beside it: they left it
         self.openclaw.write_text(json.dumps({**config, 'models': {'providers': {'included': {}}}}))
+        self.assertTrue(self.app.switch_hold())  # a few seconds, until OpenClaw has read the new model (tests/test_ai_switch_waits.py)
+        self.app.ai_switched = (time.monotonic() - model_pacing.SWITCH_SETTLE, a.now())
         self.step(None)
         self.assertIsNone(self.app.model_pause())
         self.assertEqual(self.app.included_over(), {'until': month, 'name': 'ChatGPT'})

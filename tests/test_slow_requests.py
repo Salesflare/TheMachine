@@ -62,9 +62,27 @@ class SlowRequests(unittest.TestCase):
                 holding()
         prefix = f'slow database write holder=holding thread={threading.current_thread().name} held=6.000s'
         self.assertEqual([r.getMessage() for r in lines.records],
-                         [f'{prefix} cpu=1.000s suppressed=0 longest=0.000s',
-                          f'{prefix} cpu=2.000s suppressed=2 longest=40.000s',  # of the two not logged, not the last one's 7 s
-                          f'{prefix} cpu=1.000s suppressed=0 longest=0.000s'])
+                         [f'{prefix} cpu=1.000s suppressed=0 longest=0.000s slowest=0.0s none -',
+                          f'{prefix} cpu=2.000s suppressed=2 longest=40.000s slowest=0.0s none -',  # of the two not logged, not the last one's 7 s
+                          f'{prefix} cpu=1.000s suppressed=0 longest=0.000s slowest=0.0s none -'])
+
+    def test_a_long_write_says_which_stretch_of_it_was_slow(self):
+        with self.app.store.connect() as db:
+            db.execute('CREATE TABLE slow_write(body TEXT)')
+
+        def query(db):
+            db.execute('INSERT INTO slow_write VALUES(dawdle(0.3))')
+
+        def code(db):
+            time.sleep(0.3)
+            db.execute("INSERT INTO slow_write VALUES('non-loggable')")
+        for work, what in ((query, 'query'), (code, 'between')):
+            with patch.object(timing, '_SLOW_WRITES', {}), patch.object(timing, 'SLOW_WRITE_SECONDS', 0.2), self.assertLogs(a.LOG, 'WARNING') as lines:
+                with self.app.store.connect() as db:
+                    db.create_function('dawdle', 1, lambda seconds: time.sleep(seconds) or 'non-loggable')
+                    db.execute('BEGIN IMMEDIATE')
+                    work(db)
+            self.assertRegex(lines.records[0].getMessage(), rf' slowest=0\.[3-9]s {what} test_slow_requests\.{work.__name__}:\d+$')
 
     def test_a_short_write_stays_quiet_and_a_request_that_holds_the_lock_is_named(self):
         with self.app.store.connect() as db:

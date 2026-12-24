@@ -7,6 +7,7 @@
  "${wonNow.length?",
  "(a chat)",
  "(a closeness)",
+ "(a level)",
  "(hover:hover) and (pointer:fine)",
  "(hover:none) and (pointer:coarse)",
  "(pointer: coarse)",

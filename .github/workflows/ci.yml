@@ -320,7 +320,7 @@ jobs:
         if: contains(fromJSON(needs.plan.outputs.files)[matrix.shard], 'test_mobile_shell.py')
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: corretto  # Amazon's build: on 2026-12-24 Temurin's site refused every download (403) and stopped a release
           java-version: '21'
       - name: Keep restic between runs
         # tests/test_backup.py backs up and restores with restic itself (RealRestic), only on the shard that runs it. It
