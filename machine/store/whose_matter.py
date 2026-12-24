@@ -189,3 +189,31 @@ def words_of_old(db, card, event_ids, config, text):
     or about. A to-do of their own with those words would name the wrong customer."""
     old, news = sides(db, card, event_ids, config)
     return (named(old.names, news.names, text) or called(old.orgs, text)) and not (named(news.names, old.names, text) or called(news.orgs, text))
+
+
+def words_of_another(db, card, event_ids, config, text, open_cards):
+    """The open to-do whose people these new words for this to-do are about, when they name nobody of its own: a review
+    once wrote customer A's request over customer B's right to-do, from B's own message (2026-12-24). None when they name
+    someone this to-do or these messages are from or about, when its messages speak of that other person too, or when
+    nobody can be read from them."""
+    read = lambda ids: db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                  (json.dumps(sorted(ids)),)).fetchall()
+    rows = read({int(i) for i in [*json.loads(card['event_ids'] or '[]'), *event_ids]})
+    if any(r['kind'] == 'owner.card' for r in rows):
+        return None  # the owner's own to-do: who they mean is theirs to know
+    try:
+        owner = graph.Owner(config, db)
+        mine = Side(db, rows, owner)
+        said = set(folding.words(text))
+        if not mine.names or called(mine.orgs, text) or any((w := name_words(n)) and w <= said for n in mine.names):
+            return None
+        for other in open_cards:
+            if other['id'] == card['id']:
+                continue
+            side = Side(db, read({int(i) for i in json.loads(other['event_ids'] or '[]')}), owner)
+            of_other = lambda words: named(side.names, mine.names, words) or called(side.orgs, words)
+            if not side.ids & mine.ids and not side.orgs & mine.orgs and of_other(text) and not of_other(mine.text) and not named(mine.names, side.names, text):
+                return other
+    except (sqlite3.Error, ValueError, TypeError):
+        pass  # what can't be read refuses nothing
+    return None
