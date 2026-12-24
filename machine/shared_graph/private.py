@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 
+from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
 
@@ -140,37 +141,117 @@ def with_fleet(db, suggestion_id):
     return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
+class Private(set):
+    """The addresses and '@domain's kept private, and with them (gone: forgotten_people.private) those of someone who was
+    deleted permanently while kept private, of whom only hashes are left: asked by address, never listed."""
+
+    def __init__(self, keys=(), gone=None):
+        super().__init__(keys)
+        self.gone = gone
+
+    def __contains__(self, key):
+        return super().__contains__(key) or self.gone is not None and key[:1] != '@' and self.gone(key)
+
+    def __bool__(self):
+        return len(self) > 0 or self.gone is not None
+
+
+def stored(db):
+    """{who is kept private by hand (share_private's node id): the identifiers kept with the choice, their own left out}."""
+    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return {r[0]: set() for r in db.execute('SELECT node_id FROM share_private')}  # before this version's first start of it
+    out = {}
+    for node, text in db.execute('SELECT node_id,identifiers FROM share_private'):
+        try:
+            kept = json.loads(text or '[]')
+        except ValueError:
+            kept = []
+        out[node] = {str(i) for i in kept if i} - {node} if isinstance(kept, list) else set()
+    return out
+
+
+def on_now(db, identifiers):
+    """{identifier: the person in the Graph who has it now} of these."""
+    return {r[1]: r[0] for r in db.execute(
+        "SELECT n.id,i.value FROM graph_nodes n, json_each(json_insert(coalesce(json_extract(n.info,'$.identifiers'),'[]'),'$[#]',n.id)) i "
+        "WHERE n.kind='person' AND i.value IN (SELECT value FROM json_each(?))", (json.dumps(sorted(identifiers)),))}
+
+
+def by_side(db):
+    """Of share_private, who isn't there by the owner's Keep private: people of their own life, or at an organization kept
+    private, whose record left the Graph (store): `by` is 'side', or that organization's id, and they are let go of with its
+    Keep private. Private toward the team as they were; back in the Graph, their record says."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return set()
+    return {r[0] for r in db.execute("SELECT node_id FROM share_private WHERE by IS NOT NULL")}
+
+
+def store(db, others=None, mine=None):
+    """After a build: each person kept private with the identifiers they have now, and those they had before that are on
+    nobody else, kept with the choice. A choice under an id that is somebody's other identifier now is theirs: folded
+    into it, or gone with it when the owner switched it off. others: {person: (identifiers, why)} of who was private before this
+    build for another reason (join_keys.private_otherwise): one who left is kept too (by_side), until they are back.
+    mine: whether an identifier is the owner's own by now, which is nobody's to keep private. Writes only what changed."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return  # added by shared_graph.ensure, at its next use
+    rows, sided, mine = stored(db), by_side(db), mine or (lambda i: False)
+    whys = {n: why for n, (_, why) in (others or {}).items() if n not in rows}
+    others = {n: ids for n, (ids, _) in (others or {}).items() if n not in rows}
+    people = {n for n in rows if not n.startswith(('org:', 'project:'))}
+    if not people and not others:
+        return
+    has = {r[0]: {str(i) for i in json.loads(r[1] or '[]')} for r in db.execute(
+        "SELECT id,json_extract(info,'$.identifiers') FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
+        (json.dumps(sorted(people)),))}
+    on = on_now(db, people.union(others, *(rows[n] for n in people), *others.values()))
+    new = {n: rows[n] | has.get(n, set()) for n in people if not (n in sided and n in on)}
+    for n in sorted(set(new) - set(has)):
+        # under the person who has it now, else (they left, and are back) under the one who has another of theirs
+        back = on.get(n) or next((on[i] for i in sorted(new[n]) if on.get(i) in new and on[i] in has), None)
+        if back:
+            if back in new:
+                new[back] |= new[n] | {n}
+            del new[n]
+    new.update((n, ids) for n, ids in others.items() if n not in on)
+    new = {n: {i for i in ids if on.get(i, n) == n and not mine(i)} - {n} for n, ids in new.items() if not mine(n)}
+    from machine.shared_graph import core as shared_graph  # noqa: PLC0415 - it imports this module, and owns the table
+    shared_graph.write_private(db, people - set(new), {n: ids for n, ids in new.items() if n in rows and ids != rows[n]},
+                               {n: ids for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})}, whys)
+
+
 def left_the_graph(db, nodes):
-    """The addresses and '@domain's of those kept private (nodes: share_private's ids) who are not in the Graph now: silent
-    longer than it reads back (graph.HORIZON_DAYS), or deleted. The owner's choice outlives the record: their old threads and
-    what comes with them on it from now on stay private, also before the next build. An address that is on someone in the
-    Graph follows that person's own choice instead. With the addresses the owner joined to theirs by hand."""
-    asked = {n for n in nodes if n.startswith(('email:', 'org:')) and not n.startswith('org:named:')}
+    """The addresses and '@domain's of those kept private (nodes: share_private's ids) that are on nobody in the Graph now:
+    they were silent longer than it reads back (graph.HORIZON_DAYS), were deleted, or no longer use that address. The
+    owner's choice outlives the record: their old threads and what comes with them on it from now on stay private, also
+    before the next build. An address that is on someone in the Graph follows that person's own choice instead. With
+    those kept with the choice (stored), and the ones the owner joined to theirs by hand."""
+    rows = {n: ids for n, ids in stored(db).items() if n in nodes}
+    asked = {n for n in {*rows, *nodes}.union(*rows.values()) if n.startswith(('email:', 'org:')) and not n.startswith('org:named:')}
     lost = asked - {r[0] for r in db.execute('SELECT id FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(asked)),))}
     if not lost:
-        return set()
+        return Private(gone=forgotten_people.private(db))
     joined, more = [tuple(r) for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1')], True
     while more:
         more = {x for pair in joined if lost.intersection(pair) for x in pair if x.startswith('email:')} - lost
         lost |= more
-    marks = json.dumps(sorted(lost))
-    lost -= {r[0] for r in db.execute("SELECT i.value FROM graph_nodes n, json_each(n.info,'$.identifiers') i WHERE n.kind='person' "
-                                      'AND i.value IN (SELECT value FROM json_each(?))', (marks,))}
+    lost -= set(on_now(db, lost))
     lost -= {'org:' + str(r[0]) for r in db.execute("SELECT json_extract(info,'$.domain') FROM graph_nodes WHERE kind='org' "
-                                                    "AND 'org:'||json_extract(info,'$.domain') IN (SELECT value FROM json_each(?))", (marks,))}
-    return {n[6:].lower() if n.startswith('email:') else '@' + n[4:].lower() for n in lost}
+                                                    "AND 'org:'||json_extract(info,'$.domain') IN (SELECT value FROM json_each(?))", (json.dumps(sorted(lost)),))}
+    return Private((n[6:].lower() if n.startswith('email:') else '@' + n[4:].lower() for n in lost), forgotten_people.private(db))
 
 
-def kept_by_hand(db):
-    """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
-    private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
+def kept_by_hand(db, accounts=()):
+    """row -> whether someone the owner always keeps private is on this message or on another of its thread or
+    conversation (as the Team Graph has it: Kept): a person or organization with Keep private (share_private), or an
+    address or domain with that rule (share_rules). For a few rows: a Scope reads far more. accounts: the Machine's own."""
     try:
-        keys = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
-        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+        rules = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')} - by_side(db)
     except sqlite3.OperationalError:
         return lambda row: False  # no Shared Graph here
+    keys = left_the_graph(db, nodes)
+    keys |= rules
     if nodes:
-        keys |= left_the_graph(db, nodes)
         marks = json.dumps(sorted(nodes))
         for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
                             "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
@@ -179,15 +260,25 @@ def kept_by_hand(db):
             keys |= {str(i)[6:].lower() for i in (r[0], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
             if info.get('domain'):
                 keys.add('@' + str(info['domain']).lower())
-    marks = json.dumps(sorted(nodes))
+    if not keys and not nodes:
+        return lambda row: False
+    marks, threads = json.dumps(sorted(nodes)), {}
 
     def kept(row):
-        if not keys and not nodes:
-            return False
         meta = row['metadata'] if isinstance(row['metadata'], dict) else _metadata(row['metadata'])
-        return (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
+        if (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
                 or bool(nodes) and bool(db.execute('SELECT 1 FROM graph_events WHERE event_id=? AND node_id IN (SELECT value FROM json_each(?)) LIMIT 1',
-                                                   (row['id'], marks)).fetchone()))
+                                                   (row['id'], marks)).fetchone())):
+            return True
+        unit = unit_of(row['kind'], meta, row['id'])
+        if unit.startswith('ev:'):
+            return False  # a thread of its own
+        if unit not in threads:
+            if None not in threads:
+                threads[None] = _ByHand(db, {*accounts, row['account_id']}, keys, nodes)
+            threads[None].accounts.add(row['account_id'])
+            threads[unit] = any(unit in part for part in threads[None].private_among({unit}, {row['account_id']}))
+        return threads[unit]
     return kept
 
 
@@ -307,6 +398,10 @@ class Kept:
             return False
         return not domains.isdisjoint(DOMAIN.findall(low))
 
+    def _gone_on(self, raw):
+        """_maybe for someone deleted while kept private: only their address, whole, can be looked up (Private.gone)."""
+        return bool(ESCAPED.search(raw)) or any(self.private_ids.gone(a.lower()) for a in ADDRESS.findall(raw))
+
     def _most(self, accounts):
         """Whether these accounts (a JSON list) hold a good part of all messages, as the accounts a Machine shares do:
         reading the table through (THROUGH) is then a few times faster than going account by account through the index
@@ -344,7 +439,8 @@ class Kept:
                         later.append(e['id'])
                     continue
                 mail = auto and kind in MAIL
-                maybe = private and (kind == 'slack.message' or e['id'] in linked or self._maybe(raw, domains))
+                maybe = private and (kind == 'slack.message' or e['id'] in linked or self._maybe(raw, domains)
+                                     or self.private_ids.gone is not None and self._gone_on(raw))
                 if not (mail or maybe):
                     continue
                 metadata = json.loads(raw)
@@ -415,7 +511,7 @@ class Kept:
             prefix, _, value = unit.partition(':')
             if unit.startswith(('linkedin.message:', 'x.dm:')):
                 prefix, value = 'conversation', unit.split(':', 1)[1]
-            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat',
+            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat', 'sig': 'chat',
                   'teams': 'chat', 'cal': 'meeting'}.get(prefix, prefix)].add(value.split(':')[0] if prefix == 'sl' else value)
         # a key is asked as text and as a number, as json_extract gives either
         both = lambda name: json.dumps(sorted({v for x in rest.get(name, ()) for v in ((x, int(x)) if x.isdigit() else (x,))}, key=str))
@@ -512,3 +608,26 @@ class Kept:
             found = {t for t in asked if memo.get(t)}
         self._automated = found
         return found
+
+
+class _ByHand(Kept):
+    """What Kept reads a thread's messages for (private_among), for kept_by_hand: no Fleet, only who is private by hand."""
+
+    def __init__(self, db, accounts, keys, nodes):
+        from machine.shared_graph import kept as shared_graph_kept  # noqa: PLC0415 - it imports this module
+        self._db, self.accounts, self.private_ids = db, set(accounts), keys
+        self._private_found, self._private_memo, self._counted = {}, {}, {}
+        self.slack_email = shared_graph_kept.slack_places(db, self.accounts)[2]
+        self.private_events = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?))',
+                                                        (json.dumps(sorted(n for n in nodes if not n.startswith('project:'))),))}
+
+    def _most(self, accounts):
+        if accounts not in self._counted:  # which way it reads, never what it finds: counted once
+            self._counted[accounts] = super()._most(accounts)
+        return self._counted[accounts]
+
+    def private_address(self, address):
+        return address in self.private_ids or '@' + address.rsplit('@', 1)[-1] in self.private_ids
+
+    def slack_people(self, metadata):
+        return [self.slack_email[u] for u in graph.slack_members_on(metadata) if self.slack_email.get(u)]

@@ -20,6 +20,7 @@ someone leaves."""
 from __future__ import annotations
 
 import collections
+import contextlib
 import copy
 import datetime as dt
 import hashlib
@@ -131,7 +132,7 @@ MEMBER_ID = re.compile(r'[A-Za-z0-9_.:@-]{1,80}')  # a Fleet member's id, as crm
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_lines(event_id INTEGER PRIMARY KEY,thread TEXT,line TEXT NOT NULL,at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL,identifiers TEXT,by TEXT);
 CREATE TABLE IF NOT EXISTS share_rules(key TEXT PRIMARY KEY,choice TEXT NOT NULL,name TEXT,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_meta(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS share_out(fleet TEXT NOT NULL,kind TEXT NOT NULL,key TEXT NOT NULL,hash TEXT NOT NULL,at TEXT NOT NULL,
@@ -223,6 +224,11 @@ def _ensure(db):
         # it, so "Share these?" asks once per group, not once per thread
         db.execute('ALTER TABLE share_threads ADD COLUMN grp TEXT')
         db.execute('ALTER TABLE share_threads ADD COLUMN suggest TEXT')
+    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        db.execute('ALTER TABLE share_private ADD COLUMN identifiers TEXT')  # what they go by (JSON), for once the Graph lets go of them
+        db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # not by the owner's hand (private.by_side)
+        with contextlib.suppress(sqlite3.OperationalError):  # no Graph yet
+            shared_graph_private.store(db)  # now, from their records as they are: the next build may let go of an address
     import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
@@ -455,18 +461,29 @@ def set_hand(db, event_id, choice):
     return thread
 
 
+def write_private(db, gone=(), identifiers=None, new=None, by=None):
+    """share_private's rows after a build (private.store) or for someone back after a deletion: those that go, those with
+    other identifiers now ({node: identifiers}), and new ones, by the owner's hand or for by[node] (private.by_side)."""
+    db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(gone)])
+    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in (identifiers or {}).items()])
+    db.executemany('INSERT OR IGNORE INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,?)',
+                   [(n, now(), json.dumps(sorted(ids)), (by or {}).get(n)) for n, ids in (new or {}).items()])
+
+
 def keep_private(db, node_id, on=True):
     node = str(node_id)  # a project made a moment ago (machine/projects/split.py) counts before the next build puts it in the graph
     if not (node[:8] == 'project:' and node[8:].isdigit() and db.execute('SELECT 1 FROM projects WHERE id=?', (int(node[8:]),)).fetchone()) \
             and not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone():
         raise OwnerError('Not in the graph')
+    ensure(db)
+    kept = shared_graph_private.stored(db)
+    row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
+    ids = {node, *map(str, (json.loads(row[0] or '{}').get('identifiers') or []) if row else []), *kept.get(node, ())}
     if on:
-        db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (str(node_id), now()))
-    else:
-        # with what it was set under before a join gave them another id: that one would hold again once they leave the Graph
-        row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
-        ids = json.loads(row[0] or '{}').get('identifiers') or [] if row else []
-        db.execute('DELETE FROM share_private WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([node, *ids]),))
+        db.execute('INSERT OR REPLACE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (node, now(), json.dumps(sorted(ids - {node}))))
+    else:  # with every identifier kept with it, also as one of another choice: none of them holds again once they leave the Graph
+        ids |= {r[0] for r in db.execute('SELECT node_id FROM share_private WHERE by=?', (node,))}  # who left the Graph while at this organization
+        write_private(db, ids, {n: k - ids for n, k in kept.items() if n not in ids and k & ids})
     return bool(on)
 
 
@@ -553,7 +570,7 @@ class Scope(shared_graph_private.Kept):
         # Only-you boards and projects (graph.hidden_project_ids: a project's own visibility, else its board's): nothing of
         # them goes, and neither does any thread one of their messages is in (graph.hidden_event_ids)
         self.only_you = {'project:' + str(i) for i in graph.hidden_project_ids(db)}
-        self.kept = set(self.private)  # Keep private by hand: never, also not on a board shared by name
+        self.kept = self.private - shared_graph_private.by_side(db)  # Keep private by hand: never, also not on a board shared by name
         self.private |= self.only_you
         self.hidden_events = graph.hidden_event_ids(db) if self.only_you else set()
         self.hidden_threads = threads_of(db, self.hidden_events)
@@ -566,7 +583,7 @@ class Scope(shared_graph_private.Kept):
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = shared_graph_private.left_the_graph(db, self.kept)
+        self.private_ids = shared_graph_private.left_the_graph(db, self.private - self.only_you)
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)

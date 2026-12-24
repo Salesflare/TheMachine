@@ -932,10 +932,10 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
-    private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
+    private, others = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
-    graph_joins.keep_private(db, private)
+    graph_joins.keep_private(db, private, others, owner)
     graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
@@ -2312,7 +2312,10 @@ def create_record(db, kind, args, now, owner=None):
         if found:
             return {'node_id': found['id'], 'name': found['name'], 'existing': True}
         # deleted before, added back by the owner: no longer kept out (by name only when it has no address)
-        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)))
+        was_private = bool(email and (kept := forgotten_people.private(db)) and kept(email))
+        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)) | ({'private:' + email} if was_private else set()))
+        if was_private:  # and still kept private, now with the switch on their page to change it
+            graph_joins.private_again(db, identifier)
         org_id = None
         if org.startswith('org:'):
             row = db.execute("SELECT id,name FROM graph_nodes WHERE id=? AND kind='org'", (org,)).fetchone()
@@ -3663,6 +3666,7 @@ def fold_write(db, stays, goes, strength, last, signals, info):
     for sql in ('DELETE FROM graph_links WHERE a=?1 OR b=?1', 'DELETE FROM graph_events WHERE node_id=?1', 'DELETE FROM graph_nodes WHERE id=?1'):
         db.execute(sql, (goes,))
     db.execute('UPDATE graph_nodes SET strength=?,last_at=?,signals=?,info=? WHERE id=?', (strength, last, signals, json.dumps(info), stays))
+    graph_joins.private_joined(db, stays, goes)
 
 def merge_all(db, pairs, now):
     """Merge all: the owner merges every listed Same person? pair at once. Only pairs still asked count, so a pair marked
@@ -3802,6 +3806,7 @@ def delete_person(db, node_id, config, now):
     for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall():  # aliases joined by hand
         if r['a'] in ids or r['b'] in ids:
             ids = sorted(set(ids) | {r['a'], r['b']})
+    ids = sorted(graph_joins.private_known_as(db, ids))
     emails = sorted({i.split(':', 1)[1].lower() for i in ids if i.startswith('email:')})
     if emails and _table(db, 'identity_names'):  # their other channels, known by their address
         ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (SELECT value FROM json_each(?))', (json.dumps(emails),))})
@@ -3816,6 +3821,7 @@ def delete_person(db, node_id, config, now):
     # large store: before the first write, so nobody else waits for the database, then what came in meanwhile.
     origins, last = _messages_of(db, owner, forgotten(db, keys))
     forgotten_people.remember(db, keys, now)
+    graph_joins.private_gone(db, ids, info, now)  # Keep private outlives them, for the mail of others they are on
     gone = forgotten(db)
     origins.update(_messages_of(db, owner, gone, last)[0])
     dropped = list(origins)
