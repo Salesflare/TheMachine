@@ -8,6 +8,7 @@ fifty small reads; the line compares with the one from just before its request. 
 import collections
 import os
 import re
+import resource
 import threading
 import time
 
@@ -60,6 +61,64 @@ def look():
         _pictures.append(_picture())
     finally:
         _lock.release()
+
+
+_parts = threading.local()  # .going: the parts of the work this thread is timing (Parts)
+
+
+def _used():
+    """(clock, CPU s, bytes from the disk, faults that had to be read back in, s it could run and no processor was free) of this thread."""
+    faults = resource.getrusage(resource.RUSAGE_THREAD).ru_majflt if hasattr(resource, 'RUSAGE_THREAD') else 0
+    try:
+        with open('/proc/thread-self/schedstat', encoding='ascii') as f:
+            queued = int(f.read().split()[1]) / 1e9
+    except (OSError, ValueError, IndexError):
+        queued = 0.0
+    return time.monotonic(), time.thread_time(), disk_read() or 0, faults, queued
+
+
+def part(name):
+    """This thread's work goes on with this part (a fixed word), when it is timed (Parts)."""
+    going = getattr(_parts, 'going', None)
+    if going is not None:
+        going.next(name)
+
+
+class Parts:
+    """with Parts() as parts: what each part of a thread's work took, for a line about a slow one: whether it computed,
+    read from the disk, had its memory brought back from swap or waited is seen in no other number."""
+
+    def __enter__(self):
+        self.before, _parts.going = getattr(_parts, 'going', None), self
+        self.took, self.name, self.at = {}, 'start', _used()
+        self.first = self.at
+        return self
+
+    def next(self, name):
+        now = _used()
+        self.took[self.name] = [a + b - c for a, b, c in zip(self.took.get(self.name, (0,) * len(now)), now, self.at)]
+        self.name, self.at = name, now
+
+    def __exit__(self, *error):
+        self.next('')
+        _parts.going = self.before
+
+    @staticmethod
+    def _says(took):
+        wall, cpu, read, faults, queued = took
+        return f'{wall:.1f}s cpu={cpu:.1f}s read={read / 1e6:.0f}MB faults={faults} no_core={queued:.1f}s'
+
+    def line(self):
+        """'seconds=18.4s cpu=2.7s read=829MB faults=0 no_core=0.1s swapped=216MB parts=cards:9.1/0.8/400/0,…': of each part its
+        seconds, CPU, MB read and faults, the longest first."""
+        try:
+            with open('/proc/self/status', encoding='ascii') as f:
+                swapped = next(int(row.split()[1]) // 1024 for row in f if row.startswith('VmSwap'))
+        except (OSError, ValueError, StopIteration):
+            swapped = 0
+        longest = sorted(self.took.items(), key=lambda p: -p[1][0])[:6]
+        return (f"seconds={self._says([b - a for a, b in zip(self.first, self.at)])} swapped={swapped}MB parts="
+                + ','.join(f'{name}:{t[0]:.1f}/{t[1]:.1f}/{t[2] / 1e6:.0f}/{t[3]}' for name, t in longest))
 
 
 def began(part):
