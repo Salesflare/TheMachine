@@ -705,8 +705,8 @@ class DecisionsStore:
                                   ('invoice.payment_failed', 'charge.dispute.created') for r in rows)
 
     def looks_handled(self, suggestion_id, reason, event_ids, *, private_reason=False):
-        """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification
-        was still held (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
+        """A later signal suggests an open to-do is already done. It looks done for a day, then closes by itself
+        (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
         reason = no_you(' '.join(str(reason or '').split()))  # an event line: never "You ..."
         if not 5 <= len(reason) <= 200 or not event_ids:
             raise ValueError('Give a short plain reason (5-200 characters) and the event_ids that show it')
@@ -1650,9 +1650,9 @@ class DecisionsStore:
         "Closed by itself: <what showed it>", with Undo for a day. So the list only holds what is really open, also on a
         Machine whose owner never goes through Looks done. A run that only judged it done already (outcome
         already_done, no message behind it) never closes it: it keeps looking done until the owner's Mark done or Not
-        done. If its first notification was held when the evidence came in and has never gone out, close without the
-        grace period. One that was snoozed when the sign came in gets its day from the end of the snooze: while it sleeps
-        nobody sees that it looks done (2026-12-24: it closed the moment it was back). Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
+        done. The day starts when the owner can know of it: at the end of its snooze, and not before the time its first
+        notification was planned for when that never went out (none goes for one that looks done). Both closed unseen
+        before (2026-12-24: two to-dos five minutes after they were made). Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
         a send is under way. The first run after an update also closes ones that stood long enough already.
         Returns the closed ids."""
         stamp, closed = now(), []
@@ -1675,15 +1675,14 @@ class DecisionsStore:
                 except ValueError:
                     said = None
                 proof = said.get('event_ids') if isinstance(said, dict) else ()
-                woke = db.execute('SELECT max(at) FROM todo_moves WHERE suggestion_id=? AND from_status=?', (row['id'], todo_states.SNOOZED)).fetchone()[0] or ''
-                if max(since, woke) > cutoff and not (
-                    proof and not woke and (row['deliver_after'] or '') > since
-                    and not db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND "
-                                       "(message_id IS NOT NULL OR notification_message_id IS NOT NULL "
-                                       "OR last_notified_at IS NOT NULL OR pushed_at IS NOT NULL "
-                                       "OR status IN ('sending','uncertain','sent'))", (row['id'],)).fetchone()
-                ):
-                    continue  # already shown or not held: leave time to say Not done
+                seen = db.execute('SELECT max(at) FROM todo_moves WHERE suggestion_id=? AND from_status=?', (row['id'], todo_states.SNOOZED)).fetchone()[0] or ''
+                if not seen and not db.execute("SELECT 1 FROM deliveries WHERE suggestion_id=? AND "
+                                               "(message_id IS NOT NULL OR notification_message_id IS NOT NULL "
+                                               "OR last_notified_at IS NOT NULL OR pushed_at IS NOT NULL "
+                                               "OR status IN ('sending','uncertain','sent'))", (row['id'],)).fetchone():
+                    seen = row['deliver_after'] or ''
+                if max(since, seen) > cutoff:
+                    continue  # leave time to say Not done
                 decision_id = 'looks-done:' + hashlib.sha256(f"{row['id']}:{since}".encode()).hexdigest()[:32]
                 if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                     continue

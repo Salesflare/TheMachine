@@ -184,7 +184,7 @@ class SalesflareInbox(unittest.TestCase):
         self.assertEqual((row['what'], row['state']), ('Re: Studio tour', 'unchecked'))
         self.assertNotIn('todo', row)
 
-    def test_looks_done_closes_held_to_do_without_a_done_line(self):
+    def test_a_held_to_do_that_looks_done_closes_without_a_done_line(self):
         store = self.app.store
         event_id = self.ids['email:3']
         row = lambda: self.app.inbox_page({'event': event_id})['row']
@@ -194,6 +194,8 @@ class SalesflareInbox(unittest.TestCase):
                 db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', ('2026-12-14T08:30:00+00:00', sid))
             store.looks_handled(sid, 'The dimensions were sent', [event_id])
             self.assertNotIn('todo', row())
+            self.assertEqual(store.close_looks_done(), [])
+        with pinned('2026-12-15T08:31:00+00:00'):
             self.assertEqual(store.close_looks_done(), [sid])
             self.assertNotIn('todo', row())
             store.decide(sid, 'undo', '', 'undo-samples', 'dashboard')
