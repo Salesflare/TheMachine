@@ -728,7 +728,7 @@ class EventsStore:
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
         events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
-        left = set()
+        left, quoted = set(), []  # quoted: (messages that went, their exact ties), whose tool calls go once this commits
         subjects = [e for e in events if e.get('subject_filtered')]
         events = [e for e in events if not e.get('subject_filtered')]
         excluded_source_ids = [*excluded_source_ids, *(e['source_id'] for e in subjects)]
@@ -759,7 +759,7 @@ class EventsStore:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
                     left.update(dropped)
-            self.exclude_sources(db, account, excluded_source_ids)
+            self.exclude_sources(db, account, excluded_source_ids, later=quoted)
             if not history:
                 if any(e['account_id'] != account for e in reports):
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -955,7 +955,7 @@ class EventsStore:
                 # evidence that quote them go once this commits (forget_quoting below): matching those reads every sealed
                 # call since the oldest of them, a minute on a large history, and under this write lock every other
                 # writer of the Machine waited past its busy timeout (Gmail's trash emptied 26 month-old messages)
-                tied = experience.ties(db, gone_found)
+                quoted.append((gone_found, experience.ties(db, gone_found)))
                 experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
@@ -995,13 +995,15 @@ class EventsStore:
                     ask(target)
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
-        if gone_found:
+        if any(found for found, _ in quoted):
             from machine import steps_apart
             from machine.runs import experience
             try:
                 began = time.monotonic()
-                done = experience.forget_quoting(self.connect, gone_found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
-                LOG.info('deleted at source messages=%d tool_calls=%d seconds=%.1f', len(gone_found), done['calls'], time.monotonic() - began)
+                found, tied = {i: f for one, _ in quoted for i, f in one.items()}, set().union(*(t for _, t in quoted))
+                done = experience.forget_quoting(self.connect, found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
+                LOG.info('messages gone deleted=%d excluded=%d tool_calls=%d seconds=%.1f', len(gone_found), len(found) - len(gone_found),
+                         done['calls'], time.monotonic() - began)
             except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)

@@ -257,7 +257,7 @@ def forget_quoting(connect, found, tied, batch=200, apart=None):
     if not found:
         return {'calls': 0, 'evidence': 0, 'items': 0}
     with connect() as db:  # SELECTs only: no write transaction begins, so every other writer goes on meanwhile
-        gone = None if apart and _many(db) else quoting(db, found, tied)
+        gone = None if apart and _many(db, found) else quoting(db, found, tied)
     if gone is None:
         gone = apart(found, tied)
     if gone is None:
@@ -271,10 +271,14 @@ def forget_quoting(connect, found, tied, batch=200, apart=None):
     return done
 
 
-def _many(db):
-    """Whether there are enough tool calls or session items that matching them is worth a process of its own."""
-    return any(_has(db, table) and db.execute(sql, (APART_ROWS - 1,)).fetchone() for table, sql in (
-        ('preparation_calls', 'SELECT 1 FROM preparation_calls LIMIT 1 OFFSET ?'), ('runtime_items', 'SELECT 1 FROM runtime_items LIMIT 1 OFFSET ?')))
+def _many(db, found):
+    """Whether so many tool calls or session items came since the oldest of these messages that matching them is worth a
+    process of its own. Only a guess at the cost: what is matched is quoting's to say."""
+    times = [f['since'] for f in found.values()]
+    since = min(times).astimezone(dt.timezone.utc).isoformat() if all(times) else ''
+    return any(_has(db, table) and db.execute(sql, (since, APART_ROWS - 1)).fetchone() for table, sql in (
+        ('preparation_calls', 'SELECT 1 FROM preparation_calls WHERE started_at>=? LIMIT 1 OFFSET ?'),
+        ('runtime_items', 'SELECT 1 FROM runtime_items WHERE at>=? LIMIT 1 OFFSET ?')))
 
 
 def _forget_quoting(db, gone):

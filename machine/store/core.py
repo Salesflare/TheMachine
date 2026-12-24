@@ -95,7 +95,9 @@ def check_sealed(db):
             pass
 
 
-def exclude_sources(db, account, source_ids, reason='account_content_filter'):
+def exclude_sources(db, account, source_ids, reason='account_content_filter', later=None):
+    """later: a list that gets what ties tool calls and run evidence to them (experience.forget_quoting's found and tied), for
+    a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
     source_ids = set(source_ids)
     if source_ids and account in ('coding-claude', 'coding-codex'):
         _forget_coding_cursors(db, account, source_ids)
@@ -125,7 +127,11 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), review['id']))
                 review_whys.drop(db, review['id'], removed)
         if taken_out:  # their first-pass verdicts, memory-use lines, and the tool calls and run evidence tied to them, which no clock clears
-            experience.forget_messages(db, found)
+            if later is None:
+                experience.forget_messages(db, found)
+            else:
+                later.append((found, experience.ties(db, found)))
+                experience.forget_events(db, set(found))
             proposals.events_gone(db, removed)  # what was proposed from them loses its words
             deletion_reach.gone(db, 'message', removed, origins=dict.fromkeys(removed, account))  # every other row tied to them (inventory.LINKS)
     return len(removed)
@@ -993,8 +999,8 @@ class StoreCore:
                    if excluded_by_rules(rules, {'title': r['title'], 'body': r['body'], 'metadata': json.loads(r['metadata'])})]
             return self.exclude_sources(db, account, ids, reason='owner_exclude_rule')
 
-    def exclude_sources(self, db, account, source_ids, reason='account_content_filter'):
-        return exclude_sources(db, account, source_ids, reason)
+    def exclude_sources(self, db, account, source_ids, reason='account_content_filter', later=None):
+        return exclude_sources(db, account, source_ids, reason, later)
 
     def clear_coding_chats(self, account, at=None):
         from machine.sources.coding_chats import ACCOUNT_IDS
