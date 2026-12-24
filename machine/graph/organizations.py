@@ -3,7 +3,7 @@ the one with that name or domain, or standing on their own."""
 
 from machine.sources import enrichment
 from machine.graph.core import folded_words, most_seen, named_org
-from machine import folding
+from machine import folding, table_names
 
 # Where an organization's id is kept besides what a build makes itself
 BUILT = ('graph_nodes', 'graph_links', 'graph_events')
@@ -36,12 +36,12 @@ def file_apart(db):
     moves = misfiled(db)
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0] not in BUILT] if moves else ()
     for table in tables:
-        quoted = '"' + table.replace('"', '""') + '"'  # a name sqlite_master lists; the columns are the fixed ones above
-        for column in {c[1] for c in db.execute(f'PRAGMA table_info({quoted})')} & set(ID_COLUMNS):
+        for column in {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (table,))} & set(ID_COLUMNS):
+            put = table_names.sql(db, 'UPDATE OR IGNORE {table} SET {columns}=? WHERE {columns}=?', table, column)
             for old, new in moves.items():
-                db.execute(f'UPDATE OR IGNORE {quoted} SET {column}=? WHERE {column}=?', (new, old))
+                db.execute(put, (new, old))
                 if column == 'org':  # a project's or a to-do's: the id without its org:
-                    db.execute(f'UPDATE OR IGNORE {quoted} SET org=? WHERE org=?', (new[4:], old[4:]))
+                    db.execute(put, (new[4:], old[4:]))
     return len(moves)
 
 

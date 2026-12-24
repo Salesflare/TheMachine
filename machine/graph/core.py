@@ -58,7 +58,7 @@ from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
 import help_search
 from machine.people import lookalike
-from machine import mail_senders
+from machine import mail_senders, table_names
 import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
@@ -1268,6 +1268,11 @@ def _paged_where(db, name):
 STAGE = "CASE WHEN strength<0.3 THEN 3 WHEN trend IS NOT NULL AND trend<0.8 THEN 2 WHEN trend IS NULL OR trend>1.3 THEN 0 ELSE 1 END"
 SORTS = {'closest': 'strength DESC', 'last': 'last_at DESC', 'last_old': 'last_at IS NULL,last_at', 'name': 'name COLLATE NOCASE', 'stage': STAGE + ',strength DESC'}
 DEFAULT_SORT = {'projects': 'last', 'projects_done': 'last'}
+# Each list in each order, and Warm up's two: the text of page()'s query
+LISTS = {(name, sort): f'SELECT * FROM graph_nodes WHERE {where} ORDER BY {order},id LIMIT ? OFFSET ?'
+         for name, (where, _) in PAGED.items() for sort, order in SORTS.items()}
+WARMUP = {by_name: f'SELECT domain,name,source,created_at FROM hidden_domains WHERE hidden=1 ORDER BY {order} LIMIT ? OFFSET ?'
+          for by_name, order in ((True, 'coalesce(name,domain) COLLATE NOCASE,domain'), (False, 'created_at DESC,domain'))}
 
 
 def page(db, name, sort='', cursor=0, limit=30, filters=None):
@@ -1284,21 +1289,18 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
     by_crm = bool(filters) or sort in crm.SORTS  # filtered, or in a CRM order (value, close date, size)
     offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
     if name == 'warmup':
-        order = 'coalesce(name,domain) COLLATE NOCASE,domain' if sort == 'name' else 'created_at DESC,domain'
-        rows = [dict(r) for r in db.execute(f'SELECT domain,name,source,created_at FROM hidden_domains WHERE hidden=1 ORDER BY {order} LIMIT ? OFFSET ?',
-                                            (limit + 1, offset))]
+        rows = [dict(r) for r in db.execute(WARMUP[sort == 'name'], (limit + 1, offset))]
         items = rows[:limit]
     else:
-        where, args = _paged_where(db, name)
         total = None
         if by_crm:
             rows, total = crm.page_rows(db, name, filters, sort, limit + 1, offset)
         else:
-            rows = db.execute(f'SELECT * FROM graph_nodes WHERE {where} ORDER BY {SORTS[sort]},id LIMIT ? OFFSET ?', (*args, limit + 1, offset)).fetchall()
+            rows = db.execute(LISTS[(name, sort)], (*_paged_where(db, name)[1], limit + 1, offset)).fetchall()
         items = [node_view(r) for r in rows[:limit]]
         orgs = {v.get('org') for v in items if v.get('kind') == 'person' and v.get('org')}
         if orgs:  # the organization's name, not only its id
-            named = dict(db.execute(f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(orgs))})", tuple(orgs)).fetchall())
+            named = dict(db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(orgs)),)).fetchall())
             for v in items:
                 if v.get('org') in named:
                     v['org_name'] = named[v['org']]
@@ -1924,7 +1926,7 @@ def _known_in(db, known, allowed, account_sides):
     from machine.store import facts as store_facts  # it imports graph
     if len(allowed) != 1 or not known:
         return list(known)
-    rows = {r['id']: dict(r) for r in db.execute(f"SELECT * FROM facts WHERE id IN ({','.join('?' * len(known))})", [f['id'] for f in known])}
+    rows = {r['id']: dict(r) for r in db.execute('SELECT * FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([f['id'] for f in known]),))}
     store_facts.with_about(db, list(rows.values()))
     keep = {f['id'] for f in store_facts.area_facts(db, list(rows.values()), next(iter(allowed)), person_summary.accounts_of(account_sides))}
     return [f for f in known if f['id'] in keep]
@@ -3347,8 +3349,9 @@ def save_board(db, args, now):
         kept = [n for n in before if n.casefold() in renamed]
         gone = {was: db.execute('SELECT id FROM projects WHERE board_id=? AND stage=? COLLATE NOCASE', (board_id, was)).fetchall() for was in before if was.casefold() not in renamed}
         names = {was: renamed[was.casefold()] for was in kept if renamed[was.casefold()] != was}
-        for table in ('projects', 'project_moves'):  # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
-            db.execute(f'UPDATE {table} SET stage=coalesce((SELECT value FROM json_each(?) WHERE key={table}.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
+        # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
+        db.execute('UPDATE projects SET stage=coalesce((SELECT value FROM json_each(?) WHERE key=projects.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
+        db.execute('UPDATE project_moves SET stage=coalesce((SELECT value FROM json_each(?) WHERE key=project_moves.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
         __import__('machine.people.follow_ups', fromlist=['x']).rename_stages(db, board_id, names)  # and its follow-up setting
         for was, rows in gone.items():  # removed stages (read before the renames) hand their projects to the nearest earlier stage that stays
             earlier = [n for n in kept if before.index(n) < before.index(was)]
@@ -3496,13 +3499,13 @@ def save_project(db, args, now):
         db.execute('UPDATE projects SET notes=? WHERE id=?', (notes or None, pid))
     if 'people' in args:
         wanted = [str(x) for x in args.get('people') or [] if str(x).strip()]
-        known = {r[0] for r in db.execute(f"SELECT id FROM graph_nodes WHERE kind='person' AND id IN ({','.join('?' * len(wanted))})", wanted)} if wanted else set()
+        known = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(wanted),))} if wanted else set()
         if set(wanted) - known:
             raise OwnerError('Pick people from the list')
         db.execute('DELETE FROM project_people WHERE project_id=?', (pid,))
         db.executemany('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) VALUES(?,?,?)', [(pid, n, now) for n in wanted])
         if wanted:  # the people the owner took off stay off until the messages link them again
-            db.execute(f"DELETE FROM graph_links WHERE b=? AND kind='project' AND a NOT IN ({','.join('?' * len(wanted))})", (node, *wanted))
+            db.execute("DELETE FROM graph_links WHERE b=? AND kind='project' AND a NOT IN (SELECT value FROM json_each(?))", (node, json.dumps(wanted)))
     return {'node_id': node, 'name': db.execute('SELECT name FROM projects WHERE id=?', (pid,)).fetchone()['name'], 'created': not args.get('node_id')}
 
 
@@ -3778,6 +3781,20 @@ def _messages_of(db, owner, gone, after=0):
     return found, after
 
 
+# What delete_person takes out of the tables that have rows about a person or their messages: (table, statement)
+FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
+    ('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'),
+    ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')))
+FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
+                     for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'))  # all in SCHEMA
+FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
+    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
+    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts',
+    'role_corrections'))
+FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
+    ('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')))
+
+
 def delete_person(db, node_id, config, now):
     """Deletes a person permanently: their graph rows, links, aliases and addresses, looked-up details and photo link,
     relationship scores, the messages they sent or that were only between them and the owner, the notes learned about
@@ -3794,10 +3811,10 @@ def delete_person(db, node_id, config, now):
             ids = sorted(set(ids) | {r['a'], r['b']})
     emails = sorted({i.split(':', 1)[1].lower() for i in ids if i.startswith('email:')})
     if emails and _table(db, 'identity_names'):  # their other channels, known by their address
-        ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (%s)' % ','.join('?' * len(emails)), emails)})
+        ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (SELECT value FROM json_each(?))', (json.dumps(emails),))})
     names = {' '.join(str(row['name']).split())}
-    names |= {r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (%s)' % ','.join('?' * len(ids)), ids)}
-    names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (%s)' % ','.join('?' * len(ids)), ids)}
+    names |= {r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))
     keys = set(ids).union(*map(name_keys, names))
@@ -3813,10 +3830,10 @@ def delete_person(db, node_id, config, now):
     if dropped and _table(db, 'events'):  # which were private, before their thread's marks go with them (the knowledge export)
         from machine.knowledge import core as knowledge
         knowledge.mark_private_gone(db, dropped, timeutil.now())
-    marks = ','.join('?' * len(ids))
-    for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
+    their = (json.dumps(ids),)
+    for table, text in FORGET_MESSAGE:
         if _table(db, table):
-            db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(i,) for i in dropped])
+            db.executemany(text, [(i,) for i in dropped])
     fill.empty(db)  # what the Graph's builds read: a mail of a group that stays has them too, and names they had before; made again without them
     if dropped and _table(db, 'analyses'):
         gone_events = set(dropped)
@@ -3831,14 +3848,14 @@ def delete_person(db, node_id, config, now):
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), review['id']))
                 review_whys.drop(db, review['id'], gone_events)
     # The graph: them, their links and scores, aliases, roles, where they work, relations, looked-up details.
-    db.execute(f'DELETE FROM graph_nodes WHERE id IN ({marks})', ids)
-    for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'):  # all in SCHEMA
-        db.execute(f'DELETE FROM {table} WHERE a IN ({marks}) OR b IN ({marks})', ids + ids)
-    db.execute(f'DELETE FROM graph_events WHERE node_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM graph_names WHERE node_id IN ({marks})', ids)
-    for table in ('identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles', 'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'role_corrections'):
+    db.execute('DELETE FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', their)
+    for text in FORGET_PAIRS:
+        db.execute(text, their)
+    db.execute('DELETE FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))', their)
+    db.execute('DELETE FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', their)
+    for table, text in FORGET_IDENTIFIER:
         if _table(db, table):
-            db.execute(f'DELETE FROM {table} WHERE identifier IN ({marks})', ids)
+            db.execute(text, their)
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
@@ -3847,17 +3864,17 @@ def delete_person(db, node_id, config, now):
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
     if _table(db, 'network_people'):
-        db.execute(f'DELETE FROM network_people WHERE node_id IN ({marks})', ids)
+        db.execute('DELETE FROM network_people WHERE node_id IN (SELECT value FROM json_each(?))', their)
         db.executemany('DELETE FROM network_people WHERE lower(email)=?', [(e,) for e in emails])
     # Learned notes about them, or that name them.
     facts = set()
     if _table(db, 'fact_about'):
-        facts |= {r[0] for r in db.execute(f'SELECT fact_id FROM fact_about WHERE node_id IN ({marks})', ids)}
+        facts |= {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE node_id IN (SELECT value FROM json_each(?))', their)}
     if _table(db, 'facts'):
         facts |= {r['id'] for r in db.execute('SELECT id,text FROM facts').fetchall() if mentions(r['text'], needles)}
-        for table, column in (('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')):
+        for table, text in FORGET_FACT:
             if _table(db, table):
-                db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(f,) for f in facts])
+                db.executemany(text, [(f,) for f in facts])
     # Cards stay as the owner's work, without their name or addresses.
     cards, about_them = 0, {}
     if _table(db, 'suggestions'):
@@ -3994,15 +4011,14 @@ def put_back_person_rows(db, table, identifiers, rows):
     """Put a person's rows in one of FIX_PUT_BACK back as they were (rows: column -> value dicts saved before the fix)."""
     if table not in FIX_PUT_BACK:
         raise ValueError('Not a table a fix puts back')
-    columns = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
+    columns = {r[0] for r in db.execute('SELECT name FROM pragma_table_info(?)', (table,))}
     if any(not isinstance(row, dict) or not row or set(row) - columns for row in rows):
         raise ValueError('Not a table a fix puts back')  # names come only from the table itself, never from stored text
     ids = [str(i) for i in identifiers]
     change_log.replace_each(db, table, ids, {str(r.get('identifier')): r.get(change_log.TABLES[table][1]) for r in rows}, timeutil.stamp(), 'owner', 'undo')
-    db.execute(f"DELETE FROM {table} WHERE identifier IN ({','.join('?' for _ in ids)})", ids)
+    db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))', table), (json.dumps(ids),))
     for row in rows:
-        names = [c for c in row]
-        db.execute(f"INSERT INTO {table}({','.join(names)}) VALUES({','.join('?' for _ in names)})", [row[c] for c in names])
+        db.execute(table_names.sql(db, 'INSERT INTO {table}({columns}) VALUES({marks})', table, list(row), len(row)), list(row.values()))
 
 
 def drop_role_corrections(db, identifier, after_id):
@@ -4015,7 +4031,7 @@ def put_back_stage(db, project_id, fields, after_move_id):
     allowed = {'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at', 'outcome', 'outcome_reason'}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if fields:
-        db.execute('UPDATE projects SET ' + ','.join(f'{k}=?' for k in fields) + ' WHERE id=?', (*fields.values(), int(project_id)))
+        db.execute(table_names.sql(db, 'UPDATE projects SET ({columns})=({marks}) WHERE id=?', 'projects', list(fields), len(fields)), (*fields.values(), int(project_id)))
     db.execute('DELETE FROM project_moves WHERE project_id=? AND id>?', (int(project_id), int(after_move_id)))
 
 

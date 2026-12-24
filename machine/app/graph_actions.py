@@ -1230,7 +1230,7 @@ class GraphActionsApp:
         said=bool(lines and self.config.get('related_area'))
         if said:
             with self.store.connect() as db:
-                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+                asked=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',(json.dumps(list(ids)),)).fetchone()
             query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
             lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
@@ -1247,8 +1247,8 @@ class GraphActionsApp:
         message, which holds the questions, by the rarest of them all and newer first, and only what the gate lets through."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
-            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
-                              'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
+            newest=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                              'ORDER BY occurred_at DESC LIMIT ?',(json.dumps(list(skip)),RELATED_TITLES)).fetchall() if skip else []
             titles=[r['title'] for r in newest]
             if gate and newest:
                 check=gate(db)
