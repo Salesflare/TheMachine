@@ -86,7 +86,7 @@ from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
 from machine.sources.reading import SourceError
 from timeutil import now
-import voice_input
+from machine.voice import voice_input
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
@@ -1495,7 +1495,7 @@ def make_handler(app):
                 size = int(self.headers.get('Content-Length', '0'))
                 upload = self.headers.get('X-Upload') in ('skill-import', 'graph-import', 'bug-report', 'meeting-notes')
                 chat_file = self.headers.get('X-Upload') == 'chat-file'  # one file added to a chat message
-                voice = self.headers.get('X-Upload') == 'voice'  # one recording for voice input (voice_input.py)
+                voice = self.headers.get('X-Upload') == 'voice'  # one recording for voice input (machine/voice/voice_input.py)
                 if not 0 < size <= (UPLOAD_REQUEST_BYTES if upload else chat_files.REQUEST_BYTES if chat_file
                                     else voice_input.REQUEST_BYTES if voice else 65536):
                     if voice and size > 0:

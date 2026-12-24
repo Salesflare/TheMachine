@@ -16,7 +16,7 @@ WAV in the browser, and posts it (voice_transcribe). Engines (Settings, Voice in
   quiet (the service's voice_warm_worker; `prepare`): its own virtualenv next to the database (voice/env), the exact
   packages in pins/voice-requirements.txt (every one pinned by hash, wheels only, without a media decoder, installed at a
   lower priority), and the model from Hugging Face at a pinned revision, each file checked against its SHA-256. The
-  model runs in voice_worker.py, started when the owner taps the mic and stopped after IDLE_SECONDS without a clip.
+  model runs in machine/voice/voice_worker.py, started when the owner taps the mic and stopped after IDLE_SECONDS without a clip.
   Clips go to it one at a time over a pipe.
 
 While the owner talks, the dashboard sends what they said so far at each pause (a part), so most of it is written
@@ -53,7 +53,7 @@ from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS = ROOT / 'pins' / 'voice-requirements.txt'
 MAX_SECONDS = 120          # the dashboard stops recording here; a little more is allowed for the browser's rounding
 RATE = 16000
@@ -410,7 +410,7 @@ class Voice:
         self.stop()
         threads = max(1, min(4, (os.cpu_count() or 2)))
         # At the normal priority, unlike the preparation: the owner is waiting on it
-        command = [str(python_in(self.env)), str(ROOT / 'voice_worker.py'), str(self.model_dir(model)), str(threads)]
+        command = [str(python_in(self.env)), str(ROOT / 'machine/voice/voice_worker.py'), str(self.model_dir(model)), str(threads)]
         process = self.popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              cwd=str(self.root))
         self.worker = (process, model)

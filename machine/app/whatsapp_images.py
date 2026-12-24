@@ -13,7 +13,7 @@ import message_seal
 import model_check
 import models
 from machine.runs import run_stamp
-import voice_input
+from machine.voice import voice_input
 from machine.ai import photo_reading
 from machine.voice import voice_notes
 import whatsapp_images

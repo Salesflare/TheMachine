@@ -285,8 +285,8 @@ SEARCH_ASK_ACTIONS = {
     'search_ask_examples',
 }
 OWNER_ACTIONS |= SEARCH_ASK_ACTIONS
-# Voice input (voice_input.py): the owner's mic in the dashboard's message boxes, and its choices in Settings. The text
-# lands in the box; it never sends anything. voice_forget: Settings' Delete for the owner's voice profile (voice_labels.py).
+# Voice input (machine/voice/voice_input.py): the owner's mic in the dashboard's message boxes, and its choices in Settings. The text
+# lands in the box; it never sends anything. voice_forget: Settings' Delete for the owner's voice profile (machine/voice/voice_labels.py).
 VOICE_ACTIONS = {
     'voice_forget',
     'voice_prefs',

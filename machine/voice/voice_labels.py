@@ -5,7 +5,7 @@ listen_voice_labels in config.json, on top of Listen all day; machine/app/wear.p
   machine/app/voice.py): one short list of numbers (the mean of each clip's voice embedding), kept in voice/labels/
   you.json next to the database, never sent anywhere. Settings, General, Voice input shows it with a Delete button
   (`forget`). Without one (or under PROFILE_SECONDS of speech in it) nothing is labeled.
-- Each Listen all day chunk is split into turns on this Machine (voice_labels_worker.py, in Voice input's own virtualenv
+- Each Listen all day chunk is split into turns on this Machine (machine/voice/voice_labels_worker.py, in Voice input's own virtualenv
   with its numpy and onnxruntime): a turn close to the profile is "You"; the other voices are "Speaker 2", "Speaker 3"
   and on. Those voices are kept only in the piece's memory while it is being received (wear.py's session), so the same
   person keeps their number through the piece, and go with it: no voiceprint of anyone else is ever written down.
@@ -28,10 +28,10 @@ import urllib.request
 from pathlib import Path
 
 import timeutil
-import voice_input
+from machine.voice import voice_input
 
 KEY = 'listen_voice_labels'
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 # WeSpeaker's ResNet34 (VoxCeleb, CC BY 4.0) as ONNX, from sherpa-onnx's collection: ahead of
 # WeSpeaker's CAM++ on held-out speakers (evals/voice-labels/README.md)
 MODEL = {'repo': 'csukuangfj/speaker-embedding-models', 'revision': '7829dca2f727a909e19d85983779c16db91a8f98',
@@ -219,7 +219,7 @@ class VoiceLabels:
         if self.worker and self.worker.poll() is None:
             return self.worker
         self.stop()
-        command, low = voice_input.lowered([str(voice_input.python_in(self.voice.env)), str(ROOT / 'voice_labels_worker.py'),
+        command, low = voice_input.lowered([str(voice_input.python_in(self.voice.env)), str(ROOT / 'machine/voice/voice_labels_worker.py'),
                                             str(self.model_path), str(THREADS)])
         if sys.platform.startswith('linux'):
             low['preexec_fn'] = _capped

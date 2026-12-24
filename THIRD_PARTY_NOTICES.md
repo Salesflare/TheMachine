@@ -59,7 +59,7 @@ Installed from their own package sources only when you use the feature that need
 | [pyasn1](https://github.com/pyasn1/pyasn1) 0.6.5 | used by rsa | BSD-2-Clause |
 | [qrcode](https://github.com/lincolnloop/python-qrcode) 8.2 | the Telegram login QR code | BSD-3-Clause |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 and the packages pinned in `pins/voice-requirements.txt` (without its media decoder, PyAV and FFmpeg), installed into their own virtualenv on first use | voice input on your own Machine, with a Whisper model from Hugging Face (`Systran/faster-whisper-small` or `-base`) | MIT; each package keeps its own license |
-| [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM speaker model, trained on VoxCeleb, as ONNX from Hugging Face (`csukuangfj/speaker-embedding-models`, pinned revision), downloaded only with the `listen_voice_labels` experiment on | telling voices apart in Listen all day, on your own Machine (`voice_labels.py`) | CC BY 4.0, WeSpeaker authors |
+| [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM speaker model, trained on VoxCeleb, as ONNX from Hugging Face (`csukuangfj/speaker-embedding-models`, pinned revision), downloaded only with the `listen_voice_labels` experiment on | telling voices apart in Listen all day, on your own Machine (`machine/voice/voice_labels.py`) | CC BY 4.0, WeSpeaker authors |
 
 ## Source Serif 4
 

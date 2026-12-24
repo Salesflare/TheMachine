@@ -13,7 +13,7 @@ from machine import feature_flags, file_text, openclaw_cli
 from machine.ai.reach import NO_REDIRECTS
 from machine.sources import reading as sources
 import models
-import voice_input
+from machine.voice import voice_input
 
 TEXT_LIMIT = 8000
 TIMEOUT = 180

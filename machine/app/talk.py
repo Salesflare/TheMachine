@@ -38,7 +38,7 @@ from machine import readback
 from machine import security_levels
 from machine import talk_live
 from timeutil import local_tz, now
-import voice_input
+from machine.voice import voice_input
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil

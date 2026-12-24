@@ -20,7 +20,7 @@ import onboarding
 import openclaw_records
 import service
 import timeutil
-import voice_input
+from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
 from machine.config import ROOT
 from machine.runs import going

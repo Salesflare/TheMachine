@@ -121,7 +121,7 @@ $('#settings-locale').addEventListener('change',async e=>{const el=e.target;if(!
  const args=el.id==='locale-language'?{language:el.value}:el.id==='locale-region'?{locale:(l.language||'en').split('-')[0]+'-'+el.value}:{clock:el.value};el.disabled=true;
  try{state.locale=await setPost('set_locale',args);await i18nLoad(state.locale.language);DL=state.locale.date_locale||DL;H12=!!state.locale.hour12;i18nRerender();notice(t('Saved.'))}
  catch(err){errCaught(err);notice(err.message);renderLocale()}finally{el.disabled=!state.locale?.saveable}});
-// Settings, General, Voice input (voice_input.py): where speech becomes text (this Machine, or OpenAI with the owner's
+// Settings, General, Voice input (machine/voice/voice_input.py): where speech becomes text (this Machine, or OpenAI with the owner's
 // key when OpenClaw has one), how accurate the Machine's own model is, and the language (Detect picks among the app's).
 const MIC_LANGS=SOURCE_KINDS.mic||[];  // [code, name, BCP-47 tag]: locale_prefs.mic_languages(), as the page carries it
 // Read once when General opens (settingsSync calls dictationShown on every change under Settings, this list's own
@@ -151,7 +151,7 @@ function renderDictation(failed){const d=dictation.view,box=$('#settings-dictati
   +`<div><span class="grow"><strong>${esc(t('Language'))}</strong><small>${esc(t('Detect works for every app language. Picking yours is a little faster.'))}</small></span><select id="dictation-language" aria-label="${esc(t('Voice input language'))}"><option value=""${d.language?'':' selected'}>${esc(t('Detect'))}</option>${MIC_LANGS.map(([c,n])=>`<option value="${c}" translate="no"${d.language===c?' selected':''}>${n}</option>`).join('')}</select></div>`
   // Talk live: a row with its voice when it's ready, else a hint under the list (none while still checking)
   +(d.talk?.ready&&d.talk_voice?`<div><span class="grow"><strong>${esc(t('Talk live'))}</strong><small id="talk-note">${esc(t('Ready. Tap Talk in the menu, or the wave in a to-do’s chat.'))}</small></span><button type="button" class="quiet talk-sample" data-talk-sample aria-label="${esc(t('Play a sample'))}" title="${esc(t('Play a sample'))}">${PLAY}</button><select id="talk-voice" aria-label="${esc(t('Voice'))}">${(d.talk.voices||TALK_VOICES).map(n=>`<option value="${n}" translate="no"${d.talk_voice===n?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select></div>`:'')
-  // Your voice (voice_labels.py, an owner-only experiment): only with it on; learned from Voice input, Delete forgets it
+  // Your voice (machine/voice/voice_labels.py, an owner-only experiment): only with it on; learned from Voice input, Delete forgets it
   +(d.your_voice?`<div><span class="grow"><strong>${esc(t('Your voice'))}</strong><small>${esc(t(d.your_voice.labels?'Learned on this Machine.':'Use voice input for a minute first.'))}</small></span><button type="button" class="quiet" data-dictation-retry="voice_forget">${esc(t('Delete'))}</button></div>`:'');
  let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready===false?t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.'):'';hint.hidden=!hint.textContent}
 $('#settings-dictation').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select'))return;const key={'dictation-engine':'engine','dictation-model':'model','dictation-language':'language','talk-voice':'talk_voice'}[el.id];if(!key)return;el.disabled=true;

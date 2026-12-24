@@ -1,4 +1,4 @@
-"""Voice input in the service (voice_input.py and voice_worker.py do the work): dictation, the OpenAI voice key, the
+"""Voice input in the service (machine/voice/voice_input.py and machine/voice/voice_worker.py do the work): dictation, the OpenAI voice key, the
 view Settings shows and the voice actions. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
 import logging
@@ -10,8 +10,8 @@ from machine import apart, gpt_live, openclaw_cli
 from machine.actions import VOICE_ACTIONS
 from machine.config import ROOT
 from machine.model_usage import node_bin
-import voice_input
-import voice_labels
+from machine.voice import voice_input
+from machine.voice import voice_labels
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')
@@ -26,14 +26,14 @@ class VoiceApp:
 
     @property
     def dictation(self):
-        """Voice input's local engine (voice_input.py), next to the database."""
+        """Voice input's local engine (machine/voice/voice_input.py), next to the database."""
         if getattr(self, '_voice', None) is None:
             self._voice = voice_input.Voice(Path(self.config['database']).expanduser().parent / 'voice', self.config)
         return self._voice
 
     @property
     def voice_labels(self):
-        """Voice labels (voice_labels.py, an owner-only experiment): the owner's voice profile and Listen all day's turns."""
+        """Voice labels (machine/voice/voice_labels.py, an owner-only experiment): the owner's voice profile and Listen all day's turns."""
         if getattr(self, '_voice_labels', None) is None:
             self._voice_labels = voice_labels.VoiceLabels(self.dictation)
         return self._voice_labels
@@ -100,7 +100,7 @@ class VoiceApp:
 
     def voice_action(self, name, args):
         """Settings, Voice input, and the mic in the dashboard's message boxes. A clip is only ever in memory here, and the
-        log has only its length (voice_input.py)."""
+        log has only its length (machine/voice/voice_input.py)."""
         if 'talk_voice' in args and gpt_live.settings(self.config):   # Settings shows GPT-Live's voices then (talk_view): kept apart
             args = {**{k: v for k, v in args.items() if k != 'talk_voice'}, 'talk_voice_live': args['talk_voice']}
         with self.store.connect() as db:

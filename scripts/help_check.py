@@ -102,7 +102,7 @@ FEATURES = {
     'chat-model': ('chat_model.py', 'def turn_args'),
     'ai-connections': ('ai_access.py', 'def handle'),
     'gbrain': ('gbrain.py', 'def '),
-    'voice-input': ('voice_input.py', 'def pcm'),
+    'voice-input': ('machine/voice/voice_input.py', 'def pcm'),
     'omarchy': ('machine/omarchy.py', 'def theme'),
     'follow-ups': ('machine/people/follow_ups.py', 'def schedule'),
     'talk-live': ('machine/talk_live.py', 'def lines'),

@@ -150,7 +150,7 @@ class Defaults(unittest.TestCase):
         import model_fallback
         import models
         from machine.skills import core as skills
-        import voice_input
+        from machine.voice import voice_input
         from machine.ai import photo_reading
         from machine.app import whatsapp_images as whatsapp_images_app
         from machine.voice import voice_notes

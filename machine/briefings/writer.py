@@ -63,7 +63,7 @@ NAMES = 30  # names the Graph knows around the meeting's people, for misheard on
 SECTIONS = 3  # sections the meeting's type adds, only for what it covered
 TYPES = ('sales call', 'customer call', 'internal sync', '1:1', 'interview', 'board or investor meeting', 'partner or vendor call', 'expert call', 'other')
 CHECK_CHARS = 300
-# A Listen all day transcript with voice labels (voice_labels.py): its lines start "[01:02] You: " or "[01:05] Speaker 2: "
+# A Listen all day transcript with voice labels (machine/voice/voice_labels.py): its lines start "[01:02] You: " or "[01:05] Speaker 2: "
 VOICES = re.compile(r'^\[[0-9:]+\] (?:You|Speaker [0-9]+): ', re.M)
 
 
