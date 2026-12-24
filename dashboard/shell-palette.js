@@ -131,7 +131,7 @@ function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for w
   await Promise.all([request('api/graph?q='+e,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
    request('api/cards/done?limit=8&q='+e,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
   if(seq!==pal.seq||!$('#palette')?.open)return;pal.found=found;pal.done=done;palRender()},180)}
-// Ask from search (search_ask.py): words that ask something get a short answer from the person's own messages, above
+// Ask from search (machine/search/ask.py): words that ask something get a short answer from the person's own messages, above
 // the results, with each message it used as a row that opens it. Only from the area in view (All, Work or Personal).
 // Whether they ask something is the model's call from what they mean: a name or a few keywords get nothing back and
 // the results stay as they are. It never holds the results up: it asks once typing rests, and an older answer is

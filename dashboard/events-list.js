@@ -18,7 +18,7 @@ async function search(){let account=$('#account').value||'all';const q=$('#query
   const box=$('#results'),want=rows.map(e=>''+e.id),kept=early?[...box.querySelectorAll('article')].filter(a=>want.includes(a.dataset.event)||a.remove()).map(a=>a.dataset.event):[];
   if(kept.length){const more=document.createElement('template');setHTML(more,html`${rows.filter(e=>!kept.includes(''+e.id)).map(e=>row(e))}`);box.append(more.content)}else draw(rows);
   notice('')}catch(e){last=true;errCaught(e);notice(e.message,true);if($('#results').textContent==='Loading…')$('#results').innerHTML=''}}
-// A question searched with every account in view gets a short answer above the results, from Ask (search_ask.py, the
+// A question searched with every account in view gets a short answer above the results, from Ask (machine/search/ask.py, the
 // palette's own turns), with the messages it read to open. Three words or more, once per search; nothing when it isn't
 // a question or the messages don't answer it.
 let evAsked=0;

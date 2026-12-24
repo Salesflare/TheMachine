@@ -271,7 +271,7 @@ CHAT_ACTIONS = {
     'chat_upload',
 }
 OWNER_ACTIONS |= CHAT_ACTIONS | {'meeting_practice'}
-# Ask from search (search_ask.py): a question typed into Search answered from the owner's own messages in the area
+# Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
 # they look at, as a one-shot turn without tools. It reads and answers; it never sends, drafts or makes a to-do.
 SEARCH_ASK_ACTIONS = {
     'search_ask',

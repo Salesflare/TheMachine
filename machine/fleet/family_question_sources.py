@@ -215,7 +215,7 @@ def mask(text):
 
 def sources(rows, body=lambda text: text, mine=None):
     """The messages as the model reads them, masked and cut: [{'id', 'kind', 'title', 'from', 'at', 'text'}]."""
-    import search_ask
+    from machine.search import ask as search_ask
     found = search_ask.sources(rows, body, SOURCES, mine)
     out = []
     for s, row in zip(found, rows):

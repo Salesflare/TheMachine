@@ -1,4 +1,4 @@
-"""Ask from search in the service (search_ask.py has the prompts and the answer): the messages a question finds in the
+"""Ask from search in the service (machine/search/ask.py has the prompts and the answer): the messages a question finds in the
 area the owner is looking at, and the turns that answer it. A mixin of assistant.App (APP_MIXINS).
 
 A question about a person reads them through the Graph: the people whose name has the words asked (every one of
@@ -35,7 +35,7 @@ from machine.text import shown_body
 from machine.learning import memory_use
 from timeutil import now
 from models import background_model, has_model
-import search_ask
+from machine.search import ask as search_ask
 from machine.shared_graph import core as shared_graph
 from machine import owner_name
 from machine.owner_error import OwnerError

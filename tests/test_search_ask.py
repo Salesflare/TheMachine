@@ -1,4 +1,4 @@
-"""Ask from search (search_ask.py, machine/app/search_ask.py): a question typed into Search gets a short answer from the
+"""Ask from search (machine/search/ask.py, machine/app/search_ask.py): a question typed into Search gets a short answer from the
 owner's own messages in the area in view, with its sources; a name or keywords get nothing; no model, nothing; a failed
 turn says so. It never sends or makes a to-do. All names and messages here are made up."""
 import json
@@ -14,7 +14,7 @@ import test_graph as tg
 graph = tg.graph
 import help_chat  # noqa: E402
 import model_service  # noqa: E402
-import search_ask  # noqa: E402
+from machine.search import ask as search_ask  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine.app import ask_connections, ask_memory, connection_state, search_ask as app_ask  # noqa: E402
 from machine.search import embeddings
@@ -1213,7 +1213,7 @@ class OwnConnections(unittest.TestCase):
         self.assertNotIn('imap_auth_failed', prompt)
 
     def test_the_words_are_those_of_connections(self):
-        root = Path(search_ask.__file__).parent
+        root = Path(__file__).resolve().parent.parent
         shared = (root / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
         health = shared[shared.index('function connectorHealth'):shared.index('function connectorTone')]
         here = (root / 'machine' / 'app' / 'connection_state.py').read_text(encoding='utf-8')

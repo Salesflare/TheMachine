@@ -275,7 +275,7 @@ def window(text, words, room):
 
 def items(rows, body, mine, asker, words):
     """matter()'s rows as the second turn reads them, masked: the threads and the order whole, the rest around its words."""
-    import search_ask
+    from machine.search import ask as search_ask
     out, used = [], 0
     for row, how in rows:
         s = search_ask.sources([row], body, 1, mine)[0]

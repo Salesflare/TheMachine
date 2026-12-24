@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Ask from search (search_ask.py) in the palette, on made-up data: the usual results show at once; a question gets a
+// Ask from search (machine/search/ask.py) in the palette, on made-up data: the usual results show at once; a question gets a
 // short answer above them that comes in a few words at a time, with its messages as rows that open the message;
 // keywords get nothing; it asks for the area in view; a failure says so in one line; without a model it stops asking.
 // The question to try is only one the Machine said it can answer (search_ask_examples), and picking it asks at once

@@ -1,4 +1,4 @@
-"""A question in Search about one of the owner's own mailboxes or chat accounts (search_ask.py): which one, and what the
+"""A question in Search about one of the owner's own mailboxes or chat accounts (machine/search/ask.py): which one, and what the
 Machine itself knows of it.
 
 The first turn gets a short list of the connections of the area in view (listed) and picks from it by number. What it
@@ -15,7 +15,7 @@ import re
 from machine.graph import core as graph
 import i18n
 from machine import own_addresses
-import search_ask
+from machine.search import ask as search_ask
 from machine import names
 from machine.app import connection_state
 from machine.app.connection_state import UNREAD, unfinished
