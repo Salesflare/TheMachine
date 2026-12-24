@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 import test_ux as ux
 from machine.people import crm
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.people import linkedin_connections as lc
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'transport': 'linkedin-inbox', 'boundary': 'work'}

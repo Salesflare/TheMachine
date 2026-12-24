@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * The name a shared or opened file goes to the Machine with (MachineShellPlugin.readShare). The Machine takes a file by
- * its extension (chat_files.py), and some apps hand one over without it ("Invoice 4471" from Drive, "document" from
+ * its extension (machine/chat_files.py), and some apps hand one over without it ("Invoice 4471" from Drive, "document" from
  * mail): then the extension of its type is added. Tested on its own (ShareNameTest).
  */
 final class ShareName {

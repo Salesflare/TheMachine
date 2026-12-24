@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import google_pair
+from machine.setup import google_pair
 import onboarding
 
 ROOT = Path(__file__).resolve().parent.parent

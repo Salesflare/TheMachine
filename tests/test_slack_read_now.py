@@ -14,7 +14,7 @@ from pathlib import Path
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import preparation_state
-import sources
+from machine.sources import reading as sources
 
 from machine.sources import slack as slack_source  # noqa: E402
 from machine.app import sync as app_sync  # noqa: E402

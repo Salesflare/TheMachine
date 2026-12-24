@@ -3,7 +3,7 @@ title: To-do chat
 area: cards
 summary: Ask about a to-do or change its draft, in a chat that belongs to that to-do.
 covers: card-chat
-code: dashboard.html, assistant.py, chat_files.py, machine/learning/corrections.py
+code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
 ---
 ## Open it

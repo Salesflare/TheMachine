@@ -46,7 +46,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import google_links
+from machine import google_links
 from machine.mail_quotes import message_html
 from machine.shared_accounts import received  # an account from a Fleet grant: someone else's token, read-only (plugin.received)
 

@@ -5,7 +5,7 @@ import json
 from machine.people import bounces
 from machine.sources.exclusions import first_rule
 from machine.sources.rows import SKIPPED, Skips
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 PAGE = 8
 DAYS = 60

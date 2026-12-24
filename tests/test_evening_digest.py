@@ -13,7 +13,7 @@ from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.app.recap as machine_app_recap
 import machine.main as machine_main
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 UTC = dt.timezone.utc

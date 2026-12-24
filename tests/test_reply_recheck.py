@@ -16,7 +16,7 @@ from test_follow_ups import FakeOutbox, GMAIL
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from machine.store.decisions import draft_saved
-import sources
+from machine.sources import reading as sources
 
 T0 = '2026-10-19T09:00:00+00:00'
 

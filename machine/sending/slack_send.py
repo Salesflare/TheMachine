@@ -84,19 +84,17 @@ def graph_names_of(database, user):
     ids = ['slack:' + user['id']] + ['email:' + e for e in [str((user.get('profile') or {}).get('email') or '').lower()] if e]
     try:
         with contextlib.closing(sqlite3.connect('file:' + str(Path(database).expanduser()) + '?mode=ro', uri=True, timeout=5)) as db:
-            marks = ','.join('?' * len(ids))
             row = db.execute("SELECT n.id,n.name,n.info FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' "
-                             f"AND j.value IN ({marks}) ORDER BY j.value=? DESC LIMIT 1", (*ids, ids[0])).fetchone()
+                             'AND j.value IN (SELECT value FROM json_each(?)) ORDER BY j.value=? DESC LIMIT 1', (json.dumps(ids), ids[0])).fetchone()
             if not row:
                 return []
             try:
                 held = [str(i) for i in json.loads(row[2] or '{}').get('identifiers') or ()]
             except ValueError:
                 held = []
-            held = list(dict.fromkeys([row[0], *held, *ids]))
-            marks = ','.join('?' * len(held))
-            names = [row[1], *(r[0] for r in db.execute(f'SELECT name FROM graph_names WHERE node_id IN ({marks})', held)),
-                     *(r[0] for r in db.execute(f'SELECT name FROM identity_names WHERE identifier IN ({marks})', held))]
+            held = json.dumps(list(dict.fromkeys([row[0], *held, *ids])))
+            names = [row[1], *(r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', (held,))),
+                     *(r[0] for r in db.execute('SELECT name FROM identity_names WHERE identifier IN (SELECT value FROM json_each(?))', (held,)))]
             return [n for n in names if isinstance(n, str) and n.strip()]
     except sqlite3.Error:
         return []

@@ -15,7 +15,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-import chat_mirrors  # noqa: E402
+from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 import work_removal  # noqa: E402

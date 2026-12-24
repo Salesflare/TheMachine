@@ -1,4 +1,4 @@
-"""sources.py: reading the owner's sources (errors, credentials, gog_read, which accounts are mail or calendar)."""
+"""machine/sources/reading.py: reading the owner's sources (errors, credentials, gog_read, which accounts are mail or calendar)."""
 import datetime as dt
 import json
 import os
@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import sources
+from machine.sources import reading as sources
 
 
 class Errors(unittest.TestCase):

@@ -3,12 +3,12 @@
 What comes in (each an event, linked to people like mail): a doc someone shared with the owner (docs.shared), a comment
 or reply on a doc the owner owns or a thread they are in (docs.comment), a comment anywhere that @mentions them
 (docs.mention), and new suggested edits on a doc they own (docs.suggestion; tracked changes in Word). And, as the
-owner's knowledge, never news, each Google Doc's and each Word file's own text (docs.page, doc_pages.py; Word files in
+owner's knowledge, never news, each Google Doc's and each Word file's own text (docs.page, machine/sources/doc_pages.py; Word files in
 the owner's own OneDrive only): kept current as it changes, gone when the doc is deleted or no longer shared with the
 owner, older ones brought in as history.
 
-The sign-in is the one the Machine already has for that address: Google through its token broker (google_api.py), and
-Microsoft through its broker or the owner's own app (ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
+The sign-in is the one the Machine already has for that address: Google through its token broker (machine/sources/google_api.py), and
+Microsoft through its broker or the owner's own app (machine/sources/ms_graph.py). Gmail's and gog's scopes stay as they are. Reading
 documents needs one more scope, which the owner grants with its own consent (Connect Google Docs, or Connect Microsoft
 documents), and nothing else asks for it. Microsoft documents need no Outlook: without one on that address, the Docs
 connection has a sign-in of its own (`own_grant`, microsoft_grants.docs), with only the Docs scopes, which the
@@ -34,10 +34,10 @@ by its id too (machine/sources/google_files.py), with spreadsheets.readonly and 
 with a wider scope the owner's gog sign-in already holds. Gmail's and gog's scopes never change.
 
 Writes, each only after the owner's OK on exactly that: drive.replies.create through Replier, for an approved doc_reply
-(next_actions.py), and a new doc or a pinned edit through Writer, for an approved doc_write (doc_writes.py). Writing docs
+(next_actions.py), and a new doc or a pinned edit through Writer, for an approved doc_write (machine/sending/doc_writes.py). Writing docs
 needs Google's drive scope (the same one as replies; a new doc also works with drive.file), and Microsoft's
 Files.ReadWrite.All, which comes with connecting Microsoft OneDrive (Allow edits only for a connection from before).
-A linked Sheet or Slides file is edited with drive.file, once the owner gave access to it (file_writes.py).
+A linked Sheet or Slides file is edited with drive.file, once the owner gave access to it (machine/sending/file_writes.py).
 """
 import datetime as dt
 import hashlib
@@ -53,8 +53,8 @@ import zipfile
 from xml.etree import ElementTree
 from xml.parsers import expat
 
-import doc_pages
-import google_links
+from machine.sources import doc_pages
+from machine import google_links
 from machine.search import passages
 from machine.text import without_tags
 
@@ -140,7 +140,7 @@ def provider(config, account):
 def signin(config, account, helpers):
     """The sign-in to call with: the docs account itself, carrying the transport and credential of the owner's own Google
     or Microsoft connection on the same address, or its own sign-in (own_grant: Microsoft documents without Outlook,
-    kept under the same address in mail_grants.py). Never one from a Fleet grant (someone else's)."""
+    kept under the same address in machine/sources/mail_grants.py). Never one from a Fleet grant (someone else's)."""
     email = str(account.get('email') or '').strip().lower()
     if not email:
         raise helpers.SourceError('docs_no_email')
@@ -167,13 +167,13 @@ def signin(config, account, helpers):
 
 def google_scopes(config, helpers, sign):
     """The scopes the owner granted this Google sign-in, at its own broker (Gmail's, or Google Docs' own)."""
-    import google_api  # noqa: PLC0415
+    from machine.sources import google_api  # noqa: PLC0415
     return set(google_api.scopes(config, helpers.credential, sign, provider=sign.get('provider') or 'google'))
 
 
 class Google:
     def __init__(self, config, account, helpers):
-        import google_api
+        from machine.sources import google_api
         self.api, self.config, self.account, self.helpers = google_api, config, account, helpers
         self.signin = signin(config, account, helpers)
 
@@ -299,7 +299,7 @@ class Google:
             if category:
                 raise self.helpers.SourceError(category, error.status) from None
             raise
-        import doc_writes  # noqa: PLC0415
+        from machine.sending import doc_writes  # noqa: PLC0415
         paragraphs = doc_writes.google_paragraphs(doc)
         text = '\n'.join(p['text'] for p in paragraphs)
         # its headings too, so each kept part says its section (doc_pages.page, machine/search/passages.py)
@@ -324,7 +324,7 @@ class Google:
 
 class Microsoft:
     def __init__(self, config, account, helpers):
-        import ms_graph
+        from machine.sources import ms_graph
         self.api, self.config, self.account, self.helpers = ms_graph, config, account, helpers
         self.signin = signin(config, account, helpers)
 
@@ -447,7 +447,7 @@ class Microsoft:
             return item, word_text(data)  # the document's text alone: a .docm's macros are never opened
         if name.endswith(PLAIN):
             return item, data.decode('utf-8', 'replace')
-        import file_text  # noqa: PLC0415
+        from machine import file_text  # noqa: PLC0415
         text = file_text.apart(data, MAX_TEXT + 1) if len(data) <= MAX_PDF else ''
         if not text:  # scanned, encrypted, or not really a PDF
             raise self.helpers.SourceError('docs_text_unsupported')
@@ -609,7 +609,7 @@ def kept_text(name, data):
         blocks = word_blocks(data)
         return '\n'.join(b['text'] for b in blocks), blocks, None
     if name.endswith('.pdf'):
-        import file_text  # noqa: PLC0415
+        from machine import file_text  # noqa: PLC0415
         text = file_text.apart(data, passages.DOC_CHARS, pages=True) if len(data) <= MAX_PDF else ''
         return text.replace('\f', '\n\n'), passages.text_blocks(text), 'pdf'
     text = data.decode('utf-8', 'replace')
@@ -1021,7 +1021,7 @@ def find(config, account, words, helpers):
 
 
 def doc_links(text):
-    """The Google Doc ids linked in a text, in order, once each, in any form of the link (google_links.py)."""
+    """The Google Doc ids linked in a text, in order, once each, in any form of the link (machine/google_links.py)."""
     return google_links.ids(text, google_links.DOC)
 
 
@@ -1068,7 +1068,7 @@ class Replier(Google):
 
 def google_reason(text):
     """Google's label for a refusal in its error body (google_api.error_reason): SERVICE_DISABLED, storageQuotaExceeded..."""
-    import google_api  # noqa: PLC0415
+    from machine.sources import google_api  # noqa: PLC0415
     return google_api.error_reason(text)
 
 
@@ -1161,13 +1161,13 @@ def writes_on(config, account, helpers):
     try:
         sign = signin(config, account, helpers)
         if provider(config, account) == 'microsoft':
-            import ms_graph
+            from machine.sources import ms_graph
             granted = {str(s).rsplit('/', 1)[-1] for s in ms_graph.scopes(config, helpers.credential, sign)}
             return {'create', 'edit'} if MS_WRITE_SCOPE in granted else set()
         granted = google_scopes(config, helpers, sign)
         # drive does both; documents edits a doc by its id, drive.file makes a new one (a Google Docs sign-in has these two);
         # a linked Sheet or Slides file is edited with drive.file where its account page turns that on (file_writes.can_write)
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         from machine.sources.connectors import docs_files_write_offered  # noqa: PLC0415
         offered = docs_files_write_offered(config, account)
         return (({'create'} if granted & {REPLY_SCOPE, FILE_SCOPE} else set()) | ({'edit'} if granted & {REPLY_SCOPE, DOCS_SCOPE} else set())
@@ -1177,7 +1177,7 @@ def writes_on(config, account, helpers):
 
 
 class Writer:
-    """The doc writes (doc_writes.py decides what): a new doc, or an edit pinned to the version the owner approved.
+    """The doc writes (machine/sending/doc_writes.py decides what): a new doc, or an edit pinned to the version the owner approved.
     Notion's own (connectors/notion.py) for a Notion connection, Obsidian's (obsidian_writes.py) for a vault."""
 
     def __new__(cls, config, account, helpers):
@@ -1203,7 +1203,7 @@ class Writer:
 
     def granted(self):
         """The Google sign-in's scopes (unknown: none)."""
-        import google_api
+        from machine.sources import google_api
         try:
             return google_scopes(self.config, self.helpers, self.source.signin)
         except google_api.BrokerError:
@@ -1243,9 +1243,9 @@ class Writer:
         return self.source.call('docs.documents.get', {'documentId': file_id}, **({'scope': scope} if scope else {}))
 
     def file_call(self, kind, method, params, body=None, write=False):
-        """A linked Google Sheet or Slides file (file_writes.py): a read with the narrowest scope that reads it, a write
+        """A linked Google Sheet or Slides file (machine/sending/file_writes.py): a read with the narrowest scope that reads it, a write
         with file_writes.write_scope (drive.file, or a wider scope a sign-in from before holds). Never through gog."""
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         from machine.sources import google_files  # noqa: PLC0415
         if self.gog or self.provider != 'google':
             raise self.helpers.SourceError('docs_edit_unsupported')
@@ -1260,7 +1260,7 @@ class Writer:
     def file_opens(self, kind, file_id):
         """Whether a write to this Sheet or Slides file can go through: always with a scope from before; with drive.file
         only once the owner gave access to it (Give access, file_writes.access_link). Drive's 403 or 404: not yet."""
-        import file_writes  # noqa: PLC0415
+        from machine.sending import file_writes  # noqa: PLC0415
         if file_writes.write_scope(kind, self.granted()) != FILE_SCOPE:
             return True
         try:

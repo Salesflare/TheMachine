@@ -11,7 +11,7 @@ from seams import patch_everywhere  # noqa: E402,F401  (test_shared_graph_apart 
 from pinned import pinned  # noqa: E402
 
 import assistant_on_use
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews  # noqa: E402

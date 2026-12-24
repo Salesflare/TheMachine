@@ -11,13 +11,13 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from machine.runs import activity_log
-import google_api
+from machine.sources import google_api
 from connectors import google_tasks
 from machine.cards import asked_snooze_time
 from machine.main import App, Store
 import onboarding
 from pinned import pinned
-import sources
+from machine.sources import reading as sources
 from test_connectors import Response
 from machine.todos import task_sync
 from machine import todo_areas
@@ -50,9 +50,9 @@ class GoogleTasks(unittest.TestCase):
         self.seq, self.lose_create, self.fail_create, self.clock = 0, False, False, 0
         self.enterContext(pinned(NOW))
         self.enterContext(patch('urllib.request.urlopen', side_effect=self.respond))
-        self.enterContext(patch('google_api._broker', side_effect=self.broker))
-        self.enterContext(patch('google_api._tokens', {}))
-        self.enterContext(patch('mail_grants.get', return_value=None))
+        self.enterContext(patch('machine.sources.google_api._broker', side_effect=self.broker))
+        self.enterContext(patch('machine.sources.google_api._tokens', {}))
+        self.enterContext(patch('machine.sources.mail_grants.get', return_value=None))
         self.enterContext(patch.dict('os.environ', {'MESSAGE_SEAL_AUDIT': '1'}))
 
     def broker(self, config, credential, payload, timeout=20, provider='google'):
@@ -685,9 +685,9 @@ class GoogleTasks(unittest.TestCase):
                                                      'scopes': ['openid', 'email']}}
         declined = google_api.BrokerError('google_scope_not_granted', 403)
         with patch('onboarding.load', return_value=config), patch('machine.fleet.core.settings', return_value={'url': 'https://example.test/network'}), \
-                patch('mail_grants.put') as put, patch('mail_grants.forget') as forget, patch('onboarding.save'), \
+                patch('machine.sources.mail_grants.put') as put, patch('machine.sources.mail_grants.forget') as forget, patch('onboarding.save'), \
                 patch('onboarding.check', side_effect=self.checked):
-            with patch('google_api._broker', side_effect=declined), self.assertRaises(onboarding.SetupError):
+            with patch('machine.sources.google_api._broker', side_effect=declined), self.assertRaises(onboarding.SetupError):
                 onboarding.connect_delivered('fixture.json', args)
             self.assertEqual(config['accounts'], before)  # Gmail untouched, nothing added
             forget.assert_called_once_with(config, 'google_tasks', EMAIL, revoke=False)
@@ -698,7 +698,7 @@ class GoogleTasks(unittest.TestCase):
         added = next(a for a in config['accounts'] if a['service'] == 'google_tasks')
         self.assertEqual((added['email'], added['boundary']), (EMAIL, 'personal:me'))
         self.app.config, self.app.fleet = config, Mock()
-        with patch('mail_grants.forget', return_value=True) as forget:
+        with patch('machine.sources.mail_grants.forget', return_value=True) as forget:
             self.app.forget_device_grant(added)
         forget.assert_called_once_with(config, 'google_tasks', EMAIL)
         self.app.fleet.relay.call.assert_called_once_with('POST', '/grant-forget', {'provider': 'google_tasks', 'email': EMAIL}, timeout=30)

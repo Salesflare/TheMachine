@@ -11,10 +11,10 @@ from unittest.mock import patch
 from machine import abilities
 import assistant
 from connectors import docs
-import doc_writes
+from machine.sending import doc_writes
 from machine.app import serve
 from machine.owner_error import OwnerError
-import mail_grants
+from machine.sources import mail_grants
 from machine import services
 from machine.sources import connectors
 import onboarding
@@ -248,7 +248,7 @@ class GoogleNarrow(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [{**ACCOUNT, 'signals': False}]}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleFake(self)
         self.fake.granted = {docs.DOCS_READ_SCOPE, docs.FILE_SCOPE}

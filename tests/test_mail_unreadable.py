@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from machine.search import embeddings
-import ms_graph
+from machine.sources import ms_graph
 from machine.routines import patterns as routine_patterns
 from machine.main import Store
 from machine.sources.gmail import message_event

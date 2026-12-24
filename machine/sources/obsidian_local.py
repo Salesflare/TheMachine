@@ -138,7 +138,7 @@ def folder_of(account):
 def sync(store, config, account):
     """One read: for Sync an `ob sync` first, then what differs from the manifest goes in as the desktop app's batches
     do (obsidian.plan, commit_page with the manifest)."""
-    from sources import SourceError
+    from machine.sources.reading import SourceError
     root = folder_of(account)
     if not str(account.get('path') or '') or not root.is_dir():
         raise SourceError('obsidian_folder_missing')
@@ -306,7 +306,7 @@ def lacking(root, vault_id, left_out=(), first=True):
 
 def whole_enough(config, account, root, status, first):
     """Before a two-way `ob sync` of a taken-over setup: refused when its folder lacks what lacking says."""
-    from sources import SourceError
+    from machine.sources.reading import SourceError
     vault_id = account.get('vault_id')
     if not vault_id:
         try:
@@ -353,7 +353,7 @@ def ob(config, *args, stdin='', timeout=120, install=True):
 
 def pull(config, account):
     """`ob sync` once for the account's folder: what changed in the vault comes down (pull-only, set at setup)."""
-    from sources import SourceError
+    from machine.sources.reading import SourceError
     try:
         code, out = ob(config, 'sync', '--path', str(folder_of(account)), timeout=OB_TIMEOUT)
     except RuntimeError:

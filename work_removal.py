@@ -44,7 +44,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from machine.runs import change_log
+from machine import change_log
 import deletion_reach
 from machine.runs import experience
 from machine.fleet import left_accounts
@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-import sources
+from machine.sources import reading as sources
 from machine.todos import task_sync
 import timeutil
 from machine import stamps
@@ -316,7 +316,7 @@ def _file_folders():
     """{table: (its key column, folder(config), the file or folder name of a key, None for one that is not a name)}:
     rows whose file or folder on disk is named by the row, which their sweepers find only by that row."""
     import agent_jobs  # noqa: PLC0415
-    import chat_files  # noqa: PLC0415
+    from machine import chat_files  # noqa: PLC0415
     import whatsapp_images  # noqa: PLC0415
     from machine.app import feedback  # noqa: PLC0415
     return {'whatsapp_photos': ('id', whatsapp_images.folder, _plain_name),
@@ -500,7 +500,7 @@ def _chunks(db, sql, values, size=500):
 def _credential(account):
     name = account.get('credential')
     if not name and account.get('transport') == 'graph' and account.get('email'):
-        import ms_graph
+        from machine.sources import ms_graph
         name = ms_graph.credential_name(account['email'])  # an Outlook sign-in with this install's own app
     return name
 

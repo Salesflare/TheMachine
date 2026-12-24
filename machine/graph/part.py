@@ -20,7 +20,6 @@ import logging
 import sqlite3
 import time
 
-import enrichment
 from machine import own_addresses  # noqa: F401 - loaded before core, as setup does
 from machine.graph import chat_proof, core as graph, follow, lists, setup
 from machine.graph.follow import group

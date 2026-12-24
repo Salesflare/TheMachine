@@ -394,7 +394,7 @@ class CalendarTransport:
         owner invited people on this tap, so Google sends them the invitation; otherwise nobody hears of it."""
         params = {'calendarId': self.calendar_id(account), **params, 'sendUpdates': 'all' if notify else 'none'}
         if account.get('transport') == 'broker':
-            import google_api  # noqa: PLC0415
+            from machine.sources import google_api  # noqa: PLC0415
             try:
                 return None, google_api.call(self.config, self.credential, account, 'calendar.' + method, params, SCOPE, body=payload, write=True)
             except google_api.BrokerError as error:

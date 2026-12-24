@@ -40,7 +40,7 @@ import sqlite3
 import threading
 import time
 
-import authorship
+from machine import authorship
 import next_actions
 from machine import todo_areas
 from machine.app.follow_ups import OWNER_WHO

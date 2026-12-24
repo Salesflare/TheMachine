@@ -1206,7 +1206,7 @@ def load_companies(db, fixture, base):
             profile['specialties'] = COMPANY_SPECIALTIES[c['name']]
         db.execute("INSERT OR IGNORE INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,'found',?,?)",
                    (c['domain'], json.dumps(profile), base.isoformat()))
-    import enrichment
+    from machine.sources import enrichment
     for address, profile in PERSON_LOOKUPS.items():
         enrichment.save_person(db, 'email:' + address, 'found', profile, base.isoformat())
 

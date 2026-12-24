@@ -9,12 +9,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import test_graph as tg
-import enrichment
+from machine.sources import enrichment
 import machine.actions as machine_actions
 import machine.app.workers as machine_app_workers
 import machine.main as machine_main
 import served  # noqa: E402
-import sources
+from machine.sources import reading as sources
 import machine.web.loopback as machine_web_loopback
 
 graph = tg.graph

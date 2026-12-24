@@ -18,7 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import chat_files  # noqa: E402
+from machine import chat_files  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 from machine.runs import run_record  # noqa: E402
 import timeutil  # noqa: E402

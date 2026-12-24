@@ -13,10 +13,10 @@ import logging
 
 from machine.routines import birthdays
 import i18n
-import ms_graph
+from machine.sources import ms_graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-from sources import SourceError, credential, gog_read
+from machine.sources.reading import SourceError, credential, gog_read
 from timeutil import local_tz
 import timeutil
 

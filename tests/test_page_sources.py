@@ -15,7 +15,7 @@ from connectors import rankshift, trakkr
 from machine.experiments import questions
 from machine import kinds, services
 from pinned import pinned
-import sources
+from machine.sources import reading as sources
 import test_connector_rankshift as service
 import test_connector_trakkr as second
 

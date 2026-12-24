@@ -21,7 +21,7 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 import models
 import next_actions
-import sources
+from machine.sources import reading as sources
 
 GMAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}
 LINKEDIN = {'id': 'li', 'service': 'linkedin', 'transport': 'browser', 'boundary': 'work:Example'}

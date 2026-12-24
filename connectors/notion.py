@@ -54,7 +54,7 @@ that only one person in the Graph has).
 
 Abilities (machine/abilities.py): Brings in signals is the sync. Can do things: reading one page for a to-do or a meeting prep
 (read_text, find), and the writes, each only after the owner's OK on exactly that (connectors/docs.py hands Docs'
-transports to this module for a Notion connection): Replier for a doc_reply, Writer for a doc_write (doc_writes.py).
+transports to this module for a Notion connection): Replier for a doc_reply, Writer for a doc_write (machine/sending/doc_writes.py).
 An edit writes only into the page as the owner saw it: its version is a digest of its blocks, read again right
 before the write, and a page that changed since is left alone."""
 import datetime as dt
@@ -1204,7 +1204,7 @@ def runs(text):
 
 
 def new_blocks(body):
-    import doc_writes  # noqa: PLC0415 - top-level module: the same lines() a Google Doc or Word file gets
+    from machine.sending import doc_writes  # noqa: PLC0415 - top-level module: the same lines() a Google Doc or Word file gets
     return [{'object': 'block', 'type': NEW_BLOCK[style], NEW_BLOCK[style]: {'rich_text': runs(text)}} for style, text in doc_writes.lines(body)]
 
 
@@ -1263,7 +1263,7 @@ def replaced_runs(rich, start, end, new):
 
 
 class Writer(Source):
-    """The page writes (doc_writes.py decides what): a new private page, an edit pinned to the version the owner
+    """The page writes (machine/sending/doc_writes.py decides what): a new private page, an edit pinned to the version the owner
     approved, a task marked done."""
     provider = 'notion'
 

@@ -5,7 +5,7 @@ import time
 import unittest
 from pathlib import Path
 
-import ms_graph
+from machine.sources import ms_graph
 from machine.sending import signatures
 from machine.mail_quotes import mail_html, new_html
 from machine.people import bounces

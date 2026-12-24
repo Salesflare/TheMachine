@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest import mock
 
-import chat_files
+from machine import chat_files
 import message_seal
 import models
 from machine.engine import runner

@@ -18,7 +18,7 @@ import machine.cards as machine_cards
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
-import sources
+from machine.sources import reading as sources
 import timeutil
 import zoneinfo
 

@@ -311,8 +311,8 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
-                            'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'message_seal.py',
+                            'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
 def clock_reads(tree_nodes):
@@ -373,11 +373,11 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 
 # Tables more than one module creates today: the owner. The others' CREATE stays allowed until the code moves.
 SHARED_SCHEMA = {
-    'contact_photo_links': ('enrichment.py', {'machine/graph/core.py'}),
-    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
+    'contact_photo_links': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'enrich_prefs': ('machine/sources/enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
     'event_search': ('message_seal.py', {'assistant.py'}),
-    'person_facts': ('enrichment.py', {'machine/graph/core.py'}),
-    'person_photo_tries': ('enrichment.py', {'machine/graph/core.py'}),
+    'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
 }
 
@@ -460,12 +460,12 @@ OTHER_WRITERS = {
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
     'org_edits': {'machine/people/crm.py', 'machine/people/crm_import.py'},
-    'org_profiles': {'enrichment.py', 'sandbox/load.py'},
+    'org_profiles': {'machine/sources/enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
     'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
-    'person_photos': {'enrichment.py'},
-    'person_profiles': {'machine/people/bounces.py', 'enrichment.py'},
+    'person_photos': {'machine/sources/enrichment.py'},
+    'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
@@ -767,16 +767,20 @@ class Architecture(unittest.TestCase):
         so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
         from machine.graph import core as graph
         from machine.graph import setup
-        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py'}
-        defs = {}
+        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py',
+                   'owner_identity': 'machine/owner_identity.py'}
+        defs, handed = {}, {}  # handed: graph.Owner is owner_identity's
         for module, name in modules.items():
             source = (ROOT / name).read_text(encoding='utf-8')
             for node in ast.parse(source).body:
                 if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
                     defs[module, node.name] = node
+                elif isinstance(node, ast.ImportFrom) and (node.module or '').removeprefix('machine.') in modules:
+                    handed |= {(module, a.asname or a.name): (node.module.removeprefix('machine.'), a.name) for a in node.names}
         todo, seen, text = [('setup', 'prepare')], set(), []
         while todo:
             key = todo.pop()
+            key = handed.get(key, key)
             if key in seen or key not in defs:
                 continue
             seen.add(key)
@@ -1182,7 +1186,7 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
 def _writes_kept(sql, match):
     """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
     that sets it, or a whole-row replace; a SET built in code counts too)."""
-    from machine.runs import change_log
+    from machine import change_log
     table = match.group(1) or match.group(2)
     if table in change_log.TABLES:
         return True
@@ -1196,7 +1200,7 @@ def _writes_kept(sql, match):
 
 
 class ChangesKept(unittest.TestCase):
-    """Log before overwrite (machine/runs/change_log.py): every function that replaces, updates or deletes a row of a table in
+    """Log before overwrite (machine/change_log.py): every function that replaces, updates or deletes a row of a table in
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
@@ -1204,10 +1208,10 @@ class ChangesKept(unittest.TestCase):
     LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
-        from machine.runs import change_log
+        from machine import change_log
         bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
-            if path == 'machine/runs/change_log.py':
+            if path == 'machine/change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
             if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):

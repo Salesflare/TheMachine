@@ -11,7 +11,7 @@ from machine.store import send_later
 from machine import services, todo_states
 from machine.owner_error import OwnerError
 import next_actions
-from sources import credential, MAIL_SERVICES
+from machine.sources.reading import credential, MAIL_SERVICES
 from timeutil import now
 
 READABLE = services.of(flag='read_now')  # whose messages a read of the account brings in, right now

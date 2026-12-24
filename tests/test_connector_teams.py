@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 from machine.graph import core as graph
-import ms_graph
+from machine.sources import ms_graph
 from connectors import teams
 from machine.sources.connectors import CONNECTOR_HELPERS
 
@@ -169,7 +169,7 @@ class TeamsTests(unittest.TestCase):
                                     identity=ms_graph.identity, call=self.fake.call, scopes=self.fake.scopes, token=self.fake.token,
                                     budget=self.budget, ROUND_SECONDS=ms_graph.ROUND_SECONDS)
         self.rounds = []
-        self.patch = mock.patch.dict('sys.modules', {'ms_graph': api})
+        self.patch = mock.patch.multiple('machine.sources', ms_graph=api)
         self.patch.start()
         self.addCleanup(self.patch.stop)
         self.helpers = types.SimpleNamespace(**{**vars(CONNECTOR_HELPERS), 'now': lambda: self.now, 'credential': lambda config, name: 'x'})

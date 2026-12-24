@@ -21,8 +21,8 @@ import datetime as dt
 import json
 import re
 
-from machine.runs import change_log
-import enrichment
+from machine import change_log
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError
@@ -367,7 +367,7 @@ def merge_orgs(db, node_id, into=None, website=None, now=None):
         if notes:
             merged['notes'] = '\n\n'.join(dict.fromkeys(notes))[:4000]
         undo['after_edits'] = merged
-        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (machine/runs/change_log.py)
+        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (machine/change_log.py)
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key(target), json.dumps(merged), now))
     if name_kept:
         was = db.execute('SELECT name FROM graph_names WHERE node_id=?', (target,)).fetchone()
@@ -403,7 +403,7 @@ def split_org(db, alias, now=None):
     # Splitting remains available, but it must not restore an old snapshot over a later correction. Older merges
     # without an exact post-merge value keep their current fields too.
     if undo.get('edits') is not None and 'after_edits' in undo and current and json.loads(current['fields']) == undo['after_edits']:
-        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (machine/runs/change_log.py)
+        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (machine/change_log.py)
         if undo['edits']:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key, undo['edits'], now))
         else:

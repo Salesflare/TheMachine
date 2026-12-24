@@ -653,7 +653,7 @@ plane has no app for (`GET /signins`).
    for a token shared through a Fleet.
 
 Nothing it carries is logged on either side. Google, Microsoft and Zoom hand back a refresh token, kept on the Machine
-only (`mail_grants.py`, as for [broker accounts](sources.md)) after a real read checks each account. Access tokens then
+only (`machine/sources/mail_grants.py`, as for [broker accounts](sources.md)) after a real read checks each account. Access tokens then
 come from the control plane over the Machine's own device token (`POST /google-token`, `/microsoft-token`,
 `/zoom-token`): the control plane uses the refresh token for that one call and keeps nothing, and a rotated one goes
 back to the Machine. Disconnecting the last account on a sign-in forgets it on both sides (`POST /grant-forget`).

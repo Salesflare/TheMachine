@@ -15,7 +15,7 @@ import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import machine.store.review as machine_store_review
 from machine.store import action_outcomes
-import sources
+from machine.sources import reading as sources
 from test_shared_connectors import shared_as
 import timeutil
 

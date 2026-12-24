@@ -6,7 +6,7 @@ from pathlib import Path
 import test_graph as tg
 
 graph = tg.graph
-import enrichment
+from machine.sources import enrichment
 
 
 class DeletePermanently(unittest.TestCase):
@@ -94,8 +94,8 @@ class DeletePermanently(unittest.TestCase):
         self.assertNotIn('globex', self.dump()['forgotten_people'])
 
     def test_their_telegram_and_signal_chats_go_and_stay_out(self):
-        import signal_store
-        import telegram_store
+        from machine.chat_stores import signal_store
+        from machine.chat_stores import telegram_store
         from machine.app import graph_actions
         sam, kim = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'
         stores = {name: Path(self.temp.name) / name for name in ('telegram', 'signal', 'unused')}
@@ -127,8 +127,8 @@ class DeletePermanently(unittest.TestCase):
             self.assertTrue(signal_store.forgotten(db)(sam))
 
     def test_a_chat_store_that_cannot_be_opened_drops_them_on_a_later_round(self):
-        from machine.people import forgotten_people
-        import telegram_store
+        from machine import forgotten_people
+        from machine.chat_stores import telegram_store
         from machine.app import graph_actions
         place = Path(self.temp.name) / 'telegram'
         with telegram_store.connect(place) as db:
@@ -165,8 +165,8 @@ class DeletePermanently(unittest.TestCase):
     def test_a_deletion_during_a_retry_keeps_what_it_owes(self):
         """A retry waits on a store while a Delete permanently runs: what that deletion owes stays owed, and a store the
         retry worked through with the list from before stays owed when someone was deleted meanwhile."""
-        from machine.people import forgotten_people
-        import telegram_store
+        from machine import forgotten_people
+        from machine.chat_stores import telegram_store
         from machine.app import graph_actions
         place = Path(self.temp.name) / 'telegram'
         with telegram_store.connect(place) as db:

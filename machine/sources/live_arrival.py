@@ -25,8 +25,8 @@ FULL_SLACK = 30  # seconds: a round's own read, a little early, is the full one
 
 def stores():
     """service -> (the store's database file, the query for its newest message row)."""
-    import signal_store  # noqa: PLC0415 - the mirrors' modules, only when a store is looked at
-    import telegram_store  # noqa: PLC0415
+    from machine.chat_stores import signal_store  # noqa: PLC0415 - the mirrors' modules, only when a store is looked at
+    from machine.chat_stores import telegram_store  # noqa: PLC0415
     return {'whatsapp': ('wacli.db', NEWEST['messages']), 'telegram': (telegram_store.DB_NAME, NEWEST['messages']),
             'signal': (signal_store.DB_NAME, NEWEST['signal_messages'])}
 

@@ -16,7 +16,7 @@ from unittest import mock
 from machine.sources import imap_mail
 import next_actions
 from machine.sending import smtp_mail
-import sources
+from machine.sources import reading as sources
 from test_imap import PASSWORD, USER, Base, Folder, mime, when
 import machine.sources.connectors as machine_sources_connectors
 

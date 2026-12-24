@@ -20,8 +20,8 @@ import os
 import sqlite3
 from pathlib import Path
 
-import chat_forgotten
-from machine.people import forgotten_people
+from machine.chat_stores import chat_forgotten
+from machine import forgotten_people
 import message_seal
 import timeutil
 
@@ -353,24 +353,25 @@ def people(db):
 
 
 def forgotten(db):
-    """user ID -> True for someone deleted permanently (chat_forgotten.py): the mirror keeps nothing new from them."""
+    """user ID -> True for someone deleted permanently (machine/chat_stores/chat_forgotten.py): the mirror keeps nothing new from them."""
     return chat_forgotten.check(get_state(db))
 
 
 def forget_people(db, user_ids):
     """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them,
-    their photo; and they stay out (chat_forgotten.py). A group's answered member lists go whoever is deleted: they
+    their photo; and they stay out (machine/chat_stores/chat_forgotten.py). A group's answered member lists go whoever is deleted: they
     are sealed here and may name someone who never wrote, and the app asks again the next day. Returns how many
     messages went."""
     group_asks_gone(db)
     ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
     if not ids:
         return 0
-    marks = ','.join('?' * len(ids))
-    gone = db.execute(f'DELETE FROM messages WHERE chat_id IN ({marks}) OR sender_id IN ({marks})', ids + ids).rowcount
-    db.execute(f"DELETE FROM chats WHERE kind='dm' AND id IN ({marks})", ids)
-    db.execute(f'DELETE FROM outbox WHERE chat_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM photo_asks WHERE user_id IN ({marks})', ids)
+    them = json.dumps(ids)
+    gone = db.execute('DELETE FROM messages WHERE chat_id IN (SELECT value FROM json_each(?)) OR sender_id IN (SELECT value FROM json_each(?))',
+                      (them, them)).rowcount
+    db.execute("DELETE FROM chats WHERE kind='dm' AND id IN (SELECT value FROM json_each(?))", (them,))
+    db.execute('DELETE FROM outbox WHERE chat_id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM photo_asks WHERE user_id IN (SELECT value FROM json_each(?))', (them,))
     set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
     return gone
 

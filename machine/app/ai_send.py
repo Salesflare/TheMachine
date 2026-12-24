@@ -15,7 +15,7 @@ from machine.cards import card_draft
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
-from sources import credential, gog_read
+from machine.sources.reading import credential, gog_read
 
 PER_HOUR = 5
 APPROVAL_CHARS = 300

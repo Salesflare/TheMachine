@@ -38,7 +38,7 @@ import message_seal
 import model_check
 from machine import notify
 from models import claude_plan_route, main_model, model_ready
-from sources import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
+from machine.sources.reading import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
 from timeutil import clock, now
 from machine import todo_states
 
@@ -460,7 +460,7 @@ class StatusApp:
         preparations held back in memory (a usage limit, busy slots), a team brief's lines (brief_later), USER.md (the owner's name, also in Learning) and the
         disconnect receipts beside the database (Connections, Disconnected lately). The rest it reads outside the
         database changes with the config, or is kept longer inside it as before (card_views' CARDS, setup_hints_view)."""
-        import mail_grants
+        from machine.sources import mail_grants
         holds = getattr(getattr(self, 'store', None), 'preparation_holds', None)
         files = []
         for where in (self.user_md, lambda: mail_grants._receipts_path(self.config)):
@@ -692,7 +692,7 @@ class StatusApp:
                 connector['docs_write_signin'] = 'microsoft_docs_write'  # Allow edits: Files.ReadWrite.All, its own consent
             if kind == 'google' and len(connector.get('docs_files') or ()) < 2 and docs_files_offered(self.config, account):
                 connector['docs_files_signin'] = 'google_docs_files'  # Allow Sheets and Slides: its own consent, only when pressed
-            # (their edits need no consent of their own: drive.file and Give access per file, file_writes.py)
+            # (their edits need no consent of their own: drive.file and Give access per file, machine/sending/file_writes.py)
             if connector.get('service') in ('teams', 'ms_todo') and not manage and 'connect_name' in connector:
                 connector['signin'] = fleet.SIGNIN_OF[connector['service']]  # Reconnect starts its own Microsoft consent
             if connector.get('service') in SIGNIN_ONLY and not manage and 'connect_name' in connector:

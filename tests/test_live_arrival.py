@@ -16,7 +16,7 @@ from machine.todos import check_now
 import machine.main as machine_main
 from machine.sources import live_arrival
 from machine.sources import telegram as telegram_source
-import telegram_store as ts
+from machine.chat_stores import telegram_store as ts
 
 
 def mirror(folder):

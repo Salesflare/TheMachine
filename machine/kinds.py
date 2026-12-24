@@ -93,7 +93,7 @@ KINDS = {
     'docs.mention': {**_NO, 'service': 'docs', 'name': 'Doc mention', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'docs', 'markdown': True},
     'docs.suggestion': {**_NO, 'service': 'docs', 'name': 'Suggested edit', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'docs', 'markdown': True},
     'docs.shared': {**_NO, 'service': 'docs', 'name': 'Shared doc', 'view': 'card', 'family': CARD, 'mark': 'docs'},
-    # a Google Doc's or Word file's own text (doc_pages.py): the owner's knowledge, never news
+    # a Google Doc's or Word file's own text (machine/sources/doc_pages.py): the owner's knowledge, never news
     'docs.page': {**_NO, 'service': 'docs', 'name': 'Document', 'view': 'card', 'family': CARD, 'mark': 'docs', 'notes': True},
     'github.notification': {**_NO, 'via': 'GitHub', 'service': 'github', 'name': 'GitHub', 'view': 'card', 'family': CARD, 'mark': 'github', 'markdown': True},
     'github.ci': {**_NO, 'service': 'github', 'name': 'GitHub CI', 'view': 'card', 'family': CARD, 'mark': 'github', 'markdown': True},

@@ -121,7 +121,7 @@ def primaries(config):
 
 def send_as_entries(answer, primary):
     """A mailbox's send-as list in one shape: [{address, primary, alias, name, other_server}]. Gmail's sendAs (only
-    verified ones), or Outlook's in the same shape (ms_graph.py)."""
+    verified ones), or Outlook's in the same shape (machine/sources/ms_graph.py)."""
     out = []
     for entry in (answer or {}).get('sendAs') or ():
         if not isinstance(entry, dict):

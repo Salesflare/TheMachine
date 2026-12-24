@@ -1,5 +1,5 @@
 """Any IMAP mailbox (Fastmail, iCloud, Yahoo, an internet provider's or hosting company's mail, a company's own server)
-as a mail source. Like ms_graph.py does for Outlook, it answers the Gmail reads the app makes (gmail_call), so its mail
+as a mail source. Like machine/sources/ms_graph.py does for Outlook, it answers the Gmail reads the app makes (gmail_call), so its mail
 flows through the same sync, history import, review, threads and cards, stored as 'gmail.message' ("an email").
 
 Python's own imaplib, nothing to install. Reads only: every folder is opened read-only (EXAMINE) and bodies are fetched
@@ -27,7 +27,7 @@ import ssl
 import threading
 import time
 
-import ms_graph
+from machine.sources import ms_graph
 
 SECURITY = ('ssl', 'starttls')  # implicit TLS, or STARTTLS: a plaintext connection is refused
 TIMEOUT = 30  # seconds per server answer

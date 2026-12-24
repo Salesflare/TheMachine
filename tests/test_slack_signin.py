@@ -10,11 +10,11 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
-import mail_grants
+from machine.sources import mail_grants
 import next_actions
 import onboarding
 from machine.sources import slack_api
-import sources
+from machine.sources import reading as sources
 from test_connectors import FOR_ONBOARDING, Response
 import machine.main as machine_main
 from machine.app.sync import sync_slack

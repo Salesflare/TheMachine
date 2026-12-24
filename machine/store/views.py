@@ -14,9 +14,9 @@ import agent_jobs
 from machine.people import bounces
 import browser_login
 from machine.meetings import calendar_clashes
-import chat_files
+from machine import chat_files
 from machine.todos import clear_pace
-import doc_writes
+from machine.sending import doc_writes
 from machine.people import follow_ups
 from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
@@ -91,7 +91,7 @@ from machine.routines import asked as routine_asks
 from machine.routines import offers as routine_offers
 from machine.fleet import shared_connectors
 from machine.skills import core as skills
-from sources import CALENDAR_SERVICES, short_outage
+from machine.sources.reading import CALENDAR_SERVICES, short_outage
 from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine.todos import task_sync
@@ -1245,8 +1245,8 @@ class ViewsStore(ConversationStore):
             result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
-            try:  # Connections, Disconnected lately (mail_grants.py receipts): one row per account, named (names.py)
-                import mail_grants
+            try:  # Connections, Disconnected lately (machine/sources/mail_grants.py receipts): one row per account, named (names.py)
+                from machine.sources import mail_grants
                 from machine import names
                 result['disconnected'] = names.disconnected_rows(mail_grants.receipts(self.config)) if self.config.get('database') else []
             except Exception:  # noqa: BLE001 - never costs the status

@@ -14,7 +14,7 @@ import json
 import re
 import uuid
 
-import doc_writes
+from machine.sending import doc_writes
 from machine.owner_error import OwnerError
 
 KIND = 'linear'

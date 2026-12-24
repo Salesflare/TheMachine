@@ -36,7 +36,7 @@ def shown(service, error, hosted=False):
     """What the card says (connections-cards.js: error, then fix): from the view the dashboard gets."""
     session = {'source': service, 'label': onboarding.label(service), 'group': 'other', 'ui': onboarding.WebUI(wait=1),
                'hosted': hosted}
-    with mock.patch('google_pair.connect', side_effect=onboarding.setup_problem(service, error)):  # what connect raises
+    with mock.patch('machine.setup.google_pair.connect', side_effect=onboarding.setup_problem(service, error)):  # what connect raises
         ConnectApp.connect_run(types.SimpleNamespace(config_path='/nonexistent/config.json'), session)
     view = ConnectApp.connect_view(None, session)
     return view, f'{view["error"]}. {view["fix"] or ""}'

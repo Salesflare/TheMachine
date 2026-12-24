@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 
 from machine.people import follow_ups
 import gbrain
-import github_route
+from machine.sending import github_route
 from machine import kept_answer
 from machine.app import start_message
 from machine.config import LOG

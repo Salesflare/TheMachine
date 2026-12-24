@@ -63,7 +63,7 @@ from machine import kinds as event_kinds
 from machine import stamps
 from machine.faults import loop_failed
 from machine.timing import _REQUEST_TIMING, let_go
-import ms_graph
+from machine.sources import ms_graph
 from i18n import t
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import log as fleet_log

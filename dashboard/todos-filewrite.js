@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'filewrite'): an edit to a linked Google Sheet or Slides file (file_writes.py), on
+// A lazy part (dashboard_parts.LAZY 'filewrite'): an edit to a linked Google Sheet or Slides file (machine/sending/file_writes.py), on
 // its to-do, in the chat and in the review dialog. A sheet's cells as a table, each before and after (new rows and a new
 // tab's cells as they come in); a slide's text before and after, with what goes struck through and what comes in marked;
 // a new slide as its title and body. fileWriteHtml(a) is the html, fileWriteText(a) its plain text (docWriteHtml and

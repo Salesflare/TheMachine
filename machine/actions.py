@@ -266,7 +266,7 @@ CARD_ACTIONS = {
     'shop_pick',
 }
 OWNER_ACTIONS |= CARD_ACTIONS
-# A card chat's Stop button and the files added to a message (chat_files.py): the owner's own, from the dashboard.
+# A card chat's Stop button and the files added to a message (machine/chat_files.py): the owner's own, from the dashboard.
 # The model and thinking level for chats (chat_model.py): the default (Settings, Model) and one to-do chat's own;
 # the person's Fast choice for to-do chats.
 CHAT_ACTIONS = {

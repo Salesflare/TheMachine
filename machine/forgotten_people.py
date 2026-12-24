@@ -11,6 +11,8 @@ import json
 import secrets
 import sqlite3
 
+LAYER = 0  # who was deleted permanently: keyed hashes, two tables (a leaf)
+
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS forgotten_people(digest TEXT PRIMARY KEY,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forgotten_salt(id INTEGER PRIMARY KEY CHECK(id=1),salt TEXT NOT NULL);

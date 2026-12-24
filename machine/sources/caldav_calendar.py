@@ -1,5 +1,5 @@
 """Any CalDAV calendar (iCloud, Fastmail, Nextcloud, Zoho, Yahoo, a company's own server) as a calendar source. Like
-ms_graph.py does for Outlook, it answers the Google Calendar reads the app makes (calendar_call: calendars.get and
+machine/sources/ms_graph.py does for Outlook, it answers the Google Calendar reads the app makes (calendar_call: calendars.get and
 events.list), so its meetings flow through the same sync, history, meeting prep and Calendar view.
 
 Python only, nothing to install. Reads only: PROPFIND and REPORT, never a PUT or DELETE. Every calendar of the account

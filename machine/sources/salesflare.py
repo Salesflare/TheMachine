@@ -12,13 +12,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import enrichment
-import google_links
+from machine.sources import enrichment
+from machine import google_links
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.mail_quotes import mail_html
 from machine.text import QUOTED_HISTORY_KEPT, email_body, encoded, plain_html, trim_quoted_history
-from sources import SourceError, credential
+from machine.sources.reading import SourceError, credential
 from timeutil import now
 import timeutil
 

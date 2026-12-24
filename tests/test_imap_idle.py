@@ -12,7 +12,7 @@ from machine.todos import check_now
 from machine.sources import imap_mail
 import machine.app.check_now as machine_check_now
 import machine.main as machine_main
-import sources
+from machine.sources import reading as sources
 from test_imap import Base, Handler, USER, mime, when
 
 
@@ -94,7 +94,7 @@ class Idle(IdleBase):
 
 
 def imap_mail_credential(config, name):
-    import sources  # noqa: PLC0415
+    from machine.sources import reading as sources  # noqa: PLC0415
     return sources.credential(config, name)
 
 

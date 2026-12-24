@@ -8,14 +8,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from machine.sending import calendar_writes
-import doc_writes
+from machine.sending import doc_writes
 from machine.sending import linear_writes
 import next_actions as n
 import test_doc_writes
 from machine.app import preparation
 
 ROOT = Path(__file__).parent.parent
-SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'github_route.py',
+SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'machine/sending/github_route.py',
            'machine/setup/parked_fixes.py')
 CONFIG = {'accounts': [
     {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@example.com', 'boundary': 'work:Example'},

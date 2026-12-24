@@ -1,4 +1,4 @@
-"""People's photos from Microsoft 365 and Outlook.com, through Microsoft Graph (ms_graph.py), with the two optional
+"""People's photos from Microsoft 365 and Outlook.com, through Microsoft Graph (machine/sources/ms_graph.py), with the two optional
 scopes Outlook's consent asks for:
 
 - colleagues (User.ReadBasic.All): GET /users/{address}/photos/96x96/$value (48x48 when there is no 96), only for
@@ -23,8 +23,8 @@ import datetime as dt
 import json
 import logging
 
-import enrichment
-import ms_graph
+from machine.sources import enrichment
+from machine.sources import ms_graph
 
 LOG = logging.getLogger('personal-assistant')
 PER_DAY = 200

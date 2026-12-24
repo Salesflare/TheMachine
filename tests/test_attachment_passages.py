@@ -18,7 +18,7 @@ from machine.store import runtime_items
 from machine.text import encoded
 import timeutil
 from machine.app import ask_memory
-from sources import SourceError
+from machine.sources.reading import SourceError
 import office_fixtures
 import preparation_state
 from test_file_text import two_pages

@@ -14,8 +14,8 @@ import sqlite3
 import statistics
 import uuid
 
-import authorship
-from machine.runs import change_log
+from machine import authorship
+from machine import change_log
 from machine.learning import loop as learning_loop
 from machine.config import LOG
 from machine.kinds import CHAT, KINDS
@@ -358,7 +358,7 @@ class VoicesStore:
                                  f'The current block is:\n{current["text"]}')
             if not text:
                 if current:
-                    change_log.keep(db, 'voices', current, None, now(), source)  # what it was, kept first (machine/runs/change_log.py)
+                    change_log.keep(db, 'voices', current, None, now(), source)  # what it was, kept first (machine/change_log.py)
                     db.execute('DELETE FROM voices WHERE channel=?', (channel,))
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (now(), f'Removed {channel} voice', None))
                 return {'channel': channel, 'removed': bool(current)}
@@ -412,7 +412,7 @@ class VoicesStore:
         own = {str(a.get('email', '')).lower() for a in self.accounts}
         with self.connect() as db:
             db.execute('BEGIN')
-            sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (authorship.py)
+            sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (machine/authorship.py)
             for kind, channel in EVENT_CHANNELS.items():
                 limit, picked, copies, per = VOICE_STUDY.get(kind, VOICE_STUDY_EACH), [], [], collections.Counter()
                 predicate, params = own_predicate(kind, ids)
@@ -560,7 +560,7 @@ class VoicesStore:
                 current = db.execute('SELECT * FROM voices WHERE channel=?', (channel,)).fetchone()
                 if (current and current['source'] == 'owner') or (not current and db.execute('SELECT count(*) FROM voices').fetchone()[0] >= VOICE_MAX):
                     continue
-                change_log.keep(db, 'voices', current, text, now(), 'study')  # what it was, kept first (machine/runs/change_log.py)
+                change_log.keep(db, 'voices', current, text, now(), 'study')  # what it was, kept first (machine/change_log.py)
                 db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES(?,?,'study',?,?) ON CONFLICT(channel) DO UPDATE SET "
                            'text=excluded.text,source=excluded.source,ref=excluded.ref,updated_at=excluded.updated_at', (channel, text, ref, now()))
                 written += 1

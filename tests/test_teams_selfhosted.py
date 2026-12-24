@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import assistant
 from machine.fleet import core as fleet
-import mail_grants
+from machine.sources import mail_grants
 import onboarding
 from machine.sources import teams_setup
 from test_connectors import a

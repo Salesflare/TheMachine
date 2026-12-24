@@ -9,7 +9,7 @@ from pathlib import Path
 
 import machine.main as machine_main
 from machine.sources import calendar
-import ms_graph
+from machine.sources import ms_graph
 import test_graph as tg
 
 ACCOUNT = {'id': 'work', 'email': 'sam@acme.com', 'service': 'calendar', 'boundary': 'work:Acme'}

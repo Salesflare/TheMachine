@@ -4,7 +4,7 @@ review names it on suggest (org), or its project is with one the owner or a revi
 where someone on it works: their employer, or a project organization the Machine filled in from its people."""
 import unittest
 
-import enrichment
+from machine.sources import enrichment
 from machine.todos import org as todo_org
 
 import test_graph as tg

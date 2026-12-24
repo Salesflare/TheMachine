@@ -133,7 +133,7 @@ async function ncCreate(){const text=$('#nc-text').value.trim();if((!text&&!nc.f
  try{const made=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_new',args:{text,scope:nc.scope,due:nc.due?ncISO(nc.due):null,due_at:nc.due?.timed?ncAt(nc.due):null,about:nc.about.map(a=>a.id),attach:nc.attach.map(a=>a.id),...(nc.repeat?{repeat:nc.repeat}:{}),draft:nc.draft,...(nc.files.length?{files:nc.files.map(f=>f.id)}:{})}})});
   nc.files=[];self.keptBoxGone?.('new');$('#new-card').close();toast(made.repeats?t('Added. {}.',repeatText(made.repeats.rule,made.repeats.anchor)):'Added');if(chatId)chatGo(made.id);else{showTab('inbox');history.replaceState(null,'',location.pathname+location.search+'#card='+made.id)}await refresh()}
  catch(e){errCaught(e);$('#nc-error').textContent=e.message||'Couldn’t add the to-do'}finally{nc.busy=false;ncReady()}}
-// New to-do's files (chat_files.py, as in the chat): each uploads at once under the form's draft key, and the to-do
+// New to-do's files (machine/chat_files.py, as in the chat): each uploads at once under the form's draft key, and the to-do
 // takes them when it is added. Closed without adding, they are taken back (and would go after a day anyway). Files
 // alone are enough (a PDF shared from the phone): the Machine reads them and fills the to-do in.
 function ncReady(){const b=$('#nc-add');if(b)b.disabled=nc.busy||(!$('#nc-text')?.value.trim()&&!nc.files.length)||nc.files.some(f=>f.state==='up')}

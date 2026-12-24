@@ -7,7 +7,7 @@ import datetime as dt
 import hashlib
 import json
 
-import ms_graph
+from machine.sources import ms_graph
 from machine.setup import parked_fixes
 from machine import backup_watch, bridge_wait
 from machine import system_logs

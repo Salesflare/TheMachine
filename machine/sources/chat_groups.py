@@ -20,8 +20,8 @@ import json
 import re
 import time
 
-import enrichment
-from machine.people import forgotten_people
+from machine.sources import enrichment
+from machine import forgotten_people, graph_lookups, owner_identity, people_names
 
 CHECK_DAYS = 1  # a group is asked again a day after its last ask
 PER_PASS = 5  # groups asked in one sync pass, at most
@@ -174,8 +174,7 @@ def members(db, account_id, chat_id, owner=None):
     slack = [i[6:] for i in ids if i.startswith('slack:')]
     named = {}
     if slack:
-        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-        named = {'slack:' + i: n for i, n in graph.slack_names(db, slack).items()}
+        named = {'slack:' + i: n for i, n in graph_lookups.slack_names(db, slack).items()}
     out = []
     for m in kept:
         identifier = str(m.get('identifier') or '')
@@ -201,8 +200,7 @@ def mentionable(db, config, account_id, chat_id):
     nodes = sorted({m['node'] for m in listed if m.get('node')})
     shown = {}
     if nodes:
-        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-        shown = {i: graph.handle_shown(n) for i, n in db.execute(
+        shown = {i: people_names.handle_shown(n) for i, n in db.execute(
             "SELECT id,name FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(nodes),))}
     found = []
     for m in listed:
@@ -218,8 +216,7 @@ def mentionable(db, config, account_id, chat_id):
 
 def owner_check(config, db):
     """identifier -> whether it is the owner's own (graph.Owner: their numbers, their Slack user), for members()."""
-    from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
-    return graph.Owner(config or {}, db).has
+    return owner_identity.Owner(config or {}, db).has
 
 
 def _owned(account, owner, identifier):
@@ -254,7 +251,7 @@ def whatsapp_names(db, account_id, chat_id, limit=2000):
 def refresh_whatsapp(store, config, account, source, now):
     """The participants wacli's sync keeps for the account's recent groups (`groups participants list`, read-only and
     local). A group wacli has no list for keeps what was kept. Returns how many groups were asked."""
-    from sources import SourceError  # noqa: PLC0415
+    from machine.sources.reading import SourceError  # noqa: PLC0415
     with store.connect() as db:
         groups = due(db, account['id'], 'whatsapp', now)
     for chat in groups:
@@ -283,7 +280,7 @@ def refresh_whatsapp(store, config, account, source, now):
 def refresh_telegram(store, config, account, source, now):
     """The photo and members the Telegram mirror fetched for the account's recent groups (Telegram.group). The first ask
     waits in the mirror's store; a later pass takes the answer. Returns how many groups were answered."""
-    from sources import SourceError  # noqa: PLC0415
+    from machine.sources.reading import SourceError  # noqa: PLC0415
     with store.connect() as db:
         groups, owner = due(db, account['id'], 'telegram', now), owner_check(config, db)
         keep_out = forgotten_people.keep_out(db)  # the mirror leaves them out as it writes its answer
@@ -317,7 +314,7 @@ def refresh_slack(store, config, account, source, now):
     channel any more) keeps the members seen writing, quietly; Slack or the network hiccuping waits for the next pass.
     Returns how many channels were asked."""
     from machine.sources.slack import slack_refused  # noqa: PLC0415
-    from sources import SourceError  # noqa: PLC0415
+    from machine.sources.reading import SourceError  # noqa: PLC0415
     with store.connect() as db:
         groups, owner = due(db, account['id'], 'slack', now), owner_check(config, db)
     asked = 0

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from machine.sources.rows import SKIPPED, Skips
 from seams import patch_everywhere
-import ms_graph
+from machine.sources import ms_graph
 from test_connectors import FEED, RSS, served
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
@@ -18,7 +18,7 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import machine.sources.gmail as machine_sources_gmail
 import machine.sources.telegram as machine_sources_telegram
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 H = machine_sources_connectors.CONNECTOR_HELPERS

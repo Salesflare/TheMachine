@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Signal mirror: the one process that runs signal-cli (machine/setup/signal_release.py) for the owner's Signal account, as a
 linked device of their phone, like Signal Desktop. signal-cli keeps the device's keys in the store's `signal-keys/` folder on
-this Machine; the mirror talks to it over JSON-RPC on stdin and stdout and keeps what arrives in signal_store.py.
+this Machine; the mirror talks to it over JSON-RPC on stdin and stdout and keeps what arrives in machine/chat_stores/signal_store.py.
 
     signal_mirror.py --store DIR [--cli PATH] [--base DIR] link      link this Machine (a QR code to scan on the phone)
     signal_mirror.py --store DIR [--cli PATH] [--base DIR] follow    keep the store in step (a user service)
@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import portable  # noqa: E402
 import qr  # noqa: E402
-import signal_store as ss  # noqa: E402
+from machine.chat_stores import signal_store as ss  # noqa: E402
 import timeutil
 
 SEND_GAP = 20            # seconds between two sends, at least

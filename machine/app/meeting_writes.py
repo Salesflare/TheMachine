@@ -22,7 +22,7 @@ from machine.briefings import writer as meeting_writer
 from machine import owner_name
 from machine import notify
 from models import background_model, has_model
-from sources import CALENDAR_SERVICES, credential, gog_read
+from machine.sources.reading import CALENDAR_SERVICES, credential, gog_read
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 import timeutil

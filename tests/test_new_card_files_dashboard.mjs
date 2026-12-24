@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Files on a new to-do (New to-do, chat_files.py): the paperclip (on a phone the file picker, with the camera), a pasted
+// Files on a new to-do (New to-do, machine/chat_files.py): the paperclip (on a phone the file picker, with the camera), a pasted
 // screenshot or a drop on the form adds them. Each uploads at once under the form's draft key (chat_upload with draft,
 // X-Upload: chat-file) and waits in a tray with a remove button; too big or unknown files say so before anything
 // uploads, and a refused upload says why. Adding the to-do sends the draft key and the file ids with card_new; closing

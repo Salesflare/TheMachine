@@ -1,4 +1,4 @@
-"""Writes to Obsidian notes after the owner's OK (docs/sources.md, Obsidian; doc_writes.py decides what is written and
+"""Writes to Obsidian notes after the owner's OK (docs/sources.md, Obsidian; machine/sending/doc_writes.py decides what is written and
 shows it): a new note in the vault's "The Machine" folder, or an edit to a note of the to-do (its own obsidian.note
 events, or a note made for it). Only with Can do things on the connection, which is off until the owner turns it on
 (abilities.OPT_IN): the card calls it Allow edits in the help. A new note waits for the OK like an edit.

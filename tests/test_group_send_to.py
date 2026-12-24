@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import chat_groups
+from machine.sources import chat_groups
 import machine.main as machine_main
 import next_actions
 from machine.step_labels import to_shown

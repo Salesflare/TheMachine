@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import google_api
-import google_pair
+from machine.sources import google_api
+from machine.setup import google_pair
 import machine.main
 import onboarding
 from machine import own_addresses

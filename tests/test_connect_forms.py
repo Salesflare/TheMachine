@@ -73,7 +73,7 @@ class FormTest(unittest.TestCase):
             session = {'source': 'linkedin', 'state': 'running', 'ui': ui}
             with (
                 self.subTest(result=result, code=code),
-                patch('google_pair.connect', return_value={'id': 'private-account-id'}, side_effect=failure),
+                patch('machine.setup.google_pair.connect', return_value={'id': 'private-account-id'}, side_effect=failure),
                 patch.object(self.app, 'take_accounts', return_value=(True, False)),
                 self.assertLogs('personal-assistant', 'INFO') as captured,
             ):
@@ -259,7 +259,7 @@ class FormTest(unittest.TestCase):
         self.assertTrue(onboarding.organization_of({}, {'service': 'outlook', 'tenant_id': work}))
         self.assertFalse(onboarding.organization_of({}, {'service': 'outlook', 'tenant_id': onboarding.CONSUMER_TENANT}))
         self.assertIsNone(onboarding.organization_of({}, {'service': 'outlook_calendar'}))
-        import sources
+        from machine.sources import reading as sources
         calls = []
         for answer, want in (({'email': 'a@b.dev', 'hd': 'b.dev'}, True), ({'email': 'a@b.dev'}, False)):
             with patch.object(sources, 'gog_read', side_effect=lambda *a: calls.append(a[2:]) or answer):
@@ -267,9 +267,10 @@ class FormTest(unittest.TestCase):
         self.assertEqual(calls[0], ('oauth2', 'v2', 'oauth2.userinfo.get', {}, 'https://www.googleapis.com/auth/userinfo.email'))
         with patch.object(sources, 'gog_read', side_effect=sources.SourceError('oauth2', 403)):
             self.assertIsNone(onboarding.organization_of({}, {'service': 'calendar', 'email': 'a@b.dev'}))
-        import google_api
+        from machine.sources import google_api
         self.assertEqual(google_api.url_for('oauth2.userinfo.get', {}), ('GET', 'https://www.googleapis.com/oauth2/v2/userinfo'))
-        import ms_graph, io, urllib.error
+        import io, urllib.error
+        from machine.sources import ms_graph
         asked = []
         def answers(body):
             def urlopen(request, timeout=None):
@@ -288,7 +289,7 @@ class FormTest(unittest.TestCase):
 
     def test_every_mail_provider_enrichment_knows_is_no_company(self):
         import re
-        import enrichment
+        from machine.sources import enrichment
         names = re.search(r'\(\?:(g\(\?:oogle\)\?mail\|.*?)\)\\\.', enrichment.FREEMAIL.pattern, re.S).group(1)
         for name in re.sub(r"'\s*r'", '', names).replace('g(?:oogle)?mail', 'gmail|googlemail').replace('proton(?:mail)?', 'proton|protonmail').split('|'):
             self.assertEqual(onboarding.company_of(f'a@{name}.com'), '', name)
@@ -665,7 +666,7 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(stopped.exception.fix, 'try again for a new code')
 
     def test_a_step_that_timed_out_says_so_and_what_to_do(self):
-        import google_pair
+        from machine.setup import google_pair
         from machine.app.connect import ConnectApp
         app = types.SimpleNamespace(config_path='/nonexistent/config.json')
         session = {'source': 'whatsapp', 'label': 'WhatsApp', 'group': 'chat', 'ui': onboarding.WebUI(wait=5), 'account_id': 'personal-whatsapp'}
@@ -677,7 +678,7 @@ class CodeTest(unittest.TestCase):
     def test_a_failed_setup_never_shows_the_steps_that_went_well(self):
         # "WhatsApp: linked" and "Connected. Reading your chats now." stayed above "The setup stopped unexpectedly":
         # read together, it looked like it worked
-        import google_pair
+        from machine.setup import google_pair
         from machine.app.connect import ConnectApp
         app = types.SimpleNamespace(config_path='/nonexistent/config.json')
         session = {'source': 'whatsapp', 'label': 'WhatsApp', 'group': 'chat', 'ui': onboarding.WebUI(wait=5), 'account_id': 'personal-whatsapp'}

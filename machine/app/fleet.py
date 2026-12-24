@@ -16,7 +16,7 @@ from machine.fleet import family
 from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
-import google_api
+from machine.sources import google_api
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
 import i18n
@@ -39,7 +39,7 @@ from machine import security_levels
 from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
-from sources import credential, SourceError
+from machine.sources.reading import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 import work_removal
@@ -611,7 +611,7 @@ class FleetApp:
             from machine.sources import slack_api
             slack_api.forget_token(account)
         elif provider in ('google', 'google_meet', 'google_tasks'):
-            import google_api
+            from machine.sources import google_api
             google_api.forget_tokens(provider, email)
         elif provider in ('zoom', 'stripe', 'salesforce'):
             getattr(load_connector(provider), 'forget_token', lambda key: None)(email)
@@ -621,7 +621,7 @@ class FleetApp:
     def forget_signin(self, provider, email, older_than=None):
         """A sign-in no account uses any more, forgotten here (mail_grants) and at the control plane. older_than: only
         one kept here at least that many seconds (grant_sweep), checked under the sign-ins' own lock. True if forgotten."""
-        import mail_grants
+        from machine.sources import mail_grants
         try:
             gone = mail_grants.forget(self.config, provider, email, older_than=older_than) if older_than is not None \
                 else (mail_grants.forget(self.config, provider, email) or True)
@@ -648,7 +648,7 @@ class FleetApp:
         GRANT_SWEEP_GRACE (a terminal's `assistant connect` keeps the sign-in before it saves the account), and an
         account in either the running config or config.json keeps it. Not on a hosted Machine: its control plane keeps
         its sign-ins. Returns how many it forgot."""
-        import mail_grants
+        from machine.sources import mail_grants
         manage = str(self.config.get('manage_url') or '')
         if manage.startswith('https://') or not self.config.get('database'):
             return 0

@@ -18,7 +18,7 @@ import whatsapp_images
 import whatsapp_voice
 from machine import openclaw_cli
 from machine.faults import loop_failed
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 from machine.owner_error import OwnerError
 

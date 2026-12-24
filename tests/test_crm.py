@@ -11,7 +11,7 @@ from machine.people import crm  # noqa: E402
 from machine.people import crm_import  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
-import enrichment
+from machine.sources import enrichment
 import machine.actions as machine_actions
 import machine.store.profile as machine_store_profile
 import models

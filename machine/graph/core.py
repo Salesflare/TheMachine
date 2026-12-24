@@ -45,15 +45,15 @@ import struct
 import sys
 import unicodedata
 
-from machine.runs import change_log
+from machine import change_log
 import locale_prefs
 from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-import enrichment
+from machine.sources import enrichment
 from machine.runs import experience
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
 import help_search
@@ -68,6 +68,7 @@ from machine.kinds import BROWSING, KINDS, of
 from machine.sources import phone_chats
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
+from machine.owner_identity import has_table as _table, Owner  # noqa: F401 (handed out as graph.<name> too)
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
     most_seen, name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
@@ -262,66 +263,6 @@ def ensure(db):
     change_log.ensure(db)  # what a write on a role, organization, name or details replaced (2026-11-29): a new table, empty
 
 
-class Owner:
-    """The owner's own identities, from the configured accounts and, with a database, the addresses found as theirs
-    (machine/own_addresses.py: aliases, their calendar, their profiles; never a shared one): never a person in the graph."""
-    def __init__(self, config, db=None):
-        from machine import own_addresses
-        accounts = config.get('accounts', [])
-        self.mail_primaries = own_addresses.mail_primaries(accounts)
-        self.emails = {str(a.get('email', '')).lower() for a in accounts if '@' in str(a.get('email', ''))}
-        for a in accounts:
-            self.emails |= {str(e).lower() for e in a.get('owner_emails') or () if '@' in str(e)}
-        self.emails |= {str(e).lower() for e in config.get('owner_emails') or ()}
-        self.excluded = own_addresses.excluded(db, config) if db is not None else own_addresses.configured(config)[1]
-        # The team's (Settings, Your addresses): never the owner, and never a person either; its mail still counts
-        self.team = own_addresses.team(db, config) if db is not None else set()
-        self.aliases = own_addresses.yours(db, config) if db is not None else set()
-        self.emails |= self.aliases
-        self.domains = {own_addresses.email_domain(e) for e in self.emails} - {''} - FREEMAIL  # an X handle (@acme) is no domain
-        if db is not None:  # and the ones the owner added as their company's too (acme.co next to acme.com)
-            self.domains |= own_addresses.domains(db) - FREEMAIL
-        self.slack = {a['user_id'] for a in accounts if a.get('service') == 'slack' and a.get('user_id')}
-        self.handles = {str(a.get('handle') or a.get('login') or '').lower() for a in accounts if a.get('service') in ('x', 'github')} - {''}
-        # The owner's own numbers: config owner_phones (top level or per account) and the ones kept for About you
-        numbers = [*(config.get('owner_phones') or ()), *(p for a in accounts for p in a.get('owner_phones') or ())]
-        if db is not None and _table(db, 'owner_numbers'):
-            numbers += [r[0] for r in db.execute('SELECT number FROM owner_numbers')]
-        self.phones = {digits for digits in (re.sub(r'\D', '', str(n)) for n in numbers) if len(digits) >= 8}
-        self.names = set()
-
-    def has(self, identifier):
-        """Whether a graph identifier is the owner's own: one of their addresses (aliases too), their number, their
-        Slack user or their GitHub login. Those always resolve to About you, never to a person."""
-        space, _, value = str(identifier or '').partition(':')
-        if space == 'email':
-            return value.strip().lower() in self.emails
-        if space == 'wa':
-            return value in self.phones
-        if space == 'slack':
-            return value in self.slack
-        if space == 'gh':
-            return value.lower() in self.handles
-        return False
-
-    def learn(self, signals):
-        """Addresses the owner sends from (aliases, an older personal address) and the name on them."""
-        for _, _, kind, _, m in signals:
-            if kind == 'gmail.message' and 'SENT' in (m.get('labels') or ()):
-                for name, addr in addresses(m.get('from'))[:1]:
-                    if addr in self.excluded:
-                        continue  # the owner said it isn't theirs
-                    self.emails.add(addr)
-                    if plain_name(name):
-                        self.names.add(plain_name(name))
-
-    def mine(self, address):
-        """The owner's own address, one they marked as the team's, or a shared role address (info@, support@) at the
-        owner's domains."""
-        return (address in self.emails or address in self.team
-                or (address.rsplit('@', 1)[-1] in self.domains and bool(ROLE.match(address))))
-
-
 EMAIL_ONLY = re.compile(r'[^\s@]+@[^\s@]+\.[^\s@]+')
 ORG_SAID = re.compile(r'\s+(?:[|/\-–—•·:@]|from|at)\s+(.+)$|\(([^)]+)\)\s*$')  # "Robin from Blue Harbor", "Kim (Initech)"
 ORG_LEGAL = re.compile(r'(?i)[\s,]+(?:inc|ltd|llc|bv|nv|gmbh|sa|sas|srl|ag|corp|co|plc|hq)\.?$')
@@ -362,7 +303,7 @@ def touches(kind, m, owner, wrote_to):
     """[(identifier, name, weight, role)] for one signal. Roles: 'owner' (the owner wrote to them),
     'them' (they wrote to the owner directly), 'met' (a meeting with the owner), 'seen' (present).
     A system or relay address is never one of them."""
-    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else __import__('doc_pages').graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
+    return [t for t in (__import__('machine.chat_stores.signal_store', fromlist=['x']).touches(m, WEIGHTS) if kind == 'signal.message' else __import__('machine.sources.doc_pages', fromlist=['x']).graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
 
 
 def relayed(kind, m):
@@ -2538,7 +2479,7 @@ def org_domain(db, node_id):
 def org_edit(db, node_id, fields, now, actor='owner'):
     """The owner's own details for an organization. They win over what an enrichment service says and survive
     every refresh; an empty field gives that one back to the service. actor: who wrote it, for the change kept
-    (machine/runs/change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
+    (machine/change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     domain, fields = org_domain(db, node_id), fields if isinstance(fields, dict) else {}
@@ -2825,7 +2766,7 @@ def edits_state(db, node_id):
 
 
 def edits_restore(db, state):
-    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (machine/runs/change_log.py)."""
+    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (machine/change_log.py)."""
     after = {k: v[0] for k, v in state['rows'].items()}
     if state['kind'] == 'org':
         change_log.replace_each(db, 'org_edits', [state['domain']], after, timeutil.stamp(), 'owner', 'undo')
@@ -3763,7 +3704,7 @@ class _Everyone:
         return True
 
 
-_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are machine/people/forgotten_people.py's
+_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are machine/forgotten_people.py's
 
 
 def name_keys(name):
@@ -3789,10 +3730,6 @@ def from_forgotten(kind, m, owner, gone):
     """True when a signal is from a deleted person, or they are the only other one in it."""
     sender, others = event_parties(kind, m, owner)
     return bool((sender and gone(sender)) or (others and all(gone(i) for i in others)))
-
-
-def _table(db, name):
-    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
 def _scrub(text, needles):

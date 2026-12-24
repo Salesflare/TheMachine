@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
-import sources
+from machine.sources import reading as sources
 
 from machine.meetings import bookings  # noqa: E402
 from machine.knowledge import note_pages  # noqa: E402

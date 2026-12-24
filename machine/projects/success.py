@@ -28,7 +28,7 @@ import json
 import re
 import sqlite3
 
-from machine.runs import change_log
+from machine import change_log
 from machine.graph import core as graph
 import timeutil
 from machine.owner_error import OwnerError
@@ -59,7 +59,7 @@ def ensure(db):
 
 
 def forget(db, project_id):
-    """A deleted project's condition, proof and blocker go with it, and what they were before (machine/runs/change_log.py)."""
+    """A deleted project's condition, proof and blocker go with it, and what they were before (machine/change_log.py)."""
     ensure(db)
     db.execute('DELETE FROM project_success WHERE project_id=?', (int(project_id),))
     change_log.forget(db, change_log.nodes('project_success', [int(project_id)]))
@@ -70,7 +70,7 @@ def _row(db, project_id):
 
 
 def _put(db, project_id, now, **fields):
-    """Write these fields; what a condition, proof, blocker or evidence replaces is kept first (machine/runs/change_log.py), as the
+    """Write these fields; what a condition, proof, blocker or evidence replaces is kept first (machine/change_log.py), as the
     word of whoever set the condition (condition_by), else the review's."""
     db.execute('INSERT OR IGNORE INTO project_success(project_id,updated_at) VALUES(?,?)', (int(project_id), now))
     change_log.change(db, 'project_success', (int(project_id),), fields, now, fields.get('condition_by') or 'review',
@@ -178,7 +178,7 @@ def page_links_to(data, domains):
 
 
 def fetch_page(url):
-    import enrichment
+    from machine.sources import enrichment
     got = enrichment._download(url, 'text/html,application/xhtml+xml', PAGE_BYTES, timeout=10, redirects=3)
     return got[0] if got and (got[1] or '').startswith(('text/html', 'application/xhtml')) else None
 

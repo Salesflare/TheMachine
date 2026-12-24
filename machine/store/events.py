@@ -47,7 +47,7 @@ from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
 import message_seal
 from machine.search import newest, passages
-from sources import NOT_SET_UP, OWNER_STOPS, transient
+from machine.sources.reading import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 from machine.sources import verified_sender
 from machine.owner_error import OwnerError

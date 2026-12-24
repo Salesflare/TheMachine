@@ -49,8 +49,8 @@ an account ([Getting started](getting-started.md)). You can't use those apps fro
 3. Set `SETUP['account_page']` to `source-<service>`, and list the scopes and API calls in the pull request. After
    merge, a maintainer registers the app and adds the hosted sign-in.
 
-Google and Microsoft reuse the sign-ins The Machine already has ([`google_api.py`](../google_api.py),
-[`ms_graph.py`](../ms_graph.py)). Ask in the issue before needing a scope they don't have.
+Google and Microsoft reuse the sign-ins The Machine already has ([`machine/sources/google_api.py`](../google_api.py),
+[`machine/sources/ms_graph.py`](../ms_graph.py)). Ask in the issue before needing a scope they don't have.
 
 **A key or token only when there's no OAuth.** `SETUP['secret']` asks for it on the connect screen or in
 `assistant connect`, and it's saved in a private credential file. It's never asked for in a chat and never stored in

@@ -15,7 +15,7 @@ from machine.todos import check_now
 from machine.app.corrections import CorrectionsApp
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import google_api
+from machine.sources import google_api
 from machine.app.gbrain import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
@@ -155,7 +155,7 @@ from machine.app.routines import RoutinesApp
 from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
 from machine.app.skills import SkillsApp
-from sources import credential, owner_credential
+from machine.sources.reading import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
 from machine.app.whatsapp_images import WhatsAppImagesApp

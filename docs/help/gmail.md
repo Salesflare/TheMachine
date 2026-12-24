@@ -3,7 +3,7 @@ title: Gmail
 area: connections
 summary: Reads your mail and drafts replies in your voice. Sends an email only after you approve it.
 covers: connector:gmail
-code: onboarding.py, google_api.py, next_actions.py, machine/search/attachment_passages.py
+code: onboarding.py, machine/sources/google_api.py, next_actions.py, machine/search/attachment_passages.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google, Use your own app
 order: 10
 ---

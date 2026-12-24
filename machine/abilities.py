@@ -25,7 +25,7 @@ SIGNALS, ACTIONS = 'signals', 'actions'
 OWN_READS = 'Read its updates'  # Brings in signals' words for a connector the owner added (no row in machine/services.py)
 ABILITIES = (SIGNALS, ACTIONS)
 REPLY_SERVICES = ('slack', 'whatsapp', 'telegram', 'signal', 'imessage', 'linkedin', 'x', 'teams')
-DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply to a comment and a write after the owner's OK (doc_writes.py)
+DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply to a comment and a write after the owner's OK (machine/sending/doc_writes.py)
 TASK_APPS = services.of(flag='both')  # their sync copies to-dos there and closes them (machine/todos/task_sync.py)
 OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its vault's notes, written after their OK)
 

@@ -18,7 +18,7 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
-import sources
+from machine.sources import reading as sources
 import timeutil
 import urllib
 

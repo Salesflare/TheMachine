@@ -34,7 +34,7 @@ from test_file_text import pdf, stream, two_pages  # noqa: E402
 
 PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
-PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'machine/people/follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
+PROMPTS = {'preparation': ('PREPARATION.md', 'machine/chat_files.py', 'machine/people/follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
            'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py')}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
@@ -171,7 +171,7 @@ class Files(Case):
         for name, kind in with_a_start.items():
             told = [file for file in {*PROMPTS[name], *(p for p in kind.parts if p != 'USER.md')} if TOLD_TO_READ.search((ROOT / file).read_text(encoding='utf-8'))]
             self.assertTrue('read' in kind.tools or not told, f'{name} has no `read` but is told to read files in {told}')
-        self.assertTrue(TOLD_TO_READ.search((ROOT / 'chat_files.py').read_text(encoding='utf-8')))
+        self.assertTrue(TOLD_TO_READ.search((ROOT / 'machine/chat_files.py').read_text(encoding='utf-8')))
         self.assertTrue(TOLD_TO_READ.search((ROOT / 'PREPARATION.md').read_text(encoding='utf-8')))
 
     def test_a_folder_in_parts(self):

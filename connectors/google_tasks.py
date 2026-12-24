@@ -2,8 +2,8 @@
 
 The tasks scope (https://www.googleapis.com/auth/tasks) is never part of the first Google sign-in. It is asked for
 only when the owner adds Google Tasks under + Add, as incremental consent on The Machine's own Google app (the
-control plane's, never the mail sign-in's). Its refresh token is kept here (mail_grants.py, provider google_tasks)
-and access tokens come from its own broker (google_tasks_broker, google_api.py), as for Google Meet. Declining it,
+control plane's, never the mail sign-in's). Its refresh token is kept here (machine/sources/mail_grants.py, provider google_tasks)
+and access tokens come from its own broker (google_tasks_broker, machine/sources/google_api.py), as for Google Meet. Declining it,
 or removing Google Tasks, leaves Gmail and Calendar as they are.
 
 What comes in (an updatedMin cursor per list; Google Tasks lists are always the owner's own):
@@ -40,7 +40,7 @@ import re
 from urllib.parse import urlsplit
 
 from machine import abilities
-import google_api
+from machine.sources import google_api
 from machine.todos import task_sync
 from machine import kinds
 from machine.dashboard_link import dashboard_link

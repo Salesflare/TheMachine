@@ -24,7 +24,7 @@ from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
 from machine.sources import browser_history, imessage, obsidian, phone_app, phone_calls
-from sources import MICROSOFT_SERVICES, NOT_SET_UP
+from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
 PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
@@ -386,7 +386,7 @@ class ConnectApp:
         return self.connect_view(session)
 
     def connect_run(self, session):
-        import google_pair
+        from machine.setup import google_pair
         import onboarding
         signin = CONNECT_SIGNIN.get(session['source'])
         code = '-'

@@ -25,10 +25,10 @@ from machine.store import todo_moves
 from machine import todo_states
 from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
 from machine.sources import mail_attachments
-import ms_graph
+from machine.sources import ms_graph
 import next_actions
 from machine import own_addresses
-from sources import credential, gog_read, MAIL_SERVICES, rate_limited, SourceError
+from machine.sources.reading import credential, gog_read, MAIL_SERVICES, rate_limited, SourceError
 from machine.fleet import task_pages
 from machine import todo_areas
 from machine.owner_error import OwnerError

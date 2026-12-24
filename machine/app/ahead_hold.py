@@ -10,7 +10,7 @@ import uuid
 from connectors.todoist import NoRedirect  # never forwards the credential to a redirect target
 from machine.config import LOG
 import models
-import sources
+from machine.sources import reading as sources
 from machine.store import ahead_budget, ahead_hold, ahead_rank, review_catch_up
 from machine.store.cards import pressing
 from machine.store.review import signal_weight

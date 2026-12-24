@@ -29,7 +29,7 @@ import re
 from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
 from machine.mail_senders import address_name, addresses, bulk, owner_sent
 from whatsapp_images import MARK
-import enrichment
+from machine.sources import enrichment
 
 ASKS = {'written': 'This address is in your chat', 'meeting': 'A meeting made from their chat'}  # why a question is asked
 SPACES = ('li', 'wa', 'tg', 'sig', 'x')

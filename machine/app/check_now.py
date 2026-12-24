@@ -6,7 +6,7 @@ import time
 
 from machine.todos import check_now
 from machine.sources import imap_mail
-import sources
+from machine.sources import reading as sources
 from machine.sources import live_arrival
 LOG = logging.getLogger('personal-assistant')
 # seconds an IMAP IDLE waits before it connects again: index 0 after a clean end or while reads are held, then by

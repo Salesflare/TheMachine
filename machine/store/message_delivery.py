@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 import sqlite3
 
-import signal_store
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.chat_stores import telegram_store
 from machine.kinds import KINDS, of
 from machine.sources import imessage, whatsapp_delivery
 

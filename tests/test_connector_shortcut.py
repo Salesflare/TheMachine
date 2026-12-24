@@ -14,7 +14,7 @@ from connectors import shortcut
 from test_connectors import FOR_ONBOARDING, Response
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-10-20T12:00:00+00:00'
 ACCOUNT = {**shortcut.SETUP['account'], 'workspace': 'example-workspace'}

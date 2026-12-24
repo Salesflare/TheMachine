@@ -14,7 +14,7 @@ from unittest.mock import patch
 from connectors import web_page
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {**web_page.SETUP['account'], 'boundary': 'work:Acme', 'url': 'https://tools.example/pricing'}
 NOW = '2026-11-14T09:00:00+00:00'
