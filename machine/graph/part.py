@@ -945,7 +945,7 @@ def write(g, changed, made, domains, weights, config, kin, part, noted, mark):
             finally:
                 if db.in_transaction:
                     db.execute('ROLLBACK')
-            time.sleep(0.02)  # a breath for other writers
+            time.sleep(0.12)  # a breath for other writers: one that waits looks again every 0.1 s
     return rest
 
 
