@@ -74,6 +74,16 @@ class Routines(test_own_loop.Base):
         (state, result, error), = self.follow(app)
         self.assertEqual((state, result, error), ('failed', None, 'no_result'))
 
+    def test_one_that_was_cut_off_and_then_says_nothing_is_tried_again(self):
+        def cut(handler, body):
+            app.own_loop().engine.proc.kill()
+            time.sleep(0.2)
+        app = self.machine(FakeModel(cut, [says('Done.')], [calls('routine_result', 1, text='Two deals are open.')]))
+        with patch.object(core, 'AGAIN', (0, 0, 0, 0)):
+            (state, result, error), = self.follow(app)
+        self.assertEqual((state, result, error), ('ready', 'Two deals are open.', None))
+        self.assertEqual(self.rows(app, 'SELECT tries FROM routine_runs'), [('1',)])
+
     def test_it_only_reads(self):
         """What the gate says to a routine's run is what the model gets back; nothing is done."""
         fake = FakeModel([calls('suggest', 1, title='A new to-do', body='x', event_ids=[])], [calls('routine_result', 2, nothing=True, why='Nothing new')])
