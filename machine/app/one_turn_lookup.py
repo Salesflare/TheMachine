@@ -62,7 +62,7 @@ def asked(given):
     for what, most in (('mailbox', MAILBOX), ('skills', SKILLS)):
         texts = [' '.join(v.split())[:200] for v in given.get(what) if isinstance(v, str)] if isinstance(given.get(what), list) else []
         out += [(what, t) for t in list(dict.fromkeys(filter(None, texts)))[:most]]
-    ids = [i for i in given.get('ids') if type(i) is int] if isinstance(given.get('ids'), list) else []
+    ids = [int(i) for i in given.get('ids') if type(i) is int or isinstance(i, str) and i.isascii() and i.isdigit() and len(i) < 16] if isinstance(given.get('ids'), list) else []
     if ids:
         out.append(('ids', list(dict.fromkeys(ids))[:IDS]))
     for value in given.get('days') if isinstance(given.get('days'), list) else ():
@@ -164,7 +164,7 @@ class OneTurnLookupApp:
                     marked += result.get('events') or ()
         except ValueError as error:  # someone the Graph doesn't have on this side: nothing found, and the turn is told so
             result = {'nothing': str(error)[:200]} if what == 'people' else None
-        shown = None if result is None else self.lookup_day(result, side) if what == 'day' else self.lookup_messages(result, ids, area)
+        shown = None if result is None else self.lookup_day(result, side) if what == 'day' else {**self.lookup_messages(result, ids, area), **({'email_files': result['email_files']} if result.get('email_files') else {})}
         with self.store.connect() as db:
             preparation_state.tool_result(db, {**call, 'result': shown, **({} if shown is not None else {'error': 'failed'})}, now())
         return shown

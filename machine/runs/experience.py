@@ -241,6 +241,7 @@ def _forget_quoting(db, gone):
     import retention  # it imports this module
     from machine.store import runtime_items
     preparation_state.forget_calls(db, rowids=gone['calls'])
+    run_record.forget_starts(db, gone['starts'])
     return {'calls': len(gone['calls']), 'items': runtime_items.forget_rows(db, gone['items']),
             'evidence': retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0}
 
@@ -252,7 +253,7 @@ def quoting(db, found, tied):
     prints = {p for f in found.values() for p in f['prints']}
     times = [f['since'] for f in found.values() if f['since']]
     first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
-    gone = {'calls': [], 'evidence': [], 'items': []}
+    gone = {'calls': [], 'evidence': [], 'items': [], 'starts': []}
     tables = (('calls', 'preparation_calls', 'job_id', 'params,result,error', 'started_at'), ('evidence', 'profile_runs', 'run_id', 'evidence', 'started_at'),
               ('items', 'runtime_items', 'run_id', 'item', 'at'))
     for name, table, key, columns, began in tables:
@@ -273,7 +274,16 @@ def quoting(db, found, tied):
                 texts, leaves = [t for t in tuple(row)[1:] if isinstance(t, str) and t], []
                 if texts and (_named(texts, event_ids, names, leaves) or (prints and _carries(_words(' '.join(leaves)), prints))):
                     gone[name].append(row[0])
+        if name == 'calls':  # what a one-turn reply looked up is also in the start of the run that took over, inside its text
+            gone['starts'] = sorted(_handed(db, gone['calls']))
+            tied = tied | set(gone['starts'])
     return gone
+
+
+def _handed(db, calls):
+    """The jobs of the one-turn lookups among these tool calls (machine/app/one_turn_lookup.py)."""
+    return {r[0] for r in db.execute("SELECT DISTINCT job_id FROM preparation_calls WHERE call_id GLOB 'one-turn-lookup-*' "
+                                     'AND rowid IN (SELECT value FROM json_each(?))', (json.dumps(calls),))} if calls else set()
 
 
 def forget_facts(db, fact_ids):

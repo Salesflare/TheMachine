@@ -762,6 +762,11 @@ def forget_events(db, event_ids):
     return _marks(db, 'DELETE FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?))', ids) + _redact(db, 'starts', runs)
 
 
+def forget_starts(db, run_ids):
+    """The start messages of these runs lose their text: they repeat a lookup that goes (experience._handed)."""
+    return _redact(db, 'starts', run_ids) if run_ids and _has(db) else 0
+
+
 def forget_facts(db, fact_ids):
     """Notes that were deleted or forgotten: the start message of every run that read them loses its text. Call before
     the memory-use lines of those notes go."""
