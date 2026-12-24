@@ -64,7 +64,23 @@ class NoTodo(unittest.TestCase):
         self.assertIn('Reason 0', str(asked.exception))
         self.assertIn('Reason 1', str(asked.exception))
         self.assertNotIn('Reason 2', str(asked.exception))
-        self.assertEqual(self.finish(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'owner'))['status'], 'complete')  # never a loop
+        self.assertEqual(self.finish(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'nobody'))['status'], 'complete')  # said twice, it is meant
+
+    def test_one_the_question_did_not_name_is_asked_about_too_and_then_never_again(self):
+        # A question names a dozen at most; the request further down got "the owner acts next" and no to-do (2026-12-24)
+        for n in range(14):
+            self.mail(f'more-{n}', f'more-{n}')
+        self.finish(*self.fine())
+        claim, ids = self.next_batch()
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, ids[:1], (ids[0], 'nobody'))
+        self.assertNotIn(f'{ids[-1]} "', str(asked.exception))
+        every = [(ids[0], 'nobody'), (ids[1], 'owner'), *((i, 'nobody') for i in ids[2:-1]), (ids[-1], 'owner')]
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, ids, *every)
+        self.assertIn(f'Reason {ids[-1]}', str(asked.exception))
+        self.assertNotIn(f'Reason {ids[1]}"', str(asked.exception))  # named the first time: said now, it is meant
+        self.assertEqual(self.end(claim, ids, *every)['status'], 'complete')
 
     def others(self):
         """Message 0 has a to-do; Ada asks the same thing in the same words. (that to-do, the review of Ada's: its claim, her message and one more)"""
