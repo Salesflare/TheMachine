@@ -8,7 +8,7 @@ import threading
 import time
 import weakref
 
-from machine import peak_work, speed_days
+from machine import busy_threads, peak_work, speed_days
 from machine.config import LOG
 from message_seal import Connection
 
@@ -285,10 +285,12 @@ class StepCpu:
     @contextlib.contextmanager
     def step(self, part):
         began = time.thread_time()
+        busy_threads.began(part)
         try:
             with peak_work.mark(self.worker):
                 yield
         finally:
+            busy_threads.ended(part, time.thread_time() - began)
             if threading.get_ident() == self.thread:
                 self.parts[part] = self.parts.get(part, 0.0) + time.thread_time() - began
 
