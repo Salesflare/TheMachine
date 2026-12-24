@@ -288,7 +288,6 @@
   "_has_column": 1,
   "_signals": 2,
   "_watch": 4,
-  "card_people": 1,
   "card_project_guess": 4,
   "detail": 3,
   "edits_state": 1,
@@ -309,7 +308,7 @@
   "set_role": 2,
   "signature_pairs": 1,
   "spread": 1,
-  "timeline": 7
+  "timeline": 5
  },
  "machine/graph/doc_links.py": {
   "project_side": 1
@@ -652,7 +651,7 @@
   "annotate": 1,
   "due": 1,
   "folded": 1,
-  "last_touch": 6
+  "last_touch": 5
  },
  "machine/todos/task_sync.py": {
   "layout": 1,

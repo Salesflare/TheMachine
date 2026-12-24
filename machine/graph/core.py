@@ -1965,6 +1965,9 @@ def background_line(db, event_ids, card):
     return f"Only background, on a source that is not what this is about (never who it is for): {', '.join(names)}" if names else ''
 
 
+CARD_PERSON = ('id', 'name', 'strength', 'info', 'org_id', 'org_name', 'org_info', 'event_id', 'direct')
+
+
 def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, rows=None):
     """Who a card is directly about, with their role, who asked first (card_lead.ordered: first, unlinked); and a
     weight to rank cards by: how close they are, more when their organization pays the owner (Stripe). card: the to-do's
@@ -1973,9 +1976,14 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, r
     ids = [int(i) for i in event_ids or ()]
     if not ids:
         return [], 0.0
-    found = db.execute(f"SELECT n.id,n.name,n.strength,n.info,o.id org_id,o.name org_name,o.info org_info,g.event_id,g.direct FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                       f"LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE {'' if card else 'g.direct=1 AND '}n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))}) "
-                       "ORDER BY n.strength DESC", ids).fetchall()
+    # in one row: a list of to-dos asks for thousands, and each row lets the background work go first
+    found = [dict(zip(CARD_PERSON, r)) for r in json.loads(db.execute(
+        "SELECT json_group_array(json_array(id,name,strength,info,org_id,org_name,org_info,event_id,direct)) FROM (SELECT n.id,n.name,printf('%!.17g',n.strength) strength,n.info,"
+        "o.id org_id,o.name org_name,o.info org_info,g.event_id,g.direct FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+        "LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE (?1 OR g.direct=1) AND n.kind='person' AND g.event_id IN (SELECT value FROM json_each(?2)) "
+        "ORDER BY n.strength DESC)", (bool(card), json.dumps(ids))).fetchone()[0])]
+    for r in found:
+        r['strength'] = float(r['strength'])
     lead, chat = _card_lead(), None
     if card:
         rows = lead.evidence(db, ids[:lead.EVIDENCE]) if rows is None else rows
