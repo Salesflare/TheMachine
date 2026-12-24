@@ -7,6 +7,7 @@ alone. Made-up data only."""
 import datetime as dt
 import json
 import sqlite3
+import subprocess
 from unittest import mock
 
 import experience_fixtures as fx
@@ -15,6 +16,7 @@ import test_experience as tx
 import test_imap as ti
 import test_ms_graph as tg
 from connectors import granola, teams
+from machine import steps_apart
 from machine.runs import experience as experience_store
 from machine.export import experience_inspector as experience
 from machine.sources.signal_chats import signal_event
@@ -260,6 +262,35 @@ class QuotingGoesAfterTheCommit(tx.Case):
         self.assertEqual(sorted(names[r] for r in before), ['c1', 'c2', 'c3'])
         world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
         self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
+
+    def test_many_calls_are_matched_in_a_process_of_their_own_with_the_same_answer(self):
+        """Python runs one calculation at a time in a process: one evening's emptied trash beside a month of tool calls held
+        up every page for half a minute."""
+        world, _ = self.case(self.build)
+        with world.store.connect() as db:
+            event_id, = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='m1'")]
+            found = experience_store.messages(db, [event_id])
+            tied = experience_store.ties(db, found)
+            here = experience_store.quoting(db, found, tied)
+        self.assertEqual(len(here['calls']), 3)
+        self.assertEqual(steps_apart.quoting(world.store, found, tied), here)
+        with mock.patch.object(experience_store, 'APART_ROWS', 4), mock.patch.object(experience_store, 'quoting') as matched_here:
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        matched_here.assert_not_called()
+        self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
+
+    def test_where_no_process_can_run_they_go_all_the_same(self):
+        killed = mock.Mock(returncode=-9)
+        killed.communicate.return_value = (b'', b'')
+        for name, broken in (('busy', mock.patch.object(steps_apart, 'run', side_effect=steps_apart.Busy('step', 0))),
+                             ('stopped', mock.patch.object(subprocess, 'Popen', return_value=killed)),
+                             ('refused', mock.patch.object(subprocess, 'Popen', side_effect=PermissionError('sandbox')))):
+            with self.subTest(name):
+                world, _ = self.case(self.build)
+                tomb = world.store.tombstone('own', 'm1')
+                with mock.patch.object(experience_store, 'APART_ROWS', 4), mock.patch.object(steps_apart, 'QUOTING_WAIT', 0), broken:
+                    world.store.commit_page('own', {}, [tomb])
+                self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
 
     def test_other_writers_go_on_while_the_calls_are_matched(self):
         world, _ = self.case(self.build)

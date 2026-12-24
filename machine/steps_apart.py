@@ -12,6 +12,7 @@ import logging
 import os
 import pickle
 import sys
+import time
 
 import timeutil
 from machine import apart, child_oom
@@ -28,7 +29,12 @@ def _patterns(db, today, tz, owner_ids):
     return [{**one, 'anchor': one['anchor'].isoformat()} for one in found]  # the pipe takes plain values only
 
 
-READS = {'routine patterns': _patterns}  # each: (db, *plain values) to plain values, never None
+def _quoting(db, found, tied):
+    from machine.runs import experience
+    return experience.quoting(db, {i: {**f, 'since': f['since'] and dt.datetime.fromisoformat(f['since'])} for i, f in found.items()}, tied)
+
+
+READS = {'routine patterns': _patterns, 'quoting': _quoting}  # each: (db, *plain values) to plain values, never None
 
 
 def run(store, step, *args):
@@ -51,6 +57,25 @@ def routine_patterns(store, today, tz, owner_ids):
     """patterns.find's answer from a child, as run()."""
     found = run(store, 'routine patterns', today.isoformat(), str(tz), sorted(owner_ids))
     return found and [{**one, 'anchor': dt.date.fromisoformat(one['anchor'])} for one in found]
+
+
+QUOTING_WAIT = 60  # seconds a deletion waits for a free slot (a Graph build, another step) before it is matched in-process
+
+
+def quoting(store, found, tied):
+    """experience.quoting's answer from a child, or None: the caller matches in-process. A deletion is never skipped, so a
+    slot that stays busy and a child that was stopped are None too."""
+    plain = {i: {**f, 'since': f['since'] and f['since'].isoformat()} for i, f in found.items()}
+    until = time.monotonic() + QUOTING_WAIT
+    while True:
+        try:
+            return run(store, 'quoting', plain, set(tied))
+        except Busy:
+            if time.monotonic() >= until:
+                return None
+            time.sleep(1)
+        except Stopped:
+            return None
 
 
 def main():
