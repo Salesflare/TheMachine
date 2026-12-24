@@ -733,6 +733,33 @@ class Switch(Here):
             self.follow('on')
         self.assertEqual((self.follow('on')['is'], self.gateway), ('on', 'active'))
 
+    def test_a_gateway_that_does_not_start_is_left_when_nothing_needs_it(self):
+        self.follow('off')
+        found = self.follow('on', answers=lambda: False)  # for a new AI, say
+        self.assertEqual((found['is'], found['unfinished']), ('off', 'back'))
+        self.assertIn('doesn’t answer yet', found['why'][0])
+        self.ran.clear()
+        found = self.follow('off', answers=lambda: False)
+        self.assertEqual((found['is'], found['unfinished'], found['why'], self.gateway), ('off', None, [], 'inactive'))
+        self.assertNotIn('app', [ran[0] for ran in self.ran])  # it works on meanwhile
+        self.ran.clear()
+        self.assertEqual((self.follow('off')['is'], self.ran), ('off', []))
+        self.assertEqual(self.follow('on')['is'], 'on')
+        self.as_it_was()
+
+    def test_a_gateway_that_does_not_start_is_tried_again_while_work_needs_it(self):
+        self.follow('off')
+        self.ai('none')
+        stops = self.enterContext(mock.patch.object(openclaw_switch.service, 'stop', return_value=done()))
+        self.enterContext(mock.patch.object(openclaw_switch.service, 'start', return_value=done()))
+        self.enterContext(mock.patch.object(openclaw_switch, 'own_bot', return_value=True))
+        self.enterContext(mock.patch.object(openclaw_switch, 'browser_closed', return_value=True))
+        for _ in range(3):
+            found = self.follow('off', answers=lambda: False)
+            self.assertEqual((found['is'], found['unfinished']), ('off', 'back'))
+        self.assertEqual(stops.call_count, 1)  # The Machine itself isn't stopped again and again for it
+        self.assertEqual(self.follow('off')['is'], 'on')
+
     def test_a_new_model_is_tried_before_openclaw_would_come_back_for_it(self):
         self.follow('off')
         self.ran.clear()

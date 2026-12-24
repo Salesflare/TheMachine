@@ -669,6 +669,8 @@ def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
     ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
+    if ours and last.get('to') == 'back' and alive(run, unit):  # the last try got this far: The Machine isn't stopped again for a Gateway that still doesn't answer
+        begin(config, run, unit, enabled, False, sleep=sleep, **wait)
     if ours:  # the bot has one reader and the browser one owner at a time: the app starts again as one that waits for the Gateway
         service.stop(run=run)
     try:
@@ -735,6 +737,12 @@ def toward(path, want, run, sleep, wait, force=False):
     if cut and want != 'on' and cut != 'back':
         turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
         now = cut
+    elif cut and want == now == 'off' and not stays_needed(config, False, sleep):  # OpenClaw didn't start, and by now nothing needs it
+        unit, enabled = last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False
+        if unit and not gateway(run, unit, enabled, False):
+            raise Refused(['OpenClaw’s Gateway could not be stopped.'])
+        keep(path, to='off', unit=unit, enabled=enabled, done=True)
+        return []
     elif cut or now != 'on' and (want == 'on' or why):
         back(path, run, sleep=sleep, force=force and want == 'on', **wait)
         now, anew = 'on', True
