@@ -153,7 +153,7 @@ class TelegramOwnApp:
             rows = deliver.bot_changed(db, (timeutil.clock() - dt.timedelta(days=LINKED_DAYS)).isoformat(), only)
             if only is not None:
                 return rows
-            self.store.forget_question(db)
+            self.forget_question(db)
             return [rows, self.recap_bot_changed(db), self.fleet.bot_changed(db) if getattr(self, 'fleet', None) else []]
 
     def telegram_own_links(self, before, found, going):

@@ -1870,11 +1870,6 @@ class DecisionsStore:
                 # Preparing card; the finished result queues its own notification.
         return {'status': 'instructions', 'handled': True}
 
-    @staticmethod
-    def forget_question(db):
-        """A question after Change that was asked in a bot no longer used: an answer in another one is not its answer."""
-        db.execute('UPDATE suggestions SET feedback_until=NULL WHERE feedback_until>? AND feedback_card_message_id IS NOT NULL', (now(),))
-
     def bind_feedback_prompt(self, suggestion_id, request_id, message_id):
         with self.connect() as db:
             bind_feedback_prompt(db, suggestion_id, request_id, message_id)

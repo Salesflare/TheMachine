@@ -150,6 +150,11 @@ class FeedbackApp:
         note, at = getattr(self, 'owner_said_last', None) or (None, 0)
         return note if note and 0 <= time.time() - at <= OWNER_SAID_MINUTES * 60 else None
 
+    @staticmethod
+    def forget_question(db):
+        """A question after Change that was asked in a bot no longer used: an answer in another one is not its answer."""
+        db.execute('UPDATE suggestions SET feedback_until=NULL WHERE feedback_until>? AND feedback_card_message_id IS NOT NULL', (now(),))
+
     def feedback_prompt_step(self, request_id=None, sender=None):
         """Durable prompt admission, receipt recovery and conservative ambiguous-send hold."""
         sender=sender or self.native_change_prompt
