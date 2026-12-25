@@ -253,7 +253,7 @@ def photo(app, data, mime, text):
     """What a photo shows and says, with an eye to what they ask about it, by the model that reads their WhatsApp photos."""
     ask = whatsapp_images.PROMPT.replace('This photo came in a WhatsApp chat.', 'The owner sent this photo to their assistant.')
     if text:
-        ask += '\nWith it they wrote: ' + json.dumps(text[:1000], ensure_ascii=False) + '\nLet the DESCRIPTION also say what in the photo answers that.'
+        ask += '\nThey wrote along: ' + json.dumps(text[:1000], ensure_ascii=False) + '\nLet the DESCRIPTION also say what in the photo answers that.'
     folder = whatsapp_images.private_dir(app.config)
     try:
         path = folder / ('photo.' + mime.split('/')[1].replace('jpeg', 'jpg'))
