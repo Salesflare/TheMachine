@@ -158,6 +158,8 @@ class CatalogTest(unittest.TestCase):
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
             'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is
+            # Settings, Model: only on an owner's own computer where OpenClaw still runs beside a finished ChatGPT sign-in, with the command that stops it
+            'The Machine doesn’t need OpenClaw anymore. To turn it off:',
             # A routine that would run twice, once in the owner's own OpenClaw beside The Machine (machine/app/routines.py)
             'OpenClaw still has this as a job of its own. Turn it off there first, then add it here.',
             # Learning, Bring these in: only shown when OpenClaw's own notes (MEMORY.md, USER.md) hold something to keep (machine/learning/bring_in.py)

@@ -17,9 +17,11 @@ class Away(Exception):
 def env(config, account, prefix, given=None):
     """The reader's environment: `given` (None: this process's), with the browser's address in `<prefix>_BROWSER_CDP` when it is ours."""
     account = account or {}
-    if not openclaw_off.on(config) or account.get('browser_cdp') or account.get('browser_profile') not in (None, '', 'openclaw'):
+    if not openclaw_off.on(config) or account.get('browser_cdp'):
         yield given
         return
+    if account.get('browser_profile') not in (None, '', 'openclaw'):
+        raise Away('browser_of_openclaw')  # one of its other profiles, which only it opens
     from machine.engine.tools import browser_start  # late: an app with OpenClaw loads none of it
     try:
         where = browser_start.place(config)

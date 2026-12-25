@@ -277,7 +277,7 @@ class Hosted(unittest.TestCase):
         here.write_text(KEY)
         self.app.config.update({gpt_live.HOSTED: True, 'google_broker': {'url': 'https://cloud.example/api'}})
         self.app.config.setdefault('credentials', {})['google-broker'] = str(here)
-        self.asked, self.agreed, self.says = [], True, None
+        self.asked, self.agreed, self.says, self.ended = [], True, None, 'ended'
         real, now = gpt_live.cloud, lambda target, args, daemon: type('Now', (), {'start': lambda self: target(*args)})()
         for target, name, value in ((gpt_live, 'cloud', lambda config, given: real(config, given, self.answer)), (gpt_live.threading, 'Thread', now)):
             patcher = patch.object(target, name, value)
@@ -293,7 +293,7 @@ class Hosted(unittest.TestCase):
         if self.says:
             status, code = self.says
             raise urllib.error.HTTPError(call.full_url, status, 'no', {}, io.BytesIO(json.dumps({'error': {'code': code, 'message': 'theirs'}}).encode()))
-        return io.BytesIO(json.dumps({'talk': 'talk1', 'sdp': ANSWER, 'seconds': 90, 'last': True} if given['do'] == 'start' else {'seconds': 5}).encode())
+        return io.BytesIO(json.dumps({'talk': 'talk1', 'sdp': ANSWER, 'seconds': 90, 'last': True} if given['do'] == 'start' else {'seconds': 5, 'why': self.ended}).encode())
 
     def test_only_when_the_control_plane_offers_it(self):
         self.assertTrue(gpt_live.ready(self.app.config))
@@ -318,6 +318,15 @@ class Hosted(unittest.TestCase):
             self.assertNotIn(hidden, json.dumps(started))
         self.assertNotIn(KEY, '\n'.join(logs.output))
         self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
+
+    def test_ended_from_there_the_page_hears_why(self):
+        for word in (*gpt_live.ENDED, 'ended', None):
+            with self.subTest(word):
+                started = self.act('talk_start', {'main': True})
+                self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+                self.asked, self.ended = [], word
+                self.assertEqual(self.act('talk_end', {'id': started['id'], 'closed': True}).get('why'), gpt_live.ENDED.get(word))
+                self.assertEqual([a['do'] for a in self.asked], ['end'])   # told once
 
     def test_the_owner_agrees_first_and_once(self):
         self.agreed = False

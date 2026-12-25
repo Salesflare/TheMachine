@@ -38,6 +38,9 @@ CONSENT = 'Your voice goes to Microsoft Azure, with what’s needed to answer yo
 # Why the control plane started none, by its code: said only when OpenClaw's Talk can't take over
 WHY = {'talk_used_up': 'Talk’s minutes for this month are used up. There are new ones on the 1st.',
        'rate_limited': 'Talk is busy right now. Try again in a few minutes.'}
+# Why the control plane ended one that went on, by its word for it
+ENDED = {'used_up': WHY['talk_used_up'], 'time': 'Talk stopped because it reached its longest time. Start it again to go on.',
+         'off': 'Talk was switched off for this Machine.', 'replaced': 'Talk went on somewhere else.'}
 PIECE = 1200    # bytes: what is appended at once must fit 500 tokens, in any language
 
 
@@ -343,6 +346,11 @@ class Cloud:
             return {'error': 'unavailable', 'reason': found.get('error') or 'other', 'status': found.get('status'), 'why': WHY.get(found.get('error'))}
         self.talk, self.since = found.get('talk'), since
         return {'sdp': found['sdp'][:MAX_SDP], 'seconds': found.get('seconds'), 'last': found.get('last') is True}
+
+    def why(self):
+        """Closed without this page: why the control plane ended it, in a sentence, or None when it didn't."""
+        talk, self.talk = self.talk, None
+        return ENDED.get(cloud(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}).get('why')) if talk else None
 
     def close(self):
         """Its end, told in the background: the page never waits for it. Without it the control plane ends it on time."""

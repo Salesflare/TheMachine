@@ -16,6 +16,7 @@ import machine.main as machine_main
 
 from machine.routines import core as rt  # noqa: E402
 from machine.app import routines as routines_app  # noqa: E402
+from machine.store import review_pause  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, ROUTINE_ACTIONS  # noqa: E402
 from machine.prompts import bias  # noqa: E402
@@ -373,32 +374,108 @@ class Runs(unittest.TestCase):
         self.app.routines_step()
         self.assertEqual([(r['state'], r['error']) for r in self.runs()], [('failed', 'not_started')] * 2)
 
-    def test_back_to_back_background_turns_never_hold_a_scheduled_run_for_long(self):
-        # other background turns (reviews of new signals) take every gap as it opens: the run goes after SPACED_WAIT
-        self.make('every day at 7 tell me what changed in my deals')
-        self.now = T(2026, 11, 9, 7, 1)
+    def started(self):
+        return [s['job_id'] for s in self.sent if s['action'] == 'start']
+
+    def review(self, **values):
+        with self.store.connect() as db:
+            db.execute('DELETE FROM review_runs')
+            row = {'run_id': 'r', 'status': 'running', 'started_at': dt.datetime.now(dt.timezone.utc).isoformat(), **values}
+            known = {r['name']: r for r in db.execute('PRAGMA table_info(review_runs)')}
+            row.update({n: '' for n, r in known.items() if r['notnull'] and r['dflt_value'] is None and n not in row})
+            db.execute(f"INSERT INTO review_runs({','.join(row)}) VALUES({','.join('?' * len(row))})", list(row.values()))
+
+    def waits(self):
+        with self.store.connect() as db:
+            return (review_pause.report(db, review_pause.ROUTINES) or {}).get('window')
+
+    def test_it_starts_at_its_time_whatever_just_ran(self):
+        # planned 10:00; a review that started and ended a minute before took the gap between background turns
+        self.make('every day at 10 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 9, 59, 50)
         with patch.object(machine_main.App, 'background_spaced', lambda s: False):
             self.app.routines_step()
-            self.assertEqual(self.sent, [])
+            self.assertEqual(self.runs(), [])
+            self.now = T(2026, 11, 9, 10, 0, 20)  # the next look: one each half minute
+            self.app.routines_step()
+        self.assertEqual(len(self.started()), 1)
+        self.assertIsNone(self.waits())
+
+    def test_it_starts_at_its_time_when_the_app_restarts_just_before(self):
+        self.make('every day at 10 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 9, 59, 50)
+        self.app.routines_step()
+        again = object.__new__(machine_main.App); again.store, again.config = self.store, self.app.config
+        self.now = T(2026, 11, 9, 10, 0, 25)
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            again.routines_step()
+            again.routines_step()
+        self.assertEqual(len(self.started()), 1)
+
+    def test_two_at_the_same_time_go_one_after_the_other(self):
+        self.make('every day at 10 tell me what changed in my deals')
+        self.make('every day at 10 list replies I owe')
+        self.now = T(2026, 11, 9, 10, 0, 20)
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            self.app.routines_step()
+            self.app.routines_step()
+            self.assertEqual((len(self.started()), self.waits()), (1, 'busy'))
+            first, = self.started()
+            with self.store.connect() as db:
+                rt.finish(db, first, 'ready', self.app.routines_stamp())
+            self.app.routines_step()  # no gap between them
+        self.assertEqual(len(set(self.started())), 2)
+
+    def test_the_budget_still_holds_it(self):
+        self.make('every day at 10 tell me what changed in my deals')
+        self.now, self.paused = T(2026, 11, 9, 10, 0, 20), {'window': '5h', 'until': None, 'limited': False}
+        self.app.routines_step()
+        self.assertEqual((self.started(), self.waits()), ([], '5h'))
+        self.paused = None
+        self.app.routines_step()
+        self.assertEqual(len(self.started()), 1)
+
+    def test_with_little_memory_and_openclaw_a_running_review_ends_first(self):
+        self.make('every day at 10 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 10, 0, 20)
+        self.review()
+        small = patch.object(routines_app.os, 'sysconf', lambda name: 4096 if name == 'SC_PAGE_SIZE' else 4 * 1024 ** 3 // 4096)
+        with small:
+            self.app.routines_step()
+            self.assertEqual((self.started(), self.waits()), ([], 'gap'))
+            self.app.config['openclaw_off'] = True  # our own engine is small
+            self.assertFalse(self.app.small_with_openclaw())
+            del self.app.config['openclaw_off']
             waited = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=routines_app.SPACED_WAIT + 60)).isoformat()
             with self.store.connect() as db:
                 db.execute('UPDATE routine_runs SET started_at=?', (waited,))
-            self.app.routines_step()
-        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
-        self.paused = {'window': '5h', 'limited': False}  # the budget still holds it
-        with self.store.connect() as db:
-            db.execute('DELETE FROM routine_runs')
-        self.make('every day at 7 list replies I owe')
-        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
-            self.app.routines_step()
-        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
+            self.app.routines_step()  # never longer than this
+        self.assertEqual(len(self.started()), 1)
 
-    def test_run_now_goes_ahead_of_a_scheduled_run_waiting_for_the_gap(self):
+    def test_with_little_memory_and_no_review_it_starts_at_its_time(self):
+        self.make('every day at 10 tell me what changed in my deals')
+        self.now = T(2026, 11, 9, 10, 0, 20)
+        self.review(status='succeeded')
+        with patch.object(machine_main.App, 'small_with_openclaw', lambda s: True):
+            self.app.routines_step()
+        self.assertEqual(len(self.started()), 1)
+
+    def test_without_a_time_of_its_own_it_waits_for_the_gap_and_never_for_long(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        run = lambda period, ago=0: {'period': period, 'started_at': (now - dt.timedelta(seconds=ago)).isoformat()}  # noqa: E731
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+            for period in ('event:1', 'sort:1'):
+                self.assertTrue(self.app.routine_held(run(period)), period)
+                self.assertFalse(self.app.routine_held(run(period, routines_app.SPACED_WAIT + 60)), period)
+            for period in ('2026-11-09', '2026-11-09T10:00', 'now:1', 'test:1'):
+                self.assertFalse(self.app.routine_held(run(period)), period)
+
+    def test_run_now_goes_ahead_of_a_scheduled_run_that_waits(self):
         self.make('every day at 7 tell me what changed in my deals')
         later = self.make('every day at 18 list replies I owe')
         self.now = T(2026, 11, 9, 7, 1)
-        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
-            self.app.routines_step()  # the 7:00 run waits for the gap
+        with patch.object(machine_main.App, 'small_with_openclaw', lambda s: True), patch.object(machine_main.App, 'review_runs', lambda s: True):
+            self.app.routines_step()  # the 7:00 run waits for the review
             self.assertEqual(self.sent, [])
             self.act('routine_run_now', id=later)
             self.app.routines_step()
@@ -410,7 +487,7 @@ class Runs(unittest.TestCase):
         first = self.make('every day at 7 tell me what changed in my deals')
         self.make('every day at 7 list replies I owe')
         self.now = T(2026, 11, 9, 7, 1)
-        with patch.object(machine_main.App, 'background_spaced', lambda s: False):
+        with patch.object(machine_main.App, 'routine_held', lambda s, run: True):
             self.app.routines_step()  # both wait
         hung, = [r for r in self.runs() if r['routine_id'] == first]
         self.app._routine_steps = {hung['id']: routines_app.time.monotonic() - routines_app.STOP_AFTER - 1}
@@ -503,11 +580,12 @@ class Runs(unittest.TestCase):
 
     def tables(self):
         """Every row outside the routines' own tables: a test run must leave them as they were. data_stamps only counts
-        writes to tables the to-dos' views read (routines among them), for their cache."""
+        writes to tables the to-dos' views read (routines among them), for their cache. Why the next run waits is kept
+        in milestones (review_pause.ROUTINES)."""
         with self.store.connect() as db:
             names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'routine%' "
                                                "AND name NOT LIKE 'sqlite_%' AND name<>'data_stamps'")]
-            return {n: [tuple(r) for r in db.execute(f'SELECT * FROM "{n}"')] for n in names}
+            return {n: [tuple(r) for r in db.execute(f'SELECT * FROM "{n}"') if r[0] != review_pause.ROUTINES] for n in names}
 
     def report(self, text, **more):
         self.app.action('routine_result', {'_routine_session': SESSION + self.runs()[-1]['id'], 'text': text, **more}, owner_dashboard=False)

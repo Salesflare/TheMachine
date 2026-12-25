@@ -17,6 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
+from machine import chatgpt_plan  # noqa: E402
 from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
@@ -35,7 +36,8 @@ class Settings(unittest.TestCase):
         self.folder = Path(folder.name)
         (self.folder / 'state').mkdir()
         (self.folder / 'key').write_text('file-key\n')
-        self.config = {'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_state': str(self.folder / 'state/openclaw.sqlite')}
+        self.config = {'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_state': str(self.folder / 'state/openclaw.sqlite'),
+                       'credential_broker_dir': str(self.folder / 'vault')}
         self.ref = {'source': 'file', 'provider': 'tm-x', 'id': 'value'}
 
     def openclaw(self, main, fallbacks=(), providers=None, profiles=None, models=None):
@@ -371,6 +373,23 @@ class Route(Open):
         self.assertEqual(after(self.config, [first, fresh], 'auth_failed').provider, 'anthropic')  # once
         self.assertEqual(after(self.config, [first], 'not_eligible').provider, 'anthropic')
         self.assertEqual(own.turned_down, ['client'])
+
+    def test_a_run_on_a_model_the_plan_lacks_goes_on_with_one_it_has(self):
+        self.openclaw('openai/gpt-6.2-sol', ['anthropic/claude-haiku-5-5'], profiles={'a': ('anthropic', 'api_key')})
+        self.plan(background=True, fresh=True)
+        chatgpt_plan.forget()
+        self.addCleanup(chatgpt_plan.forget)
+        there = route(self.config)
+        self.assertEqual(after(self.config, [there], 'no_model').provider, 'anthropic')  # OpenClaw is here: its own fallbacks, as before
+        chatgpt_plan.forget()
+        config = {**self.config, 'openclaw_off': 'never'}
+        tried = [route(config)]
+        self.assertNotEqual(getattr(after(config, tried, 'provider_error'), 'api', None), 'chatgpt')  # only when the model isn't there
+        for name in ('gpt-6.1-sol', 'gpt-6-luna'):
+            tried.append(after(config, tried, 'no_model'))
+            self.assertEqual((tried[-1].api, tried[-1].model), ('chatgpt', name))
+        self.assertEqual(route(config).model, 'gpt-6-luna')  # the next run starts on it
+        self.assertNotEqual(getattr(after(config, tried, 'no_model'), 'api', None), 'chatgpt')  # none is left
 
 
 class Whole(Open):

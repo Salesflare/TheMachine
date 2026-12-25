@@ -14,7 +14,7 @@ const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte aske
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st.';
-const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0;
+const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='';
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
     :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',again:'Ask again.'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
-   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
+   talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
    talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
@@ -245,6 +245,13 @@ try{
   // None left and no OpenClaw to go on with: said plainly
   fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;
   await page.locator('#talk-view [data-talk-close]').click();
+  // Ended from the control plane while it goes on: the page says why. Without a reason it is a lost connection, as before
+  for(const [why,shown] of [['Talk was switched off for this Machine.'],['Talk stopped because it reached its longest time. Start it again to go on.'],[USED_UP],['','Talk live lost its connection. Start it again to go on.']]){
+   ended=why;await open();await begun();await say({type:'session.closed',reason:'close_requested',usage:{seconds:20}});
+   await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,shown||why);
+   assert.equal(actions.filter(a=>a.action==='talk_end').length,1);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('ended-'+(why.split(' ')[2]||'lost'));
+   await page.locator('#talk-view [data-talk-close]').click()}
+  ended='';
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

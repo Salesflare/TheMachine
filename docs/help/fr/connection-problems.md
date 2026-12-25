@@ -1,38 +1,38 @@
 ---
 title: Une connexion nécessite votre aide
 area: troubleshooting
-summary: Une source affiche « Attend votre aide » ou ne récupère plus rien. Voici quoi essayer.
+summary: Une source indique « Attend votre aide » ou n’importe plus rien. Voici quoi essayer.
 covers:
 code: onboarding.py, dashboard.html, assistant.py
 order: 1
-translated: 19541a85c00787a2
+translated: 5ebf56b2b34eb999
 ---
 ## Vérifier son état
 
-Ouvrez **Connexions**. L’état de chaque source est indiqué :
+Ouvrez **Connexions**. Chaque source indique son état :
 
-- **Reconnexion automatique** : un petit incident. La source réessaie toute seule.
-- **En attente de la première synchro** : la source vient d’être connectée. Attendez quelques minutes.
-- **Prochaine lecture à** 07:00 : X et LinkedIn ne consultent les données que pendant la journée. Vous n’avez rien à faire.
-- **Pas encore configuré** : personne ne s’y est encore connecté. Cliquez sur **Connecter**. La connexion démarre dans la minute.
-- **Attend votre aide** : ouvrez **Détails**. Vous y trouverez la cause du problème et la marche à suivre.
-- **Bloqué par votre organisation** : les règles Microsoft de votre entreprise empêchent The Machine d’accéder au compte. Demandez de l’aide à votre administrateur. Consultez [Si votre organisation bloque l’accès](microsoft.md#if-your-organization-blocks-it).
-- **Téléphone déconnecté** : votre téléphone Android n’arrive pas à joindre votre Machine. Ouvrez l’application The Machine sur votre téléphone, ou l’application OpenClaw si vous l’avez connectée de cette façon.
+- **Reconnexion automatique** : un petit problème passager. La source réessaie automatiquement.
+- **En attente de la première synchro** : la connexion vient d’être établie. Patientez quelques minutes.
+- **Relit à** 07:00 : X et LinkedIn ne lisent les données que pendant la journée. Vous n’avez rien à faire.
+- **Pas encore configuré** : personne ne s’y est encore connecté ici. Appuyez sur **Connecter**. La synchronisation démarre dans la minute qui suit.
+- **Attend votre aide** : ouvrez **Détails**. Vous y trouverez la cause du problème et les étapes à suivre.
+- **Bloqué par votre organisation** : les règles Microsoft de votre entreprise empêchent The Machine d’accéder au service. Contactez votre administrateur. Consultez [Si votre organisation bloque l’accès](microsoft.md#if-your-organization-blocks-it).
+- **Téléphone déconnecté** : votre téléphone Android ne parvient pas à joindre votre Machine. Ouvrez l’application The Machine sur votre téléphone, ou l’application OpenClaw si vous l’avez connecté de cette façon.
 
-Une source qui ne récupère rien depuis plus longtemps que d’habitude affiche **En attente d’une nouvelle synchro**. Le message disparaît tout seul dès qu’une synchronisation aboutit.
+Une source qui n’importe rien depuis plus longtemps que d’habitude affiche **En attente d’une nouvelle synchro**. Le message disparaît automatiquement dès qu’une synchronisation aboutit.
 
-Le nombre affiché dans **Connexions** ne compte que les sources qui nécessitent votre aide.
+Le nombre affiché sur **Connexions** indique uniquement les sources qui nécessitent votre aide.
 
 ## Solutions courantes
 
-- « Reconnectez-vous à Google » (ou Microsoft) : cliquez une fois sur **Reconnecter** pour rétablir toutes les sources associées à ce compte, comme Gmail et Agenda.
-- « Vous devez vous reconnecter » : cliquez sur **Reconnecter**, puis connectez-vous.
-- « Un programme requis n’est pas installé sur cet ordinateur » : exécutez la commande indiquée sur sa fiche dans un terminal sur cet ordinateur. Elle vous indique quoi installer ou repère un programme qui a été déplacé.
-- Microsoft configure encore l’accès : la connexion réessaie toute seule.
-- « Reconnectez Microsoft To Do » (ou une autre source) : cliquez sur **Reconnecter**, puis connectez-vous.
-- « Requête refusée », « Impossible de lire » ou « Impossible de joindre » : la connexion réessaie toute seule. Si le message persiste, envoyez un rapport depuis **Aide**, puis **Signaler un bug**.
-- Slack ou Zoom : cliquez sur **Reconnecter**. Pour une ancienne connexion, cliquez sur **Se connecter avec Slack** ou **Se connecter avec Zoom**, puis utilisez le même compte.
-- Android : ouvrez l’application The Machine sur votre téléphone et autorisez-la à accéder aux notifications. Si vous l’avez connectée via l’application OpenClaw, faites de même dans cette application.
+- « Connectez-vous de nouveau à Google » (ou à Microsoft) : une seule action sur **Reconnecter** rétablit toutes les sources de ce compte, comme Gmail et Agenda. Ce message apparaît lorsque votre session a expiré ou que vous avez révoqué l’accès de The Machine depuis votre compte Google ou Microsoft.
+- « nécessite une nouvelle connexion » : appuyez sur **Reconnecter**, puis connectez-vous.
+- « nécessite un programme absent de cet ordinateur » : exécutez la commande indiquée sur sa fiche dans un terminal de cet ordinateur. Elle précise quoi installer ou détecte un programme qui a changé d’emplacement.
+- Configuration de l’accès Microsoft toujours en cours : une nouvelle tentative est lancée automatiquement.
+- « Reconnectez Microsoft To Do » (ou une autre source) : appuyez sur **Reconnecter**, puis connectez-vous.
+- « a refusé une demande », « Impossible de lire » ou « Impossible de joindre » : une nouvelle tentative est lancée automatiquement. Si le message persiste, envoyez un rapport depuis **Aide**, puis **Signaler un bug**.
+- Slack ou Zoom : appuyez sur **Reconnecter**. Pour une ancienne connexion, appuyez sur **Se connecter avec Slack** ou **Se connecter avec Zoom**, puis utilisez le même compte.
+- Android : ouvrez l’application The Machine sur votre téléphone et autorisez l’accès aux notifications. Si vous l’avez connecté avec l’application OpenClaw, autorisez l’accès aux notifications dans celle-ci.
 
 Sur votre propre ordinateur, `assistant doctor` vérifie chaque source et indique comment résoudre chaque problème.
 

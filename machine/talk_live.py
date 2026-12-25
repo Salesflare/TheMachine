@@ -1453,16 +1453,19 @@ class Talk:
             return 'unclear', voice, ''
         return '', voice, owner[-1]
 
-    def end(self, talk_id, env, moved=False):
+    def end(self, talk_id, env, moved=False, closed=False):
+        """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why)."""
+        why = None
         with self.lock:
             found = self.open.pop(str(talk_id or ''), None)
             if found and moved:
                 self.moved.add(talk_id)
         if found:
+            why = found['held'].why() if closed and hasattr(found['held'], 'why') else None
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)
             found['held'].close()
-        return {'ok': True}
+        return {'ok': True, **({'why': why} if why else {})}
 
     def sweep(self):
         """Conversations past their limit are forgotten (their secret with them) and their Gateway connection closed."""

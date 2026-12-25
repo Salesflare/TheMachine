@@ -93,7 +93,7 @@ Android, a Gmail link, which opens in the Gmail app when it is installed. Only t
 On a self-hosted Machine the owner can sign in with ChatGPT in Settings, Model (docs/credential-broker.md, "Our own sign-in"). OpenAI's page
 comes back only to `127.0.0.1`, which is the phone. So when that page's address leaves for the browser, the app listens on the port in it
 (`SignInAnswer`), for one answer with the state of that address, 10 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
-opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`) so Android doesn't freeze the app meanwhile. The app
+opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`, 3 minutes) and a job (`SignInAwake`, the rest of the 10) so Android doesn't freeze the app meanwhile. The app
 keeps and logs nothing: the code is worth nothing without the verifier, which never leaves the Machine.
 
 Google's page in a setup with the owner's own Google app (Gmail, Google Calendar, Search Console) comes back to `127.0.0.1` too, and is caught the

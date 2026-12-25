@@ -15,7 +15,7 @@ import model_check
 from machine import notify
 from machine import claude_signin
 from machine.config import LOG
-from machine.credentials import enabled as broker_enabled
+from machine.credentials import enabled as broker_enabled, own_chatgpt
 from machine.dashboard_link import dashboard_link
 from machine.delivery.push import push_reach, push_send, quick_web
 from machine.delivery.telegram import fleet_telegram
@@ -30,7 +30,18 @@ CHATGPT_TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
 OTHER_TEXT = 'Your AI is signed out, so nothing new gets checked or prepared.'
 LAPSE_BODY = 'Nothing new gets checked or prepared until you sign in again.'
 SOON = ('Your Claude sign-in ends today.', 'Your Claude sign-in ends tomorrow.', 'Your Claude sign-in ends in 2 days.')
+SOLVED_WITHIN = dt.timedelta(minutes=30)
 REMIND_AFTER = dt.timedelta(days=3)  # after the sign-in's end was told
+
+
+def soon_solved(config, provider, key, local):
+    """A ChatGPT sign-in that ended minutes ago on a hosted Machine: Included AI may take over by itself, so nothing is said yet."""
+    if provider != 'chatgpt' or config.get(own_chatgpt.MOVES) is not True:
+        return False
+    try:
+        return local - dt.datetime.fromisoformat(key) < SOLVED_WITHIN
+    except (TypeError, ValueError):
+        return False
 
 
 def lapse(found):
@@ -181,7 +192,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
         service = sign_in_service(config) if active == 'chatgpt' and broker_enabled(config) else None
         provider, key = oauth_lapse(config, model, checked, service)
         mailed = key
-    if not mailed:
+    if not mailed or key and soon_solved(config, provider, key, local):
         return []
     target = app.notify_mail_target() if app.notify_on('result', 'email') else None
     name = f'{provider}_signin_told'

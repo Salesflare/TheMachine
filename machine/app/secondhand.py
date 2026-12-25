@@ -164,7 +164,7 @@ class SecondhandTemplate(routine_templates.Template):
         thread of their own, once the usage budget allows like any background turn."""
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
-        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
+        if self.routine_held(run):  # the usage budget, or another wait of its (App.routine_held)
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.secondhand_pass(run), run['id'])

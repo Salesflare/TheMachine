@@ -92,6 +92,8 @@ session on time, whatever the page does; the sound still goes directly between t
   counts down from there.
 - Before the first one, an owner who isn't on Included AI agrees to one sentence (`CONSENT`, the field `talk_consent`). The
   control plane keeps the day.
+- When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
+  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
 - No minutes left, or too many at once: OpenClaw's Talk takes over where it is, else the page says why (`WHY`).
 - The voice keeps to one language, the one set for voice input or else the app's, unless the owner asks for another. Left to
   choose from the browser's languages, it once went on in another one by itself.

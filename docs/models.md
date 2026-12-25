@@ -205,6 +205,11 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
   so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
   review of new messages stays pending. OpenAI is asked again after 15 minutes.
+- **A model your plan doesn't have:** OpenAI may list a model that then isn't there. On a Machine that works without
+  OpenClaw the turn, or a run in The Machine's own engine, then goes on with GPT-6.1 Sol, else GPT-6 Luna, never with one above the model
+  you chose. Only OpenAI's answer that the model isn't there does that, never a limit, a timeout or an outage. The check of your main model
+  asks that model alone, so Settings still says that it doesn't answer. Setting up without choosing a model takes one that answers. Where
+  OpenClaw is, it takes the turn as before.
 - **Anything else** it can't do goes through OpenClaw: a model your account doesn't list, thinking levels max and ultra, no
   network, an error before the answer began. After an error it waits a little before it tries again. An answer that broke
   off isn't asked for twice, except in a **Do it**: nothing was sent, so its full run on OpenClaw writes the draft.

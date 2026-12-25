@@ -66,6 +66,9 @@ const rtTrying=r=>html`<article class="rt rt-s rt-try" data-rt="${r.id}"><h3>${r
 // One added many times, each with its own setup (setup: Second-hand finds), opens its fields in the card on Add
 // (rtSetup: its key) and adds it with them.
 const rtTemplate=x=>x.setup&&rtSetup===x.key?rtSearchSetup(x):html`<article class="rt rt-tpl"><div><h3>${x.name}</h3><p class="rt-what">${x.what}</p>${x.needs?html`<p class="rt-needs">${t('Needs a connected mail account.')}</p>`:''}</div>${x.needs?html`<button type="button" class="ghost" data-connect-open="mail">${t('Connect mail')}</button>`:html`<button type="button" class="ghost" ${x.setup?html`data-rt-setup`:html`data-rt-tpl`}="${x.key}">${t('Add')}</button>`}</article>`;
+// Examples of routines that run when something happens (machine/routines/examples.py), above the templates: their words, as
+// the owner could type them. Add tries them like typed ones: the test against history, at the top of the page.
+const rtExample=x=>html`<article class="rt rt-tpl"><div><h3>${x.name}</h3><p class="rt-what">${x.words}</p></div><button type="button" class="ghost" data-rt-example="${x.key}">${t('Add')}</button></article>`;
 // Second-hand finds (machine/app/secondhand.py): its setup (one search page, optional filters; each Add one more routine) and,
 // on each of its routines, the search with Change search (rtChanging: those open). The fields are [data-rt-own]: what
 // was typed stays when the page is drawn again (rtOwnKeep).
@@ -99,11 +102,11 @@ function rtFull(box,list,form){const own=rtOwnKeep(box);try{rtDraw(box,list,form
 function rtOwnKeep(box){const key=i=>i.closest('[data-rt-own]').dataset.rtOwn+' '+i.name,fo=document.activeElement,
   vals=new Map([...box.querySelectorAll('[data-rt-own] [name]')].map(i=>[key(i),i.value])),at=fo?.closest?.('[data-rt-own]')&&fo.name?[key(fo),fo.selectionStart,fo.selectionEnd]:null;
  return ()=>{for(const i of box.querySelectorAll('[data-rt-own] [name]')){const k=key(i);if(vals.has(k)&&i.value!==vals.get(k))i.value=vals.get(k);if(at&&at[0]===k&&document.activeElement!==i){i.focus({preventScroll:true});try{i.setSelectionRange(at[1],at[2])}catch{}}}}}
-function rtDraw(box,list,form){const typed=$('#rt-words')?.value||'',sv=$('#routines-view .rt-form')?.dataset.rtSave,sugg=routinesData.suggested||[],trying=routinesData.trying||[],on=list.filter(r=>r.state!=='paused'),off=list.filter(r=>r.state==='paused'),tpl=(routinesData.templates||[]).filter(x=>!x.added),
+function rtDraw(box,list,form){const typed=$('#rt-words')?.value||'',sv=$('#routines-view .rt-form')?.dataset.rtSave,sugg=routinesData.suggested||[],trying=routinesData.trying||[],on=list.filter(r=>r.state!=='paused'),off=list.filter(r=>r.state==='paused'),tpl=(routinesData.templates||[]).filter(x=>!x.added),ex=routinesData.examples||[],
   fo=document.activeElement,typing=fo?.id==='rt-words'&&[fo.selectionStart,fo.selectionEnd],cards=new Map(),slot=f=>r=>{cards.set(r.id,[f(r),()=>f(r).s]);return html`<article data-rt-slot="${r.id}"></article>`};
  const frame=html`<form class="rt-new"><textarea id="rt-words" class="rt-grow" rows="1" spellcheck="true" autocapitalize="sentences" placeholder="${t('Every Monday, sum up my deals')}" aria-label="${t('New routine')}"></textarea><button class="primary">${t('Add')}</button></form>
   <p class="fine">${t('Routines only read. Any change waits for your OK on a to-do.')}</p>${trying.map(slot(rtTrying))}${sugg.length?rtSection('sugg',t('Suggested'),sugg.map(slot(rtSuggested)),sugg.some(r=>!r.runs.length)?'':t(sugg.every(r=>r.from_openclaw)?'From your OpenClaw jobs. Each one ran once to show you.':'Each one ran once to show you.')):''}${
-  on.length||!off.length?rtSection('mine',t('Your routines'),on.length?on.map(slot(rtCard)):html`<p class="rt-empty">${t('No routines yet')}</p>`):''}${off.length?rtSection('paused',t('Paused'),off.map(slot(rtCard))):''}${tpl.length?rtSection('templates',t('Templates'),tpl.map(rtTemplate)):''}`;
+  on.length||!off.length?rtSection('mine',t('Your routines'),on.length?on.map(slot(rtCard)):html`<p class="rt-empty">${t('No routines yet')}</p>`):''}${off.length?rtSection('paused',t('Paused'),off.map(slot(rtCard))):''}${ex.length||tpl.length?rtSection('templates',t('Templates'),[...ex.map(rtExample),...tpl.map(rtTemplate)]):''}`;
  // The same page around the cards, the same cards on it: only a card whose own markup changed is drawn again. With a form
  // open (form: its card, patched by rtPatch) only the cards under it, so the form never moves: the rest wait for it to close.
  const was=rtShown,olds=new Map([...box.querySelectorAll('article[data-rt]')].map(a=>[a.dataset.rt,a])),held=new Map([...olds].map(([id,a])=>[id,heldTake(a)]).filter(([,h])=>h)),same=frame.s===rtFrame&&olds.size===cards.size&&[...cards.keys()].every(id=>olds.has(id)),drawn=[];
@@ -191,6 +194,7 @@ $('#routines-view').addEventListener('click',e=>{if(e.target.closest('[data-rt-c
  const sc=e.target.closest('[data-rt-search-cancel]');if(sc){if(sc.dataset.rtSearchCancel)rtChanging.delete(sc.dataset.rtSearchCancel);else rtSetup='';routinesRender();return}
  const se=e.target.closest('[data-rt-search-edit]');if(se){const id=se.dataset.rtSearchEdit;rtChanging.add(id);routinesRender();$(`#routines-view [data-rt-search="${CSS.escape(id)}"] [name]`)?.focus();return}
  const tp=e.target.closest('[data-rt-tpl]');if(tp){rtDo('routine_template',{key:tp.dataset.rtTpl},tp,t('Routine added'));return}
+ const ex=e.target.closest('[data-rt-example]');if(ex){const x=(routinesData.examples||[]).find(x=>x.key===ex.dataset.rtExample);if(x)rtDo('routine_try',{words:x.words},ex).then(ok=>{const a=ok&&$('#routines-view .rt-try');if(a){a.tabIndex=-1;a.scrollIntoView({block:'center'});a.focus({preventScroll:true})}});return}
  const old=e.target.closest('[data-rt-old]');if(old){const choice=old.dataset.rtOld;rtDo('routine_old_job',{id:old.closest('[data-rt]').dataset.rt,choice},old,choice==='off'?t('Old job turned off'):'');return}
  const b=e.target.closest('[data-rt-do]');if(!b)return;const card=b.closest('[data-rt]'),id=card.dataset.rt,what=b.dataset.rtDo;
  if(what==='accept')rtDo('routine_accept',{id,...(routinesData.trying||[]).some(r=>r.id===id&&rtSkillOff(r))?{skill_on:true}:{}},b,t('Routine added'));

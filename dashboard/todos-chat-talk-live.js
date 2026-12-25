@@ -50,7 +50,7 @@ function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;talkAl
  if(flush)talkTellNext(v);return false}
 // The connection or the microphone went away. In the background (a phone's lock screen, an iPhone leaving the app)
 // it ends cleanly and says so, with Start again; on screen it shows the error.
-function talkLost(v){if(talk!==v||v.closed)return;if(!v.wear&&(document.hidden||v.hiddenAt)){talkEnd();toast(t('Talk stopped while in the background.'))}
+function talkLost(v){if(talk!==v||v.closed||v.over)return;if(!v.wear&&(document.hidden||v.hiddenAt)){talkEnd();toast(t('Talk stopped while in the background.'))}
  else talkFail(v,t('Talk live lost its connection. Start it again to go on.'))}
 // Keeps going in the background: the screen stays on while it is live (Wake Lock, taken again when the page shows),
 // and the lock screen or notification shows it with Mute and End (Media Session). Where a browser has neither,
