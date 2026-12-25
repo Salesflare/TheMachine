@@ -2,7 +2,7 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile app (TheMachineApp/<n>), Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
+// Mobile app, Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
@@ -10,7 +10,7 @@ if(location.search=='?compact=1'&&top==self)document.documentElement.classList.a
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// To-dos asked for early (statusFirst, shell-network.js); X-Status-Kept: a recent snapshot will do.
+// To-dos asked for early (statusFirst); a recent snapshot will do.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // Older browsers' missing built-ins (test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
@@ -40,7 +40,7 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-// An iPhone home-screen app: under the status bar in dark, iOS's own bar in light.
+// iPhone home screen: under the status bar in dark, iOS's own in light.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
 // Hosted: the app shares the theme cookie; others go first.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
@@ -239,6 +239,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/connections-tool-signin.js*/
 /*@include dashboard/shell-standin.js*/
 /*@include dashboard/shell-ai-offer.js*/
+/*@include dashboard/shell-chatgpt-ask.js*/
 /*@include dashboard/connections-cards.js*/
 /*@include dashboard/connections-link.js*/
 /*@include dashboard/connections-ask.js*/

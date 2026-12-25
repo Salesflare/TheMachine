@@ -25,7 +25,8 @@ from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
-from machine import gpt_live, openclaw_off
+from models import openclaw_model
+from machine import gpt_live, openclaw_off, openclaw_use, ours_first
 from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
@@ -186,8 +187,8 @@ class TalkApp(TalkSteps):
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
                         'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             surface = str(args.get('surface') or '')
-            if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'))
+            if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config) and self.talk_agreed(args):
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True)
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
@@ -219,7 +220,7 @@ class TalkApp(TalkSteps):
                 # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
                 # numbers under short names only, one line, so a crackle report can be read from the log
                 LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
-            return self.talk.end(args.get('id'), env)
+            return self.talk.end(args.get('id'), env, closed=args.get('closed') is True)
         if name == 'talk_line':
             with self.store.connect() as db:
                 return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'))
@@ -247,17 +248,32 @@ class TalkApp(TalkSteps):
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
         return {'output': out}
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client):
+    def talk_agreed(self, args):
+        """Whether GPT-Live may start: on a hosted Machine only once its owner agreed (gpt_live.CONSENT, which the page shows with
+        a button; the control plane keeps the day). False: it isn't offered or reached now, so Talk goes the other way."""
+        if not gpt_live.hosted(self.config) or args.get('agreed') is True or getattr(self, '_talk_agreed', False):
+            return True
+        found = gpt_live.cloud(self.config, {'do': 'state'})
+        if found.get('agreed') is False:
+            raise OwnerError(gpt_live.CONSENT, field='talk_consent')
+        self._talk_agreed = found.get('agreed') is True
+        return self._talk_agreed
+
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
         with self.store.connect() as db:
             voice = voice_input.live_voice(db, language)
+            if gpt_live.hosted(self.config):   # one language: what the owner set for voice input, else the app's
+                language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
+        limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
-        started = self.talk.start(sid, env, voice, spoken, replace=replace, client=client, held=gpt_live.Direct(self.config, session))
+        started = self.talk.start(sid, env, voice, spoken, replace=replace, client=client,
+                                  held=gpt_live.Cloud(self.config, session, limit, agreed) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
-                'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
+                'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
 
     def talk_said(self, talk_id, out):
@@ -824,14 +840,17 @@ class TalkApp(TalkSteps):
 
     def memory_search(self, request):
         """OpenClaw's memory search, for knowledge.recall (memory-recall-run.mjs): one Gateway call with a short
-        timeout. None when Node or the Gateway is away or slow. With OpenClaw off: our own search, over the same notes and
-        conversations."""
-        if openclaw_off.on(self.config):
+        timeout. None when Node or the Gateway is away or slow. With OpenClaw off, or our own engine doing the runs: our own search, over the same notes and
+        conversations; OpenClaw's then only when that finds nothing, for what was said in its own chats alone."""
+        if openclaw_off.on(self.config) or ours_first.runs(self.config, openclaw_model(self.config), 'preparation'):
             from machine.engine.tools import memory  # only here: an app with OpenClaw loads none of it
             run = SimpleNamespace(config=self.config, connect=self.store.connect)
             found = memory.found(run, memory.workspace_of(self.config), {'query': request['query'], 'maxResults': request['max_results']})
-            return {'results': [{'source': r['source'], 'text': r['snippet'], 'at': dt.datetime.fromisoformat(r['at']).timestamp() * 1000 if r.get('at') else None,
+            ours = {'results': [{'source': r['source'], 'text': r['snippet'], 'at': dt.datetime.fromisoformat(r['at']).timestamp() * 1000 if r.get('at') else None,
                                  'origin': {'the owner': 'owner', 'The Machine': 'agent'}.get(r.get('said_by'))} for r in found['results']]}
+            if ours['results'] or openclaw_off.on(self.config):
+                return ours
+        openclaw_use.note()
         try:
             result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'memory-recall-run.mjs')], env=node_env(self.config),
                                     input=json.dumps(request), capture_output=True, text=True, timeout=knowledge.RECALL_SECONDS)

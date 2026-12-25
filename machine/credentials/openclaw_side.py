@@ -33,6 +33,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import time
@@ -123,6 +124,18 @@ def profile_routes(config):
         except sqlite3.Error:
             continue
     return sorted(routes)
+
+
+def stamp(config):
+    """Changes when OpenClaw's settings, its key variables, its program or which sign-ins it has do: until then an answer of its about
+    those stays true, and nobody has to start it again to ask."""
+    def when(path):
+        try:
+            return path.stat().st_mtime_ns
+        except OSError:
+            return 0
+    program = shutil.which(str((config or {}).get('openclaw') or 'openclaw'))
+    return [when(settings_file(config)), when(state_dir(config) / '.env'), when(Path(program).resolve()) if program else 0, profile_routes(config)]
 
 
 def _stores(db):

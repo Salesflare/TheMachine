@@ -72,6 +72,8 @@ ALWAYS = {
     'test_prompt_filter.py',
     # every test and helper that drives a browser gets it from tests/browser.mjs
     'test_browser_guard.mjs',
+    # every call of OpenClaw in the app says what it is for
+    'test_openclaw_use.py',
     # every program file, for a call that says it is another app
     'test_model_direct.py',
     # every product file, for a query put together from parts

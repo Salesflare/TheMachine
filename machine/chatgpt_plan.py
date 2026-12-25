@@ -5,16 +5,19 @@ OpenClaw's: a one-shot turn (model_service.run) asks OpenAI's public Responses A
 in OpenClaw's Gateway. Do it runs and chats with tools stay on OpenClaw.
 
 A turn is the Machine's own work unless its caller says the owner asked for it (`asked`): that needs the owner's second
-yes. Without a yes, for what another person started (OWN), without the plan, with a model the account doesn't list, with a thinking level only OpenClaw can place,
-or when OpenAI didn't take the call, it raises Down and OpenClaw takes the turn. Once an answer has begun, or may be on its
+yes. Without a yes, for what another person started (OWN), without the plan, with a model the account doesn't list, or when OpenAI didn't take
+the call, it raises Down and OpenClaw takes the turn. A turn can have pictures with it, or one look on the web by OpenAI itself
+(https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations: no sound, and no other tool of theirs). Once an answer has begun, or may be on its
 way, it is never sent again. A usage limit is the owner's to lift: the turn ends there and says so, never around it.
 
 The body holds only what OpenAI's page for this route allows (always streamed, never stored, no output cap). The token is
 in the header of calls to URL and MODELS alone: never in a log, an error, an address, or on to another host."""
 from __future__ import annotations
 
+import base64
 import http.client
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -23,6 +26,7 @@ import urllib.request
 import i18n
 import model_direct
 from help_chat import Unavailable, too_long
+from machine import openclaw_off
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from model_direct import Down
@@ -47,21 +51,42 @@ OWN = frozenset('''
     ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check draft_language
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
-    opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins
+    opportunities owed_check person_summary photo project_about project_split project_stalled promise_check promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_item search_answer search_plan secondhand
     settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())
+# A plan can lack a model that is chosen here (seen on the free plan through OpenClaw's sign-in on 2026-12-25; this one takes paid plans only): then these, in this order, on the same
+# sign-in. Only when OpenAI says that the model isn't there, never at a limit, a timeout or an outage: those pass, and the model stays.
+STAND_INS = ('gpt-6.1-sol', 'gpt-6-luna')
+NOT_THERE = re.compile(r'model_not_found|model is not supported|model .{0,80}does not exist', re.I)
+PART = re.compile(r'image|picture|vision|\btools?\b|web.?search|reasoning|effort', re.I)  # what an answer names when it refuses that part of a turn, not the model
+NOT_ON_PLAN = 'Your ChatGPT plan doesn’t have this model. | model_not_found'  # the check of a model that is chosen here (model_fallback.turn)
 OPTIONAL = {'prompt_cache_key', 'text'}  # left out from then on when OpenAI says it doesn't take one of these
 
 _lock = threading.Lock()
-_state = {}  # client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without'}, in memory only
+_state = {}  # client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without', 'lacks': {model: when}}, in memory only
+
+
+class Lacks(Down):
+    """The plan doesn't have this model."""
 
 
 def takes(config, model=None):
     """Whether to try this first: the sign-in is offered here, and the model is one of ChatGPT's (request() has the rest)."""
     ref = own_chatgpt.offered(config) and model_direct.chatgpt_ref(config, model)
     return bool(ref) and ref[0] == model_direct.PROVIDER and not model_direct.api_key_route(config, ref)
+
+
+def answers(config):
+    """Whether this sign-in could do all the AI work, whichever AI is in use now: it answered, and the owner said yes to both."""
+    view = own_chatgpt.status(config)
+    return all(view.get(k) for k in ('signed_in', 'plan', 'answered', 'background'))
+
+
+def ready(config):
+    """Whether it can do that now: ChatGPT is the AI in use too."""
+    return answers(config) and takes(config)
 
 
 def limited(config):
@@ -86,21 +111,62 @@ def forget():
         _state.clear()
 
 
-def request(config, text, model, thinking, purpose, client_id, without=()):
-    """The body for this turn, or Down for a level whose effort depends on the model (max, ultra)."""
+def most(name):
+    """The effort for the levels max and ultra: the highest the model takes, as OpenClaw sends it (tests/fixtures/openclaw_thinking.json).
+    What ultra adds in OpenClaw is planning and helpers, which a turn without tools has no use for."""
+    return 'high' if 'astra' in name else 'max' if 'gpt-6' in name else 'xhigh'
+
+
+def lacks(client_id, name):
+    """OpenAI said that this plan doesn't have the model: remembered as long as the list of models is."""
+    with _lock:
+        _state.setdefault(client_id, {}).setdefault('lacks', {})[name] = time.monotonic()
+
+
+def lacking(client_id, name):
+    return time.monotonic() - _state.get(client_id, {}).get('lacks', {}).get(name, -LISTED) < LISTED
+
+
+def there(config, client_id, name):
+    """The model for work that is set to `name`: that one, or while the plan lacks it the first of STAND_INS it has, never one above it.
+    None: none is left. Where OpenClaw is, it takes what this plan lacks here, as before."""
+    if not openclaw_off.on(config):
+        return None if lacking(client_id, name) else name
+    after = STAND_INS[STAND_INS.index(name) + 1:] if name in STAND_INS else STAND_INS
+    return next((n for n in (name, *after) if not lacking(client_id, n)), None)
+
+
+def missing(config, model):
+    """Whether OpenAI just said that the owner's plan doesn't have this model."""
+    ref = model_direct.chatgpt_ref(config, model)
+    try:
+        return bool(ref) and lacking(own_chatgpt.access(config, False)[1], ref[1])
+    except own_chatgpt.Refused:
+        return False
+
+
+def request(config, text, model, thinking, purpose, client_id, without=(), images=(), search=False):
+    """The body for this turn, or Down for a level nobody knows. images: (bytes, type) of each. search: it looks on the web once, in
+    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source."""
     name = model_direct.chatgpt_ref(config, model)[1]
     ref = f'{model_direct.PROVIDER}/{name}'
     level = model_direct.level(config, ref, thinking)
     body = {'model': name, 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=ref),
-            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}],
+            'input': [{'type': 'message', 'role': 'user', 'content': [
+                {'type': 'input_text', 'text': text},
+                *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]}],
             'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
     if level == 'off':
         if '-codex' not in name:
             body['reasoning'] = {'effort': 'none'}
     elif level in model_direct.EFFORT:
         body['reasoning'] = {'effort': model_direct.EFFORT[level]}
+    elif level in ('max', 'ultra'):
+        body['reasoning'] = {'effort': most(name)}
     else:
         raise Down('level')
+    if search:
+        body.update(tools=[{'type': 'web_search', 'external_web_access': False, 'search_context_size': 'low'}], tool_choice='required')
     return {key: value for key, value in body.items() if key not in without}
 
 
@@ -116,15 +182,25 @@ def _send(url, token, body, timeout, opener):
 
 
 def _said(error):
-    """(code, param) of an error answer, '' where it has none."""
+    """(code, param, whether it says that the model isn't there) of an error answer, '' where it has none."""
+    text = ''
     try:
-        found = json.loads(error.read(20_000)).get('error')
+        text = error.read(20_000).decode('utf-8', 'replace')
+        found = json.loads(text).get('error')
         found = found if isinstance(found, dict) else {}
-        return str(found.get('code') or ''), str(found.get('param') or '').partition('.')[0]
+        return str(found.get('code') or ''), str(found.get('param') or '').partition('.')[0], _not_there(error.code, text)
     except (OSError, ValueError, AttributeError):
-        return '', ''
+        return '', '', _not_there(error.code, text)
     finally:
         error.close()
+
+
+def _not_there(status, text):
+    said = NOT_THERE.search(text)
+    if status not in (400, 403, 404, 422) or not (said or status == 404):
+        return False
+    # "This model is not supported with image input" is about the picture: the plan has the model
+    return bool(said) and 'supported' not in said[0].lower() or not PART.search(text)
 
 
 def _rests(state, seconds=None):
@@ -146,11 +222,11 @@ def at_limit():
     return Unavailable(i18n.t('Your ChatGPT plan is at its limit. See Usage in ChatGPT’s settings.'), reason='plan_limit')
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, asked=False, opener=None):
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, asked=False, opener=None, images=(), search=False):
     """One turn's reply text. Raises Down (OpenAI has not answered any of it: OpenClaw's path) or help_chat.Unavailable
     (its answer had begun or may be on its way, or the plan is at its limit)."""
     try:
-        return _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener)
+        return _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener, images, search)
     except own_chatgpt.Refused as refused:
         LOG.debug('chatgpt plan call left to OpenClaw code=%s', refused)
         raise Down(str(refused)) from None
@@ -159,10 +235,24 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         raise
 
 
-def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener):
+def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener, images=(), search=False):
     if purpose not in OWN:
         raise Down('not_own')
     deadline = time.monotonic() + float(timeout)
+    client_id = own_chatgpt.access(config, not asked)[1]
+    name = model_direct.chatgpt_ref(config, model)[1]
+    # The check asks about the chosen model alone, so that Settings and the hosting service hear that the plan doesn't have it
+    found = name if purpose == 'model_check' else there(config, client_id, name)
+    while found:
+        try:
+            return _once(config, text, f'{model_direct.PROVIDER}/{found}', thinking, deadline, usage, purpose, on_text, asked, opener, images, search)
+        except Lacks:
+            lacks(client_id, found)
+            found = None if purpose == 'model_check' else there(config, client_id, name)
+    raise Down('model')
+
+
+def _once(config, text, model, thinking, deadline, usage, purpose, on_text, asked, opener, images=(), search=False):
     token, client_id = own_chatgpt.access(config, not asked)
     with _lock:
         state = _state.setdefault(client_id, {})
@@ -170,20 +260,31 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
         raise at_limit()
     if state.get('rest', 0) > time.monotonic():
         raise Down('resting')
-    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()))
+    if images and 'spark' in model_direct.chatgpt_ref(config, model)[1]:
+        raise Down('images')  # these read words only
+    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()), images, search)
+    special = bool(images), search, (body.get('reasoning') or {}).get('effort') in ('max', 'xhigh')  # what not every account or model takes
+    kind = (body['model'], *special)
+    if state.get(kind, 0) > time.monotonic():
+        raise Down('resting')
     sent = False
     for again in (False, True):
         try:
             if not _offers(state, body['model'], token, opener):
-                raise Down('model')
+                raise Lacks('model')
             sent = True
             response = _send(URL, token, body, max(1, deadline - time.monotonic()), opener)
             break
         except urllib.error.HTTPError as error:
-            status, (code, param) = error.code, _said(error)
+            status, (code, param, gone) = error.code, _said(error)
             if status == 401 and not again:  # once more with a new token: nothing was answered
                 token, client_id = own_chatgpt.access(config, not asked, refused=token)
                 continue
+            if gone and sent:  # first: also for a photo or a search it is the model that the plan lacks, and the stand-in may take it
+                raise Lacks('model') from None
+            if any(special) and status in (400, 403, 404, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # this kind of turn only: plain ones go on
+                state[kind] = time.monotonic() + LISTED
+                raise Down(f'http_{status}') from None
             _turned_down(config, state, client_id, status, code, param)
         except TimeoutError:
             if sent:
@@ -201,25 +302,52 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
         if getattr(down, 'code', None) == LIMIT:
             state['limited'] = time.monotonic() + LIMIT_REST
             raise at_limit() from None
+        if NOT_THERE.search(str(getattr(down, 'code', None))):
+            raise Lacks('model') from None
+        if any(special):
+            state[kind] = time.monotonic() + REST[1]
+            raise
         raise _passing(state, str(down)) from None
     state.update(fails=0, rest=0, limited=0)
+    state.get('lacks', {}).pop(body['model'], None)
     return answer
 
 
 def works(token, opener=None, timeout=30):
     """Whether a new sign-in answers a word, before it takes the place of one that works (own_chatgpt.Attempt)."""
+    return answers_on(token, None, opener, timeout) is True
+
+
+def answers_on(token, name, opener=None, timeout=30):
+    """Whether it answers a word on this model (None: the smallest it has). False: this plan doesn't have that model. None: no answer, for
+    whatever reason, so it says nothing about the model."""
     try:
         with _send(MODELS, token, None, 10, opener) as response:
             names = [m['slug'] for m in json.loads(response.read(2_000_000))['models']]
-        name = next((n for n in names if n.endswith('-luna')), names[0])  # the smallest, where it is there
-        body = {'model': name, 'store': False, 'stream': True, 'instructions': 'You are a personal assistant.', 'text': {'verbosity': 'low'},
-                'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': WORD}]}]}
-        return bool(model_direct.finish(_send(URL, token, body, timeout, opener), time.monotonic() + timeout, (model_direct.PROVIDER, name)))
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
+        if isinstance(error, urllib.error.HTTPError):
+            error.close()
+        return None
+    if name:
+        return _word(token, name, opener, timeout) if name in names else False
+    said = None
+    for one in sorted(names, key=lambda n: not n.endswith('-luna'))[:3]:  # the list can name one that this plan doesn't have
+        if (said := _word(token, one, opener, timeout)) is not False:
+            break
+    return said
+
+
+def _word(token, name, opener, timeout):
+    body = {'model': name, 'store': False, 'stream': True, 'instructions': 'You are a personal assistant.', 'text': {'verbosity': 'low'},
+            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': WORD}]}]}
+    try:
+        return bool(model_direct.finish(_send(URL, token, body, timeout, opener), time.monotonic() + timeout, (model_direct.PROVIDER, name))) or None
     except urllib.error.HTTPError as error:
-        error.close()
-    except (Down, Unavailable, OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
-        pass
-    return False
+        return False if _said(error)[2] else None
+    except Down as down:
+        return False if NOT_THERE.search(str(getattr(down, 'code', None))) else None
+    except (Unavailable, OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
+        return None
 
 
 def _passing(state, code):
@@ -237,5 +365,5 @@ def _turned_down(config, state, client_id, status, code, param):
     elif code == UNSUPPORTED and param in OPTIONAL:
         state['without'] = {*state.get('without', ()), param}
     else:
-        _rests(state, REST[1] if status in (401, 403, 404) else None)
+        _rests(state, REST[1] if status in (401, 403) else None)
     raise Down(f'http_{status}')

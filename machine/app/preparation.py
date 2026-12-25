@@ -47,7 +47,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, openclaw_use, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1306,7 +1306,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}
         return {'status': job['status'], 'started_at': job['started_at'],
-                'steps': at_work(steps) if self.config.get('robot_at_work') is True else steps,
+                'steps': at_work(steps) if feature_flags.on(self.config, 'robot_at_work') else steps,
                 **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}
@@ -1435,6 +1435,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     payload['browsing_context'] = context
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
+            openclaw_use.note()
             try:
                 result=subprocess.run([node_bin(self.config),child_oom.SMALL_YOUNG,str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)

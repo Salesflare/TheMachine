@@ -18,12 +18,13 @@ let ai=null,hosted=true,signedOut=false,free=null,card=false;const posted=[];
 const FL={look:{state:'waiting',why:'model_check',error:'needs a short break',limit:'limit',free_tier:true},on:{state:'done'},
  key:{state:'waiting',why:'model_check',error:'HTTP 401: Incorrect API key provided.',key_refused:true},
  unreached:{state:'waiting',why:'model_check',error:'Gateway not reachable at ws://127.0.0.1:18789 (ECONNREFUSED).',unreached:true}};
-const live=()=>({runs:[],queue:null,first_look:FL[free]||{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
+let ownSignin=false;
+const live=()=>({runs:[],queue:null,first_look:ownSignin?null:FL[free]||{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
 const manage='https://account.example/setup';
 const status=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
  deliveries:[],review_health:{},review_runs:[],reviews_on:free==='on',reviews_auto:hosted,review_live:live(),review_pause:null,
  model_pause:free==='on'?{window:'limit',until:(NOW/1000|0)+1800,name:'Gemini Test',free_tier:true}:null,
- needs_you:signedOut?[{id:'model-signed-out',text:'Your main model, openai/gpt-6-sol, can’t run: nothing is signed in for it. Nothing gets checked until it can.',
+ needs_you:ownSignin?[{id:'chatgpt-signed-out',text:'ChatGPT ended your sign-in.',url:'#settings/model',action:'Sign in again',stay:true}]:signedOut?[{id:'model-signed-out',text:'Your main model, openai/gpt-6-sol, can’t run: nothing is signed in for it. Nothing gets checked until it can.',
   url:hosted?manage+'#model':null,action:hosted?'Fix it':'Run: openclaw models auth login',stay:true}]:[],
  ...(card?{setup_card:{closed:false,dismissed:[],phones:0,whatsapp:false,calendar:true,mail_accounts:1,more:false,memory:true,since:new Date(NOW).toISOString()}}:{}),
  ...(hosted?{manage_url:manage,account_url:'https://account.example/account'}:{})});
@@ -69,6 +70,9 @@ try{
   await page.waitForFunction(()=>document.querySelector('#needs-you li').textContent==='Setting up Included AI…');
   assert.deepEqual(posted,[{source:'included'}]);await shot('setting-up');
   // No sign-in that ran out (an older account, or none tried): the step's own words, with the button
+  // Only The Machine's own ChatGPT sign-in ran out: its line goes to Settings here, and has the button too
+  ownSignin=true;ai=view();signedOut=false;await page.reload();await page.locator('#needs-you [data-ai-offer]').waitFor();
+  assert.equal(await page.locator('#needs-you a[href="#settings/model"]').count(),1);ownSignin=false;await page.reload();
   r=await show({ai:view(),signedOut:false});
   assert.deepEqual(r.lines,['Pick your AI to get your first to-dos.Pick your AIUse Included AI']);await shot('pick');
   // Not offered, used up, on Included AI already, or self-hosted: Needs you as before

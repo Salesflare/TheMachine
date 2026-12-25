@@ -32,7 +32,7 @@ Holds the shared browser lease (integrations/browser-lease.py) while it runs. Re
 original send command close their own tabs. Dashboard replies reuse one separate neutral tab.
 Used by connectors/linkedin.py and next_actions.py.
 """
-import argparse, json, os, subprocess, sys, time, uuid, re
+import argparse, contextlib, json, os, subprocess, sys, time, uuid, re
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -519,6 +519,9 @@ class Busy(Fail):
 
 
 def oc(*args, timeout=120):
+    if os.environ.get('THE_MACHINE_OPENCLAW_USE'):  # The Machine counts what it still starts of OpenClaw's (machine/openclaw_use.py)
+        with contextlib.suppress(OSError), open(os.environ['THE_MACHINE_OPENCLAW_USE'], 'a', encoding='utf-8') as out:
+            out.write(f'{time.strftime("%Y-%m-%d")} integrations/linkedin_inbox.py:oc\n')
     r = subprocess.run(['openclaw', 'browser', '--browser-profile', PROFILE, *args],
                        capture_output=True, text=True, timeout=timeout)
     if r.returncode:

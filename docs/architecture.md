@@ -325,7 +325,13 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
 - **Waiting by design, in its own words.** Each look, the review worker keeps whether reviews of new signals wait now,
   for what (the `5h` or `week` usage window, a usage `limit`, the `memory` rebuild, the `night` pause), since when and
   until when: the kind and times only, in `milestones` (`machine/store/review_pause.py`). A hosted Machine's agent
-  reports it, so its stall alert doesn't take a planned wait for a stall.
+  reports it, so its stall alert doesn't take a planned wait for a stall. The routines' worker keeps the same for a
+  routine that is due (`routine_pause`: `busy` behind another one, `gap`, or the budget), for the alert on work nobody
+  does (`machine/waiting_work.py`).
+- **Routines start on time.** One with a time of its own starts within about a minute of it, whatever background work
+  just ran; the usage budget still holds it. Only on a computer under 6 GB where OpenClaw does the work it first lets a
+  running review end, for 30 minutes at most. Routines that react to a message, and the sorting of OpenClaw's jobs, keep
+  the 10-minute gap between background turns (`App.routine_held`).
 - **A new mailbox first.** A newly connected mailbox (Gmail or Outlook, on a new install or added later) doesn't wait:
   its first review starts as soon as its first import of the last 7 days is in, as one review. None starts halfway
   through the import, and never later than `max_wait_minutes`. Meanwhile the dashboard says "First review starts when

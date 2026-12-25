@@ -34,7 +34,7 @@ import claude_print
 import help_chat
 import model_direct
 import model_key
-from machine import chatgpt_plan, feature_flags, openclaw_off
+from machine import chatgpt_plan, feature_flags, openclaw_off, openclaw_use
 from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
@@ -422,6 +422,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             LOG.warning('one-shot refused: OpenClaw is off and no other way takes it purpose=%s thinking=%s left=%s', purpose or 'unnamed', thinking or '-', ','.join(left) or '-')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
     way.append('gateway')
+    openclaw_use.note()
     start = time.monotonic()
     try:
         return service(config).run(text, model, thinking, timeout, usage=usage)

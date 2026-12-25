@@ -25,7 +25,7 @@ from machine import grant_history
 import i18n
 from machine.briefings import prep as meeting_prep
 from preparation_state import provider_wait_note
-from machine import action_basis, names as display_names, openclaw_off
+from machine import action_basis, names as display_names, openclaw_off, openclaw_use
 from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -807,6 +807,7 @@ class CardChatApp:
         """chat-history-run.mjs: the Gateway's chat.history for one preparation session; {'error'} when unavailable."""
         if openclaw_off.on(self.config):
             return {'error': 'unavailable'}
+        openclaw_use.note()
         env = {**node_env(self.config), 'ASSISTANT_STATE_DIR': str(Path(self.config['database']).expanduser().resolve().parent),
                'OPENCLAW_CONFIG_PATH': os.path.abspath(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
         try:

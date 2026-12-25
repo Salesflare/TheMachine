@@ -65,7 +65,11 @@ class WearBridgeLogic(
 
     data class PendingFinish(val sessionId: String, val startedAt: String, val endedAt: String, val totalChunks: Int)
 
-    data class TodoItem(val id: String, val title: String, val summary: String, val due: String? = null)
+    data class TodoItem(
+        val id: String, val title: String, val summary: String, val due: String? = null,
+        /** The Machine works on it now: what its robot does (read, type or think) and the step in words. */
+        val look: String? = null, val step: String = "",
+    )
 
     /** A coming calendar meeting, for the watch's own "What's my next meeting?" (ISO times, as the Machine gave them). */
     data class MeetingItem(val title: String, val at: String, val end: String)
@@ -110,7 +114,8 @@ class WearBridgeLogic(
             if (title.isEmpty()) return@mapNotNull null
             val summary = PushText.clip(m["summary"] as? String ?: "", 120)
             val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
-            TodoItem(id = id, title = title, summary = summary, due = due)
+            val look = (m["look"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
+            TodoItem(id = id, title = title, summary = summary, due = due, look = look, step = PushText.clip(m["step"] as? String ?: "", 60))
         }.take(TODOS_MAX).let(::fitTodos)
         val meetings = (answer.body["meetings"] as? List<*>)?.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
@@ -412,7 +417,7 @@ class WearBridgeLogic(
         fun fitTodos(items: List<TodoItem>, budget: Int = TODOS_BYTES): List<TodoItem> {
             var used = 0
             return items.takeWhile { item ->
-                used += 48 + listOf(item.id, item.title, item.summary, item.due.orEmpty()).sumOf { text ->
+                used += 48 + listOf(item.id, item.title, item.summary, item.due.orEmpty(), item.look.orEmpty(), item.step).sumOf { text ->
                     text.toByteArray(Charsets.UTF_8).size + text.count { it == '"' || it == '\\' || it == '/' || it < ' ' } * 5 // escaped, at most 6 bytes
                 }
                 used <= budget

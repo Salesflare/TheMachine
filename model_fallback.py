@@ -25,7 +25,7 @@ import model_budget
 import model_family
 from models import background_swap
 from machine import openclaw_gateway
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -86,6 +86,9 @@ def _run_json(run, args, timeout):
     return result.returncode, data if isinstance(data, dict) else {}, getattr(result, 'stderr', '')
 
 
+CHATGPT_ENDED = 'ChatGPT ended this sign-in. Sign in to ChatGPT again.'
+
+
 def without_openclaw(config, model):
     """turn() with OpenClaw off: the owner's ChatGPT plan by its own way, anything else through our own engine."""
     from machine import chatgpt_plan
@@ -96,6 +99,8 @@ def without_openclaw(config, model):
         except own_chatgpt.Refused as refused:
             if str(refused) == 'no_background':  # the owner kept work The Machine starts itself off their plan
                 raise ConnectionRefusedError from None  # so not checked, never "it doesn't answer" (model_check.NOT_REACHED)
+            if str(refused) == 'signed_out' and not openclaw_off.lean(config) and own_chatgpt.status(config).get('ended'):
+                return False, {'error': {'message': CHATGPT_ENDED}}, ''  # nothing else has a sign-in here (model_check.oauth_signed_out)
     if chatgpt_plan.takes(config, model):
         import help_chat
         import model_service
@@ -103,7 +108,7 @@ def without_openclaw(config, model):
             text = model_service.run(config, PROMPT, model, timeout=TIMEOUT, purpose='model_check')
             return bool(text), {'outputs': [{'text': text}]}, ''
         except help_chat.Unavailable as error:
-            return False, {'error': {'message': str(error)}}, ''
+            return False, {'error': {'message': chatgpt_plan.NOT_ON_PLAN if chatgpt_plan.missing(config, model) else str(error)}}, ''
     from machine.engine import account  # only here: an app with OpenClaw loads none of it
     ok, error = account.check(config, model)
     return ok, {'error': {'message': error}} if error else {}, ''
@@ -126,6 +131,10 @@ def turn(config, model=None, run=openclaw_cli.run):
             return False, {'error': {'message': str(error)}}, ''
     if openclaw_off.on(config):
         return without_openclaw(config, model or configured(config)[0])
+    if run in (openclaw_cli.run, openclaw_cli.try_run) and ours_first.works(config, model or configured(config)[0]):
+        found = without_openclaw(config, model or configured(config)[0])
+        if found[0]:  # else OpenClaw is asked too: work that ours can't do goes there, and it has the provider's own words
+            return found
     if openclaw_gateway.wait(config) is None:  # a starting Gateway: the command's startup cleanup would end it
         raise ConnectionRefusedError  # still starting after openclaw_gateway.READY: not reached (model_check.NOT_REACHED)
     binary = str((config or {}).get('openclaw') or 'openclaw')

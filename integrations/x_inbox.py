@@ -30,7 +30,7 @@ Encrypted X Chat conversations aren't read or sent to; only the DM inbox is. Hol
 browser lease (exclusive during account selection/restoration) and always closes its own tab. Used
 by connectors/x.py and next_actions.XTransport.
 """
-import argparse, importlib.util, json, re, subprocess, sys, time, unicodedata, urllib.parse, uuid, os
+import argparse, contextlib, importlib.util, json, re, subprocess, sys, time, unicodedata, urllib.parse, uuid, os
 from datetime import datetime
 from pathlib import Path
 
@@ -477,6 +477,9 @@ class Fail(Exception):
 
 
 def oc(*args, timeout=120):
+    if os.environ.get('THE_MACHINE_OPENCLAW_USE'):  # The Machine counts what it still starts of OpenClaw's (machine/openclaw_use.py)
+        with contextlib.suppress(OSError), open(os.environ['THE_MACHINE_OPENCLAW_USE'], 'a', encoding='utf-8') as out:
+            out.write(f'{time.strftime("%Y-%m-%d")} integrations/x_inbox.py:oc\n')
     r = subprocess.run(['openclaw', 'browser', '--browser-profile', PROFILE, *args], capture_output=True, text=True, timeout=timeout)
     if r.returncode:
         raise Fail('browser command failed: ' + (r.stderr or r.stdout).strip()[:300])

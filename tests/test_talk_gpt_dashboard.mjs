@@ -13,19 +13,22 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false;
+const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st.';
+const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='';
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body),a=r.args||{};actions.push(r);
   if(r.action==='talk_start'&&elsewhere&&!a.replace){res.statusCode=400;res.end(JSON.stringify({error:'Talk is already open. End it first.',field:'replace'}));return}
+  if(r.action==='talk_start'&&consent&&!a.agreed){res.statusCode=400;res.end(JSON.stringify({error:CONSENT,field:'talk_consent'}));return}
+  if(r.action==='talk_start'&&gone&&a.old){res.statusCode=400;res.end(JSON.stringify({error:'No OpenClaw here.'}));return}
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
     :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',again:'Ask again.'}},
-   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true}:{sdp:'v=0\r\nanswer\r\n'},
+   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
-   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
+   talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
    talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
@@ -61,7 +64,8 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await context.addInitScript(FAKE_RTC);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  const open=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();await page.waitForFunction(()=>window.__dc?.readyState==='open')};
+  const tap=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click()};
+  const open=async()=>{await tap();await page.waitForFunction(()=>window.__dc?.readyState==='open')}
   const live=()=>page.waitForFunction(()=>document.querySelector('#talk-view .talk-live strong')?.textContent==='Live');
   const shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${w}-${scheme}.png`)};
   const say=(...events)=>page.evaluate(x=>x.forEach(e=>__say(e)),events);
@@ -226,6 +230,28 @@ try{
   // Started somewhere else meanwhile: this one stops and says so
   moved=true;await page.evaluate(()=>{if(talk)talk.aliveAt=0});  // its own next look can be sooner
   await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
+
+  // A hosted Machine whose owner isn't on Included AI: one sentence and a button, before anything starts
+  consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('consent');
+  assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
+  const fits=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(fits);
+  // The month has 61 seconds left: it counts down from there, and says why it ends
+  few=61;await ok.click();await begun();
+  // A yes just before the question's mark: the mark is kept, so the Machine knows it was asked and has it asked again
+  await say({type:'session.output_transcript.delta',delta:' Shall I send it',start_ms:1000,end_ms:1800},{type:'session.input_transcript.delta',delta:' Yes',start_ms:1850,end_ms:2000},{type:'session.output_transcript.delta',delta:'?',start_ms:2050,end_ms:2200});
+  await page.waitForFunction(()=>!talk.open?.assistant);await until(()=>actions.some(a=>a.action==='talk_line'&&a.args.role==='assistant'&&a.args.text==='?'));
+  assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
+  await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
+  // None left and no OpenClaw to go on with: said plainly
+  fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;
+  await page.locator('#talk-view [data-talk-close]').click();
+  // Ended from the control plane while it goes on: the page says why. Without a reason it is a lost connection, as before
+  for(const [why,shown] of [['Talk was switched off for this Machine.'],['Talk stopped because it reached its longest time. Start it again to go on.'],[USED_UP],['','Talk live lost its connection. Start it again to go on.']]){
+   ended=why;await open();await begun();await say({type:'session.closed',reason:'close_requested',usage:{seconds:20}});
+   await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,shown||why);
+   assert.equal(actions.filter(a=>a.action==='talk_end').length,1);assert.ok(await page.locator('#talk-view .talk-bar').evaluate(b=>b.getBoundingClientRect().right-b.lastElementChild.getBoundingClientRect().right<12));await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('ended-'+(why.split(' ')[2]||'lost'));
+   await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}  // its channel closes 0.4 s later: the next one is never taken for it
+  ended='';
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

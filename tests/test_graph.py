@@ -518,7 +518,7 @@ class Graph(unittest.TestCase):
         with self.store.connect() as db:
             before = graph.overview(db)['counts']
         self.assertEqual((before['person'], before['project']), (2, 1))  # Ann and Bob (not the owner); the Acme deal
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         self.app.graph_action({'close_project': 'acme deal'})
         with self.store.connect() as db:
             self.assertEqual(graph.overview(db)['projects'], [])
@@ -590,7 +590,7 @@ class Graph(unittest.TestCase):
             graph.label(db, ids[:2], 'Globex deal', 'agent', timeutil.now())
             graph.label(db, ids[2:], 'Globex renewal', 'agent', timeutil.now())
         self.build()
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         rename = lambda node, name: self.app.action('graph_rename', {'node_id': node, 'name': name}, owner_dashboard=True)
         with self.assertRaisesRegex(ValueError, 'Only the owner'):
             self.app.action('graph_rename', {'node_id': 'email:lee@globex.com', 'name': 'Leon'})
@@ -681,7 +681,7 @@ class Graph(unittest.TestCase):
         self.assertNotIn('Who they are to', machine_prompts_review.review_prompt('run', ['work']))
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT name FROM graph_nodes WHERE id='org:client.com'").fetchone()[0], 'Client Ltd')
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         self.app.graph_action({'node_id': 'email:pat@client.com', 'role': 'CFO at Client Ltd'})
         self.assertEqual(role('email:pat@client.com'), 'CFO at Client Ltd')
         self.assertEqual(self.node('email:pat@client.com')['role_by'], 'review')
@@ -762,6 +762,18 @@ class Graph(unittest.TestCase):
         said = self.app.graph_action({'node_id': 'email:pat@client.com', 'role': 'finance lead', 'event_id': pat_id, 'quote': 'look after the renewal'})
         self.assertEqual((builds, 'saved' in said), ([1], False))
 
+    def test_the_owners_edit_builds_apart_before_it_answers(self):
+        """How two people know each other, set by the owner with the graph worker on: built by the time it answers, never in the
+        server itself, where a build of a big mailbox left hundreds of MB behind (App.graph_build_now)."""
+        for who in ('Pat Doe <pat@client.com>', 'Kim <kim@client.com>'):
+            self.add(mail(3, who, 'sam@acme.com'), mail(2, 'Sam <sam@acme.com>', who, ('SENT',)))
+        self.build()
+        builds = []
+        self.app.graph_build = lambda *a, **k: builds.append((a, k))
+        self.app.graph_worker_on, self.app.graph_dirty = True, threading.Event()
+        self.app.action('graph_relation', {'node_id': 'email:pat@client.com', 'related_to': 'email:kim@client.com', 'relation': 'colleague'}, owner_dashboard=True)
+        self.assertEqual((builds, self.app.graph_dirty.is_set()), ([((), {'apart': True})], False))
+
     def test_roles_keep_their_evidence_the_owner_confirms_and_corrects_and_reviews_learn(self):
         pat = mail(3, 'Pat Doe <pat@client.com>', 'sam@acme.com', title='Intro')
         pat['body'] = 'Hi Sam,\nAs the CFO at Client Ltd I look after the renewal.\nPat'
@@ -770,7 +782,7 @@ class Graph(unittest.TestCase):
                  mail(2, 'Sam <sam@acme.com>', 'Kim <kim@client.com>, Ann Assist <ann@client.com>', ('SENT',)),
                  mail(5, 'Lee <lee@other.example>', 'sam@acme.com'), mail(4, 'Sam <sam@acme.com>', 'Lee <lee@other.example>', ('SENT',)))
         self.build()
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         pat_id, kim_id = self.ids([pat['source_id'], kim['source_id']])
         with self.assertRaisesRegex(ValueError, 'words copied from that message'):
             self.app.graph_action({'node_id': 'email:pat@client.com', 'role': 'CFO at Client Ltd', 'event_id': pat_id, 'quote': 'I am the CFO'})
@@ -796,7 +808,7 @@ class Graph(unittest.TestCase):
         self.app.action('graph_person_edit', {'node_id': 'email:pat@client.com', 'fields': {'role': 'finance lead'}}, owner_dashboard=True)
         self.assertEqual((self.node('email:pat@client.com')['role'], self.app.graph_dirty.is_set()), ('finance lead', True))
         self.app.action('graph_role', {'node_id': 'email:pat@client.com', 'role': 'CFO at Client Ltd'}, owner_dashboard=True)
-        self.app.graph_worker_on, self.app.graph_build = False, self.build
+        self.app.graph_worker_on, self.app.graph_build = False, lambda **_: self.build()
         self.build()
         self.assertEqual((self.node('email:pat@client.com')['role'], self.node('email:pat@client.com')['role_by']), ('CFO at Client Ltd', 'owner'))  # as a build says it
         # A correction is kept, and later reviews learn from it.
@@ -1094,7 +1106,7 @@ class StatedOrganisations(unittest.TestCase):
 
     def setUp(self):
         Graph.setUp(self)
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         self.store.accounts = CONFIG['accounts'] + [{'id': 'li', 'service': 'linkedin'}]
         self.store.owner_user_ids = set()
 

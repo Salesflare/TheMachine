@@ -45,7 +45,7 @@ from pathlib import Path
 import locale_prefs
 from machine import readback
 import timeutil
-from machine import openclaw_off
+from machine import openclaw_off, openclaw_use
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
@@ -1086,6 +1086,7 @@ class Held:
     conversation ends (the Gateway drops a session when its connection closes). One JSON line in, one line out."""
 
     def __init__(self, node, env):
+        openclaw_use.note()
         self.process = subprocess.Popen([node, str(ROOT / 'helpers' / 'talk-live-run.mjs'), '--hold'], env=env, stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.lines = queue.Queue()
@@ -1138,6 +1139,7 @@ class Talk:
     def helper(self, request, env, timeout=40):
         if openclaw_off.on(self.config):
             return {'error': 'unavailable', 'reason': 'other'}
+        openclaw_use.note()
         try:
             result = self.run([self.config.get('_node') or 'node', str(ROOT / 'helpers' / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
                               capture_output=True, text=True, timeout=timeout)
@@ -1202,7 +1204,7 @@ class Talk:
         it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here").
         client: the browser it starts in (a random ID it keeps). A browser has one conversation at a time, so one still open
         there was lost (the page reloaded or crashed) or is in another tab: it ends without a question.
-        held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct)."""
+        held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct, gpt_live.Cloud)."""
         main = suggestion_id is None
         if not main and not re.fullmatch(r'[a-f0-9]{16}', str(suggestion_id or '')):
             raise ValueError('Unknown suggestion')
@@ -1288,9 +1290,9 @@ class Talk:
                         log_word(got.get('reason') or ('no_answer' if not got.get('error') else got.get('error'))), log_number(got.get('status')), log_number(got.get('openai')))
             self.end(talk_id, env)
             if 'spans' in found:   # GPT-Live couldn't start: the page goes on with the Gateway's session, without a word
-                return {'fallback': True}
+                return {'fallback': True, **({'why': got['why']} if got.get('why') else {})}
             raise OwnerError('Talk live couldn’t connect. Try again.')
-        return {'sdp': got['sdp']}
+        return {k: got[k] for k in ('sdp', 'seconds', 'last') if got.get(k)}
 
     def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
@@ -1453,16 +1455,19 @@ class Talk:
             return 'unclear', voice, ''
         return '', voice, owner[-1]
 
-    def end(self, talk_id, env, moved=False):
+    def end(self, talk_id, env, moved=False, closed=False):
+        """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why)."""
+        why = None
         with self.lock:
             found = self.open.pop(str(talk_id or ''), None)
             if found and moved:
                 self.moved.add(talk_id)
         if found:
+            why = found['held'].why() if closed and hasattr(found['held'], 'why') else None
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)
             found['held'].close()
-        return {'ok': True}
+        return {'ok': True, **({'why': why} if why else {})}
 
     def sweep(self):
         """Conversations past their limit are forgotten (their secret with them) and their Gateway connection closed."""

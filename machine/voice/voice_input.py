@@ -50,7 +50,8 @@ from pathlib import Path
 
 import locale_prefs
 from machine.owner_error import OwnerError
-from machine import feature_flags, openclaw_cli
+from machine import feature_flags, openclaw_cli, openclaw_use
+from machine.credentials import openclaw_side
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -478,20 +479,38 @@ def direct(config, picked=True):
     return way if way and way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/')) else None
 
 
+PROVIDERS_KEPT = 24 * 3600  # seconds
+_providers = {}  # {'stamp', 'at', 'found'} of the last answer (providers)
+
+
 def openai_ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
     audio providers list. Raises openclaw_cli.SlotBusy when it got no slot: not known yet (never kept as a no)."""
     if direct(config):
         return True
+    return any(p.get('id') == 'openai' and p.get('configured') for p in providers(config, run))
+
+
+def providers(config, run):
+    """OpenClaw's audio providers. Its answer holds until its settings or sign-ins change (openclaw_side.stamp), a day at most; none that
+    could be read isn't kept, nor what a caller's own `run` said."""
+    stamp, ours = openclaw_side.stamp(config), run in (openclaw_cli.run, openclaw_cli.try_run)
+    if ours and _providers.get('stamp') == stamp and time.monotonic() - _providers['at'] < PROVIDERS_KEPT:
+        return _providers['found']
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
-        providers = json.loads(result.stdout)
+        found = json.loads(result.stdout)
     except openclaw_cli.SlotBusy:
         raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        return False
-    return any(isinstance(p, dict) and p.get('id') == 'openai' and p.get('configured') for p in providers or [])
+        return []
+    if not isinstance(found, list):
+        return []
+    found = [p for p in found if isinstance(p, dict)]
+    if ours:
+        _providers.update(stamp=stamp, at=time.monotonic(), found=found)
+    return found
 
 
 def wav_bytes(frames):
@@ -583,6 +602,7 @@ class OpenAIVoice:
             raise ValueError('unavailable')
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         argv, env = self.command()
+        openclaw_use.note()
         try:
             process = self.popen([*argv, str(self.root)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, cwd=str(self.root), env=env)
@@ -601,6 +621,7 @@ class OpenAIVoice:
 
     def transcribe(self, frames, language, timeout=60):
         """Text for the PCM, or ValueError (then the CLI tries). The clip is in a private file only for the call."""
+        openclaw_use.note()
         with self.work:
             folder = Path(tempfile.mkdtemp(prefix='clip-', dir=self._root()))
             clip = folder / (secrets.token_hex(8) + '.wav')

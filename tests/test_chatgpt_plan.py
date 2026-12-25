@@ -12,11 +12,14 @@ from unittest import mock
 
 import fake_openai
 import help_chat
+import model_fallback
 import model_service
-from machine import chatgpt_plan
+from machine import chatgpt_plan, signin_search
+from machine.ai import photo_reading
 from machine.app import family_questions, one_turn, search_ask
-from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
+from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
+from machine.engine import own_ai
 from machine.owner_error import OwnerError
 from model_direct import Down
 from test_architecture import MODEL_RUN_SITES, ROOT
@@ -106,7 +109,7 @@ class Plan(unittest.TestCase):
         """A new one-shot turn: put its purpose in chatgpt_plan.OWN only when the owner, or their Machine for them, starts it;
         else here, with the ones another person starts."""
         others = {'family_question'}
-        used = {word for rel in MODEL_RUN_SITES for word in re.findall(r"purpose='([a-z_]+)'", (ROOT / rel).read_text(encoding='utf-8'))}
+        used = {word for rel in (*MODEL_RUN_SITES, 'machine/ai/photo_reading.py') for word in re.findall(r"purpose='([a-z_]+)'", (ROOT / rel).read_text(encoding='utf-8'))}
         used -= {'preparation', 'review', 'routine', 'run', 'todo_chat', 'talk', 'chat', 'ask'}  # memory_use's own column
         self.assertEqual(used | {'help'}, chatgpt_plan.OWN | others)
         self.assertFalse(chatgpt_plan.OWN & others)
@@ -117,7 +120,7 @@ class Plan(unittest.TestCase):
             self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn', asked=True), 'Ready')
             openclaw.assert_not_called()
             self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn'), 'by OpenClaw')  # nobody said the owner asked
-            for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+            for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}):
                 self.assertEqual(model_service.run({**self.config, **change}, 'Hello', purpose='one_turn', asked=True), 'by OpenClaw')
             for model in ('anthropic/claude-x', 'included/gpt-fake', 'openai-codex/gpt-fake'):
                 self.assertEqual(model_service.run(self.config, 'Hello', model, purpose='one_turn', asked=True), 'by OpenClaw')
@@ -128,10 +131,225 @@ class Plan(unittest.TestCase):
 
     def test_only_a_model_the_account_lists_and_a_level_it_knows(self):
         self.down('model', model='openai/gpt-other')
-        self.down('level', thinking='max')
+        self.down('level', thinking='enormous')
         self.assertEqual(self.sent(), [])
         self.assertEqual(self.run_turn(thinking='off'), 'Ready')
         self.assertEqual(json.loads(self.sent()[0][0])['reasoning'], {'effort': 'none'})
+
+    def body(self):
+        return json.loads(self.sent()[-1][0])
+
+    def test_the_highest_levels_are_the_highest_effort_the_model_takes(self):
+        for name, effort in (('gpt-6.2-sol', 'max'), ('gpt-6-astra', 'high'), ('gpt-5.5', 'xhigh')):
+            chatgpt_plan.forget()
+            self.openai.models = [{'slug': name, 'display_name': name, 'visibility': 'list'}]
+            for level in ('max', 'ultra'):
+                self.assertEqual(self.run_turn(model='openai/' + name, thinking=level), 'Ready')
+                self.assertEqual(self.body()['reasoning'], {'effort': effort}, name)
+
+    def test_a_picture_goes_along(self):
+        self.assertEqual(self.run_turn(purpose='photo', images=[(b'a photo', 'image/png')]), 'Ready')
+        self.assertEqual(self.body()['input'][0]['content'], [{'type': 'input_text', 'text': 'Hello'},
+                         {'type': 'input_image', 'image_url': 'data:image/png;base64,YSBwaG90bw=='}])
+        self.assertFalse(REFUSED & set(self.body()))
+        self.openai.models = [{'slug': 'gpt-6-codex-spark', 'display_name': 'Spark', 'visibility': 'list'}]
+        chatgpt_plan.forget()
+        self.down('images', model='openai/gpt-6-codex-spark', images=[(b'a photo', 'image/png')])  # reads words only
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_a_search_is_one_look_in_openais_index_and_always_looks(self):
+        self.assertEqual(self.run_turn(purpose='meeting_prep', search=True), 'Ready')
+        body = self.body()
+        self.assertEqual(body['tools'], [{'type': 'web_search', 'external_web_access': False, 'search_context_size': 'low'}])
+        self.assertEqual(body['tool_choice'], 'required')
+        self.assertFalse(REFUSED - {'tools'} & set(body))
+        self.run_turn()
+        self.assertNotIn('tools', self.body())
+
+    def test_a_refused_picture_search_or_level_leaves_the_plain_turns_alone(self):
+        def refuse(raw):
+            body = json.loads(raw)
+            special = body.get('tools') or len(body['input'][0]['content']) > 1 or body.get('reasoning', {}).get('effort') in ('max', 'xhigh')
+            return (400, {'error': {'code': 'unsupported', 'message': 'private words'}}) if special else None
+        self.openai.fail[CALL] = refuse
+        for more in ({'images': [(b'a photo', 'image/png')]}, {'search': True}, {'thinking': 'max'}):
+            with self.subTest(sorted(more)):
+                before = len(self.sent())
+                with self.assertLogs('personal-assistant', 'DEBUG') as said:
+                    self.down('http_400', **more)
+                self.assertIn('http_400', '\n'.join(said.output))
+                self.assertNotIn('private words', '\n'.join(said.output))
+                self.down('resting', **more)
+                self.assertEqual(len(self.sent()), before + 1)
+                self.assertEqual(self.run_turn(), 'Ready')
+
+    def test_a_used_up_plan_also_stops_a_picture(self):
+        self.openai.fail[CALL] = (429, {'error': {'code': chatgpt_plan.LIMIT}})
+        with self.assertRaises(help_chat.Unavailable):
+            self.run_turn(images=[(b'a photo', 'image/png')])
+
+    def test_a_photo_is_read_on_the_plan_and_by_openclaw_when_it_is_refused(self):
+        own.set_background(self.config, True, 'Also by itself.')
+        path = self.openclaw.with_name('photo.png')
+        path.write_bytes(b'\x89PNG\r\n\x1a\nmade up')
+        self.openai.stream = [('response.output_text.delta', {'delta': 'Description: A receipt.\nText: Total 7.40'}), self.openai.stream[-1]]
+        openclaw = mock.Mock(return_value=mock.Mock(returncode=0, stdout=json.dumps({'ok': True, 'outputs': [{'text': 'Description: By OpenClaw'}]}), stderr=''))
+        seen = {}
+        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw, seen), ('A receipt.', 'Total 7.40'))
+        self.assertEqual((seen['model'], seen['tokens_in'], openclaw.call_count), ('gpt-fake', 9, 0))
+        self.openai.fail[CALL] = (400, {})
+        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)[0], 'By OpenClaw')
+        own.set_background(self.config, False)
+        chatgpt_plan.forget()
+        calls = len(self.sent())
+        photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)  # no second yes: its own work stays off the plan
+        self.assertEqual(len(self.sent()), calls)
+
+    def test_a_first_meeting_is_searched_on_the_plan_and_through_the_gateway_when_it_is_refused(self):
+        own.set_background(self.config, True, 'Also by itself.')
+        config = {**self.config, 'database': str(self.openclaw.with_name('events.sqlite'))}
+        page = {'title': 'Team', 'url': 'https://globex.example/team', 'text': 'Sam Rivera runs operations at Globex Labs.', 'published': ''}
+        ask = {'about': 'person', 'name': 'Sam Rivera', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam Rivera" "Globex Labs"'}
+        self.openai.stream = [('response.output_text.delta', {'delta': json.dumps({'results': [page]})}), self.openai.stream[-1]]
+        gateway = mock.Mock(return_value=mock.Mock(returncode=0, stdout=json.dumps({'ok': True, 'text': json.dumps({'results': [{**page, 'title': 'Gateway'}]})})))
+        self.addCleanup(signin_search._tried.clear)
+        signin_search._tried.clear()
+        with mock.patch.object(signin_search, 'provider_set_up', return_value=False):
+            self.assertEqual([r['title'] for r in signin_search.search(config, ask, run=gateway)], ['Team'])
+            self.assertEqual((gateway.call_count, self.body()['reasoning']), (0, {'effort': 'low'}))
+            signin_search._tried.clear()
+            self.assertIsNone(signin_search.search(config, {**ask, 'lookups': False}, run=gateway))
+            self.openai.fail[CALL] = (403, {})
+            signin_search._tried.clear()
+            self.assertEqual([r['title'] for r in signin_search.search(config, ask, run=gateway)], ['Gateway'])
+        self.assertEqual((gateway.call_count, len(self.sent())), (1, 2))
+
+    def free_plan(self, *has, status=404, said=None):
+        """OpenAI lists all three and answers only on `has`, as the free plan does (live, 2026-12-25)."""
+        self.openai.models = [{'slug': name} for name in ('gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna')]
+        gone = said or {'error': {'code': 'model_not_found', 'message': 'The model `x` does not exist or you do not have access to it.'}}
+        self.openai.fail[CALL] = lambda raw: None if json.loads(raw)['model'] in has else (status, gone)
+
+    def asked_of(self):
+        return [json.loads(raw)['model'] for raw, _ in self.sent()]
+
+    def test_a_model_the_plan_lacks_goes_on_with_the_next_it_has_where_no_openclaw_can(self):
+        self.config['openclaw_off'] = 'never'
+        self.free_plan('gpt-6-luna')
+        used = []
+        self.assertEqual(self.run_turn(model='openai/gpt-6.2-sol', usage=used), 'Ready')
+        self.assertEqual((self.asked_of(), used[0]['model']), (['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna'], 'gpt-6-luna'))
+        self.openai.calls.clear()
+        self.assertEqual(self.run_turn(model='openai/gpt-6.1-sol'), 'Ready')  # known by now: not asked again
+        self.assertEqual(self.asked_of(), ['gpt-6-luna'])
+        chatgpt_plan.forget()
+        self.free_plan('gpt-6.2-sol', 'gpt-6.1-sol')
+        self.openai.calls.clear()
+        self.down('model', model='openai/gpt-6-luna')  # never one above what they chose
+        self.assertEqual(self.asked_of(), ['gpt-6-luna'])
+        for status, said in ((400, None), (404, {}), (400, {'detail': "The 'gpt-6.2-sol' model is not supported here."})):
+            with self.subTest(status=status, said=said):
+                chatgpt_plan.forget()
+                self.free_plan('gpt-6.1-sol', status=status, said=said)
+                self.assertEqual(self.run_turn(model='openai/gpt-6.2-sol'), 'Ready')
+
+    def test_only_a_model_that_is_not_there_is_passed_over(self):
+        self.config['openclaw_off'] = 'never'
+        for status, code in ((429, 'rate_limit_exceeded'), (503, ''), (500, 'model_not_found'), (403, 'forbidden'), (400, 'bad')):
+            with self.subTest(status=status):
+                chatgpt_plan.forget()
+                self.free_plan('gpt-6-luna', status=status, said={'error': {'code': code}})
+                self.openai.calls.clear()
+                self.down(f'http_{status}', model='openai/gpt-6.2-sol')
+                self.assertEqual(self.asked_of(), ['gpt-6.2-sol'])
+        chatgpt_plan.forget()
+        self.free_plan('gpt-6-luna', status=429, said={'error': {'code': chatgpt_plan.LIMIT}})
+        with self.assertRaises(help_chat.Unavailable):
+            self.run_turn(model='openai/gpt-6.2-sol')
+
+    def test_where_openclaw_is_it_takes_what_the_plan_lacks_and_the_sign_in_does_not_rest(self):
+        self.free_plan('gpt-6-luna')
+        self.down('model', model='openai/gpt-6.2-sol')
+        self.down('model', model='openai/gpt-6.2-sol')
+        self.assertEqual(self.asked_of(), ['gpt-6.2-sol'])
+        self.assertEqual(self.run_turn(model='openai/gpt-6-luna'), 'Ready')
+
+    def test_the_check_of_a_chosen_model_says_that_the_plan_lacks_it(self):
+        """Its words are the ones the hosting service's agent looks for before it moves the main model (NOT_THERE there)."""
+        self.config['openclaw_off'] = 'never'
+        own.set_background(self.config, True, 'Also by itself.')
+        self.free_plan('gpt-6-luna')
+        ok, data, _ = model_fallback.turn(self.config, 'openai/gpt-6.2-sol')
+        self.assertFalse(ok)
+        self.assertIn('model_not_found', data['error']['message'])
+        self.assertEqual(self.asked_of(), ['gpt-6.2-sol'])
+        self.assertTrue(model_fallback.turn(self.config, 'openai/gpt-6-luna')[0])
+        self.free_plan('gpt-6.2-sol')  # a plan that has it since
+        self.assertTrue(model_fallback.turn(self.config, 'openai/gpt-6.2-sol')[0])
+        self.assertFalse(chatgpt_plan.missing(self.config, 'openai/gpt-6.2-sol'))
+
+    def test_the_first_question_and_each_models_own(self):
+        token = own.access(self.config, False)[0]
+        ask = lambda name=None: chatgpt_plan.answers_on(token, name)  # noqa: E731
+        self.free_plan('gpt-6-luna')
+        self.assertEqual((ask(), ask('gpt-6.2-sol'), ask('gpt-6-luna'), ask('gpt-other')), (True, False, True, False))
+        self.free_plan('gpt-6.1-sol', status=400)  # without a Luna it asks the next
+        self.assertEqual((ask(), ask('gpt-6.2-sol')), (True, False))
+        self.free_plan(status=503, said={})
+        self.assertEqual((ask(), ask('gpt-6.2-sol')), (None, None))
+
+    def test_a_first_choice_ends_on_a_model_the_plan_has(self):
+        """The setup page and Settings of a Machine without OpenClaw."""
+        self.config.update(openclaw_off='never', openclaw_config=str(self.openclaw.parent / 'ai/settings.json'))
+        names = ['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna']
+        choose = lambda **more: own_ai.choose(self.config, 'chatgpt', models=lambda *a: names, **more)  # noqa: E731
+        self.free_plan('gpt-6-luna')
+        self.assertEqual((choose(), own_ai.chosen(self.config)), ('gpt-6-luna', 'openai/gpt-6-luna'))
+        with self.assertRaises(own_ai.Refused):  # one they picked themselves: that one or nothing
+            choose(model='gpt-6.2-sol')
+        self.assertEqual(own_ai.chosen(self.config), 'openai/gpt-6-luna')
+        chatgpt_plan.forget()
+        self.free_plan('gpt-6-luna', status=503, said={})
+        self.openai.calls.clear()
+        self.assertRaises(own_ai.Refused, choose)
+        self.assertEqual(self.asked_of(), ['gpt-6.2-sol'])
+        chatgpt_plan.forget()
+        self.free_plan(*names)
+        self.assertEqual(choose(), 'gpt-6.2-sol')
+
+    def test_a_model_the_plan_lacks_is_that_also_for_a_photo_or_a_search(self):
+        """The model is passed over, and photos and searches don't rest: the next model takes them."""
+        for more in ({'purpose': 'photo', 'images': [(b'a photo', 'image/png')]}, {'purpose': 'meeting_prep', 'search': True}, {'thinking': 'max'}):
+            for status, said in ((404, None), (404, {}), (400, {'detail': "The 'gpt-6.2-sol' model is not supported here."})):
+                with self.subTest(sorted(more), status=status):
+                    chatgpt_plan.forget()
+                    self.config['openclaw_off'] = 'never'
+                    self.free_plan('gpt-6-luna', status=status, said=said)
+                    self.openai.calls.clear()
+                    for _ in range(2):
+                        self.assertEqual(self.run_turn(model='openai/gpt-6.2-sol', **more), 'Ready')
+                    self.assertEqual(self.asked_of(), ['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-6-luna'])
+                    self.config.pop('openclaw_off')  # where OpenClaw is, it takes the turn
+                    self.down('model', model='openai/gpt-6.2-sol', **more)
+
+    def test_a_refused_photo_search_or_level_is_not_a_model_the_plan_lacks(self):
+        self.config['openclaw_off'] = 'never'
+        for more, words in (({'images': [(b'a photo', 'image/png')]}, 'This model is not supported with image input.'),
+                            ({'search': True}, 'web_search: this model is not supported.'), ({'search': True}, 'Hosted tool not found.'),
+                            ({'thinking': 'max'}, 'This model is not supported with reasoning effort max.')):
+            for status in (400, 404):
+                with self.subTest(words, status=status):
+                    chatgpt_plan.forget()
+                    self.openai.models = [{'slug': name} for name in ('gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-luna')]
+                    self.openai.fail[CALL] = (status, {'error': {'code': 'invalid_request', 'message': words}})
+                    self.openai.calls.clear()
+                    self.down(f'http_{status}', model='openai/gpt-6.2-sol', **more)
+                    self.assertFalse(chatgpt_plan.missing(self.config, 'openai/gpt-6.2-sol'))
+                    self.openai.fail.clear()
+                    self.down('resting', model='openai/gpt-6.2-sol', **more)
+                    self.assertEqual(self.run_turn(model='openai/gpt-6.2-sol'), 'Ready')
+                    self.assertEqual(self.asked_of(), ['gpt-6.2-sol'] * 2)  # and never a smaller model
+                    self.assertEqual(self.run_turn(model='openai/gpt-6.1-sol', **more), 'Ready')  # another model may take it
 
     def test_a_token_turned_down_is_renewed_once(self):
         self.openai.good.clear()
@@ -230,7 +448,7 @@ class Plan(unittest.TestCase):
         self.assertTrue(attempt.done.wait(5))
         view = app.chatgpt_own_view()
         self.assertEqual([view[k] for k in ('signed_in', 'plan', 'background', 'welcome', 'waiting', 'limited', 'problem')], [True, True, True, True, False, False, None])
-        self.assertEqual(own._record(own.vault(self.config))['said'][-1]['words'], ASKED + ' ' + BACKGROUND)
+        self.assertEqual(own._record(own.vault(self.config))['said'][-1]['words'], MOVED)  # what stood above the button
         self.assertNotIn('secret', json.dumps(view))
         self.assertFalse(act(do='seen')['chatgpt_own']['welcome'])
         self.assertFalse(act(do='background', on=False)['chatgpt_own']['background'])
@@ -265,11 +483,41 @@ class Plan(unittest.TestCase):
             self.assertIsNone(app.chatgpt_own_view())
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-x'}}}}))
         self.assertIsNone(app.chatgpt_own_view())
-        for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+        for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}):
             app.config = {**self.config, **change}
             self.assertIsNone(app.chatgpt_own_view())
             with self.assertRaises(ValueError):
                 act(do='sign_in')
+
+    def test_the_yes_that_is_kept(self):
+        """OpenClaw does the work here: one sentence, one yes to both. After ChatGPT ended it the same account's yes, or no, goes on.
+        Where OpenClaw does nothing, the second choice is asked on its own."""
+        app = ChatGPTOwnApp()
+        app.config = self.config
+
+        def signs_in(client_id='oaiapp_1', **args):
+            url = app.chatgpt_own_action('chatgpt_own', {'do': 'sign_in', 'background': True, **args}, owner_dashboard=True)['url']
+            attempt = app._chatgpt_attempt
+            self.openai.browser(url, client_id)
+            self.assertTrue(attempt.done.wait(5))
+            record = own._record(own.vault(self.config))
+            return record['background'], record['said'][-1]['words']
+
+        def ends(**change):
+            store = own.vault(self.config)
+            own._save(store, {**own._record(store), 'state': 'signed_out', 'last_error': {'code': 'x', 'at': 1}, **change})
+        own.sign_out(self.config)
+        self.assertEqual(signs_in(), (True, MOVED))
+        ends()
+        self.assertEqual(signs_in(), (True, KEPT))
+        ends(background=False)
+        self.assertEqual(signs_in(), (False, KEPT))
+        ends()
+        self.openai.subject = 'user-2'
+        self.assertEqual(signs_in('oaiapp_2', another=True), (True, MOVED))
+        own.sign_out(self.config)
+        app.config = {**self.config, 'openclaw_off': True}
+        self.assertEqual(signs_in('oaiapp_2'), (True, ASKED + ' ' + BACKGROUND))
 
     def test_the_card_shows_a_save_made_in_the_same_moment_as_the_last_one(self):
         # two saves within milliseconds can get the same file time: here they always do

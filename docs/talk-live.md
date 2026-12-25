@@ -83,6 +83,21 @@ the page's.
 - `model`, `backend`: the voice model (`gpt-live-1.2`; on Azure, the deployment's name) and the model that does the work
   (`gpt-6.1-terra`).
 
+**On a hosted Machine** (`talk_live_hosted`, written by the hosting agent, off unless the control plane offers it) no key is
+there: `gpt_live.Cloud` posts the page's offer and the session to its control plane (`/ai/v1/live`) with the Machine's own
+credential, and the answer goes to the page. The control plane sets the models, counts the minutes of the month and ends the
+session on time, whatever the page does; the sound still goes directly between the browser and Azure.
+
+- The answer says how long this one may last (`seconds`), and whether that is all that is left of the month (`last`): the bar
+  counts down from there.
+- Before the first one, an owner who isn't on Included AI agrees to one sentence (`CONSENT`, the field `talk_consent`). The
+  control plane keeps the day.
+- When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
+  page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
+- No minutes left, or too many at once: OpenClaw's Talk takes over where it is, else the page says why (`WHY`).
+- The voice keeps to one language, the one set for voice input or else the app's, unless the owner asks for another. Left to
+  choose from the browser's languages, it once went on in another one by itself.
+
 **A ChatGPT sign-in can't do this**: OpenAI's Live API takes an API key. Without a readable key file, or when a session
 can't start, the page goes on with the Realtime session above on the same microphone, without a word about it
 (`fallback`, `gptBack`). With OpenAI's own address the bar shows the line about cost per minute.
@@ -110,6 +125,8 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 
 - Nothing counts before the page had the question asked (`v.askClock`), and the voice must have asked it.
 - Words that began before the question ended never count as a yes: the voice asks again. A "no" there is a no.
+- The question's mark can arrive after an early yes. It is kept as a line of its own, so the question counts as asked and is asked
+  again; without it the yes got no answer at all, and the voice once said by itself that the message was on its way.
 - The sound runs up to 2 seconds behind the session's clock. What the owner starts to say while the voice still sounds is
   kept as said before the question's end (`v.overAt`). The question goes to the voice only once the draft before it has
   sounded, and until half of the question has sounded too, no answer counts as one to it (`gptUnheard`).
@@ -207,9 +224,7 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
 
 **Not yet.** The watch and practicing a meeting stay on the Realtime session. The watch's bridge
 (`wear-talk-bridge.js`) empties its speaker buffer on the Realtime events `input_audio_buffer.speech_started` and
-`output_audio_buffer.cleared`, which GPT-Live doesn't have; it needs a signal of its own from `gptWords`. Hosted Machines
-and Included AI would need the control plane to make the session, so no key is on the Machine, and to count minutes from
-`session.usage.updated`: $0.05 a minute, 15 seconds at least per session, plus the backend's tokens. Showing something to
+`output_audio_buffer.cleared`, which GPT-Live doesn't have; it needs a signal of its own from `gptWords`. Showing something to
 the camera is a video track on the same connection ($0.07 a minute in all).
 
 ## How it sounds

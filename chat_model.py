@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 from machine.owner_error import OwnerError
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 
 # Every thinking level OpenClaw knows, from none to most; a model supports some of them.
 LEVELS = ('off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra')
@@ -238,8 +238,8 @@ def fill_levels(models, config, session):
 def read_catalog(config, run=openclaw_cli.try_run):
     """The Gateway's model list, parsed; None when it can't be read, or not now (another `openclaw` command runs: the
     last reading stays and the next round reads it). When the main model is missing or comes without its thinking
-    levels, the latest session says them (fill_levels). With OpenClaw off the providers are asked themselves."""
-    if openclaw_off.on(config):
+    levels, the latest session says them (fill_levels). With OpenClaw off, or every model in its settings running in our own engine, the providers are asked themselves."""
+    if openclaw_off.on(config) or run in (openclaw_cli.run, openclaw_cli.try_run) and ours_first.chats(config):
         from machine.engine import account  # only here: an app with OpenClaw loads none of it
         from machine.engine.route import route  # what the picker offers is what a run can use
         return [m for m in parse_catalog(account.listing(config), config) if route(config, *m['ref'].split('/', 1), background=False)]

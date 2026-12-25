@@ -227,7 +227,54 @@ class Apart(unittest.TestCase):
         self.assertTrue(summary['people'], 'built here instead')
         with mock.patch.object(apart, 'run') as run:
             machine_main.App.graph_build(app)
-        run.assert_not_called()  # an owner's edit that waits on the build (graph_build) builds here, as before
+        run.assert_not_called()  # a command, or an edit that found no slot in time (graph_build_now)
+
+    def edit_app(self, *answers):
+        """An app whose builds apart end as `answers` say, in turn; its builds here are a mock."""
+        app = self.app()
+        app.graph_build = mock.Mock(side_effect=answers)
+        return app
+
+    def test_an_edit_builds_in_a_child_and_the_answer_has_it(self):
+        app = self.app()
+        app.graph_build = lambda **kwargs: machine_main.App.graph_build(app, **kwargs)
+        with mock.patch.object(graph, 'build') as here:
+            summary = machine_main.App.graph_build_now(app)
+        here.assert_not_called()
+        self.assertTrue(summary['people'], 'the child built')
+        self.assertTrue(self.built(self.stores[0])[0], 'on the Graph as the edit answers')
+        app.graph_later.assert_not_called()
+
+    def test_an_edit_waits_for_the_slot(self):
+        app = self.edit_app(apart.Busy('openclaw', 0), apart.Busy('openclaw', 0), {'people': 2})
+        with mock.patch.object(graph_actions.time, 'sleep') as sleep:
+            self.assertEqual(machine_main.App.graph_build_now(app), {'people': 2})
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(app.graph_build.call_args_list, [mock.call(apart=True)] * 3)
+        app.graph_later.assert_not_called()
+
+    def test_an_edit_that_finds_no_slot_builds_here_so_its_answer_has_it(self):
+        app = self.edit_app(apart.Busy('openclaw', 0), {'people': 2})
+        with mock.patch.object(graph_actions, 'GRAPH_SLOT_WAIT', 0):
+            self.assertEqual(machine_main.App.graph_build_now(app), {'people': 2})
+        self.assertEqual(app.graph_build.call_args_list, [mock.call(apart=True), mock.call()])
+        app.graph_later.assert_not_called()
+
+    def test_an_edit_whose_child_was_stopped_goes_to_the_worker(self):
+        """Out of memory: the same build here would need as much, on top of the server's own."""
+        import signal as signals
+        for why in (apart.Killed(signals.SIGKILL), apart.Stopped(signals.SIGTERM), graph.Outdated()):
+            with self.subTest(type(why).__name__):
+                app = self.edit_app(why)
+                machine_main.App.graph_build_now(app)
+                app.graph_build.assert_called_once_with(apart=True)
+                app.graph_later.assert_called_once_with()
+
+    def test_an_edits_real_error_is_not_hidden(self):
+        app = self.edit_app(ValueError('broken'))
+        with self.assertRaises(ValueError):
+            machine_main.App.graph_build_now(app)
+        app.graph_later.assert_not_called()
 
     def test_each_try_apart_is_a_child_of_its_own_and_the_mark_is_the_published_tries(self):
         """The worker's tries are graph.build's (graph_setup.build), each one in a child of its own that reads

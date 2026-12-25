@@ -42,9 +42,14 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'robot-at-work', 'date': '2026-12-25', 'weight': 1, 'flag': 'robot_at_work', 'title': 'See me at work',
+     'text': 'While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.', 'art': 'aiwork'},
     {'id': 'drive-changes', 'date': '2026-12-25', 'weight': 2, 'service': 'docs', 'title': 'File it in Google Drive',
      'text': 'I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.',
      'art': 'files'},
+    {'id': 'routines-on-time', 'date': '2026-12-25', 'weight': 2, 'title': 'Routines start on time',
+     'text': 'A routine set for 10:00 now starts at 10:00, also when I’m busy checking your messages. Two at the same time run one after the other.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'ontime'},
     {'id': 'analytics-connections', 'date': '2026-12-24', 'weight': 1, 'title': 'Rankshift and Trakkr, under Analytics',
      'text': 'Connect Rankshift or Trakkr, then ask in chat how often AI answers mention your brand, next to your competitors.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},

@@ -259,6 +259,7 @@ class MainActivity : ComponentActivity() {
                             if (todo == null) {
                                 route = Route.Todos
                             } else {
+                                AskWhileWorking(todosState, phoneConnected)
                                 TodoDetailScreen(
                                     todo = todo,
                                     phoneConnected = phoneConnected,

@@ -9,17 +9,27 @@ Config:
 Optional: "repos": ["owner/repo", ...] to keep only those repositories; "ci_repos": [...] and
 "ci_branch" (default "main") to report failed workflow runs on that branch; config "gh" for the
 path to the CLI.
+
+Failed checks on other repositories are read only while a routine runs on them, for that routine alone
+(machine/routines/github_checks.py).
 """
 import datetime as dt
 import hashlib
 import json
+import logging
 import re
 import subprocess
+import threading
 
-KINDS = {'github.notification': 'GitHub', 'github.ci': 'GitHub CI'}
+from machine.routines import github_checks
+
+LOG = logging.getLogger('personal-assistant')
+TAIL = 400_000  # bytes kept of a job's log: its end
+
+KINDS = {'github.notification': 'GitHub', 'github.ci': 'GitHub CI', 'github.check': 'GitHub check'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
 # (machine/store/message_view.py; docs/adding-a-source.md, "How a message reads")
-VIEWS = {'github.notification': 'card', 'github.ci': 'card'}
+VIEWS = {'github.notification': 'card', 'github.ci': 'card', 'github.check': 'card'}
 APP = 'GitHub'
 # For `assistant connect github`: the account it adds and what it asks (see docs/adding-a-source.md).
 SETUP = {'label': 'GitHub', 'what': 'Review requests, mentions, assignments and failed CI runs.',
@@ -53,6 +63,28 @@ class Source:
             return json.loads(done.stdout or 'null')
         except ValueError:
             raise SourceError('github_invalid_json') from None
+
+    def tail(self, path):
+        """The end of a plain text answer (a job's log, many MB at times), '' when it can't be read (logs expire)."""
+        if not re.fullmatch(r'repos/[\w.-]+/[\w.-]+/actions/jobs/\d+/logs', path):
+            raise self.helpers.SourceError('github_path_not_allowed')
+        # a newer gh prints a log's colors only when told so, an older one doesn't know the flag
+        return next((text for more in (['--allow-escape-sequences'], []) if (text := self._tail(path, more))), '')
+
+    def _tail(self, path, more):
+        kept = b''
+        try:
+            with subprocess.Popen([self.config.get('gh', 'gh'), 'api', '--method', 'GET', *more, path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as run:
+                timer = threading.Timer(60, run.kill)
+                timer.start()
+                try:
+                    while part := run.stdout.read(65536):
+                        kept = (kept + part)[-TAIL:]
+                finally:
+                    timer.cancel()
+            return kept.decode('utf-8', 'replace') if run.returncode == 0 else ''
+        except OSError:
+            return ''
 
     def verify(self):
         """gh must be logged in as the configured login, not whoever ran `gh auth login` last."""
@@ -166,6 +198,12 @@ def sync(store, config, account, helpers, source=None):
                            'occurred_at': utc(run['updated_at']), 'title': f"[{repo.split('/')[-1]}] {run.get('name', 'CI')} failed on {branch}"[:1000],
                            'body': f"Commit: {((run.get('head_commit') or {}).get('message') or '')[:2000]}\nBy: {actor}",
                            'deleted': False, 'metadata': {'repo': repo, 'from': actor, 'from_me': actor.lower() == me, 'source_url': run.get('html_url', '')}})
-    if events:
+    moved = False
+    try:
+        checks, moved = github_checks.step(store, account, state, source, helpers)
+        events += checks
+    except helpers.SourceError as error:  # a rate limit or an outage: the same failures come with the next read
+        LOG.warning('github checks not read status=%s', getattr(error, 'status', None))
+    if events or moved:
         store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': count + len(events), 'read': read, 'more': more, 'skipped': left}

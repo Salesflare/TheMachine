@@ -100,6 +100,8 @@ KINDS = {
     'docs.page': {**_NO, 'service': 'docs', 'name': 'Document', 'view': 'card', 'family': CARD, 'mark': 'docs', 'notes': True},
     'github.notification': {**_NO, 'via': 'GitHub', 'service': 'github', 'name': 'GitHub', 'view': 'card', 'family': CARD, 'mark': 'github', 'markdown': True},
     'github.ci': {**_NO, 'service': 'github', 'name': 'GitHub CI', 'view': 'card', 'family': CARD, 'mark': 'github', 'markdown': True},
+    # a failed check, read only for a routine that runs on them (machine/routines/github_checks.py): never a signal
+    'github.check': {**_NO, 'service': 'github', 'name': 'GitHub check', 'view': 'card', 'family': CARD, 'mark': 'github', 'markdown': True},
     'notion.comment': {**_NO, 'service': 'notion', 'name': 'Notion comment', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.mention': {**_NO, 'service': 'notion', 'name': 'Notion mention', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.task': {**_NO, 'service': 'notion', 'name': 'Notion task', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True},

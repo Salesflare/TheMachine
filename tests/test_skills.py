@@ -388,6 +388,7 @@ class OpenClawSkills(unittest.TestCase):
             return self.oc.run(argv, **kw)
         request = skills.threading.current_thread()
         restarted = self.catalog(run=slow)
+        restarted.stamp = ['before']  # that skill came since
         self.keeper.catalog = restarted
         started = skills.time.monotonic()
         view = self.keeper.installed(wait=False)
@@ -419,6 +420,7 @@ class OpenClawSkills(unittest.TestCase):
         with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli, '_run', self.oc.run):
             catalog = skills.Catalog({'openclaw': '/bin/openclaw', 'database': str(Path(self.temp.name) / 'events.sqlite')}, fetch=self.oc.fetch)
             self.assertIs(catalog.run, openclaw_cli.run)
+            catalog.stamp = ['before']  # something of OpenClaw's changed since
             calls = len(self.oc.calls)
             gate.acquire()  # another command holds the only slot
             with self.assertLogs(skills.LOG, 'INFO') as logs:
@@ -453,6 +455,7 @@ class OpenClawSkills(unittest.TestCase):
         catalog.load()
         self.keeper.catalog = catalog
         now[0] += skills.CATALOG_SECONDS + 60
+        catalog.stamp = ['before']  # something of OpenClaw's changed since
         ran_in, release = [], skills.threading.Event()
         request = skills.threading.current_thread()
 
@@ -473,6 +476,7 @@ class OpenClawSkills(unittest.TestCase):
         self.oc.fail[('skills', 'list')] = 1
         self.oc.fail[('gateway', 'call')] = 1
         restarted = self.catalog()
+        restarted.stamp = ['before']  # something of OpenClaw's changed since
         self.keeper.catalog = restarted
         self.keeper.installed(wait=False)
         self.settled(restarted)

@@ -3,6 +3,7 @@ at its first query, some 10 ms, three or four times on a person's page. What one
 import os
 import shutil
 import sqlite3
+import sys
 import tempfile
 import threading
 import unittest
@@ -137,6 +138,16 @@ class ReadyConnections(unittest.TestCase):
             other.execute('DELETE FROM org_aliases')
         other.close()
         self.assertEqual(self.round(crm.aliases), {})
+
+    @unittest.skipUnless(sys.platform == 'linux', 'seen in /proc')
+    def test_a_log_deleted_while_in_use_is_said_once(self):
+        self.service()
+        self.round(self.titles)
+        self.assertFalse(self.store.log_gone())
+        os.unlink(f'{self.store.path}-wal')  # as another program does once our locks are gone
+        with self.assertLogs(level='ERROR') as said, mock.patch.object(self.store, 'record_error') as counted:
+            self.assertTrue(self.store.log_gone() and self.store.log_gone())
+        self.assertEqual((len(said.output), counted.call_count), (1, 1))
 
     def test_only_a_few_stay_and_none_after_the_service(self):
         with self.store.keep_open():

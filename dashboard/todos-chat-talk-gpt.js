@@ -12,6 +12,10 @@ const gptGathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(ok=>{pc.ad
 // It couldn't start (no key, no answer, a backend it refuses): the Realtime session instead, on the same microphone
 function gptBack(v){if(talk!==v||!v.gpt)return;if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
  try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,true)})}
+// It closed without this page: a hosted Machine's control plane may have ended it, and then it says why. No answer in 6 s: a lost connection
+async function gptClosed(v){if(v.over)return;v.over=v.ended=true;const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
+ v.over=false;if(talk!==v)return;if(!r?.why){talkLost(v);return}
+ if(document.hidden){talkEnd();toast(t(r.why))}else talkFail(v,t(r.why))}
 // Closing: the session is told, so nothing goes on being paid for, and the connection stays just long enough for that
 function gptBye(v){const {pc,dc}=v;gptSend(v,{type:'session.close'},'close');v.aliveAt=0;talkAlive(v);v.pc=v.dc=null;setTimeout(()=>{try{dc.close()}catch{}try{pc.close()}catch{}},400)}
 function gptEvent(v,e){const now=Date.now();
@@ -23,7 +27,7 @@ function gptEvent(v,e){const now=Date.now();
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
   else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){v.work=0;v.judging=null}}
- else if(e.type==='session.closed'){if(v.ending)talkEnd();else talkLost(v)}
+ else if(e.type==='session.closed'){if(v.ending)talkEnd();else gptClosed(v)}
  else if(e.type==='error'){console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
 // Who is speaking now, for the notes that wait for a pause and the goodbye (talkTellNext, talkDue)
@@ -75,7 +79,8 @@ function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(stat
 function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptClean(l.text);
  if(role==='user'){const short=talkShort(text);if(!short&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
   v.odd=false;v.lastUser=text}
- gptShow(v,role,l,'keep');talkLine(v,role,text,'at'+l.from,l)}
+ // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered
+ gptShow(v,role,l,'keep');l.turn||=v.turns?.[role]||{from:l.from,text:''};talkLine(v,role,role==='assistant'&&/^\s*[?？]/.test(l.text)?('? '+text).trim():text,'at'+l.from,l)}
 function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.open[a].from-v.open[b].from))gptLine(v,role)}
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.

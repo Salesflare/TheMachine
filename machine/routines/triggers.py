@@ -57,7 +57,7 @@ DRY_LIST = 10         # matches it lists
 LEAD = re.compile(r'^\s*(?:whenever|every\s+time|each\s+time|any\s*time|as\s+soon\s+as|when|'
                   r'telkens\s+(?:als|wanneer)|elke\s+keer\s+(?:als|dat)|wanneer|zodra|'
                   r'immer\s+wenn|jedes\s+mal\s+wenn|sobald|wenn|'
-                  r'chaque\s+fois\s+qu(?:e|\')|d[eè]s\s+qu(?:e|\')|quand|lorsqu(?:e|\')|'
+                  r'chaque\s+fois\s+qu(?:e|[\'’])|d[eè]s\s+qu(?:e|[\'’])|quand|lorsqu(?:e|[\'’])|'
                   r'cada\s+vez\s+que|siempre\s+que|cuando|sempre\s+que|quando|ogni\s+volta\s+che|non\s+appena)\b\s*', re.I)
 # where what happens ends and what to do starts: a comma, a colon, "then"
 # a comma, ; or : between two digits is part of a number (over 1,000), never the end of the trigger
@@ -94,6 +94,11 @@ OWNER_SENDS = re.compile(r'\b(?:i|ik|ich|je|yo|eu|io)\s+(?:send|sent|reply|write
 SENDER = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+|@[\w-]+(?:\.[\w-]+)+|\b[\w-]+\.(?:com|io|co|net|org|be|nl|de|fr|eu|app|dev)\b', re.I)
 WORK_WORDS = re.compile(r'\b(?:work|werk|arbeit|travail|trabajo|lavoro|trabalho)\b', re.I)
 PERSONAL_WORDS = re.compile(r'\b(?:personal|private|priv[ée]|persoonlijk\w*|privat|personnel\w*)\b', re.I)
+# a failed GitHub check comes in only for a trigger that names checks (machine/routines/github_checks.py reads them then)
+CHECK_KIND = 'github.check'
+CHECK_KINDS = (CHECK_KIND, 'github.ci')  # nobody writes these: a failure on the owner's own push counts
+CHECK_WORDS = re.compile(r'\b(?:\w*-?checks?|ci|ci/cd|builds?|workflows?|actions?|pipelines?|tests?|runs?|'
+                         r'controles?|prüfung(?:en)?|vérifications?|comprobaci[oó]n(?:es)?|controll[oi]|verific(?:he|a|aç(?:ão|ões)))\b', re.I)
 # what says no more than "a new message": a trigger left with only these words needs no model
 PLAIN = set('a an any anyone anybody someone somebody new i me my get gets got receive receives received come comes in arrives '
             'arrive there is are from to on of at by with the message messages sends send sent writes write wrote one '
@@ -152,6 +157,8 @@ def _compile(trigger, accounts):
     if meeting:
         kinds |= set(INVITE_KINDS)
     kinds -= set(SKIP_KINDS)
+    if not CHECK_WORDS.search(text):
+        kinds.discard(CHECK_KIND)
     senders = sorted({s.lower().lstrip('@') for s in SENDER.findall(trigger['when'])})
     rest = SENDER.sub(' ', trigger['when'].lower())
     for s, pattern in SERVICES.items():
@@ -184,7 +191,11 @@ def of(row):
         found = json.loads(row['trigger'] or 'null') if 'trigger' in row.keys() else None
     except (TypeError, ValueError):
         return None
-    return found if isinstance(found, dict) and found.get('when') else None
+    if not isinstance(found, dict) or not found.get('when'):
+        return None
+    if 'github.ci' in found.get('kinds', ()) and CHECK_KIND not in found['kinds'] and CHECK_WORDS.search(found['when'] + ' ' + (found.get('if') or '')):
+        found['kinds'] = sorted([*found['kinds'], CHECK_KIND])  # one made before failed checks came in
+    return found
 
 
 def watch_of(row):
@@ -254,6 +265,8 @@ def passes(trigger, row, owner_ids=()):
     if row['kind'] in INVITE_KINDS:
         organizer = m.get('organizer') if isinstance(m.get('organizer'), dict) else {}
         mine = mine or bool(organizer.get('self')) or bool((m.get('creator') or {}).get('self') if isinstance(m.get('creator'), dict) else False)
+    if row['kind'] in CHECK_KINDS:
+        mine = trigger.get('from') == 'owner'
     if mine != (trigger.get('from') == 'owner'):
         return False
     senders = trigger.get('senders') or []

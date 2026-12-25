@@ -34,8 +34,9 @@ import model_budget
 import model_fallback
 import model_family
 from machine import ai_training, claude_signin
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 from machine.credentials.refresh import REVOKED
+from machine.credentials.vault import VAULT, folder
 from models import key_configured, oauth_configured, signin_provider
 
 NAME = 'model_check'
@@ -91,9 +92,10 @@ ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 def sign_in_stamp(config):
     """When the sign-ins last changed, from the times of the files that hold them, never their contents: OpenClaw's
     config (a key, a ChatGPT sign-in, the model), Claude Code's credentials, and the end file of a setup-token sign-in
-    (machine/claude_signin.py TOKEN_ENDS, written with its token)."""
+    (machine/claude_signin.py TOKEN_ENDS, written with its token), and The Machine's own sign-ins, sealed."""
     paths = (Path((openclaw_off.ai(config) or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json'),
-             Path.home() / '.claude' / '.credentials.json', Path.home() / '.claude' / 'the-machine-token.json')
+             Path.home() / '.claude' / '.credentials.json', Path.home() / '.claude' / 'the-machine-token.json',
+             folder(config or {}) / VAULT)
     stamps = []
     for path in paths:
         try:
@@ -219,7 +221,7 @@ def warm_up(config, run=openclaw_cli.try_run, clock=None):
     session and its tools.effective, then the session deleted) leaves the first review only the rest. Nothing of the
     owner's is read or sent, and no tokens are spent. Background work: raises openclaw_cli.SlotBusy when another
     `openclaw` command runs, to be tried again (a throwaway session left behind is fine: the next create finds it)."""
-    if openclaw_off.on(config):
+    if openclaw_off.on(config) or ours_first.runs(config, model_fallback.configured(config)[0], 'review'):
         return True, 0.0  # nothing to ready: our own engine has no such start
     clock = clock or time.monotonic
     binary = str((config or {}).get('openclaw') or 'openclaw')
@@ -406,7 +408,9 @@ def check(found, config, model, now_text, run=None, status=None):
         provider = signin_provider(model)
         if provider:
             out['oauth_epoch'] = oauth_epoch(found, provider)
-        if not oauth_signed_out(config, out, model):
+        if ended := oauth_signed_out(config, out, model):
+            out['signed_out'] = ended  # the hosting control plane reads it (cloud/included_lapse.py)
+        else:
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
             if free_tier(out, model):
                 out['free_tier'] = True  # Needs you says to use a key with billing on, or Included AI

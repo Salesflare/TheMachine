@@ -25,7 +25,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom, openclaw_off, peak_work
+from machine import child_oom, openclaw_off, openclaw_use, peak_work
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -121,6 +121,8 @@ def try_run(args, *, timeout=None, **kwargs):
 def _run(args, **kwargs):
     if closed and is_openclaw(args):
         raise openclaw_off.Off(openclaw_off.FLAG)
+    if is_openclaw(args):
+        openclaw_use.note()
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.
         done = subprocess.run([sys.executable, '-IS', child_oom.__file__, *args], **kwargs)
