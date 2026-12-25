@@ -12,8 +12,8 @@ function resetAction(m){if(!m)return '';if(m.can_reset)return html`<button type=
  return on?html`<a class="head-link" href="${on}">Turn on resets</a>`:href?html`<a class="head-link" href="${href}" target="_blank" rel="noopener">${m.resets?'Open ChatGPT':'See resets in ChatGPT'}</a>`:''}
 // The banner for a usage limit reached (state.model_pause: window '5h', 'week' or 'limit', until, name); gone when it is null.
 // `fallback`: a working fallback model answers meanwhile (assistant.py fallback_covers), so nothing waits: one short line.
-// a reset today: its time; within 8 days: weekday and time; further out (Included AI's month): the date alone
-const pauseWhen=until=>{const r=+until>Date.now()/1000?new Date(until*1000):null;return r?(r.toDateString()===new Date().toDateString()?fmtHM(r):r-Date.now()>8*864e5?localeDate(r,DL,{month:'short',day:'numeric'}):localeDate(r,DL,{weekday:'short'})+' '+fmtHM(r)):''};
+// a reset today: its time; within 8 days: weekday and time; further out (Included AI's month) or on today's weekday, a week from now: the date alone
+const pauseWhen=until=>{const r=+until>Date.now()/1000?new Date(until*1000):null;return r?(r.toDateString()===new Date().toDateString()?fmtHM(r):(r-Date.now()>8*864e5||r.getDay()===new Date().getDay())?localeDate(r,DL,{month:'short',day:'numeric'}):localeDate(r,DL,{weekday:'short'})+' '+fmtHM(r)):''};
 function limitBanner(p){if(!p)return [];if(p.fallback)return [make('span',{},t('{} limit reached, using your fallback.',p.name||'AI'))];const when=pauseWhen(p.until),
  what={'5h':'{} 5-hour limit reached.',week:'{} weekly limit reached.'}[p.window]||'{} usage limit reached.';
  return [make('span',{},make('strong',{},t(what,p.name||'AI')),(when?' '+t('Resets {}.',/^\d+[:.]\d/.test(when)?t('at {}',when):when):'')+' '+t('Nothing is lost: The Machine picks up where it left off.'))]}

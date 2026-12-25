@@ -36,6 +36,9 @@ try{
   assert.match(r.text,/^ChatGPT 5-hour limit reached\. Resets (at|\w{3}) \d{1,2}:\d\d [AP]M\. Nothing is lost: The Machine picks up where it left off\.$/);
   r=await show({window:'week',until:later,name:'Claude'});
   assert.equal(r.text,`Claude weekly limit reached. Resets ${weekday} 9:00 AM. Nothing is lost: The Machine picks up where it left off.`);
+  const week=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+7);d.setHours(0,0,0,0);return [d.getTime()/1000|0,d.toLocaleDateString('en-US',{month:'short',day:'numeric'})]});
+  r=await show({window:'limit',until:week[0],name:'Included AI'});
+  assert.ok(r.text.includes(`Resets ${week[1]}.`),`today's weekday, a week from now: the date (${r.text})`);
   // Included AI's month used up: the month's reset, weeks out, as a date (Jan 1), not a weekday or a time
   r=await show({window:'limit',until:Date.parse('2027-01-01T00:00:00Z')/1000,name:'Included AI'});
   assert.ok(!r.wide,`${width}: the month's line fits`);

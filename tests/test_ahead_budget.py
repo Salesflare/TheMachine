@@ -237,6 +237,9 @@ class Stored(unittest.TestCase):
             app.ahead_hold_step()  # nothing failed since: not again
             self.assertEqual(asked, [False, False, True, False])
             self.assertEqual(app.background_pause(owner=True), {'window': 'limit', 'until': 9999999999, 'limited': True})
+            app.included_budget_seen = (time.monotonic() - 61, app.included_budget_seen[1])
+            app.ahead_hold_step()  # used up: asked each minute, so room the account gives again shows as soon
+            self.assertIs(asked[-1], True)
             app.included_budget_seen[1]['over'] = True  # their own AI does the work meanwhile
             self.assertIsNone(app.background_pause(owner=True))
 
