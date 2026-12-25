@@ -203,7 +203,7 @@ def inline_accounts(config, row):
     return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
 
 
-def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
+def newest_whole(app, suggestion_id, chars=NEWEST_CHARS, sources=False):
     """(the events result for a to-do's newest messages that fit whole, the ids of the older ones) when they
     don't all fit, or None. The same read gates and view as inline_events."""
     from machine.app.review import event_page  # review.py reads RunReads from here
@@ -211,7 +211,7 @@ def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         own = source_ids(db, dict(row)) if row else []
     where = inline_accounts(app.config, dict(row)) if len(own) > 1 else None
-    rows = sorted(app.read_rows(where[0], where[1], own), key=lambda r: (r['occurred_at'], r['id']), reverse=True) if where else []
+    rows = sorted(app.read_rows(where[0], where[1], own, sources=sources), key=lambda r: (r['occurred_at'], r['id']), reverse=True) if where else []
     held = None
     for n in range(1, len(rows)):  # never all of them: that is inline_events
         try:
@@ -227,9 +227,9 @@ def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
     return result, [i for i in own if i not in {r['id'] for r in rows[:n]}]
 
 
-def newest_block(app, suggestion_id):
+def newest_block(app, suggestion_id, sources=False):
     """inline_block for a to-do whose messages are too long to come whole together: the newest ones, and how to use the rest."""
-    found = newest_whole(app, suggestion_id)
+    found = newest_whole(app, suggestion_id, sources=sources)
     if not found:
         return '', []
     result, older = found
@@ -287,13 +287,28 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
     otherwise, and the run reads them itself as before; part: the newest ones then (newest_block). Returns (text, the event views it holds)."""
     found = inline_events(app, suggestion_id, newer, chars, most, sources, side)
     if not found:
-        return newest_block(app, suggestion_id) if part else ('', [])
+        return newest_block(app, suggestion_id, sources) if part else ('', [])
     ids, result = found
     after = [i for i in ids if i in set(newer)]
     own = [i for i in ids if i not in after]
     head = (INLINE_HEAD.format(ids=json.dumps(own)) if own else INLINE_NEWER_HEAD) + (' ' + INLINE_NEWER.format(ids=json.dumps(after)) if after else '')
     return ('\n\n' + head + '\n' + INLINE_OTHERS + ' ' + message_reads.UNTRUSTED + '\n'
             + ai_access.untrusted(encoded(result), 'messages')), result['events']
+
+
+def own_held(app, suggestion_id, views, sources=False):
+    """For the start's timing line: how much of the to-do's own messages the start holds, `whole` or `part`; else one word for
+    why none: `many`, `area` (none of its own accounts in one area), `unread` (its reads leave one out) or `long`."""
+    with app.store.connect() as db:
+        row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        own = source_ids(db, dict(row)) if row else []
+    held = {v['id'] for v in views} & set(own)
+    if held or not own:
+        return 'whole' if len(held) == len(set(own)) else 'part'
+    where = inline_accounts(app.config, dict(row))
+    if not where:
+        return 'area'
+    return 'unread' if len(app.read_rows(where[0], where[1], own, sources=sources)) < len(set(own)) else 'many' if len(own) > SOURCES else 'long'
 
 
 def browsing_block(app, job):

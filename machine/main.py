@@ -82,6 +82,7 @@ from machine.app.one_turn_change import OneTurnChangeApp
 from machine.app.one_turn_lookup import OneTurnLookupApp
 from machine.app.one_turn_start import OneTurnStartApp
 from machine.app.prep_context import PrepContextApp
+from machine.app.start_lookups import StartLookupsApp
 from machine.app.preparation import PreparationApp
 from machine.app.presses import PressesApp
 from machine.app.profile import ProfileApp
@@ -185,7 +186,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
+APP_MIXINS += (PrepContextApp, StartLookupsApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp, TelegramOwnApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)

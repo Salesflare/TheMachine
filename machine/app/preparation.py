@@ -24,9 +24,9 @@ import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
-from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
+from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, thread_chars
 from machine.app.recall import recall
-from machine.app import days_ahead, prep_context, start_message, start_status
+from machine.app import days_ahead, prep_context, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
@@ -979,8 +979,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
-            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
-                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
+            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s',job['job_id'],
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built,None if kept else start.spans)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -1192,6 +1192,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         job['noted']=self.has_note(job)
         briefing=self.briefing_rule(job)
         own_tools=self.own_tools(request)
+        searched=self.search_ahead(job,own_tools,pool)  # what its first memory_search would find (start_lookups.py)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
@@ -1268,6 +1269,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (machine/search/result_search.py)
             start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
+        self.add_searched(start,searched)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
                 lines=self.skills.hint_prompt(clawhub=True)
@@ -1278,7 +1280,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # after a confirmed step too, which says what else they ask (FINISH_LEFT).
             # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
             newer=request.get('_newer_reads') or ()
-            text,views=inline_block(self,job['suggestion_id'],newer,part=True)
+            text,views=inline_block(self,job['suggestion_id'],newer,part=True,sources=start_lookups.on(self.config))
+            start.own=own_held(self,job['suggestion_id'],views,start_lookups.on(self.config))
             if text:  # what it holds goes with the request: the start that is sent marks them read
                 request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                 request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
