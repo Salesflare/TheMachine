@@ -176,7 +176,7 @@ def family_asks(config):
     """Whether family asked this Machine something lately whose answer it drafts on the ChatGPT plan. OpenAI's terms leave a turn someone
     else starts out of the new sign-in (chatgpt_plan.OWN), so without OpenClaw these would come without a draft."""
     since = (timeutil.clock() - dt.timedelta(days=FAMILY_DAYS)).isoformat()
-    return any(chatgpt_plan.takes(config, ref) for ref in used_models(config)) and bool(rows(config, f"SELECT 1 FROM fleet_in WHERE kind='question' AND at>='{since}' LIMIT 1"))
+    return any(chatgpt_plan.takes(config, ref) for ref in used_models(config)) and bool(rows(config, "SELECT 1 FROM fleet_in WHERE kind='question' AND at>=? LIMIT 1", since))
 
 
 def kept_from(config, way, kind, lean):
@@ -207,10 +207,10 @@ def picked(config):
                                            f'WHERE m.model IS NOT NULL AND s.status IN {todo_states.sql(todo_states.OPEN)}')]
 
 
-def rows(config, sql):
+def rows(config, sql, *values):
     try:
         with contextlib.closing(sqlite3.connect(f'file:{Path(config["database"]).expanduser()}?mode=ro', uri=True, timeout=5)) as db:
-            return db.execute(sql).fetchall()
+            return db.execute(sql, values).fetchall()
     except (KeyError, sqlite3.Error):  # a table this Machine never made
         return []
 
