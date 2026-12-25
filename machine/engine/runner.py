@@ -15,7 +15,7 @@ import locale_prefs
 import model_fallback
 from machine.runs import run_record
 import timeutil
-from machine import feature_flags, openclaw_off
+from machine import feature_flags, mail_senders, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route
@@ -523,7 +523,7 @@ class Runner:
             return []
         with self.app.store.connect() as db:
             row = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=?', (run.job,)).fetchone()
-        to = [found.lower() for found in checks.MAIL.findall(str(action.get('to') or ''))]
+        to = [address for _, address in mail_senders.addresses(action.get('to'))]
         return [m['body'] for m in (self.app.to_do_messages(row[0]) if row else ()) if not to or any(a in m['who'] for a in to)]
 
     @staticmethod

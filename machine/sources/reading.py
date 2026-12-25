@@ -90,7 +90,8 @@ OWNER_STOPS = frozenset({'signal_unlinked', 'signal_outdated', 'whatsapp_unlinke
 
 # The owner's sign-in at Google or Microsoft ended (they withdrew the access, or it ran out): the card and Needs you ask to
 # connect it again. Nothing of ours is wrong, so it is never in the error reports, and the log says it once.
-SIGNIN_ENDED = frozenset(s + '_signin_expired' for s in ('google', 'microsoft', 'docs', 'google_meet', 'google_tasks', 'ms_todo', 'teams'))
+SIGNIN_ENDED = frozenset({'google_signin_expired', 'microsoft_signin_expired', 'docs_signin_expired', 'google_meet_signin_expired',
+                          'google_tasks_signin_expired', 'ms_todo_signin_expired', 'teams_signin_expired'})
 
 
 def signin_ended(error):
