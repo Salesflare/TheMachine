@@ -105,7 +105,10 @@ class FamilyQuestionsApp:
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         if stand_in:
             return stand_in(self.config, prompt)
-        model, thinking = self.question_model()
+        found = self.question_model()
+        if not found:  # taken out of the settings since the question began
+            raise ValueError('no model')
+        model, thinking = found
         return model_service.run(self.config, prompt, model, thinking, timeout=TIMEOUT, purpose='family_question')
 
     def question_model(self):

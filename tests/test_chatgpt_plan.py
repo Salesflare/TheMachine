@@ -102,7 +102,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(len(self.openai.calls), before)  # nothing asked, not even the model list
         with mock.patch.object(model_service, 'takes', return_value=False), \
                 mock.patch.object(help_chat, 'openclaw_model_run', return_value='by OpenClaw'):
-            app = mock.Mock(spec=['config', 'search_ask_model'], config=self.config, search_ask_model=lambda: (None, None))
+            app = mock.Mock(spec=['config', 'question_model'], config=self.config, question_model=lambda: (None, None))
             self.assertEqual(family_questions.FamilyQuestionsApp.question_turn(app, 'Hello'), 'by OpenClaw')
 
     def test_every_purpose_is_decided_on(self):
