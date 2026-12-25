@@ -236,7 +236,11 @@ try{
   assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
   const fits=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(fits);
   // The month has 61 seconds left: it counts down from there, and says why it ends
-  few=61;await ok.click();await begun();assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
+  few=61;await ok.click();await begun();
+  // A yes just before the question's mark: the mark is kept, so the Machine knows it was asked and has it asked again
+  await say({type:'session.output_transcript.delta',delta:' Shall I send it',start_ms:1000,end_ms:1800},{type:'session.input_transcript.delta',delta:' Yes',start_ms:1850,end_ms:2000},{type:'session.output_transcript.delta',delta:'?',start_ms:2050,end_ms:2200});
+  await page.waitForFunction(()=>!talk.open?.assistant);await until(()=>actions.some(a=>a.action==='talk_line'&&a.args.role==='assistant'&&a.args.text==='?'));
+  assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
   await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
   // None left and no OpenClaw to go on with: said plainly
   fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;

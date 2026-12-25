@@ -202,6 +202,16 @@ class Live(unittest.TestCase):
         self.say('user', 'Yes.', 18000, 18300)
         self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 15900})['status'], 'queued')
 
+    def test_a_question_mark_after_an_early_yes(self):
+        """Heard in a real call: the words of the question, a yes, and only then its mark. It was asked, so it is asked again."""
+        said = lambda role, text, start, end: {'role': role, 'text': text, 'from': start, 'to': end}  # noqa: E731
+        spans = [said('assistant', 'Shall I send this reply to Dana', 1000, 1800), said('user', 'Yes', 1850, 2000)]
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'not_asked')
+        spans.append(said('assistant', '? Okay, I will pass it on.', 2050, 3500))
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'over')
+        spans.append(said('user', 'Yes, do that', 9000, 9600))     # after something else the voice said: no yes to the question
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'unclear')
+
     def test_a_yes_during_the_draft_or_before_the_question_counts_for_nothing(self):
         self.assertEqual(self.asked(('user', 'Yes.', 9000, 9400), clock=None), 'not_asked')        # talked over: the question never came
         self.act('talk_end', {'id': self.talk})

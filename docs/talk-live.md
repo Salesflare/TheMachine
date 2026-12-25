@@ -123,6 +123,8 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 
 - Nothing counts before the page had the question asked (`v.askClock`), and the voice must have asked it.
 - Words that began before the question ended never count as a yes: the voice asks again. A "no" there is a no.
+- The question's mark can arrive after an early yes. It is kept as a line of its own, so the question counts as asked and is asked
+  again; without it the yes got no answer at all, and the voice once said by itself that the message was on its way.
 - The sound runs up to 2 seconds behind the session's clock. What the owner starts to say while the voice still sounds is
   kept as said before the question's end (`v.overAt`). The question goes to the voice only once the draft before it has
   sounded, and until half of the question has sounded too, no answer counts as one to it (`gptUnheard`).

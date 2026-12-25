@@ -23,7 +23,6 @@ import urllib.request
 import model_key
 from machine import feature_flags, talk_live
 from model_direct import Down
-from machine.ai.reach import NO_REDIRECTS
 from machine.config import LOG
 from machine.sources import reading as sources
 
@@ -352,12 +351,12 @@ class Cloud:
             threading.Thread(target=cloud, args=(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}), daemon=True).start()
 
 
-def cloud(config, given, call=NO_REDIRECTS.open):
+def cloud(config, given, call=None):
     """One request to the control plane with this Machine's own credential: its answer, or {'error': a fixed word, 'status'}."""
     try:
         request = urllib.request.Request(settings(config)['cloud'], method='POST', data=json.dumps(given).encode(), headers={
             'Authorization': 'Bearer ' + sources.credential(config, 'google-broker'), 'Content-Type': 'application/json'})
-        with call(request, timeout=TIMEOUT * 2 if given['do'] == 'start' else TIMEOUT) as response:
+        with (call or model_key._open)(request, timeout=TIMEOUT * 2 if given['do'] == 'start' else TIMEOUT) as response:
             found = json.loads(response.read(MAX_SDP * 2))
         return found if isinstance(found, dict) else {'error': 'other'}
     except urllib.error.HTTPError as error:

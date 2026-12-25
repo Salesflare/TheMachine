@@ -75,7 +75,8 @@ function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(stat
 function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptClean(l.text);
  if(role==='user'){const short=talkShort(text);if(!short&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
   v.odd=false;v.lastUser=text}
- gptShow(v,role,l,'keep');talkLine(v,role,text,'at'+l.from,l)}
+ // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered
+ gptShow(v,role,l,'keep');l.turn||=v.turns?.[role]||{from:l.from,text:''};talkLine(v,role,role==='assistant'&&/^\s*[?？]/.test(l.text)?('? '+text).trim():text,'at'+l.from,l)}
 function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.open[a].from-v.open[b].from))gptLine(v,role)}
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
