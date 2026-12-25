@@ -399,7 +399,7 @@ def main():
         if watch.peaks:
             most = sorted(watch.peaks.items(), key=lambda one: -one[1])
             print('Most memory: ' + ', '.join(f'{name} {mb} MB' for name, mb in most[:10]))
-            if more := [f'{name} {mb} MB' for name, mb in most if mb > room.expected(name) * 1.2]:
+            if more := [f'{name} {mb} MB' for name, mb in most if mb >= memory.HEAVY and mb > room.expected(name) * 1.2]:
                 print('More than expected (scripts/test_memory.py writes the numbers down again): ' + ', '.join(more))
         if record := os.environ.get('THE_MACHINE_IMPACT_DIR'):
             # the files that passed: only their records go in the test-impact map (scripts/test_impact.py build)

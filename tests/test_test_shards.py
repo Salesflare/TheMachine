@@ -751,12 +751,12 @@ class Memory(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             kept, maps = Path(folder, 'kept.json'), []
             kept.write_text('{"test_release.py": 700, "test_gone.py": 900, "test_test_shards.py": 800}', encoding='utf-8')
-            for n, peaks in enumerate(({'test_architecture.py': 600, 'test_test_shards.py': 90}, {'test_architecture.py': 640.4, 'test_portable.py': 499})):
+            for n, peaks in enumerate(({'test_architecture.py': 800, 'test_test_shards.py': 90}, {'test_architecture.py': 840.4, 'test_portable.py': 699})):
                 maps.append(Path(folder, f'{n}.json.gz'))
                 with gzip.open(maps[-1], 'wt', encoding='utf-8') as sink:
                     json.dump({'peaks': peaks}, sink)
-            self.assertEqual(memory.write(maps, kept), {'test_architecture.py': 640, 'test_release.py': 700})
-            self.assertEqual(json.loads(kept.read_text(encoding='utf-8')), {'test_architecture.py': 640, 'test_release.py': 700})
+            self.assertEqual(memory.write(maps, kept), {'test_architecture.py': 840, 'test_release.py': 700})
+            self.assertEqual(json.loads(kept.read_text(encoding='utf-8')), {'test_architecture.py': 840, 'test_release.py': 700})
 
     def test_the_numbers_kept_are_of_files_that_are_there(self):
         known = memory.Expected().known

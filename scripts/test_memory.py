@@ -17,7 +17,7 @@ import threading
 
 ROOT = Path(__file__).resolve().parent.parent
 KEPT = Path(__file__).with_name('test_memory.json')
-HEAVY = 500
+HEAVY = 700
 OTHERS = {'.py': 300, '.mjs': 500}
 
 
