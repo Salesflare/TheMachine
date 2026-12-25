@@ -942,6 +942,20 @@ class BatchedReview(unittest.TestCase):
         big = [{'id': i, 'body': 'x' * 40000} for i in range(4)]
         self.assertEqual([len(c) for c in batch_review.chunks(big)], [2, 2])
 
+    def test_a_long_project_name_is_cut_at_a_word(self):
+        """Dutch and German names pass the 60 characters easily, and one refused the whole finish (seen December 2026)."""
+        from machine.graph import core as graph
+        long = 'Renovatie van de gezamenlijke boerderij in de Westhoek met de buren'
+        short = 'Renovatie van de gezamenlijke boerderij in de Westhoek met'
+        answers = batch_review.Answers()
+        answers.add({'projects': {long: [1], ' Acme  VAT ': [2]}, 'stages': [{'event_id': 1, 'project': long, 'stage': 'Won'}, {'event_id': 2, 'stage': 'Won'}]}, {1, 2})
+        self.assertEqual(answers.projects, {short: [1], 'Acme VAT': [2]})
+        self.assertEqual([s.get('project') for s in answers.stages], [short, None])
+        self.assertEqual(batch_review.project_name('x' * 80), 'x' * 60)
+        self.assertEqual(batch_review.project_name('a' * 60), 'a' * 60)
+        with self.store.connect() as db:
+            self.assertTrue(graph.project_id(db, batch_review.project_name(long), '2026-12-25T10:00:00+00:00'))
+
     def test_a_first_look_sorts_what_it_read(self):
         self.assertIn('first look', prompts.batch_prompt(['work'], [], {}, {}, first_look=True))
         self.assertNotIn('first look', prompts.batch_prompt(['work'], [], {}, {}))
@@ -1144,9 +1158,24 @@ class BatchedReview(unittest.TestCase):
                 with self.assertLogs('personal-assistant', 'INFO') as logs:
                     result, runner = self.review(model)
                 self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
-                self.assertIn('batch review move left out error=ValueError', '\n'.join(logs.output))
+                self.assertIn('batch review left out field=stages error=ValueError', '\n'.join(logs.output))
                 self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
                 self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
+
+    def test_a_refused_project_label_is_left_out_alone_and_a_long_name_is_shortened(self):
+        long = 'Renovatie van de gezamenlijke boerderij in de Westhoek met de buren'
+        ids = self.commit(message('one', 'Boerderij', 'De offerte is binnen'), message('two', 'Garden', 'The plants are in'), message('three', 'Vat', 'Filed'))
+        model = Model({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in ids.values()],
+                       'projects': {long: [ids['one']], 'project:9999': [ids['two']], 'Acme VAT': [ids['three']]}})
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            result, runner = self.review(model)
+        said = '\n'.join(logs.output)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        self.assertIn('batch review shortened field=project', said)
+        self.assertIn('batch review left out field=project error=OwnerError', said)
+        self.assertNotIn('Renovatie', said)
+        self.assertEqual({r['name'] for r in self.rows('SELECT name FROM projects')}, {'Renovatie van de gezamenlijke boerderij in de Westhoek met', 'Acme VAT'})
+        self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
 
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
