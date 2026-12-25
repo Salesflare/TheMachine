@@ -17,6 +17,7 @@ meetings still ahead never crowd out the latest messages.
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import datetime as dt
 import json
@@ -183,24 +184,40 @@ def held(db, rows, area=None):
 _NAMED_BY = {'gmail.message': 'thread_id', 'salesflare.email': 'thread_id', 'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
              'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id',
              'x.mention': 'conversation_id', 'intercom.conversation': 'conversation_id'}
-# The Only you messages that can be in one conversation, and the message itself when it is one: more than those that are, never fewer. A key
-# that is no text or whole number is written another way in Python, and a phone's chat id can be any other key as it is: both are looked at.
+# The Only you messages that can be in one conversation, and the message itself when it is one: more than those that are, never fewer. Looked
+# at too: a key that is no text or whole number SQLite can hold (Python writes it another way), a phone's chat id (it can be any other key as
+# it is) and a Slack channel the asked key starts with.
 _NEAR = """SELECT e.id,e.kind,e.metadata FROM (SELECT event_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(:ids)) UNION
  SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(:nodes))) h LEFT JOIN events e ON e.id=h.event_id
- WHERE h.event_id=:id OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),:path) AS TEXT)=:key OR json_type(coalesce(nullif(e.metadata,''),'{}'),:path) NOT IN ('text','integer','null')
- OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),'$.chat_id') AS TEXT)=:thread"""
+ WHERE h.event_id=:id OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),:path) AS TEXT)=:key
+ OR json_type(coalesce(nullif(e.metadata,''),'{}'),:path) NOT IN ('text','integer') OR typeof(json_extract(coalesce(nullif(e.metadata,''),'{}'),:path))='real'
+ OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),'$.chat_id') AS TEXT)=:thread
+ OR (e.kind='slack.message' AND substr(:thread,1,4+length(json_extract(coalesce(nullif(e.metadata,''),'{}'),'$.channel_id')))='sl:'||json_extract(coalesce(nullif(e.metadata,''),'{}'),'$.channel_id')||':')"""
+
+
+@contextlib.contextmanager
+def one_moment(db):
+    """Every read in here sees the database at one moment: what moves from one reason to be private to another in between (a project
+    split, a label taken off as its thread is kept private) is seen under one of them."""
+    if db.in_transaction:
+        yield
+        return
+    db.execute('BEGIN')
+    try:
+        yield
+    finally:
+        db.execute('COMMIT')  # nothing was written
 
 
 def only_you_near(db, row, meta, thread):
     """Whether this message, or one of its conversation, is in an Only you project: the same answer as looking in
-    graph.hidden_event_ids and shared_graph.threads_of, without loading them. None: they have to be loaded."""
+    graph.hidden_event_ids and shared_graph.threads_of, without loading them. None: they have to be loaded. In one_moment."""
     name = _NAMED_BY.get(row['kind'])
     if not name or not meta.get(name) or type(meta[name]) not in (str, int):
         return None
     ids = sorted(graph.hidden_project_ids(db))
     if not ids:
         return False
-    # one statement: a message put in a project meanwhile is either in all of it or in none
     near = db.execute(_NEAR, {'ids': json.dumps(ids), 'nodes': json.dumps([f'project:{i}' for i in ids]), 'id': row['id'], 'path': f'$.{name}', 'key': str(meta[name]), 'thread': thread}).fetchall()
     return any(r['id'] is None or r['id'] == row['id'] or shared_graph.thread_of(r['kind'], json.loads(r['metadata'] or '{}'), r['id']) == thread for r in near)
 
@@ -234,7 +251,7 @@ def held_check(db, area=None, few=False, own=None):
         if own is not None:
             return False
         with timing.phase('only_you_load'):
-            if few and 'hidden' not in loaded:
+            if few:  # never from what an earlier row loaded: it may have changed
                 meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
                 near = only_you_near(db, r, meta, thread)
                 if near is not None:
@@ -249,9 +266,10 @@ def held_check(db, area=None, few=False, own=None):
     def check(r):
         if r['kind'] in CODING_SESSIONS:
             return own is None or r['account_id'] not in own
-        thread, (verdict, hand) = call(r)
-        if only_you(r, thread):
-            return True
+        with one_moment(db) if few else contextlib.nullcontext():
+            thread, (verdict, hand) = call(r)
+            if only_you(r, thread):
+                return True
         # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
         return ((own is None and (verdict == 'sensitive' or hand == 'private')) or (verdict == 'personal' and area == 'work')
                 or (verdict in ('client', 'internal') and area == 'personal'))

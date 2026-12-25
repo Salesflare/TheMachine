@@ -96,6 +96,8 @@ class OnlyYouNear(unittest.TestCase):
         pairs = ((('gmail.message', {'thread_id': 7}), ('gmail.message', {'thread_id': '7'}), True), (('gmail.message', {'thread_id': True}), ('gmail.message', {'thread_id': 'True'}), True),
                  (('gmail.message', {'thread_id': 1e20}), ('gmail.message', {'thread_id': '1e+20'}), True), ((phone_threads.KINDS[0], {'chat_id': 'wa:3'}), ('whatsapp.message', {'chat_id': '3'}), True),
                  (('whatsapp.message', {'chat_id': '3'}), (phone_threads.KINDS[0], {'chat_id': 'wa:3'}), True), (('signal.message', {'chat_id': '3'}), ('imessage.message', {'chat_id': '3'}), True),
+                 (('gmail.message', {'thread_id': 2**63}), ('gmail.message', {'thread_id': str(2**63)}), True), (('gmail.message', {'thread_id': float('nan')}), ('gmail.message', {'thread_id': 'nan'}), True),
+                 (('slack.message', {'channel_id': 'C', 'thread_ts': 'D:1.2'}), ('slack.message', {'channel_id': 'C:D', 'message_ts': '1.2'}), True),
                  (('gmail.message', {'thread_id': 'a'}), ('gmail.message', {'thread_id': 'A'}), False), (('gmail.message', {'thread_id': '3'}), ('salesflare.email', {'thread_id': '3'}), False),
                  (('slack.message', {'channel_id': 'C', 'message_ts': '1'}), ('slack.message', {'channel_id': 'C', 'message_ts': '2'}), False),
                  (('slack.message', {'channel_id': 'C', 'message_ts': '1'}), ('slack.message', {'channel_id': 'C', 'message_ts': '2', 'thread_ts': '1'}), True))
@@ -107,7 +109,8 @@ class OnlyYouNear(unittest.TestCase):
             with self.store.connect() as db:
                 one, two = (dict(db.execute('SELECT * FROM events WHERE source_id=?', (f's{n}-{m}',)).fetchone()) for m in (0, 1))
                 db.execute('DELETE FROM event_projects'); db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,1,'owner',?)", (one['id'], AT))
-                self.assertEqual((knowledge.held_check(db, None, few=True)(two), knowledge.held_check(db, None)(two)), (hidden, hidden), (kept, asked))
+                near = events.message_check(db, self.config, None, few=True)(two)  # a SQLite that can't read a NaN fails: hidden too
+                self.assertEqual((bool(near), knowledge.held_check(db, None)(two)), (hidden, hidden), (kept, asked))
 
     def test_people_kept_private_and_only_you_projects_together(self):
         """What a to-do's start may list for a teammate (events.start_check): someone kept private, by mark or by rule, on the message or another of
@@ -183,6 +186,72 @@ class OnlyYouNear(unittest.TestCase):
                     mine.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(2,1,'owner',?)", (AT,))
             t = threading.Thread(target=other); t.start(); t.join()
             self.assertTrue(check(rows[1]))
+
+    def changed_during(self, name, change, before=()):
+        """What a check says of message 2 when another connection commits `change` right after the check's own call to graph/knowledge `name`."""
+        with self.store.connect() as db:
+            for sql in ("INSERT INTO projects(id,name,visibility,created_at) VALUES(1,'P','only_you','x'),(2,'Q','only_you','x')", *before):
+                db.execute(sql)
+        done = []
+
+        def other():
+            with self.store.connect() as mine:
+                mine.execute('BEGIN IMMEDIATE')
+                for sql in change:
+                    mine.execute(sql)
+
+        def after(real):
+            def run(*args, **more):
+                out = real(*args, **more)
+                if not done:
+                    done.append(1)
+                    t = threading.Thread(target=other); t.start(); t.join()
+                return out
+            return run
+        owner = {'hidden_project_ids': graph, 'thread_of': shared_graph, 'only_you_near': knowledge}[name]
+        with self.store.connect() as db:
+            row = self.rows(db)[1]
+            with mock.patch.object(owner, name, after(getattr(owner, name))):
+                said = knowledge.held_check(db, None, few=True)(row)
+        self.assertTrue(done)
+        with self.store.connect() as db:
+            self.assertTrue(knowledge.held_check(db, None, few=True)(row))  # private after it too
+        return said
+
+    def test_a_project_split_during_a_look_never_shows_its_conversation(self):
+        for n in (1, 2):
+            self.message(n, 'gmail.message', {'thread_id': 't'})
+        self.assertTrue(self.changed_during('hidden_project_ids', ("INSERT INTO projects(id,name,visibility,created_at) VALUES(3,'R','only_you','x')", 'UPDATE event_projects SET project_id=3'),
+                                            ("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(1,1,'owner','x')",)))
+
+    def test_from_a_project_to_kept_private_and_back_during_a_look(self):
+        for n in (1, 2):
+            self.message(n, 'gmail.message', {'thread_id': 't'})
+        label, hand = "INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(1,1,'owner','x')", "INSERT INTO share_threads(thread,hand,at) VALUES('gm:t','private','x')"
+        off = {label: 'DELETE FROM event_projects', hand: 'DELETE FROM share_threads'}
+        for name in ('thread_of', 'hidden_project_ids', 'only_you_near'):
+            for had, gets in ((label, hand), (hand, label)):
+                with self.subTest(after=name, had=had[:26]):
+                    with self.store.connect() as db:
+                        for table in ('event_projects', 'share_threads', 'projects'):
+                            db.execute(f'DELETE FROM {table}')  # noqa: S608 - fixed names, a test
+                    self.assertTrue(self.changed_during(name, (off[had], gets), (had,)))
+
+    def test_a_load_for_one_kind_is_never_used_for_a_later_conversation(self):
+        self.message(1, 'calendar.event', {'recurring_event_id': 'r'})
+        for n in (2, 3):
+            self.message(n, 'gmail.message', {'thread_id': 't'})
+        with self.store.connect() as db:
+            db.execute("INSERT INTO projects(id,name,visibility,created_at) VALUES(1,'P','only_you','x')")
+        with self.store.connect() as db:
+            rows, check = self.rows(db), knowledge.held_check(db, None, few=True)
+            self.assertFalse(check(rows[0]))
+
+            def other():
+                with self.store.connect() as mine:
+                    mine.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(2,1,'owner','x')")
+            t = threading.Thread(target=other); t.start(); t.join()
+            self.assertTrue(check(rows[2]))
 
     def test_a_look_that_fails_hides_and_stays_hidden(self):
         self.message(1, 'gmail.message', {'thread_id': 't', 'from': 'a@b.example'})
