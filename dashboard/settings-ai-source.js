@@ -4,7 +4,7 @@
 // account's AI step (a hop, to=ai). Nothing shows without that view: a self-hosted Machine, or a control plane that doesn't offer it, keeps
 // the panel as it was.
 // aiSrc.busy: the pick on its way ({want}), shown before the account answers.
-// aiSrc.said: this box says the own plan's limit, so the panel below and the banner above it don't again.
+// aiSrc.said: this box says the own plan's limit, or Included AI used up (not the limit of the plan that then does the work), so the panel below and the banner above it don't again.
 var aiSrc={};
 document.head.append(Object.assign(document.createElement('style'),{textContent:`#ai-source{margin-bottom:var(--sp-3)}.ai-other{margin-top:4px;color:var(--muted);font-size:var(--fs-sm)}`}));
 const aiHop=(d,label,cls)=>d.hop?html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="ai"><button class="${cls}">${label}</button></form>`:'';
@@ -29,7 +29,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
  // why it didn't finish, from the account's `why` (the probe's word, or not_listed); none from an older account
  const why=w=>({timeout:t('Your AI didn’t answer in time.'),rate_limit:t('Your AI is at its usage limit.'),billing:t('Your AI is at its usage limit.'),auth:t('Your sign-in didn’t work.')}[w]||'');
  // Their own plan at its limit: the sign-in works, so Included AI until the reset is the one button. Standing in: until when
- const mine=!inc&&!on&&a.own&&!moving&&!a.error,own=aiOwn(),p=state.model_pause,test=mine&&a.signed_in&&state.ai_test?.at===a.signed_in.at?state.ai_test:null,going=['starting','testing'].includes(test?.state),bad=test?.state==='failed',ended=mine&&!going&&(own.ended||bad&&test.why==='auth'),stands=mine&&!ended&&!going&&(p?.included||a.standin),limit=mine&&!ended&&!stands&&!going&&!bad&&(p?.standin||test?.state==='limit'),when=pauseWhen(p?.until);aiSrc.said=!!(stands||limit);
+ const mine=!inc&&!on&&a.own&&!moving&&!a.error,own=aiOwn(),p=state.model_pause,test=mine&&a.signed_in&&state.ai_test?.at===a.signed_in.at?state.ai_test:null,going=['starting','testing'].includes(test?.state),bad=test?.state==='failed',ended=mine&&!going&&(own.ended||bad&&test.why==='auth'),stands=mine&&!ended&&!going&&(p?.included||a.standin),limit=mine&&!ended&&!stands&&!going&&!bad&&(p?.standin||test?.state==='limit'),when=pauseWhen(p?.until);aiSrc.said=!!(stands||limit||full&&!(o?.state==='on'&&p));
  const said=none?t('Nothing of your own is connected yet. Included AI keeps working until you connect one.'):moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):a.error&&on&&!inc&&!full?t('Included AI is still doing the work.')
   :going?test.state==='starting'?t('Signed in. Starting up, about a minute…'):t('Signed in. Asking your AI a short question…')
   :ended?bad?t('Your sign-in didn’t work.'):own.name?t('Your {} sign-in ended.',own.name):t('Your AI’s sign-in ended.')
