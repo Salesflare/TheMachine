@@ -1171,7 +1171,7 @@ class Talk:
     def refresh(self, env, release=False):
         """Asks the Gateway, and asks again before a "no" counts: just after a restart it first says it is warming up, then
         gives a provisional "no" (AGAIN_SECONDS). A "no" that was already known needs no second look. Without any answer, what
-        was known stays and the next look asks again after a minute."""
+        was known stays and the next look asks again after a minute. A sleep that says True (the app stops) ends it."""
         try:
             with self.lock:
                 before = self.ready[1] if self.ready else None
@@ -1187,7 +1187,8 @@ class Talk:
                         break
                 if errors >= 3 or openclaw_off.on(self.config):
                     break
-                self.sleep(LOOK_SECONDS if noes == 2 or (noes and errors) else AGAIN_SECONDS)
+                if self.sleep(LOOK_SECONDS if noes == 2 or (noes and errors) else AGAIN_SECONDS):
+                    return  # the app stops: a "no" so far is no answer, so what was known stays kept
             if openclaw_off.on(self.config):
                 seen = {'ready': False, 'model': ''}
             with self.lock:

@@ -135,8 +135,8 @@ try{
   testing={state:'works',at:'2026-12-24T10:00:00+00:00'};await open('hosted');await box.getByText('Signed in. Starting up, about a minute…').waitFor();testing=null;
   ai=view({source:'own',want:'own',own:true});await open('hosted');await again.waitFor();
   // the picked tab is in view on a phone, also once its row's words got wider (a translation comes later)
-  await page.evaluate(()=>document.querySelectorAll('#settings-tabs button').forEach(b=>b.append(' tab')));await page.waitForTimeout(200);
-  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#settings-tabs').getBoundingClientRect(),b=document.querySelector('#settings-tabs [aria-selected="true"]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1}),tag);
+  await page.evaluate(()=>document.querySelectorAll('#settings-tabs button').forEach(b=>b.append(' tab')));
+  await page.waitForFunction(()=>{const r=document.querySelector('#settings-tabs').getBoundingClientRect(),b=document.querySelector('#settings-tabs [aria-selected="true"]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1});
   await open('hosted');await again.waitFor();
   assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().top-document.querySelector('#ai-source').getBoundingClientRect().bottom>=8),tag);
   // And back to Included, any time

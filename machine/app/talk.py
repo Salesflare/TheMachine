@@ -119,7 +119,8 @@ class TalkApp(TalkSteps):
         if getattr(self, '_talk', None) is None:
             with self.store.connect() as db:
                 could = not openclaw_off.on(self.config) and voice_prefs.known(db, 'talk_ready') == 'yes'
-            self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)}, could=could, keep=self.talk_known)
+            self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)}, could=could, keep=self.talk_known,
+                                        sleep=self.stop.wait if getattr(self, 'stop', None) else time.sleep)
         return self._talk
 
     def talk_known(self, ready):
