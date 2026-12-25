@@ -54,6 +54,7 @@ import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
+from machine.routines import examples as routine_examples
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
@@ -394,7 +395,8 @@ class RoutinesApp:
         now = timeutil.clock()
         with self.store.connect() as db:
             out = {'routines': routines.view(db, today=self.routines_now().date().isoformat()), 'suggested': routines.view(db, ('suggested',)), 'trying': routines.view(db, ('trying',)),
-                   'templates': routine_templates.view(db, self.cleanup_spam_needs(), self.config)}
+                   'templates': routine_templates.view(db, self.cleanup_spam_needs(), self.config),
+                   'examples': routine_examples.view(db, self.config.get('accounts'))}
             for routine in out['routines']:  # a week of good runs: turn the old OpenClaw job off? (only while it is on)
                 row = routines.get(db, routine['id'])
                 routine['old_job'] = not openclaw_off.on(self.config) and routines.old_job_due(db, row, now) and routine_imports.still_on(self.config, row['origin'][9:])
