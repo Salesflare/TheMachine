@@ -238,7 +238,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   does, and never one of a connected AI.
 - **Handled says who is next.** In a batched review's answer, a to-do the owner did their part of names who has the next
   step (`handled`'s `next`): nobody closes it (it looks done, then closes after a day), someone else puts it under Waiting on
-  others with what it waits for, and the owner leaves it open (`BatchReviewApp.batch_apply`).
+  others with what it waits for, and the owner leaves it open (`BatchReviewApp.batch_apply`; `review_handled_next`, on).
 - **One refused project move never fails a review.** A batched review's finish leaves out a move or project condition it
   can't save (no condition named, a stage the board lacks) and saves the rest; an agent turn is told and finishes again
   (`ReviewStore.finish_analysis`).

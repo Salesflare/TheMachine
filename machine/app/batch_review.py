@@ -62,7 +62,7 @@ from machine.runs import note_history
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
-from machine import model_reply
+from machine import feature_flags, model_reply
 from machine.app import review_loop
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
@@ -397,7 +397,7 @@ class BatchReviewApp:
             memory_use.record(self.store, 'review', memory_rows, run_id)  # what this run read of what was learned
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
-                run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+                run_stamp.given(db, run_id, [('review.batch_instructions', instructions(self.handled_next_on()))], started)
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
@@ -490,7 +490,7 @@ class BatchReviewApp:
         if long and first_look:
             self.note_look_reason('too_long')
         status = self.action('status', {'_review_session': session})
-        context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
+        context = dict(handled_next=self.handled_next_on(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
         room = message_room(accounts, status, claim, context)
@@ -678,11 +678,12 @@ class BatchReviewApp:
                 updated.add(str(args.get('card_id')))
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
+        says_next = self.handled_next_on()
         for entry in entries(answer, 'handled'):
             args = picked(entry, HANDLED_KEYS)
             args['event_ids'] = ids_in(args.get('event_ids'))
             what = f"handled {args.get('suggestion_id')}"
-            turn = 'nobody' if args.get('paid') is True or args.get('plan_changed') is True else entry.get('next')
+            turn = 'nobody' if args.get('paid') is True or args.get('plan_changed') is True or not says_next else entry.get('next')
             if turn == 'owner' or turn == 'other' and str(args.get('suggestion_id')) in updated:
                 continue  # part of it is still the owner's: it stays open; or this answer's to-do entry already says it waits
             if turn == 'other' and not id_refusal('looks_handled', args):
@@ -715,6 +716,10 @@ class BatchReviewApp:
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
+
+    def handled_next_on(self):
+        """Whether a handled entry says who is next (flag review_handled_next, on unless config says false)."""
+        return feature_flags.on(self.config, 'review_handled_next')
 
     def waits_instead(self, handled, waiting_on):
         """A handled entry whose next step is someone else's, as the suggest that puts that to-do under Waiting on others

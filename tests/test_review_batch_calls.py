@@ -286,6 +286,19 @@ class BatchedReview(unittest.TestCase):
         self.assertIn('say waiting_on', told[0])
         self.assertEqual((row['status'], row['handled_hint']), ('pending', None))
 
+    def test_with_the_flag_off_the_words_and_the_handling_are_as_before(self):
+        from machine import feature_flags
+        self.assertTrue(feature_flags.on({}, 'review_handled_next'))
+        on, off = prompts.instructions(), prompts.instructions(False)
+        self.assertEqual(on.replace(prompts.HANDLED_FIELDS, '').replace(prompts.HANDLED_NEXT, ''), off)
+        self.app.config['review_handled_next'] = False
+        asked = self.commit(message('ask', 'Plans', 'Can you send the plans?'))['ask']
+        sid = self.store.suggest('plans', 'Send Sam the plans', 'Sam needs them.', [asked])['id']
+        model = Model({'handled': [{'suggestion_id': sid, 'next': 'other', 'waiting_on': 'Sam to answer', 'reason': 'Looks handled: sent the plans', 'event_ids': [asked]}]})
+        self.review(model)
+        self.assertTrue(model.prompts[0].startswith(off))
+        self.assertTrue(self.rows('SELECT handled_hint FROM suggestions')[0]['handled_hint'])
+
     def test_what_a_handled_to_do_waits_for_closes_it_when_it_arrives(self):
         """It waits under Waiting on others with the step and who; their answer is shown with it, and with nothing left it
         looks done and closes a day later by itself."""
