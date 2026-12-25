@@ -62,14 +62,14 @@ from machine.runs import note_history
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
-from machine import model_reply
+from machine import feature_flags, model_reply
 from machine.app import review_loop
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
-from machine.text import encoded
+from machine.text import encoded, no_you
 from models import background_model
 from timeutil import now
 
@@ -118,7 +118,7 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id', 'gateway_message_id')
 SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
-HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')
+HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')  # and next, waiting_on (batch_apply)
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
@@ -397,7 +397,7 @@ class BatchReviewApp:
             memory_use.record(self.store, 'review', memory_rows, run_id)  # what this run read of what was learned
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
-                run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+                run_stamp.given(db, run_id, [('review.batch_instructions', instructions(self.handled_next_on()))], started)
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
@@ -490,7 +490,7 @@ class BatchReviewApp:
         if long and first_look:
             self.note_look_reason('too_long')
         status = self.action('status', {'_review_session': session})
-        context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
+        context = dict(handled_next=self.handled_next_on(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
         room = message_room(accounts, status, claim, context)
@@ -622,7 +622,7 @@ class BatchReviewApp:
         saved, or its save failed).
         A to-do whose save itself failed is not in refused: finish_analysis holds it back (review_saves.take) without a
         deferral. An entry in the wrong shape is told back, and the messages it names count as refused."""
-        told, newer, refused, saved_ids = [], [], set(), set()
+        told, newer, refused, saved_ids, updated = [], [], set(), set(), set()  # updated: the open to-dos its to-do entries changed
         stamp = {'_session': session, '_run': run_id}
         for key in ('todos', 'handled', 'promises', 'facts', 'handoffs_taken', 'roles'):
             for item in shaped(answer, key)[1]:
@@ -675,12 +675,25 @@ class BatchReviewApp:
                 saved_ids.update(failed)  # settled: the store holds them back
             else:
                 saved_ids.update(args['event_ids'])
+                updated.add(str(args.get('card_id')))
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
+        says_next = self.handled_next_on()
         for entry in entries(answer, 'handled'):
             args = picked(entry, HANDLED_KEYS)
             args['event_ids'] = ids_in(args.get('event_ids'))
-            call('looks_handled', args, f"handled {args.get('suggestion_id')}")
+            what = f"handled {args.get('suggestion_id')}"
+            turn = 'nobody' if args.get('paid') is True or args.get('plan_changed') is True or not says_next else entry.get('next')
+            if turn == 'owner' or turn == 'other' and str(args.get('suggestion_id')) in updated:
+                continue  # part of it is still the owner's: it stays open; or this answer's to-do entry already says it waits
+            if turn == 'other' and not id_refusal('looks_handled', args):
+                waits = self.waits_instead(args, entry.get('waiting_on'))
+                if waits:
+                    call('suggest', waits, what)
+                else:
+                    told.append(f'{what}: next is other, so say waiting_on: that step and who, like "Sam to send the signed form"')
+                continue
+            call('looks_handled', args, what)
         for entry in entries(answer, 'promises'):
             args = picked(entry, PROMISE_KEYS)
             if 'event_ids' in args:
@@ -703,6 +716,22 @@ class BatchReviewApp:
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
+
+    def handled_next_on(self):
+        """Whether a handled entry says who is next (flag review_handled_next, on unless config says false)."""
+        return feature_flags.on(self.config, 'review_handled_next')
+
+    def waits_instead(self, handled, waiting_on):
+        """A handled entry whose next step is someone else's, as the suggest that puts that to-do under Waiting on others
+        (Store.wait_on_others): its own title, and what was done as its words. None without a step to wait for."""
+        waiting_on, reason = (' '.join(v.split()) if isinstance(v, str) else '' for v in (waiting_on, handled.get('reason')))
+        if not 3 <= len(waiting_on) <= 200:
+            return None
+        with self.store.connect() as db:
+            card = db.execute('SELECT title,body FROM suggestions WHERE id=?', (str(handled['suggestion_id']),)).fetchone()
+        reason = no_you(re.sub(r'^looks handled:\s*', '', reason, flags=re.I))
+        return {'card_id': handled['suggestion_id'], 'event_ids': handled['event_ids'], 'waiting_on': waiting_on,
+                'title': card['title'][:90] if card else waiting_on[:90], 'body': (reason[:1].upper() + reason[1:] or (card['body'] if card else waiting_on))[:700]}
 
     def batch_role_node(self, event_id, who=None):
         """The Graph node a role is for: who (an address or graph identifier the message names), else the message's
