@@ -224,6 +224,7 @@ class OursFirst(unittest.TestCase):
         voice_input._providers.clear()
         self.addCleanup(voice_input._providers.clear)
         run = mock.Mock(return_value=mock.Mock(stdout='[{"id": "openai", "configured": true}]'))
+        self.enterContext(mock.patch.object(voice_input.openclaw_cli, 'try_run', run))
         for _ in range(3):
             self.assertTrue(voice_input.openai_ready(config, run))
             self.assertTrue(voice_notes.ready(config, run))

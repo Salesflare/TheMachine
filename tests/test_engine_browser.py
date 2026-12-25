@@ -1157,6 +1157,7 @@ class WhoHasControl(unittest.TestCase):
         gateway = self.gateway({'ok': True, 'payload': said})
         self.owner(gateway.port)  # its port
         app = SimpleNamespace(config={'openclaw_off': 'lean', 'openclaw_config': str(self.home / 'openclaw.json')})
+        app.plan_usage = lambda: ModelPacingApp.plan_usage(app)
         self.assertEqual(ModelPacingApp.read_model_usage(app), said)
         self.assertEqual(app.model_usage, [{'provider': 'openai', 'name': 'ChatGPT', 'windows': [{'label': '5h', 'used': 12, 'reset': reset}]}])
         self.assertEqual([a['method'] for a in gateway.asked], ['connect', 'usage.status'])  # and no `openclaw` command
