@@ -18,6 +18,7 @@ class SpeedDays(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
         speed_days._waiting.clear(); self.addCleanup(speed_days._waiting.clear)
+        speed_days._parts.clear(); self.addCleanup(speed_days._parts.clear)
 
     def report(self):
         with self.store.connect() as db:
@@ -36,6 +37,30 @@ class SpeedDays(unittest.TestCase):
                          [('2026-12-22', 'slow_list', 1, 8, 7.5), (DAY, 'graph', 3, 90, 60)])
         self.assertAlmostEqual(found['days'][1]['middle'], 20, delta=1)  # in steps of 5%
         self.assertEqual({k for d in found['days'] for k in d}, {'day', 'what', 'n', 'seconds', 'longest', 'middle'})
+
+    def test_the_slowest_part_of_the_longest_start_of_a_day(self):
+        def told():
+            speed_days.keep(self.store.connect)
+            return [(d['day'], d.get('part'), d.get('part_seconds')) for d in self.report()['days'] if d['what'] == 'context']
+        speed_days.start(3, {'files': 1.5, 'base': 1.2}, DAY)
+        speed_days.start(11.1, {'base': 9.04, 'files': 1.5}, DAY)
+        speed_days.start(5, {'related': 4}, DAY)
+        speed_days.start(4, {}, '2026-12-22')  # one put together before: no parts
+        self.assertEqual(told(), [('2026-12-22', None, None), (DAY, 'base', 9)])
+        speed_days.start(6, {'files': 6}, DAY)  # shorter, later
+        speed_days.start(8, {'base': 7}, DAY)
+        self.assertEqual(told()[1], (DAY, 'base', 9))
+        speed_days.start(20, {'Sam Example': 19}, DAY)  # a name that isn't in the list never leaves
+        self.assertEqual(told()[1], (DAY, 'other', 19))
+        self.assertEqual([d['what'] for d in self.report()['days']], ['context', 'context'])
+        self.assertEqual(self.report()['days'][1]['n'], 6)
+
+    def test_a_part_that_could_not_be_written_is_kept_for_the_next_time(self):
+        speed_days.start(11, {'base': 9}, DAY)
+        with self.assertRaises(OSError):
+            speed_days.keep(lambda: (_ for _ in ()).throw(OSError('locked')))
+        speed_days.keep(self.store.connect)
+        self.assertEqual(self.report()['days'][0]['part'], 'base')
 
     def test_a_size_class_never_the_number_of_messages(self):
         speed_days.note('graph', 1, DAY); speed_days.keep(self.store.connect)

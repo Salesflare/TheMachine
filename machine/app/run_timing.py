@@ -47,8 +47,8 @@ class RunTimingApp:
         """The app itself asks the model now, for this to-do's run (one_turn.py, one_turn_change.py)."""
         self._timed(job_id).setdefault('asked', time.time())
 
-    def run_admitted(self, job_id, build, runner):
-        self._timed(job_id).update(admitted=time.time(), build=build, runner=runner)
+    def run_admitted(self, job_id, build, runner, spans=None):
+        self._timed(job_id).update(admitted=time.time(), build=build, runner=runner, spans=spans or {})
 
     def preparation_model_call_action(self, name, args, owner_dashboard=False):
         """One model call of a to-do's run ended (the bridge): how long it took and when its first byte came."""
@@ -83,9 +83,10 @@ class RunTimingApp:
                 chat_model.main(self.config)[1]
             tools = sum(max(0.0, _at(c['finished_at']) - _at(c['started_at'])) for c in calls if c['finished_at'])
             known = bool(times.get('turns'))
-            for what, took in (('context', times.get('build')), ('first_call', max(0.0, _at(calls[0]['started_at']) - begun) if calls and begun else None)):
-                if took is not None:
-                    speed_days.note(what, took)
+            if times.get('build') is not None:
+                speed_days.start(times['build'], times.get('spans') or {})
+            if calls and begun:
+                speed_days.note('first_call', max(0.0, _at(calls[0]['started_at']) - begun))
             LOG.info('preparation run timing job=%s path=%s one_turn=%s why=%s asked=%s status=%s press_to_model=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
                      'turns=%s model_time=%s failed_turns=%s calls=%s tool_time=%.1fs failed_calls=%s tries=%s model=%s effort=%s tokens_in=%s tokens_out=%s',
                      _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', _word(times.get('why') or '-'), 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
