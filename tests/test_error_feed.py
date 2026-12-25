@@ -504,12 +504,23 @@ class Sources(Base):
 
     def test_a_sign_in_or_permission_error_is_reported_at_once(self):
         store = machine_main.Store(self.path)
-        store.failed('salesflare-google-meet', sources.SourceError('google_meet_signin_expired', 401), 'google_meet')
+        store.failed('acme-slack', sources.SourceError('slack_http', 401), 'slack')
         store.failed('work-trello', sources.SourceError('trello_http', 403), 'trello')
         with store.connect() as db:
             rows = sorted(tuple(r) for r in db.execute('SELECT message,location FROM error_feed'))
-        self.assertEqual(rows, [('google_meet_signin_expired: HTTP unauthorized', 'sync:google_meet'),
+        self.assertEqual(rows, [('slack_http: HTTP unauthorized', 'sync:slack'),
                                 ('trello_http: HTTP forbidden', 'sync:trello')])
+
+    def test_a_google_or_microsoft_sign_in_that_ended_is_never_reported(self):
+        store = machine_main.Store(self.path)
+        ended = [('gmail:google_signin_expired', None, 'gmail'), ('calendar:google_signin_expired_run_gog_auth_add', None, 'calendar'),
+                 ('outlook:microsoft_signin_expired', 401, 'outlook'), ('docs_signin_expired', 401, 'docs'), ('google_meet_signin_expired', 401, 'google_meet'),
+                 ('google_tasks_signin_expired', 401, 'google_tasks'), ('ms_todo_signin_expired', 401, 'ms_todo'), ('teams_signin_expired', 401, 'teams')]
+        for category, status, service in ended * 2:
+            store.failed('acme-' + service, sources.SourceError(category, status, retry_after=60), service)
+        with store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM checkpoints WHERE error IS NOT NULL').fetchone()[0], len(ended))  # its card says so
 
     def test_what_counts_as_transient(self):
         for status in (429, 500, 502, 503, 504):

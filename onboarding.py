@@ -99,7 +99,7 @@ HINTS = (
     ('outlook:microsoft_signin_pending', 'Microsoft is still taking the new sign-in; it retries by itself'),
     ('microsoft_broker_busy', 'Microsoft is still taking the new sign-in; it retries by itself'),
     ('microsoft_signin_blocked', 'your organization’s Microsoft rules don’t let The Machine in: ask your admin to allow it; it retries by itself'),
-    ('outlook:microsoft_signin_expired', 'the Microsoft sign-in expired or was revoked: connect the account again'),
+    *((k, f'the {n} sign-in expired or was revoked: connect the account again') for k, n in (('outlook:microsoft_signin_expired', 'Microsoft'), ('gmail:google_signin_expired', 'Google'), ('calendar:google_signin_expired', 'Google'))),
     ('outlook:not_signed_in', 'sign in to Microsoft: assistant connect outlook'),
     ('microsoft_graph_not_configured', 'set your app registration: assistant connect outlook'),
     ('microsoft_scope_not_granted', 'the Microsoft account did not grant this; connect it again'),

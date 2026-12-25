@@ -19,6 +19,7 @@ without one, as before."""
 from __future__ import annotations
 
 import base64
+import datetime as dt
 import json
 import os
 from pathlib import Path
@@ -36,6 +37,16 @@ PROVIDERS = ('google', 'microsoft', 'zoom', 'stripe', 'slack', 'google_meet', 'g
 REVOKES_AT_GOOGLE = False  # the control plane's agent reads this: older versions revoked at Google, which ends the grant everywhere
 GOOGLE_REMOVE = 'myaccount.google.com/permissions'
 MICROSOFT_REMOVE = 'myapps.microsoft.com (work) or account.live.com/consent/Manage (personal)'
+
+
+ENDED_RETRY = 3 * 3600  # seconds between tries of a sign-in that ended; signing in again reads at once (kept_after)
+ENDED = ('access was revoked', 'this Machine has no sign-in')  # the broker's words for it, after which only a new sign-in helps
+
+
+def ended(status, reply):
+    """Whether the broker says this sign-in ended: the owner withdrew the access at Google or Microsoft, or no copy is
+    left. By its words: a 401 alone can also be the broker not knowing this Machine for a moment, which passes."""
+    return status == 401 and isinstance(reply, dict) and str(reply.get('error') or '').startswith(ENDED)
 
 
 class GrantError(Exception):
@@ -195,6 +206,19 @@ def _kept_since(config, provider, email):
         return time.time()
 
 
+def kept_after(config, account, since):
+    """Whether this broker account was signed in again after `since` (an ISO time), as after a restart in between."""
+    service = account.get('service') or 'gmail'
+    own = {'gmail': ('google',), 'calendar': ('google',), 'docs': ('google', 'google_docs', 'microsoft')}.get(
+        service, (service,) if service in PROVIDERS else ('microsoft',))
+    try:
+        when = dt.datetime.fromisoformat(since).timestamp()
+        email = account.get('signin') or account.get('email')
+        return path(config).stat().st_mtime > when and any(has(config, p, email) and _kept_since(config, p, email) > when for p in own)
+    except (OSError, TypeError, ValueError, GrantError):
+        return False
+
+
 def forget(config, provider, email, revoke=True, older_than=None):
     """Forget a sign-in here. Nothing is revoked at Google or Microsoft (the module docstring says why). Returns
     'forgotten', or None when nothing was kept. revoke: a disconnect the owner sees, which leaves a receipt (False for
@@ -218,13 +242,11 @@ def forget(config, provider, email, revoke=True, older_than=None):
 
 def _now():
     import timeutil
-    import datetime as dt
     return timeutil.stamp()
 
 
 def _age_minutes(stamp):
     import timeutil
-    import datetime as dt
     try:
         return (timeutil.clock() - dt.datetime.fromisoformat(stamp)).total_seconds() / 60
     except (TypeError, ValueError):

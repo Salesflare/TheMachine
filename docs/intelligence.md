@@ -2451,7 +2451,7 @@ the error, never what caused it (`error_feed.py`). See also [Error reports](help
   preparation that stopped on the plan's usage limit is not one: it waits for the reset;
 - failed syncs (the source's service and the error type). A transient one (a rate limit, the service's own 500, 502,
   503 or 504, or the network) only after 20 in a row; a 429 or such a 5xx is retried once after 15 seconds, or its
-  Retry-After when that is a minute or less. A sign-in or permission error such as 401 or 403 is reported at once.
+  Retry-After when that is a minute or less. A sign-in or permission error such as 401 or 403 is reported at once. A Google or Microsoft sign-in that ended is not: it's the owner's to renew.
 
 **Limits.** Each is deduplicated by type, place and normalized message (without the line number, so a release that
 moves the code keeps the same signature). At most 300 kept, a batch of 50 every 10 minutes and 500 a day, kept 30 days.
