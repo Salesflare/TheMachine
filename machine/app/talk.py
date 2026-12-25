@@ -25,6 +25,7 @@ from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
+from machine.credentials import openclaw_side, own_chatgpt
 from models import openclaw_model
 from machine import feature_flags, gpt_live, openclaw_off, openclaw_use, ours_first
 from machine.delivery.push import talk_about, TALK_KINDS
@@ -37,7 +38,7 @@ from machine.text import _address, clamp
 import next_actions
 from machine import readback
 from machine import security_levels
-from machine import talk_live
+from machine import talk_live, voice_prefs
 from timeutil import local_tz, now
 from machine.voice import voice_input
 from machine import todo_states
@@ -116,8 +117,24 @@ class TalkApp(TalkSteps):
     def talk(self):
         """Talk live's open conversations (machine/talk_live.py)."""
         if getattr(self, '_talk', None) is None:
-            self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)})
+            with self.store.connect() as db:
+                could = not openclaw_off.on(self.config) and voice_prefs.known(db, 'talk_ready') == 'yes'
+            self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)}, could=could, keep=self.talk_known)
         return self._talk
+
+    def talk_known(self, ready):
+        """Whether Talk can start, for after an app restart: it stays in the menu then while OpenClaw is asked again."""
+        try:
+            with self.store.connect() as db:
+                voice_prefs.keep(db, 'talk_ready', 'yes' if ready else 'no')
+        except sqlite3.Error as error:  # asked again after the next restart, as before
+            LOG.warning('talk ready not kept type=%s', type(error).__name__)
+
+    def talk_has_openai(self):
+        """Whether there is a ChatGPT sign-in or an OpenAI key here, so a Talk that can't start isn't for want of one."""
+        return (any(provider == 'openai' for provider, _, _ in openclaw_side.profile_routes(self.config))
+                or own_chatgpt.status(self.config).get('signed_in') is True
+                or self.voice_openai() is True and not voice_input.direct(self.config))
 
     def talk_env(self):
         return {**node_env(self.config), 'OPENCLAW_CONFIG_PATH': str(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
@@ -135,7 +152,8 @@ class TalkApp(TalkSteps):
         found = self.talk.status(self.talk_env(), check)
         if found is None:
             return {'ready': None}
-        return {'ready': found['ready'], 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS}
+        return {'ready': found['ready'], 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS,
+                **({} if found['ready'] else {'openai': self.talk_has_openai()})}
 
     def talk_ready(self):
         """Whether Talk (the sidebar's) can show: Talk live's readiness as known (kept 10 minutes, refreshed in the

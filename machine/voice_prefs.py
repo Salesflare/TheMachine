@@ -23,6 +23,11 @@ def keep(db, key, value):
                (key, value))
 
 
+def known(db, key):
+    row = db.execute('SELECT value FROM voice_prefs WHERE key=?', (key,)).fetchone()
+    return row[0] if row else None
+
+
 def calls_on(db, key, day, add=0):
     """A day's transcription calls kept under key as "<day> <calls>" (a new day starts at 0); add counts more first.
     WhatsApp voice notes count theirs here, toward their daily cap."""

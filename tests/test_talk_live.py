@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
+from machine.credentials import openclaw_side, own_chatgpt
 from machine.routines import mail_cleanup
 import timeutil
 from seams import patch_everywhere  # noqa: E402
@@ -69,11 +70,35 @@ class Clock:
     def __call__(self):
         return self.now
 
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class RestartedGateway:
+    """OpenClaw's own answers about Talk after a restart (its talk catalog): away while it starts, then "warming", then a "no"
+    from before it looked at the sign-in; a question 30 seconds after the last look starts the next one."""
+
+    def __init__(self, clock, up=0, signed_in=True):
+        self.clock, self.up, self.signed_in, self.asked = clock, up, signed_in, 0
+        self.kept, self.look_at = None, 0
+
+    def __call__(self, command, **kwargs):
+        self.asked += 1
+        if self.clock.now < self.up or self.kept is None:
+            if self.clock.now >= self.up:
+                self.kept, self.look_at = False, self.clock.now + 30
+            answer = {'error': 'unavailable', 'reason': 'other'}
+        else:
+            answer = {'ready': self.kept, 'model': 'gpt-live-1-codex'}
+            if self.clock.now >= self.look_at:
+                self.kept, self.look_at = self.signed_in, self.clock.now + 30
+        return subprocess.CompletedProcess(command, 0, json.dumps(answer), '')
+
 
 class Sessions(unittest.TestCase):
     def setUp(self):
         self.gateway, self.clock = Gateway(), Clock()
-        self.talk = t.Talk({'_node': 'node'}, runner=self.gateway, clock=self.clock, holder=self.gateway.hold)
+        self.talk = t.Talk({'_node': 'node'}, runner=self.gateway, clock=self.clock, holder=self.gateway.hold, sleep=self.clock.sleep)
 
     def test_the_helper_is_asked_for_its_own_session_only(self):
         started = self.talk.start(SID, {})
@@ -89,6 +114,53 @@ class Sessions(unittest.TestCase):
         self.assertTrue(self.talk.status({}, True, wait=True)['ready'])
         self.clock.now += 601
         self.assertFalse(self.talk.status({}, True, wait=True)['ready'])
+
+    def test_talk_is_back_by_itself_after_openclaw_restarts(self):
+        for name, up, before in (('up already', 0, None), ('still starting', 1020, None), ('it could before', 1020, True), ('it could not before', 0, False)):
+            with self.subTest(name):
+                clock = Clock()
+                gateway = RestartedGateway(clock, up)
+                talk = t.Talk({}, runner=gateway, clock=clock, sleep=clock.sleep)
+                talk.ready = None if before is None else (0, {'ready': before, 'model': ''})
+                self.assertTrue(talk.status({}, True, wait=True)['ready'])
+                self.assertLess(clock.now, 1090)
+                self.assertLessEqual(gateway.asked, 4)
+
+    def test_a_page_that_asked_first_does_not_make_the_no_count(self):
+        gateway = RestartedGateway(self.clock)
+        gateway('someone else asked')
+        self.clock.now += 3
+        talk = t.Talk({}, runner=gateway, clock=self.clock, sleep=self.clock.sleep)
+        self.assertTrue(talk.status({}, True, wait=True)['ready'])
+
+    def test_without_a_sign_in_talk_stays_away_and_is_not_asked_over_and_over(self):
+        gateway = RestartedGateway(self.clock, signed_in=False)
+        talk = t.Talk({}, runner=gateway, clock=self.clock, sleep=self.clock.sleep)
+        self.assertFalse(talk.status({}, True, wait=True)['ready'])
+        self.assertEqual(gateway.asked, 3)
+        self.clock.now += 601
+        self.assertFalse(talk.status({}, True, wait=True)['ready'])
+        self.assertEqual(gateway.asked, 4)   # known already: one question every ten minutes, as before
+
+    def test_no_answer_keeps_what_was_known_and_asks_again_after_a_minute(self):
+        gateway = RestartedGateway(self.clock, up=5000)
+        talk = t.Talk({}, runner=gateway, clock=self.clock, sleep=self.clock.sleep)
+        talk.ready = (0, {'ready': True, 'model': 'x'})
+        self.assertTrue(talk.status({}, True, wait=True)['ready'])
+        asked = gateway.asked
+        self.assertTrue(talk.status({}, True, wait=True)['ready'])
+        self.assertEqual(gateway.asked, asked)
+        self.clock.now = 5000
+        self.assertTrue(talk.status({}, True, wait=True)['ready'])
+        self.assertGreater(gateway.asked, asked)
+
+    def test_with_openclaw_off_an_earlier_yes_does_not_stay(self):
+        gateway = RestartedGateway(self.clock)
+        talk = t.Talk({}, runner=gateway, clock=self.clock, sleep=self.clock.sleep)
+        talk.ready = (0, {'ready': True, 'model': 'x'})
+        with patch.object(t.openclaw_off, 'on', return_value=True):
+            self.assertFalse(talk.status({}, True, wait=True)['ready'])
+        self.assertEqual((gateway.asked, self.clock.now), (0, 1000.0))   # nothing started, nothing waited for
 
     def test_status_never_waits_on_openclaw(self):
         slow, done = threading.Event(), threading.Event()
@@ -769,9 +841,34 @@ class Api(unittest.TestCase):
 
     def test_the_page_status_says_whether_talk_can_show(self):
         self.assertIs(self.app.talk_ready(), True)   # known (setUp asked): the sidebar's Talk shows
-        self.app._talk = t.Talk({}, runner=Gateway(ready=False))
+        self.app._talk = t.Talk({}, runner=Gateway(ready=False), sleep=lambda seconds: None)
         self.app._talk.status({}, True, wait=True)
         self.assertIs(self.app.talk_ready(), False)
+
+    def test_after_an_app_restart_talk_stays_in_the_menu_until_openclaw_says_no(self):
+        for answer, kept in ((True, True), (False, False)):
+            self.app._talk = None                                  # the app starts
+            self.app.talk.run, self.app.talk.sleep = Gateway(ready=True), lambda seconds: None
+            self.app.talk.status({}, True, wait=True)              # it can: kept
+            self.app._talk = None                                  # the app restarts
+            talk = self.app.talk
+            talk.run, talk.sleep = Gateway(ready=answer), lambda seconds: None
+            self.assertTrue(talk.status({})['ready'])              # before OpenClaw is asked
+            self.assertIs(talk.status({}, True, wait=True)['ready'], answer)
+            self.app._talk = None
+            self.assertEqual(self.app.talk.status({}), {'ready': True, 'model': ''} if kept else None)
+        with patch.object(t.openclaw_off, 'on', return_value=True):
+            self.app._talk = None
+            self.app.talk_known(True)
+            self.assertIsNone(self.app.talk.status({}))            # OpenClaw is off: an old yes says nothing
+
+    def test_who_has_openai_is_not_told_to_get_it(self):
+        self.app._talk = t.Talk({}, runner=Gateway(ready=False), sleep=lambda seconds: None)
+        self.app._talk.status({}, True, wait=True)
+        for routes, signed_in, has in (([], False, False), ([['openai', 'oauth', 1]], False, True), ([['openai', 'api_key', 1]], False, True),
+                                       ([['google', 'api_key', 1]], False, False), ([], True, True)):
+            with patch.object(openclaw_side, 'profile_routes', return_value=routes), patch.object(own_chatgpt, 'status', return_value={'signed_in': signed_in}):
+                self.assertIs(self.app.talk_view()['openai'], has)
 
     def test_a_todo_handed_off_and_still_with_a_teammate_says_so(self):
         """Back on the list while the teammate hasn't answered: Talk says it's with them, not that there is no draft."""
