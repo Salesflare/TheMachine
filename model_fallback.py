@@ -108,7 +108,7 @@ def without_openclaw(config, model):
             text = model_service.run(config, PROMPT, model, timeout=TIMEOUT, purpose='model_check')
             return bool(text), {'outputs': [{'text': text}]}, ''
         except help_chat.Unavailable as error:
-            return False, {'error': {'message': str(error)}}, ''
+            return False, {'error': {'message': chatgpt_plan.NOT_ON_PLAN if chatgpt_plan.missing(config, model) else str(error)}}, ''
     from machine.engine import account  # only here: an app with OpenClaw loads none of it
     ok, error = account.check(config, model)
     return ok, {'error': {'message': error}} if error else {}, ''
