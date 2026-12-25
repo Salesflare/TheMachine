@@ -13,7 +13,7 @@ In a to-do's chat, tap the wave next to the mic and allow the microphone if aske
 
 It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. Times follow your [Work hours](work-hours.md) time zone.
 
-It listens in the app's language and the languages your browser lists. Coughs, noise and other languages get no answer and stay out of the transcript.
+It listens in the app's language and the languages your browser lists. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
 The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 

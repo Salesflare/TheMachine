@@ -200,6 +200,7 @@
 | `chatgpt_own_hosted` | `true` | `false`: the same for a hosted Machine. The hosting service writes it |
 | `chatgpt_own_moves` | `false` | Written by the hosting service: this hosted Machine works without OpenClaw once its owner's own ChatGPT sign-in is ready, and To-dos asks them to sign in |
 | `chatgpt_own_stands_in` | `false` | Written by the hosting service: Included AI does the work only because this Machine's ChatGPT sign-ins have ended, until its owner signs in again |
+| `talk_live_hosted` | `false` | Hosted Machines only, written by the hosting agent: Talk on GPT-Live through the control plane, without a key here ([On GPT-Live](talk-live.md#on-gpt-live)) |
 | `talk_gpt_live` | off | Talk on OpenAI's GPT-Live 1.2, straight from the service with a key of its own: `{"key_file": "…", "url": "…", "header": "api-key"}` ([On GPT-Live](talk-live.md#on-gpt-live)). Off, or when it can't start: the Realtime voice through OpenClaw |
 | `credential_broker` | `false` | `true` runs The Machine's own sign-in service, the one owner of the ChatGPT sign-in and API keys ([Sign-in service](credential-broker.md)). Off: OpenClaw keeps its own sign-ins, as before |
 | `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, empty | The sign-in service's sealed vault, and optional local hours (`HH:MM-HH:MM`) for its renewals. Empty: any time of day, at a quiet moment (never while a to-do run, a review or a chat turn runs) |
