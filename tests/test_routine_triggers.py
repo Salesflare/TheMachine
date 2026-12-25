@@ -152,6 +152,35 @@ class Runs(unittest.TestCase):
         self.step()  # nothing new: no model call
         self.assertEqual(len(self.asked), 1)
 
+    def test_a_burst_starts_at_once_one_at_a_time_and_a_timed_one_goes_first(self):
+        rid = self.add()
+        for i in range(3):
+            self.mail(f'Bug {i}: the sync stops')  # three conversations
+        started = lambda: [r['period'].split(':')[0] for r in self.runs(rid) if r['admitted_at']]  # noqa: E731
+        with patch.object(machine_main.App, 'background_spaced', lambda s: False):  # a review just ran
+            self.step()
+            self.assertEqual((len(self.runs(rid)), started()), (3, ['event']))  # a run each, one at work
+            self.app.routines_step()
+            self.assertEqual(started(), ['event'])
+            timed = self.app.action('routine_new', {'words': 'every day at 10 tell me what changed in my deals'}, owner_dashboard=True)['made']
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                db.execute('DELETE FROM routine_runs WHERE routine_id=?', (timed,))  # its test run
+                db.execute("UPDATE routines SET state='on' WHERE id=?", (timed,))
+                rt.begin(db, timed, '2026-11-09', self.app.routines_stamp())
+                rt.finish(db, next(r['id'] for r in self.runs(rid) if r['admitted_at']), 'ready', self.app.routines_stamp())
+            self.app.routines_step()
+        self.assertEqual((len([r for r in self.runs(timed) if r['admitted_at']]), started()), (1, ['event']))
+
+    def test_it_lets_a_running_review_end_where_memory_is_short(self):
+        rid = self.add()
+        self.mail('Bug: the sync stops')
+        with patch.object(machine_main.App, 'small_with_openclaw', lambda s: True), patch.object(machine_main.App, 'review_runs', lambda s: True):
+            self.step()
+            self.assertIsNone(self.runs(rid)[0]['admitted_at'])
+        self.step()
+        self.assertTrue(self.runs(rid)[0]['admitted_at'])
+
     def test_a_new_connections_first_import_never_starts_it(self):
         rid = self.add()
         self.app.config['accounts'].append({'id': 'n', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'})
