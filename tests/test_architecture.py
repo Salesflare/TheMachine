@@ -1670,9 +1670,9 @@ class OpenclawCommands(unittest.TestCase):
         """A caller whose own run defaults to subprocess.run and passes it on: the worker calls it with no arguments, so
         the callee's `openclaw` command never waits (WhatsApp photos and voice notes, 180 s commands, until 2026-11-30)."""
         sources = list(app_sources())
-        trees = {rel: ast.parse(text) for rel, text in sources}
-        gated = gated_names(trees.values())
-        found = [hit for rel, tree in trees.items() for hit in plain_hand_ons(tree, rel, gated)]
+        # one tree at a time (all of them take a gigabyte), and only of files that name the module a default comes from
+        gated = gated_names(ast.parse(text) for _, text in sources if 'openclaw_cli' in text)
+        found = [hit for rel, text in sources if 'subprocess' in text for hit in plain_hand_ons(ast.parse(text), rel, gated)]
         self.assertEqual(found, [], 'default run to machine.openclaw_cli.run (owner waits) or try_run (background)')
         old = ('def whatsapp_photo_step(self, run=subprocess.run):\n    return self.whatsapp_photo_read(row, run)\n'
                'def whatsapp_voice_ready(self, run=subprocess.run):\n    return whatsapp_voice.ready(self.config, run)\n'
