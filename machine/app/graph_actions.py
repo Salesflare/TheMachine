@@ -81,6 +81,7 @@ GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (ma
 GRAPH_READY_CLOSEST = 20  # people whose Timeline's copies are told apart ahead of their page (graph_ready)
 GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
+GRAPH_SLOT_WAIT = 10  # seconds an edit waits for a slot of its own (graph_build_now); a build here took longer than that on a big mailbox
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
@@ -507,7 +508,7 @@ class GraphActionsApp:
             # A review's or the chat's own change too: each role, organization or label it set waited 8 to 22 s for a
             # whole build, one after another, and slowed every other request meanwhile. What it set is saved; it reads
             # on in the Graph as it was, and the worker's rebuild shows the change within a minute.
-            (self.graph_later if later else self.graph_build)()
+            (self.graph_later if later else self.graph_build_now)()
         if args.get('split'):
             return {'split': split, 'changed': True}
         found = self.graph_read(args, changed)
@@ -786,6 +787,24 @@ class GraphActionsApp:
             self.graph_dirty.set()
         else:
             self.graph_build()
+
+    def graph_build_now(self):
+        """A rebuild after an owner's edit whose answer shows it (a relation, a project split up): in a process of its own, as the graph worker builds. In this
+        one it left hundreds of MB behind on a big mailbox, and slowed every other request meanwhile. While other work has
+        the slot it waits a moment for it, then builds here after all: the answer never shows the Graph from before the
+        edit for that. A child the kernel stopped (memory) isn't built again here, nor one that kept meeting edits: the
+        graph worker makes that one."""
+        until = time.monotonic() + GRAPH_SLOT_WAIT
+        while True:
+            try:
+                return self.graph_build(apart=True)
+            except graph_apart.Busy:
+                if time.monotonic() >= until:
+                    return self.graph_build()
+                time.sleep(0.2)
+            except (graph_apart.Stopped, graph.Outdated) as error:
+                LOG.info('graph build after an edit goes to the worker reason=%s', type(error).__name__)
+                return self.graph_later()
 
     def doc_links_step(self):
         """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
@@ -1547,7 +1566,7 @@ class GraphActionsApp:
                 return project_spread.keep(db, graph.project_row(db, args.get('node_id'))['id'], owner, now())
             else:
                 raise ValueError('op is propose, apply, undo or keep')
-        self.graph_build()  # the new projects (or the original again) are on the Graph before the page asks for them
+        self.graph_build_now()  # the new projects (or the original again) are on the Graph before the page asks for them
         return done
 
     def project_split_propose(self, node_id):

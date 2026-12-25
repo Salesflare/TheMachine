@@ -1128,7 +1128,11 @@ fun TodoDetailScreen(
     onSnooze: (WatchTodo) -> Unit,
     onTalkClick: ((WatchTodo) -> Unit)? = null,
 ) {
+    val look = todo.look?.takeIf { phoneConnected } // without the phone nobody knows whether he still works on it
     WearListScreen {
+        if (look != null) {
+            item { RobotAtWork(look, todo.step.ifEmpty { stringResource(R.string.robot_preparing) }) }
+        }
         item {
             Column(
                 modifier = Modifier
@@ -1143,7 +1147,7 @@ fun TodoDetailScreen(
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
-                if (todo.summary.isNotEmpty() && todo.summary != todo.title) {
+                if (look == null && todo.summary.isNotEmpty() && todo.summary != todo.title) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = todo.summary,

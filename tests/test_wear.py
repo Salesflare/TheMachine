@@ -251,7 +251,15 @@ class WearBackendTest(unittest.TestCase):
                 db.execute('DELETE FROM preparations')
                 db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at,started_at) VALUES(?,'d1','j1',?,?,?,?)",
                            ('a' * 16, status, out['updated_at'], out['updated_at'], started))
-            self.assertEqual(self.act('wear_todos', {})['preparing'], working, (status, minutes))
+            with patch.dict(self.app.config, {'robot_at_work': False}):
+                told = self.act('wear_todos', {})
+            self.assertEqual(told['preparing'], working, (status, minutes))
+            self.assertFalse(any('look' in t or 'step' in t for t in told['todos']))
+            told = {t['id']: t for t in self.act('wear_todos', {})['todos']}  # on for everyone
+            # What he does and the step in words, only on the to-do that runs
+            self.assertEqual({i for i, t in told.items() if 'look' in t}, {'a' * 16} if working else set(), (status, minutes))
+            if working:
+                self.assertIn(told['a' * 16]['look'], ('read', 'type', 'think'))
         with self.store.connect() as db:
             db.execute("DELETE FROM preparations")
             db.execute("UPDATE suggestions SET status='pending' WHERE id=?", ('a' * 16,))

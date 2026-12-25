@@ -100,6 +100,15 @@ object PhoneBridge {
         }
     }
 
+    /** A to-do The Machine works on is open on the watch: ask for its step now (WatchProtocol.STEP_ASK_MS). */
+    fun askNow(context: Context) {
+        val app = context.applicationContext
+        WORKER.execute {
+            val node = phoneNodeId(app) ?: return@execute
+            sendJson(app, node, WatchProtocol.PATH_REFRESH, JSONObject())
+        }
+    }
+
     private val ASLEEP_RETRY_MIN = longArrayOf(1, 2, 5, 15)
     private const val PREF_ASLEEP_TRIES = "asleep_tries"
 
@@ -363,6 +372,8 @@ object PhoneBridge {
                     title = title,
                     summary = o.optString("summary", ""),
                     due = o.optString("due", "").takeIf { it.isNotEmpty() },
+                    look = o.optString("look", "").takeIf { it.isNotEmpty() },
+                    step = o.optString("step", ""),
                 )
             }
         }.getOrDefault(emptyList())
@@ -380,6 +391,17 @@ object PhoneBridge {
                 meetings = meetingsJson?.let(WatchStore::parseMeetings),
             ),
         )
+    }
+
+    @Volatile
+    private var lastSurfacesMs = 0L
+
+    /** To-dos came in place of [before]. The tiles and the face hear it, but not again within a minute for only a next step (askNow). */
+    fun todosArrived(context: Context, before: WatchTodosState) {
+        val now = SystemClock.elapsedRealtime()
+        if (WatchProtocol.onlyStep(before, WatchStore.currentTodos(context)) && lastSurfacesMs > 0L && now - lastSurfacesMs < WatchProtocol.ASK_GAP_MS) return
+        lastSurfacesMs = now
+        requestSurfaceUpdates(context)
     }
 
     /** Push immediate updates to both Tiles and the watch face Complication (zero polling). */

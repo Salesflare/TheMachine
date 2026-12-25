@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import sqlite3
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -265,6 +266,28 @@ class Mirrors(Machine):
                        openclaw_home=new / 'openclaw')
         config = json.loads((new / 'data/config.json').read_text())
         self.assertEqual(self.read_back(config), (['Ivy North'], 'a synthetic session string', ['Kai Moss', 'Lou Park']))
+
+    def test_a_backup_and_an_export_open_a_live_database_only_through_sqlite(self):
+        """Linux drops every lock a program has on a file as soon as it closes that file once: another program closing the
+        database then deletes the -wal this one still writes to, and those writes are gone without an error."""
+        self.hold_open()
+        database = Path(json.loads(self.config_path.read_text())['database'])
+        live = {str(path) + end for path in (database.resolve(), (self.sig / ss.DB_NAME).resolve()) for end in ('', '-wal', '-shm')}
+        opened, watching = [], [True]
+
+        def hook(event, args):  # never sees what SQLite itself opens; can't be taken off, so it is told when to stop
+            if watching and event == 'open' and isinstance(args[0], (str, Path)) and str(Path(args[0]).resolve()) in live:
+                opened.append(str(args[0]))
+        sys.addaudithook(hook)
+        self.addCleanup(watching.clear)
+        with open(database, 'rb'):
+            self.assertEqual(len(opened), 1)  # the hook works
+        opened.clear()
+        self.setup_backup()
+        self.assertTrue(self.nightly()['ok'])
+        moving.export(self.config_path, self.tmp / 'out', workspace=self.space, openclaw_home=self.claw)
+        chat_mirrors.is_mirror_db(database)
+        self.assertEqual(opened, [])
 
     def test_a_restore_onto_a_fresh_install_reads_back(self):
         self.hold_open()

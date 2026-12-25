@@ -151,6 +151,16 @@ object WatchProtocol {
     /** At most one ask a minute, however often the tile, complication and app open. */
     const val ASK_GAP_MS = 60_000L
 
+    /** Whether [now] differs from [before] only by its time and by what The Machine does on its to-dos. */
+    fun onlyStep(before: WatchTodosState, now: WatchTodosState): Boolean {
+        fun plain(s: WatchTodosState) = s.copy(updatedAt = "", todos = s.todos.map { it.copy(look = null, step = "") })
+        return before.updating == now.updating && plain(before) == plain(now)
+    }
+
+    /** While a to-do The Machine works on is open: the next ask, once the last one is answered or [STEP_WAIT_MS] went by. */
+    const val STEP_ASK_MS = 6_000L
+    const val STEP_WAIT_MS = 20_000L
+
     /**
      * Whether opening the app, a tile or the complication asks the phone for fresh to-dos: never had any, signed out
      * (the phone may be signed in now), or older than [STALE_MS] by the Machine's own time ([WatchTodosState.updatedAt]).
@@ -169,6 +179,9 @@ data class WatchTodo(
     val title: String,
     val summary: String,
     val due: String? = null,
+    /** The Machine works on it now: what its robot does (read, type or think; null: no run) and the step in words. */
+    val look: String? = null,
+    val step: String = "",
 )
 
 /** A coming calendar meeting, as the Machine gave it (ISO times with their offset), for the watch's own answers. */

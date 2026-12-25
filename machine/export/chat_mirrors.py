@@ -19,7 +19,6 @@ from machine.chat_stores import signal_store
 from machine.chat_stores import telegram_store
 
 STORES = (telegram_store, signal_store)
-SQLITE_HEADER = b'SQLite format 3\x00'
 
 
 def stores(config):
@@ -42,10 +41,7 @@ def store_of(path, config=None):
     named = next((m for m in STORES if path.name == m.DB_NAME), None) or stores(config).get(path.resolve())
     if named:
         return named
-    try:
-        with open(path, 'rb') as handle:
-            if handle.read(len(SQLITE_HEADER)) != SQLITE_HEADER:
-                return None
+    try:  # through SQLite, never open(): closing the live database's file drops this program's locks on it, and its next writes can be lost
         uri = 'file:' + str(path).replace('?', '%3f').replace('#', '%23') + '?mode=ro&immutable=1'
         with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}

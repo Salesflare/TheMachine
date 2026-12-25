@@ -97,7 +97,7 @@ class Pictures(unittest.TestCase):
         return out
 
     def test_the_owner_uploads_and_removes_a_persons_picture(self):
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         import base64
         done = self.picture(node_id='email:ann@client.com', data='data:image/png;base64,' + base64.b64encode(PNG).decode())
         self.assertRegex(done['picture'], r'^api/person-photo\?p=[0-9a-f]{32}$')
@@ -106,7 +106,7 @@ class Pictures(unittest.TestCase):
         self.assertNotIn('photo', self.node('email:ann@client.com').get('profile') or {})
 
     def test_an_organizations_logo_and_only_images(self):
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         import base64
         done = self.picture(node_id='org:client.com', data=base64.b64encode(PNG).decode())
         self.assertEqual(self.node('org:client.com')['profile']['logo'], done['picture'])
