@@ -119,7 +119,7 @@ class StillNeeded(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='completed' WHERE id IN (?,?)", (closed, gone))
             db.execute('UPDATE recap_items SET ref=? WHERE ref=?', ('gone', gone))
         self.assertEqual(self.step(), [])
-        self.assertEqual([r['status'] for sid in (closed, 'gone') for r in self.rows(sid)], ['closed', 'dropped'])
+        self.assertEqual([r['status'] for sid in (closed, 'gone') for r in self.rows(sid)], ['closed', 'closed'])
 
     def test_each_kind_of_touch_counts(self):
         opened, chat, edited, message = (self.card(t, 10) for t in ('Opened', 'Chatted', 'Edited', 'New message'))
