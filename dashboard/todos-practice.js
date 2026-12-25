@@ -13,7 +13,7 @@ function practiceMeeting(id){
  function liveEnd(){const v=live;if(!v)return;live=null;clearTimeout(v.limit);clearTimeout(v.late);hang(v);
   v.stream?.getTracks().forEach(x=>x.stop());v.audio?.remove();if(v.id)micPost('talk_end',{id:v.id}).catch(()=>{})}
  // GPT-Live is told, so nothing goes on being paid for; the connection stays just long enough for that
- function hang({pc,dc,gpt}){const bye=()=>{try{dc?.close();pc?.close()}catch{}};try{if(gpt&&dc?.readyState==='open'){dc.send('{"type":"session.close"}');setTimeout(bye,400);return}}catch{}bye()}
+ function hang({pc,dc,gpt}){const bye=()=>{try{dc?.close();pc?.close()}catch{}};try{if(gpt&&dc?.readyState==='open'){dc.send(JSON.stringify({type:'session.close'}));setTimeout(bye,400);return}}catch{}bye()}
  // Each question with what the owner said after it, the last eight
  const spoken=lines=>{const out=[];let q='',a='';for(const l of lines){if(!l.you){if(a){if(q)out.push({question:q.slice(-350),answer:a.slice(0,1200)});q=''}q=(q+' '+l.text).trim();a=''}else a=(a+' '+l.text).trim()}
   if(q&&a)out.push({question:q.slice(-350),answer:a.slice(0,1200)});return out.slice(-8)};
