@@ -425,7 +425,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week
     ai_codes: hashed sign-in codes
-    quotes_left: ids and hashed fingerprints of messages that went, only until what quotes them is cleared
+    quotes_left: ids and hashed fingerprints of messages that went, until what quotes them is cleared and no run that read them still goes on
     linkedin_sequences: the owner's LinkedIn sequences: their names, texts with placeholders, steps, limits and state
     linkedin_limits: the account-wide LinkedIn limits, numbers only
     ai_connections: a connected AI: the name the owner gave it, its level and a hashed key

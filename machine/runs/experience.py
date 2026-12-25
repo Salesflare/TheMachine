@@ -34,7 +34,7 @@ How a row is tied to a message (forget_messages), exact links first:
   disclaimers sit, left out). A row whose params, result, error or evidence holds one goes; one that holds none
   stays. Fingerprints (a hash, and the run's longest word, which says where to compare) are kept in
   memory for the delete, here and in the process that matches them, and never logged; stored only without that word, until what
-  quotes the message is gone (quotes_left.py). A message with no
+  quotes the message is gone and no run that may have read it still goes on (quotes_left.py). A message with no
   readable text (blanked, an attachment only) has none: then only the exact links reach it.
 Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
@@ -334,6 +334,18 @@ def quoting(db, found, tied):
             gone['starts'] = sorted(_handed(db, gone['calls']))
             tied = tied | set(gone['starts'])
     return gone
+
+
+def quotes(texts, found):
+    """Whether these texts name or carry one of these messages (found: messages()), as quoting looks at a row."""
+    leaves = []
+    return bool(_named(texts, set(found), {n for f in found.values() for n in f['names']}, leaves)
+                or _carries(_words(' '.join(leaves)), _by_word({p for f in found.values() for p in f['prints']})))
+
+
+def forget_call(db, rowid):
+    """One tool call goes, with the start its run was given of it."""
+    _forget_quoting(db, {'starts': sorted(_handed(db, [rowid])), 'evidence': [], 'items': [], 'calls': [rowid]})
 
 
 def _handed(db, calls):
