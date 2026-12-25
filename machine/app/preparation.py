@@ -875,8 +875,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
         elif action=='start':
             kept=None
-            asking=time.monotonic();self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
-            asking=time.monotonic()-asking
+            prep_context.beside(self.handled_ask,job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
             if not chosen:  # carrying on after a doc the owner approved (settle_doc_write): that step is the next one
@@ -942,7 +941,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
             language=time.monotonic();spoken=self.draft_language(job['suggestion_id']);language=time.monotonic()-language
             start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request),i18n.last_line(self.has_note(job),spoken))
-            start.spans.update(before=start.marked-begun-asking-language,slack=asking,language=language)  # before: the card, the confirmed step, the model and the files it carries
+            start.spans.update(before=start.marked-begun-language,language=language)  # before: the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             request['purpose']=self.run_purpose(job,changing)
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
