@@ -14,7 +14,8 @@ scripts/test_impact.py install DIR        record into DIR from now on (a .pth fi
                                           loads scripts/test_impact_js.mjs into Node when THE_MACHINE_IMPACT_DIR is set)
 scripts/test_impact.py remove             stop recording
 scripts/test_impact.py build DIR OUT      the map from DIR's records (DIR/passed lists the files that passed), gzipped JSON
-                                          (with DIR/seconds, how long each file took, for scripts/test_shards.py)
+                                          (with DIR/seconds, how long each file took, for scripts/test_shards.py,
+                                          and DIR/peaks, the most memory each took, for scripts/test_memory.py)
 scripts/test_impact.py merge OUT MAP...   one map from the maps of a full run's shards
 scripts/test_impact.py fetch [OUT]        the newest map main's CI made (needs gh), for scripts/test.py --changed"""
 import gzip
@@ -202,15 +203,15 @@ def build(records, out):
                                            check=True).stdout.split('\n') if p]
     except (OSError, subprocess.CalledProcessError):
         commit, known = '', []
-    seconds = {}
-    if (records / 'seconds').exists():
-        for line in (records / 'seconds').read_text(encoding='utf-8').splitlines():
-            name, _, took = line.partition('\t')
+    seconds, peaks = {}, {}
+    for found, kept in ((seconds, 'seconds'), (peaks, 'peaks')):
+        for line in (records / kept).read_text(encoding='utf-8').splitlines() if (records / kept).exists() else ():
+            name, _, number = line.partition('\t')
             try:
-                seconds[name] = round(float(took), 1)
+                found[name] = round(float(number), 1)
             except ValueError:
                 pass
-    data = {'commit': commit, 'tests': tests, 'known': known, 'seconds': dict(sorted(seconds.items())),
+    data = {'commit': commit, 'tests': tests, 'known': known, 'seconds': dict(sorted(seconds.items())), 'peaks': dict(sorted(peaks.items())),
             'files': {path: {q: sorted(ids) for q, ids in sorted(funcs.items())} for path, funcs in sorted(files.items())},
             'js_tests': sorted(js_tests),
             'js': {part: {'top': sorted(found['top']), 'funcs': [[a, b, sorted(ids)] for (a, b), ids in sorted(found['funcs'].items())]}
@@ -241,12 +242,13 @@ def merge(out, parts):
             maps.append(json.load(source))
     tests = sorted({name for data in maps for name in data.get('tests') or ()})
     index = {name: i for i, name in enumerate(tests)}
-    files, js, js_tests, seconds, known, setup, load = {}, {}, set(), {}, set(), {}, {}
+    files, js, js_tests, seconds, peaks, known, setup, load = {}, {}, set(), {}, {}, set(), {}, {}
     for data in maps:
         mine = data.get('tests') or []
         ids = lambda found: {index[mine[i]] for i in found}
         known.update(data.get('known') or ())
         seconds.update(data.get('seconds') or {})
+        peaks.update(data.get('peaks') or {})
         js_tests.update(ids(data.get('js_tests') or ()))
         for path, funcs in (data.get('files') or {}).items():
             for qualname, found in funcs.items():
@@ -264,7 +266,7 @@ def merge(out, parts):
                 part['funcs'].setdefault((start, end), set()).update(ids(ran))
     commits = {data.get('commit') or '' for data in maps}
     merged = {'commit': commits.pop() if len(commits) == 1 else '', 'tests': tests, 'known': sorted(known),
-              'seconds': dict(sorted(seconds.items())),
+              'seconds': dict(sorted(seconds.items())), 'peaks': dict(sorted(peaks.items())),
               'files': {path: {q: sorted(found) for q, found in sorted(funcs.items())} for path, funcs in sorted(files.items())},
               'js_tests': sorted(js_tests),
               'js': {name: {'top': sorted(found['top']), 'funcs': [[a, b, sorted(ran)] for (a, b), ran in sorted(found['funcs'].items())]}
