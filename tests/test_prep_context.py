@@ -54,11 +54,12 @@ class Context(unittest.TestCase):
         both, asked = threading.Barrier(2, timeout=10), threading.Event()
         self.app.related_lines = lambda sid: both.wait() and '' or ''
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch.object(machine_main.App, 'own_tools', lambda *a: both.wait() and None), self.assertLogs('personal-assistant', 'INFO') as logs, \
+        with patch.object(machine_main.App, 'own_tools', lambda *a: both.wait() and None or None), self.assertLogs('personal-assistant', 'INFO') as logs, \
              patch.object(machine_main.App, 'draft_language', lambda *a: time.sleep(0.15)):
             self.app.preparation_step(lambda r: {'status': 'admitted'})
         self.assertFalse(both.broken)
         self.assertIn('language:0.', next(line for line in logs.output if 'preparation start timing' in line))  # not hidden in `before`
+        self.app.related_lines = lambda sid: ''
         with patch.object(machine_main.App, 'draft_language', lambda *a: asked.set()):
             self.app.make_ready(self.sid)
             self.assertTrue(asked.wait(10))
