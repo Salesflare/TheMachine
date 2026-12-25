@@ -138,7 +138,7 @@ Pregunta sobre la reunión en su chat o añade lo que sabes: The Machine te resp
 
 Cuando está activada, si un resumen de trabajo incluye antecedentes y algo que decidir, elige **Practica esta reunión**. Si quieres, añade un objetivo. Escribe o usa el micrófono, comprueba el texto y toca **Responder**. Una simulación te hará hasta tres preguntas basadas en el resumen y tus respuestas. No sabe lo que piensa nadie. Si tienes disponible una voz local, puede leer las preguntas en voz alta después de que uses el micrófono.
 
-Si has configurado [Hablar en directo](talk-live.md), elige **Practicar por voz** para ensayar en voz alta. La otra parte de la simulación habla primero y reacciona a lo que dices, durante un máximo de 10 minutos. Sus intervenciones aparecen como **Simulación**. Lo que digas no se guarda en el chat de la tarea.
+Si has configurado [Hablar en vivo](talk-live.md), elige **Practicar por voz** para ensayar en voz alta. La otra parte de la simulación habla primero y reacciona a lo que dices, durante un máximo de 10 minutos. Sus intervenciones aparecen como **Simulación**. Lo que digas no se guarda en el chat de la tarea.
 
 Después de responder, elige **Recibir comentarios** para obtener una oportunidad que no aprovechaste y una respuesta mejor, siempre que el resumen permita hacerlo. La práctica usa la configuración de tu modelo y de la entrada de voz. No puede aprobar nada, enviar mensajes, hacer promesas ni enseñar a The Machine. Cierra la práctica para descartarla. Usa el chat habitual para los cambios que quieras conservar.
 
