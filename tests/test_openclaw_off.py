@@ -876,6 +876,19 @@ class Switch(Here):
     def test_only_a_look_changes_nothing(self):
         self.assertEqual((self.follow('off', act=False)['is'], self.ran, json.loads(self.path.read_text())), ('on', [], self.config))
 
+    def test_off_it_asks_openclaw_nothing_until_it_goes_back(self):
+        gate = openclaw_switch.openclaw_cli
+        self.addCleanup(setattr, gate, 'closed', gate.closed)
+        self.follow('off')
+        self.ran.clear()
+        for act in (False, True):  # the look every few minutes
+            gate.closed = False
+            self.follow('off', act=act)
+            self.assertTrue(gate.closed)
+        self.assertEqual([ran for ran in self.ran if any(Path(str(word)).name == 'openclaw' for word in ran)], [])
+        self.assertEqual(self.follow('on')['is'], 'on')
+        self.assertFalse(gate.closed)
+
 
 class Waiting(Here):
     NOW = dt.datetime(2026, 12, 24, 12, tzinfo=dt.timezone.utc)

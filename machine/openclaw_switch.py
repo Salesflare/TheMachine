@@ -773,6 +773,7 @@ def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
     unit, enabled = last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
+    openclaw_cli.closed = False  # this command asks OpenClaw itself
     slimmed = files(config)[1].exists()
     if openclaw_off.on(config) and not force and (reasons := seen(config, running_here)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
@@ -814,7 +815,9 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     'chatgpt_ready' (chatgpt_plan.ready), 'chatgpt_answers' (chatgpt_plan.answers)}."""
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
-    before, why, undone_ = here(onboarding.load(path)), [], False
+    config, why, undone_ = onboarding.load(path), [], False
+    before = here(config)
+    openclaw_cli.closed = openclaw_off.on(config)  # looking asks OpenClaw nothing; a switch opens it (turn, back)
     if before == 'never':
         why, act = ['OpenClaw was never on this Machine.'], False
     elif before == 'unused' or 'unused' in (kept(path).get('to'), kept(path).get('from')):  # the owner's own switch, never this one's
