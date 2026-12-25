@@ -31,7 +31,8 @@ class Words(unittest.TestCase):
                 with self.subTest(language=language, service=service):
                     words = catalog(language)[example['words']]
                     got = tr.read(words)
-                    self.assertEqual(got['trigger']['kinds'], sorted(kinds.of(service=service)))
+                    self.assertLessEqual({example['kind']}, set(got['trigger']['kinds']))
+                    self.assertLessEqual(set(got['trigger']['kinds']), set(kinds.of(service=service)))
                     self.assertEqual((got['trigger']['from'], got['trigger']['senders'], got['trigger']['if']), ('others', [], None))
                     self.assertTrue(got['trigger']['judge'])  # not every message there
                     self.assertGreater(len(got['instructions']), 20)
@@ -82,7 +83,7 @@ class Shown(unittest.TestCase):
         self.shown(*accounts)
         with patch.object(machine_main.App, 'routine_spawn', lambda *a: None):
             view = self.app.action('routine_try', {'words': self.app.routines_view()['examples'][0]['words']}, owner_dashboard=True)
-        self.assertEqual(view['trying'][0]['trigger']['when'], 'someone asks for my review on GitHub')
+        self.assertEqual(view['trying'][0]['trigger']['when'], 'a check fails on main in GitHub')
         self.assertEqual([x['key'] for x in view['examples']], ['stripe'])
         view = self.app.action('routine_state', {'id': view['made'], 'to': 'stop'}, owner_dashboard=True)  # Cancel: back
         self.assertEqual([x['key'] for x in view['examples']], ['github', 'stripe'])
@@ -114,12 +115,6 @@ class Connectors(unittest.TestCase):
         trigger = tr.read(examples.EXAMPLES[service]['words'])['trigger']
         with self.store.connect() as db:
             return [r['title'] for r in db.execute('SELECT * FROM events ORDER BY id') if tr.passes(trigger, r)]
-
-    def test_a_review_request_on_github(self):
-        note = gs.notification('2', 'review_requested', 'Add export', '2026-10-15T10:00:00Z', number=8, kind='PullRequest', comment=False)
-        with patch.object(gs.H, 'now', return_value='2026-10-15T12:00:00+00:00'):
-            gs.github.sync(self.store, {}, gs.GITHUB, gs.H, gs.FakeGitHub([note]))
-        self.assertEqual(self.passing('github'), ['[app] Add export'])
 
     def test_a_failed_payment_in_stripe(self):
         failed = next(e for e in gs.STRIPE_EVENTS if e['type'] == 'invoice.payment_failed')

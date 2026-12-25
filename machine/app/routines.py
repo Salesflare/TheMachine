@@ -36,11 +36,13 @@ from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service
-from machine import openclaw_off, steps_apart
+from machine import abilities, openclaw_off, steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
 from machine.config import WORKSPACE
+from machine.sources.connectors import CONNECTOR_HELPERS, load_connector
+from machine.sources.reading import SourceError
 from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
@@ -55,7 +57,7 @@ import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
-from machine.routines import examples as routine_examples
+from machine.routines import examples as routine_examples, github_checks
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
@@ -1232,6 +1234,8 @@ class RoutinesApp:
             trigger = routine_triggers.of(run) if run else None
             if not trigger:
                 return
+        self.routine_checks_history(trigger)
+        with self.store.connect() as db:
             since = (timeutil.clock() - dt.timedelta(days=routine_triggers.DRY_DAYS)).isoformat()
             ids = [a['id'] for a in routine_triggers.accounts_for(trigger, self.config.get('accounts', []))]
             rows, _ = routine_triggers.candidates(db, trigger, ids, 0, event_store.message_check(db, self.config), self.routines_owner_ids(),
@@ -1264,6 +1268,20 @@ class RoutinesApp:
                 lines.append(i18n.t('and {} more', len(fired) - routine_triggers.DRY_LIST))
             routines.report(db, run_id, '\n'.join(lines), stamp=stamp)
             routines.found(db, run_id, [row['id'] for row in fired[::-1][:routine_triggers.DRY_LIST]])
+
+    def routine_checks_history(self, trigger):
+        """A test against history of a routine on failed GitHub checks: those are only read once a routine wants them, so
+        the past days' come in first (machine/routines/github_checks.py). What can't be read is left out."""
+        if routine_triggers.CHECK_KIND not in trigger['kinds']:
+            return
+        for account in routine_triggers.accounts_for(trigger, self.config.get('accounts', [])):
+            if account.get('service') == 'github' and abilities.signals_on(account):
+                plugin = load_connector('github')
+                try:
+                    github_checks.history(self.store, account, trigger, plugin.Source(self.config, account, CONNECTOR_HELPERS), CONNECTOR_HELPERS,
+                                          routine_triggers.DRY_DAYS)
+                except SourceError as error:
+                    LOG.warning('github checks not read status=%s', getattr(error, 'status', None))
 
     def routine_run_accounts(self, run):
         """The accounts a run works in: all of the owner's, a trigger's run only those in the area of the messages that
