@@ -1179,6 +1179,23 @@ class StoreCore:
         with contextlib.closing(sqlite3.connect(self.path, timeout=1)) as db:
             return not db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]
 
+    def log_gone(self):
+        """Whether another program deleted the log this one still writes to, as it can once this one lost its locks (tests/live_files.py):
+        what is written from here on may be lost. Seen on Linux only, and until a restart. Said once, and counted."""
+        mine = f'{os.path.realpath(self.path)}-wal (deleted)'
+        found = False
+        with contextlib.suppress(OSError):
+            for one in os.scandir('/proc/self/fd'):
+                with contextlib.suppress(OSError):  # closed meanwhile
+                    found = found or os.readlink(one.path) == mine
+        if found and not self._log_gone_said:
+            self._log_gone_said = True
+            LOG.error('the database log was deleted while in use: what is saved now can be lost')
+            self.record_error('service', 'DatabaseLogDeleted', 'database log deleted while in use', 'machine/store/core.py', 'log_gone')
+        return found
+
+    _log_gone_said = False
+
     @contextlib.contextmanager
     def connect(self):
         """A connection in a transaction of its own (committed when the block ends, rolled back on an error). During a
