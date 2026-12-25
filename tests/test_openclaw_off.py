@@ -246,6 +246,11 @@ class Needs(Here):
             self.assertIn(words, many)
         self.assertNotIn('without web searches', many)  # OpenAI looks on the web over The Machine's own sign-in
 
+    def test_who_answers_the_family_on_a_chatgpt_plan_is_said(self):
+        with mock.patch.object(chatgpt_plan, 'takes', return_value=True), mock.patch('machine.engine.route.for_others', side_effect=['mine/big', None]):
+            self.assertIn('answered with mine/big', ' '.join(openclaw_switch.less(self.config)))
+            self.assertIn('no draft answer', ' '.join(openclaw_switch.less(self.config)))
+
     def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
         with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
             off, lean = openclaw_switch.less(self.config), openclaw_switch.less(self.config, lean=True)

@@ -353,6 +353,18 @@ def next_way(config, ref, background, asked=None):
     return way if way and way.api != claude_program.API else None
 
 
+def for_others(config):
+    """What answers when someone else's question starts the work and the main model is on the owner's ChatGPT plan, which OpenAI allows
+    for the owner's own activity only (chatgpt_plan.OWN): the first of their fallback models that background work may use and that no
+    plan pays for. None: none is set up."""
+    main, refs = model_fallback.configured(config)
+    for ref in model_fallback.separate(main, refs, config):
+        way = route(config, *ref.split('/', 1))
+        if way and way.api not in ('chatgpt', 'openclaw', claude_program.API):
+            return ref
+    return None
+
+
 def after(config, tried, error, background=True, asked=None):
     """How a run goes on after its model gave no answer (the engine's `route` line): a fresh token for the same model, else
     the owner's next fallback model. None: it ends here. tried: the routes it had, the failed one last. In the background

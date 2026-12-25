@@ -329,6 +329,8 @@ def less(config, lean=False, unused=False):
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
     then = {**config, openclaw_off.FLAG: openclaw_off.UNUSED if unused else openclaw_off.LEAN if lean else True}
+    from machine.engine import route as routes
+    others = routes.for_others(then) if plan else None
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     tools_ = [tool_sign_in.title(config, name) or name for name in signed_in_there(config)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
@@ -339,7 +341,8 @@ def less(config, lean=False, unused=False):
         (not gpt_live.ready(config), 'Talk doesn’t work.'),
         (gpt_live.hosted(config), 'Talk on a watch and practicing a meeting by voice don’t work.'),
         (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
-        (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
+        (plan, f'Questions from family members are answered with {others}: OpenAI allows only your own on your ChatGPT plan.' if others
+         else 'Questions from family members get no draft answer: OpenAI allows only your own on your ChatGPT plan.'),
         (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
         (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False),
          'WhatsApp voice notes are written down by the speech recognition on this computer.' if voice_notes.opens(then) else 'WhatsApp voice notes are not written down.'),

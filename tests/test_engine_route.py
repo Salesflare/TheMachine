@@ -98,6 +98,16 @@ class ThroughOpenClaw(Settings):
         self.enterContext(mock.patch.dict(routes.CHECKED, openclaw='a test'))
         self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
 
+    def test_who_answers_for_others_is_never_on_a_plan(self):
+        mine = {'mine': {'api': 'openai-completions', 'baseUrl': 'https://api.mistral.ai/v1', 'apiKey': self.ref, 'models': [{'id': 'big'}]}}
+        keys = {'a': ('anthropic', 'api_key')}
+        for fallbacks, found in ((), None), (('openai/gpt-6-luna',), None), (('mine/unknown-to-us', 'anthropic/claude-opus-5-6'), 'anthropic/claude-opus-5-6'):
+            with self.subTest(fallbacks):
+                self.openclaw('openai/gpt-6.2-sol', fallbacks, providers=mine, profiles=keys)
+                self.assertEqual(routes.for_others(self.config), found)
+        with mock.patch.object(routes.chat_model, 'claude_code', return_value=True):  # the owner's Claude plan is their own too
+            self.assertIsNone(routes.for_others(self.config))
+
     def test_the_call_goes_through_it_and_no_token_does(self):
         way = route(self.config)
         self.assertEqual((way.base_url, way.kind(), way.api, way.provider, way.model), (self.address, 'openclaw', 'responses', 'openai', 'gpt-6.1-sol'))
