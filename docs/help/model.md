@@ -112,6 +112,8 @@ On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, 
 
 For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. Under **AI** you also read "Your sign-in works. The limit resets at 16:30." You don't need to sign in again for a limit.
 
+After you signed in to ChatGPT or Claude again, **AI** tests it with one short question. It says "It works", or what's wrong. After a ChatGPT sign-in your Machine first starts up again, which takes about a minute.
+
 Your own model stays your main one: Included AI only stands in while the limit lasts, and the dashboard says "Using Included AI until your ChatGPT limit resets at 18:30." After the reset, your own model takes over again by itself. Once the month's included use is gone, the limit waits as before.
 
 When Included AI is used up for the month and you're also signed in to ChatGPT or Claude, that one does the work until the new month. The top of the dashboard says so, like "Included AI is used up until Jan 1. Your ChatGPT is doing the work until then." Then Included AI is back by itself. An API key takes over only if it ran your main model before.
@@ -128,4 +130,4 @@ If a to-do's AI service is overloaded or briefly stops responding, the to-do car
 
 ## Change the main model
 
-The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Sign in to ChatGPT again** under the model. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change your AI** under the model. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

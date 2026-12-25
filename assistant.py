@@ -198,6 +198,7 @@ from machine.sources.slack import (
 )
 from machine.app.knowledge_export import KnowledgeExportApp
 from machine.app.meeting_writes import MeetingWritesApp
+from machine.app.ai_test import AiTestApp
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.recap_settings import RecapSettingsApp
 from machine.app.review_saves import ReviewSavesApp

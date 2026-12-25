@@ -653,6 +653,8 @@ class StatusApp:
             result['own_ai'] = choice
         if tools := self.tool_sign_ins_view():  # its own sign-ins to the owner's tools, only without OpenClaw
             result['tool_sign_ins'] = tools
+        if test := self.ai_test_view():  # the sign-in just made, tested
+            result['ai_test'] = test
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets

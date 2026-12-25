@@ -12,7 +12,7 @@ const dashboard=await dashboardPage();
 const hours={days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
 const summary={email:'alex@example.com',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{}};
 const month=Math.round(Date.now()/1000)+12*86400;
-let mode,ai,limited={},hold=null,refuse=false;const calls=[],told=[];
+let mode,ai,limited={},testing=null,hold=null,refuse=false;const calls=[],told=[];
 const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,cap:10,unit:'usd',resets_at:month,
  models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
 const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
@@ -30,10 +30,10 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
  if(url.pathname==='/_machine/ai'&&req.method==='POST'){if(hold)await hold;if(refuse){res.statusCode=502;res.end('{}');return}const b=JSON.parse(body),source=b.source;calls.push(source==='over'||source==='standin'?b:source);ai=source==='standin'?{...ai,standin:{until:b.until}}:source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
- if(url.pathname==='/api/action'){told.push(JSON.parse(body));res.end('{"status":"ok"}');return}
+ if(url.pathname==='/api/action'){const x=JSON.parse(body);told.push(x);if(x.action==='ai_test')testing={state:'starting',at:x.args.at};res.end(JSON.stringify({status:'ok',...x.action==='ai_test'?{ai_test:testing}:{}}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
   skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
-  source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',...limited,meaning:{on:true},
+  source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',...limited,...(testing?{ai_test:testing}:{}),meaning:{on:true},
   ...(hosted?{manage_url:'https://account.example/setup',account_url:'https://account.example/account'}:{})}));return}
  res.end('{}');
 });
@@ -90,7 +90,7 @@ try{
   assert.equal(await box.locator('small').innerText(),'Your ChatGPT is doing the work. Included uses smaller models and needs no sign-in.');
   assert.equal(await box.locator('.usage').count(),0);assert.equal(await box.locator('button').count(),0);
   const again=page.locator('#model-panel form[action="/_machine/account-hop"] button');
-  assert.equal(await again.innerText(),'Sign in to ChatGPT again');
+  assert.equal(await again.innerText(),'Change your AI');
   assert.deepEqual(await again.evaluate(b=>{const s=getComputedStyle(b);return[s.borderTopWidth,s.textDecorationLine,b.form.elements.to.value]}),['0px','underline','ai']);
   // One model does it all: one row
   assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · Plus plan',true]]);
@@ -100,9 +100,9 @@ try{
   const reset=Math.round(Date.now()/1000)+3*3600,at=await page.evaluate(u=>pauseWhen(u),reset),banner=page.locator('#limit-banner');
   limited={model_pause:{name:'ChatGPT',window:'limit',until:reset,standin:true},model_status:{...model.own,limit_reached:true,limit_resets_at:reset,windows:[{label:'5h',used:100,reset}]}};
   await open('hosted');await box.locator('[data-ai-standin]').waitFor();
-  assert.equal(await box.locator('small').innerText(),`Your sign-in works. The limit resets at ${at}. Included AI can do the work until then.`);
-  assert.deepEqual(await page.locator('#settings-model button.primary').allInnerTexts(),['Use Included AI']);
-  assert.equal(await again.innerText(),'Sign in to ChatGPT again');assert.equal(await page.locator('#model-panel .limit-note').count(),0);
+  assert.equal(await box.locator('small').innerText(),`Your sign-in works. The limit resets at ${at}.`);
+  assert.deepEqual(await page.locator('#settings-model button.primary').allInnerTexts(),[`Use Included AI until ${at}`]);
+  assert.equal(await again.innerText(),'Change your AI');assert.equal(await page.locator('#model-panel .limit-note').count(),0);
   assert.ok(!await page.locator('#banners').isVisible());assert.ok(await fits(page),tag);await shot(page,`model-own-limit-${tag}`);
   await page.locator('[data-settings-tab="general"]').click();await banner.waitFor();await page.locator('[data-settings-tab="model"]').click();await banner.waitFor({state:'hidden'});
   calls.length=0;await box.locator('[data-ai-standin]').click();await box.getByText('Setting up Included AI…').waitFor();assert.deepEqual(calls,[{source:'standin',until:reset}]);
@@ -116,7 +116,29 @@ try{
   limited.needs_you=[{id:'chatgpt-signed-out',text:'ChatGPT is signed out.',url:'https://account.example/setup?step=model#model',action:'Sign in again',stay:true}];ai=view({source:'own',want:'own',own:true});await open('hosted');
   await box.getByText('Your ChatGPT sign-in ended.').waitFor();assert.deepEqual(await box.locator('button.primary').allInnerTexts(),['Sign in to ChatGPT again']);
   assert.equal(await again.count(),0);assert.equal(await box.locator('[data-ai-standin]').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-own-ended-${tag}`);
-  limited={};ai=view({source:'own',want:'own',own:true});await open('hosted');await again.waitFor();
+  // Included AI steps in by itself on this account: one line says so
+  limited={};ai=view({source:'own',want:'own',own:true,auto:true});await open('hosted');await again.waitFor();
+  assert.equal(await box.locator('small').innerText(),'Your ChatGPT is doing the work. At its limit, Included AI takes over until the reset.');
+  // Just signed in on the account's page: tested once by itself, each step said, and the answer
+  const signed={name:'ChatGPT',at:'2026-12-25T10:00:00+00:00'},tests=()=>told.filter(x=>x.action==='ai_test').map(x=>x.args);told.length=0;
+  ai=view({source:'own',want:'own',own:true,signed_in:signed});await open('hosted');
+  await box.getByText('Signed in. Starting up, about a minute…').waitFor();assert.equal(await box.locator('button').count(),0);await shot(page,`model-own-starting-${tag}`);
+  testing={state:'testing',at:signed.at};await box.getByText('Signed in. Asking your AI a short question…').waitFor();
+  testing={state:'works',at:signed.at};await box.getByText('It works. Your ChatGPT is doing the work.').waitFor();
+  assert.deepEqual(tests(),[{at:signed.at,name:'ChatGPT'}]);await shot(page,`model-own-works-${tag}`);
+  testing={state:'failed',why:'timeout',at:signed.at};await open('hosted');await box.getByText('Your AI didn’t answer in time.').waitFor();
+  assert.deepEqual(await box.locator('button.primary').allInnerTexts(),['Try again']);await shot(page,`model-own-silent-${tag}`);
+  await box.locator('[data-ai-test]').click();await box.getByText('Signed in. Starting up, about a minute…').waitFor();assert.deepEqual(tests().at(-1),{at:signed.at,name:'ChatGPT',again:true});
+  testing={state:'failed',why:'auth',at:signed.at};await open('hosted');await box.getByText('Your sign-in didn’t work.').waitFor();
+  assert.deepEqual(await box.locator('button.primary').allInnerTexts(),['Sign in to ChatGPT again']);
+  // an answer about an earlier sign-in says nothing about this one, which is tested
+  testing={state:'works',at:'2026-12-24T10:00:00+00:00'};await open('hosted');await box.getByText('Signed in. Starting up, about a minute…').waitFor();testing=null;
+  ai=view({source:'own',want:'own',own:true});await open('hosted');await again.waitFor();
+  // the picked tab is in view on a phone, also once its row's words got wider (a translation comes later)
+  await page.evaluate(()=>document.querySelectorAll('#settings-tabs button').forEach(b=>b.append(' tab')));await page.waitForTimeout(200);
+  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#settings-tabs').getBoundingClientRect(),b=document.querySelector('#settings-tabs [aria-selected="true"]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1}),tag);
+  await open('hosted');await again.waitFor();
+  assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().top-document.querySelector('#ai-source').getBoundingClientRect().bottom>=8),tag);
   // And back to Included, any time
   calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   assert.deepEqual(calls,['included']);

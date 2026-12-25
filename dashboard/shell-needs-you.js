@@ -70,7 +70,7 @@ const needsYouCopy=c=>make('div',{class:'copy-line'},make('code',{},c),make('but
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
 // Learning › Skills); never on every tab, and never stacked over another tab's own notice. A step the card at the top of
 // To-dos has (setupStepOn) isn't said there again
-function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab==='feedback'?'feedback:'+learnPane:tab;let n=0;
+function needsYouPlace(){limitHide();const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab==='feedback'?'feedback:'+learnPane:tab;let n=0;
  for(const li of box.querySelectorAll('li')){const on=tab==='inbox'&&!li.dataset.card||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
 // Show opens the thing its line is about: that skill, that connection's card, or Settings, Model
 $('#needs-you').onclick=e=>{const {skillOpen,connShow,show}=e.target.closest('button')?.dataset||{};if(skillOpen)lazyOpen('skills',()=>skillRead(skillOpen));

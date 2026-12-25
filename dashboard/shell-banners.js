@@ -28,7 +28,9 @@ async function fixedLoad(){if(!state.manage_url){fixedList=(Array.isArray(state.
  if(Date.now()-fixedAt<9e5)return;fixedAt=Date.now();
  try{const r=await fetch('/_machine/fixed',{credentials:'same-origin',redirect:'manual'});if(!r.ok)return;fixedList=((await r.json()).fixed||[]).filter(f=>!fixedGone.has(f.id))}catch{return}renderFixed()}
 // Each banner is built again only when what it says changes (a rebuild would drop focus from its button)
-const bannerSet=(b,key,nodes)=>{if(b.dataset.shown!==key){b.replaceChildren(...nodes);b.dataset.shown=key}b.hidden=!nodes.length};
+const bannerSet=(b,key,nodes)=>{if(b.dataset.shown!==key){b.replaceChildren(...nodes);b.dataset.shown=key}b.hidden=!nodes.length;limitHide()};
+// Settings, Model says the limit itself, with its button (settings-ai-source.js, aiSrc.said): not twice on one screen
+const limitHide=()=>{const b=$('#limit-banner');if(b)b.hidden=!b.childNodes.length||!!window.aiSrc?.said&&settingsNow==='model'&&!$('#settings').hidden};
 // Each asks whether it is really fixed: Works now (kept, closed) or Still not right, which opens a small box for what
 // is still off and an optional image (help-panel.js, loaded then), sent as a new report linked to this one
 // (support_fixes.answer). × closes it without an answer, as before.

@@ -23,6 +23,3 @@
 .ai-end{display:flex;gap:10px;align-items:center;flex:0 0 auto}.ai-msg-label{font-size:var(--fs-sm);color:var(--muted)}
 .settings-list>.ai-edit{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:0;border-top:0}@media(max-width:560px){.settings-list>.ai-conn{flex-wrap:wrap}.ai-end{flex-basis:100%;justify-content:flex-end}}
 #model-panel .mp-resets{flex-wrap:wrap}#model-panel .mp-resets>.grow{flex:1 1 200px}#model-panel .mp-resets a.head-link{max-width:100%;padding:6px 14px;white-space:normal;text-align:center}
-#model-panel .grow form.inline{display:block;margin-top:4px;color:var(--muted);font-size:var(--fs-sm)}
-/* Settings, Model says the limit itself, with its button: not twice on one screen */
-body:has(#settings:not([hidden])>#settings-model:not([hidden],.stab-off) [data-ai-limit]) :is(#limit-banner,#banners:not(:has(>:not(#limit-banner,[hidden])))){display:none}
