@@ -4,6 +4,7 @@
 
 resident and swapped: the service's own pages, in memory and swapped out. used, freed and mapped are glibc's: what the
 service asked it for and still holds, what it gave back that glibc keeps for later, and large blocks of their own.
+freed also counts pages glibc already returned to the system: read a gain from resident and swapped.
 Python's small objects and the threads' stacks are outside these three: they
 are the rest of resident and swapped. index: the vectors search keeps.
 A `-` can't be told on this system. Numbers only, no database read."""

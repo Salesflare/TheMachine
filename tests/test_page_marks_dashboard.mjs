@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
+import {quiet,trackRequests} from './page-calls.mjs';
 
 // What the whole page's layout follows is a class on <html> and <body> (m-chat, m-cal, ...), never a body:has() or
 // html:has() rule: one of those made every change anywhere in the page check the whole page's style again. Each class
@@ -24,7 +25,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US'});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
- const open=async hash=>{const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+(hash||''));
+ const open=async hash=>{const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));await page.goto(base+(hash||''));
   await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&drawnWhole);return page};
  // The marks on <html> and on <body> (the same on both)
  const marks=page=>page.evaluate(()=>{const m=e=>[...e.classList].filter(c=>c.startsWith('m-')).sort().join(' ');
@@ -51,8 +52,8 @@ try{
  // Another tab over the open chat: the marks move in the same task as the switch, and back on To-dos the chat is there
  assert.equal(await page.evaluate(()=>{document.querySelector('nav [data-tab="calendar"]').click();return [...document.body.classList].filter(c=>c.startsWith('m-')).sort().join(' ')}),'m-cal','a tab switch moves the marks at once');
  assert.equal(await page.evaluate(()=>{document.querySelector('nav [data-tab="inbox"]').click();return [...document.body.classList].filter(c=>c.startsWith('m-')).sort().join(' ')}),'m-chat','back on To-dos with the chat');
- // A usage-limit banner over a chat
- await page.evaluate(()=>{$('#limit-banner').hidden=false});await settle(page);
+ // A usage-limit banner over a chat, once the list the tab switch asked for is in: that one hides it again (no limit here)
+ await quiet(page);await page.evaluate(()=>{$('#limit-banner').hidden=false});await settle(page);
  assert.equal(await marks(page),'m-chat m-limit','a limit banner over the chat');
  await page.evaluate(()=>{$('#limit-banner').hidden=true});await settle(page);
  assert.equal(await marks(page),'m-chat');

@@ -40,7 +40,7 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 ## Straight to ChatGPT
 
-With a ChatGPT plan you can sign in for The Machine itself, under **Settings**, **Model**. What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before. Only with ChatGPT Go, Plus, Pro or Business.
+With a ChatGPT plan you can sign in for The Machine itself, under **Settings**, **Model**. What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before. Only with ChatGPT Go, Plus, Pro or Business, not with a free plan.
 
 If your Machine already works on your ChatGPT plan, a card on **To-dos** can ask you to sign in once more. Until you do, everything works as it does now. **Later** hides it for a week, a few times; the button stays in **Settings**, **Model**.
 
@@ -120,7 +120,7 @@ When Included AI is used up for the month and you're also signed in to ChatGPT o
 
 **Stop using ChatGPT** ends that, and stays that way in later months. Turn it on again under Settings, **Model**.
 
-With no AI of your own, or when yours is at its limit too, work waits. The top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1."
+With no AI of your own, or when yours is at its limit too, work waits. The top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1." The line can come a minute or two late.
 
 ## With a fallback
 

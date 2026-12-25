@@ -352,15 +352,21 @@ def takes(config, model=None, thinking=None):
 WORK = {'batch_review': 'review', 'first_pass': 'review', 'settled': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
 
 
+failed_at = 0.0  # when a turn last ended without an answer (monotonic): the app then asks whether Included AI's month is used up
+
+
 def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None, asked=False, work=None):
     """One model turn (_turn), with one line in the service log of what it was for (`purpose`), which way it went and what
     it used: counts and fixed words, never a text. work: its word on Included AI's count, when `purpose` can't say (WORK). A dash is a count nobody said (the CLI's and Claude Code's turns)."""
+    global failed_at
     start, used, way, status = time.monotonic(), [], [], 'error'
     try:
         answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way, work or (WORK.get(purpose, 'other') if purpose else None))
         status = 'ok'
         return answer
     finally:
+        if status != 'ok':
+            failed_at = time.monotonic()
         said = used[-1] if used else {}
         LOG.info('one-shot purpose=%s status=%s way=%s model=%s/%s input=%s cached=%s output=%s seconds=%.1f', purpose or 'unnamed', status,
                  way[-1] if way else '-', *(said.get(k, '-') for k in ('provider', 'model', 'input', 'cached', 'output')), time.monotonic() - start)
