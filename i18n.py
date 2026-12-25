@@ -127,17 +127,17 @@ def prompt_rule(lang=None):
 # The last line of a to-do's run, in the owner's own language: said once in English far above, the smallest models follow the
 # language of what they read last instead (2026-12: 6 of 10 results in English on a Dutch dashboard).
 LAST_LINE = {
-    'en': 'Write everything the owner reads (result, title, steps, button labels, questions, answer in the chat) in US English{}.',
-    'nl': 'Schrijf alles wat de eigenaar leest (resultaat, titel, stappen, knopteksten, vragen, antwoord in de chat) in het Nederlands{}.',
-    'fr': 'Écris tout ce que lit le propriétaire (résultat, titre, étapes, textes des boutons, questions, réponse dans le chat) en français{}.',
-    'de': 'Schreibe alles, was der Besitzer liest (Ergebnis, Titel, Schritte, Schaltflächen, Fragen, Antwort im Chat), auf Deutsch{}.',
-    'es': 'Escribe todo lo que lee el propietario (resultado, título, pasos, textos de los botones, preguntas, respuesta en el chat) en español{}.',
-    'it': 'Scrivi tutto ciò che legge il proprietario (risultato, titolo, passaggi, testi dei pulsanti, domande, risposta nella chat) in italiano{}.',
-    'pt-BR': 'Escreva tudo o que o proprietário lê (resultado, título, etapas, textos dos botões, perguntas, resposta no chat) em português do Brasil{}.',
-    'zh-CN': '所有者看到的所有内容（结果、标题、步骤、按钮文字、问题、聊天中的回复）都用简体中文书写{}。',
-    'ja': '所有者が読むもの（結果、タイトル、手順、ボタンの文字、質問、チャットでの返信）はすべて日本語で書いてください{}。',
-    'ko': '소유자가 읽는 모든 내용(결과, 제목, 단계, 버튼 글자, 질문, 채팅 답변)은 한국어로 쓰세요{}.',
-    'ru': 'Всё, что читает владелец (результат, заголовок, шаги, надписи на кнопках, вопросы, ответ в чате), пиши по-русски{}.',
+    'en': 'Write everything the owner reads (result, title, also a new one, steps, button labels, questions, answer in the chat) in US English{}.',
+    'nl': 'Schrijf alles wat de eigenaar leest (resultaat, titel, ook een nieuwe, stappen, knopteksten, vragen, antwoord in de chat) in het Nederlands{}.',
+    'fr': 'Écris tout ce que lit le propriétaire (résultat, titre, même nouveau, étapes, textes des boutons, questions, réponse dans le chat) en français{}.',
+    'de': 'Schreibe alles, was der Besitzer liest (Ergebnis, Titel, auch ein neuer, Schritte, Schaltflächen, Fragen, Antwort im Chat), auf Deutsch{}.',
+    'es': 'Escribe todo lo que lee el propietario (resultado, título, también uno nuevo, pasos, textos de los botones, preguntas, respuesta en el chat) en español{}.',
+    'it': 'Scrivi tutto ciò che legge il proprietario (risultato, titolo, anche uno nuovo, passaggi, testi dei pulsanti, domande, risposta nella chat) in italiano{}.',
+    'pt-BR': 'Escreva tudo o que o proprietário lê (resultado, título, também um novo, etapas, textos dos botões, perguntas, resposta no chat) em português do Brasil{}.',
+    'zh-CN': '所有者看到的所有内容（结果、标题（包括新标题）、步骤、按钮文字、问题、聊天中的回复）都用简体中文书写{}。',
+    'ja': '所有者が読むもの（結果、タイトル（新しいものも）、手順、ボタンの文字、質問、チャットでの返信）はすべて日本語で書いてください{}。',
+    'ko': '소유자가 읽는 모든 내용(결과, 제목(새 제목도), 단계, 버튼 글자, 질문, 채팅 답변)은 한국어로 쓰세요{}.',
+    'ru': 'Всё, что читает владелец (результат, заголовок, в том числе новый, шаги, надписи на кнопках, вопросы, ответ в чате), пиши по-русски{}.',
 }
 # Only where the owner wrote something themselves: it says what `prompt_rule` says about that
 UNLESS = {

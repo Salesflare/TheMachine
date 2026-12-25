@@ -13,6 +13,7 @@ import json
 import logging
 import re
 
+import locale_prefs
 from machine import kinds
 from machine.said_dates import DAYS, _D, clocks, dates
 from machine.search import languages
@@ -271,7 +272,7 @@ def no_draft(args, earlier):
 def other_language(args, theirs, home, asked=''):
     """Text for the owner that is not in their language (home, a dashboard's: 'nl'), or a draft that is not in one the messages of its to-do are
     in (theirs: the texts of those with the person it goes to). Only what is told for sure (machine/search/languages.py): not a few words, nor two languages at once."""
-    own = languages.DASHBOARD.get(str(home or '').split('-')[0])
+    own = locale_prefs.ENGLISH_NAMES.get(home, '').rpartition(' ')[2]  # 'Portuguese' for a Brazilian one
     right = {own, languages.told(asked)}  # what they wrote themselves may be answered in its own language
     for part in ('title', 'body', 'reply', 'needs', 'waiting_on', 'step'):
         there = languages.told(args.get(part)) if own and isinstance(args.get(part), str) else None
