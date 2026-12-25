@@ -352,6 +352,7 @@ class Rules(unittest.TestCase):
             if o['view'] == 'chat':  # titled by its conversation (events-email.js chatTitle), then what was said
                 lines = [o.get('subject') or o.get('chat'), *(t['body'] for t in o.get('turns') or [{'body': o['body']}])]
             norm = [message_view.re.sub(r'[\W_]+', ' ', str(x).casefold()).strip() for x in lines if x]
+            norm = [x for x in norm if x]  # a code block's marks say nothing
             self.assertEqual(len(norm), len(set(norm)), (kind, lines))
 
     def test_mail_headers_in_a_body_move_to_the_header(self):
