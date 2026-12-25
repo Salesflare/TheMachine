@@ -85,7 +85,7 @@ _BY_PART = {
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
-        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
+        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
@@ -506,6 +506,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     graph_root: which numbers the last Graph build made one person
     graph_due: message ids to build the Graph's rows of
     graph_person: per person what a build of only some others asks of them, sealed (machine/graph/part.py); goes with the lists at once
+    doc_about_names: per name in the Graph the numbers of its words and a digest, to know which kept documents a change can touch; made again from the Graph
     graph_find: keyed marks to find those rows by
     graph_who_due: numbers of people on a message that changed since the last Graph build
     graph_about: in which table something changed about whom since the last Graph build, as a group of ids; emptied by it

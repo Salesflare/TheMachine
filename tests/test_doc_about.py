@@ -2,6 +2,8 @@
 words, on the record's side only, kept current in small steps and gone with its document. Made-up people and notes; how
 often it is right is measured apart (evals/doc-about)."""
 import datetime as dt
+import json
+import random
 import sqlite3
 import tempfile
 import unittest
@@ -10,7 +12,7 @@ from pathlib import Path
 
 import machine.main as machine_main
 from machine import kinds, stamps
-from machine.graph import about_rules, core as graph, doc_about, doc_links
+from machine.graph import about_rules, core as graph, doc_about, doc_links, doc_names
 
 NOW = dt.datetime.now(dt.timezone.utc)
 ANN = 'ann.marsh@client.example'
@@ -186,6 +188,276 @@ class Kept(unittest.TestCase):
             found = graph.detail(db, 'email:' + ANN, events=50)
             notes = {r[0] for r in db.execute("SELECT id FROM events WHERE kind<>'gmail.message'")}
         self.assertFalse(notes & set(found['event_ids']))
+
+
+class Changed(unittest.TestCase):
+    """Names in the Graph change: only documents with the words of one that did are read again, and what is kept is what
+    reading every one of them again gives."""
+    FIRST, LAST = ('Ann', 'Tom', 'José', 'Mia', 'Ørsted', 'Анна', 'Front'), ('Marsh', 'Baker', 'Ortega', 'Marsh-Ortega', 'Quist', 'Лебедева')
+    ORGS = (('Fernhill Clinics', 'fernhill.example'), ('Harbor Print', 'harborprint.example'), ('Front', 'front.example'), ('Oakline Logistics', 'oakline.example'))
+    SEEDS = range(4)
+    PROJECTS = ('Website', 'Fernhill rollout', 'Harbor Print brochure', 'Annual report')
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite', protect=True)
+
+    def do(self, sql, *args):
+        with self.store.connect() as db:
+            return [tuple(r) for r in db.execute(sql, args).fetchall()]
+
+    def person(self, email, name, org=None, also=()):
+        self.do('INSERT OR REPLACE INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,?,?,?,1,1)', 'email:' + email, 'person', name,
+                json.dumps({'identifiers': ['email:' + email, *also]}))
+        self.do("DELETE FROM graph_links WHERE a=? AND kind='member'", 'email:' + email)
+        if org:
+            self.do("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,?,'member',1)", 'email:' + email, 'org:' + org)
+
+    def notes(self, *texts):
+        self.store.commit_page('wnotes', {}, [page(n, title, body, folder=folder) for n, (title, body, folder) in enumerate(texts, 1)])
+
+    def step(self):
+        """One look at every document, all of them due: the titles that were read."""
+        self.do("UPDATE doc_about_state SET read_at='2020-01-01' WHERE read_at>''")
+        with mock.patch.object(doc_about, 'read', wraps=doc_about.read) as read:
+            doc_about.step(self.store, CONFIG, limit=10_000, pause=0)
+        return sorted(c.args[1]['title'] for c in read.call_args_list)
+
+    def kept(self):
+        return sorted(self.do('SELECT node_id,event_id FROM doc_about'))
+
+    def full(self):
+        """What reading every document again gives, kept nowhere."""
+        with self.store.connect() as db:
+            found, stands = doc_about.records(db, CONFIG)
+            names = about_rules.Names(found)
+            rows = db.execute("SELECT id,title,body,metadata FROM events WHERE deleted=0 AND kind='notion.page'").fetchall()
+            return sorted({(i, r['id']) for r in rows for record in doc_about.read(names, r) for i in stands[record]})
+
+    def start(self):
+        self.person(ANN, 'Ann Marsh')
+        self.person('tom@client.example', 'Tom Baker')
+        self.notes(('Ann Marsh', 'First call.', ''), ('Tom Baker', 'Proofs.', ''), ('Mia Quist', 'Lunch.', ''), ('Bread', 'Flour and water.', ''), ('Garden', 'Roses.', ''))
+        self.assertEqual(len(self.step()), 5)
+        self.assertEqual(self.step(), [])
+        self.assertEqual({e for e, _ in self.kept()}, {'email:' + ANN, 'email:tom@client.example'})
+
+    def test_a_renamed_person(self):
+        self.start()
+        self.person(ANN, 'Mia Quist')
+        self.assertEqual(self.step(), ['Ann Marsh', 'Mia Quist'])
+        self.assertEqual([i for e, i in self.kept() if e == 'email:' + ANN], [3])  # the third note's, "Mia Quist"
+        self.assertEqual(self.kept(), self.full())
+
+    def test_a_merged_person(self):
+        self.start()
+        self.do("DELETE FROM graph_nodes WHERE id='email:tom@client.example'")
+        self.person(ANN, 'Ann Marsh', also=('email:tom@client.example',))
+        self.assertEqual(self.step(), ['Tom Baker'])  # hers says the same without him: no address of his is in it
+        self.assertEqual({e for e, _ in self.kept()}, {'email:' + ANN})
+        self.assertEqual(self.kept(), self.full())
+
+    def test_a_new_name_that_is_in_old_documents(self):
+        self.start()
+        self.person('mia@quist.example', 'Mia Quist')
+        self.assertEqual(self.step(), ['Mia Quist'])
+        self.assertIn('email:mia@quist.example', {e for e, _ in self.kept()})
+        self.assertEqual(self.kept(), self.full())
+
+    def test_a_name_that_went_and_came_back(self):
+        self.start()
+        self.do('DELETE FROM graph_nodes WHERE id=?', 'email:' + ANN)
+        self.assertEqual(self.step(), ['Ann Marsh'])
+        self.assertEqual({e for e, _ in self.kept()}, {'email:tom@client.example'})
+        self.assertEqual(self.step(), [])
+        self.assertEqual(self.do("SELECT count(*) FROM doc_about_names WHERE look='' AND at<(SELECT max(at) FROM doc_about_names)"), [(0,)])
+        self.person(ANN, 'Ann Marsh')
+        self.assertEqual(self.step(), ['Ann Marsh'])
+        self.assertEqual(self.kept(), self.full())
+
+    def test_a_document_that_missed_several_changes_is_held_against_all_of_them(self):
+        self.start()
+        self.person('mia@quist.example', 'Mia Quist')
+        self.do("UPDATE doc_about_state SET read_at='2099-01-01' WHERE event_id<>4")
+        self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 1)  # only the bread is due: the change is noted
+        self.person('rose@garden.example', 'Rose Garden')
+        self.assertEqual(self.step(), ['Mia Quist'])
+        self.assertEqual(self.kept(), self.full())
+
+    def org(self, domain, name):
+        self.do("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,'org',?,'{}',1,1)", 'org:' + domain, name)
+
+    def test_a_first_name_somebody_has_now(self):
+        self.person(ANN, 'Ann Marsh')
+        self.notes(('Tuesday', 'Ann Marsh called.\n\nAnn asks Mia.\n\nAnn agrees, Mia not.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.assertEqual(len(self.kept()), 1)
+        self.person('mia@quist.example', 'Mia Quist')  # a meeting of two people now, and her full name is nowhere in it
+        self.assertEqual(self.step(), ['Tuesday'])
+        self.assertEqual((self.kept(), self.full()), ([], []))
+
+    def test_a_first_name_that_only_began_an_organizations_name(self):
+        self.org('mia.example', 'Mia Clinics')
+        self.test_a_first_name_somebody_has_now()
+
+    def test_somebody_who_joins_a_project(self):
+        self.do("INSERT INTO projects(id,name,created_at) VALUES(1,'Website','2026-12-01')")
+        self.do("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project','Website','{}',1,1)")
+        self.person(ANN, 'Ann Marsh')
+        self.notes(('Website', 'Ann Marsh sends the pictures.', ''), ('Ann Marsh', 'First call.', ''))
+        self.step()
+        self.assertNotIn(('project:1', 1), self.kept())
+        self.do("INSERT INTO project_people(project_id,node_id,created_at) VALUES(1,?,'2026-12-01')", 'email:' + ANN)
+        self.assertEqual(self.step(), ['Website'])
+        self.assertIn(('project:1', 1), self.kept())
+        self.assertEqual(self.kept(), self.full())
+
+    def test_another_one_of_that_first_name_on_a_project(self):
+        self.do("INSERT INTO projects(id,name,created_at) VALUES(1,'Website','2026-12-01')")
+        self.do("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project','Website','{}',1,1)")
+        self.person('tom@client.example', 'Tom Baker')
+        self.person('tom@quist.example', 'Tom Quist')
+        self.do("INSERT INTO project_people(project_id,node_id,created_at) VALUES(1,'email:tom@client.example','2026-12-01')")
+        self.notes(('Website', 'Tom Quist sends the pictures.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.assertNotIn(('project:1', 1), self.kept())
+        self.do("UPDATE project_people SET node_id='email:tom@quist.example'")
+        self.assertEqual(self.step(), ['Website'])
+        self.assertIn(('project:1', 1), self.kept())
+        self.assertEqual(self.kept(), self.full())
+
+    def test_somebody_who_works_elsewhere_now(self):
+        self.org('harborprint.example', 'Harbor Print')
+        self.person('tom@client.example', 'Tom Baker')
+        self.person('tom@mail.example', 'Tom Baker')
+        self.notes(('Tom Baker', 'Harbor Print has the proofs.', ''), ('Harbor Print', 'Prices.', ''))
+        self.step()
+        self.assertFalse([r for r in self.kept() if r[0].startswith('email:')])
+        self.person('tom@mail.example', 'Tom Baker', 'harborprint.example')
+        self.assertEqual(self.step(), ['Tom Baker'])
+        self.assertIn(('email:tom@mail.example', 1), self.kept())
+        self.assertEqual(self.kept(), self.full())
+
+    def test_one_person_known_by_a_second_address(self):
+        self.person(ANN, 'Ann Marsh', 'client.example')
+        self.notes(('Ann Marsh', 'First call.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.person('marsh@client.example', 'Ann Marsh', 'client.example')
+        self.assertEqual(self.step(), ['Ann Marsh'])
+        self.assertEqual({e for e, _ in self.kept()}, {'email:' + ANN, 'email:marsh@client.example'})
+        self.assertEqual(self.kept(), self.full())
+
+    def test_a_name_that_makes_another_one_longer(self):
+        self.person(ANN, 'Ann Marsh')
+        self.notes(('Ann Marsh Fernhill', 'First call.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.assertEqual(self.kept(), [])  # "Ann Marsh Fernhill" is someone else
+        self.org('fernhill.example', 'Fernhill Clinics')
+        self.assertEqual(self.step(), ['Ann Marsh Fernhill'])
+        self.assertIn(('email:' + ANN, 1), self.kept())
+        self.assertEqual(self.kept(), self.full())
+
+    def test_an_organization_whose_domain_tells_two_people_apart(self):
+        self.person('tom@client.example', 'Tom Baker', 'client.example')
+        self.person('tom@harborprint.example', 'Tom Baker', 'harborprint.example')
+        self.notes(('Tom Baker', 'See harborprint.example for the proofs.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.assertEqual(self.kept(), [])
+        self.org('harborprint.example', 'Harbor Print')
+        self.assertEqual(self.step(), ['Tom Baker'])
+        self.assertEqual({e for e, _ in self.kept()}, {'email:tom@harborprint.example'})
+        self.assertEqual(self.kept(), self.full())
+
+    def test_an_address_that_is_someone_elses_now(self):
+        self.do("INSERT INTO projects(id,name,created_at) VALUES(1,'Website','2026-12-01')")
+        self.do("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES('project:1','project','Website','{}',1,1)")
+        self.do("INSERT INTO project_people(project_id,node_id,created_at) VALUES(1,?,'2026-12-01')", 'email:' + ANN)
+        self.person(ANN, 'Ann Marsh', also=('email:desk@client.example',))
+        self.notes(('Website', 'Write to desk@client.example.', ''), ('Bread', 'Flour.', ''))
+        self.step()
+        self.assertEqual({e for e, _ in self.kept()}, {'project:1'})
+        self.person(ANN, 'Ann Marsh')
+        self.person('mia@quist.example', 'Mia Quist', also=('email:desk@client.example',))
+        self.assertEqual(self.step(), ['Website'])
+        self.assertEqual((self.kept(), self.full()), ([], []))
+
+    def test_cut_short_while_the_names_are_written(self):
+        self.start()
+        self.person(ANN, 'Mia Quist')
+        connect, left = self.store.connect, [4]
+
+        def cut(*args, **kwargs):
+            left[0] -= 1
+            if not left[0]:
+                raise sqlite3.OperationalError('database is locked')
+            return connect(*args, **kwargs)
+        self.do("UPDATE doc_about_state SET read_at='2020-01-01'")
+        with mock.patch.object(doc_names, 'WRITE', 1), mock.patch.object(self.store, 'connect', cut), self.assertRaises(sqlite3.OperationalError):
+            doc_about.step(self.store, CONFIG, pause=0)
+        self.assertEqual(self.step(), ['Ann Marsh', 'Mia Quist'])
+        self.assertEqual(self.kept(), self.full())
+
+    def test_what_was_read_before_the_names_were_kept_or_by_other_rules_is_read_once_more(self):
+        self.start()
+        self.do("UPDATE doc_about_state SET names_hash='0f3a99aa01bc2d4e' WHERE event_id=1")
+        self.assertEqual(self.step(), ['Ann Marsh'])
+        with mock.patch.object(doc_about, 'RULES', '2'):
+            self.assertEqual(len(self.step()), 5)
+
+    def test_what_changed_since_is_found_by_index(self):
+        plan = ' '.join(r[3] for r in self.do('EXPLAIN QUERY PLAN ' + doc_names.SINCE, 5))
+        self.assertIn('SEARCH', plan)
+
+    def test_the_same_as_reading_them_all_over_random_changes(self):
+        read = due = 0
+        for seed in self.SEEDS:
+            rnd = random.Random(seed)
+            temp = tempfile.TemporaryDirectory()
+            self.addCleanup(temp.cleanup)
+            self.store = machine_main.Store(Path(temp.name) / 'events.sqlite', protect=True)
+            name = lambda: f'{rnd.choice(self.FIRST)} {rnd.choice(self.LAST)}'
+            mails = [f'p{n}@{rnd.choice(self.ORGS)[1]}' for n in range(14)]
+            for title, domain in self.ORGS:
+                self.do('INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,?,?,?,1,1)', 'org:' + domain, 'org', title, '{}')
+            for title in self.PROJECTS:
+                self.do('INSERT INTO projects(name,created_at,org) VALUES(?,?,?)', title, '2026-12-01', rnd.choice([None, *(d for _, d in self.ORGS)]))
+                self.do("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) SELECT 'project:'||id,'project',name,'{}',1,1 FROM projects WHERE name=?", title)
+            for m in mails[:7]:
+                self.person(m, name(), rnd.choice([None, m.split('@')[1]]))
+
+            def words():
+                pool = [name(), name().split()[0], rnd.choice(self.ORGS)[0], rnd.choice(self.ORGS)[0].split()[0], rnd.choice(self.ORGS)[1], rnd.choice(mails),
+                        rnd.choice(self.PROJECTS), 'the website', 'Grace', 'bread and water', 'calls back.']
+                return ' '.join(rnd.choice(pool) for _ in range(rnd.randint(1, 5)))
+            self.notes(*((words(), '\n\n'.join(words() for _ in range(rnd.randint(0, 5))), rnd.choice(('', words()))) for _ in range(60)))
+            self.step()
+            self.assertEqual(self.kept(), self.full(), seed)
+
+            def merge():
+                a, b = rnd.sample(mails, 2)
+                self.do('DELETE FROM graph_nodes WHERE id=?', 'email:' + b)
+                self.person(a, name(), also=('email:' + b,))
+
+            def team():
+                if rnd.random() < .5:
+                    self.do('DELETE FROM project_people WHERE rowid=(SELECT min(rowid) FROM project_people)')
+                else:
+                    self.do("INSERT OR REPLACE INTO project_people(project_id,node_id,created_at) SELECT id,?,'2026-12-01' FROM projects WHERE name=?", 'email:' + rnd.choice(mails), rnd.choice(self.PROJECTS))
+            changes = (lambda: self.person(m := rnd.choice(mails), name(), rnd.choice([None, m.split('@')[1]])), merge, team,
+                       lambda: self.do('DELETE FROM graph_nodes WHERE id=?', 'email:' + rnd.choice(mails)),
+                       lambda: self.do("UPDATE graph_nodes SET name=? WHERE id=?", rnd.choice(self.ORGS)[0], 'org:' + rnd.choice(self.ORGS)[1]),
+                       lambda: self.do('UPDATE projects SET org=? WHERE name=?', rnd.choice([None, *(d for _, d in self.ORGS)]), rnd.choice(self.PROJECTS)),
+                       lambda: self.do("UPDATE graph_nodes SET name=? WHERE id='project:'||(SELECT id FROM projects WHERE name=?)", rnd.choice(self.PROJECTS), rnd.choice(self.PROJECTS)))
+            changes += (lambda: self.do('DELETE FROM graph_nodes WHERE id=?', 'org:' + rnd.choice(self.ORGS)[1]),
+                        lambda: self.do("INSERT OR REPLACE INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,'org',?,'{}',1,1)", 'org:' + (o := rnd.choice(self.ORGS))[1], o[0]))
+            for turn in range(15):
+                rnd.choice(changes)()
+                if rnd.random() < .3:
+                    continue  # two changes before the next look
+                read, due = read + len(self.step()), due + 60
+                self.assertEqual(self.kept(), self.full(), (seed, turn))
+        self.assertLess(read, due * .8)  # and it did leave many alone, in documents made of little but names
 
 
 if __name__ == '__main__':
