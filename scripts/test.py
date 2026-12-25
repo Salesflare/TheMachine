@@ -49,7 +49,7 @@ SKIP = {
 WINDOWS_NATIVE = {
     'test_portable.py', 'test_install.py', 'test_gateway.py', 'test_profile.py', 'test_connectors.py',
     'test_new_connectors.py', 'test_connector_shortcut.py', 'test_connector_google_meet.py', 'test_connector_teams.py', 'test_connector_trello.py', 'test_github_stripe.py',
-    'test_salesflare.py', 'test_google_broker.py', 'test_mail_grants.py', 'test_discovery.py', 'test_enrichment.py', 'test_email_bodies.py',
+    'test_salesflare.py', 'test_salesflare_access.py', 'test_google_broker.py', 'test_mail_grants.py', 'test_discovery.py', 'test_enrichment.py', 'test_email_bodies.py',
     'test_exclusions.py', 'test_gmail_exclusions.py', 'test_ingestion_recovery.py', 'test_android_coalescing.py',
     'test_friends.py', 'test_fleet_free.py', 'test_fleet_brief.py', 'test_fleet_receipts.py', 'test_review_worker.py',
     'test_browser_cdp.py', 'test_browser_login_recovery.py', 'test_android_feed.mjs', 'test_x_paging.mjs',
@@ -64,7 +64,7 @@ IN_WSL2 = 'on Windows The Machine runs inside WSL2 (Linux), which the Linux jobs
 # without a test_connector_<name>.py of its own names the suite that tests it in SEAL_COVERED_BY (test_message_seal
 # checks that every connector is audited).
 SEAL_AUDIT_ALSO = (
-    'test_connectors', 'test_new_connectors', 'test_x', 'test_linkedin', 'test_whatsapp', 'test_ms_graph', 'test_salesflare',
+    'test_connectors', 'test_new_connectors', 'test_x', 'test_linkedin', 'test_whatsapp', 'test_ms_graph', 'test_salesflare', 'test_salesflare_access',
     'test_github_stripe', 'test_email_bodies', 'test_gmail_exclusions', 'test_android_coalescing', 'test_gateway',
     'test_ingestion_recovery',
 )
@@ -258,6 +258,49 @@ def changed_tests(args):
     return picked
 
 
+def running_in(home):
+    """The programs still running with their HOME in this folder: 'number command' (Linux only, else none)."""
+    found = []
+    for folder in Path('/proc').glob('[0-9]*'):
+        with contextlib.suppress(OSError):
+            if f'\0HOME={home}'.encode() in b'\0' + (folder / 'environ').read_bytes():
+                command = (folder / 'cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace').strip()
+                if command:
+                    found.append(f'{folder.name} {command[:150]}')
+    return found
+
+
+@contextlib.contextmanager
+def scratch_home(cache, seconds=5):
+    """The run's own folder, removed at the end. A program that a test left running can still write there while it is being
+    removed: then the removal is tried again for a few seconds, and a warning names the test's folder (each test file has
+    its own in it) and the programs still running, instead of failing a run whose tests all passed."""
+    home = tempfile.mkdtemp(prefix='themachine-tests-', dir=cache)
+    try:
+        yield home
+    finally:
+        deadline, back, programs = time.monotonic() + seconds, set(), set()
+        while True:
+            try:
+                shutil.rmtree(home)
+                break
+            except FileNotFoundError:
+                if not os.path.exists(home):
+                    break
+            except OSError:
+                pass
+            with contextlib.suppress(OSError):
+                back.update(os.listdir(home))
+            programs.update(running_in(home))
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.2)
+        if back or programs:
+            print(f'{"::warning::" if os.environ.get("GITHUB_ACTIONS") else ""}Something still wrote to the tests\' folder while it was '
+                  f'removed ({"still there: " + home if os.path.exists(home) else "removed after all"}). '
+                  f'In it: {", ".join(sorted(back)[:10]) or "nothing"}. Still running: {"; ".join(sorted(programs)[:10]) or "nothing found"}.', flush=True)
+
+
 def main():
     node = shutil.which('node')
     if not node:
@@ -276,7 +319,7 @@ def main():
             if time.time() - left.stat().st_mtime > 86400:
                 shutil.rmtree(left, ignore_errors=True)
     # A HOME under /tmp would exercise the service's forbidden PrivateTmp attachment path.
-    with tempfile.TemporaryDirectory(prefix='themachine-tests-',dir=cache) as home:
+    with scratch_home(cache) as home:
         env = {k:v for k,v in os.environ.items() if not k.startswith(('ASSISTANT_','OPENCLAW_','GOG_'))
                and k not in ('DBUS_SESSION_BUS_ADDRESS','XDG_RUNTIME_DIR','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME')}
         env.update(HOME=home,PATH=str(Path(node).parent)+os.pathsep+os.environ.get('PATH',''))
