@@ -16,12 +16,14 @@ from machine.fleet import family_question_links as links
 from machine.fleet import family_question_sources as fqs
 from machine.fleet import family_questions
 from machine.fleet import core as fleet
+import chat_model
 import help_chat
 from i18n import t
-from machine import bridge_wait
+from machine import bridge_wait, chatgpt_plan, openclaw_off
 from machine.dashboard_link import dashboard_link
 from machine.delivery.push import push_reach, push_send
 from machine.delivery.telegram import fleet_telegram
+from machine.engine import route
 from machine.model_usage import telegram_on
 from machine.text import shown_body
 import model_service
@@ -103,13 +105,21 @@ class FamilyQuestionsApp:
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         if stand_in:
             return stand_in(self.config, prompt)
-        model, thinking = self.search_ask_model()
+        model, thinking = self.question_model()
         return model_service.run(self.config, prompt, model, thinking, timeout=TIMEOUT, purpose='family_question')
+
+    def question_model(self):
+        """(model, thinking), or None when nothing may answer: with OpenClaw off, a ChatGPT plan can't take what someone else asks."""
+        model, thinking = self.search_ask_model()
+        if not (openclaw_off.on(self.config) and chatgpt_plan.takes(self.config, model)):
+            return model, thinking
+        other = route.for_others(self.config)
+        return (other, chat_model.nearest('low', self.turn_levels(other))) if other else None
 
     def question_result(self, ask):
         """{'state', 'asked', 'text', 'sources', 'mark'}. A question the first turn didn't clear as an ordinary
         household matter, or that it couldn't run for, reads nothing."""
-        if not getattr(self, 'ask_model', None) and not has_model(self.config, wait=False):
+        if not getattr(self, 'ask_model', None) and not (has_model(self.config, wait=False) and self.question_model()):
             return {'state': 'none'}
         if self.background_pause(job='question:' + ask['id']) is not None or not self.fleet.question_run(ask['id']):
             return {'state': 'held'}
