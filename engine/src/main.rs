@@ -10,7 +10,8 @@
 //! Both begin with the protocol they speak: the app doesn't work with an engine of another one. New lines and new fields
 //! don't change it: either side passes over what it doesn't know.
 //!
-//! Started as `smaller <bytes>` it does one other thing and ends: it makes a picture smaller (picture.rs).
+//! Started as `smaller <bytes>` it does one other thing and ends: it makes a picture smaller (picture.rs). As `pcm <seconds>`: a voice
+//! note as plain sound (sound.rs).
 //!
 //! It has no tools, reads and writes no files and keeps nothing: the provider's key comes with each start and goes with
 //! the run. Its stdin closed means the app is gone: it stops at once, whatever it was doing.
@@ -21,6 +22,7 @@ mod model;
 mod picture;
 mod providers;
 mod run;
+mod sound;
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -62,7 +64,11 @@ fn read(told: UnboundedSender<Value>) {
 async fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
     if let [name, most] = words.as_slice() {
-        let done = name == "smaller" && most.parse().is_ok_and(picture::command);
+        let done = match name.as_str() {
+            "smaller" => most.parse().is_ok_and(picture::command),
+            "pcm" => most.parse().is_ok_and(sound::command),
+            _ => false,
+        };
         std::process::exit(if done { 0 } else { 1 });
     }
     let (say, lines) = mpsc::channel();

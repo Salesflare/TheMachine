@@ -11,6 +11,7 @@ serde_json = { version = "1", features = ["preserve_order"] } # a request keeps 
 tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] } # one HTTP/2 connection for all runs
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] } # a photo or a screenshot too big for a provider, made smaller (picture.rs)
+opuscule = "0.2.2" # a voice note as plain sound (sound.rs): no unsafe, and nothing else comes with it
 
 [lints.rust]
 unsafe_code = "forbid"
