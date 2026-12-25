@@ -441,6 +441,7 @@ class WorkersApp:
                 LOG.warning('openclaw use not said error=%s', type(error).__name__)
             try:
                 with cpu.step('log_file'):
+                    self.store.log_gone()
                     self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('database log upkeep error=%s', type(error).__name__)
