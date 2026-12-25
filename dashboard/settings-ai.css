@@ -3,7 +3,7 @@
 .model-panel .ai-train{gap:4px 12px;color:var(--faint);font-size:.8rem}.model-panel .ai-train a{color:var(--faint);text-decoration:none}.model-panel .ai-train a:hover{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.model-panel .ai-train button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--faint);font:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;cursor:pointer}.model-panel .ai-train button.link:hover{color:var(--muted)}
 .acct-status{display:inline-block;white-space:nowrap;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;vertical-align:1px;background:color-mix(in srgb,var(--mint) 18%,transparent);color:var(--text)}
 .acct-status.s-trial,.acct-status.s-pending{background:color-mix(in srgb,var(--amber) 18%,transparent)}.acct-status.s-past_due{background:color-mix(in srgb,var(--orange) 18%,transparent)}.acct-status.s-seat,.acct-status.s-cancelled,.acct-status.s-none{background:color-mix(in srgb,var(--muted) 18%,transparent)}
-.settings-list small.upkeep-error{color:var(--orange)}.upkeep-error button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.settings-list small.upkeep-error{color:var(--orange)}:is(.upkeep-error,#ai-source,#model-panel .grow) button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 /* Settings, Apps: store badges; quiet ones (another computer's) in lines */
 [data-app-store] .store-badge,[data-app-desk] .store-badge{flex:none;min-width:136px;justify-content:center}
 [data-app-desk] .alt{background:var(--surface-2);border-color:var(--border-strong);color:var(--text)}
@@ -23,3 +23,6 @@
 .ai-end{display:flex;gap:10px;align-items:center;flex:0 0 auto}.ai-msg-label{font-size:var(--fs-sm);color:var(--muted)}
 .settings-list>.ai-edit{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:0;border-top:0}@media(max-width:560px){.settings-list>.ai-conn{flex-wrap:wrap}.ai-end{flex-basis:100%;justify-content:flex-end}}
 #model-panel .mp-resets{flex-wrap:wrap}#model-panel .mp-resets>.grow{flex:1 1 200px}#model-panel .mp-resets a.head-link{max-width:100%;padding:6px 14px;white-space:normal;text-align:center}
+#model-panel .grow form.inline{display:block;margin-top:4px;color:var(--muted);font-size:var(--fs-sm)}
+/* Settings, Model says the limit itself, with its button: not twice on one screen */
+body:has(#settings:not([hidden])>#settings-model:not([hidden],.stab-off) [data-ai-limit]) :is(#limit-banner,#banners:not(:has(>:not(#limit-banner,[hidden])))){display:none}

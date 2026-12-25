@@ -4,7 +4,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, Model, AI (dashboard/settings-ai-source.js): a hosted account that offers Included AI shows the choice,
-// Included or Your own, with the month's use in the weekly-limit bar's style; a switch is one POST to /_machine/ai; Your
+// Included or Your own (who does the work now, and the own plan's limit or a sign-in that ended), with the month's use in the weekly-limit bar's style; a switch is one POST to /_machine/ai; Your
 // own's sign-ins are the account's AI step (a hop, to=ai); a used-up month asks to connect one's own. Without the
 // account's `ai` view (a control plane that doesn't offer it, a self-hosted Machine) nothing new shows. At 1280x900 light
 // and 430x932 dark. Made-up data only. SHOTS=<dir> for screenshots.
@@ -12,7 +12,7 @@ const dashboard=await dashboardPage();
 const hours={days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
 const summary={email:'alex@example.com',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{}};
 const month=Math.round(Date.now()/1000)+12*86400;
-let mode,ai,hold=null,refuse=false;const calls=[],told=[];
+let mode,ai,limited={},hold=null,refuse=false;const calls=[],told=[];
 const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,cap:10,unit:'usd',resets_at:month,
  models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
 const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
@@ -28,12 +28,12 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  const hosted=mode!=='selfhosted';
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
- if(url.pathname==='/_machine/ai'&&req.method==='POST'){if(hold)await hold;if(refuse){res.statusCode=502;res.end('{}');return}const b=JSON.parse(body),source=b.source;calls.push(source==='over'?b:source);ai=source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/_machine/ai'&&req.method==='POST'){if(hold)await hold;if(refuse){res.statusCode=502;res.end('{}');return}const b=JSON.parse(body),source=b.source;calls.push(source==='over'||source==='standin'?b:source);ai=source==='standin'?{...ai,standin:{until:b.until}}:source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
  if(url.pathname==='/api/action'){told.push(JSON.parse(body));res.end('{"status":"ok"}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
   skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
-  source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',meaning:{on:true},
+  source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',...limited,meaning:{on:true},
   ...(hosted?{manage_url:'https://account.example/setup',account_url:'https://account.example/account'}:{})}));return}
  res.end('{}');
 });
@@ -55,7 +55,7 @@ try{
   // Included: the choice, what runs where, the month's use with its reset, and the panel's own line says Included AI
   ai=view();calls.length=0;await open('hosted');await box.locator('input[value="included"]:checked').waitFor();
   assert.equal(await box.locator('strong').first().innerText(),'AI');
-  assert.ok((await box.innerText()).includes('Smaller models, fine for everyday use. No sign-in needed.'));
+  assert.ok((await box.innerText()).includes('Included AI is doing the work, with smaller models. Your own uses your ChatGPT, Claude or other AI.'));
   assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used · resets in '));
   assert.equal(await box.locator('progress').getAttribute('value'),'42');
   // Two models at work: each with what it does, Updated only once
@@ -81,17 +81,42 @@ try{
   assert.equal(await box.locator('form[action="/_machine/account-hop"] input[name="to"]').getAttribute('value'),'ai');
   assert.equal(await box.locator('form button').innerText(),'Connect your own model');
   // Back to Included, and a pick the account didn't take: the choice goes back to what it was
-  await box.locator('label',{hasText:'Included'}).click();await box.getByText('Smaller models, fine for everyday use. No sign-in needed.').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
+  await box.locator('label',{hasText:'Included'}).click();await box.getByText('Included AI is doing the work, with smaller models.').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   refuse=true;await box.locator('label',{hasText:'Your own'}).click();await page.waitForFunction(()=>!aiSrc.busy);refuse=false;
   assert.ok(await box.locator('input[value="included"]').isChecked());
-  // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, and Change sign-in
+  // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, which says who does the work and what the
+  // other press does; signing in again is a quiet link on the model's own line, away from the choice
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
-  assert.ok((await box.innerText()).includes('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.'));
-  assert.equal(await box.locator('.usage').count(),0);
-  assert.equal(await box.locator('form button').innerText(),'Change sign-in');
+  assert.equal(await box.locator('small').innerText(),'Your ChatGPT is doing the work. Included uses smaller models and needs no sign-in.');
+  assert.equal(await box.locator('.usage').count(),0);assert.equal(await box.locator('button').count(),0);
+  const again=page.locator('#model-panel form[action="/_machine/account-hop"] button');
+  assert.equal(await again.innerText(),'Sign in to ChatGPT again');
+  assert.deepEqual(await again.evaluate(b=>{const s=getComputedStyle(b);return[s.borderTopWidth,s.textDecorationLine,b.form.elements.to.value]}),['0px','underline','ai']);
   // One model does it all: one row
   assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · Plus plan',true]]);
   assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
+  // At the plan's limit: the sign-in works, when it resets, and Included AI until then as the one button; the banner and
+  // the panel's own limit line don't say it again here, and the banner is back on another tab
+  const reset=Math.round(Date.now()/1000)+3*3600,at=await page.evaluate(u=>pauseWhen(u),reset),banner=page.locator('#limit-banner');
+  limited={model_pause:{name:'ChatGPT',window:'limit',until:reset,standin:true},model_status:{...model.own,limit_reached:true,limit_resets_at:reset,windows:[{label:'5h',used:100,reset}]}};
+  await open('hosted');await box.locator('[data-ai-standin]').waitFor();
+  assert.equal(await box.locator('small').innerText(),`Your sign-in works. The limit resets at ${at}. Included AI can do the work until then.`);
+  assert.deepEqual(await page.locator('#settings-model button.primary').allInnerTexts(),['Use Included AI']);
+  assert.equal(await again.innerText(),'Sign in to ChatGPT again');assert.equal(await page.locator('#model-panel .limit-note').count(),0);
+  assert.ok(!await page.locator('#banners').isVisible());assert.ok(await fits(page),tag);await shot(page,`model-own-limit-${tag}`);
+  await page.locator('[data-settings-tab="general"]').click();await banner.waitFor();await page.locator('[data-settings-tab="model"]').click();await banner.waitFor({state:'hidden'});
+  calls.length=0;await box.locator('[data-ai-standin]').click();await box.getByText('Setting up Included AI…').waitFor();assert.deepEqual(calls,[{source:'standin',until:reset}]);
+  assert.ok(await box.locator('input[value="own"]').isChecked());assert.equal(await box.locator('button').count(),0);
+  limited.model_pause={name:'ChatGPT',window:'limit',until:reset,fallback:true,included:true};await open('hosted');
+  await box.getByText(`Included AI is doing the work until ${at}. Then your own AI takes over again.`).waitFor();
+  // The month of Included AI used up too: nothing to press
+  limited.model_pause={name:'ChatGPT',window:'limit',until:reset,standin:true};ai=view({source:'own',want:'own',own:true,used_up:true});await open('hosted');
+  await box.getByText(`The limit resets at ${at}.`).waitFor();assert.equal(await box.locator('small').innerText(),`Your sign-in works. The limit resets at ${at}.`);assert.equal(await box.locator('button').count(),0);
+  // A sign-in that ended, also with its old windows still full: never "works", and signing in again is the button
+  limited.needs_you=[{id:'chatgpt-signed-out',text:'ChatGPT is signed out.',url:'https://account.example/setup?step=model#model',action:'Sign in again',stay:true}];ai=view({source:'own',want:'own',own:true});await open('hosted');
+  await box.getByText('Your ChatGPT sign-in ended.').waitFor();assert.deepEqual(await box.locator('button.primary').allInnerTexts(),['Sign in to ChatGPT again']);
+  assert.equal(await again.count(),0);assert.equal(await box.locator('[data-ai-standin]').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-own-ended-${tag}`);
+  limited={};ai=view({source:'own',want:'own',own:true});await open('hosted');await again.waitFor();
   // And back to Included, any time
   calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
   assert.deepEqual(calls,['included']);
@@ -132,9 +157,11 @@ try{
   // on a phone the choice sits under the text, full width
   if(width<600)assert.ok(await box.evaluate(b=>b.querySelector('.seg').getBoundingClientRect().top>=b.querySelector('.grow').getBoundingClientRect().bottom-1),tag);
   assert.ok(await fits(page),tag);await shot(page,`model-own-unfinished-used-up-${tag}`);
-  for(const [why,said] of [['timeout','Your AI didn’t answer in time.'],['auth','Your sign-in didn’t work. Change sign-in, then try again.'],['not_listed',''],[undefined,'']]){
+  for(const [why,said] of [['timeout','Your AI didn’t answer in time.'],['auth','Your sign-in didn’t work.'],['not_listed',''],[undefined,'']]){
    ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
    assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,'Try again'].filter(Boolean).join(' '),String(why));
+   // only a sign-in that really didn't work asks to sign in again
+   assert.deepEqual(await box.locator('form button').allInnerTexts(),why==='auth'?['Sign in again']:[],String(why));
    assert.ok(await fits(page),tag)}
   // with some of the month left, the line above says who does the work, not that their own does
   ai=view({want:'own',own:true,error:'x'});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
