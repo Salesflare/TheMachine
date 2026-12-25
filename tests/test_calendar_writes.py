@@ -104,6 +104,18 @@ class WhichCalendars(unittest.TestCase):
             cw.GRANTS.clear()
             self.assertEqual([c['id'] for c in machine_sources_connectors.writable_calendars(CONFIG)], ['kid-cal'])
 
+    def test_a_start_asks_its_calendars_at_the_same_time(self):
+        cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
+        both = threading.Barrier(2, timeout=10)  # passes only while two checks run
+        def scopes(config, credential, account):
+            both.wait()
+            if account['id'] == 'cal':
+                raise ValueError('no keyring')
+            return {'https://www.googleapis.com/auth/calendar'}
+        with patch.object(next_actions, 'granted_scopes', scopes):
+            self.assertEqual([c['id'] for c in machine_sources_connectors.writable_calendars(CONFIG, told=True)], ['kid-cal'])
+        self.assertFalse(both.broken)
+
     def test_a_start_is_told_a_yes_of_the_last_day_and_it_is_asked_again_beside_it(self):
         cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
         asks, later, t = [], [], [0]

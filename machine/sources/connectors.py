@@ -3,6 +3,7 @@
 writes a connection offers and how; Intercom's own events; a connection that keeps failing silently, and the window a
 new WhatsApp link reads its history in; the prompt lines about the calendars, meeting notes, docs and companies a turn
 can reach. Moved out of assistant.py as is."""
+import concurrent.futures
 import contextlib
 import datetime as dt
 import importlib.util
@@ -745,8 +746,14 @@ def read_window(account, at=None):
 def writable_calendars(config, wait=True, told=False):
     """The owner's calendars The Machine may change: own or marked writable, on a sign-in with calendar write access.
     wait=False answers from the last check and refreshes it in the background, told=True a yes of the last day (calendar_writes.may_write)."""
-    return calendar_writes.calendars(config or {}, lambda account: abilities.actions_on(account) and calendar_writes.may_write(
-        config, credential, account, next_actions.granted_scopes, wait=wait, told=told))
+    allowed = lambda account: abilities.actions_on(account) and calendar_writes.may_write(
+        config, credential, account, next_actions.granted_scopes, wait=wait, told=told)
+    mine = [a for a in (config or {}).get('accounts', []) if calendar_writes.writable(a)] if told else []
+    if len(mine) > 1:  # a start waits for the slowest check, not for one after the other
+        with concurrent.futures.ThreadPoolExecutor(4, thread_name_prefix='calendar-grants') as pool:
+            told_of = {a['id']: may for a, may in zip(mine, pool.map(allowed, mine))}
+        return calendar_writes.calendars(config, lambda account: told_of[account['id']])
+    return calendar_writes.calendars(config or {}, allowed)
 
 
 def calendar_prompt(config):
