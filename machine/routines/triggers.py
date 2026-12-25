@@ -57,7 +57,7 @@ DRY_LIST = 10         # matches it lists
 LEAD = re.compile(r'^\s*(?:whenever|every\s+time|each\s+time|any\s*time|as\s+soon\s+as|when|'
                   r'telkens\s+(?:als|wanneer)|elke\s+keer\s+(?:als|dat)|wanneer|zodra|'
                   r'immer\s+wenn|jedes\s+mal\s+wenn|sobald|wenn|'
-                  r'chaque\s+fois\s+qu(?:e|\')|d[eè]s\s+qu(?:e|\')|quand|lorsqu(?:e|\')|'
+                  r'chaque\s+fois\s+qu(?:e|[\'’])|d[eè]s\s+qu(?:e|[\'’])|quand|lorsqu(?:e|[\'’])|'
                   r'cada\s+vez\s+que|siempre\s+que|cuando|sempre\s+que|quando|ogni\s+volta\s+che|non\s+appena)\b\s*', re.I)
 # where what happens ends and what to do starts: a comma, a colon, "then"
 # a comma, ; or : between two digits is part of a number (over 1,000), never the end of the trigger

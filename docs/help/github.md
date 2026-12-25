@@ -1,14 +1,14 @@
 ---
 title: GitHub
 area: connections
-summary: Review requests, mentions, assignments and failed CI runs. Files issues only when you confirm.
+summary: Review requests, mentions, assignments and replies. Files issues only when you confirm.
 covers: connector:github
 code: connectors/github.py, onboarding.py
 site: Sign in with GitHub, More sources, Remove
 ---
 ## What it reads
 
-Your GitHub notifications: review requests, mentions, assignments, replies and failed CI runs. It never marks them as read.
+Your GitHub notifications: review requests, mentions, assignments and replies. Failed checks (CI runs) don’t come in. It never marks them as read.
 
 ## What it can do
 
