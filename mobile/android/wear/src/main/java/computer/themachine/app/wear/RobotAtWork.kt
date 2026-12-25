@@ -2,10 +2,12 @@ package computer.themachine.app.wear
 
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,16 +88,19 @@ internal fun RobotAtWork(look: String, step: String) {
             )
         }
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = step,
-            color = WearColors.Primary,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-            minLines = 2, // always room for two: a longer step never moves the buttons under a finger
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
+        // Always the room of two lines, the step in its middle: a longer one never moves the buttons under a finger
+        val style = MaterialTheme.typography.labelMedium
+        val room = with(LocalDensity.current) { (style.lineHeight * 2).toDp() }
+        Box(Modifier.heightIn(min = room).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = step,
+                color = WearColors.Primary,
+                style = style,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
