@@ -1248,6 +1248,11 @@ def still_close(db, keys, vector, floor):
     return False
 
 
+def indexes_held():
+    """Bytes of vectors kept in memory for search."""
+    return sum(index.held() for index in list(INDEXES.values()))
+
+
 def keep_index(key, index):
     """The index kept as the newest used (INDEX_LOCK held), the oldest let go past INDEXES_KEPT."""
     INDEXES.pop(key, None)

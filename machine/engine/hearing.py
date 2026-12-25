@@ -28,7 +28,7 @@ def by(config):
     """The route of the first provider with the owner's key that can hear, or None: also while none was checked with a real clip
     (`openai sound` in CHECKED). A ChatGPT plan has no address for sound. Azure counts when the owner listed such a model in their
     entry for it (which ones they have there can't be known otherwise), and only without any OpenAI sign-in or key: with one,
-    OpenClaw sends the clip to OpenAI, so it never moves to Azure unasked."""
+    OpenClaw sends the clip to OpenAI, so it never moves to Azure unasked. Where OpenClaw isn't used, its sign-in sends nothing any more."""
     ways = (routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' in routes.CHECKED)
     return next((way for way in ways if way and way.api != 'chatgpt'), None) or _azure(config)
 
@@ -37,8 +37,9 @@ def _azure(config):
     config = openclaw_off.ai(config)
     found = routes.settings(config)
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
-    if 'azure sound' not in routes.CHECKED or any(isinstance(p, dict) and p.get('provider') == 'openai' for p in named) \
-            or any(provider == 'openai' for provider, _, _ in openclaw_side.profile_routes(config)) or routes.way_to(config, 'openai', HEARS['openai'], False):
+    theirs = not openclaw_off.on(config) and (any(isinstance(p, dict) and p.get('provider') == 'openai' for p in named)
+                                              or any(provider == 'openai' for provider, _, _ in openclaw_side.profile_routes(config)))
+    if 'azure sound' not in routes.CHECKED or theirs or routes.way_to(config, 'openai', HEARS['openai'], False):
         return None
     entries = ((found.get('models') or {}).get('providers') or {}).items()
     ways = (routes.way_to(config, provider, m['id'], False) for provider, entry in entries if isinstance(entry, dict)

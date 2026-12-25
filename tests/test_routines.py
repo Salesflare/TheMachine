@@ -460,14 +460,13 @@ class Runs(unittest.TestCase):
             self.app.routines_step()
         self.assertEqual(len(self.started()), 1)
 
-    def test_without_a_time_of_its_own_it_waits_for_the_gap_and_never_for_long(self):
+    def test_only_sorting_waits_for_the_gap_and_never_for_long(self):
         now = dt.datetime.now(dt.timezone.utc)
         run = lambda period, ago=0: {'period': period, 'started_at': (now - dt.timedelta(seconds=ago)).isoformat()}  # noqa: E731
         with patch.object(machine_main.App, 'background_spaced', lambda s: False):
-            for period in ('event:1', 'sort:1'):
-                self.assertTrue(self.app.routine_held(run(period)), period)
-                self.assertFalse(self.app.routine_held(run(period, routines_app.SPACED_WAIT + 60)), period)
-            for period in ('2026-11-09', '2026-11-09T10:00', 'now:1', 'test:1'):
+            self.assertTrue(self.app.routine_held(run('sort:1')))
+            self.assertFalse(self.app.routine_held(run('sort:1', routines_app.SPACED_WAIT + 60)))
+            for period in ('event:1', '2026-11-09', '2026-11-09T10:00', 'now:1', 'test:1'):
                 self.assertFalse(self.app.routine_held(run(period)), period)
 
     def test_run_now_goes_ahead_of_a_scheduled_run_that_waits(self):

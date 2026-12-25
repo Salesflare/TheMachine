@@ -1820,8 +1820,9 @@ class DecisionsStore:
                     (request_id,suggestion_id,str(card_message_id),title,started,started,kind))
         return {'awaiting_feedback': True}
 
-    def feedback_reply(self, text, message_id, timestamp=None, reply_to_id=None):
-        decision_id = 'telegram-reply:' + message_id
+    def feedback_reply(self, text, message_id, timestamp=None, reply_to_id=None, bot=''):
+        """bot: the id of The Machine's own bot (telegram_bot.own), which numbers its messages itself."""
+        decision_id = 'telegram-reply:' + (f'{bot}:' if bot else '') + message_id
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             old = db.execute('SELECT suggestion_id FROM decisions WHERE id=?', (decision_id,)).fetchone()

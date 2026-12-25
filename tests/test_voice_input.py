@@ -146,9 +146,15 @@ class Preparation(unittest.TestCase):
         self.fail('still preparing')
 
     def test_first_use_installs_pinned_wheels_and_a_checked_model(self):
-        voice = self.voice()
+        seen = threading.Event()  # the install starts only once 'preparing' was seen: it can be done in no time
+
+        def after(command, **kwargs):
+            seen.wait(20)
+            return self.run_stub(command, **kwargs)
+        voice = self.voice(runner=after)
         self.assertEqual(voice.status('tiny'), {'state': 'missing'})
         self.assertEqual(voice.prepare('tiny')['state'], 'preparing')
+        seen.set()
         self.assertEqual(self.wait(voice), {'state': 'ready'})
         pip = next(c for c in self.commands if 'pip' in c)
         for flag in ('--require-hashes', '--only-binary=:all:', '--no-cache-dir', '--no-deps'):

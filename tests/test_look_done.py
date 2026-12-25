@@ -139,7 +139,7 @@ class LookDone(unittest.TestCase):
         self.held()
         self.hinted()
         at = '2026-11-10T09:00:00+00:00'  # the time its notification was planned for has come
-        told = lambda db: db.execute('SELECT count(*)' + machine_delivery_deliver.QUEUED, (at, at)).fetchone()[0]  # noqa: E731
+        told = lambda db: db.execute('SELECT count(*)' + machine_delivery_deliver.QUEUED, (at, at, None, None)).fetchone()[0]  # noqa: E731
         with self.store.connect() as db:
             self.assertEqual(told(db), 0)  # none goes for one that looks done
         with patch_everywhere(timeutil, 'now', return_value=at):

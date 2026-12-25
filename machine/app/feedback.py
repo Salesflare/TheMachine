@@ -66,6 +66,7 @@ class FeedbackApp:
                 boundary=str(max(ids)) if ids else None
         except (sqlite3.Error,ValueError,TypeError):
             pass
+        if telegram_bot.own(self.config):boundary=None  # another bot, with numbers of its own
         requested=self.store.request_feedback(args['suggestion_id'],args['request_id'],boundary,args.get('card_message_id'),managed=args.get('managed_prompt') is True,kind=args.get('kind') or 'change')
         if args.get('defer_prompt'):
             return requested
@@ -110,7 +111,9 @@ class FeedbackApp:
                 pass
         self.owner_wrote_at=time.time()  # the owner is around: the night pause lets go (App.owner_last_use)
         self.store.note_used()  # and the health report's last_used_at (activity.owner_dates)
-        result=self.store.feedback_reply(args['text'],args['message_id'],timestamp,reply_to)
+        own=telegram_bot.own(self.config).get('id') or ''
+        if own and str(args.get('bot') or '')!=own:result={'handled':False}  # said to OpenClaw's bot: a chat there, while the questions are in ours
+        else:result=self.store.feedback_reply(args['text'],args['message_id'],timestamp,reply_to,own)
         if result.get('handled') and not result.get('cancelled'):
             result.update(duplicate=True,card_confirmation_only=True)
         if not result.get('handled') and str(args.get('text') or '').strip() and not str(args['text']).startswith('/'):
@@ -146,6 +149,11 @@ class FeedbackApp:
         Only feedback_reply and web_chat_said set it, which take the owner key."""
         note, at = getattr(self, 'owner_said_last', None) or (None, 0)
         return note if note and 0 <= time.time() - at <= OWNER_SAID_MINUTES * 60 else None
+
+    @staticmethod
+    def forget_question(db):
+        """A question after Change that was asked in a bot no longer used: an answer in another one is not its answer."""
+        db.execute('UPDATE suggestions SET feedback_until=NULL WHERE feedback_until>? AND feedback_card_message_id IS NOT NULL', (now(),))
 
     def feedback_prompt_step(self, request_id=None, sender=None):
         """Durable prompt admission, receipt recovery and conservative ambiguous-send hold."""
@@ -202,7 +210,7 @@ class FeedbackApp:
 
     def recovered_prompt_receipt(self,row):
         message_id=self.prompt_receipt_file(row)
-        if message_id:return message_id
+        if message_id or telegram_bot.own(self.config):return message_id
         path=self.config.get('openclaw_state',str(Path.home()/'.openclaw/state/openclaw.sqlite'))
         try:
             with contextlib.closing(sqlite3.connect('file:'+path+'?mode=ro',uri=True,timeout=2)) as native:

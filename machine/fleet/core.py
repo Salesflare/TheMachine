@@ -1931,6 +1931,14 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         db.execute('UPDATE fleet_in SET notified_at=? WHERE id=?', (at, str(ask_id)))
 
     @staticmethod
+    def bot_changed(db):
+        """Its messages in the bot of before are no longer ours to change. Those of questions still waiting: [message]."""
+        found = db.execute("SELECT DISTINCT telegram_message_id FROM fleet_in WHERE status='waiting' AND telegram_message_id GLOB '[0-9]*' LIMIT 40").fetchall()
+        for table in ('fleet_in', 'fleet_notices', 'fleet_briefs'):
+            db.execute(f"UPDATE {table} SET telegram_message_id='web-'||telegram_message_id WHERE telegram_message_id GLOB '[0-9]*'")
+        return [row[0] for row in found]
+
+    @staticmethod
     def telegram_in(db, ask_id, message_id):
         db.execute('UPDATE fleet_in SET telegram_message_id=? WHERE id=?', (str(message_id), str(ask_id)))
 

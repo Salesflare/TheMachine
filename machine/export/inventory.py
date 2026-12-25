@@ -100,7 +100,7 @@ _BY_PART = {
         network_replies network_sealed network_taken network_twins network_request_nodes network_looked network_people
         share_lines share_meta share_out share_people share_private share_rules share_threads team_asks team_blobs
         team_files team_mail team_pending team_records team_sources team_wants team_learnings team_learning_votes
-        contact_shares contact_marks family_invite_log family_invite_offers bot_jobs bot_conversations bot_outbox ai_asks ai_clients ai_codes ai_connections ai_tokens
+        contact_shares contact_marks family_invite_log family_invite_offers bot_jobs bot_conversations bot_outbox telegram_said ai_asks ai_clients ai_codes ai_connections ai_tokens
         ai_folded ai_writes ai_activity ai_draft_reads ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
@@ -119,7 +119,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # tests/test_export_complete.py checks each time prune in the code against these lists.
 REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
-    ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
+    ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed speed_days meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks quotes_left retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
@@ -361,6 +361,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     bot_conversations fleet:fleet todo:suggestion_id
     bot_jobs fleet:fleet todo:suggestion_id
     bot_outbox fleet:fleet todo:suggestion_id
+    telegram_said todo:suggestion_id
     share_private person:node_id person:identifiers[]
     share_threads message:event_id
     side_changes person:node_id

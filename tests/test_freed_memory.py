@@ -16,8 +16,8 @@ SMALL = 3_900_000_000  # what a "4 GB" server reports
 MANY_THREADS = '''
 import re, sys, threading
 from machine import freed_memory
-if sys.argv[1] == 'few':
-    assert freed_memory.few_pools(4 * 1024 ** 3)
+if sys.argv[1] != 'many':
+    assert freed_memory.few_pools(int(sys.argv[1]) * 1024 ** 3)
 turn, done, end = threading.Lock(), threading.Semaphore(0), threading.Event()
 def work():
     with turn:
@@ -37,8 +37,9 @@ class FewPools(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'linux' and platform.libc_ver()[0] == 'glibc', 'glibc only')
     def test_what_many_threads_freed_is_used_again(self):
         held = {how: int(subprocess.run([sys.executable, '-c', MANY_THREADS, how], cwd=ROOT, capture_output=True, text=True, timeout=60, check=True).stdout)
-                for how in ('few', 'many')}
-        self.assertLess(held['few'] + 30, held['many'], held)
+                for how in ('4', '32', 'many')}  # GB in the computer
+        self.assertLess(held['4'] + 30, held['many'], held)
+        self.assertLess(held['32'] + 15, held['many'], held)
 
     def test_mac_and_windows_skip_it(self):
         for system in ('darwin', 'win32'):
@@ -46,12 +47,12 @@ class FewPools(unittest.TestCase):
                 self.assertFalse(freed_memory.few_pools(SMALL))
                 libc.assert_not_called()
 
-    def test_only_a_computer_short_of_memory_does_it(self):
-        for total, short in ((SMALL, True), (8 * 1024 ** 3, False), (None, False)):  # None: it can't be told
+    def test_a_computer_short_of_memory_keeps_fewer(self):
+        for total, pools in ((SMALL, 2), (8 * 1024 ** 3, 4), (None, 4)):  # None: it can't be told
             with self.subTest(total), patch.object(sys, 'platform', 'linux'), patch.object(ctypes, 'CDLL') as libc, \
                     patch.object(openclaw_cli, 'memory_bytes', lambda: total):
-                self.assertEqual(freed_memory.few_pools(), short)
-                self.assertEqual(libc.return_value.mallopt.called, short)
+                self.assertTrue(freed_memory.few_pools())
+                libc.return_value.mallopt.assert_called_once_with(-8, pools)
 
     def test_a_linux_without_it_starts_as_before(self):
         for libc in (Mock(return_value=Mock(spec=[])), Mock(side_effect=OSError())):

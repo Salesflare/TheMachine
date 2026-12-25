@@ -25,7 +25,7 @@ import models  # noqa: E402
 import onboarding  # noqa: E402
 import timeutil  # noqa: E402
 from machine import talk_live  # noqa: E402
-from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, waiting_work  # noqa: E402
+from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, telegram_cache, waiting_work  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner, tools  # noqa: E402
@@ -244,6 +244,7 @@ class Needs(Here):
         self.assertNotIn('ChatGPT', ' '.join(few))
         for words in ('ChatGPT plan is used', 'family members', 'voice notes', 'connector', 'Skills page'):
             self.assertIn(words, many)
+        self.assertNotIn('without web searches', many)  # OpenAI looks on the web over The Machine's own sign-in
 
     def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
         with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
@@ -285,6 +286,18 @@ class Unused(Here):
         self.settings['channels']['telegram']['proxy'] = 'http://proxy.example'  # a token that only OpenClaw can use
         self.write_settings()
         self.assertIn('no longer come in Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        self.assertIn('a bot of its own', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        telegram_cache.own_file(self.config).write_text(json.dumps({'token': '2:our-own'}))
+        self.addCleanup(telegram_cache.own_file(self.config).unlink)
+        self.assertNotIn('Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        chat = 'You can’t chat with OpenClaw in Telegram. The Machine’s own bot answers you as before.'
+        self.assertNotIn(chat, openclaw_switch.less(self.config))  # OpenClaw has no bot to read
+        del self.settings['channels']['telegram']['proxy']
+        self.write_settings()
+        for lean in (False, True):
+            said = openclaw_switch.less(self.config, lean=lean)
+            self.assertIn(chat, said)
+            self.assertFalse([s for s in said if 'your assistant in Telegram' in s])
 
     def test_what_the_machine_gets_from_it_is(self):
         self.config.update(gbrain={'on': True}, accounts=[{'service': 'android', 'node_id': 'n1'}], own_loop_kinds=['preparation'])

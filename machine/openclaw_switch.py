@@ -328,6 +328,7 @@ def less(config, lean=False, unused=False):
     refs = used_models(config)
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
+    then = {**config, openclaw_off.FLAG: openclaw_off.UNUSED if unused else openclaw_off.LEAN if lean else True}
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     tools_ = [tool_sign_in.title(config, name) or name for name in signed_in_there(config)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
@@ -339,18 +340,19 @@ def less(config, lean=False, unused=False):
         (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
         (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
-        (any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
-        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(config, picked=False), 'WhatsApp voice notes are not written down.'),
-        (not voice_input.direct(config), 'Dictation uses the speech recognition on this computer or in your browser.'),
+        (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
+        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False), 'WhatsApp voice notes are not written down.'),
+        (not voice_input.direct(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
         (True, 'The Skills page shows OpenClaw’s own skills as they were last read, and can’t add or update one from its library.'),
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
         (tools_, 'To-dos can’t use ' + listed(tools_) + ' until you sign in there for The Machine too: on the dashboard, Connections, Sign-ins. Only if you want them to.'),
-        (unused and telegram_on(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more.'),
-        (unused and telegram_on(config) and not bot_token(config), 'To-dos no longer come in Telegram.'),
+        (unused and telegram_on(config) and not own_telegram(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more. ' + GIVE_BOT),
+        (unused and telegram_on(config) and not own_telegram(config) and not bot_token(config), 'To-dos no longer come in Telegram. ' + GIVE_BOT),
         (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),
-        (not unused and own_bot(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.')]
+        (not unused and own_bot(config) and not own_telegram(config), 'In Telegram, The Machine answers you itself. It doesn’t know what you said there before.'),
+        (not unused and own_telegram(config) and bot_token(config, theirs=True), 'You can’t chat with OpenClaw in Telegram. The Machine’s own bot answers you as before.')]
     return [words for applies, words in said if applies]
 
 
@@ -763,7 +765,9 @@ def in_openclaw(config):
 
 def new_buttons(config):
     """The Telegram messages of the last weeks are written anew by the app, with buttons that work now: OpenClaw reads that bot, and would take
-    a tap on an old one as something the owner said to it."""
+    a tap on an old one as something the owner said to it. Nothing to do with a bot of The Machine's own."""
+    if own_telegram(config):
+        return
     since = (timeutil.clock() - dt.timedelta(days=TAPS_DAYS)).isoformat()
     try:
         with contextlib.closing(sqlite3.connect(Path(config['database']).expanduser(), timeout=30)) as db, db:
@@ -773,9 +777,19 @@ def new_buttons(config):
         pass
 
 
-def bot_token(config):
+GIVE_BOT = 'It keeps working if you first give The Machine a bot of its own: on the dashboard, Settings, Notifications.'
+
+
+def own_telegram(config):
+    """Whether The Machine has a Telegram bot of its own (machine/app/telegram_own.py), so nothing changes there."""
     from machine.delivery import telegram_bot
-    return bool(telegram_bot.token(config))
+    return bool(telegram_bot.own(config))
+
+
+def bot_token(config, theirs=False):
+    """theirs: OpenClaw's bot, also when The Machine has one of its own."""
+    from machine.delivery import telegram_bot
+    return bool(telegram_bot.token({**config, telegram_bot.BEFORE: {}} if theirs else config))
 
 
 def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):

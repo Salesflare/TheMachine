@@ -172,9 +172,9 @@ class ServeApp:
         began = time.monotonic()
         made = self.first_list()
         threading.Thread(target=self.delivery_worker, daemon=True).start()
-        if openclaw_off.unused(self.config) and telegram_bot.direct(self.config):
+        if openclaw_off.unused(self.config) and telegram_bot.direct(self.config) and not telegram_bot.reads(self.config):
             threading.Thread(target=self.telegram_links, name='telegram-links', daemon=True).start()
-        if telegram_bot.reads(self.config):  # without OpenClaw the bot is read here
+        if telegram_bot.reads(self.config):  # The Machine's own bot, or OpenClaw's without it
             threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()

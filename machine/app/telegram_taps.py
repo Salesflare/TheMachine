@@ -4,13 +4,18 @@ owner's private chat with the bot counts; everything else is left unanswered."""
 import json
 import re
 import sqlite3
+import tempfile
+import threading
+from pathlib import Path
 
 import i18n
 from machine.cards import action_busy, card_draft, snooze_choices
 from machine.config import LOG
+from machine.app import telegram_chat
 from machine.dashboard_link import dashboard_link
 from machine.delivery import deliver, telegram_bot as bot, telegram_review
-from machine import openclaw_gateway, todo_states
+from machine import openclaw_cli, openclaw_gateway, todo_states
+from machine.voice import voice_notes
 import next_actions
 
 WAIT = 50  # seconds Telegram holds a question for news
@@ -26,13 +31,17 @@ BUSY = (1, 3, 10)  # seconds before a tap or reply that couldn't be saved is tri
 UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use the dashboard.'
 
 
-def listen(app):
-    """The bot's one reader, until the app stops. While OpenClaw's Gateway runs here (it is being turned off, or brought back) that is
-    the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
-    after, pause, owed = None, 0, []
+def listen(app, after=None):
+    """The bot's one reader, until the app stops. The Machine's own bot is read whatever OpenClaw does, until it is another one or gone.
+    OpenClaw's: while its Gateway runs here (it is being turned off, or brought back) that is the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
+    pause, owed, own = 0, [], bot.own(app.config).get('id')
+    me = app.telegram_reader = object()
+    telegram_chat.resume(app)
     while not app.stop.wait(pause):
-        if app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
-            pause = 15
+        if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
+            return  # also when the same bot was connected again, which started a reader of its own
+        if own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
+            pause = 60 if own else 15
             continue
         try:
             while owed:
@@ -49,7 +58,7 @@ def listen(app):
             pause = min(300, max(5, pause * 2))
             LOG.info('telegram not reached error=%s', type(error).__name__)
             continue
-        for update in news:
+        for update in news if app.telegram_reader is me and bot.own(app.config).get('id') == own else ():  # gone while Telegram held the question: not ours to answer
             after = update['update_id'] + 1  # each once: a tap that failed says so, and the owner taps again
             try:
                 saved(app, update)
@@ -86,21 +95,48 @@ def handle(app, update):
         return
     if tap:
         Tap(app, tap).answer()
+    elif message.get('text') in ('/start', '/start machine'):
+        write(app, i18n.t('Your to-dos come here. You can also ask me anything here, or tell me what to do.'))
     elif message.get('text'):
         said(app, message)
+    elif sound := message.get('voice') or message.get('audio'):
+        threading.Thread(target=spoken, args=(app, message, sound), name='telegram-voice', daemon=True).start()  # taps go on meanwhile
+    elif message.get('caption'):
+        said(app, {**message, 'text': message['caption']})
+    elif message.get('photo') or message.get('document'):
+        telegram_chat.take(app, message)
+    else:
+        write(app, i18n.t('I can’t read that here. Please write it in words.'))
+
+
+def spoken(app, message, sound):
+    """A voice message, written down as those from WhatsApp are (machine/voice/voice_notes.py), then as if typed. The sound is kept nowhere."""
+    text = ''
+    with telegram_chat.typing(app):
+        try:
+            with tempfile.TemporaryDirectory(prefix='telegram-voice-') as folder:
+                file = Path(folder) / 'voice.ogg'
+                file.write_bytes(bot.fetched(app.config, sound['file_id']))
+                way = voice_notes.way(app.config, openclaw_cli.run)
+                text = way == 'included' and voice_notes.included(app.config, file) or way == 'openclaw' and voice_notes.transcribe(app.config, file, openclaw_cli.run) or ''
+        except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:
+            LOG.info('telegram voice not written down error=%s', type(error).__name__)
+    if not text:
+        return write(app, i18n.t('I couldn’t make out that voice message. Please type it, as a reply to my question.' if message.get('reply_to_message') else
+                                 'I couldn’t make out that voice message. Please type it.'))
+    return said(app, {**message, 'text': text})
 
 
 def said(app, message):
-    """A reply to a to-do's question, else a word that chatting happens on the dashboard. What the owner forwards is someone else's
-    words, never their answer."""
+    """A reply to a to-do's question, else something for the chat (telegram_chat.py). What the owner forwards is someone else's words,
+    never their answer."""
     reply = message.get('reply_to_message') or {}
-    result = {} if message.get('forward_origin') else app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'),
+    result = {} if message.get('forward_origin') else app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'), 'bot': bot.own(app.config).get('id'),
                                            'reply_to_id': str(reply['message_id']) if reply.get('message_id') else ''})
     if result.get('cancelled'):
         write(app, i18n.t('Canceled.'))
     elif not result.get('handled'):
-        root = dashboard_link(app.config)
-        write(app, i18n.t('I can’t chat here right now. Ask me on the dashboard.'), [[{'text': i18n.t('Open'), 'url': root}]] if root else [])
+        telegram_chat.take(app, message)
 
 
 def write(app, text, rows=()):

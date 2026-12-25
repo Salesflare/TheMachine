@@ -588,13 +588,24 @@ class RecapApp:
             items = [dict(r) for r in db.execute('SELECT * FROM recap_items WHERE week=? ORDER BY n', (item['week'],))] if row else []
         return (recap_view(row['text'] or '', items), row['message_id']) if row else (None, None)
 
-    def recap_retell(self, item_id):
-        """The message a tap came from brought up to date: the line says what was done, its buttons go."""
+    def recap_bot_changed(self, db):
+        """The recap's messages in the bot of before are no longer ours to change. The ids of those still open: [(item, message)]."""
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=60)).strftime('%G-W%V')
+        found = db.execute("SELECT id,message_id FROM recap_items WHERE status IN ('open','filtered') AND message_id GLOB '[0-9]*' AND week>=? ORDER BY week DESC LIMIT 40",
+                           (since,)).fetchall()
+        for table in ('recap_items', 'recaps'):
+            db.execute(f"UPDATE {table} SET message_id='web-'||message_id WHERE message_id GLOB '[0-9]*'")
+        return [tuple(row) for row in found]
+
+    def recap_retell(self, item_id, config=None, message_id=None):
+        """The message a tap came from brought up to date: the line says what was done, its buttons go. config, message_id: in the bot of
+        before (recap_bot_changed)."""
         try:
-            view, message_id = self.recap_view(item_id)
-            if view and message_id and telegram_on(self.config) and not str(message_id).startswith('web-'):
-                telegram_request(self.config, {'action': 'edit', 'channel': 'telegram', 'accountId': telegram_account(self.config),
-                                               'target': self.config.get('telegram_owner'), 'messageId': str(message_id),
+            view, kept = self.recap_view(item_id)
+            message_id, config = message_id or kept, config or self.config
+            if view and message_id and telegram_on(config) and not str(message_id).startswith('web-'):
+                telegram_request(config, {'action': 'edit', 'channel': 'telegram', 'accountId': telegram_account(config),
+                                               'target': config.get('telegram_owner'), 'messageId': str(message_id),
                                                'message': view['text'], 'presentation': recap_presentation(view['buttons'])})
         except Exception as error:
             LOG.warning('recap edit error=%s', type(error).__name__)

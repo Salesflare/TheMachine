@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+import {navClick} from './nav-click.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Settings, Notifications: a Telegram bot of The Machine's own (machine/app/telegram_own.py): offered, a token sent once and never shown,
+// Start awaited, connected, disconnected; nothing on a Machine without Telegram. A stand-in server: Telegram is never asked. SHOT_DIR=<folder> saves screenshots.
+const dashboard=await dashboardPage(process.env.DASHBOARD),TOKEN='12345678:made-up-token-0123456789-abcdef',NAME='larkspur_todo_bot',posts=[];
+const OFFERED={name:null,waiting:null,problem:null,links:false};let own,refuse;
+const p={phone:true,desktop:true,telegram:true};
+const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],hours:{days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',evening_time:'17:45',saveable:true},promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
+  notify:{prefs:{todo:p,result:p,reminder:p,digest:p,evening:p},telegram:true,telegram_own:own,email:false,device_kinds:{phone:1,desktop:1},push_ready:true,digest_at:'08:30'}}));return}
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='telegram_own'){res.end('{}');return}posts.push(args);
+  if(refuse){res.statusCode=400;res.end(JSON.stringify({error:refuse}));return}
+  own=args.do==='add'?{...own,waiting:NAME,problem:null}:{...OFFERED};res.end(JSON.stringify({telegram_own:own}));return}
+ res.statusCode=404;res.end('{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height,tag,scheme] of [[1440,900,'desktop','light'],[1440,900,'desktop','dark'],[390,844,'phone','light'],[390,844,'phone','dark'],[320,700,'small','light']]){
+  own=null;refuse=null;posts.length=0;
+  const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,locale:'en-US',colorScheme:scheme});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const box=page.locator('#telegram-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),field=box.locator('input[name="token"]');
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#telegram-own *')].every(e=>e.getBoundingClientRect().right<=innerWidth));
+  const shot=async n=>{assert.ok(await fits(),n);if(!process.env.SHOT_DIR)return;await box.scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
+  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});
+  await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="notify"]').click();await page.locator('#notify-more').getByText('This device').waitFor();
+  assert.equal(await box.count(),0);  // no Telegram here
+  own={...OFFERED,links:true};await read();await box.getByText('To-dos there only have a link now.').waitFor();
+  own={...OFFERED};await read();await box.getByText('Your to-dos can come from a bot of their own.').waitFor();await shot('offered');
+  assert.equal(await field.count(),0);await button('Set up').click();await field.waitFor();assert.ok(await field.evaluate(e=>e===document.activeElement));await shot('token');
+  refuse='That bot already sends your to-dos. Make a new one.';await field.fill(TOKEN);await button('Connect').click();await page.getByText(refuse).waitFor();assert.equal(await field.inputValue(),'');refuse=null;
+  await field.fill(TOKEN);await read();assert.equal(await field.inputValue(),TOKEN);  // a refresh leaves what is being typed
+  await button('Connect').click();await box.getByText(`Press Start in @${NAME}.`).waitFor();assert.deepEqual(posts.at(-1),{do:'add',token:TOKEN});assert.ok(!(await page.content()).includes(TOKEN));
+  assert.equal(await box.getByRole('link',{name:'Open Telegram ↗'}).getAttribute('href'),`https://t.me/${NAME}?start=machine`);await shot('start');
+  own={...OFFERED,problem:'Nobody pressed Start in time. Paste the token again.'};await box.getByText('Nobody pressed Start in time.').waitFor();await field.waitFor();await shot('problem');  // it looks again by itself
+  own={...OFFERED,name:NAME};await read();await box.getByText(`To-dos come from @${NAME}. You can also ask it anything.`).waitFor();assert.equal(await field.count(),0);await shot('connected');
+  page.once('dialog',d=>d.dismiss());const before=posts.length;await button('Disconnect').click();assert.equal(posts.length,before);
+  page.once('dialog',d=>d.accept());await button('Disconnect').click();await button('Set up').waitFor();assert.deepEqual(posts.at(-1),{do:'disconnect'});
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);console.log('own Telegram bot: ok');
+}finally{await browser?.close();server.close()}

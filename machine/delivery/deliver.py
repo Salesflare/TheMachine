@@ -18,7 +18,7 @@ from machine.delivery import telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
-from machine.store import ahead_hold
+from machine.store import ahead_hold, telegram_said
 from machine.telegram_cache import read_cache
 from machine import notify
 from machine.todos import still_needed
@@ -73,6 +73,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
     carrying this suggestion's buttons; if none appears within the grace period, the
     send did not happen, so queue it again."""
     current = timeutil.clock()
+    known = (lambda i: f'web-{i}') if telegram_bot.own(config) else str  # another bot's number, from before The Machine had its own
     with store.connect() as db:
         rows = db.execute("SELECT suggestion_id,updated_at,send_kind,message_id,notification_message_id,previous_message_ids "
                           "FROM deliveries WHERE status='uncertain' AND coalesce(error,'')!=? AND updated_at<?",
@@ -98,7 +99,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
             if ids:
                 if notice:
                     db.execute("UPDATE deliveries SET status='sent',notification_message_id=?,error=NULL,reminder=0,updated_at=? WHERE suggestion_id=? AND status='uncertain'",
-                               (str(max(ids)),now(),row['suggestion_id']))
+                               (known(max(ids)),now(),row['suggestion_id']))
                     notify.reached(db, row['suggestion_id'], 'telegram')
                     LOG.info('delivery suggestion=%s reconciled=notice_sent',row['suggestion_id'])
                     continue
@@ -106,7 +107,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
                 if row['message_id'] and row['message_id'] not in previous:
                     previous.append(row['message_id'])
                 db.execute("UPDATE deliveries SET status='sent',message_id=?,previous_message_ids=?,error=NULL,needs_edit=1,updated_at=? "
-                           "WHERE suggestion_id=? AND status='uncertain'", (str(max(ids)), encoded(previous), now(), row['suggestion_id']))
+                           "WHERE suggestion_id=? AND status='uncertain'", (known(max(ids)), encoded(previous), now(), row['suggestion_id']))
                 notify.reached(db, row['suggestion_id'], 'telegram')
                 LOG.info('delivery suggestion=%s reconciled=sent', row['suggestion_id'])
             else:
@@ -182,7 +183,8 @@ QUEUED = (" FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id WHERE d
           "AND (d.error IS NULL OR d.updated_at<?) AND ((s.status='pending' AND s.handled_hint IS NULL) "
           f"OR (d.reminder=1 AND s.status IN {todo_states.sql(todo_states.TAKEN_ON)} AND s.handled_hint IS NULL "
           "AND coalesce(json_extract(s.outcome,'$.state'),'') NOT IN ('already_done','waiting'))) "
-          "AND ((d.reminder=1 AND s.early=0) OR s.deliver_after IS NULL OR s.deliver_after<=?)")
+          "AND ((d.reminder=1 AND s.early=0) OR s.deliver_after IS NULL OR s.deliver_after<=?) "
+          "AND (? IS NULL OR d.suggestion_id IN (SELECT value FROM json_each(?)))")
 INTERRUPTED = "WHERE status='sending' AND updated_at<?"
 CLAIM_ROW = ('SELECT s.*,d.reminder,d.message_id,d.previous_message_ids,d.last_notified_at,d.pushed_at,d.error delivery_error,'
              'd.needs_edit,d.edit_failures,' + CARD_COLUMNS +
@@ -293,6 +295,31 @@ def redraw(store, config, suggestion_id):
         edit_card(store, config, dict(row))
 
 
+MOVED = 40  # to-dos, at most, whose message in the bot of before gets a link: the newest
+THEIRS = "message_id GLOB '[0-9]*' AND (? IS NULL OR suggestion_id IN (SELECT value FROM json_each(?)))"
+WORTH_A_LINK = (f'UPDATE deliveries SET needs_edit=1 WHERE {THEIRS} AND (updated_at>=? OR suggestion_id IN '
+                f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)}))')
+THEIR_ROWS = EDIT_ROWS + " AND d.message_id GLOB '[0-9]*' AND (? IS NULL OR d.suggestion_id IN (SELECT value FROM json_each(?))) ORDER BY d.updated_at DESC LIMIT ?"
+LET_GO = f"UPDATE deliveries SET message_id='web-'||message_id,notification_message_id=NULL,previous_message_ids='[]',needs_edit=0 WHERE {THEIRS}"
+
+
+def bot_changed(db, since, only=None):
+    """To-dos come from another bot from now on: the messages of the one before are no longer theirs. Returns the rows (as EDIT_ROWS) of
+    those whose message there is worth a link. only: these to-dos (ids), and no others."""
+    these = None if only is None else json.dumps([str(i) for i in only])
+    db.execute(WORTH_A_LINK, (these, these, since))
+    rows = [dict(r) for r in db.execute(shown_rows(db, THEIR_ROWS), (these, these, MOVED))]
+    db.execute(LET_GO, (these, these))
+    return rows
+
+
+def link_only(store, config, row):
+    """That message in the bot of before (config has telegram_bot.BEFORE), with a link in place of its buttons."""
+    with store.connect() as db:
+        row.update(store.suggestion_result(row, db))
+    telegram(config, row, 'edit', row['message_id'])
+
+
 def deliver_one(store, config, edit_cards=True):
     # One existing OpenClaw bot, never a second getUpdates consumer.
     root = dashboard_link(config)
@@ -305,8 +332,11 @@ def deliver_one(store, config, edit_cards=True):
         if telegram_bot.resting():
             break  # the bot can't be reached just now: the rest goes with a later round, and the other notifications go on
         edit_card(store, config, row)
-    if not in_hours(timeutil.clock(local_tz())):
-        return  # quiet outside the owner's hours (work_hours.start–end)
+    with store.connect() as db:
+        asked = telegram_said.asked_for(db)
+    only = None if in_hours(timeutil.clock(local_tz())) else json.dumps(asked)
+    if only == '[]':
+        return  # quiet outside the owner's hours (work_hours.start–end), but for what they just asked for in the bot
     with store.connect() as db:
         seen = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
         awaiting = [store.awaiting_due(db, delegated) for delegated in (False, True)]
@@ -317,7 +347,7 @@ def deliver_one(store, config, edit_cards=True):
     with store.connect() as db:
         interrupted_at = (timeutil.clock() - dt.timedelta(minutes=3)).isoformat()
         interrupted = [r[0] for r in db.execute('SELECT suggestion_id FROM deliveries ' + INTERRUPTED, (interrupted_at,))]
-        eligible = ((timeutil.clock() - dt.timedelta(minutes=1)).isoformat(), now())
+        eligible = ((timeutil.clock() - dt.timedelta(minutes=1)).isoformat(), now(), only, only)
         picked = db.execute('SELECT d.suggestion_id' + QUEUED + ' ORDER BY d.reminder DESC,s.created_at LIMIT 1', eligible).fetchone()
         if picked and edit_cards and config.get('dashboard_host') and db.execute(
                 'SELECT 1 FROM deliveries WHERE suggestion_id=? AND reminder=1 AND message_id IS NOT NULL '
@@ -401,7 +431,7 @@ def deliver_one(store, config, edit_cards=True):
                 db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='sending'",(row['id'],))
                 return
         with store.connect() as db:
-            on_telegram = notify.allowed(db, notify.kind_of(row), 'telegram')
+            on_telegram = row['id'] in asked or notify.allowed(db, notify.kind_of(row), 'telegram')
         if notify.active():
             row['_silent'] = row['_push_silent'] = silenced = True  # the owner is at the dashboard: Telegram arrives without a buzz, and no push goes
         # Off for this kind in Settings, Notifications: a local receipt, as when Telegram is off (the dashboard has it).

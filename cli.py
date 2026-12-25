@@ -720,10 +720,12 @@ def cmd_doctor(config, args):
 
 
 def cmd_telegram(config, args):
+    from machine.delivery import telegram_bot
     if args.state == 'status':
         owner = str(config.get('telegram_owner') or '')
-        on = {'telegram': bool(owner), 'owner': owner or None, 'account': config.get('telegram_account') or ('default' if owner else None)}
-        return out_json(on) if args.json else print(f"Telegram on: to-dos go to {owner} through the {on['account']} bot." if owner else
+        own = telegram_bot.own(config).get('name')
+        on = {'telegram': bool(owner), 'owner': owner or None, 'account': config.get('telegram_account') or ('default' if owner else None), 'own_bot': own}
+        return out_json(on) if args.json else print(f"Telegram on: to-dos go to {owner} through {'@' + own if own else 'the ' + on['account'] + ' bot'}." if owner else
                                                     'Telegram off: to-dos reach you through the dashboard app (add it to your home screen, turn on notifications).')
     if args.state == 'on' and not args.owner:
         raise CliError('give your Telegram user ID: assistant telegram on 123456789')

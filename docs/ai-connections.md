@@ -921,7 +921,7 @@ resource methods (Skills over MCP above).
 
 ## On the owner's own surfaces
 
-The Machine in Slack ([slack-bot.md](slack-bot.md)) and Siri and the Android assistant's Ask (`siri_ask`, machine/app/siri.py)
+The Machine in Slack ([slack-bot.md](slack-bot.md)), its Telegram bot (`machine/app/telegram_chat.py`) and Siri and the Android assistant's Ask (`siri_ask`, machine/app/siri.py)
 run these same tools in the Machine's own process, without MCP: one registry, `machine/owner_tools.py`. Their tools,
 descriptions and schemas are `tool_list`'s, and their guidance is the Microsoft 365 agent's instructions, each paragraph
 that names only tools they run. Each call goes through `App.ai_tool`, as an MCP call does, with the owner's own grant:
@@ -935,7 +935,7 @@ mid-text). At most four rounds; the last one must answer, and calls it still ask
 calls, model and tool milliseconds, never words.
 
 What they don't run is in `owner_tools.EXCLUDED`, each with why: `send_draft` (a send needs the owner's look and
-confirmation: the to-do in Slack, Siri's own Send on the phone), `undo_change` (the AI app card's), the LinkedIn adds
+confirmation: the to-do in Slack and Telegram, Siri's own Send on the phone), `undo_change` (the AI app card's), the LinkedIn adds
 (sends that go by themselves) and the Graph writes (they wait for an OK in a connection's Activity, which these surfaces
 don't have). `tests/test_owner_tools.py` fails on a new connector tool that is neither run there nor excluded.
 

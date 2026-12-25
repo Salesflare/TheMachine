@@ -247,7 +247,7 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 **In our engine**
 - Included AI
 - Models on Azure (OpenAI's Responses format)
-- Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
+- Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key, or The Machine doesn’t use OpenClaw
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key

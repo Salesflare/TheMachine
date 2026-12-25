@@ -87,7 +87,7 @@ LEFT_OUT = {
     'our own engine\'s working copy of a to-do\'s session, gone a month after its to-do closed (the run\'s own record is run_turns)': {'runtime_items', 'runtime_runs'},
     'messages that went, until what quotes them in tool calls is cleared: ids and hashes, kept by the full export': {'quotes_left'},
     'counts of what the AI work used: calls, tokens and times, no content': {'runtime_calls', 'model_use'},
-    'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox'},
+    'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox', 'telegram_said'},
     'settings, kept by the full export': {
         'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
         'security_prefs', 'team_learning_prefs', 'voice_prefs', 'whatsapp_photo_prefs', 'own_address_choices', 'own_addresses',

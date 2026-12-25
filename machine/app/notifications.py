@@ -567,7 +567,7 @@ class NotificationsApp:
             robot = desk.seen(db)  # the desktop app: a desktop device, also without a browser's push
         # Phone and Desktop's columns: how many of each kind can get a push (none: its switches wait for one)
         kinds = {'phone': browsers.count('phone') + len(phones), 'desktop': browsers.count('desktop') + (1 if robot else 0)}
-        return {'prefs': prefs, 'telegram': telegram_on(self.config), 'email': mail_ready(self.config),
+        return {'prefs': prefs, 'telegram': telegram_on(self.config), 'telegram_own': self.telegram_own_view(), 'email': mail_ready(self.config),
                 'push_devices': len(browsers) + len(phones), 'app_devices': phones, 'device_kinds': kinds,
                 'app_push_ready': bool(cloud_target(self.config)), 'phone_app': phone_app(self.config),
                 'push_ready': bool(self.config.get('dashboard_host')), 'digest_at': self.config.get('digest_at', '08:30'),

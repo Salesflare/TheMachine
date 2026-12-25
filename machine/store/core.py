@@ -54,6 +54,7 @@ from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.bot import jobs as bot_jobs
+from machine.store import telegram_said
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 from machine.routines import mail_cleanup
@@ -582,6 +583,7 @@ class StoreCore:
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
+            telegram_said.ensure(db)  # the chat with the Telegram bot (machine/store/telegram_said.py)
             bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)

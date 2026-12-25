@@ -66,7 +66,7 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     return said
 
 
-def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
+def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None, prompt=whatsapp_images.PROMPT):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
     models its routing tried before (reached). model: that model alone, or None for OpenClaw's own image routing.
@@ -82,7 +82,7 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     if claude:
         try:
             data = Path(path).read_bytes()
-            said = claude_print.image(config, whatsapp_images.PROMPT, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
+            said = claude_print.image(config, prompt, data, whatsapp_images.check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
         except claude_print.Failed as error:
             if claude_print.refused(error):
                 raise SignedOut() from None
@@ -92,10 +92,10 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
         if isinstance(seen, dict):
             seen.update(zip(('provider', 'model'), claude.split('/', 1)))
         return whatsapp_images.parse(said)
-    said = by_our_engine(config, whatsapp_images.PROMPT, path, model, 120, purpose='photo', seen=seen)
+    said = by_our_engine(config, prompt, path, model, 120, purpose='photo', seen=seen)
     if said is not None:
         return whatsapp_images.parse(said) if said else None
-    command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', whatsapp_images.PROMPT,
+    command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', prompt,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:
         result = run(command, capture_output=True, text=True, timeout=180)
