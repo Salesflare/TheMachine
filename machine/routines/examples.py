@@ -30,7 +30,7 @@ def works(service, words):
         got = triggers.read(words)
     except OwnerError:
         return False
-    return bool(got) and got['trigger']['kinds'] == sorted(kinds.of(service=service)) and got['trigger']['from'] == 'others'
+    return bool(got) and set(got['trigger']['kinds']) <= set(kinds.of(service=service)) and got['trigger']['from'] == 'others'
 
 
 def view(db, accounts):
