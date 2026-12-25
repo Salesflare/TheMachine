@@ -86,6 +86,9 @@ def _run_json(run, args, timeout):
     return result.returncode, data if isinstance(data, dict) else {}, getattr(result, 'stderr', '')
 
 
+CHATGPT_ENDED = 'ChatGPT ended this sign-in. Sign in to ChatGPT again.'
+
+
 def without_openclaw(config, model):
     """turn() with OpenClaw off: the owner's ChatGPT plan by its own way, anything else through our own engine."""
     from machine import chatgpt_plan
@@ -96,6 +99,8 @@ def without_openclaw(config, model):
         except own_chatgpt.Refused as refused:
             if str(refused) == 'no_background':  # the owner kept work The Machine starts itself off their plan
                 raise ConnectionRefusedError from None  # so not checked, never "it doesn't answer" (model_check.NOT_REACHED)
+            if str(refused) == 'signed_out' and not openclaw_off.lean(config) and own_chatgpt.status(config).get('ended'):
+                return False, {'error': {'message': CHATGPT_ENDED}}, ''  # nothing else has a sign-in here (model_check.oauth_signed_out)
     if chatgpt_plan.takes(config, model):
         import help_chat
         import model_service

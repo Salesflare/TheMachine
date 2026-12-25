@@ -42,7 +42,11 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 With a ChatGPT plan you can sign in for The Machine itself, under **Settings**, **Model**. What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
 
-If your Machine already works on your ChatGPT plan, a card on **To-dos** can ask you to sign in once more. Until you do, everything works as it does now. **Later** hides it for a week, a few times; the button stays in **Settings**, **Model**. After you sign in, your Machine switches over by itself. If ChatGPT ever ends the sign-in, your Machine goes back to how it worked before and asks you to sign in again.
+If your Machine already works on your ChatGPT plan, a card on **To-dos** can ask you to sign in once more. Until you do, everything works as it does now. **Later** hides it for a week, a few times; the button stays in **Settings**, **Model**.
+
+After you sign in, your Machine switches over by itself. If your plan doesn't have a model you picked, or your family asks your Machine questions, it stays as it was, and **Settings**, **Model** says why.
+
+If ChatGPT ever ends the sign-in, your Machine goes back to how it worked before and asks you to sign in again.
 
 Under **Also for work it does by itself** you choose whether reviews, briefs and drafts use this sign-in too.
 

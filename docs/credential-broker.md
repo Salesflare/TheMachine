@@ -243,7 +243,9 @@ needs neither the service above nor a take-over.
   service can say that to one Machine or to all of them. The tokens stay on that Machine, a hosted one's own server included.
 - **Taking over from OpenClaw**: someone whose Machine works on their ChatGPT plan through OpenClaw gets a card at the top of
   To-dos, and the same words in Settings, Model. **Later** hides it for a week, three times; it also comes back when a sign-in stops working.
-  OpenClaw stays until the new sign-in has answered a short question and may be used for all the work. Then a hosted Machine
+  OpenClaw stays until the new sign-in has answered a short question, on each model the Machine works with, and may be used for all the work. A model
+  the plan doesn't have is named in Settings, Model: choose another there. OpenClaw also stays where family asked this Machine something in the last 90 days: OpenAI's terms leave
+  what someone else asks out of this sign-in, so those answers would come without a draft. Then a hosted Machine
   that its hosting service moves (`chatgpt_own_moves`) stops OpenClaw at a quiet moment, as far as nothing else there needs it. If the
   sign-in ends later, OpenClaw comes back by itself and the card says so. On a computer of your own nothing is stopped for you: once nothing there needs OpenClaw,
   Settings, Model names the command, `assistant openclaw off`.
@@ -257,8 +259,8 @@ needs neither the service above nor a take-over.
   from the moment OpenAI's address leaves for the browser, 5 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
   that started it. In a browser without the app the owner pastes the address.
   The hosting service's setup page does the same on a Machine without OpenClaw (`chatgpt-sign-in --background --link --use`): the address pasted there goes to this
-  command's own listener on the Machine, and the Machine works with ChatGPT once it answered. Either way only the one-time code crosses, the PKCE verifier and the tokens stay on
-  the Machine, and nothing of it is logged.
+  command's own listener on the Machine, and the Machine works with ChatGPT once it answered. That address, with the one-time code, passes through the hosting service to
+  the Machine. The code alone is worth nothing: the PKCE verifier it needs never leaves the Machine, the tokens don't either, and nothing of it is logged.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
   Canceled, or signed out, before that is done: nothing is kept. The signature is checked

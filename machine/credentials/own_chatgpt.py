@@ -571,6 +571,22 @@ def try_again(config, works, opener=None, now=time.time):
     return True
 
 
+def prove(config, names, ask, opener=None, now=time.time):
+    """Asks each of these models a short question (`ask(token, name)`), for the Machine's own work. What came of it is kept with this sign-in
+    (status `models`): True, or False where the plan doesn't have the model. None, no answer, is kept nowhere, so it is asked again."""
+    for name in names:
+        token = access(config, True, opener=opener, now=now)[0]
+        said, store = ask(token, name), vault(config)
+        if said is None:
+            continue
+        with store.locked(name=LOCK):
+            _flush(store)
+            latest = _record(store)
+            if latest.get('state') != 'ok' or latest.get('access_token') != token:
+                return  # signed out, in again or renewed meanwhile: the next look asks
+            _save(store, {**latest, 'models': {**(latest.get('models') or {}), name: said}})
+
+
 def set_background(config, on, words='', now=time.time):
     """The second choice changed in Settings, kept with its date and words."""
     store = vault(config)
@@ -638,4 +654,4 @@ def status(config):
 def _view(record):
     return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True, 'answered': record.get('answered') != 0,
             'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'background_at': next((s['at'] for s in reversed(record.get('said') or []) if s.get('background')), None), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
-            'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}
+            'models': dict(record.get('models') or {}), 'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

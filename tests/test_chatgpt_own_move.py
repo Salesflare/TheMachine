@@ -22,7 +22,11 @@ class Move(unittest.TestCase):
         self.app = chatgpt_own.ChatGPTOwnApp()
         self.app.config, self.app.store = {}, assistant.Store(Path(temp.name) / 'a.sqlite')
         self.at, self.lapse = dt.datetime(2026, 12, 1, 9, tzinfo=dt.timezone.utc), None
-        for patch in (mock.patch.object(timeutil, 'clock', lambda: self.at),
+        self.app.config_path, self.finished, self.left, self.family = '/nowhere/config.json', False, {}, False
+        for patch in (mock.patch.object(chatgpt_own.openclaw_switch, 'finished_off', lambda _: self.finished),
+                      mock.patch.object(chatgpt_own.openclaw_switch, 'unanswered', lambda _: self.left),
+                      mock.patch.object(chatgpt_own.openclaw_switch, 'family_asks', lambda _: self.family),
+                      mock.patch.object(timeutil, 'clock', lambda: self.at),
                       mock.patch.object(chatgpt_own.ai_signin, 'oauth_lapse', lambda *_: ('chatgpt', self.lapse))):
             patch.start()
             self.addCleanup(patch.stop)
@@ -43,6 +47,40 @@ class Move(unittest.TestCase):
         self.assertIsNone(self.move(HOSTED, signed_in=False))  # nor here, so the card promises nothing
         self.assertIsNone(self.move({**moves, 'openclaw_off': True}, **READY))
         self.assertEqual(self.move({**moves, 'openclaw_off': 'lean'}, signed_in=False), 'sign_in')
+
+    def test_a_model_or_family_that_keeps_it_as_it_is(self):
+        moves = {**HOSTED, chatgpt_own.MOVES: True}
+        for left, family, step in (({'openai/a': None}, False, 'answer'), ({'openai/a': None, 'openai/b': False}, False, 'model'), ({}, True, 'family'), ({}, False, 'switching')):
+            self.left, self.family = left, family
+            self.assertEqual(self.move(moves, **READY), step)
+
+    def act(self, view, **args):
+        """What a sign-in was started with: (background, words)."""
+        view = {'offered': True, 'signed_in': False, 'plan': True, 'background': False, 'ended': False, 'signed_in_at': 7, **view}
+        with mock.patch.object(own, 'status', lambda _: view), mock.patch.object(own, 'Attempt') as attempt, mock.patch.object(own, 'can_sign_in', lambda _: True), \
+                mock.patch.object(self.app, 'chatgpt_own_wait'):
+            attempt.return_value.url = 'https://auth.openai.com/x'
+            self.app.chatgpt_own_action('chatgpt_own', {'do': 'sign_in', **args}, owner_dashboard=True)
+        return attempt.call_args.args[1:3]
+
+    def test_signed_in_again_the_earlier_yes_goes_on(self):
+        for config in ({'openclaw_off': True}, {'openclaw': 'never'}, {}):
+            self.app.config = config
+            self.assertEqual(self.act({'ended': True, 'background': True}), (True, chatgpt_own.KEPT))
+            self.assertEqual(self.act({'ended': True}, background=True), (False, chatgpt_own.KEPT))
+            self.assertEqual(self.act({'ended': True, 'background': True}, another=True)[0], False)  # another account says yes itself
+        self.app.config = {'openclaw_off': True}
+        self.assertEqual(self.act({})[0], False)
+
+    def test_a_late_answer_still_makes_it_the_ai_of_a_new_machine(self):
+        view = {'signed_in': True, 'plan': True, 'answered': False, 'background': True}
+        for never, model, answered, chosen in ((True, None, True, 1), (True, 'included/x', True, 0), (True, None, False, 0), (False, None, True, 0)):
+            with self.subTest(never=never, model=model, answered=answered), mock.patch.object(own, 'status', lambda _: view), \
+                    mock.patch.object(chatgpt_own.openclaw_off, 'never', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
+                    mock.patch.object(own, 'try_again', lambda *_, answered=answered: answered), mock.patch.object(chatgpt_own.openclaw_switch, 'on_plan', lambda _: {}), \
+                    mock.patch.object(chatgpt_own.own_ai, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
+                self.app.chatgpt_own_test()
+                self.assertEqual(choose.call_count, chosen)
 
     def test_both_sign_ins_ended(self):
         """Nothing answers: Needs you says so, with the sign-in in Settings. Included AI standing in: the card says that."""
@@ -124,6 +162,14 @@ class Move(unittest.TestCase):
         self.app.config = {**moves, 'openclaw_off': 'lean'}
         self.assertFalse(said(READY))
         self.app.config = {**moves, 'openclaw_off': True}
+        self.assertFalse(said(READY))  # the app started again, OpenClaw is still to stop
+        self.finished = True
+        self.assertTrue(said(READY))
+        self.finished, self.app.config = False, moves
+        self.assertFalse(said({**READY, 'answered': False}))  # it went back
+        self.app.config = {**moves, 'openclaw_off': True}
+        self.assertFalse(said(READY))
+        self.finished = True
         self.assertTrue(said(READY))
         self.assertTrue(said(READY))  # until a page showed it
         self.at += dt.timedelta(days=1)

@@ -50,6 +50,9 @@ try{
   await page.locator('#chatgpt-own').waitFor();assert.equal(posts[0].do,'sign_in');assert.equal(posts[0].background,true);assert.ok(await card.isHidden());
   own={...OUT};await read();await page.locator('#chatgpt-own [data-cg="sign_in"]').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('3-settings');
   own=IN;await read();await page.locator('#chatgpt-own [role="switch"]').waitFor();await shot('4-settings-signed-in');
+  for(const [more,text,name] of [[{move:'model',no_model:'gpt-6.2-sol'},'Your ChatGPT plan doesn’t have gpt-6.2-sol','9-model'],[{move:'family'},'Answers to your family’s questions','9-family']]){
+   own={...IN,...more};await read();await page.locator('#chatgpt-own').getByText(text).waitFor();await shot(name)}
+  own=IN;await read();
   await page.evaluate(()=>showTab('inbox'));await card.getByText('Your Machine switches over in a few minutes.').waitFor();assert.equal(await card.getByRole('button').count(),0);await fits('switching');await shot('5-switching');
   own={...own,move:null,done:true};await read();await page.getByText('Done. Your Machine now works').waitFor();assert.deepEqual(posts.at(-1),{do:'told'});await shot('6-done');
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');

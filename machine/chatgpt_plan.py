@@ -219,18 +219,28 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
 
 def works(token, opener=None, timeout=30):
     """Whether a new sign-in answers a word, before it takes the place of one that works (own_chatgpt.Attempt)."""
+    return answers_on(token, None, opener, timeout) is True
+
+
+def answers_on(token, name, opener=None, timeout=30):
+    """Whether it answers a word on this model (None: the smallest it has). False: this plan doesn't have that model. None: no answer, for
+    whatever reason, so it says nothing about the model."""
     try:
         with _send(MODELS, token, None, 10, opener) as response:
             names = [m['slug'] for m in json.loads(response.read(2_000_000))['models']]
-        name = next((n for n in names if n.endswith('-luna')), names[0])  # the smallest, where it is there
+        if name and name not in names:
+            return False
+        name = name or next((n for n in names if n.endswith('-luna')), names[0])
         body = {'model': name, 'store': False, 'stream': True, 'instructions': 'You are a personal assistant.', 'text': {'verbosity': 'low'},
                 'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': WORD}]}]}
-        return bool(model_direct.finish(_send(URL, token, body, timeout, opener), time.monotonic() + timeout, (model_direct.PROVIDER, name)))
+        return bool(model_direct.finish(_send(URL, token, body, timeout, opener), time.monotonic() + timeout, (model_direct.PROVIDER, name))) or None
     except urllib.error.HTTPError as error:
         error.close()
+        if error.code == 404:
+            return False
     except (Down, Unavailable, OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
         pass
-    return False
+    return None
 
 
 def _passing(state, code):

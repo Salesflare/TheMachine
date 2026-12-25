@@ -221,9 +221,11 @@ def own_sign_in(config, args, browse=None):
             confirmed = own_chatgpt.sign_out(config)
             print('Signed out.' if confirmed else 'Signed out here. OpenAI did not confirm: disconnect The Machine in ChatGPT, Settings.')
             return 0
-        said = ' '.join([ASKS, *([BACKGROUND] if args.background else [])])
+        before = own_chatgpt.status(config)
+        kept = bool(before.get('ended') and before.get('background') and not args.another)  # it ended, and no other account is taken: the earlier yes goes on
+        said = ' '.join([ASKS, *([BACKGROUND] if args.background or kept else [])])
         print(said)
-        attempt = own_chatgpt.Attempt(config, args.background, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
+        attempt = own_chatgpt.Attempt(config, args.background or kept, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
         try:
             if args.link:
                 print(attempt.url, flush=True)

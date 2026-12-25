@@ -12,9 +12,10 @@ from machine.runs import activity
 from machine.setup import open_setup
 import chat_model
 from machine.graph import core as graph
-from machine import claude_signin, openclaw_cli
+from machine import claude_signin, openclaw_cli, openclaw_off
 from machine.app import offers
 from machine.config import LOG, ROOT
+from machine.credentials import own_chatgpt
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
 from machine.store import review_wait
@@ -302,7 +303,8 @@ class FirstLookApp:
         if thread and thread.is_alive():
             return None
         model = main_model(self.config)
-        if not model or model_ready(self.config, wait=False) is False:
+        ended = openclaw_off.on(self.config) and own_chatgpt.status(self.config).get('ended')  # then the check says that, for the owner and the host
+        if not model or model_ready(self.config, wait=False) is False and not ended:
             return None
         current = dt.datetime.fromisoformat(now())
         claude, stamp = claude_plan_route(self.config), model_check.sign_in_stamp(self.config)

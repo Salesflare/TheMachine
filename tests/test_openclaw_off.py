@@ -23,6 +23,7 @@ import model_fallback  # noqa: E402
 import model_service  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
+import timeutil  # noqa: E402
 from machine import talk_live  # noqa: E402
 from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, waiting_work  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
@@ -313,6 +314,43 @@ class Unused(Here):
                     found = openclaw_switch.engine(self.config, lean, unused)
                     self.assertEqual(len(found), reasons, found)
                     self.assertEqual('work it does by itself' in ' '.join(found), bool(reasons))
+
+    def test_each_model_in_use_answers_on_the_new_sign_in_first(self):
+        way = SimpleNamespace(api='chatgpt', kind=lambda: 'chatgpt', provider='openai', searches=lambda: True)
+        said = {'plan': True, 'background': True, 'models': {'a': True}}
+        def prove(config, names, ask):
+            said['models'].update(dict.fromkeys(names, self.answer))
+        with mock.patch.object(openclaw_switch, 'used_models', return_value=['openai/a', 'openai/b']), mock.patch.object(chatgpt_plan, 'takes', return_value=True), \
+                mock.patch('machine.engine.route.route', return_value=way), mock.patch('machine.engine.route.untried', return_value=None), mock.patch.object(openclaw_switch, 'kept_from', return_value=[]), \
+                mock.patch.object(own_chatgpt, 'status', return_value=said), mock.patch.object(own_chatgpt, 'prove', side_effect=prove) as proved:
+            reasons = lambda **more: ' '.join(openclaw_switch.engine(self.config, **more))  # noqa: E731
+            self.assertIn('openai/b hasn’t answered', reasons())
+            self.assertEqual(reasons(untried=False), '')  # so that proves() asks
+            for self.answer, words in ((None, 'openai/b hasn’t answered'), (False, 'doesn’t have openai/b'), (True, '')):
+                self.assertEqual(openclaw_switch.proves(self.config), [])
+                self.assertEqual(proved.call_args.args[1], ['b'])
+                self.assertIn(words, reasons()) if words else self.assertEqual(reasons(), '')
+            self.config['openclaw_off'] = True
+            said['models'] = {'a': True}
+            self.assertEqual(openclaw_switch.unanswered(self.config), {})  # a new model alone brings nothing back
+            said['models'] = {'a': True, 'b': False}
+            self.assertEqual(openclaw_switch.unanswered(self.config), {'openai/b': False})
+
+    def test_family_questions_keep_openclaw(self):
+        db = sqlite3.connect(self.config['database'])
+        self.addCleanup(db.close)
+        db.execute('CREATE TABLE IF NOT EXISTS fleet_in(id TEXT PRIMARY KEY,kind TEXT,at TEXT)')
+        columns = [row[1] for row in db.execute('PRAGMA table_info(fleet_in)')]
+        put = lambda key, kind, days: db.execute(f"INSERT INTO fleet_in({','.join(columns)}) VALUES({','.join('?' * len(columns))})", [  # noqa: E731
+            {'id': key, 'kind': kind, 'at': (timeutil.clock() - dt.timedelta(days=days)).isoformat()}.get(c, '') for c in columns]) and db.commit()
+        with mock.patch.object(openclaw_switch, 'used_models', return_value=['openai/a']), mock.patch.object(chatgpt_plan, 'takes', return_value=True) as takes:
+            put('1', 'question', 91)
+            put('2', 'day', 1)
+            self.assertFalse(openclaw_switch.family_asks(self.config))
+            put('3', 'question', 80)
+            self.assertTrue(openclaw_switch.family_asks(self.config))
+            takes.return_value = False  # another AI drafts them
+            self.assertFalse(openclaw_switch.family_asks(self.config))
 
     def test_a_search_provider_there_gives_way_to_the_models_own(self):
         self.settings['tools'] = {'web': {'search': {'provider': 'brave'}}}
@@ -692,6 +730,12 @@ class Switch(Here):
         self.ai('none')  # it ended
         self.assertEqual((self.follow('off')['is'], self.gateway), ('on', 'active'))
 
+    def test_it_stays_on_while_family_asks_this_machine(self):
+        with mock.patch.object(openclaw_switch, 'family_asks', return_value=True):
+            found = self.follow('off')
+            self.assertEqual((found['is'], found['why'], self.gateway), ('on', [openclaw_switch.FAMILY], 'active'))
+        self.assertEqual(self.follow('off')['is'], 'off')
+
     def test_a_gateway_that_just_came_back_gets_a_moment_before_lean_counts_as_refused(self):
         self.follow('off')
         self.ai('plan')
@@ -937,6 +981,12 @@ class WhileOff(Here):
                 found = model_check.probe(self.config, 'openai/gpt-6.1-sol')
             self.assertTrue(model_check.unreached({'ok': found[0], 'error': found[1]}))
             asked.assert_not_called()
+            for ended, config, words in ((True, self.config, True), (False, self.config, False), (True, {**self.config, 'openclaw_off': 'lean'}, False)):
+                with mock.patch.object(own_chatgpt, 'access', side_effect=own_chatgpt.Refused('signed_out')), mock.patch.object(own_chatgpt, 'status', return_value={'ended': ended}), \
+                        mock.patch('model_service.run', side_effect=help_chat.Unavailable('Not now.')):
+                    ok, error = model_check.probe(config, 'openai/gpt-6.1-sol')
+                found = {'model': 'openai/gpt-6.1-sol', 'ok': ok, 'error': error}
+                self.assertEqual(model_check.oauth_signed_out(config, found, 'openai/gpt-6.1-sol'), 'chatgpt' if words else None)
         self.assertIn('model_check', chatgpt_plan.OWN)
 
     def test_whether_a_model_can_run_is_read_from_the_settings(self):

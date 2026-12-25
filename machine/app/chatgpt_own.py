@@ -15,6 +15,7 @@ from machine.app import ai_signin
 from machine.config import LOG
 from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
+from machine.engine import own_ai
 from machine.owner_error import OwnerError
 from machine.store.first_look import note_chatgpt_later, note_chatgpt_switch
 from models import openclaw_model
@@ -57,6 +58,7 @@ class ChatGPTOwnApp:
         dead = self.chatgpt_own_dead()
         return {**view, 'waiting': waiting, 'away': waiting and attempt.away, 'limited': chatgpt_plan.limited(self.config),
                 'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
+                'no_model': next((ref.split('/', 1)[1] for ref, said in openclaw_switch.unanswered(self.config).items() if said is False), None) if move == 'model' else None,
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
 
     def chatgpt_own_dead(self):
@@ -68,7 +70,8 @@ class ChatGPTOwnApp:
 
     def chatgpt_own_move(self, view):
         """Where OpenClaw still does work or keeps the sign-in: how far taking it over is, else None. sign_in, answer (it didn't
-        answer the short question yet), background (that part is off, in Settings), or switching: all is there, and the
+        answer the short question yet, or not on each model in use), background (that part is off, in Settings), model (the plan doesn't have
+        one of those), family (OpenClaw stays for their questions), or switching: all is there, and the
         control plane switches this Machine over. On the owner's own computer nothing is switched for them."""
         if not own_chatgpt.moves(self.config) or hosted(self.config) and self.config.get(MOVES) is not True:
             return None
@@ -76,7 +79,14 @@ class ChatGPTOwnApp:
             return 'sign_in'
         if not view.get('answered'):
             return 'answer'
-        return 'background' if not view.get('background') else 'switching' if hosted(self.config) else None
+        if not view.get('background'):
+            return 'background'
+        left = openclaw_switch.unanswered(self.config)
+        if left:  # the models that will do the work, not only the one of the short question
+            return 'model' if False in left.values() else 'answer'
+        if openclaw_switch.family_asks(self.config):
+            return 'family'
+        return 'switching' if hosted(self.config) else None
 
     def chatgpt_own_lapse(self, view, db):
         """The sign-in that stopped working, by a key of its own, or None: this one, or OpenClaw's."""
@@ -103,14 +113,15 @@ class ChatGPTOwnApp:
         return away
 
     def chatgpt_own_switched(self, view, told=False):
-        """Whether to say that the switch is done: once, on the day it happened."""
+        """Whether to say that the switch is done: once, on the day it happened, and no more when it was undone."""
         if not getattr(self, 'store', None):
             return False
-        move, off = self.chatgpt_own_move(view), not own_chatgpt.moves(self.config) and bool(view.get('signed_in'))
+        move, path = self.chatgpt_own_move(view), getattr(self, 'config_path', None)
+        off = not own_chatgpt.moves(self.config) and bool(view.get('signed_in') and path) and openclaw_switch.finished_off(path)
         with self.store.connect() as db:
             row = db.execute('SELECT at,detail FROM milestones WHERE name=?', (SWITCHED,)).fetchone()
             was, now = row['detail'] if row else None, timeutil.clock().astimezone(timeutil.local_tz())
-            new = 'told' if told else 'switching' if move == 'switching' else 'done' if off and was == 'switching' else was
+            new = 'told' if told else 'switching' if move == 'switching' or was == 'done' and not off else 'done' if off and was == 'switching' else was
             if new != was:
                 note_chatgpt_switch(db, SWITCHED, now.isoformat(), new)
             return new == 'done' and (new != was or row['at'][:10] == now.date().isoformat())
@@ -126,29 +137,39 @@ class ChatGPTOwnApp:
             self._chatgpt_checked = view.get('signed_in_at')  # whether OpenClaw's own still answers: asked now, not when the next review fails
             with self.store.connect() as db:
                 model_check.ask_recheck(db)
-        if view.get('signed_in') and view.get('plan') and not view.get('answered') and time.monotonic() - self.__dict__.get('_chatgpt_tried', -TRY_EVERY) >= TRY_EVERY:
+        if view.get('signed_in') and view.get('plan') and (not view.get('answered') or self.chatgpt_own_asks(view)) and time.monotonic() - self.__dict__.get('_chatgpt_tried', -TRY_EVERY) >= TRY_EVERY:
             self.chatgpt_own_test()
+
+    def chatgpt_own_asks(self, view):
+        """Whether a model in use is still to answer on this sign-in."""
+        return bool(view.get('background')) and not openclaw_off.never(self.config) and not all(openclaw_switch.on_plan(self.config).values())
 
     def openclaw_spare(self):
         """On the owner's own computer: whether nothing here needs OpenClaw anymore, so Settings may name the command that turns it off."""
         if hosted(self.config) or not own_chatgpt.moves(self.config) or not chatgpt_plan.ready(self.config):
             return False
         try:
-            return not openclaw_switch.needs(self.config, untried=False, busy=False)
+            return not openclaw_switch.unanswered(self.config) and not openclaw_switch.needs(self.config, untried=False, busy=False)
         except Exception as error:  # noqa: BLE001 - then it says nothing
             LOG.info('openclaw spare not read error=%s', type(error).__name__)
             return False
 
     def chatgpt_own_test(self):
-        """The short question, beside whatever asks for it."""
+        """The short question, and one to each model in use, beside whatever asks for it."""
         if self.__dict__.get('_chatgpt_trying'):
             return
         self._chatgpt_trying, self._chatgpt_tried = True, time.monotonic()
 
         def ask():
             try:
-                LOG.info('chatgpt own sign-in answered=%s', own_chatgpt.try_again(self.config, chatgpt_plan.works))
-            except (own_chatgpt.Refused, VaultError, OSError) as error:
+                view = own_chatgpt.status(self.config)
+                if not view.get('answered'):
+                    LOG.info('chatgpt own sign-in answered=%s', (answered := own_chatgpt.try_again(self.config, chatgpt_plan.works)))
+                    if answered and openclaw_off.never(self.config) and not openclaw_model(self.config):
+                        own_ai.choose(self.config, 'chatgpt')  # its sign-in on the setup page asked for that, and ended before this answer
+                if self.chatgpt_own_asks(own_chatgpt.status(self.config)):
+                    openclaw_switch.ask_plan(self.config)
+            except (own_chatgpt.Refused, own_ai.Refused, VaultError, OSError) as error:
                 LOG.info('chatgpt own sign-in not tried error=%s', type(error).__name__)
             finally:
                 self._chatgpt_trying = False
@@ -166,10 +187,10 @@ class ChatGPTOwnApp:
         background = args.get('background') is True
         words = i18n.t(ASKED) + (' ' + i18n.t(BACKGROUND) if background else '')
         view = own_chatgpt.status(self.config)
-        if do == 'sign_in' and background and self.chatgpt_own_move(view) == 'sign_in':
+        if do == 'sign_in' and view.get('ended') and args.get('another') is not True:  # own_chatgpt.Attempt takes no other account then
+            background, words = view['background'], i18n.t(KEPT)
+        elif do == 'sign_in' and background and self.chatgpt_own_move(view) == 'sign_in':
             words = i18n.t(RETURNS if own_chatgpt.stands_in(self.config) or self.chatgpt_own_dead() else MOVED)
-            if view['ended'] and args.get('another') is not True:  # own_chatgpt.Attempt takes no other account then
-                background, words = view['background'], i18n.t(KEPT)
         try:
             if do == 'sign_in':
                 self.chatgpt_own_stop()
@@ -183,6 +204,8 @@ class ChatGPTOwnApp:
                 self.chatgpt_own_stop()
             elif do == 'background':
                 own_chatgpt.set_background(self.config, args.get('on') is True, i18n.t(BACKGROUND))
+                if args.get('on') is True:
+                    self.chatgpt_own_test()
             elif do == 'seen':
                 own_chatgpt.seen(self.config)
             elif do == 'test':
@@ -225,6 +248,8 @@ class ChatGPTOwnApp:
             self.chatgpt_own_switched(own_chatgpt.status(self.config))
         if outcome == 'signed_in' and openclaw_off.chooses_ai(self.config):  # there the plan is the whole AI, not a faster way to it
             self.own_ai_use('chatgpt')
+        elif outcome == 'signed_in':
+            self.chatgpt_own_test()
 
     def chatgpt_own_stop(self):
         attempt = self.__dict__.get('_chatgpt_attempt')

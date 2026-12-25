@@ -208,6 +208,21 @@ class OwnSignIn(unittest.TestCase):
         self.openai.models = []
         self.assertFalse(chatgpt_plan.works('any', opener=self.openai.open))
 
+    def test_what_each_model_said_is_kept_with_this_sign_in(self):
+        ask = lambda token, name: chatgpt_plan.answers_on(token, name, opener=self.openai.open)  # noqa: E731
+        prove = lambda *names: own.prove(self.config, names, ask, opener=self.openai.open, now=self.now)  # noqa: E731
+        self.sign_in()
+        self.assertRaises(own.Refused, prove, 'gone')  # not without the yes for its own work
+        self.sign_in(background=True)
+        there = self.openai.models[0]
+        there = there['slug'] if isinstance(there, dict) else there
+        prove(there, 'gone')
+        self.assertEqual(own.status(self.config)['models'], {there: True, 'gone': False})
+        own.prove(self.config, ['quiet'], lambda *_: None, opener=self.openai.open, now=self.now)
+        self.assertNotIn('quiet', own.status(self.config)['models'])
+        self.sign_in(background=True)
+        self.assertEqual(own.status(self.config)['models'], {})
+
     def test_a_token_renewed_while_the_new_one_is_tried_ends_too(self):
         self.sign_in()
 
@@ -426,6 +441,10 @@ class OwnSignIn(unittest.TestCase):
         self.assertNotIn('auth.openai.com', text)
         self.assertIn('work it does by itself', self.record()['said'][0]['words'])
         self.assertTrue(self.record()['background'])
+        for args, yes in (((), True), (('--another',), False)):  # OpenAI ended it: the same account's earlier yes goes on, another's doesn't
+            own._save(own.vault(self.config), {**self.record(), 'background': True, 'state': 'signed_out', 'last_error': {'code': 'x', 'at': 1}, 'access_token': None, 'refresh_token': None})
+            self.assertEqual(run('chatgpt-sign-in', *args, side_effect=lambda url: self.openai.browser(url, 'oaiapp_2' if '--another' in args else 'oaiapp_1') and True)[0], 0)
+            self.assertEqual(self.record()['background'], yes)
         self.assertEqual(run('chatgpt-sign-out'), (0, 'Signed out.\n'))
         self.assertEqual(run('chatgpt-sign-in', return_value=False)[0], 1)
         with mock.patch.object(command.webbrowser, 'open', side_effect=AssertionError), mock.patch.object(own.Attempt, 'wait', lambda self: 'signed_in'), \
