@@ -236,6 +236,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
+- **One refused project move never fails a review.** A batched review's finish leaves out a move or project condition it
+  can't save (no condition named, a stage the board lacks) and saves the rest; an agent turn is told and finishes again
+  (`ReviewStore.finish_analysis`).
 - **A to-do that says nothing is left is not made.** When a batched review's answer has new to-dos, the same small
   model gets one short question about all of them, their titles and texts only: does each still have something to do
   (`machine/app/settled.py`, `machine/prompts/settled.py`)? A settled one becomes a "no to-do" line with its own first

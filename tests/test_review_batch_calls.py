@@ -1066,6 +1066,27 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
 
+    def test_a_refused_move_is_left_out_alone_and_the_rest_of_the_review_is_saved(self):
+        # a project on no board, named without its condition: that one move refused the finish twice, and the whole run with it
+        from machine.graph import core as graph
+        for done in ({}, {'done': True}):
+            with self.subTest(done=done):
+                self.setUp()
+                self.board()
+                ids = self.commit(message('one', 'Order', 'They asked for terms'), message('two', 'Garden', 'The plants are in'))
+                with self.store.connect() as db:
+                    graph.label(db, [ids['two']], 'Garden', 'review', a.now())
+                moves = [{'project': 'Garden', 'reason': 'The plants are in', 'event_id': ids['two'], **done},
+                         {'project': 'Order', 'board': 'Deals', 'stage': 'Lead', 'reason': 'They asked for terms', 'event_id': ids['one']}]
+                model = Model({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in ids.values()], 'stages': moves,
+                               'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}]})
+                with self.assertLogs('personal-assistant', 'INFO') as logs:
+                    result, runner = self.review(model)
+                self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+                self.assertIn('batch review move left out error=ValueError', '\n'.join(logs.output))
+                self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
+                self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
+
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
         for answer, wrong in (({'stages': {'project': 'Order', 'stage': 'Won'}}, 'stages'), ({'team': 'client'}, 'team'),
