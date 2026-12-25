@@ -322,13 +322,13 @@ class WearApp:
         if feature_flags.on(self.config, 'robot_at_work'):
             for item in items:
                 if item['id'] in working:
-                    item.update(self._wear_step(item['id']))
+                    item.update(self._wear_doing(item['id']))
         if self._wear_listening():
             answer['listen'] = True  # the watch offers Listen all day only then
         self._wear_told = (time.monotonic(), working)
         return answer
 
-    def _wear_step(self, suggestion_id):
+    def _wear_doing(self, suggestion_id):
         """What The Machine does on a running to-do right now, for the robot at work on the watch: its look (read, type or
         think) and the step in the owner's language; without a step yet, or a coding agent's job, only that he thinks."""
         try:

@@ -2,7 +2,7 @@
 Linux drops every lock a program has on a file as soon as it closes that file once. The service keeps our databases open:
 after one such look, another program that closes the database deletes the -wal the service still writes to, and writes are
 lost without an error (SQLite guards against it from 3.51.0; Ubuntu 24.04 has 3.45.1). Ask SQLite instead, read only.
-Loaded by sitecustomize.py; scripts/test.py fails a file whose output has OPENED."""
+The evals (evals/) hash frozen copies, in programs of their own: not watched. Loaded by sitecustomize.py; scripts/test.py fails a file whose output has OPENED."""
 import os
 import sys
 from pathlib import Path
@@ -38,7 +38,7 @@ def _look(event, args):
     while frame and not frame.f_code.co_filename.startswith(ROOT):
         frame = frame.f_back  # shutil, pathlib, hashlib, tarfile
     where = frame and (frame.f_code.co_filename[len(ROOT):].replace(os.sep, '/'), frame.f_code.co_name)
-    if where and not where[0].startswith('tests/') and where not in ALLOWED and where not in _said and os.path.exists(path):
+    if where and not where[0].startswith(('tests/', 'evals/')) and where not in ALLOWED and where not in _said and os.path.exists(path):
         _said.add(where)
         print(f'{OPENED}: {where[0]} {where[1]}: {os.path.basename(path)}', file=sys.__stderr__, flush=True)
 

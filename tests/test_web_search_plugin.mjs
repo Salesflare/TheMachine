@@ -154,7 +154,9 @@ try {
   for (const file of files) {
     const text = await readFile(file, 'utf8');
     if (!file.endsWith('openclaw-plugin/web-search.ts')) {
-      assert.ok(!/external_web_access|type['"]?\s*:\s*['"]web_search/.test(text), `${file} puts the hosted search into a request`);
+      // our own ChatGPT sign-in has it too, for a turn that asks for it (search=True): only the look on the web, and the trial of an AI
+      assert.ok(!/external_web_access|type['"]?\s*:\s*['"]web_search/.test(text) || file.endsWith('machine/chatgpt_plan.py'), `${file} puts the hosted search into a request`);
+      assert.ok(!/\bsearch=True/.test(text) || /machine\/(signin_search|engine\/trial)\.py$/.test(file), `${file} asks for the hosted search`);
       assert.ok(!/openaiCodex['"]?\]?\s*[:=]/.test(text), `${file} sets OpenClaw's hosted search`);
     }
     if (!/openclaw-plugin\/(web-search|index)\.ts$/.test(file)) assert.ok(!/webSearch\(api|searchBody|['"]assistant\.web_search['"]/.test(text) || file.endsWith('machine/signin_search.py'), `${file} uses the search`);
