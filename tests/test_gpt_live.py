@@ -12,6 +12,8 @@ import model_key
 from machine.voice import voice_input
 from machine import gpt_live
 from machine import talk_live
+from machine.engine import route
+import test_engine_route as engine_route
 import test_talk_live as base
 
 ANSWER, OFFER, SID, t = base.ANSWER, base.OFFER, base.SID, base.t
@@ -314,7 +316,7 @@ class Hosted(unittest.TestCase):
         self.app.config.update({gpt_live.HOSTED: True, 'google_broker': {'url': 'https://cloud.example/api'}})
         self.app.config.setdefault('credentials', {})['google-broker'] = str(here)
         self.asked, self.agreed, self.says, self.ended = [], True, None, 'ended'
-        real, now = gpt_live.cloud, lambda target, args, daemon: type('Now', (), {'start': lambda self: target(*args)})()
+        real, now = gpt_live.cloud, lambda target, args=(), daemon=True, name='': type('Now', (), {'start': lambda self: target(*args)})()
         for target, name, value in ((gpt_live, 'cloud', lambda config, given: real(config, given, self.answer)), (gpt_live.threading, 'Thread', now)):
             patcher = patch.object(target, name, value)
             patcher.start()
@@ -338,6 +340,74 @@ class Hosted(unittest.TestCase):
             self.assertFalse(gpt_live.ready({**self.app.config, **change}))
         own = {'key_file': '/x', 'url': 'https://voice.example'}
         self.assertEqual(gpt_live.settings({**self.app.config, 'talk_gpt_live': own}), own)   # a key of one's own goes first
+
+    def key_of_their_own(self, fail=None):
+        """The owner has an OpenAI key and no ChatGPT sign-in: what the engine finds for that. What OpenAI was sent comes back."""
+        way, provider = route.Route('https://api.openai.com/v1', KEY + '-own', gpt_live.MODEL, 'openai'), Provider(fail)
+        for target, name, value in ((route, 'way_to', lambda config, provider, model, background: way), (model_key, '_open', provider), (gpt_live, '_failed', {}), (gpt_live, '_spent', {})):
+            patcher = patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return provider
+
+    def test_the_included_minutes_go_first_then_their_own_key(self):
+        openai = self.key_of_their_own()
+        first = self.act('talk_start', {'main': True})
+        self.assertEqual((first['per_use'], first['used_up']), (False, gpt_live.ON_KEY))       # said when the month ends in it
+        self.assertEqual(self.act('talk_offer', {'id': first['id'], 'sdp': OFFER})['sdp'], ANSWER)
+        self.assertEqual(openai.calls, [])
+        self.act('talk_end', {'id': first['id']})
+        self.says = (429, 'talk_used_up')
+        with self.assertLogs('personal-assistant', 'DEBUG') as logs:
+            none = self.act('talk_start', {'main': True})
+            self.assertEqual(self.act('talk_offer', {'id': none['id'], 'sdp': OFFER}), {'fallback': True, 'again': True})
+            started = self.act('talk_start', {'main': True})
+            self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'sdp': ANSWER})
+        self.assertEqual((started['gpt'], started['per_use']), (True, True))                   # the bar says that OpenAI charges it
+        self.assertNotIn('used_up', started)
+        (call,) = openai.calls
+        self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY + '-own'))
+        self.assertIn('always', json.loads(call.data)['session']['instructions'])              # one language, as on the included minutes
+        self.assertNotIn(KEY, '\n'.join(logs.output) + json.dumps(started) + repr(gpt_live.settings(self.app.config)))
+        gpt_live._spent.update(dict.fromkeys(gpt_live._spent, 0))                              # ten minutes on: a new month, perhaps
+        self.assertIn('cloud', gpt_live.settings(self.app.config))
+
+    def test_a_key_is_never_billed_because_the_included_way_is_busy_or_away(self):
+        openai = self.key_of_their_own()
+        for self.says in ((429, 'rate_limited'), (502, 'upstream_unavailable')):
+            started = self.act('talk_start', {'main': True})
+            self.assertNotIn('again', self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}))
+        self.assertEqual((openai.calls, list(gpt_live.settings(self.app.config))), ([], ['cloud']))
+
+    def test_a_key_that_starts_nothing_either_ends_with_the_sentence(self):
+        self.key_of_their_own(urllib.error.HTTPError(gpt_live.URL, 429, 'no credit', {}, io.BytesIO(b'')))
+        self.says, answers = (429, 'talk_used_up'), []
+        for _ in range(3):
+            started = self.act('talk_start', {'main': True})
+            answers.append(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}))
+        self.assertEqual(answers, [{'fallback': True, 'again': True}] * 2 + [{'fallback': True, 'why': gpt_live.WHY['talk_used_up']}])
+
+    def test_ended_as_the_month_ran_out_their_key_is_the_next_step(self):
+        self.key_of_their_own()
+        started = self.act('talk_start', {'main': True})
+        self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+        self.ended = 'used_up'
+        self.assertEqual(self.act('talk_end', {'id': started['id'], 'closed': True})['why'], gpt_live.ON_KEY)
+
+    def test_only_a_plain_openai_key_is_a_way_of_their_own(self):
+        for change in ({'api': 'chatgpt'}, {'base_url': 'https://proxy.example/v1'}, {'key': ''}, {'provider': 'included'}):
+            way = route.Route(**{'base_url': 'https://api.openai.com/v1', 'key': KEY, 'model': gpt_live.MODEL, 'provider': 'openai', **change})
+            with self.subTest(change), patch.object(route, 'way_to', lambda *a: way):
+                self.assertIsNone(gpt_live.own(self.app.config))
+
+    def test_settings_shows_what_is_left_of_the_month(self):
+        view = self.app.talk_view(check=True)
+        self.assertEqual((view['ready'], view['left']), (True, 1800))
+        self.app.talk_view(check=True)
+        self.assertEqual([a['do'] for a in self.asked], ['state'])                             # not at every look
+        self.app._talk_left = None
+        with patch.object(gpt_live, 'cloud', lambda config, given: {'error': 'offline'}):
+            self.assertNotIn('left', self.app.talk_view(check=True))
 
     def test_the_control_plane_makes_it_and_hears_when_it_ended(self):
         with self.assertLogs('personal-assistant', 'DEBUG') as logs:
@@ -398,6 +468,22 @@ class Hosted(unittest.TestCase):
     def test_a_change_of_the_flag_needs_no_restart(self):
         from machine.app import workers
         self.assertIn(gpt_live.HOSTED, workers.LIVE_ENGINE)
+
+
+class OwnKey(engine_route.Settings):
+    """What counts as the owner's own way, by the settings really there."""
+    def test_an_openai_key_alone_and_never_next_to_a_sign_in(self):
+        self.config.update({gpt_live.HOSTED: True, 'google_broker': {'url': 'https://cloud.example/api'}})
+        for name, profiles, providers, way in (
+                ('an OpenAI key', {'k': ('openai', 'api_key')}, {}, 'own'), ('a ChatGPT sign-in', {'a': ('openai', 'oauth')}, {}, 'cloud'),
+                ('both', {'k': ('openai', 'api_key'), 'a': ('openai', 'oauth')}, {}, 'cloud'), ('Claude', {'c': ('anthropic', 'api_key')}, {}, 'cloud'),
+                ('an address of their own', {}, {'openai': {'api': 'openai-responses', 'baseUrl': 'https://proxy.example/v1', 'apiKey': self.ref, 'models': []}}, 'cloud'),
+                ('nothing', {}, {}, 'cloud')):
+            with self.subTest(name):
+                self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
+                self.assertEqual(list(gpt_live.settings(self.config)), ['cloud'])
+                with patch.dict(gpt_live._spent, {'https://cloud.example/ai/v1/live': float('inf')}):
+                    self.assertEqual(list(gpt_live.settings(self.config)), [way])
 
 
 if __name__ == '__main__':

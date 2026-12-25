@@ -83,8 +83,15 @@ the page's.
 - `model`, `backend`: the voice model (`gpt-live-1.2`; on Azure, the deployment's name) and the model that does the work
   (`gpt-6.1-terra`).
 
+**Which way it goes** is chosen in one place, `gpt_live.settings`: the `talk_gpt_live` entry above, then on a hosted Machine
+with `talk_live_hosted` the control plane's, whose minutes are included. Once those are used up, and only then, an OpenAI API key of
+the owner's (`gpt_live.own`, when it is the only OpenAI access there): the answer says `again` and the page starts over with it. A key
+pays OpenAI per minute, so the bar says so. The control plane is asked again after 10 minutes, and a key that starts no session (no
+credit, no access to the model) is left alone as long. A ChatGPT plan takes no sound yet; once it does it goes first, as it costs
+the owner nothing more.
+
 **On a hosted Machine** (`talk_live_hosted`, written by the hosting agent, off unless the control plane offers it) no key is
-there: `gpt_live.Cloud` posts the page's offer and the session to its control plane (`/ai/v1/live`) with the Machine's own
+needed: `gpt_live.Cloud` posts the page's offer and the session to its control plane (`/ai/v1/live`) with the Machine's own
 credential, and the answer goes to the page. The control plane sets the models, counts the minutes of the month and ends the
 session on time, whatever the page does; the sound still goes directly between the browser and Azure.
 
@@ -94,7 +101,10 @@ session on time, whatever the page does; the sound still goes directly between t
   control plane keeps the day.
 - When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
   page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
-- No minutes left, or too many at once: OpenClaw's Talk takes over where it is, else the page says why (`WHY`).
+- No minutes left, or too many at once: the page says why (`WHY`), when there are new ones, and that the microphone in a chat
+  still works.
+- With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
+  **Voice input** shows what is left (`talk_left`, asked in the background when Settings opens).
 - The voice keeps to one language, the one set for voice input or else the app's, unless the owner asks for another. Left to
   choose from the browser's languages, it once went on in another one by itself.
 
@@ -106,6 +116,9 @@ can't start, the page goes on with the Realtime session above on the same microp
 network addresses are in it) makes the service create the session with everything in it, and the WebRTC answer goes back.
 It is never tried twice, since each session is paid from its start. Audio goes directly between the browser and the
 provider. The page sends `session.close` at the end.
+
+**When the backend gives no answer** (`response.failed`: its limit, or it is down) the voice says to ask again in a minute
+(`gptFailed`), instead of a silence. A clear yes is judged by the Machine without the backend, so then only its own words are said.
 
 **Responses delegation.** The provider runs the backend model next to the voice and hands its tool calls to the page,
 which runs them as always (`talkTool`); one at a time (`parallel_tool_calls` off). Client delegation would put another

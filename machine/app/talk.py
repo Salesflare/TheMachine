@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
+import threading
 import time
 import uuid
 from types import SimpleNamespace
@@ -149,12 +150,30 @@ class TalkApp(TalkSteps):
             with self.store.connect() as db:
                 live = {'voices': list(voice_input.live_voices(language)), 'voice': voice_input.live_voice(db, language)}
         if live and gpt_live.ready(self.config):
-            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live}
+            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live, **self.talk_left(check)}
         found = self.talk.status(self.talk_env(), check)
         if found is None:
             return {'ready': None}
         return {'ready': found['ready'], 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS,
                 **({} if found['ready'] else {'openai': self.talk_has_openai()})}
+
+    def talk_left(self, check=False):
+        """For Settings, where the control plane pays: {'left': seconds of Talk left this month}, None until it answered, {} when it
+        doesn't. Asked in the background, once per look at Settings (`check`), kept half a minute."""
+        if not gpt_live.hosted(self.config):
+            return {}
+        kept = getattr(self, '_talk_left', None)
+        if check and (not kept or kept[0] < time.monotonic()):
+            self._talk_left = (time.monotonic() + 30, kept[1] if kept else None)
+
+            def ask():
+                left = gpt_live.cloud(self.config, {'do': 'state'}).get('left')
+                self._talk_left = (time.monotonic() + 30, left if type(left) is int else False)
+            threading.Thread(target=ask, daemon=True).start()
+        left = self._talk_left[1] if getattr(self, '_talk_left', None) else None
+        if left is False or left is not None and left < 60 and gpt_live.own(self.config):   # it goes on with their own key
+            return {}
+        return {'left': left}
 
     def talk_ready(self):
         """Whether Talk (the sidebar's) can show: Talk live's readiness as known (kept 10 minutes, refreshed in the
@@ -294,7 +313,7 @@ class TalkApp(TalkSteps):
         main = sid is None
         with self.store.connect() as db:
             voice = voice_input.live_voice(db, language)
-            if gpt_live.hosted(self.config):   # one language: what the owner set for voice input, else the app's
+            if gpt_live.offered(self.config):   # one language: what the owner set for voice input, else the app's
                 language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
@@ -302,6 +321,7 @@ class TalkApp(TalkSteps):
                                   held=gpt_live.Cloud(self.config, session, limit, agreed) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
+                **({'used_up': gpt_live.ON_KEY} if gpt_live.hosted(self.config) and gpt_live.own(self.config) else {}),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
 
