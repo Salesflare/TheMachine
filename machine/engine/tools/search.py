@@ -21,7 +21,7 @@ import urllib.parse
 import uuid
 
 import timeutil
-from machine import child_oom, openclaw_cli, openclaw_off, signin_search
+from machine import child_oom, openclaw_cli, openclaw_off, openclaw_use, signin_search
 from machine.config import LOG
 from machine.engine import claude_program, host
 from machine.store import model_use
@@ -175,6 +175,7 @@ def _provider(run, query):
     until = time.monotonic() + SECONDS
     try:
         with openclaw_cli.slot(SECONDS):
+            openclaw_use.note()
             proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
             try:
                 out = _until(run, proc, until)

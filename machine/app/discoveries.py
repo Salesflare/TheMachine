@@ -20,6 +20,7 @@ from machine.graph import core as graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import model_reply, openclaw_cli, signin_search
+from machine.sources import enrichment
 from models import background_model
 import timeutil
 
@@ -88,7 +89,9 @@ class DiscoverTemplate(routine_templates.Template):
         stand_in = getattr(self, 'discover_web_search', None)  # tests and the sandbox: (query)
         if stand_in:
             return stand_in(query)
-        return self.meeting_prep_search({'about': 'topic', 'query': query, 'name': '', 'organization': '', 'domain': ''})
+        with self.store.connect() as db:
+            lookups = enrichment.people_on(db)
+        return self.meeting_prep_search({'about': 'topic', 'query': query, 'name': '', 'organization': '', 'domain': '', 'lookups': lookups})
 
     def discover_end(self, run, why=None, text=None, error=None):
         with self.store.connect() as db:

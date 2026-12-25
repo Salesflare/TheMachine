@@ -11,7 +11,8 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin, openclaw_off
+from machine import ai_training, claude_signin, openclaw_off, ours_first
+from machine.credentials import openclaw_side
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
@@ -500,7 +501,7 @@ class ModelPacingApp:
 
     def read_model_usage(self):
         """The plan's usage, read now; its reply, or None (the last reading stays)."""
-        reply = gateway_ask.usage(self.config) if openclaw_off.lean(self.config) else usage_status(self.config)
+        reply = self.plan_usage()
         if claude_plan_route(self.config):  # OpenClaw reads no usage for the Claude CLI route: Claude Code's own reading of the plan
             reply = with_claude_usage(self.config, reply)
         if reply is None:
@@ -509,6 +510,20 @@ class ModelPacingApp:
         self.model_usage_reply = reply
         self.model_usage_read_at = time.monotonic()
         return reply
+
+    def plan_usage(self):
+        """What OpenClaw reads of a plan's usage: asked over a connection, by its command only when that gives nothing. Nobody is
+        asked when our own engine does the work and no sign-in is kept there: a key has no plan to read."""
+        if openclaw_off.lean(self.config):
+            return gateway_ask.usage(self.config)
+        if openclaw_off.on(self.config):
+            return usage_status(self.config)
+        if ours_first.works(self.config, model_fallback.configured(self.config)[0]):
+            if not any(kind != 'api_key' for _, kind, _ in openclaw_side.profile_routes(self.config)):
+                return None
+            if (found := gateway_ask.usage(self.config)) is not None:
+                return found
+        return usage_status(self.config)
 
     def fresh_usage(self):
         """Before the first look's next batch: the plan's usage read again, unless the last reading is under USAGE_FRESH

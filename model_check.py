@@ -34,7 +34,7 @@ import model_budget
 import model_fallback
 import model_family
 from machine import ai_training, claude_signin
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 from machine.credentials.refresh import REVOKED
 from models import key_configured, oauth_configured, signin_provider
 
@@ -219,7 +219,7 @@ def warm_up(config, run=openclaw_cli.try_run, clock=None):
     session and its tools.effective, then the session deleted) leaves the first review only the rest. Nothing of the
     owner's is read or sent, and no tokens are spent. Background work: raises openclaw_cli.SlotBusy when another
     `openclaw` command runs, to be tried again (a throwaway session left behind is fine: the next create finds it)."""
-    if openclaw_off.on(config):
+    if openclaw_off.on(config) or ours_first.runs(config, model_fallback.configured(config)[0], 'review'):
         return True, 0.0  # nothing to ready: our own engine has no such start
     clock = clock or time.monotonic
     binary = str((config or {}).get('openclaw') or 'openclaw')

@@ -35,7 +35,7 @@ from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service
-from machine import openclaw_off, steps_apart
+from machine import openclaw_off, openclaw_use, steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -383,6 +383,7 @@ class RoutinesApp:
         from machine.config import ROOT
         from machine.model_usage import node_bin, node_env
         from machine.text import encoded
+        openclaw_use.note()
         try:
             done = subprocess.run([node_bin(self.config), str(Path(ROOT) / 'helpers' / 'openclaw-cron-off.mjs')], env=node_env(self.config),
                                   input=encoded({'id': job_id}), capture_output=True, text=True, timeout=30)

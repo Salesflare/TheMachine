@@ -12,7 +12,7 @@ import threading
 import time
 
 from machine import openclaw_gateway
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, openclaw_use, ours_first
 import model_family
 
 AUTH_HELPER = Path(__file__).resolve().parent / 'helpers' / 'model-auth-run.mjs'
@@ -173,6 +173,7 @@ def _gateway_has(config, provider, run):
     100 MB for a second or two). False when it has none, doesn't know or can't be asked: `models status` decides then.
     Through the same gate: at the memory ceiling the kernel then stops this program, never the service."""
     from machine.model_usage import node_bin, node_env  # it imports this module
+    openclaw_use.note()
     try:
         result = run([node_bin(config or {}), str(AUTH_HELPER)], env=node_env(config or {}), stdin=subprocess.DEVNULL,
                      capture_output=True, text=True, timeout=30)
@@ -194,7 +195,7 @@ def _ready_without_openclaw(model, config):
 
 
 def _read_model_ready(model, config, run):
-    if openclaw_off.on(config):
+    if openclaw_off.on(config) or run in (openclaw_cli.run, openclaw_cli.try_run) and ours_first.works(config, model) and _ready_without_openclaw(model, config):
         ready = '/' in model and _ready_without_openclaw(model, config)
         _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[ready], ready)
         return ready

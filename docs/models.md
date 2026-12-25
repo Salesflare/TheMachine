@@ -205,9 +205,14 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
   so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
   review of new messages stays pending. OpenAI is asked again after 15 minutes.
-- **Anything else** it can't do goes through OpenClaw: a model your account doesn't list, thinking levels max and ultra, no
+- **Anything else** it can't do goes through OpenClaw: a model your account doesn't list, no
   network, an error before the answer began. After an error it waits a little before it tries again. An answer that broke
   off isn't asked for twice, except in a **Do it**: nothing was sent, so its full run on OpenClaw writes the draft.
+- **Photos and one look on the web** (a photo from a chat, a first meeting, Discoveries) go over it too. When OpenAI refuses
+  one of those, or the highest thinking level, only that kind goes through OpenClaw for a while. Max and ultra ask for the
+  highest effort the model takes.
+- **Voice** can't: OpenAI [takes no sound](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+  on another app's sign-in, so it stays with OpenClaw.
 - An account OpenAI says may not do this isn't asked again until you sign in again.
 
 ## What each kind of call uses
@@ -253,6 +258,12 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 **Stays on OpenClaw**
 - Transcription with an OpenAI key: only Azure was checked
 - A ChatGPT sign-in OpenClaw keeps, unless its calls go [through OpenClaw](#through-openclaw)
+
+**What still asks OpenClaw** while it is on: when our engine or your sign-in does the work, the model checks, the model list,
+the memory search in Talk and the look for a search provider go that way first. OpenClaw's own list of skills and of what
+writes down voice is asked again only when its settings, sign-ins, skills or program changed. `machine/openclaw_use.py` has every
+place that is left, with its reason, and a test keeps it complete. Once a day the service log says how often each was
+used the day before: `openclaw use day=2026-12-25 total=0`.
 
 **The trial** (`machine/engine/trial.py`) runs when you type `assistant openclaw off`, `lean` or `unused`, and for a model you choose while OpenClaw is
 off. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A

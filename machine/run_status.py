@@ -22,6 +22,7 @@ import threading
 import time
 import uuid
 
+from machine import openclaw_use
 from machine.config import LOG, ROOT
 from machine.model_usage import node_bin, node_env
 
@@ -189,6 +190,7 @@ class Helper:
     def check(self, request, program):
         """The receipt within one BUDGET_SECONDS: the helper's, else program(seconds left)."""
         began = time.monotonic()
+        openclaw_use.note()
         receipt, proc = self.answer(request, began + HELPER_SECONDS)
         left = lambda: max(1.0, began + BUDGET_SECONDS - time.monotonic())
         if receipt is None:

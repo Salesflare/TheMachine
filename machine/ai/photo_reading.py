@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 import claude_print
-from machine import feature_flags, openclaw_cli
+from machine import chatgpt_plan, feature_flags, openclaw_cli
 from machine.sources import enrichment
 from machine.sources import whatsapp_images
 
@@ -33,22 +33,28 @@ def reached(answer):
 
 
 def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
-    """What a model says about one picture, by The Machine's own engine (`own_loop`). None: not taken, or not reached, so
-    the caller's other way may ask. '' when an answer had begun and broke off: it may have been paid for, so nobody asks
-    again now. model None: the first image model the owner chose in OpenClaw, if any."""
-    if not feature_flags.on(config, 'own_loop'):
-        return None
-    from machine.engine.kinds import once  # here: only with the flag
+    """What a model says about one picture, on this app's own ChatGPT sign-in or by The Machine's own engine (`own_loop`). None: not
+    taken, or not reached, so the caller's other way may ask. '' when an answer had begun and broke off, or the plan is at its
+    limit: it may have been paid for, so nobody asks again now. model None: the first image model the owner chose in OpenClaw, if any."""
     import help_chat
     import model_direct
     import models
     ref = model or next(iter(models.image_route(config)), None)
-    if not ref or not once.takes(config, ref):
+    if not ref:
         return None
     used = []
     try:
         data = Path(path).read_bytes()
-        said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=[(data, enrichment.image_type(data) or 'image/jpeg')])
+        picture = [(data, enrichment.image_type(data) or 'image/jpeg')]
+        if chatgpt_plan.takes(config, ref):
+            said = chatgpt_plan.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, images=picture)
+        elif feature_flags.on(config, 'own_loop'):
+            from machine.engine.kinds import once  # here: only with the flag
+            if not once.takes(config, ref):
+                return None
+            said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=picture)
+        else:
+            return None
     except (model_direct.Down, OSError):
         return None
     except help_chat.Unavailable:
@@ -56,7 +62,7 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     if isinstance(seen, dict):
         seen.update(zip(('provider', 'model'), ref.split('/', 1)))
         if used:
-            seen.update(tokens_in=used[0]['input'] + used[0]['cached'], tokens_out=used[0]['output'])
+            seen.update(tokens_in=used[0].get('input', 0) + used[0].get('cached', 0), tokens_out=used[0].get('output', 0))
     return said
 
 
@@ -86,7 +92,7 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
         if isinstance(seen, dict):
             seen.update(zip(('provider', 'model'), claude.split('/', 1)))
         return whatsapp_images.parse(said)
-    said = by_our_engine(config, whatsapp_images.PROMPT, path, model, 120, 'photo', seen)
+    said = by_our_engine(config, whatsapp_images.PROMPT, path, model, 120, purpose='photo', seen=seen)
     if said is not None:
         return whatsapp_images.parse(said) if said else None
     command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', whatsapp_images.PROMPT,

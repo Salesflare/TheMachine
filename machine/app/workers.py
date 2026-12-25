@@ -44,7 +44,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, openclaw_off, peak_work, speed_days, update_watch
+from machine import backup_watch, feature_flags, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -435,6 +435,10 @@ class WorkersApp:
         cpu = StepCpu('upkeep')
         while not self.stop.wait(600):
             cpu.begin()
+            try:
+                openclaw_use.daily()
+            except (OSError, ValueError) as error:
+                LOG.warning('openclaw use not said error=%s', type(error).__name__)
             try:
                 with cpu.step('log_file'):
                     self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file

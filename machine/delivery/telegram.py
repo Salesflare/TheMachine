@@ -12,7 +12,7 @@ from machine.delivery import telegram_bot
 from machine.delivery.push import QUICK, QUICK_LABELS, QUICK_OPENS, quick_kind, strip_result_links
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
 from machine.text import code_text, encoded, fenced_parts
-from machine import notify, openclaw_off
+from machine import notify, openclaw_off, openclaw_use
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -119,6 +119,7 @@ def telegram_request(config,args):
             raise DeliveryNotSent(str(error)) from None
         except (OSError, ValueError, KeyError):
             raise OwnerError('Delivery not confirmed') from None
+    openclaw_use.note()
     try:
         result = subprocess.run([node_bin(config), str(ROOT/'helpers'/'telegram-message.mjs')],env=node_env(config),
                                 input=encoded(args),capture_output=True,text=True,timeout=60)

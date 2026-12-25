@@ -20,7 +20,7 @@ from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
 from machine.text import encoded
 from timeutil import now
-from machine import openclaw_off, todo_states
+from machine import openclaw_off, openclaw_use, todo_states
 
 
 def prompt_text(title,plain=False,kind='change'):
@@ -224,6 +224,7 @@ class FeedbackApp:
             return telegram_request(self.config,{'action':'send','message':telegram_bot.escaped(request['text']),'replyTo':row['card_id'],
                 'reply_markup':{'force_reply':True,'input_field_placeholder':i18n.t('Your reply')}})
         if openclaw_off.on(self.config):return {'definitely_not_sent':True}
+        openclaw_use.note()
         try:
             env={**node_env(self.config),'ASSISTANT_PROMPT_RECEIPTS':os.path.abspath(self.prompt_receipt_dir())}  # where receipts go: the service's, never the request's
             result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'change-prompt-run.mjs')],env=env,input=encoded(request),capture_output=True,text=True,timeout=60)

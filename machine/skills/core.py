@@ -54,6 +54,7 @@ from machine.runs import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine import openclaw_cli
+from machine.credentials import openclaw_side
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
@@ -1055,6 +1056,7 @@ class Skills:
 # is OpenClaw's own setting (skills.entries.<key>.enabled, which OpenClaw applies without a restart), and installing
 # one from ClawHub is OpenClaw's own `openclaw skills install`, only on the owner's tap after reading it.
 CATALOG_SECONDS, SEARCH_SECONDS = 1800, 600
+CATALOG_MOST = 24 * 3600  # and asked again after this, whatever we could not see change
 HINTS_PER_WEEK = 3
 REF = re.compile(r'@([A-Za-z0-9][A-Za-z0-9_.-]{0,63})/([a-z0-9][a-z0-9-]{0,79})')
 VERSION = re.compile(r'[0-9A-Za-z][0-9A-Za-z.+-]{0,39}')
@@ -1144,6 +1146,7 @@ class Catalog:
 
     def __init__(self, config=None, run=openclaw_cli.run, fetch=None, clock=time.time):
         config = config or {}
+        self.config, self.stamp, self.asked = config, None, 0.0
         self.binary = str(config.get('openclaw') or 'openclaw')
         self.registry = str(config.get('clawhub_registry') or 'https://clawhub.ai').rstrip('/')
         self.run, self.clock = run, clock
@@ -1168,6 +1171,7 @@ class Catalog:
         if isinstance(found, list) and at > 0:
             self.raw = [r for r in found if isinstance(r, dict) and isinstance(r.get('name'), str)][:500]
             self.at, self.stale = at, True  # shown at once, read again soon
+            self.stamp, self.asked = data.get('stamp'), float(data.get('asked') or 0)
 
     def _save(self, raw, at):
         if not self.saved:
@@ -1176,7 +1180,7 @@ class Catalog:
         try:
             fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, 'w') as stream:
-                json.dump({'at': at, 'skills': raw}, stream)
+                json.dump({'at': at, 'skills': raw, 'stamp': self.stamp, 'asked': self.asked}, stream)
             os.replace(temporary, self.saved)
         except (OSError, TypeError, ValueError) as error:
             LOG.warning('skills catalog save error=%s', type(error).__name__)
@@ -1224,6 +1228,40 @@ class Catalog:
             raise ValueError(self._reason(done) if done.returncode else 'The answer could not be read. Try again.')
         return data
 
+    def _stamp(self):
+        """Changes when what OpenClaw would list may have: its settings, sign-ins or program, a skill in one of its folders, or a program
+        a skill needs that came or went."""
+        def when(path):
+            try:
+                return path.stat().st_mtime_ns
+            except OSError:
+                return 0
+        try:
+            found = json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8'))
+            found = found if isinstance(found, dict) else {}
+        except (OSError, ValueError):  # not there, or with comments: then OpenClaw's usual folders
+            found = {}
+        workspace = Path(((found.get('agents') or {}).get('defaults') or {}).get('workspace') or openclaw_side.state_dir(self.config) / 'workspace').expanduser()
+        more = (((found.get('skills') or {}).get('load') or {}).get('extraDirs')) or ()
+        folders = [workspace / 'skills', workspace / '.agents/skills', openclaw_side.state_dir(self.config) / 'skills', Path.home() / '.agents/skills',
+                   *(Path(str(folder)).expanduser() for folder in more)]
+        files = sorted(path for folder in folders if folder.is_dir() for path in (folder, *folder.glob('*'), *folder.glob('*/SKILL.md')))[:2000]
+        return json.loads(json.dumps([openclaw_side.stamp(self.config), [[str(path), when(path)] for path in files],
+                                      [when(Path(folder)) for folder in os.environ.get('PATH', '').split(os.pathsep) if folder]]))
+
+    def _same(self):
+        """Whether the last answer still holds, so that OpenClaw isn't started to say it again."""
+        if self.raw is None or self.error or self.stamp is None or not 0 <= self.clock() - self.asked < CATALOG_MOST:
+            return False
+        try:
+            if self._stamp() != self.stamp:
+                return False
+        except (OSError, ValueError, AttributeError, TypeError):
+            return False
+        with self.lock:
+            self.at, self.stale = self.clock(), False
+        return True
+
     def load(self, wait=True):
         """Asks OpenClaw for every skill it has (about two seconds). Keeps the last good list when it fails. wait=False
         (the worker, load_soon): while another `openclaw` command runs, nothing is asked and the list, kept, is read
@@ -1232,7 +1270,13 @@ class Catalog:
             with self.lock:
                 self.raw, self.error, self.stale = self.raw or [], '', False
             return self.raw
+        if not wait and self._same():
+            return self.raw
         try:
+            try:
+                stamp = self._stamp()  # from before the question: what changes meanwhile is asked again
+            except (OSError, ValueError, AttributeError, TypeError):
+                stamp = None
             try:
                 data = self._json(['skills', 'list'], key='skills', wait=wait)
             except ValueError as error:
@@ -1249,6 +1293,7 @@ class Catalog:
             with self.lock:
                 self.raw = [r for r in found if isinstance(r, dict) and isinstance(r.get('name'), str)][:500]
                 self.at, self.error, self.stale = self.clock(), '', False
+                self.stamp, self.asked = stamp, self.at
                 raw, at = self.raw, self.at
             self._save(raw, at)
         except openclaw_cli.SlotBusy:
@@ -1276,7 +1321,7 @@ class Catalog:
                 return
 
     def installed(self, refresh=False):
-        if refresh or self.raw is None or self.clock() - self.at > CATALOG_SECONDS:
+        if refresh or self.raw is None or self.clock() - self.at > CATALOG_SECONDS and not self._same():
             self.load()
         return self.raw or []
 
