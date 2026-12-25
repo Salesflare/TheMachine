@@ -46,6 +46,7 @@ try{
   const shot=async n=>{if(shots&&width>320){await quiet(page);await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
   const fits=async n=>{const r=await page.evaluate(()=>{const c=document.querySelector('#chatgpt-ask'),b=c.getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth,out:[...c.querySelectorAll('button,a,strong,span,small')].filter(e=>{const r=e.getBoundingClientRect();return r.left<b.left||r.right>b.right+.5}).length}});assert.deepEqual(r,{wide:false,out:0},`${n} ${width}`)};
   await act('go').waitFor();assert.equal(await card.getByRole('button').count(),2);await fits('ask');await shot('1-ask');
+  const paid=card.getByText('It needs a paid plan');if(ui==='en')assert.equal(await paid.count(),0);plan=null;await read();if(ui==='en')await paid.waitFor();await fits('unknown plan');await shot('1b-unknown-plan');plan='plus';await read();
   plan='business';await read();await card.locator('[data-cg-note]').waitFor();await fits('work plan');await shot('2-work-plan');plan='plus';await read();
   const [tab]=await Promise.all([context.waitForEvent('page'),act('go').click()]);await tab.close();
   await page.locator('#chatgpt-own').waitFor();assert.equal(posts[0].do,'sign_in');assert.equal(posts[0].background,true);assert.ok(await card.isHidden());

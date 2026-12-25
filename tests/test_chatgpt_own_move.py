@@ -48,6 +48,27 @@ class Move(unittest.TestCase):
         self.assertIsNone(self.move({**moves, 'openclaw_off': True}, **READY))
         self.assertEqual(self.move({**moves, 'openclaw_off': 'lean'}, signed_in=False), 'sign_in')
 
+    def test_a_free_plan_is_never_asked(self):
+        self.app.config = moves = {**HOSTED, chatgpt_own.MOVES: True}
+        self.app.shown_model_status = lambda: self.app.model_status
+        view = {'offered': True, 'signed_in': False, 'plan': False, 'background': False, 'ended': False}
+        with mock.patch.object(own, 'status', lambda _: view), mock.patch.object(own, 'can_sign_in', lambda _: True), mock.patch.object(chatgpt_own.chatgpt_plan, 'takes', lambda *_: True):
+            for status, move in (({'chatgpt': True, 'plan': 'free'}, None), ({'chatgpt': True, 'plan': 'plus'}, 'sign_in'), ({'chatgpt': True, 'plan': None}, 'sign_in'),
+                                 ({'chatgpt': False, 'plan': 'free'}, 'sign_in'), (None, 'sign_in')):
+                self.app.model_status = status
+                self.assertEqual(((self.app.chatgpt_own_view() or {}).get('move'), self.move(moves, **view)), (move, move), status)
+
+    def test_turned_down_puts_the_card_away_for_good(self):
+        self.app.config = {**HOSTED, chatgpt_own.MOVES: True}
+        view = {'offered': True, 'signed_in': False, 'plan': False, 'background': False, 'ended': False}
+        self.app._chatgpt_attempt = attempt = mock.Mock(wait=lambda: 'turned_down')
+        with mock.patch.object(own, 'status', lambda _: view):
+            self.app.chatgpt_own_wait(attempt)
+        self.at += dt.timedelta(days=60)
+        self.assertEqual((self.app._chatgpt_ended, self.away()), ('turned_down', True))
+        self.lapse = 'gone'
+        self.assertFalse(self.away())  # nothing answers now: said again
+
     def test_without_openclaw_it_asks_only_while_included_ai_stands_in(self):
         never = {**HOSTED, chatgpt_own.MOVES: True, 'openclaw_off': 'never'}
         self.assertIsNone(self.move(never, signed_in=False))

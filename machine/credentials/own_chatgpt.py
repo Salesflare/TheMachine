@@ -328,8 +328,13 @@ class Attempt:
         client = self.client_id or given.get('client_id')
         if not client or client == REGISTER or not given.get('code') or given.get('client_id', client) != client:
             raise Refused('incomplete')
-        answer, skew = _ask(TOKEN, {'grant_type': 'authorization_code', 'client_id': client, 'code': given['code'],
-                                    'code_verifier': self.verifier, 'redirect_uri': self.redirect, 'resource': RESOURCE}, self.opener, self.now)
+        try:
+            answer, skew = _ask(TOKEN, {'grant_type': 'authorization_code', 'client_id': client, 'code': given['code'],
+                                        'code_verifier': self.verifier, 'redirect_uri': self.redirect, 'resource': RESOURCE}, self.opener, self.now)
+        except RefreshError as error:
+            # What someone on the free plan gets: OpenAI's page lets them say yes, and then turns the code down (live, 2026-12-25). Only
+            # Go, Plus, Pro and Business can use this sign-in. A code that is too old gets the same answer.
+            raise Refused('turned_down') if error.code == 'invalid_grant' else error from None
         keys = _ask(_published('jwks_uri', self.opener), opener=self.opener)[0].get('keys')
         claims = identity(answer.get('id_token'), client, self.nonce, keys if isinstance(keys, list) else [], self.now() + skew, self.node)
         if self.client_id and self.before.get('subject') and claims['sub'] != self.before['subject']:
@@ -381,7 +386,7 @@ class Attempt:
             self.server.server_close()
 
     def wait(self, seconds=WAIT):
-        """How it ended: signed_in, no_plan, kept_before (the new one didn't pass), not_allowed, declined, expired, canceled, or what went wrong. Its listener is gone then."""
+        """How it ended: signed_in, no_plan, kept_before (the new one didn't pass), turned_down (no paid plan, or too late), not_allowed, declined, expired, canceled, or what went wrong. Its listener is gone then."""
         if not self.done.wait(seconds):
             self.cancel('expired')
         if self.server:

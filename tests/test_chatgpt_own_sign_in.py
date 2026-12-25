@@ -162,6 +162,14 @@ class OwnSignIn(unittest.TestCase):
         self.assertTrue(attempt.answered(urllib.parse.urlencode({'code': 'code-1', 'client_id': 'oaiapp_1', 'state': attempt.state})))
         self.assertEqual(attempt.wait(5), 'signed_in')
 
+    def test_openai_turns_the_code_down(self):
+        # the free plan, seen live: their page lets them say yes, and then the code isn't taken. Nothing is kept or changed
+        for code, outcome in (('invalid_grant', 'turned_down'), ('invalid_client', 'refused')):
+            self.openai.fail[TOKENS] = (400, {'error': {'code': code}})
+            attempt = self.attempt()
+            self.openai.browser(attempt.url, 'oaiapp_1')
+            self.assertEqual((attempt.wait(5), own.status(self.config)['signed_in'], self.record().get('client_id')), (outcome, False, None))
+
     def test_a_no_is_a_no(self):
         attempt = self.attempt()
         self.openai.browser(attempt.url, None, error='access_denied', code=None)

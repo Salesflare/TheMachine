@@ -54,7 +54,7 @@ OWN = frozenset('''
     settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())
-# A plan can lack a model that is chosen here (the free plan has neither Sol, live on 2026-12-25): then these, in this order, on the same
+# A plan can lack a model that is chosen here (seen on the free plan through OpenClaw's sign-in on 2026-12-25; this one takes paid plans only): then these, in this order, on the same
 # sign-in. Only when OpenAI says that the model isn't there, never at a limit, a timeout or an outage: those pass, and the model stays.
 STAND_INS = ('gpt-6.1-sol', 'gpt-6-luna')
 NOT_THERE = re.compile(r'model_not_found|model is not supported|model .{0,80}does not exist', re.I)

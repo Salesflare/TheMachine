@@ -37,6 +37,9 @@ SOON = 3600  # seconds in which the switch normally happens; one that waits long
 OVER = {'canceled', 'signed_in', 'no_plan'}  # nothing to explain
 
 
+FREE = 'free'  # as OpenClaw's usage names it: a plan OpenAI doesn't let any app use this way
+
+
 def hosted(config):
     return str(config.get('manage_url') or '').startswith('https://')
 
@@ -50,6 +53,8 @@ class ChatGPTOwnApp:
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
+        if not view.get('signed_in') and self.chatgpt_own_free():
+            return None  # it can't have this one, and what it has goes on
         if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config) or own_chatgpt.stands_in(self.config))):
             return None
         attempt = self.__dict__.get('_chatgpt_attempt')
@@ -60,6 +65,11 @@ class ChatGPTOwnApp:
                 'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
                 'no_model': next((ref.split('/', 1)[1] for ref, said in openclaw_switch.unanswered(self.config).items() if said is False), None) if move == 'model' else None,
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
+
+    def chatgpt_own_free(self):
+        """Whether the ChatGPT account OpenClaw is signed in to here is on the free plan."""
+        status = (getattr(self, 'model_status', None) and self.shown_model_status()) or {}
+        return bool(status.get('chatgpt')) and status.get('plan') == FREE
 
     def chatgpt_own_dead(self):
         """Whether nothing answers: ChatGPT is the AI here and every sign-in to it has ended."""
@@ -76,7 +86,7 @@ class ChatGPTOwnApp:
         if not (own_chatgpt.moves(self.config) or own_chatgpt.stands_in(self.config)) or hosted(self.config) and self.config.get(MOVES) is not True:
             return None
         if not (view.get('signed_in') and view.get('plan')):
-            return 'sign_in'
+            return None if self.chatgpt_own_free() else 'sign_in'
         if not view.get('answered'):
             return 'answer'
         if not view.get('background'):
@@ -96,9 +106,9 @@ class ChatGPTOwnApp:
             return 'stands_in'
         return ai_signin.oauth_lapse(self.config, openclaw_model(self.config), model_check.last(db))[1]
 
-    def chatgpt_own_later(self, view, move, note=False):
+    def chatgpt_own_later(self, view, move, note=False, away_for_good=False):
         """Whether the card is put away: AGAIN after each Later, as often as BACK says, then only Settings has it.
-        A sign-in that stops working after that brings it back. note: Later was pressed now."""
+        A sign-in that stops working after that brings it back. note: Later was pressed now; away_for_good: OpenAI turned them down."""
         if move != 'sign_in' or not getattr(self, 'store', None):
             return False
         name, now = 'chatgpt_own_later', timeutil.clock()
@@ -108,7 +118,7 @@ class ChatGPTOwnApp:
             times, lapse = was.get('times', 0), self.chatgpt_own_lapse(view, db) if row or note else None
             away = bool(row) and not (lapse and lapse != was.get('lapse')) and (times > BACK or now - dt.datetime.fromisoformat(row['at']) < AGAIN)
             if note and not away:  # pressed on two pages: once
-                note_chatgpt_later(db, name, now.isoformat(), times + 1, lapse)
+                note_chatgpt_later(db, name, now.isoformat(), BACK + 1 if away_for_good else times + 1, lapse)
                 away = True
         return away
 
@@ -243,6 +253,9 @@ class ChatGPTOwnApp:
         LOG.info('chatgpt own sign-in ended=%s', outcome)
         if self.__dict__.get('_chatgpt_attempt') is attempt:
             self._chatgpt_ended = outcome
+        if outcome == 'turned_down':
+            view = own_chatgpt.status(self.config)
+            self.chatgpt_own_later(view, self.chatgpt_own_move(view), note=True, away_for_good=True)
         if outcome in ('signed_in', 'no_plan'):
             chatgpt_plan.forget()
             self.chatgpt_own_switched(own_chatgpt.status(self.config))
