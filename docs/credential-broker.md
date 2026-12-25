@@ -240,7 +240,8 @@ needs neither the service above nor a take-over.
 
 - **Paid plans only.** OpenAI lets Go, Plus, Pro and Business use it (learn.chatgpt.com/docs/sign-in-with-chatgpt). Its page lets someone on the free plan
   say yes and then turns the code down (`invalid_grant`, seen on 2026-12-25). So a Machine whose ChatGPT plan is known to be free offers nothing and
-  stays as it is; where the plan isn't known, the page says so before the press. Turned down: Settings, Model says why, and the card doesn't come back.
+  stays as it is; where the plan isn't known, the page says so before the press. Turned down: Settings, Model says why, and the card doesn't come back. The next try
+  uses the client id that one got, once, so OpenAI's own page explains it ("You can't continue with this workspace and plan").
 - **Offered on every other Machine, never forced.** Nothing changes until the person presses the button and says yes on OpenAI's page.
   `"chatgpt_own_sign_in": false` takes it away on one Machine, `"chatgpt_own_hosted": false` on a hosted one. The hosting
   service can say that to one Machine or to all of them. The tokens stay on that Machine, a hosted one's own server included.
