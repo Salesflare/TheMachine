@@ -1105,6 +1105,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         from machine.todos import check_now
         from machine.learning import missed_work
         import sealed_sql_scan
+        from machine.runs import after_writing
         from machine.store import conversation, events as event_store, message_view, review_last_look, thread_rows, voices
         with tempfile.TemporaryDirectory() as temp:
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
@@ -1132,6 +1133,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
             'machine/store/review_last_look.py': (1, 'a key of review_last_look.THREAD_KEYS'),
             'machine/store/voices.py': (1, 'the keys of voices.CONVERSATION_KEYS'),
             'machine/learning/missed_work.py': (1, 'a key of missed_work.THREAD_KEYS'),
+            'machine/runs/after_writing.py': (2, 'a key of after_writing.INDEXES'),
         }
         self.assertEqual({(file, column): len(lines) for (file, column, _), lines in found.items()},
                          {(file, 'events.metadata'): count for file, (count, _) in RUN_TIME_KEYS.items()})
@@ -1140,6 +1142,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertLessEqual({key for keys in check_now.THREAD_FIELDS.values() for key in keys}, plain)
         self.assertLessEqual(set(conversation.CONTEXT_KEYS.values()), set(thread_rows.KEYS))
         self.assertLessEqual(set(thread_rows.KEYS), plain)
+        self.assertEqual(set(after_writing.INDEXES), set(thread_rows.KEYS))
         self.assertLessEqual({key for keys in voices.CONVERSATION_KEYS.values() for key in keys}, plain)
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)
         self.assertLessEqual(set(review_last_look.THREAD_KEYS), plain)
