@@ -45,7 +45,11 @@ def note(db, found, name=NAME):
 
 def report(db, name=NAME):
     """{'window' (None: they don't wait), 'until' (epoch seconds), 'since', 'checked_at'}, or None before the first look.
-    `free_since`: when the last wait ended. `db`: a plain connection to the events database."""
+    `db`: a plain connection to the events database."""
     at, kept = _read(db, name)
-    return {'window': kept.get('window'), 'until': kept.get('until'), 'since': kept.get('since'),
-            'free_since': kept.get('free_since'), 'checked_at': at} if at else None
+    return {'window': kept.get('window'), 'until': kept.get('until'), 'since': kept.get('since'), 'checked_at': at} if at else None
+
+
+def free_since(db, name=NAME):
+    """When the last wait ended, None while one goes on or before the first."""
+    return _read(db, name)[1].get('free_since')
