@@ -57,10 +57,10 @@ Under **Templates** at the bottom of Routines, **Add** turns on a ready-made rou
 
 With GitHub or Stripe connected, the list starts with an example of a routine that runs when something happens:
 
-- “Whenever someone asks for my review on GitHub, draft my first questions about the change”
+- “Whenever a check fails on main in GitHub, tell me what broke and why”
 - “Whenever a Stripe payment fails, draft a friendly email to the customer”
 
-**Add** shows its test against history first, and **Add** there keeps it. Its drafts wait for you on a to-do. The example goes away once a routine of yours runs on that service.
+**Add** shows its test against history first, and **Add** there keeps it. What it tells you is on its card and in a notification; a draft waits for you on a to-do. The example goes away once a routine of yours runs on that service.
 
 When a lot of newsletters come in and Newsletter cleanup is off (25 or more in a week, from at least 5 senders), a line above your to-dos says how many came and what it would do, with **Turn it on** and **No thanks**.
 

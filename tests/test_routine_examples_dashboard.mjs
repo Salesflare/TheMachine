@@ -7,7 +7,7 @@ const {chromium}=await import('./browser.mjs');
 // and Add, which tries the words like typed ones (routine_try) and shows the test against history. None sent: no row.
 // SHOTS=<dir> saves the page at 390 and 1440, light and dark.
 const dashboard=await dashboardPage();
-const ALL=[{key:'github',name:'Review requests on GitHub',words:'Whenever someone asks for my review on GitHub, draft my first questions about the change'},
+const ALL=[{key:'github',name:'Failed checks on GitHub',words:'Whenever a check fails on main in GitHub, tell me what broke and why'},
  {key:'stripe',name:'Failed payments in Stripe',words:'Whenever a Stripe payment fails, draft a friendly email to the customer'}];
 const tpl=[{key:'newsletters',name:'Newsletter cleanup',what:'Every morning, one to-do with the past day’s newsletters. Keep or unsubscribe each one.',added:false},
  {key:'spam',name:'Spam cleanup',what:'Every hour, a to-do with any new spam that got through. Mark each one as spam or not.',added:false}];
@@ -34,7 +34,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/#routines');
   const cards=page.locator('#routines-view .rt-tpl');await cards.first().waitFor();
-  assert.deepEqual(await cards.locator('h3').allInnerTexts(),['Review requests on GitHub','Failed payments in Stripe','Newsletter cleanup','Spam cleanup']);
+  assert.deepEqual(await cards.locator('h3').allInnerTexts(),['Failed checks on GitHub','Failed payments in Stripe','Newsletter cleanup','Spam cleanup']);
   assert.equal((await cards.nth(1).locator('.rt-what').innerText()).trim(),ALL[1].words);
   assert.equal(await page.locator('#routines-view .rt-sugg').count(),0,'not a suggestion');
   for(let i=0;i<4;i++)assert.equal(await cards.nth(i).locator('button').count(),1,'one action a row');
