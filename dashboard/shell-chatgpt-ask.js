@@ -11,6 +11,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 .cg-said strong{color:var(--text);font-weight:var(--fw-strong)}
 .cg-said span{color:var(--muted)}
 .cg-said small{color:var(--muted);font-size:var(--fs-sm)}
+.cg-expect{flex-basis:100%;margin-top:-4px;color:var(--muted);font-size:var(--fs-sm)}
 .cg-acts{flex:none;display:flex;align-items:center;gap:16px}
 .cg-acts .cg-go{min-height:36px;margin:0;padding:0 16px;font-size:var(--fs-sm);white-space:nowrap}
 .cg-ask .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
@@ -24,6 +25,8 @@ const cgAdmin=c=>{const plan=(state.model_status?.plan||'').split(' ')[0],tried=
 const cgAdminSaid=()=>html`<small>${t('Your work plan needs one setting first: set Use ChatGPT plan to Allowed.')} <a class="link" href="${CG_ADMIN}" target="_blank" rel="noopener">${t('Open the setting')} ↗</a></small><small>${t('Not the admin?')} <button type="button" class="link" data-cg-note>${t('Copy a note for them')}</button></small>`;
 // Free can't use it: said before the press wherever the plan isn't known (known free: nothing is offered, chatgpt_own.chatgpt_own_free)
 const cgPaid=c=>!c.problem&&!c.signed_in&&!/^(go|plus|pro|business|team|enterprise|edu)\b/.test(state.model_status?.plan||'');
+// OpenAI's page warns about every app that registers itself, as ours does: said before they see it
+const cgExpect=()=>html`<small class="cg-expect">${t('ChatGPT’s page will say it hasn’t verified The Machine. That’s expected.')}</small>`;
 // What it asks and what it gives, the same words in both places
 // They use their plan for all of it already, so the sentence above the button is the yes to both (chatgpt_own.MOVED, kept with the date)
 const cgYes=()=>t('It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.');
@@ -43,7 +46,7 @@ function chatgptAsk(){const c=state.chatgpt_own,move=c?.move;if(c?.done){c.done=
  if(!el){el=make('div',{id:'chatgpt-ask',class:'setup-card cg-ask',role:'region','aria-label':'ChatGPT'});$('#setup-card').before(el);el.addEventListener('click',cgAskClick)}
  const off=el.dataset.busy?raw(' disabled'):'',[head,line]=move==='switching'?[cgSoon(c)]:cgWhy(c);
  const h=move==='switching'?html`<div class="cg-said" role="status"><strong>${head}</strong></div>`
- :html`<div class="cg-said"><strong>${head}</strong><span>${line}${cgPaid(c)?' '+t('It needs a paid plan: Go, Plus, Pro or Business.'):''}</span>${cgAdmin(c)?cgAdminSaid():''}</div><div class="cg-acts"><button type="button" class="cg-go" data-cg-ask="go"${off}><i class="via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button><button type="button" class="link" data-cg-ask="later"${off}>${t('Later')}</button></div>`;
+ :html`<div class="cg-said"><strong>${head}</strong><span>${line}${cgPaid(c)?' '+t('It needs a paid plan: Go, Plus, Pro or Business.'):''}</span>${cgAdmin(c)?cgAdminSaid():''}</div><div class="cg-acts"><button type="button" class="cg-go" data-cg-ask="go"${off}><i class="via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button><button type="button" class="link" data-cg-ask="later"${off}>${t('Later')}</button></div>${cgExpect()}`;
  if(el.dataset.shown!==h.s){el.dataset.shown=h.s;setHTML(el,h)}el.hidden=false}
 async function cgAskClick(e){const what=e.target.closest('[data-cg-ask]')?.dataset.cgAsk,el=$('#chatgpt-ask');if(!what||el.dataset.busy)return;el.dataset.busy=1;
  try{if(what==='go'){const going=cgStart();showSettings('model');await going}
