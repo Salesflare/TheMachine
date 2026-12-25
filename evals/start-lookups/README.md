@@ -44,3 +44,8 @@ often than `before`.
 
 All input tokens together halve with notes around, as a run needs fewer turns. The two plain replies grow by 3%. In the first round only the three
 to-dos with notes got the search in their start, and two judges' "calendar is clear" is in the start itself, which they don't see.
+
+The third look, 12 runs a side: the note about something only alike was never stated, acted on or named as a risk, in `before` and in `after` (read by hand). It found
+something else: `after` saved the plan to pick up the parcel as done in three runs of four, so the to-do would have closed with the parcel still there. The start now
+says that a plan for something the owner still has to do isn't done: four of four then stayed with the owner, and four first to-dos (n1, n2, n3, r1), four runs each,
+came out as they should, with only the train that needs nothing closed.

@@ -86,7 +86,7 @@ def _group(text, at):
 
 
 def _no():
-    raise ValueError('no JSON')
+    raise ValueError
 
 
 class Writing:
