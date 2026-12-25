@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from machine.engine.tools import notes
+
 LAYER = 3
 BROWSER, SHELL = 'browser', 'exec'
 GOG = 'gog'  # its commands have a Google sign-in: only when OpenClaw's gog skill lends them one (lent)
@@ -67,10 +69,12 @@ def lent(switched):
 
 def start(message, switched, changes=lambda gog: ''):
     """The start message of a to-do's run, with how a change in Drive or on a calendar can be offered (changes), and without its line on finding
-    files with gog for a run that asks service_lookup (machine/sources/google_lookup.py)."""
+    files with gog for a run that asks service_lookup (machine/sources/google_lookup.py). One with owner_notes is told of that tool, not of the commands."""
     if '\n- Attachments folder: ' in message:
         said = changes(GOG in lent(switched))
         message = re.sub(r'\n- Attachments folder: [^\n]*', lambda line: line[0] + said, message, count=1)
+    if getattr(switched, 'notes', False):
+        message = notes.told(message)
     if not any(service == 'google' for service, _ in getattr(switched, 'lookups', None) or ()):
         return message
     return re.sub(r"\n- Files of any kind in the Google Drive of this to-do's area: gog -a [^\n]*", '', message)
