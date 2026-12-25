@@ -6,6 +6,7 @@ the caller's thread, as before."""
 import os
 import threading
 
+import preparation_state
 from machine.config import LOG
 from machine.faults import loop_failed
 from machine.timing import round_connections
@@ -92,7 +93,7 @@ class PrepStartsApp:
                 job = db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
                                  "WHERE p.job_id=? AND p.status='running'", (job_id,)).fetchone()
                 if not job:  # it saved: only its run is still open
-                    db.execute('UPDATE preparation_runs SET retry_at=NULL WHERE job_id=? AND finished_at IS NULL', (job_id,))
+                    preparation_state.look_now(db, job_id)
             if job:
                 self.run_preparations([dict(job)], self.preparation_gateway)
             else:
