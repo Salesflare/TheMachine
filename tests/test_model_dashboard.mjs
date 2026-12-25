@@ -39,8 +39,8 @@ try{
  assert.match(panel,/^Example Model/);  // the name as people say it; the id on hover
  assert.equal(await page.locator('#model-panel strong').first().getAttribute('title'),'openai/example-model');
  assert.match(panel,/Reading, to-dos and drafts · Signed in with ChatGPT · Pro plan/);  // one model does it all: one row
- assert.match(panel,/5-hour limit: 100% used · resets in 2h 14m/);
- assert.match(panel,/Weekly limit: 40% used · resets in 3d 1h/);
+ assert.match(panel,/5-hour limit: 100% used · resets in 2h\u00a014m/);
+ assert.match(panel,/Weekly limit: 40% used · resets in 3d\u00a01h/);
  assert.match(panel,/ChatGPT limit reached, resets at/);
  assert.match(panel,/Resets available: 2/);
  assert.equal(await page.locator('#model-panel [data-model-reset]').count(),1,'one Use a reset: in the resets row, not after the limit note');

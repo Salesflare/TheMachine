@@ -1,7 +1,8 @@
 // The AI sign-in's own limits (ChatGPT: 5 hours and weekly), as OpenClaw reports them; reset times in this browser's time zone.
 // The model in Settings: which one, the plan's windows with when each starts over, a reached limit, and the
 // usage limit resets (ChatGPT). Readings are cached on the server, never a model call by themselves.
-const untilText=t=>{let s=Math.max(60,t-Date.now()/1000|0),d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}d${h?` ${h}h`:''}`:h?`${h}h${m?` ${m}m`:''}`:`${m}m`};
+// "3h 9m" stays together on one line (no-break space)
+const untilText=t=>{let s=Math.max(60,t-Date.now()/1000|0),d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}d${h?`\u00a0${h}h`:''}`:h?`${h}h${m?`\u00a0${m}m`:''}`:`${m}m`};
 const clockAt=t=>{const r=new Date(t*1000),c=fmtHM(r);return t-Date.now()/1000>86400?`${localeDate(r,DL,{weekday:'short'})} ${c}`:c};
 const windowLabel=l=>['Week','168h','7d'].includes(l)?t('Weekly limit'):['Day','24h'].includes(l)?t('Daily limit'):/^\d+h$/.test(l)?t('{}-hour limit',parseInt(l)):l;
 function resetAction(m){if(!m)return '';if(m.can_reset)return html`<button type="button" class="ghost" data-model-reset>Use a reset</button>`;
