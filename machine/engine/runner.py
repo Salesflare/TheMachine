@@ -18,7 +18,7 @@ import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, next_way, reads_pictures, route
+from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
@@ -142,7 +142,8 @@ class Runner:
 
     def better_there(self, request):
         """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
-        model gave no answer, while OpenClaw has a fallback for it that doesn't run here: the same start would end the same way."""
+        model gave no answer, while OpenClaw has a fallback for it that doesn't run here, or a ChatGPT sign-in of its own beside the
+        one that failed: the same start would end the same way."""
         session = request.get('session_job_id')
         if not session or session == request.get('job_id') or openclaw_off.on(self.app.config):
             return False
@@ -150,7 +151,10 @@ class Runner:
             ended = runtime_items.last_error(db, session)
         if ended == sessions.HANDED_OVER:
             return owner_settings.of(self.app.config).openclaw
-        return ended in NO_ANSWER and more_there(self.app.config, self.background(request))
+        if ended not in NO_ANSWER:
+            return False
+        way = self.route(request) if ended != 'usage_limited' else None  # that limit is the plan's, there too
+        return bool(way) and way.api == 'chatgpt' and signs_in_there(self.app.config) or more_there(self.app.config, self.background(request))
 
     def reviews(self, request):
         """Whether this review is ours. OpenClaw's: every one while GBrain is on (its lookups aren't here yet), and the first one after a

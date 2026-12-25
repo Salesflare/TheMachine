@@ -191,6 +191,11 @@ def note_chatgpt_later(db, name, at, times, lapse=None):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'times': times, 'lapse': lapse})))
 
 
+def note_chatgpt_try(db, name, at, detail):
+    """Whether a ChatGPT sign-in is open in someone's browser, and the step and code the last one failed at: fixed words only."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail)))
+
+
 def note_chatgpt_switch(db, name, at, state):
     """How far the move to The Machine's own ChatGPT sign-in is: switching, done (its day) or told, so the owner hears it once."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, state))
