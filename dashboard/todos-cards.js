@@ -823,7 +823,7 @@ const stepItems=list=>{if(state?.robot_at_work)lazyPart('atwork').catch(()=>{});
 // A plain reply while it is written (machine/app/one_turn.py), where its draft lands.
 // The draft as it is written, with no buttons. The saved one takes its place unfolded, so the text under their eyes stays; however its run ended, this one goes
 const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db" translate="no">${liveDrafts.get(id)}</div></div>`:'';
-const writtenHere=s=>{if(/^(starting|running)$/.test(s.preparation_status)||!liveDrafts.delete(s.id)||s.status!=='prepared')return;for(const k of [s.id,...(s.next_actions||[]).map(a=>'draft-'+s.id+'-'+a.revision)])expandedBodies.add(k)};
+const writtenHere=s=>{if(['starting','running'].includes(s.preparation_status)||!liveDrafts.delete(s.id))return;for(const k of [s.id,...(s.next_actions||[]).map(a=>'draft-'+s.id+'-'+a.revision)])expandedBodies.add(k)};
 // Why a queued run waits (s.preparation_hold from the dispatcher: why, until): said on its to-do instead of "I'll start
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
