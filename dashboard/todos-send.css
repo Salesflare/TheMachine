@@ -29,7 +29,8 @@
 /* When a handoff comes back to check in: the source line's style, under the status */
 .card .checkin-line{margin:-4px 0 0;font-size:.84rem;color:var(--faint)}
 .card :is(.card-foot,.card-source) .read-original{align-items:flex-start;color:var(--faint);font-weight:400;text-align:left;text-decoration:none}.card :is(.card-foot,.card-source) .read-original:is(:hover,:focus,:active){background:none;text-decoration:none}
-.card :is(.card-foot,.card-source) .read-original::before,.card :is(.card-foot,.card-source) .read-original>span{flex:none;margin-top:calc((1lh - 14px)/2)}.card :is(.card-foot,.card-source) .read-original>span.src{flex:0 1 auto;min-width:0;margin-top:0}.src-date{white-space:nowrap}.card :is(.card-foot,.card-source) .read-original>span{margin-top:0}  /* icon and arrow sit on the first line when the source wraps; no underline, so the arrow never gets one */
+/* icon and arrow sit on the first line when the source wraps; no underline, so the arrow never gets one */
+.card :is(.card-foot,.card-source) .read-original::before,.card :is(.card-foot,.card-source) .read-original>span{flex:none;margin-top:calc((1lh - 14px)/2)}.card :is(.card-foot,.card-source) .read-original>span.src{flex:0 1 auto;min-width:0;margin-top:0}.src-date{white-space:nowrap}.card :is(.card-foot,.card-source) .read-original>span{margin-top:0}
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}
 .foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;flex:1 1 0;min-width:0}.foot-links{display:contents}
 /* On a phone the row stays one line: Copy draft shows where it fits, else it is in Read result (it wraps under it, out of sight) */
@@ -91,7 +92,8 @@
 @media(max-width:560px){
   .card,.card.card{padding:16px 16px 14px}
   .chip.sending::before{translate:0 -1px}
-  .card .actions:not(.result-actions)>:is(button,a.open){flex:1 1 28%;min-width:max-content;min-height:44px;padding:8px 10px;font-size:.9rem;white-space:nowrap}  /* a label never wraps: whole buttons take the next row */
+  /* a label never wraps: whole buttons take the next row */
+  .card .actions:not(.result-actions)>:is(button,a.open){flex:1 1 28%;min-width:max-content;min-height:44px;padding:8px 10px;font-size:.9rem;white-space:nowrap}
   .card .actions>button.quiet{margin-left:0}
   .card .actions:not(.result-actions)>.more-actions{min-width:0}.card .more-actions>summary{min-height:44px;font-size:.9rem}
 }

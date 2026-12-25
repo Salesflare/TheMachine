@@ -50,7 +50,7 @@ if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items
 const box=$('#needs-you');
 box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'','data-card':i.card||''},make('span',i.skill?{class:'cut',title:i.text}:{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
 // No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
-if(manage&&box.querySelector('a[href$="#model"],a[href="#settings/model"]'))lazyRun('aioffer',()=>aiOffer())}
+if(manage&&box.querySelector('a[href$="model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The skills that wait for the owner (written by the Machine, or shared by someone): which one and what happened, and its
 // button opens that skill itself, over the page they are on. More than one: how many, and the first.
 function skillItem(){const all=(state.skills?.skills||[]).filter(s=>/incoming|proposed/.test(s.status)),s=all[0],n=all.length;if(!s)return;

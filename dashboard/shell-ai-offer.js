@@ -7,7 +7,7 @@
 // Two at once (its part's lazyRun and a redraw) share one read: the second waits for it, never draws from what isn't in yet
 var aiOffered={v:null,at:0};
 async function aiOffer(){const o=aiOffered;if(Date.now()-o.at>6e4){o.at=Date.now();o.p=(async()=>{try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual'});o.v=r.ok?await r.json():null}catch{o.v=null}})()}
- await o.p;if(setupStepOn())setupRender();const a=o.v,[l,...more]=document.querySelectorAll('#needs-you a[href$="#model"],#needs-you a[href="#settings/model"]');
+ await o.p;if(setupStepOn())setupRender();const a=o.v,[l,...more]=document.querySelectorAll('#needs-you a[href$="model"]');
  if(!l||l.nextSibling||!a?.offered||a.source==='included'||a.used_up)return;more.forEach(x=>x.parentNode.remove());
  if(a.want==='included'){l.previousSibling.textContent=t('Setting up Included AI…');return l.remove()}
  if(a.lapsed){l.previousSibling.textContent=t('Your {} sign-in didn’t finish.',a.lapsed);l.textContent=t('Sign in again')}
