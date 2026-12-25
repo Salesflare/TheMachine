@@ -36,8 +36,7 @@ import portable
 from machine.setup import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
-from machine import grant_history, openclaw_cli, openclaw_off
-from machine import services as service_registry
+from machine import grant_history, openclaw_cli, openclaw_off, services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, google_api, groups, imap_setup, imessage, phone_words, teams_setup

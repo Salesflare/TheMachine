@@ -295,20 +295,20 @@ def redraw(store, config, suggestion_id):
 
 
 MOVED = 40  # to-dos, at most, whose message in the bot of before gets a link: the newest
+THEIRS = "message_id GLOB '[0-9]*' AND (? IS NULL OR suggestion_id IN (SELECT value FROM json_each(?)))"
+WORTH_A_LINK = (f'UPDATE deliveries SET needs_edit=1 WHERE {THEIRS} AND (updated_at>=? OR suggestion_id IN '
+                f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)}))')
+THEIR_ROWS = EDIT_ROWS + " AND d.message_id GLOB '[0-9]*' AND (? IS NULL OR d.suggestion_id IN (SELECT value FROM json_each(?))) ORDER BY d.updated_at DESC LIMIT ?"
+LET_GO = f"UPDATE deliveries SET message_id='web-'||message_id,notification_message_id=NULL,previous_message_ids='[]',needs_edit=0 WHERE {THEIRS}"
 
 
 def bot_changed(db, since, only=None):
     """To-dos come from another bot from now on: the messages of the one before are no longer theirs. Returns the rows (as EDIT_ROWS) of
     those whose message there is worth a link. only: these to-dos (ids), and no others."""
-    these, args = '', []
-    if only is not None:
-        these, args = f" AND suggestion_id IN ({','.join('?' * len(only))})", list(only)
-    theirs = f"message_id GLOB '[0-9]*'{these}"
-    db.execute(f"UPDATE deliveries SET needs_edit=1 WHERE {theirs} AND (updated_at>=? OR suggestion_id IN (SELECT id FROM suggestions "
-               f'WHERE status IN {todo_states.sql(todo_states.OPEN)}))', (*args, since))
-    rows = [dict(r) for r in db.execute(shown_rows(db, EDIT_ROWS) + f" AND d.message_id GLOB '[0-9]*'{these.replace('suggestion_id', 'd.suggestion_id')} "
-                                        'ORDER BY d.updated_at DESC LIMIT ?', (*args, MOVED))]
-    db.execute(f"UPDATE deliveries SET message_id='web-'||message_id,notification_message_id=NULL,previous_message_ids='[]',needs_edit=0 WHERE {theirs}", args)
+    these = None if only is None else json.dumps([str(i) for i in only])
+    db.execute(WORTH_A_LINK, (these, these, since))
+    rows = [dict(r) for r in db.execute(shown_rows(db, THEIR_ROWS), (these, these, MOVED))]
+    db.execute(LET_GO, (these, these))
     return rows
 
 
