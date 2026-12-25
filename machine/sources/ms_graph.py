@@ -289,11 +289,13 @@ def _broker(config, credential, payload, timeout=20):
     try:
         return _post_json(url, payload, {'Authorization': 'Bearer ' + credential(config, 'microsoft-broker')}, timeout)
     except urllib.error.HTTPError as error:
-        reason = _error_body(error).get('reason')
-        if reason == 'company_rules':
+        reply = _error_body(error)
+        if reply.get('reason') == 'company_rules':
             raise GraphError('microsoft_signin_blocked', retry_after=BLOCKED_RETRY) from None
-        if error.code == 401 and payload.get('scope'):
-            raise GraphError('outlook:microsoft_signin_expired', 401, retry_after=3600) from None
+        if mail_grants.ended(error.code, reply):
+            raise GraphError('outlook:microsoft_signin_expired', 401, retry_after=mail_grants.ENDED_RETRY) from None
+        if error.code == 401:  # the broker didn't know this Machine just now: not the owner's sign-in, tried again
+            raise GraphError('microsoft_broker_unreachable') from None
         if error.code in (429, 503):  # the broker says when to ask again (a grant Microsoft is still settling, say)
             raise GraphError('microsoft_broker_busy', error.code, retry_after=_retry_after(error.headers)) from None
         raise GraphError('microsoft_scope_not_granted' if error.code == 403 else 'microsoft_broker', error.code) from None

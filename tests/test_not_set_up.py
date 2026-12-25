@@ -123,6 +123,12 @@ class NewInstall(Base):
             card = next(c for c in app.status_connectors() if c['id'] == gmail['id'])
             self.assertEqual((card['error'], card['signin']), ('gmail:not_set_up', 'google'))
             self.assertNotIn('sign_in_command', card)
+            app.store.failed(gmail['id'], sources.SourceError('gmail:google_signin_expired', retry_after=60))  # withdrawn at Google later
+            card = next(c for c in app.status_connectors() if c['id'] == gmail['id'])
+            self.assertEqual((card['error'], card['signin'], card.get('sign_in_command')), ('gmail:google_signin_expired', 'google', None))  # never gog's command
+            app.store.failed(gmail['id'], sources.SourceError('gmail:not_set_up'))
+            with app.store.connect() as db:
+                db.execute('DELETE FROM sync_activity')
             catalog = app.connect_action('connect_sources', {})['sources']
             self.assertEqual({x['service']: x['connected'] for x in catalog if x['service'] in ('gmail', 'calendar')},
                              {'gmail': 0, 'calendar': 0})

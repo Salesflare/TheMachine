@@ -169,11 +169,15 @@ def _broker(config, credential, payload, timeout=20, provider='google'):
             return json.loads(response.read(200_000))
     except urllib.error.HTTPError as error:
         with error:
-            if error.code == 404:
+            if error.code in (401, 404):
                 try:
                     reply = json.loads(error.read(4096))
                 except (ValueError, OSError, http.client.HTTPException):
                     reply = None
+                if mail_grants.ended(error.code, reply):
+                    raise BrokerError('google_signin_expired', 401, mail_grants.ENDED_RETRY) from None
+                if error.code == 401:  # the broker didn't know this Machine just now: not the owner's sign-in, tried again
+                    raise BrokerError('google_broker_unreachable') from None
                 # The broker's answer for an absent grant. A route or proxy's 404 is still a sync failure.
                 if isinstance(reply, dict) and reply.get('error') == 'not connected':
                     raise BrokerError('google_broker_not_connected', 404) from None

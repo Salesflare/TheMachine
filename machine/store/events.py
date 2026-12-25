@@ -49,7 +49,7 @@ from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
 import message_seal
 from machine.search import newest, passages
-from machine.sources.reading import NOT_SET_UP, OWNER_STOPS, transient
+from machine.sources.reading import NOT_SET_UP, OWNER_STOPS, signin_ended, transient
 from timeutil import local_tz, now
 from machine.sources import verified_sender
 from machine.owner_error import OwnerError
@@ -1071,12 +1071,13 @@ class EventsStore:
                 service_name = str(service or '')
                 # A rate limit, the service's own 503 or a dropped connection is the service or the network saying
                 # "later": the sync waits and reads on. Only one that keeps a source from reading for a long run of
-                # tries is worth a report; a sign-in or permission error (401, 403) is reported at once.
+                # tries is worth a report; a sign-in or permission error (401, 403) is reported at once. Google's or Microsoft's
+                # sign-in that ended (signin_ended) is the owner's to renew: never reported.
                 # A mirror the owner must link again (OWNER_STOPS) fails every round until they do: reported once when
                 # it starts, not every round (a Signal link Signal ended reported every 5 minutes, 2026-12-04).
                 row = db.execute('SELECT failures,error FROM checkpoints WHERE account_id=?', (account,)).fetchone()
                 streak = (row[0] if row and row[0] else 0) + 1
-                if not service_name or (transient(error) and streak < TRANSIENT_REPORT_AFTER):
+                if not service_name or signin_ended(error) or (transient(error) and streak < TRANSIENT_REPORT_AFTER):
                     pass
                 elif getattr(error, 'category', None) in OWNER_STOPS and row and row[1] == str(error):
                     pass

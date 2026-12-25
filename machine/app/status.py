@@ -744,7 +744,7 @@ class StatusApp:
                 connector['signin'] = connector['service']  # self-hosted: Reconnect is Sign in with it, through the control plane
             if manage or connector.get('switch_signin'):
                 continue  # a hosted machine: no terminal there, its account page signs in again
-            if 'google_signin_expired' in (connector.get('error') or '') and connector['id'] in by_id:
+            if 'google_signin_expired' in (connector.get('error') or '') and by_id.get(connector['id'], {}).get('transport') != 'broker' and connector['id'] in by_id:
                 connector['sign_in_command'] = gog_signin_command(self.config, by_id[connector['id']])
             elif paired_google and account and account.get('transport') == 'broker' and connector.get('service') in ('gmail', 'calendar'):
                 connector['signin'] = 'google'
