@@ -108,7 +108,7 @@ def check(db, also=()):
     if not digests or not key:
         return lambda identifier: False
     def gone(identifier):  # a chat known only by its name (machine/sources/phone_chats.py) is them by the name kept with them
-        named = str(identifier).split(':', 2)[2].partition('~')[0].replace('-', ' ') if str(identifier).startswith('app:') else None
+        named = str(identifier).split(':', 2)[2].replace('-', ' ') if str(identifier).startswith('app:') else None
         return digest(key, identifier) in digests or bool(named) and digest(key, 'name:' + named) in digests
     return functools.lru_cache(maxsize=None)(gone)  # once per identifier and build
 

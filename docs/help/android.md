@@ -1,9 +1,9 @@
 ---
 title: Android notifications
 area: connections
-summary: The notifications and calls on your Android phone, through The Machine app.
+summary: The notifications and calls on your Android phone, through The Machine app. It only reads.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 ---
 ## What it reads
@@ -36,17 +36,7 @@ To stop, turn off access to call logs for The Machine app in Android's settings,
 
 ## What it can do
 
-It reads notifications and, once you say yes, your calls. It never opens or dismisses a notification.
-
-### Messenger and Instagram chats
-
-This is being tried out and isn't on for everyone yet. Where it is, open **Connections**, then Android, in the app on your phone and press **Turn on** next to Messenger and Instagram chats. The app says what goes where first.
-
-- What comes in: the messages a Messenger or Instagram notification holds, with who wrote them and when, your own answers there included. Older messages, photos and files stay out.
-- Answering: a reply you approve goes out through the chat's notification on your phone, from your own account. Text only.
-- When it can't: once the notification is gone, because you read the chat or swiped it away, an answer can't go out from here. Your Machine then says nothing was sent and offers to open Messenger or Instagram instead. The same goes for a phone that is off or out of reach. A Machine you host yourself without our relay can't wake your phone: keep the app open on it when you send, or nothing goes out and the to-do says so.
-
-Press **Turn off** in the same place to stop. Messages already in stay. It stops this phone only; the card names another phone that still sends its chats.
+Nothing on your phone. It only reads notifications and, once you say yes, your calls.
 
 ## Connect it
 

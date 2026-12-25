@@ -654,7 +654,7 @@ ROLE_ASKED, ORG_ASKED = ASKED.format(table='graph_role_asks'), ASKED.format(tabl
 ROLE_BACKLOG = {'people': 10, 'strongest': True, 'cards': False, 'orgs': 4, 'stale': 3, 'no_org': 5}
 
 
-REPLY_KINDS = ('gmail.message', 'ms_graph.message', 'slack.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message', 'linkedin.message')
+REPLY_KINDS = ('gmail.message', 'ms_graph.message', 'slack.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message')
 
 
 def board_replies_waiting(db, event_ids, owner_slack_ids=()):
@@ -1273,7 +1273,7 @@ class ReviewStore:
         writing to them directly (mail not yet checked for a reply in its thread, answered) or a direct chat message,
         1 their appointments, 2 mail they were one of many on, 3 automated mail and their own sent mail and chat messages."""
         m = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
-        if row['kind'] in ('linkedin.message', 'x.dm', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message'):
+        if row['kind'] in ('linkedin.message', 'x.dm', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message'):
             return 3 if m.get('from_me') else 0
         if row['kind'] == 'slack.message' and m.get('conversation_type') == 'dm':
             return 3 if m.get('user_id') in self.owner_user_ids else 0
@@ -1374,7 +1374,7 @@ class ReviewStore:
             found[r['id']] = intercom_assignment(metadata, *owners[r['account_id']])
         return found
 
-    CHAT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'messenger.message': 'chat_id', 'instagram.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
+    CHAT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
 
     def chat_line(self, e):
         """One message of a chat as a review's context line: when, who ("the owner", as the review prompt names them:
@@ -1479,7 +1479,7 @@ class ReviewStore:
                 card = by_key.get(('x-reply', row['account_id'], m.get('in_reply_to_id')))
             elif row['kind'] == 'x.dm' and not m.get('from_me'):
                 card = by_key.get(('x-dm', row['account_id'], m.get('conversation_id')))
-            elif row['kind'] in ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message') and not m.get('from_me'):
+            elif row['kind'] in ('whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message') and not m.get('from_me'):
                 card = by_key.get((row['kind'].split('.')[0], row['account_id'], m.get('chat_id')))
             elif row['kind'] == 'intercom.conversation' and m.get('last_author_type') in ('user', 'lead', 'contact'):
                 card = by_key.get(('intercom', row['account_id'], m.get('conversation_id')))  # the customer wrote last

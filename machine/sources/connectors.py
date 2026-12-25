@@ -796,7 +796,7 @@ def chats_prompt(config):
         if account.get('service') in CHAT_APPS and not account.get('shared'):
             found.setdefault(account['service'], []).append(account['id'])
     if not found:
-        return phone_chats_prompt(config)
+        return ''
     linked = ', '.join(f"{CHAT_APPS[s]} ({', '.join(ids)})" for s, ids in found.items())
     files = ("A file on WhatsApp is a kind:whatsapp next action with attachments:[<path>], one file each, body its caption "
              "or ''. " if 'whatsapp' in found else '')
@@ -806,19 +806,7 @@ def chats_prompt(config):
     return (f"\n- Linked here: {linked}. Messages there go out as their own next action, which the owner reviews and "
             f"sends. {files}{plain}Never use these apps' web versions in the browser, and never ask the owner to link, "
             "sign in to or scan a QR code for them. A send this Machine refuses is a limit to name plainly, not a "
-            "sign-in.") + phone_chats_prompt(config)
-
-
-def phone_chats_prompt(config):
-    """The preparation's line about Messenger and Instagram chats from the phone's notifications (phone_threads.py)."""
-    from machine.sources import phone_threads  # noqa: PLC0415 - it reads the phone's app names, which read this module's services
-    account = next((a for a in (config or {}).get('accounts') or () if a.get('service') == 'android' and a.get('transport') == 'app-feed'), None)
-    if not account or not phone_threads.on(config):
-        return ''
-    return (f"\n- Messenger and Instagram chats come in through the owner's phone. An answer in one is a kind:messenger or kind:instagram "
-            f"next action with account_id {account['id']} and the message's chat_id, text only. It goes out only while the chat's "
-            "notification still shows on the phone; after that the owner answers in the app itself. Never open Messenger or "
-            "Instagram in the browser for it.")
+            "sign-in.")
 
 
 def calendars_prompt(config):

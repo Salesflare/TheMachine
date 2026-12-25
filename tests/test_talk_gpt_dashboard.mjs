@@ -162,6 +162,14 @@ try{
   clock+=6000;await speak('assistant','Submit the form?',clock);await speak('user','Yes.',clock+400);await page.waitForFunction(()=>!talk.open.user);
   await speak('assistant','Submitting it now.',clock+300);await rest();
   assert.deepEqual((await blocks()).slice(count+5),[['it','Submit the form?'],['you','Yes.'],['it','Submitting it now.']]);
+  // Talked over while it says its sentence: it goes on to the end, and what it then answers stands below the owner's words
+  clock+=6000;const o=clock,n1=(await blocks()).length;await speak('assistant','You have one to-do: buy green paint ',o);await speak('user','Mark that one as done.',o+900);
+  await speak('assistant','for the shed.',o+1600);await speak('assistant','I’ll mark it done.',o+2300);await rest();await speak('assistant','It’s done.',clock+300);await rest();
+  assert.deepEqual((await blocks()).slice(n1),[['it','You have one to-do: buy green paint for the shed.'],['you','Mark that one as done.'],['it','I’ll mark it done. It’s done.']]);
+  assert.equal(new Set(actions.filter(a=>a.action==='talk_line'&&a.args.role==='assistant'&&a.args.from>=o).map(a=>a.args.turn)).size,2);
+  // "Okay" while it talks only means they listen: its answer stays one block
+  clock+=6000;const p=clock,n2=(await blocks()).length;await speak('assistant','Lotte asks about the paint. ',p);await speak('user','Okay.',p+400);await speak('assistant','She needs it on Thursday.',p+1000);await rest();
+  assert.deepEqual((await blocks()).slice(n2).filter(([w])=>w==='it'),[['it','Lotte asks about the paint. She needs it on Thursday.']]);
   // What it says before a tool and after it are two sentences, also when it paused in between
   for(const wait of [false,true]){clock+=6000;const n=(await blocks()).length;await speak('assistant','All right, sending that ',clock);if(wait)await rest();
    await page.evaluate(()=>gptSend(talk,{type:'response.create'}));await speak('assistant','It goes in a moment.',clock+400);await rest();
@@ -231,7 +239,7 @@ try{
   moved=true;await page.evaluate(()=>{if(talk)talk.aliveAt=0});  // its own next look can be sooner
   await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
 
-  // A hosted Machine whose owner isn't on Included AI: one sentence and a button, before anything starts
+  // A hosted Machine whose owner hasn't agreed yet: one sentence and a button, before anything starts
   consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('consent');
   assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
   const fits=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(fits);

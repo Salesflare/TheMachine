@@ -209,13 +209,13 @@ class Registry(unittest.TestCase):
         # A reply goes out on these too, though a follow-up doesn't switch to them (follow_ups.CHANNELS)
         self.assertEqual({k for k, row in kinds.KINDS.items() if row['send'] and k not in follow_ups.CHANNEL_KINDS},
                          {'x.dm', 'x.mention', 'teams.message', 'docs.comment', 'docs.mention', 'docs.suggestion', 'notion.comment', 'notion.mention',
-                          'imessage.message', 'messenger.message', 'instagram.message'})
+                          'imessage.message'})
         self.assertEqual(tuple(kinds.SENDS), __import__('machine.runs.activity', fromlist=['x']).SEND_KINDS)
         self.assertEqual({k: s['name'] for k, s in kinds.SENDS.items()},
                          {k: v for k, v in __import__('machine.runs.activity_log', fromlist=['x']).MESSAGE_KINDS.items() if k in kinds.SENDS})
         self.assertEqual(tuple(k for k, s in kinds.SENDS.items() if s['text_only']), next_actions.TEXT_KINDS)
         # The send lists that ask the registry now hold what they spelled out before it (PR 2 moved them)
-        every = ('email', 'linkedin', 'slack', 'x', 'whatsapp', 'telegram', 'signal', 'imessage', 'messenger', 'instagram', 'intercom', 'teams', 'doc_reply')
+        every = ('email', 'linkedin', 'slack', 'x', 'whatsapp', 'telegram', 'signal', 'imessage', 'intercom', 'teams', 'doc_reply')
         self.assertEqual(kinds.SEND, every)
         self.assertEqual(kinds.TEXT_ONLY, every[1:])
         self.assertEqual(kinds.TO_PERSON, every[:-1])
@@ -235,21 +235,20 @@ class Registry(unittest.TestCase):
             'gmail.message': 'email', 'calendar.event': 'calendar', 'slack.message': 'Slack', 'teams.message': 'Teams',
             'salesflare.email': 'CRM email', 'salesflare.meeting': 'CRM meeting', 'android.notification': 'phone', 'android.call': 'call',
             'whatsapp.message': 'WhatsApp', 'whatsapp.call': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal',
-            'imessage.message': 'iMessage', 'messenger.message': 'Messenger', 'instagram.message': 'Instagram', 'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
+            'imessage.message': 'iMessage', 'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
             'meeting.notes': 'meeting notes', 'meeting.transcript': 'transcript', 'fleet.request': 'Fleet', 'fleet.email': 'email',
             'owner.card': 'note', 'fleet.message': 'message', 'fleet.intercom': 'Intercom', 'obsidian.note': 'Obsidian note',
             'claude_code.session': 'Claude Code session', 'codex.session': 'Codex session'})
         self.assertEqual(graph.VIA, {
             'linkedin.message': 'LinkedIn', 'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'calendar',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram',
-            'signal.message': 'Signal', 'imessage.message': 'iMessage', 'messenger.message': 'Messenger', 'instagram.message': 'Instagram', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
+            'signal.message': 'Signal', 'imessage.message': 'iMessage', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
         self.assertEqual(__import__('machine.runs.activity_log', fromlist=['x']).MESSAGE_KINDS, {
             'email': 'Email', 'email_demo': 'Email', 'linkedin': 'LinkedIn', 'slack': 'Slack', 'x': 'X', 'whatsapp': 'WhatsApp',
-            'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'messenger': 'Messenger', 'instagram': 'Instagram', 'intercom': 'Intercom', 'teams': 'Teams', 'doc_reply': 'Docs'})
+            'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'intercom': 'Intercom', 'teams': 'Teams', 'doc_reply': 'Docs'})
         # The timeline groups that ask the registry now hold what they spelled out before it (PR 4 moved them)
         meetings = {'calendar.event', 'salesflare.meeting', 'zoom.summary', 'meeting.notes', 'meeting.transcript'}
-        chats = {'whatsapp.message', 'slack.message', 'teams.message', 'linkedin.message', 'x.dm', 'x.mention', 'telegram.message', 'signal.message', 'imessage.message',
-                 'messenger.message', 'instagram.message'}
+        chats = {'whatsapp.message', 'slack.message', 'teams.message', 'linkedin.message', 'x.dm', 'x.mention', 'telegram.message', 'signal.message', 'imessage.message'}
         self.assertEqual({group: set(found) for group, found in graph.TIMELINE_SOURCES}, {
             'email': {'gmail.message', 'salesflare.email'}, 'meetings': meetings, 'intercom': {'intercom.conversation'}, 'chats': chats})
         self.assertEqual(graph.DOC_KINDS, ('docs.comment', 'docs.mention', 'docs.suggestion', 'docs.shared'))  # not a doc's own text
@@ -258,14 +257,13 @@ class Registry(unittest.TestCase):
         from machine.shared_graph import private as shared_graph_private
         self.assertEqual(set(shared_graph.CHAT_KINDS), chats)
         self.assertEqual(set(shared_graph.MEETING_KINDS), meetings)
-        self.assertEqual(set(shared_graph_private.ITEM_KINDS), meetings | {'intercom.conversation'} | set(graph.DOC_KINDS)
-                         | chats - {'messenger.message', 'instagram.message'})  # from the phone's notifications: never in a Work Fleet
+        self.assertEqual(set(shared_graph_private.ITEM_KINDS), meetings | {'intercom.conversation'} | chats | set(graph.DOC_KINDS))
         self.assertEqual(shared_graph_private.CHATS, chats - {'slack.message'})
         self.assertEqual(record_log.SERVICES, {
             'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'meeting', 'salesflare.meeting': 'meeting',
             'zoom.summary': 'meeting', 'meeting.notes': 'meeting', 'meeting.transcript': 'meeting', 'whatsapp.message': 'WhatsApp',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'linkedin.message': 'LinkedIn', 'telegram.message': 'Telegram',
-            'signal.message': 'Signal', 'imessage.message': 'iMessage', 'messenger.message': 'Messenger', 'instagram.message': 'Instagram', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
+            'signal.message': 'Signal', 'imessage.message': 'iMessage', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
         # every connector kind is here, with its connector's view
         from machine.sources.connectors import load_connector
         checked = 0
@@ -284,7 +282,7 @@ class Registry(unittest.TestCase):
         js = (ROOT / 'dashboard' / 'events-message.js').read_text(encoding='utf-8')
         self.assertIn('const THREAD_IM=new Set(Object.values(SOURCE_KINDS.kinds).filter(r=>r.messenger).map(r=>r.name));', js)
         self.assertEqual({row['name'] for row in kinds.KINDS.values() if row['messenger']},
-                         {'WhatsApp', 'Telegram', 'Signal', 'LinkedIn', 'X message', 'Teams', 'iMessage', 'Messenger', 'Instagram'})
+                         {'WhatsApp', 'Telegram', 'Signal', 'LinkedIn', 'X message', 'Teams', 'iMessage'})
 
     def test_kinds_is_a_leaf(self):
         tree = ast.parse((ROOT / KINDS_FILE).read_text(encoding='utf-8'))

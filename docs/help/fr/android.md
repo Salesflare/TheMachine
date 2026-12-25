@@ -3,7 +3,7 @@ title: Notifications Android
 area: connections
 summary: Les notifications et les appels de votre téléphone Android, via l’application The Machine.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Pour arrêter la transmission, désactivez l’accès au journal d’appels de l
 ## Ce qu’elle peut faire
 
 Elle lit les notifications et, après votre accord, vos appels. Elle n’ouvre ni ne masque jamais une notification.
-
-### Chats Messenger et Instagram
-
-Cette fonctionnalité est en phase de test et n’est pas encore disponible pour tout le monde. Si elle est disponible, ouvrez **Connexions**, puis Android dans l’application de votre téléphone, et appuyez sur **Activer** à côté des chats Messenger et Instagram. L’application vous indique d’abord où vont les données.
-
-- Ce qui est transmis : les messages contenus dans les notifications Messenger ou Instagram, avec le nom de leur auteur et l’heure, y compris vos propres réponses. Les anciens messages, photos et fichiers ne sont pas transmis.
-- Répondre : une réponse que vous approuvez est envoyée depuis votre propre compte, via la notification du chat sur votre téléphone. Le texte uniquement.
-- Si l’envoi est impossible : si la notification a disparu parce que vous avez lu le chat ou l’avez balayée, vous ne pouvez pas envoyer de réponse depuis ici. Votre Machine vous indique alors que rien n’a été envoyé et vous propose d’ouvrir Messenger ou Instagram. C’est aussi le cas si votre téléphone est éteint ou hors de portée. Une Machine que vous hébergez vous-même sans notre relais ne peut pas réveiller votre téléphone. Gardez l’application ouverte sur celui-ci au moment de l’envoi, sinon rien ne sera envoyé et la tâche vous l’indiquera.
-
-Appuyez sur **Désactiver** au même endroit pour arrêter. Les messages déjà reçus restent. Cela désactive la fonctionnalité uniquement sur ce téléphone. La fiche indique le nom de tout autre téléphone qui continue à transmettre ses chats.
 
 ## Connecter le téléphone
 

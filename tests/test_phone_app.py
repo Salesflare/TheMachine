@@ -141,6 +141,16 @@ class PhoneApp(unittest.TestCase):
         self.assertEqual((phone['last_seen'], phone['received']), (NOW, 2))
         self.assertEqual(self.accept(batch()), {'accepted': 0, 'duplicates': 0})  # still there
 
+    def test_a_messenger_notification_is_only_the_plain_one_whatever_an_older_app_sends(self):
+        """App 35 could send a chat's whole message list and take a reply to it: neither is taken or offered any more."""
+        chat = {'id': 't_1', 'name': 'Sam Lee', 'group': False, 'can_reply': True,
+                'messages': [{'text': 'Said earlier', 'at_ms': AT_MS - 1000, 'sender': '', 'mine': True}]}
+        for flag in ({}, {'phone_chats': True}):
+            body = {'notifications': [note(f'k{len(flag)}', package='com.facebook.orca', chat=chat)], 'replies': 'on'}
+            answer = self.accept(json.dumps(body).encode(), config={**CONFIG, **flag})
+            self.assertEqual(answer, {'accepted': 1, 'duplicates': 0})
+        self.assertEqual([('chat' in row, self.store.sealer.open_inbox(row['text'])) for row in self.inbox()], [(False, 'Sam Lee - Lunch at noon?')] * 2)
+
     def test_one_time_codes_the_apps_own_and_ongoing_notifications_stay_out(self):
         self.accept(batch(note(key='otp', title='Bank', text='Your verification code is 482913'),
                           note(key='own', package='computer.themachine.app'), note(key='claw', package='ai.openclaw.app'),

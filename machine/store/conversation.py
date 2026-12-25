@@ -19,7 +19,7 @@ from machine.store import message_delivery, phone_previews, thread_rows
 
 # kind -> the plain (unsealed, message_seal.PLAIN_METADATA) metadata key its conversation is matched on in SQL
 CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
-                'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'messenger.message': 'chat_id', 'instagram.message': 'chat_id', 'teams.message': 'chat_id',
+                'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'teams.message': 'chat_id',
                 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'gmail.message': 'thread_id'}
 # kind -> another kind shown in its conversation, never one opened by itself: a WhatsApp chat's calls
 COMPANION = {'whatsapp.message': 'whatsapp.call'}

@@ -3,7 +3,7 @@ title: Android通知
 area: connections
 summary: 通过The Machine应用接收Android手机上的通知和来电。
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ The Machine应用也可以接收你的通话记录，包括接听、拨出、未
 ## 可以执行的操作
 
 它会读取通知，并在你同意后读取通话记录。它不会打开或忽略通知。
-
-### Messenger和Instagram对话
-
-此功能正在试用，尚未向所有人开放。如已开放，请在手机应用中打开**连接**，再打开Android，然后点击Messenger和Instagram对话旁的**开启**。应用会先说明数据的去向。
-
-- 传入内容：Messenger或Instagram通知中包含的消息、发送者和时间，也包括你自己的回复。较早的消息、照片和文件不会传入。
-- 回复：你批准的回复会通过手机上的聊天通知，以你自己的账号发出。仅支持文字。
-- 无法发送的情况：通知消失后，例如你已读对话或将通知滑掉，就无法从这里发送回复。此时你的Machine会说明消息未发送，并提供打开Messenger或Instagram的选项。如果手机已关机或无法连接，也会如此。如果你自行托管Machine且未使用我们的中继服务，它就无法唤醒手机：发送消息时请保持手机应用打开，否则消息不会发出，待办也会说明这一点。
-
-在同一位置点击**关闭**即可停止。已经传入的消息会保留。这只会停止当前手机；卡片会显示仍在发送对话的其他手机。
 
 ## 连接
 

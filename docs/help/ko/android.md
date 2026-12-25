@@ -3,7 +3,7 @@ title: Android 알림
 area: connections
 summary: The Machine 앱을 통해 Android 휴대전화의 알림과 통화를 받아요.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ The Machine 앱은 수신, 발신, 부재중 및 거절한 통화도 받아요. 
 ## 할 수 있는 작업
 
 알림을 읽고, 동의하면 통화도 읽어요. 알림을 열거나 무시하지는 않아요.
-
-### Messenger 및 Instagram 채팅
-
-현재 일부 사용자에게 시험 제공 중이에요. 기능을 사용할 수 있는 경우 휴대전화 앱에서 **연결**을 열고 Android를 선택한 다음 Messenger 및 Instagram 채팅 옆에 있는 **켜기**를 눌러요. 먼저 앱에서 정보가 어디로 전송되는지 안내해요.
-
-- 받아 오는 정보: Messenger 또는 Instagram 알림에 포함된 메시지, 보낸 사람과 시간. 내가 보낸 답장도 포함돼요. 이전 메시지, 사진 및 파일은 제외돼요.
-- 답장: 승인한 답장은 휴대전화의 채팅 알림을 통해 내 계정으로 전송돼요. 텍스트만 보낼 수 있어요.
-- 답장을 보낼 수 없는 경우: 채팅을 읽거나 알림을 쓸어 없애 알림이 사라진 뒤에는 여기서 답장을 보낼 수 없어요. 이 경우 내 Machine은 메시지가 전송되지 않았다고 알리고 Messenger 또는 Instagram을 대신 열도록 안내해요. 휴대전화가 꺼져 있거나 연결할 수 없는 경우도 마찬가지예요. 릴레이 없이 직접 호스팅하는 Machine은 휴대전화를 깨울 수 없어요. 메시지를 보낼 때 앱을 휴대전화에서 열어 두세요. 그렇지 않으면 메시지가 전송되지 않고 할 일에도 그 사실이 표시돼요.
-
-중지하려면 같은 곳에서 **끄기**를 눌러요. 이미 받은 메시지는 그대로 남아요. 이 휴대전화에서만 중지돼요. 다른 휴대전화가 채팅을 계속 전송 중이면 카드에 표시돼요.
 
 ## 연결하기
 

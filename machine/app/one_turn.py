@@ -260,6 +260,10 @@ class OneTurnApp:
         begun = time.monotonic()
         try:
             ask = self.one_turn_ask(job, request, start, card)
+            if not isinstance(ask, str) and self.files_now(job, start):
+                ask = self.one_turn_ask(job, request, start, card)
+                request['message'] = start.text()
+                request['_parts'] = run_record.parts(start, request['message'])
             if not isinstance(ask, str) and (came := self.related_now(job, start)) is not None:  # nothing comes after this turn's start
                 ask = self.one_turn_ask(job, request, start, card) if came else 'related_late'
                 request['message'] = start.text()

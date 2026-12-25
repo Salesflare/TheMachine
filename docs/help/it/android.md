@@ -3,7 +3,7 @@ title: Notifiche Android
 area: connections
 summary: Le notifiche e le chiamate del tuo telefono Android, tramite l’app The Machine.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Per interrompere l’invio, disattiva l’accesso al registro chiamate per l’a
 ## Cosa può fare
 
 Legge le notifiche e, dopo la tua conferma, anche le chiamate. Non apre né scarta mai una notifica.
-
-### Chat di Messenger e Instagram
-
-Questa funzione è in fase di test e non è ancora disponibile per tutti. Se è disponibile, apri **Connessioni**, poi Android, nell’app sul telefono e premi **Attiva** accanto alle chat di Messenger e Instagram. Prima, l’app spiega quali dati vengono inviati.
-
-- Cosa arriva: i messaggi contenuti nelle notifiche di Messenger o Instagram, con il mittente e l’ora, incluse le tue risposte. I messaggi più vecchi, le foto e i file restano esclusi.
-- Risposte: una risposta che approvi viene inviata dal tuo account tramite la notifica della chat sul telefono. Solo testo.
-- Quando non è possibile: se la notifica non è più presente perché hai letto la chat o l’hai rimossa con uno swipe, non puoi inviare una risposta da qui. La tua Machine ti dirà che non è stato inviato nulla e ti proporrà di aprire Messenger o Instagram. Lo stesso vale se il telefono è spento o fuori portata. Se ospiti la tua Machine e non usi il nostro relay, non può riattivare il telefono: tieni aperta l’app sul telefono mentre invii la risposta, altrimenti non verrà inviata e l’attività te lo dirà.
-
-Premi **Disattiva** nello stesso punto per interrompere la funzione. I messaggi già arrivati restano. La funzione si interrompe solo su questo telefono; la scheda mostra eventuali altri telefoni che continuano a inviare le chat.
 
 ## Collegare il telefono
 

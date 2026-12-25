@@ -12,8 +12,9 @@ what was learned and the connected accounts unchanged, and every message in it s
 delete or an exclusion always wins). Else it is read again. What came in since is not in these parts: the start's own
 newer messages are always read at the press. In memory only.
 
-The search in email files is the one a start doesn't wait for: on a large mailbox it took longer than all the rest. Once
-the other parts are in it gets FILES_WAIT more, then the start goes without it and says so (FILES_LATE)."""
+Two searches a start doesn't wait for, as on a large mailbox they took longer than all the rest: the one in email files and
+the related messages. Once the other parts are in they get FILES_WAIT and RELATED_WAIT more, then the start goes without
+them and says so, and what they find comes with the run's next read (late_parts)."""
 import collections
 import collections
 import concurrent.futures
@@ -40,12 +41,14 @@ from machine.timing import round_connections
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
 NOTED = frozenset(('rules', 'facts', 'retained'))  # picked by the owner's latest words on the to-do too: read again after new ones
-FILES_WAIT = 1.5       # seconds a start still waits for the search in email files, once it has the rest
-FILES_LATE = ('\n\nThe files attached to email were not searched for this start. When one may hold what you need, find its email with '
-              'events (a query) and read the file with mail_attachment.')
+FILES_WAIT = 0.5       # seconds a start still waits for the search in email files, once it has the rest
+FILES_ONE_TURN = 1.0   # and more for a turn that has no read after its start (one_turn.py)
+FILES_LATE = ('\n\nThe files attached to email are still being searched. What bears on this comes with your next read (email_files). When one may hold '
+              'what you need and it isn\'t in there, find its email with events (a query) and read the file with mail_attachment.')
 RELATED_WAIT = 0.5     # the same for the list of messages that may be related, which reads a large mailbox: a late one comes with the run's next read
 RELATED_LATE = ('\n\nMessages that may be related are still being looked up. That list comes with your next read (possibly_related).')
 LATE_READS = frozenset(('status', 'events', 'related', 'read_around', 'filter_messages', 'graph', 'preparation_history', 'slack_read', 'mail_attachment', 'meeting_notes'))
+LATE_AS = {'related': 'possibly_related', 'files': 'email_files'}  # what they are called in that read's answer
 LATE_KEPT = 20         # runs whose list may still come
 READY_SECONDS = 600
 JOIN_WAIT = 3.0        # seconds a start waits for a part that was being read ahead already: that one lets searches go first
@@ -108,8 +111,9 @@ class PrepContextApp:
         try:
             return part.result(FILES_WAIT)
         except concurrent.futures.TimeoutError:
-            part.cancel()  # not begun: never. One that runs ends by itself, and nobody waits for it (side_by_side)
-            raise FilesLate from None
+            late = FilesLate()
+            late.part = part
+            raise late from None
 
     @staticmethod
     def _related_in_time(part):
@@ -121,26 +125,51 @@ class PrepContextApp:
             raise late from None
 
     def related_later(self, job, start, late):
-        """The start goes without its related list; the list goes to the run's next read (late_related)."""
-        kept = self.__dict__.setdefault('_related_late', collections.OrderedDict())
-        kept[job['job_id']] = {'part': late.part, 'side': start.side, 'todo': job['suggestion_id']}
+        """The start goes without its related list; the list goes to the run's next read (late_parts)."""
+        self._later(job, start, 'related', late.part)
+        start.add('related_late', RELATED_LATE, start_message.RELATED)
+
+    def files_later(self, job, start, late):
+        """The same for what is found in email files."""
+        self._later(job, start, 'files', late.part)
+        start.add('files_late', FILES_LATE, start_message.RELATED)
+
+    def _later(self, job, start, name, part):
+        kept = self.__dict__.setdefault('_parts_late', collections.OrderedDict())
+        kept.setdefault(job['job_id'], {'side': start.side, 'todo': job['suggestion_id'], 'parts': {}})['parts'][name] = part
         while len(kept) > LATE_KEPT:
             kept.popitem(last=False)
-        start.add('related_late', RELATED_LATE, start_message.RELATED)
+
+    def files_now(self, job, start):
+        """For a turn that has no read after its start: the files get a little longer, and are in it when they came."""
+        late = (self.__dict__.get('_parts_late') or {}).get(job['job_id'])
+        if not late or 'files' not in late['parts']:
+            return False
+        try:
+            text, items = late['parts']['files'].result(FILES_ONE_TURN)
+        except Exception:  # noqa: BLE001 - too slow or failed: the turn goes without, as its start says
+            return False
+        if len(text) > start.room():
+            return False  # a full run still gets it with a read
+        late['parts'].pop('files', None)
+        start.blocks = [b for b in start.blocks if b[0] != 'files_late']
+        if text:
+            start.add('files', text, start_message.RELATED)
+            self.related_used(items, job['job_id'], late['todo'])
+        return True
 
     def related_now(self, job, start):
         """For a turn that has no read after its start (one_turn.py): the list is waited for after all. None when it isn't late,
         True when it came and is in the start, False when it didn't: the full run goes, and gets it with a read."""
-        kept = self.__dict__.get('_related_late') or {}
-        late = kept.get(job['job_id'])
-        if not late:
+        late = (self.__dict__.get('_parts_late') or {}).get(job['job_id'])
+        if not late or 'related' not in late['parts']:
             return None
         try:
-            text, items = late['part'].result(JOIN_WAIT)
+            text, items = late['parts']['related'].result(JOIN_WAIT)
         except Exception as error:  # noqa: BLE001 - as at the start: a failed list never stops the run
             LOG.info('late related list not given error=%s', type(error).__name__)
             return False
-        kept.pop(job['job_id'], None)
+        late['parts'].pop('related', None)
         start.blocks = [b for b in start.blocks if b[0] != 'related_late']
         if text and len(text) <= start.room():
             start.add('related', text, start_message.RELATED)
@@ -150,24 +179,25 @@ class PrepContextApp:
     def related_used(self, items, run, todo):
         memory_use.record(self.store, 'preparation', [[i.kind, i.row_id, i.how, i.score, len(i.text), 1 if i.used else 0] for i in items], run, todo)
 
-    def late_related(self, name, args, result):
-        """A run's read: with the related list its start went without, once that is there and the to-do is still where it was."""
-        run, kept = args.get('_prep_run') or args.get('job_id'), self.__dict__.get('_related_late') or {}
+    def late_parts(self, name, args, result):
+        """A run's read: with what its start went without (the related list, email files), each once it is there and while
+        the to-do is still where it was."""
+        run, kept = args.get('_prep_run') or args.get('job_id'), self.__dict__.get('_parts_late') or {}
         late = kept.get(run) if name in LATE_READS and isinstance(result, dict) else None
-        if not late or not late['part'].done():
-            return result
-        kept.pop(run, None)
-        try:
-            text, items = late['part'].result()
-            with self.store.connect() as db:
-                moved = self.lookup_area(db, late['todo']) != late['side']
-        except Exception as error:  # noqa: BLE001 - the read's own answer stands
-            LOG.info('late related list not given error=%s', type(error).__name__)
-            return result
-        if moved or not text:
-            return result
-        self.related_used(items, run, late['todo'])
-        return {**result, 'possibly_related': text.strip()}
+        for part in [n for n in LATE_AS if late and n in late['parts'] and late['parts'][n].done()]:
+            try:
+                text, items = late['parts'].pop(part).result()
+                with self.store.connect() as db:
+                    moved = self.lookup_area(db, late['todo']) != late['side']
+            except Exception as error:  # noqa: BLE001 - the read's own answer stands
+                LOG.info('late %s not given error=%s', part, type(error).__name__)
+                continue
+            if text and not moved:
+                self.related_used(items, run, late['todo'])
+                result = {**result, LATE_AS[part]: text.strip()}
+        if late and not late['parts']:
+            kept.pop(run, None)
+        return result
 
     # Ready before the press
 

@@ -3,7 +3,7 @@ title: Notificações do Android
 area: connections
 summary: As notificações e chamadas do seu celular Android, pelo app da The Machine.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Para parar, desative o acesso ao registro de chamadas para o app da The Machine 
 ## O que ela pode fazer
 
 Ela lê notificações e, depois que você autoriza, suas chamadas. Nunca abre nem descarta uma notificação.
-
-### Chats do Messenger e Instagram
-
-Esse recurso está em fase de testes e ainda não está disponível para todo mundo. Se estiver disponível, abra **Conexões**, depois Android, no app do celular e toque em **Ativar** ao lado de chats do Messenger e Instagram. Primeiro, o app explica o que será compartilhado.
-
-- O que chega: as mensagens incluídas em uma notificação do Messenger ou Instagram, com quem escreveu e quando, incluindo suas próprias respostas. Mensagens antigas, fotos e arquivos não chegam.
-- Respostas: uma resposta que você aprovar é enviada pela notificação do chat no celular, usando sua própria conta. Apenas texto.
-- Quando não funciona: se a notificação desaparecer porque você leu o chat ou a dispensou, não será possível enviar uma resposta por aqui. Sua Machine dirá que nada foi enviado e oferecerá a opção de abrir o Messenger ou Instagram. O mesmo vale se o celular estiver desligado ou fora de alcance. Uma Machine hospedada por você, sem nosso relay, não consegue ativar seu celular: mantenha o app aberto nele ao enviar uma mensagem. Caso contrário, nada será enviado e a tarefa avisará isso.
-
-Toque em **Desativar** no mesmo lugar para parar. As mensagens que já chegaram continuam lá. Isso desativa o recurso apenas neste celular. O cartão mostra o nome de outro celular que ainda envia os chats.
 
 ## Conectar
 
