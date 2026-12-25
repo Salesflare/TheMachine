@@ -12,7 +12,7 @@ The AIs you chat with, like Claude or ChatGPT connected to your Machine, are sep
 
 ## Included AI or your own
 
-Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. While Included runs, a bar shows how much of this month's use is gone and when it resets.
+Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. **AI** says which one is doing the work. While Included runs, a bar shows how much of this month's use is gone and when it resets.
 
 The bar shows full once what's left of the month is too little for the next request.
 
@@ -110,7 +110,9 @@ If your AI provider refuses your API key or its billing before your first look, 
 
 On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
 
-For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. The same line shows on your setup page's AI step.
+For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. Under **AI** you also read "Your sign-in works. The limit resets at 16:30." You don't need to sign in again for a limit.
+
+After you signed in to ChatGPT or Claude again, **AI** tests it with one short question. It says "It works", or what's wrong. After a ChatGPT sign-in your Machine first starts up again, which takes about a minute.
 
 Your own model stays your main one: Included AI only stands in while the limit lasts, and the dashboard says "Using Included AI until your ChatGPT limit resets at 18:30." After the reset, your own model takes over again by itself. Once the month's included use is gone, the limit waits as before.
 
@@ -128,4 +130,4 @@ If a to-do's AI service is overloaded or briefly stops responding, the to-do car
 
 ## Change the main model
 
-The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change sign-in** under **AI**. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change your AI** under the model. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
