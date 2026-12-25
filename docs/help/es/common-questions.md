@@ -13,7 +13,7 @@ Pulsa **Enviar más tarde**, junto a **Enviar ahora**, y elige una hora. Se env�
 
 ## Retirar un correo o mensaje enviado
 
-No es posible una vez enviado. No se envía nada sin tu visto bueno, así que léelo primero en **Revisar y enviar**. Aun así, puedes detener algunos envíos: **Cancelar** uno que [se envía más tarde](send-later.md), o en [Hablar en vivo](talk-live.md); **Deshacer** aparece durante unos segundos después de dar el visto bueno, y **Dejar de enviar** detiene el resto de una serie de [seguimientos](follow-ups.md).
+No es posible una vez enviado. No se envía nada sin tu visto bueno, así que léelo primero en **Revisar y enviar**. Aun así, puedes detener algunos envíos: **Cancelar** uno que [se envía más tarde](send-later.md), o en [Hablar en directo](talk-live.md); **Deshacer** aparece durante unos segundos después de dar el visto bueno, y **Dejar de enviar** detiene el resto de una serie de [seguimientos](follow-ups.md).
 
 ## Dónde está un borrador
 
