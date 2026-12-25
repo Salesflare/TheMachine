@@ -94,7 +94,8 @@ def measure(engine, runs, many=8):
     model, ms = Model(), {name: [] for name in BUDGET}
 
     def finished(one, status='ok'):
-        assert one.over.wait(60) and one.status == status, (one.name, getattr(one, 'status', 'no end'))
+        if not one.over.wait(60) or one.status != status:
+            raise RuntimeError(f"{one.name}: {getattr(one, 'status', 'no end')}")
         return one
     finished(One(engine, model, 'warm'))
     for n in range(runs):

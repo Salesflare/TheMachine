@@ -20,7 +20,8 @@ def main():
     if model == '--pack':
         import numpy as np
         v = np.fromfile(folder / f'{name}.f32', np.float32).reshape(-1, dims)
-        assert len(v) == len(messages) + len(questions)
+        if len(v) != len(messages) + len(questions):
+            raise SystemExit(f'{name}.f32 has {len(v)} vectors for {len(messages)} messages and {len(questions)} questions')
         np.savez_compressed(folder / f'vec-{name}.npz', docs=v[:len(messages)], asks=v[len(messages):])
         return
     flat = lambda s, n: re.sub(r'\s+', ' ', s).strip()[:n]
