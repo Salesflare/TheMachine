@@ -18,7 +18,8 @@ const cgUsage=cls=>html`<a class="${cls}" href="${CG_USAGE}" target="_blank" rel
 let cgPaste=false;
 // How it ended, for a person (own_chatgpt.Attempt's outcomes). A work plan's admin setting is no error: cgAdmin's line says it, and OpenClaw's sign-in goes on
 const CG_WHY={other_account:()=>t('That was another ChatGPT account than before.'),
- declined:()=>t('It wasn’t allowed on ChatGPT’s page. You can try again.'),expired:()=>t('Nothing came back from ChatGPT. Try again.'),
+ // with a free plan OpenAI's own page leaves only Cancel, which comes back as this
+ declined:()=>t('It wasn’t allowed on ChatGPT’s page. You can try again.')+(cgMaybeFree()?' '+t('It needs a paid plan: Go, Plus, Pro or Business.'):''),expired:()=>t('Nothing came back from ChatGPT. Try again.'),
  turned_down:()=>t('ChatGPT didn’t accept this sign-in, so nothing changed. It needs a paid plan: Go, Plus, Pro or Business. If you have one, try again.'),
  openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),kept_before:()=>t('The new sign-in didn’t answer, so your Machine keeps the one it had.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.'),
  restarted:()=>t('Your Machine restarted before the sign-in was done. Try again.')};

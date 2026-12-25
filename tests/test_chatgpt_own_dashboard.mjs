@@ -89,6 +89,8 @@ try{
   for(const [plan,problem,shows] of [['plus',null,false],['plus','expired',false],['pro 5x','expired',false],[null,'expired',true],['enterprise','expired',true],['business',null,true],['team',null,true]]){kind=plan;own={...OUT,problem};await page.evaluate(()=>{cgTried=false});await read();await button('Continue with ChatGPT').waitFor();assert.equal(await setting.count(),shows?1:0,`${plan} ${problem}`)}
   // Free can't use it: said before the press where the plan isn't known
   for(const [plan,shows] of [['plus',0],['go',0],['business',0],[null,1]]){kind=plan;own={...OUT};await read();await button('Continue with ChatGPT').waitFor();assert.equal(await box.getByText('It needs a paid plan: Go, Plus, Pro or Business.').count(),shows,plan)}
+  for(const [plan,shows] of [['plus',0],['free',1],[null,1]]){kind=plan;own={...OUT,problem:'declined'};await read();await button('Continue with ChatGPT').waitFor();assert.equal(await box.getByText('It wasn’t allowed on ChatGPT’s page. You can try again. It needs a paid plan: Go, Plus, Pro or Business.').count(),shows,'declined '+plan)}
+  kind=null;own={...OUT};await read();
   await box.getByText('ChatGPT’s page will say it hasn’t verified The Machine. That’s expected.',{exact:true}).waitFor();
   kind=null;own={...OUT};await read();await setting.waitFor({state:'detached'});own={...OUT,waiting:true};await read();await button('Cancel').click();await setting.waitFor();
   kind='business';own={...OUT};await read();assert.equal(await setting.getAttribute('href'),'https://admin.openai.com/external-access?app=dynamic_agent&view=scopes');await shot('work-plan');

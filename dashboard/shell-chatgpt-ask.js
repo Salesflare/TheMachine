@@ -24,7 +24,7 @@ const cgAdmin=c=>{const plan=(state.model_status?.plan||'').split(' ')[0],tried=
  return c.problem==='not_allowed'||!c.ended&&(/^(business|team)$/.test(plan)||tried&&!/^(free|go|plus|pro)$/.test(plan))};
 const cgAdminSaid=()=>html`<small>${t('Your work plan needs one setting first: set Use ChatGPT plan to Allowed.')} <a class="link" href="${CG_ADMIN}" target="_blank" rel="noopener">${t('Open the setting')} ↗</a></small><small>${t('Not the admin?')} <button type="button" class="link" data-cg-note>${t('Copy a note for them')}</button></small>`;
 // Free can't use it: said before the press wherever the plan isn't known (known free: nothing is offered, chatgpt_own.chatgpt_own_free)
-const cgPaid=c=>!c.problem&&!c.signed_in&&!/^(go|plus|pro|business|team|enterprise|edu)\b/.test(state.model_status?.plan||'');
+const cgMaybeFree=()=>!/^(go|plus|pro|business|team|enterprise|edu)\b/.test(state.model_status?.plan||''),cgPaid=c=>!c.problem&&!c.signed_in&&cgMaybeFree();
 // OpenAI's page warns about every app that registers itself, as ours does: said before they see it
 const cgExpect=()=>html`<small class="cg-expect">${t('ChatGPT’s page will say it hasn’t verified The Machine. That’s expected.')}</small>`;
 // What it asks and what it gives, the same words in both places
