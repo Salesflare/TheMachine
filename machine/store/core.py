@@ -336,6 +336,9 @@ class StoreCore:
                 last = db.execute("SELECT max(ingested_at) FROM events WHERE kind='android.call'").fetchone()[0]
                 if len(live) == 1 and last and last >= live[0]['created_at']:
                     db.execute("UPDATE phone_devices SET calls_state='on' WHERE id=?", (live[0]['id'],))
+            # whether a phone's owner lets approved answers go out through its chat notifications (phone_reply.py)
+            if 'replies' not in {r['name'] for r in db.execute('PRAGMA table_info(phone_devices)')}:
+                db.execute('ALTER TABLE phone_devices ADD COLUMN replies TEXT')
             prompt_columns={r['name'] for r in db.execute('PRAGMA table_info(feedback_prompts)')}
             if 'attempted_at' not in prompt_columns:
                 db.execute('ALTER TABLE feedback_prompts ADD COLUMN attempted_at TEXT')

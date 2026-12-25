@@ -101,7 +101,7 @@ EVENING_VIEW = '#digest=evening'  # where the evening's notification opens: that
 MAIL_SUBJECT, MAIL_TEXT = 120, 4000
 # Phones with the mobile app: what Settings shows. The control plane holds their push tokens and sends the wakeups.
 APP_DEVICES = 'CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,platform TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL)'
-APP_KINDS = ('todo', 'result', 'reminder', 'digest', 'fleet', 'test', 'clear')  # the control plane's fixed text per kind; clear: none
+APP_KINDS = ('todo', 'result', 'reminder', 'digest', 'fleet', 'test', 'clear', 'sync')  # sync: shows nothing, the Android app asks for what waits. The control plane's fixed text per kind; clear: none
 APP_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 # The line a woken app shows ("Ready: Reply about the listing"), by the wakeup's tag: the same words as the web push,
 # short. Kept APP_LINE_DAYS, at most APP_LINES of them.

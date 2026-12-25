@@ -21,7 +21,7 @@ import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
-from machine.sources import browser_history, doc_shared
+from machine.sources import browser_history, doc_shared, phone_threads
 from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
@@ -530,13 +530,14 @@ class EventsStore:
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 
-    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on', calls=None):
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on', calls=None, replies=None):
         """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
         taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
         access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
         and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
         (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both.
-        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last.
+        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last. replies: whether its
+        owner lets approved answers go out through its chat notifications, the same way.
         False, writing nothing, when the phone's token ended (phone_revoke) after its request was let in, unless the same
         phone was set up again ('replaced', whose unread rows stay too): the check is this transaction's first write, so a
         Disconnect lands wholly before it or after it, never in between."""
@@ -550,7 +551,7 @@ class EventsStore:
             for entry in entries:
                 sealed = entry
                 if self.sealer:  # its words, and the account line Android shows with them, sealed; a call's number and name too
-                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text', 'number', 'name') if k in entry}}
+                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text', 'number', 'name', 'chat') if k in entry}}
                 accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
                                        'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
                                        (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
@@ -565,6 +566,8 @@ class EventsStore:
                            (stamp, accepted, device))
             if calls in ('on', 'off'):
                 db.execute('UPDATE phone_devices SET calls_state=? WHERE id=?', (calls, device))
+            if replies in ('on', 'off'):
+                db.execute('UPDATE phone_devices SET replies=? WHERE id=?', (replies, device))
         return accepted
 
     def android_feed_batch(self, account, rows, read_existing=True, settle=True, transport='existing_openclaw_feed'):
@@ -588,6 +591,8 @@ class EventsStore:
                     continue
                 old = db.execute("SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.notification_key_hash')=? ORDER BY occurred_at DESC,id DESC LIMIT 1",
                                  (account['id'],key)).fetchone() if read_existing else None
+                if old and old['kind'] in phone_threads.KINDS and any(raw['change'] != 'removed' for _, raw in entries):
+                    old = None  # a chat's message keeps its own words; only that its notification went is told to it
                 event = None
                 if old:
                     event = {k: old[k] for k in ('account_id','source_id','kind','occurred_at','title','body','deleted')}
@@ -805,6 +810,8 @@ class EventsStore:
                 if event['kind'] == 'android.notification' and event['metadata'].get('transport') in ('existing_openclaw_feed', 'machine_app'):
                     digest_event = {**event, 'metadata':{k:v for k,v in event['metadata'].items()
                         if k not in ('is_active','last_notification_event_ms','last_notification_event_id','updates_merged','snapshot_content_hash','snapshot_checked_at')}}
+                if event['kind'] in phone_threads.KINDS:  # whether its notification still shows: never a new version
+                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k not in phone_threads.FACTS}}
                 if event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict):
                     # Who on the team closed or answered it is kept beside, never a new version: a conversation read
                     # again for these alone is not reviewed again (its replies change its body and updated_at anyway)

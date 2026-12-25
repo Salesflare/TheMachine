@@ -248,9 +248,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('if (!linked(link, machine)) return Kept.REFUSED;', pairing)
         # "none" (never said yes: shown off, never asked) apart from "off" (went off after the yes: asked in Needs you)
         self.assertIn('return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";', upload)
-        self.assertEqual(upload.count(', access(c)), CallLogReader.on(c)));'), 2)
+        self.assertEqual(upload.count(', access(c)), CallLogReader.on(c))'), 2)
         # and whether it sends its calls now, on every post (the Machine's Android calls tile, phone_calls.state)
-        self.assertEqual(upload.count('post(c, p, url, PhoneCalls.said('), 2)
+        self.assertEqual(upload.count('PhoneCalls.said('), 2)
         self.assertEqual(upload.count('post(c, p, url, '), 2)
         # notifications said yes to with access already allowed (no new listener connect): the Machine hears it now
         self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
@@ -266,8 +266,8 @@ class MobileShellTest(unittest.TestCase):
         self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
         src = MOBILE / 'android/app/src'
         app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
-        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate', 'SignInAnswer']
-        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest',
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'PhoneChats', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate', 'SignInAnswer']
+        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'PhoneChatsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest',
                   'MicOriginTest', 'MicGateTest', 'SignInAnswerTest']
         for name in pure:  # pure: nothing of Android, so these run anywhere
             self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)

@@ -65,7 +65,7 @@ from machine import services as service_registry, stamps, todo_states
 from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
-from machine.sources import phone_chats
+from machine.sources import phone_chats, phone_threads
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
 from machine.work_or_personal import account_side, OWN_LIFE, own_life  # noqa: F401 (handed out as graph.<name> too)
@@ -371,6 +371,8 @@ def _touches(kind, m, owner, wrote_to):
         return __import__('machine.sources.phone_calls', fromlist=['touches']).touches(m, WEIGHTS)
     if kind == phone_chats.KIND:  # a chat only the phone's notifications show, by the full name on it
         return phone_chats.touches(m, WEIGHTS)
+    if kind in phone_threads.KINDS:  # the same people, from the chat's own message list
+        return phone_threads.touches(kind, m, WEIGHTS)
     if kind == 'telegram.message':
         # A private chat's ID is the other person's Telegram user ID; in a group, the sender's. Never the owner.
         chat, mine = str(m.get('chat_id') or ''), m.get('from_me') is True
@@ -493,6 +495,8 @@ def thread_key(kind, m):
         return 'wa:' + str(m['chat_id']), False
     if kind in ('telegram.message', 'signal.message', 'imessage.message') and m.get('chat_id'):
         return ('tg:' if kind == 'telegram.message' else 'sig:') + str(m['chat_id']), False
+    if kind in phone_threads.KINDS and m.get('chat_id'):
+        return str(m['chat_id']), False
     if kind in ('linkedin.message', 'x.dm') and m.get('conversation_id'):
         return kind + ':' + str(m['conversation_id']), False
     if kind == 'x.mention' and m.get('conversation_id'):
@@ -3608,7 +3612,7 @@ def project_card(db, node_id):
 
 
 MESSAGE_KINDS = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'intercom.conversation', 'x.dm',
-                 'ms_graph.message', 'outlook.message')
+                 'ms_graph.message', 'outlook.message', 'messenger.message', 'instagram.message')
 
 
 def org_card(db, domain):

@@ -11004,6 +11004,8 @@
  },
  "{} message": "{}-Nachricht",
  "{} message from {}": "{}-Nachricht von {}",
+ "{} message sent at {}.": "{}-Nachricht um {} gesendet.",
+ "{} message sent.": "{}-Nachricht gesendet.",
  "{} message to {}": "{}-Nachricht an {}",
  "{} messages": {
   "one": "{} Nachricht",

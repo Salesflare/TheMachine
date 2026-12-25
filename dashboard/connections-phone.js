@@ -10,8 +10,21 @@ function phoneBody(s,back){const h=[];
  const p=s.phone;if(p)h.push(html`<p class="note">${!p.connected?t('{} is paired but not connected. Open the OpenClaw app on it.',p.name):!p.notifications?t('{} is connected. Now allow notification access for OpenClaw on the phone.',p.name):t('{} is connected. Adding its notifications…',p.name)}</p>`);
  if(!h.length)h.push(html`<p class="muted">Making a setup code…</p>`);
  return html`${h}<p class="muted">Waiting for your phone. This updates by itself.</p><div class="actions">${back}</div>`}
+// Messenger and Instagram chats (machine/sources/phone_threads.py, behind its flag): turned on and off in the app on the phone
+// itself, on its own screen, so the button says what this phone does (chatState, asked once; until then what the Machine
+// last heard from it) and another phone that sends them too is named; elsewhere the card only says they come in
+let chatsHere;
+const phoneChats=c=>{if(!c.phone_chats)return '';const mp=window.machinePhone,app=mp?.chatAccess,me=mp?.phoneId?.(),
+  sends=c.phones.filter(p=>p.chats),other=app?sends.filter(p=>p.id!==me).map(p=>p.label).join(', '):'';
+ if(app&&chatsHere===undefined){chatsHere=null;mp.chatState?.().then(v=>{chatsHere=v;refresh()},errCaught)}
+ const on=app&&chatsHere?chatsHere==='on':sends.some(p=>!app||p.id===me);
+ return html`${on?html`<p class="note">${t('Messenger and Instagram chats come in, and answers you approve go out through their notifications.')}${app?html` <button type="button" class="browser-link" data-phone-chats="off">${t('Turn off')}</button>`:''}</p>`
+  :app?html`<p class="note">${t('Read and answer Messenger and Instagram chats through their notifications.')} <button type="button" class="browser-link" data-phone-chats="on">${t('Turn on')}</button></p>`:''}${other?html`<p class="note">${t('Chats also come in from {}. Turn it off in the app there.',other)}</p>`:''}`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-phone-chats]');if(!b)return;
+ b.disabled=true;const want=b.dataset.phoneChats;
+ try{chatsHere=await window.machinePhone.chatAccess(want==='on');if(chatsHere===want){toast(want==='on'?t('Turned on'):t('Turned off'));refresh();setTimeout(refresh,3000)}}catch(err){errCaught(err)}b.disabled=false});
 // The Android card's phones (app-feed), each with Remove; none: where to turn it on. One phone the card is named after: no name again
-const phoneRows=c=>c.phones?.length?html`<ul class="crm-sync-list">${c.phones.map(p=>html`<li>${c.phones.length<2&&p.label===connTitle(c)?'':html`<b>${p.label}</b>`}<span class="muted">${p.access_off?t('Notification access is off on this phone'):p.last_seen?htmlT('Last heard {}',time(p.last_seen,true)):t('Not heard from yet')} · <button type="button" class="browser-link" data-phone-remove="${p.id}">${t('Remove')}</button></span></li>`)}</ul>`:html`<p class="note">${t('Open The Machine app on your phone and allow notification access.')}</p>`;
+const phoneRows=c=>c.phones?.length?html`<ul class="crm-sync-list">${c.phones.map(p=>html`<li>${c.phones.length<2&&p.label===connTitle(c)?'':html`<b>${p.label}</b>`}<span class="muted">${p.access_off?t('Notification access is off on this phone'):p.last_seen?htmlT('Last heard {}',time(p.last_seen,true)):t('Not heard from yet')} · <button type="button" class="browser-link" data-phone-remove="${p.id}">${t('Remove')}</button></span></li>`)}</ul>${phoneChats(c)}`:html`<p class="note">${t('Open The Machine app on your phone and allow notification access.')}</p>`;
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-phone-approve],[data-phone-remove]');if(!b)return;
  // the pairing request, shown while the OpenClaw app's setup code waits: Approve, a POST from this page to the account
  if(b.dataset.phoneApprove){b.disabled=true;

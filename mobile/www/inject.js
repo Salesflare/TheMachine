@@ -189,6 +189,10 @@
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
       window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}), false);
+      // Messenger and Instagram chats: their messages with their notifications, and approved replies through them
+      window.machinePhone.chatAccess = async on => (await ask('chats', on === false ? {off: true} : {show: true})).state === 'on' ? 'on' : 'off';
+      window.machinePhone.phoneId = () => device;
+      window.machinePhone.chatState = async () => (await ask('chats')).state === 'on' ? 'on' : 'off';
       window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
       window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
