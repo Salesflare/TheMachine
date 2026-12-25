@@ -50,7 +50,7 @@ from pathlib import Path
 
 import locale_prefs
 from machine.owner_error import OwnerError
-from machine import feature_flags, openclaw_cli, openclaw_use
+from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side
 from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
@@ -465,7 +465,8 @@ def direct(config, picked=True):
     """The way to OpenAI's transcription with the owner's own key, straight from here (`own_loop`, machine/engine/hearing.py),
     or None: then OpenClaw does it, as it does for a ChatGPT sign-in and for whoever set up sound there. picked: the owner
     chose OpenAI for this. Else only while their main model is OpenAI's: the one case where OpenClaw surely sends a clip to
-    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there)."""
+    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there); without OpenClaw that
+    model writes down everything, whatever the main one is."""
     if not feature_flags.on(config, 'own_loop'):
         return None
     from machine.engine import hearing, route  # here: only with the flag
@@ -476,7 +477,8 @@ def direct(config, picked=True):
     if media.get('audio') or media.get('models'):
         return None
     way = hearing.by(config)
-    return way if way and way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/')) else None
+    return way if way and way.kind() in ('openai', 'azure') and (
+        picked or main.startswith(way.provider + '/') or way.kind() == 'azure' and openclaw_off.on(config)) else None
 
 
 PROVIDERS_KEPT = 24 * 3600  # seconds

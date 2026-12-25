@@ -244,6 +244,7 @@ class Needs(Here):
         self.assertNotIn('ChatGPT', ' '.join(few))
         for words in ('ChatGPT plan is used', 'family members', 'voice notes', 'connector', 'Skills page'):
             self.assertIn(words, many)
+        self.assertNotIn('without web searches', many)  # OpenAI looks on the web over The Machine's own sign-in
 
     def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
         with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
