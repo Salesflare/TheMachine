@@ -3,7 +3,7 @@ title: Androidの通知
 area: connections
 summary: Androidスマートフォンの通知や通話を、The Machineアプリ経由で確認できます。
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ The Machineアプリでは、着信、発信、不在着信、拒否した通話
 ## できること
 
 通知を読み取り、許可すると通話も読み取ります。通知を開いたり、却下したりすることはありません。
-
-### MessengerとInstagramのチャット
-
-現在テスト中のため、まだすべての人が利用できるわけではありません。利用できる場合は、スマートフォンのアプリで**接続**を開き、AndroidからMessengerとInstagramのチャットの横にある**オンにする**を押します。最初に、データの送信先がアプリに表示されます。
-
-- 届く内容：MessengerまたはInstagramの通知に含まれるメッセージ、送信者、送信時刻です。自分が送った返信も含まれます。古いメッセージ、写真、ファイルは届きません。
-- 返信：承認した返信は、スマートフォンに届いたチャット通知を通じて、自分のアカウントから送信されます。テキストのみです。
-- 送信できない場合：チャットを読んだり、通知をスワイプして消したりして通知がなくなると、ここから返信を送信できません。その場合、Machineは送信されなかったことを伝え、代わりにMessengerまたはInstagramを開くよう案内します。スマートフォンの電源が切れている場合や、通信圏外の場合も同様です。自分でホストしているMachineで中継機能を使わない場合、スマートフォンを起動できません。送信時はアプリを開いたままにしてください。そうしないと送信されず、ToDoにその旨が表示されます。
-
-停止するには、同じ場所で**オフにする**を押します。すでに届いたメッセージはそのまま残ります。この操作で停止するのはこのスマートフォンのみです。ほかのスマートフォンからチャットが送信されている場合は、カードにそのスマートフォンの名前が表示されます。
 
 ## 接続する
 

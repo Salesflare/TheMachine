@@ -24,13 +24,12 @@ import sqlite3
 from machine.graph import core as graph
 import timeutil
 from machine import todo_states
-from machine.sources import phone_chats, phone_threads
+from machine.sources import phone_chats
 from machine.sources.android import android_app_shown
 
 # Message signals that count as contact, and the channel each is on (the words the card and the prompt use).
 CHANNELS = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.message': 'email', 'salesflare.email': 'email',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal', 'imessage.message': 'iMessage',
-            'messenger.message': 'Messenger', 'instagram.message': 'Instagram',
             phone_chats.KIND: 'a phone notification', 'linkedin.message': 'LinkedIn', 'x.dm': 'X', 'intercom.conversation': 'Intercom'}
 # Channels the person may use that this Machine may not sync: (channel, services that sync it, identifier prefixes and
 # person_facts fields that show they use it).
@@ -86,7 +85,7 @@ def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, a
     out = {'id': node_id, 'name': name, 'last': None, 'theirs': None}
     for r in rows:
         own = bool(mine(dict(r)))
-        note = r['kind'] == phone_chats.KIND or r['kind'] in phone_threads.KINDS and not own  # what the owner answered in that app is never seen, or seldom
+        note = r['kind'] == phone_chats.KIND  # what the owner answered there is never seen
         channel = android_app_shown(json.loads(r['metadata'] or '{}').get('package_name')) if note else CHANNELS[r['kind']]
         if out['last'] is None:
             out['last'] = {'at': r['occurred_at'], 'channel': channel, 'phone': note, 'mine': own, 'days': timeutil.days_since(r['occurred_at'], now)}

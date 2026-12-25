@@ -62,10 +62,6 @@ public class MachinePushService extends MessagingService {
 
     static void show(Context c, Map<String, String> data) {
         String kind = text(data.get("kind")), state = text(data.get("state")), tag = text(data.get("tag"));
-        if ("sync".equals(kind)) { // shows nothing: an approved reply waits for this phone (PhoneUpload)
-            if (PhoneUpload.chatsOn(c) && PhoneUpload.run(c)) PhoneUpload.soon(c);
-            return;
-        }
         if (!PushText.TAG.matcher(kind).matches() || !PushText.TAG.matcher(tag).matches()) return;
         if ("clear".equals(kind)) { // the to-do no longer waits (done, snoozed, sent, here or on another device)
             NoticeRetry.cancel(c, tag);

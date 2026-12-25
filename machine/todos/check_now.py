@@ -68,7 +68,7 @@ MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
 # on a doc, a payment, meeting notes)
 EMAIL_KINDS = (*MAIL_KINDS, 'salesflare.email', 'fleet.email', 'imap.message', 'email.message')
 CHAT_KINDS = ('slack.message', 'whatsapp.message', 'telegram.message', 'teams.message', 'linkedin.message', 'x.dm', 'x.message',
-              'intercom.conversation', 'sms.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message', 'fleet.message')
+              'intercom.conversation', 'sms.message', 'signal.message', 'imessage.message', 'fleet.message')
 OWN_KINDS = ('machine.', 'gateway.')  # The Machine's own logs and alerts: nothing that came in
 MAIL_CHECK_HOURS = 12        # the To-dos page says what the last check of new messages found for this long after it
 MAIL_CHECK_THREADS = 120     # its list sends every thread: a review reads at most RUN_SIGNAL_BUDGET (120) messages

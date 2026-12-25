@@ -258,28 +258,6 @@ Each notification's app, account line, title and text reach the Machine as they 
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on
 the phone or the Machine.
 
-## Chats from notifications (Android)
-
-Messenger and Instagram chats, behind the Machine's `phone_chats` flag. On the Machine: `machine/sources/phone_threads.py`
-and `machine/sending/phone_reply.py`.
-
-1. Their own yes: on the Android card in the app the owner taps **Turn on** (`machinePhone.chatAccess`), and the app's own
-   screen (`chats_*` strings) says what goes where and that approved replies go out. Kept for that one Machine
-   (`PhoneLink` `chats`); another Machine, signing out or removing the phone ends it. **Turn off** also takes the message
-   lists out of the lines that still wait, and the Machine takes no list from a phone that doesn't say `"replies": "on"`.
-   The button shows this phone's own state (`machinePhone.chatState`) and names another phone that still sends.
-2. `NotificationReader` then adds the notification's own message list (`MessagingStyle`: words, time, sender) to its line
-   (`PhoneChats.with`): at most 50 messages and 20,000 characters, the newest kept.
-3. Every upload says `"replies": "on"` or `"off"`. Each answer of a Machine with the flag on says `"chats": "on"`; without
-   it the phone sends plain notifications only, until an answer says so again. The answer to an upload that says on may hand
-   over one approved reply (`reply`: id, chat, body, and at_ms and sender of the message it answers), once. The Machine wakes the phone for it with a push that shows nothing (`sync`); without the
-   push it goes with the next upload, or not at all after a minute.
-4. `NotificationReader.reply` finds the live notification of exactly that chat (`PhoneChats.chatId`, the same id as the
-   Machine's) and runs its reply action. When the app gives the chat no id of its own, the notification must still hold the
-   message the reply answers, or a later one by the same sender in a chat of two (`PhoneChats.holds`): else it is `gone`. The next upload says what came of it (`replied`): `accepted` only once Android
-   delivered it to the chat app; `gone`, `no_reply`, `refused`, `off` or `away` when nothing went out; `unknown` when no answer
-   came back, and then it is never sent again.
-
 ## Calls (Android)
 
 The phone's calls (incoming, outgoing, missed, declined), so the Machine shows them with people. On the Machine:
@@ -426,7 +404,7 @@ npm run sync      # the Capacitor CLI, pinned, through npx
 **Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`.
 The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`) run with
 `./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest`. CI has no Android SDK: it runs only
-the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PhoneChatsTest`, `PushTextTest`, `SignInAnswerTest`) with the
+the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`, `SignInAnswerTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
 
@@ -500,8 +478,7 @@ Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) is not one of the per
 Declaration Form. What applies is Play's User Data policy: a prominent in-app disclosure and the owner's yes before
 any of it leaves the phone. That is the app's own screen (`notes_body`: each notification's app, account line, title
 and text go to the owner's Machine, on a hosted Machine kept on The Machine's servers), shown once per Machine before
-any token or upload, also when access was allowed in Android's settings directly. The messages in Messenger and
-Instagram notifications, and replies through them, need their own yes on a second screen (`chats_body`). Another Machine, also one saved by
+any token or upload, also when access was allowed in Android's settings directly. Another Machine, also one saved by
 signing in, or signing out asks again. Its strings are translated by hand in each `values-*`: the daily translator
 doesn't read these files, and a test checks that every language has them.
 

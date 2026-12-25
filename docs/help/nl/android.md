@@ -3,7 +3,7 @@ title: Android-meldingen
 area: connections
 summary: De meldingen en oproepen op je Android-telefoon, via de The Machine-app.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Je kunt het stoppen door de toegang tot de oproepgeschiedenis voor de The Machin
 ## Wat kan de app doen
 
 De app leest meldingen en, als je daarvoor toestemming geeft, ook je oproepen. Hij opent of sluit nooit een melding.
-
-### Messenger- en Instagram-chats
-
-Deze functie wordt getest en is nog niet voor iedereen beschikbaar. Als je hem hebt, open je **Koppelingen** en vervolgens Android in de app op je telefoon. Tik naast Messenger- en Instagram-chats op **Aanzetten**. De app vertelt eerst wat waar terechtkomt.
-
-- Wat binnenkomt: de berichten in een Messenger- of Instagram-melding, met de afzender en het tijdstip. Je eigen antwoorden staan er ook bij. Oudere berichten, foto's en bestanden blijven buiten beeld.
-- Antwoorden: een antwoord dat je goedkeurt, wordt via de chatmelding op je telefoon verstuurd, vanaf je eigen account. Alleen tekst.
-- Als het niet lukt: zodra de melding verdwenen is omdat je de chat hebt gelezen of weggeveegd, kan er vanaf hier geen antwoord meer worden verstuurd. Je Machine zegt dan dat er niets is verstuurd en biedt aan om in plaats daarvan Messenger of Instagram te openen. Hetzelfde geldt als je telefoon uitstaat of buiten bereik is. Een Machine die je zelf host, kan je telefoon niet wakker maken zonder onze relay. Houd de app open op je telefoon wanneer je iets verstuurt, anders wordt er niets verstuurd en staat dat bij de to-do.
-
-Tik op dezelfde plek op **Uitzetten** om te stoppen. Berichten die al zijn binnengekomen, blijven staan. Dit stopt alleen op deze telefoon. Op de kaart zie je welke andere telefoon de chats nog verstuurt.
 
 ## Koppelen
 

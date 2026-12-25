@@ -59,7 +59,7 @@ PROFILE_SKIP = re.compile(r'^(?:Sent (?:an? )?(?:image|photo|video|sticker|audio
                           r'\[(?:image|photo|video|sticker|audio|voice|document|gif|file)[^\]]*\]$|!\[)', re.I)
 
 
-OWN_KINDS = {'gmail.message': 'email', 'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal', 'imessage.message': 'iMessage', 'messenger.message': 'Messenger', 'instagram.message': 'Instagram', 'linkedin.message': 'LinkedIn', 'x.dm': 'X DM'}
+OWN_KINDS = {'gmail.message': 'email', 'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal', 'imessage.message': 'iMessage', 'linkedin.message': 'LinkedIn', 'x.dm': 'X DM'}
 
 
 # How the owner writes, per channel. A voice is a short block (a few lines); All holds what goes for every channel.
@@ -107,7 +107,7 @@ CHAT_LENGTH_COVERS = ('Still answer every question and request in their message,
                       'takes, never for greetings, thanks or a recap.')
 
 
-DRAFT_EVENT_KINDS = {'email': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'telegram': 'telegram.message', 'signal': 'signal.message', 'imessage': 'imessage.message', 'messenger': 'messenger.message', 'instagram': 'instagram.message', 'linkedin': 'linkedin.message', 'x': 'x.dm'}
+DRAFT_EVENT_KINDS = {'email': 'gmail.message', 'slack': 'slack.message', 'whatsapp': 'whatsapp.message', 'telegram': 'telegram.message', 'signal': 'signal.message', 'imessage': 'imessage.message', 'linkedin': 'linkedin.message', 'x': 'x.dm'}
 
 
 EVENT_CHANNELS = {kind: 'Email' if name == 'email' else name for kind, name in OWN_KINDS.items()}

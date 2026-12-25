@@ -12,14 +12,13 @@ from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.main import Store
 from machine.shared_graph import core as shared_graph, private
-from machine.sources import phone_threads
 from machine.store import events
 
 AT = '2026-12-01T00:00:00+00:00'
 KEYS = ('3', '7', 'a', 'A', 'wa:3', 'gm:7', 'é', "o'x")
 MADE = {'gmail.message': ('thread_id',), 'salesflare.email': ('thread_id',), 'slack.message': ('channel_id', 'message_ts', 'thread_ts'), 'whatsapp.message': ('chat_id',),
         'telegram.message': ('chat_id',), 'signal.message': ('chat_id',), 'imessage.message': ('chat_id',), 'linkedin.message': ('conversation_id',), 'x.dm': ('conversation_id',),
-        'x.mention': ('conversation_id',), 'intercom.conversation': ('conversation_id',), phone_threads.KINDS[0]: ('chat_id',), 'calendar.event': ('recurring_event_id',),
+        'x.mention': ('conversation_id',), 'intercom.conversation': ('conversation_id',), 'calendar.event': ('recurring_event_id',),
         'github.notification': ('repo', 'number'), 'docs.comment': ('file_id', 'comment_id'), 'notion.page': ()}
 
 
@@ -72,7 +71,7 @@ class OnlyYouNear(unittest.TestCase):
 
     def test_the_same_over_random_messages_projects_and_changes(self):
         found = 0
-        for seed in range(12):
+        for seed in range(13):
             rnd = random.Random(seed)
             with self.store.connect() as db:
                 for table in ('event_projects', 'graph_events', 'share_threads', 'projects'):
@@ -98,13 +97,13 @@ class OnlyYouNear(unittest.TestCase):
             if key := kinds.conversation_key(kind):
                 self.assertIn(key, message_seal.PLAIN_METADATA)
                 self.assertIn('named', graph.thread_key(kind, {key: 'named', 'message_ts': '1'})[0])
-        self.assertIsNone(kinds.conversation_key(phone_threads.KINDS[0]))
+        self.assertIsNone(kinds.conversation_key('github.notification'))
 
     def test_keys_that_read_as_one_another(self):
-        """A number and its text, a value written another way in Python than in SQL, a phone chat whose id is another kind's whole key."""
+        """A number and its text, a value written another way in Python than in SQL."""
         pairs = ((('gmail.message', {'thread_id': 7}), ('gmail.message', {'thread_id': '7'}), True), (('gmail.message', {'thread_id': True}), ('gmail.message', {'thread_id': 'True'}), True),
-                 (('gmail.message', {'thread_id': 1e20}), ('gmail.message', {'thread_id': '1e+20'}), True), ((phone_threads.KINDS[0], {'chat_id': 'wa:3'}), ('whatsapp.message', {'chat_id': '3'}), True),
-                 (('whatsapp.message', {'chat_id': '3'}), (phone_threads.KINDS[0], {'chat_id': 'wa:3'}), True), (('signal.message', {'chat_id': '3'}), ('imessage.message', {'chat_id': '3'}), True),
+                 (('gmail.message', {'thread_id': 1e20}), ('gmail.message', {'thread_id': '1e+20'}), True),
+                 (('signal.message', {'chat_id': '3'}), ('imessage.message', {'chat_id': '3'}), True),
                  (('gmail.message', {'thread_id': 2**63}), ('gmail.message', {'thread_id': str(2**63)}), True), (('gmail.message', {'thread_id': float('nan')}), ('gmail.message', {'thread_id': 'nan'}), True),
                  (('slack.message', {'channel_id': 'C', 'thread_ts': 'D:1.2'}), ('slack.message', {'channel_id': 'C:D', 'message_ts': '1.2'}), True),
                  (('gmail.message', {'thread_id': 'a'}), ('gmail.message', {'thread_id': 'A'}), False), (('gmail.message', {'thread_id': '3'}), ('salesflare.email', {'thread_id': '3'}), False),

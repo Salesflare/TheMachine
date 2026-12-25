@@ -3,7 +3,7 @@ title: Notificaciones de Android
 area: connections
 summary: Las notificaciones y llamadas de tu móvil Android, a través de la app The Machine.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Para dejar de enviar llamadas, desactiva el acceso al registro de llamadas para 
 ## Qué puede hacer
 
 Lee las notificaciones y, cuando des permiso, también tus llamadas. Nunca abre ni descarta una notificación.
-
-### Chats de Messenger e Instagram
-
-Estamos probando esta función y todavía no está disponible para todo el mundo. Si ya la tienes, abre **Conexiones** y luego Android en la app del móvil. Pulsa **Activar** junto a los chats de Messenger e Instagram. Antes, la app te explica qué información se envía.
-
-- Qué se recibe: los mensajes que aparecen en una notificación de Messenger o Instagram, quién los escribió y cuándo, incluidas tus propias respuestas. Los mensajes anteriores, las fotos y los archivos no se incluyen.
-- Respuestas: una respuesta que apruebes se envía desde tu propia cuenta a través de la notificación del chat en tu móvil. Solo se envía texto.
-- Si no puede enviarla: si la notificación ya no está porque leíste el chat o la quitaste, no se puede enviar la respuesta desde aquí. Tu Machine te dirá que no se envió nada y te ofrecerá abrir Messenger o Instagram. Lo mismo ocurre si el móvil está apagado o fuera de cobertura. Una Machine alojada por ti, sin nuestro servicio de retransmisión, no puede activar tu móvil. Mantén la app abierta en el móvil cuando envíes el mensaje; de lo contrario, no se enviará y la tarea te lo indicará.
-
-Pulsa **Desactivar** en el mismo lugar para dejar de usar esta función. Los mensajes que ya llegaron se mantienen. Solo se desactiva en este móvil; en la tarjeta se indica si otro móvil sigue enviando sus chats.
 
 ## Conectarla
 

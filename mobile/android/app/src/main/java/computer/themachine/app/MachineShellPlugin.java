@@ -326,9 +326,6 @@ public class MachineShellPlugin extends Plugin {
             case "calls": // the call log (CallLogReader), its own connection: with show, the app's own screen, then Android's question
                 calls(reply, id, m.optBoolean("show", false));
                 break;
-            case "chats": // Messenger and Instagram chats: with show, the app's own screen; with off, no more
-                chats(reply, id, m.optBoolean("show", false), m.optBoolean("off", false));
-                break;
             case "signedOut": // Sign out in the app (www/inject.js): this phone's pairing, its slug and the owner's yes go
                 PhoneUpload.unlink(getContext());
                 WearSync.onSignedOut(getContext());
@@ -455,34 +452,6 @@ public class MachineShellPlugin extends Plugin {
                     .show();
             } catch (RuntimeException e) {
                 // the page is gone
-            }
-        });
-    }
-
-    // -- chats (mobile/README.md, Chats from notifications): their own yes on the app's own screen, once per Machine,
-    // before any chat's messages go or a reply goes out. Notification access comes first. on or off; off turns it off.
-
-    private void chats(JavaScriptReplyProxy reply, String id, boolean ask, boolean off) {
-        Context c = getContext();
-        if (off) PhoneUpload.chats(c, false);
-        if (off || !ask || PhoneUpload.chatsOn(c) || !PhoneUpload.notesOn(c) || !NotificationReader.allowed(c)) {
-            answer(reply, id, PhoneUpload.chatsOn(c) ? "on" : "off", null);
-            return;
-        }
-        bridge.executeOnMainThread(() -> {
-            try {
-                new androidx.appcompat.app.AlertDialog.Builder(getActivity())
-                    .setTitle(R.string.chats_title)
-                    .setMessage(R.string.chats_body)
-                    .setPositiveButton(R.string.calls_agree, (d, w) -> {
-                        PhoneUpload.chats(c, true);
-                        answer(reply, id, "on", null);
-                    })
-                    .setNegativeButton(R.string.notes_later, (d, w) -> answer(reply, id, "off", null))
-                    .setOnCancelListener(d -> answer(reply, id, "off", null))
-                    .show();
-            } catch (RuntimeException e) {
-                answer(reply, id, "off", null);
             }
         });
     }

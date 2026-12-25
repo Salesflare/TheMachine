@@ -3,7 +3,7 @@ title: Android-Benachrichtigungen
 area: connections
 summary: Die Benachrichtigungen und Anrufe auf deinem Android-Handy über die App von The Machine.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/phone_threads.py, machine/sending/phone_reply.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 translated: dfb0dac260bbdbec
 ---
@@ -38,16 +38,6 @@ Um die Übermittlung zu beenden, deaktiviere in den Android-Einstellungen den Zu
 ## Was möglich ist
 
 Die App liest Benachrichtigungen und, sobald du zustimmst, auch deine Anrufe. Sie öffnet und verwirft keine Benachrichtigungen.
-
-### Messenger- und Instagram-Chats
-
-Diese Funktion wird gerade getestet und ist noch nicht für alle verfügbar. Wenn sie für dich verfügbar ist, öffne in der App auf deinem Handy **Verbindungen**, dann Android, und tippe neben Messenger- und Instagram-Chats auf **Einschalten**. Die App erklärt zuerst, welche Daten wohin gehen.
-
-- Was eingeht: die Nachrichten aus Messenger- oder Instagram-Benachrichtigungen, mit Absender und Zeitpunkt. Auch deine eigenen Antworten sind dabei. Ältere Nachrichten, Fotos und Dateien werden nicht erfasst.
-- Antworten: Eine Antwort, die du freigibst, wird über die Chat-Benachrichtigung auf deinem Handy von deinem eigenen Konto aus gesendet. Nur Text.
-- Wenn es nicht funktioniert: Sobald die Benachrichtigung weg ist, weil du den Chat gelesen oder weggewischt hast, kann von hier aus keine Antwort mehr gesendet werden. Deine Machine teilt dir dann mit, dass nichts gesendet wurde, und bietet an, stattdessen Messenger oder Instagram zu öffnen. Dasselbe gilt, wenn das Handy ausgeschaltet oder nicht erreichbar ist. Eine Machine, die du selbst hostest und die unser Relay nicht nutzt, kann dein Handy nicht aktivieren. Lass die App beim Senden auf dem Handy geöffnet, sonst wird nichts gesendet und die Aufgabe weist darauf hin.
-
-Tippe an derselben Stelle auf **Ausschalten**, um die Funktion zu beenden. Bereits eingegangene Nachrichten bleiben erhalten. Die Funktion wird nur auf diesem Handy beendet. Auf der Karte wird jedes andere Handy angezeigt, das weiterhin Chats übermittelt.
 
 ## Verbinden
 
