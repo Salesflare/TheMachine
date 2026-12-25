@@ -4,9 +4,10 @@ text, a Notion page, an Obsidian note.
 
 - Kept: doc_about, one row per document and record; doc_about_state, which version of a document was read, against which
   names, and which wait to be read (read_at ''): a new or changed one is put there as it comes in. Both follow their
-  document (triggers on events, whoever writes).
+  document (triggers on events, whoever writes). The names are the number of the last change in them (doc_names.py).
 - Read in the background (step, every ten minutes from machine/app/workers.py): new and changed documents first, newest
-  first, then those read against other names than the Graph has now, at most once in AGAIN_HOURS each. STEP documents a
+  first, then those read against other names than the Graph has now, at most once in AGAIN_HOURS each: of these only
+  the ones with the words of a name that changed are read again, the others keep their answer. STEP documents a
   step, so at most HOUR an hour, PART in one write and a pause between, and none while a Do it or a review runs: nothing waits for it. A large vault takes
   a few hours the first time (evals/doc-about/README.md has the numbers).
 - Names: everyone in the Graph but the owner's own records and what The Machine's own tools are called (fact_links).
@@ -15,12 +16,11 @@ text, a Notion page, an Obsidian note.
   Work page. An organization has what is about it and its people. Never in an agent's Graph read or the team's Graph."""
 import collections
 import datetime as dt
-import hashlib
 import json
 import time
 
 from machine import apart, kinds, stamps
-from machine.graph import about_rules
+from machine.graph import about_rules, doc_names
 import timeutil
 
 KINDS = kinds.of(flag='notes')  # written out in the SQL below (a test holds them equal)
@@ -43,7 +43,8 @@ SCHEMA = (
     'CREATE TRIGGER IF NOT EXISTS doc_about_event_deleted AFTER UPDATE OF deleted ON events WHEN new.deleted=1 BEGIN '
     'DELETE FROM doc_about WHERE event_id=new.id; DELETE FROM doc_about_state WHERE event_id=new.id; END',
     'CREATE TRIGGER IF NOT EXISTS doc_about_event_gone AFTER DELETE ON events BEGIN '
-    'DELETE FROM doc_about WHERE event_id=old.id; DELETE FROM doc_about_state WHERE event_id=old.id; END')
+    'DELETE FROM doc_about WHERE event_id=old.id; DELETE FROM doc_about_state WHERE event_id=old.id; END',
+    *doc_names.SCHEMA)
 # the documents kept before these tables, once: each kind by its own index
 FIRST = """INSERT OR IGNORE INTO doc_about_state(event_id,version,names_hash,read_at)
  SELECT id,0,'','' FROM events WHERE kind='docs.page' AND deleted=0 UNION ALL SELECT id,0,'','' FROM events WHERE kind='notion.page' AND deleted=0
@@ -91,17 +92,19 @@ def records(db, config):
     return out, stands
 
 
-def names_hash(found):
-    return hashlib.sha256((RULES + repr(found)).encode()).hexdigest()[:16]
+def read_at_change(mark):
+    """The change of names (doc_names.py) a document was read at, or None: never, or by other rules."""
+    rules, _, change = str(mark or '').partition('.')
+    return int(change) if rules == RULES and change.isdecimal() else None
 
 
 GRAPH_READ = ('graph_who', 'links_shared', 'project_people', 'projects')  # the counters (machine/stamps.py) of what records reads
 LOOK_AGAIN = 3600  # seconds: the owner's own addresses and accounts, which records leaves out, have no counter
-_nothing = {}  # {database: (the counters, names_hash, when)} at the last look that found no document to read again
+_nothing = {}  # {database: (the counters, the names' mark, when)} at the last look that found no document to read again
 
 
 def step(store, config, limit=STEP, pause=PAUSE):
-    """One background step. Returns how many documents were read."""
+    """One background step. Returns how many documents were read, or keep their answer."""
     before = (timeutil.clock() - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
     with store.connect() as db:
         todo = [r[0] for r in db.execute(WAITING, (limit,))]
@@ -112,23 +115,36 @@ def step(store, config, limit=STEP, pause=PAUSE):
         if not todo and counters and counters == last and time.monotonic() - at < LOOK_AGAIN and not db.execute(OLDEST, (before, mark, 1)).fetchone():
             return 0  # the same names, and every document due was read against them: working them out took a second each time
         found, stands = records(db, config)
-        mark = names_hash(found)
+    names = about_rules.Names(found)
+    mark = f'{RULES}.{doc_names.keep(store.connect, doc_names.looks(names, stands))}'
+    with store.connect() as db:
         if len(todo) < limit and due:
             todo += [r[0] for r in db.execute(OLDEST, (before, mark, limit - len(todo)))]
         if not todo:
+            doc_names.tidy(db, RULES + '.')
             _nothing[str(store.path)] = counters, mark, time.monotonic()
             return 0
-    names = about_rules.Names(found)
+        since = [read_at_change(r[0]) for r in db.execute('SELECT names_hash FROM doc_about_state WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(todo),))]
+        since = [n for n in since if n is not None]
+        changes = doc_names.Changes(db, min(since)) if since else None
     for n in range(0, len(todo), PART):
         with store.connect() as db:
             if n and apart.running(db, config):
                 return n
-            rows = db.execute('SELECT id,version,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
-                              (json.dumps(todo[n:n + PART]),)).fetchall()
-        about = [(r['id'], r['version'], [i for record in read(names, r) for i in stands[record]]) for r in rows]
+            rows = db.execute('SELECT e.id,e.version,e.title,e.body,e.metadata,s.version was,s.names_hash FROM events e LEFT JOIN doc_about_state s ON s.event_id=e.id '
+                              'WHERE e.deleted=0 AND e.id IN (SELECT value FROM json_each(?))', (json.dumps(todo[n:n + PART]),)).fetchall()
+        about, same = [], []
+        for r in rows:
+            at = read_at_change(r['names_hash']) if r['was'] == r['version'] else None
+            if at is not None and changes and not changes.touch(at, *words_in(r)):
+                same.append((r['id'], r['version']))
+            else:
+                about.append((r['id'], r['version'], [i for record in read(names, r) for i in stands[record]]))
         with store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             now = timeutil.stamp()
+            # one that changed meanwhile waits to be read again: its version there is 0 (the triggers above)
+            db.executemany("UPDATE doc_about_state SET names_hash=?,read_at=? WHERE event_id=? AND version=? AND read_at>''", [(mark, now, i, version) for i, version in same])
             for event_id, version, nodes in about:
                 if not db.execute('SELECT 1 FROM events WHERE id=? AND version=? AND deleted=0', (event_id, version)).fetchone():
                     continue  # deleted while it was read, or changed: it waits to be read again
@@ -139,9 +155,14 @@ def step(store, config, limit=STEP, pause=PAUSE):
     return len(todo)
 
 
-def read(names, row):
+def words_in(row):
+    """(title, text, folder): the words of a document that say what it is about."""
     meta = json.loads(row['metadata'] or '{}') if isinstance(row['metadata'], str) else row['metadata'] or {}
-    return about_rules.judge(names, meta.get('doc_title') or row['title'], row['body'], str(meta.get('folder') or ''))
+    return meta.get('doc_title') or row['title'], row['body'], str(meta.get('folder') or '')
+
+
+def read(names, row):
+    return about_rules.judge(names, *words_in(row))
 
 
 def of(db, row):
