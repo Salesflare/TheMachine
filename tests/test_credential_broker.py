@@ -29,7 +29,7 @@ import types
 import unittest
 import unittest.mock
 
-from machine.credentials import CHATGPT, enabled, handover, refresh
+from machine.credentials import CHATGPT, enabled, handover, own_chatgpt, refresh
 from machine.credentials import __main__ as cli
 from machine.credentials import broker as broker_mod
 from machine.credentials.broker import Broker, Client, Refused, redact, serve
@@ -1513,6 +1513,24 @@ def installed_openclaw(test):
             test.fail('CI installs OpenClaw: this drift guard must run there')
         test.skipTest('OpenClaw is not installed here')
     return found
+
+
+class ATestStartedByHand(unittest.TestCase):
+    def test_it_never_reads_the_sign_ins_of_whoever_works_here(self):
+        with tempfile.TemporaryDirectory() as home:
+            place = Path(home) / vault_mod.PLACE
+            self.assertEqual(vault_mod.not_from_a_test(place, home=home), place)  # nothing there yet
+            place.mkdir(parents=True)
+            (place / vault_mod.VAULT).write_text('real')
+            for program in (None, 'python3 -m unittest', '/x/tests/test_help.py', '/usr/bin/pytest'):
+                with self.subTest(program), self.assertRaisesRegex(AssertionError, 'holds real ones'):
+                    vault_mod.not_from_a_test(place, program, home)
+            self.assertEqual(vault_mod.not_from_a_test(place, '/opt/the-machine/assistant.py', home), place)  # the app itself
+            self.assertEqual(vault_mod.not_from_a_test(place, home=str(Path(home) / 'other')), place)  # a home folder of its own
+            with unittest.mock.patch.object(vault_mod.Path, 'home', return_value=Path(home)), unittest.mock.patch.object(vault_mod, '_account_home', return_value=home):
+                self.assertRaises(AssertionError, vault_mod.folder, {})
+                self.assertRaises(AssertionError, own_chatgpt.status, {})
+                self.assertEqual(vault_mod.folder({'credential_broker_dir': '/made/up'}), Path('/made/up'))
 
 
 class OpenClawCellSqlTest(unittest.TestCase):
