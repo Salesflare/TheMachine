@@ -307,7 +307,7 @@ def validate(value, found, config):
         keep += ('file_id', 'folder', 'url') + (('from_name',) if op == 'move' else ('comment_id', 'comment_by', 'comment_text') if op == 'reply' else ())
     if op in ('folder', 'upload', 'move'):
         keep += ('to_url',)
-    result = {'kind': KIND, 'op': op, **{k: about[k] for k in keep if k in about}, **({'label': value['label']} if value.get('label') else {})}
+    result = {'kind': KIND, 'op': op, **{k: about[k] for k in keep if k in about}, 'label': label(value)}
     if op == 'folder':
         if about.get('same_name'):
             raise OwnerError(f'“{about["to"]}” has a folder “{value["name"].strip()}” already: use that one, id {about["same_name"][0]}.')
@@ -335,7 +335,7 @@ def what(action):
 
 
 def label(action):
-    return action.get('label') or {'folder': 'Make folder', 'upload': 'Add to Drive', 'move': 'Move in Drive', 'rename': 'Rename in Drive', 'reply': 'Post reply'}[action['op']]
+    return str(action.get('label') or '') or {'folder': 'Make folder', 'upload': 'Add to Drive', 'move': 'Move in Drive', 'rename': 'Rename in Drive', 'reply': 'Review and post'}[action['op']]
 
 
 def done(action):
