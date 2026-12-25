@@ -305,6 +305,7 @@
     requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
       .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
     off, followed: () => heard ? !heard.defaultPrevented : null,
+    called: el => shown(name(el, said.get(ids.get(el))?.[0] || role(el))),
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
     state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),
     framed: (x, y) => { let hit = document.elementFromPoint(x, y); while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y);

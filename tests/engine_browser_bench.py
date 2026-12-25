@@ -58,7 +58,7 @@ def holds(place, target, check):
 
 
 def run(task, name, place, model, effort, show, origin):
-    tool, items = browser.Browser({}, where=place), [{'role': 'user', 'content': task['ask']}]
+    tool, items = browser.Browser({}, where=place, owner=lambda: False, commands=True), [{'role': 'user', 'content': task['ask']}]
     used = {'turns': 0, 'calls': 0, 'input': 0, 'cached': 0, 'output': 0, 'tool_s': 0.0}
     before = finals(origin)
     started, answer, reached = time.monotonic(), '', None
