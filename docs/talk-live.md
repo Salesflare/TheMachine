@@ -90,7 +90,7 @@ session on time, whatever the page does; the sound still goes directly between t
 
 - The answer says how long this one may last (`seconds`), and whether that is all that is left of the month (`last`): the bar
   counts down from there.
-- Before the first one, an owner who isn't on Included AI agrees to one sentence (`CONSENT`, the field `talk_consent`). The
+- Before the first one, every owner agrees to one sentence (`CONSENT`, the field `talk_consent`), also one on Included AI. The
   control plane keeps the day.
 - When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
   page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection.
