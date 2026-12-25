@@ -701,5 +701,9 @@ class RecapApp:
     def still_needed_step(self, current=None):
         """Still needed? (machine/todos/still_needed.py): asks once on each open to-do nobody touched for a week, and ends the question
         of one that closed. current: an ISO time (tests)."""
-        with self.store.connect() as db:
-            return FirstLookStore.still_needed_ask(db, current or now(), lambda row: looks_done(row) or waits_on_others(row), local_tz())
+        asked = current or now(), lambda row: looks_done(row) or waits_on_others(row), local_tz()
+        with self.store.connect() as db:  # read first: on a cold disk these reads took seconds, and every write waited
+            if not FirstLookStore.still_needed_news(db, *asked):
+                return []
+        with self.store.connect() as db:  # the same again, now with the lock: whatever changed in between counts
+            return FirstLookStore.still_needed_ask(db, *asked)

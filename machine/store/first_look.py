@@ -250,6 +250,13 @@ def still_needed_ask(db, stamp, skip=lambda row: False, tz=dt.timezone.utc):
     return [r['id'] for r in rows]
 
 
+def still_needed_news(db, stamp, skip=lambda row: False, tz=dt.timezone.utc):
+    """Whether still_needed_ask has anything to write: a question to end or to ask. Reads only."""
+    ended = db.execute("SELECT 1 FROM recap_items r LEFT JOIN suggestions s ON s.id=r.ref WHERE r.kind=? AND r.status='open' "
+                       f"AND COALESCE(s.status,'rejected') IN {todo_states.sql(todo_states.CLOSED)} LIMIT 1", (still_needed.KIND,)).fetchone()
+    return bool(ended or still_needed.due(db, stamp, skip, tz))
+
+
 def greeting_on(db, at):
     """The hello's first view is now (`at`), whatever was decided before: for the sandbox, whose sample history is
     older than its owner's first look (the site demo shows the first view)."""
@@ -504,6 +511,8 @@ class FirstLookStore:
     greeting_name = staticmethod(greeting_name)  # a function of db, at the top of this module
 
     still_needed_ask = staticmethod(still_needed_ask)  # a function of db, at the top of this module
+
+    still_needed_news = staticmethod(still_needed_news)  # a function of db, at the top of this module
 
     greeting_on = staticmethod(greeting_on)  # a function of db, at the top of this module
 

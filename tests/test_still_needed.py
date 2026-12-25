@@ -1,8 +1,10 @@
 """Still needed? (machine/todos/still_needed.py): an open to-do nobody touched for a week asks once, with the weekly recap's Drop and
 Keep; Keep never asks again, Drop is Not needed, and no answer folds it out of the way instead of deleting it. Made-up
 to-dos only; nothing is sent."""
+import contextlib
 import datetime as dt
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -89,6 +91,35 @@ class StillNeeded(unittest.TestCase):
         self.assertEqual(self.shown(old)['id'], self.rows(old)[0]['id'])
         self.assertIsNone(self.shown(fresh))
         self.assertEqual(self.step(ago(-2)), [fresh])  # two days later it is a week old too
+
+    def beside(self, *writes):
+        """One step with these writes made by another connection while it first reads the to-dos: they never wait for it."""
+        real, left = still_needed.due, list(writes)
+
+        def due(*args):
+            found = real(*args)
+            if left:
+                with contextlib.closing(sqlite3.connect(self.config['database'], timeout=0)) as other, other:
+                    for sql, *given in left:
+                        other.execute(sql, given)
+                left.clear()
+            return found
+        with patch.object(still_needed, 'due', due):
+            return self.step()
+
+    def test_other_writes_never_wait_while_it_looks_and_what_they_changed_counts(self):
+        done, old = self.card('Send Ayla the quote', 8), self.card('Book the venue', 9)
+        self.assertEqual(self.beside(("UPDATE suggestions SET status='completed' WHERE id=?", done)), [old])
+        self.assertEqual((self.rows(done), len(self.rows(old))), ([], 1))
+
+    def test_a_question_whose_to_do_closed_or_went_ends_with_nothing_new_to_ask(self):
+        closed, gone = self.card('Send Ayla the quote', 8), self.card('Book the venue', 9)
+        self.step()
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (closed,))
+            db.execute('UPDATE recap_items SET ref=? WHERE ref=?', ('gone', gone))
+        self.assertEqual(self.step(), [])
+        self.assertEqual([r['status'] for sid in (closed, 'gone') for r in self.rows(sid)], ['closed', 'dropped'])
 
     def test_each_kind_of_touch_counts(self):
         opened, chat, edited, message = (self.card(t, 10) for t in ('Opened', 'Chatted', 'Edited', 'New message'))
