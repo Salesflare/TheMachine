@@ -72,7 +72,7 @@ Only when a newer message below shows it was already answered or handled, by any
 {end}
 <one JSON object>
 
-The JSON: {{"reply_to": <the event id it answers, from the list below>, "body": "<a note to the owner, one or two short plain sentences: what the draft says or decides, and anything they should check; it doesn't repeat that it wasn't sent>", "needs": "<what the owner does now, usually: check the draft and send it>", "still_owed": {{"what": "...", "due": "YYYY-MM-DD"}}, "response_options": {{...}}}}. Leave out still_owed and response_options when they don't apply.
+The JSON: {{"reply_to": <the event id it answers, from the list below>, "body": "<a note to the owner, one or two short plain sentences: what the draft says or decides, and anything they should check; it doesn't repeat that it wasn't sent>", "needs": "<what the owner does now, in their language, usually: check the draft and send it>", "still_owed": {{"what": "...", "due": "YYYY-MM-DD"}}, "response_options": {{...}}}}. Leave out still_owed and response_options when they don't apply.
 
 How the draft is right:
 - When something here shows the other person is in another time zone, or they named one, say with every time which zone it is in: the owner's, by the name it has below, and theirs too when they named it. Otherwise give times without a zone, as people do.

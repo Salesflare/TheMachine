@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+import locale_prefs
 import model_fallback
 from machine.runs import run_record
 import timeutil
@@ -494,7 +495,7 @@ class Runner:
             return
         begun, broke = time.monotonic(), None
         said = checks.instead(run, said)
-        output = HANDED_ON if run.handed else checks.before(run, said['name'], said['arguments'], self.now())
+        output = HANDED_ON if run.handed else checks.before(run, said['name'], said['arguments'], self.now(), lambda action: self.theirs(run, action), locale_prefs.language_of(self.app.config))
         run.held, held = said if output else run.held, bool(output)
         try:
             output = output or tools.call(run, said['call'], said['name'], said['arguments'])
@@ -514,6 +515,16 @@ class Runner:
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+
+    def theirs(self, run, action):
+        """The texts of the to-do's messages a draft may answer: an email's only when it goes to someone on them, as another person may have another
+        language. None when the owner's notes set a language: that goes above theirs."""
+        if self.app.notes_set_language() is not False:
+            return []
+        with self.app.store.connect() as db:
+            row = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=?', (run.job,)).fetchone()
+        to = [found.lower() for found in checks.MAIL.findall(str(action.get('to') or ''))]
+        return [m['body'] for m in (self.app.to_do_messages(row[0]) if row else ()) if not to or any(a in m['who'] for a in to)]
 
     @staticmethod
     def save_held(run):

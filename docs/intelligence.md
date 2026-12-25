@@ -1432,6 +1432,26 @@ unclear one: the result is saved as it is. The log line `words only check` has c
 languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
 sum up what is in it.
 
+### The language of a result and of a draft
+
+What the owner reads is in the dashboard's language, and a draft is in the language of the message it answers. Said once, in English
+and far above, the smallest models followed what they had read last instead. So a run's start message ends on it, in a few lines
+(`i18n.last_line`, in every language of the dashboard, in that language itself):
+
+- **The owner's text:** result, title, steps, questions and the answer in the chat in their language. Where they wrote something themselves,
+  their own message may change that.
+- **A draft:** the language of the to-do's messages is named ("so a draft that answers them is in French too"), when it can be told for sure
+  (`machine/search/languages.py`). Otherwise notes that describe someone's "short English emails" had a small model answer a French mail
+  in English.
+- **The owner's rule goes above it** ("always write in English"). Whether their notes hold one, the sign-in's small model says with a yes or
+  no (`machine/app/draft_language.py`), a few notes at a time and once for each while the app runs. A rule, no clear answer within 3 seconds,
+  or a model the question isn't measured on: no language is named. Measured on made-up notes in the dashboard's languages
+  (`evals/regeneration/draft_language_calibrate.py`).
+
+In The Machine's own engine a save is also looked at (`machine/engine/checks.py`): text for the owner that is clearly in another language, or a
+draft that is, goes back to the run once, and so does a blocker's reason. A line of a few words counts only when it is plainly English. The same again
+is saved as it is.
+
 ## What a prompt reads
 
 When a preparation makes a choice that isn't obvious from the request, the same `prepare` call can optionally give

@@ -66,8 +66,9 @@ def trimmed(build, parts, order, room):
 class StartMessage:
     """The base (always), then blocks (by rank, when they don't all fit), then the tail (always)."""
 
-    def __init__(self, limit, tail=''):
+    def __init__(self, limit, tail='', last=''):
         self.limit, self.tail, self.base, self.blocks = limit, tail, '', []
+        self.last = last  # after everything: what the model must not lose sight of (i18n.last_line)
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
         self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
         self.spans, self.marked = {}, time.monotonic()
@@ -87,7 +88,7 @@ class StartMessage:
         return ','.join(f'{n}:{s:.1f}' for s, n in spans) or '-'
 
     def base_room(self):
-        return self.limit - RESERVE - len(self.tail)
+        return self.limit - RESERVE - len(self.tail) - len(self.last)
 
     def add(self, name, text, rank, left=None):
         """One block, in the message's order. left(): called when it is left out."""
@@ -107,7 +108,7 @@ class StartMessage:
         for _, _, _, dropped in left:
             if dropped:
                 dropped()
-        return self.base + ''.join(b[1] for b in kept) + left_out([b[0] for b in left]) + self.tail
+        return self.base + ''.join(b[1] for b in kept) + left_out([b[0] for b in left]) + self.tail + self.last
 
 
 def left_out(names):
