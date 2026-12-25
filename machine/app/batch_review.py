@@ -119,6 +119,7 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id', 'gateway_message_id')
 SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')  # and next, waiting_on (batch_apply)
+PROJECT_NAME = 60  # characters, graph.project_id's most
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
@@ -193,6 +194,13 @@ def shaped(answer, key):
 def entries(answer, key):
     """The objects in an answer's list (shaped), the rest left out."""
     return shaped(answer, key)[0]
+
+
+def project_name(name):
+    """A project's name as graph.project_id takes it: a longer one ends at its last whole word that fits. One such name refused the
+    whole finish, twice, and with it the run (December 2026, a Dutch review)."""
+    name = ' '.join(name.split())
+    return name if len(name) <= PROJECT_NAME or name.startswith('project:') else name[:PROJECT_NAME + 1].rpartition(' ')[0].rstrip(' ,;:-') or name[:PROJECT_NAME]
 
 
 def message_ids(item):
@@ -305,11 +313,11 @@ class Answers:
             # a verdict shared_graph.judge can't take is no verdict: that thread stays the owner's until a review judges it
             if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and entry.get('share') in shared_graph.VERDICTS:
                 self.team[int(entry['event_id'])] = {**entry, 'event_id': int(entry['event_id'])}
-        self.stages += [s for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
+        self.stages += [{**s, **({'project': project_name(s['project'])} if s.get('project') else {})} for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
         if isinstance(answer.get('projects'), dict):
             for name, ids in answer['projects'].items():
                 if isinstance(name, str) and name.strip():
-                    self.projects.setdefault(name.strip(), []).extend(i for i in ids_in(ids) if i in batch)
+                    self.projects.setdefault(project_name(name), []).extend(i for i in ids_in(ids) if i in batch)
         if isinstance(answer.get('read'), dict):
             for group, ids in answer['read'].items():
                 if isinstance(group, str):
@@ -663,6 +671,8 @@ class BatchReviewApp:
                 told.insert(max(len(told) - 1, 0), refusal)
         for todo in entries(answer, 'todos'):
             args = picked(todo, TODO_KEYS)
+            if isinstance(args.get('project'), str):
+                args['project'] = project_name(args['project'])
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
             if 'newer_checked' in args:
                 args['newer_checked'] = ids_in(args['newer_checked'])

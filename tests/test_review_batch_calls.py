@@ -942,6 +942,20 @@ class BatchedReview(unittest.TestCase):
         big = [{'id': i, 'body': 'x' * 40000} for i in range(4)]
         self.assertEqual([len(c) for c in batch_review.chunks(big)], [2, 2])
 
+    def test_a_long_project_name_is_cut_at_a_word(self):
+        """Dutch and German names pass the 60 characters easily, and one refused the whole finish (seen December 2026)."""
+        from machine.graph import core as graph
+        long = 'Renovatie van de gezamenlijke boerderij in de Westhoek met de buren'
+        short = 'Renovatie van de gezamenlijke boerderij in de Westhoek met'
+        answers = batch_review.Answers()
+        answers.add({'projects': {long: [1], ' Acme  VAT ': [2]}, 'stages': [{'event_id': 1, 'project': long, 'stage': 'Won'}, {'event_id': 2, 'stage': 'Won'}]}, {1, 2})
+        self.assertEqual(answers.projects, {short: [1], 'Acme VAT': [2]})
+        self.assertEqual([s.get('project') for s in answers.stages], [short, None])
+        self.assertEqual(batch_review.project_name('x' * 80), 'x' * 60)
+        self.assertEqual(batch_review.project_name('a' * 60), 'a' * 60)
+        with self.store.connect() as db:
+            self.assertTrue(graph.project_id(db, batch_review.project_name(long), '2026-12-25T10:00:00+00:00'))
+
     def test_a_first_look_sorts_what_it_read(self):
         self.assertIn('first look', prompts.batch_prompt(['work'], [], {}, {}, first_look=True))
         self.assertNotIn('first look', prompts.batch_prompt(['work'], [], {}, {}))
