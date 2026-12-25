@@ -324,6 +324,9 @@ class Own(unittest.TestCase):
     def test_given_to_openclaw_later_it_is_no_longer_read(self):
         self.connect()
         self.settings.write_text(json.dumps({'channels': {'telegram': {'botToken': OURS}}}))
+        self.app.stop.set()  # the reader connect() started ends first
+        for reader in [t for t in threading.enumerate() if t.name == 'telegram']:
+            reader.join(5)
         waits = []
         self.app.stop = mock.Mock(wait=mock.Mock(side_effect=lambda seconds: waits.append(seconds) or len(waits) > 2))
         with mock.patch.object(bot, 'call', side_effect=AssertionError('read')):

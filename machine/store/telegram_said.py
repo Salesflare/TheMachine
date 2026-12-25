@@ -11,7 +11,7 @@ TURNS = 6           # what a new message goes on from
 
 
 def ensure(db):
-    db.execute('CREATE TABLE IF NOT EXISTS telegram_said(id TEXT PRIMARY KEY,asked TEXT NOT NULL,answered TEXT,suggestion_id TEXT,at TEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS telegram_said(id TEXT PRIMARY KEY,owner_wrote TEXT NOT NULL,machine_wrote TEXT,suggestion_id TEXT,at TEXT NOT NULL)')
 
 
 def _ago(**kw):
@@ -21,17 +21,17 @@ def _ago(**kw):
 def add(db, ident, asked):
     """False for a message that was answered already."""
     db.execute('DELETE FROM telegram_said WHERE at<?', (_ago(days=KEPT_DAYS),))
-    db.execute('INSERT OR IGNORE INTO telegram_said(id,asked,at) VALUES(?,?,?)', (ident, asked, _ago()))
-    return db.execute('SELECT 1 FROM telegram_said WHERE id=? AND answered IS NULL', (ident,)).fetchone() is not None
+    db.execute('INSERT OR IGNORE INTO telegram_said(id,owner_wrote,at) VALUES(?,?,?)', (ident, asked, _ago()))
+    return db.execute('SELECT 1 FROM telegram_said WHERE id=? AND machine_wrote IS NULL', (ident,)).fetchone() is not None
 
 
 def answered(db, ident, words, suggestion_id=None):
-    db.execute('UPDATE telegram_said SET answered=?,suggestion_id=? WHERE id=?', (words, suggestion_id, ident))
+    db.execute('UPDATE telegram_said SET machine_wrote=?,suggestion_id=? WHERE id=?', (words, suggestion_id, ident))
 
 
 def before(db, ident):
     """The turns before this one, oldest first: (asked, answered, the to-do it became)."""
-    rows = db.execute('SELECT asked,answered,suggestion_id FROM telegram_said WHERE id<>? AND answered IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS)).fetchall()
+    rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS)).fetchall()
     return [tuple(r) for r in reversed(rows)]
 
 
@@ -41,7 +41,7 @@ def asked_for(db):
 
 
 def cut_off(db):
-    return [tuple(r) for r in db.execute('SELECT id,asked FROM telegram_said WHERE answered IS NULL AND at>=? ORDER BY rowid', (_ago(minutes=AGAIN_MINUTES),))]
+    return [tuple(r) for r in db.execute('SELECT id,owner_wrote FROM telegram_said WHERE machine_wrote IS NULL AND at>=? ORDER BY rowid', (_ago(minutes=AGAIN_MINUTES),))]
 
 
 def drop(db, ident):

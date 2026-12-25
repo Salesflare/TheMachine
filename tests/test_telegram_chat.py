@@ -49,7 +49,7 @@ class Chat(own.Own):
 
     def kept(self):
         with self.store.connect() as db:
-            return [tuple(r) for r in db.execute('SELECT asked,answered,suggestion_id FROM telegram_said ORDER BY rowid')]
+            return [tuple(r) for r in db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said ORDER BY rowid')]
 
     def test_a_question_is_answered_and_the_next_goes_on_from_it(self):
         self.replies = [{'calls': [{'tool': 'list_todos', 'args': {}}], 'is': 'question'}, {'answer': 'Two: **call Sam** and [the offer](https://machine.example/x).'}]
@@ -214,7 +214,7 @@ class Chat(own.Own):
         self.assertEqual((self.prompts, self.kept()), ([], []))
 
     def test_the_words_are_sealed(self):
-        self.assertEqual(message_seal.DERIVED['telegram_said'], ('asked', 'answered'))
+        self.assertEqual(message_seal.DERIVED['telegram_said'], ('owner_wrote', 'machine_wrote'))
 
 
 for name in [n for n in dir(own.Own) if n.startswith('test_')]:

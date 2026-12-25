@@ -41,9 +41,9 @@ New to-dos, reminders and questions come there from then on. The latest messages
 
 In that bot, write or say what you want to know: "What did I promise Sam?" It looks in your messages, meetings, people and to-dos.
 
-- **Work** becomes a to-do and starts at once: "Write Sam that Friday is fine." The result comes back in Telegram. Nothing is sent without your OK.
-- **Photos and files**: send one with your question, or forward a message and say what to do with it.
-- **To go on**, just write: it remembers the last messages for a week. Send /new to start over.
+- Work becomes a to-do and starts at once: "Write Sam that Friday is fine." The result comes back in Telegram. Nothing is sent without your OK.
+- Photos and files: send one with your question, or forward a message and say what to do with it.
+- To go on, just write. It remembers the last messages for a week. Send /new to start over.
 
 **Disconnect**, in the same place, goes back to the old bot and removes the token from your Machine.
 
