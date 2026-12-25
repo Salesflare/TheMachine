@@ -272,12 +272,18 @@ class Base(unittest.TestCase):
         patcher = unittest.mock.patch.dict(os.environ, environ, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.sqlite((3, 53, 4))  # whatever this computer has
         self.oauth = FakeOAuth()
         self.addCleanup(self.oauth.close)
         self.openclaw = FakeOpenClaw(self.tmp / 'openclaw', self.oauth, layout=self.LAYOUT)
         self.clock = [time.time()]
         self.lines = []
         self.broker = self.make()
+
+    def sqlite(self, version):
+        patcher = unittest.mock.patch.object(openclaw_side, 'SQLITE', version)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def make(self, exchange=None, gate=None, on_rotated='sync'):
         vault = Vault(self.tmp / 'vault', key_source=FileKey(self.key_path), now=lambda: self.clock[0])
@@ -1144,6 +1150,36 @@ class ReviewTest(Base):
         with self.assertRaisesRegex(OpenClawError, 'not paused'):
             self.openclaw.side.write_chatgpt({'access': 'a_fake', 'refresh': 'rt_fake_new'}, before['refresh'])
         self.assertEqual(self.openclaw.chatgpt(), before)
+
+    def test_an_sqlite_that_damages_openclaws_database_never_writes_there(self):
+        side, before = self.openclaw.side, self.openclaw.chatgpt()
+        self.sqlite((3, 51, 1))
+        with unittest.mock.patch.object(side, 'pause') as pause:
+            with self.assertRaisesRegex(handover.HandoverError, 'take-over refused: .*SQLite 3.51.1 can damage'):
+                self.take_over()
+            pause.assert_not_called()  # OpenClaw goes on running
+        self.assertIsNone(self.record())
+        with unittest.mock.patch.object(side, 'paused', return_value=True), self.assertRaisesRegex(OpenClawError, 'nothing changed'):
+            side.write_chatgpt({'access': 'a_fake', 'refresh': 'rt_fake_new'}, before['refresh'])
+        self.assertEqual(self.openclaw.chatgpt(), before)
+        self.sqlite((3, 51, 2))
+        self.take_over()
+
+    def test_a_service_that_already_owns_it_leaves_renewing_to_openclaw(self):
+        self.take_over()
+        self.sqlite((3, 45, 1))
+        before = self.record()['refresh_token']
+        with unittest.mock.patch.object(self.openclaw.side, 'pause') as pause:
+            for _ in range(2):
+                self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'waiting')
+            with self.assertRaisesRegex(OpenClawError, 'can damage'):
+                self.broker.on_rotated(CHATGPT, self.record())
+            pause.assert_not_called()
+        self.assertEqual(self.record()['refresh_token'], before)  # not spent: OpenClaw still holds it too
+        self.assertEqual([a['kind'] for a in self.broker.alerts], ['openclaw_unsafe_sqlite'])
+        self.assert_signed_in()
+        self.assertEqual(handover.hand_back(self.broker, self.openclaw.side), 'done')  # the way out stays: nothing to write
+        self.assert_signed_in()
 
     def test_gateway_units_and_state_found_as_onboarding_does(self):
         config = {'openclaw_state': str(self.openclaw.db_path)}  # onboarding's setting; no pause commands

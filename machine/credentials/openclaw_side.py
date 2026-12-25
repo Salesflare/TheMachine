@@ -66,6 +66,10 @@ CELL_UPSERT = {
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
 
 
+SQLITE = sqlite3.sqlite_version_info  # the one Python has
+SAFE_SQLITE = (3, 51, 2)  # the lowest one tried that keeps OpenClaw's database whole: 3.45.1 (Ubuntu 24.04), also with Ubuntu's fix of 3.45.1-1ubuntu2.13, damaged it
+
+
 class OpenClawError(RuntimeError):
     """OpenClaw's store can't be read or written safely now; nothing was changed. Never holds a token."""
 
@@ -188,6 +192,14 @@ def _chatgpt(store, named=frozenset()):
     return pid, cred
 
 
+def no_write():
+    """Why this Python must not write into OpenClaw's own database, or None. Python writing to it while its Gateway (newer SQLite) starts and
+    is killed damaged it in every try with 3.45.1. Reading is fine, and so is a copy nobody else has open (carry_signins)."""
+    if SQLITE < SAFE_SQLITE:
+        return f"this computer's SQLite {'.'.join(map(str, SQLITE))} can damage OpenClaw's database; {'.'.join(map(str, SAFE_SQLITE))} or newer is needed"
+    return None
+
+
 def _open(path, write=False):
     if write:
         return contextlib.closing(sqlite3.connect(str(path), timeout=10, isolation_level=None))
@@ -242,6 +254,11 @@ class Side:
             raise OpenClawError('OpenClaw\'s ChatGPT sign-in changed while reading')
         return {**{k: found[1].get(k) for k in TOKEN_FIELDS}, 'profile': pid, 'database': str(path)}
 
+    def holds(self, tokens):
+        """Whether OpenClaw's store has this very pair, so there is nothing to write."""
+        found = self.read_chatgpt() or {}
+        return bool(found) and all(found[k] == tokens.get(k) for k in ('access', 'refresh'))
+
     def read_api_keys(self):
         """OpenClaw's inline API keys: [{profile, provider, key}]. A key OpenClaw resolves from a SecretRef is left
         where it is (it has an owner already)."""
@@ -265,6 +282,10 @@ class Side:
         path, cell, pid = self.locate()
         if not path:
             raise OpenClawError('OpenClaw has no ChatGPT sign-in to write into')
+        if self.holds(tokens):
+            return 'already'
+        if why := no_write():
+            raise OpenClawError(f'{why}; nothing changed')
         try:
             return self._write(path, cell, pid, tokens, expect)
         except sqlite3.Error:
