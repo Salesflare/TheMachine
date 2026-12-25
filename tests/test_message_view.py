@@ -127,6 +127,10 @@ SAMPLES = {
                                  'from': 'sweeper[bot]', 'source_url': 'https://github.example/acme/widgets/issues/812'}),
     'github.ci': ev('gh', 'ci:1', 'github.ci', '[widgets] Tests failed on main', 'Commit: Fix the export limit\nBy: kit',
                     **{'repo': 'acme/widgets', 'from': 'kit', 'source_url': 'https://github.example/acme/widgets/actions/runs/1'}),
+    'github.check': ev('gh', 'check:acme/widgets:1', 'github.check', '[widgets] Tests failed on main',
+                       'A failed check in acme/widgets, on main (the default branch).\nCommit 1a2b3c4: Fix the export limit\nBy: kit\n\n'
+                       'Tests: unit, at the step "Run tests"\n```\nexpected 12 to equal 13\n```',
+                       **{'repo': 'acme/widgets', 'from': 'kit', 'source_url': 'https://github.example/acme/widgets/actions/runs/2'}),
     'shortcut.move': ev('sc', 's1', 'shortcut.move', 'Export to CSV',
                         'Moved: In progress → Done\nCurrent story context (may be newer than this move):\nCurrent state ID: 500000012\n'
                         'Owner IDs: 6512c1d2-1111-4222-8333-944455556666\nRequested by: 6512c1d2-1111-4222-8333-944455556666\nDeadline: 2026-11-13T00:00:00Z\n'

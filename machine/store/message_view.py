@@ -1351,7 +1351,7 @@ def shape(kind, o, m):
         shape_notification(o, m, title)
     elif kind == 'github.notification':
         shape_github(o, m)
-    elif kind in ('github.ci', 'github.check'):  # "[repo] CI failed on main": the repo in the header, who pushed once
+    elif kind in kinds.of(service='github'):  # "[repo] CI failed on main": the repo in the header, who pushed once
         o['title'] = re.sub(r'^\[[^\]\n]{1,100}\]\s*', '', o['title'])
         actor = str(m.get('from') or '')
         o['card'] = {'ref': str(m.get('repo') or ''), 'author': actor, 'bot': bool(actor and BOT.search(actor))}
