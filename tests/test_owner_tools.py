@@ -40,7 +40,7 @@ class Registry(unittest.TestCase):
             self.assertTrue(name in listed or owner_tools.EXCLUDED.get(name, '').strip(), f'{name}: run it on the owner surfaces, or say why not in EXCLUDED')
             self.assertFalse(name in listed and name in owner_tools.EXCLUDED, name)
         self.assertEqual(set(owner_tools.EXCLUDED) - set(ai_access.TOOLS), set())  # no reason left for a tool that is gone
-        self.assertEqual(set(owner_tools.SURFACES), {'slack', 'siri', 'android'})  # all of them ask through owner_tools.ask, with this one list
+        self.assertEqual(set(owner_tools.SURFACES), {'slack', 'telegram', 'siri', 'android'})  # all of them ask through owner_tools.ask, with this one list
 
     def test_sends_stay_behind_the_owners_confirmation(self):
         for name in ('send_draft', *ai_access.PEOPLE_TOOLS):

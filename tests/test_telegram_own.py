@@ -255,9 +255,9 @@ class Own(unittest.TestCase):
 
     def test_a_photo_alone_is_no_answer(self):
         self.connect()
-        self.reply(photo=[{'file_id': 'p'}])
-        self.assertEqual(self.feedback(), [])
-        self.assertIn('only read words', self.sent('sendMessage')[-1]['text'])
+        with mock.patch.object(taps.telegram_chat, 'take') as chat:
+            self.reply(photo=[{'file_id': 'p'}])
+        self.assertEqual((self.feedback(), chat.call_count), ([], 1))
 
     def test_an_answer_by_voice(self):
         self.connect()

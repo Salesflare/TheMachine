@@ -11,6 +11,7 @@ from pathlib import Path
 import i18n
 from machine.cards import action_busy, card_draft, snooze_choices
 from machine.config import LOG
+from machine.app import telegram_chat
 from machine.dashboard_link import dashboard_link
 from machine.delivery import deliver, telegram_bot as bot, telegram_review
 from machine import openclaw_cli, openclaw_gateway, todo_states
@@ -35,6 +36,7 @@ def listen(app, after=None):
     OpenClaw's: while its Gateway runs here (it is being turned off, or brought back) that is the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
     pause, owed, own = 0, [], bot.own(app.config).get('id')
     me = app.telegram_reader = object()
+    telegram_chat.resume(app)
     while not app.stop.wait(pause):
         if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
             return  # also when the same bot was connected again, which started a reader of its own
@@ -93,22 +95,25 @@ def handle(app, update):
         return
     if tap:
         Tap(app, tap).answer()
+    elif message.get('text') in ('/start', '/start machine'):
+        write(app, i18n.t('Your to-dos come here. You can also ask me anything here, or tell me what to do.'))
     elif message.get('text'):
         said(app, message)
     elif sound := message.get('voice') or message.get('audio'):
         threading.Thread(target=spoken, args=(app, message, sound), name='telegram-voice', daemon=True).start()  # taps go on meanwhile
     elif message.get('caption'):
         said(app, {**message, 'text': message['caption']})
-    elif message.get('reply_to_message'):
-        write(app, i18n.t('I can only read words here. Please send them as a reply to my question.'))
+    elif message.get('photo') or message.get('document'):
+        telegram_chat.take(app, message)
+    else:
+        write(app, i18n.t('I can’t read that here. Please write it in words.'))
 
 
 def spoken(app, message, sound):
     """A voice message, written down as those from WhatsApp are (machine/voice/voice_notes.py), then as if typed. The sound is kept nowhere."""
     text = ''
-    if message.get('reply_to_message') and not message.get('forward_origin'):
+    with telegram_chat.typing(app):
         try:
-            bot.call(app.config, 'sendChatAction', {'chat_id': str(app.config['telegram_owner']), 'action': 'typing'})
             with tempfile.TemporaryDirectory(prefix='telegram-voice-') as folder:
                 file = Path(folder) / 'voice.ogg'
                 file.write_bytes(bot.fetched(app.config, sound['file_id']))
@@ -116,23 +121,22 @@ def spoken(app, message, sound):
                 text = way == 'included' and voice_notes.included(app.config, file) or way == 'openclaw' and voice_notes.transcribe(app.config, file, openclaw_cli.run) or ''
         except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:
             LOG.info('telegram voice not written down error=%s', type(error).__name__)
-        if not text:
-            return write(app, i18n.t('I couldn’t make out that voice message. Please type it, as a reply to my question.'))
+    if not text:
+        return write(app, i18n.t('I couldn’t make out that voice message. Please type it, as a reply to my question.' if message.get('reply_to_message') else
+                                 'I couldn’t make out that voice message. Please type it.'))
     return said(app, {**message, 'text': text})
 
 
 def said(app, message):
-    """A reply to a to-do's question, else a word that chatting happens on the dashboard. What the owner forwards is someone else's
-    words, never their answer."""
+    """A reply to a to-do's question, else something for the chat (telegram_chat.py). What the owner forwards is someone else's words,
+    never their answer."""
     reply = message.get('reply_to_message') or {}
     result = {} if message.get('forward_origin') else app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'), 'bot': bot.own(app.config).get('id'),
                                            'reply_to_id': str(reply['message_id']) if reply.get('message_id') else ''})
     if result.get('cancelled'):
         write(app, i18n.t('Canceled.'))
     elif not result.get('handled'):
-        root = dashboard_link(app.config)
-        write(app, i18n.t(('Your to-dos come here.' if message['text'].startswith('/start') else 'This chat is for your to-dos. Ask me anything else on the dashboard.')
-                          if bot.own(app.config) else 'I can’t chat here right now. Ask me on the dashboard.'), [[{'text': i18n.t('Open'), 'url': root}]] if root else [])
+        telegram_chat.take(app, message)
 
 
 def write(app, text, rows=()):

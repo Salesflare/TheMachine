@@ -37,12 +37,12 @@ def help_text():
                   'channel everyone can read it. Add “tell me privately” to get it in a direct message. Nothing is sent without your OK.')
 
 
-def quick(text):
+def quick(text, help_words=None):
     """The words for a greeting, a thanks or help, which need no model, or None. Only the whole message, in any of the
     app's languages (i18n: the greetings and thanks each language lists); anything else goes to the model."""
     words = ' '.join(re.sub(r'[^\w\s]', ' ', str(text or '').casefold()).split())
     if words in ('', 'help') or words in phrases(i18n.t_everywhere('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening')):
-        return help_text()
+        return help_words or help_text()
     if words in phrases(i18n.t_everywhere('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks')):
         return i18n.t('You’re welcome.')
     return None
@@ -142,10 +142,10 @@ def asked(db, suggestion_id):
     return blocker_questions(row['questions']) if row else []
 
 
-def verdict_lines(card, waits=(), alone=False):
+def verdict_lines(card, waits=(), alone=False, thread=True):
     """(the JSON keys, the lines that explain them) of what the person's own message is: the bot's first reading of it,
-    in the tool loop's first reply (asked_plainly) or a turn of its own (verdict_prompt)."""
-    keys = '"is": "question" or "work" or "more" or "none", "points": string or null, "private": true or false'
+    in the tool loop's first reply (asked_plainly) or a turn of its own (verdict_prompt). thread: False where nobody else writes or reads (Telegram)."""
+    keys = '"is": "question" or "work" or "more" or "none", "points": string or null, "private": true or false' if thread else '"is": "question" or "work" or "more" or "none"'
     lines = [
         'is: what they want from their assistant, by what the message means, in any language.',
         '- question: they want to know something, or a change the tools make (a to-do done, snoozed or added), or they talk to you.',
@@ -153,9 +153,9 @@ def verdict_lines(card, waits=(), alone=False):
         'and nothing goes out without their OK.',
         *(['- more: it is about the work under way below: an answer, a change, a correction or a next step for it.'] if card else []),
         '- none: it asks nothing of anyone (a thank you, a remark).',
-        'points: the words in it, as written, that only the messages before it can explain ("this", "they", "that offer"). '
-        'null when it can be understood by itself or from what they asked before.',
-        'private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.',
+        *(['points: the words in it, as written, that only the messages before it can explain ("this", "they", "that offer"). '
+           'null when it can be understood by itself or from what they asked before.',
+           'private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.'] if thread else []),
         *(['The work under way was asked for privately. Add "open" to the JSON: true only when the message says its answer may now be given '
            'here in the conversation, where others read it; false when it does not say so.'] if card and alone else []),
         *(['', 'The work under way: ' + ai_access.untrusted(clean(card['title'], 200), 'messages')] if card else []),

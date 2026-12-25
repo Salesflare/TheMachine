@@ -1,9 +1,9 @@
 ---
 title: Telegram
 area: connections
-summary: Get your to-dos on Telegram, with the same buttons as the dashboard, through a bot of your own. Optional.
+summary: Get your to-dos on Telegram, with the same buttons as the dashboard, and ask The Machine anything there, through a bot of your own. Optional.
 covers: telegram
-code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, dashboard/settings-telegram-own.js
+code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
 ---
 ## What it does
@@ -35,7 +35,15 @@ Once Telegram is on, The Machine can have a bot that only it uses. Its buttons t
 2. In Settings, **Notifications**, next to Telegram, press **Set up**, paste the token and press **Connect**.
 3. Press **Open Telegram**, then Start in the new bot. Only you can do this: the bot answers nobody else.
 
-New to-dos, reminders and questions come there from then on. The latest messages in the old bot get a link to the dashboard in place of their buttons. Chat with The Machine on the dashboard or, as before, in the old bot.
+New to-dos, reminders and questions come there from then on. The latest messages in the old bot get a link to the dashboard in place of their buttons. You don't have to change anything else in @BotFather.
+
+## Ask it anything
+
+In that bot, write or say what you want to know: "What did I promise Sam?" It looks in your messages, meetings, people and to-dos.
+
+- **Work** becomes a to-do and starts at once: "Write Sam that Friday is fine." The result comes back in Telegram. Nothing is sent without your OK.
+- **Photos and files**: send one with your question, or forward a message and say what to do with it.
+- **To go on**, just write: it remembers the last messages for a week. Send /new to start over.
 
 **Disconnect**, in the same place, goes back to the old bot and removes the token from your Machine.
 

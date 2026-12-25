@@ -128,7 +128,8 @@ class TelegramOwnApp:
         LOG.info('telegram own bot on')
         threading.Thread(target=telegram_taps.listen, args=(self, after), name='telegram', daemon=True).start()
         try:
-            telegram_taps.write(self, i18n.t('Your to-dos come here from now on.'))
+            bot.call(self.config, 'setMyCommands', {'commands': [{'command': 'new', 'description': i18n.t('Start a new chat')}]})
+            telegram_taps.write(self, i18n.t('Your to-dos come here from now on. You can also ask me anything here, or tell me what to do.'))
         except (OSError, bot.Refused):
             pass  # only a hello
 

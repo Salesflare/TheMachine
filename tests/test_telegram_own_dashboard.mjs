@@ -11,7 +11,7 @@ const OFFERED={name:null,waiting:null,problem:null,links:false};let own,refuse;
 const p={phone:true,desktop:true,telegram:true};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],hours:{days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',evening_time:'17:45',saveable:true},promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
   notify:{prefs:{todo:p,result:p,reminder:p,digest:p,evening:p},telegram:true,telegram_own:own,email:false,device_kinds:{phone:1,desktop:1},push_ready:true,digest_at:'08:30'}}));return}
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='telegram_own'){res.end('{}');return}posts.push(args);
   if(refuse){res.statusCode=400;res.end(JSON.stringify({error:refuse}));return}
@@ -40,7 +40,7 @@ try{
   await button('Connect').click();await box.getByText(`Press Start in @${NAME}.`).waitFor();assert.deepEqual(posts.at(-1),{do:'add',token:TOKEN});assert.ok(!(await page.content()).includes(TOKEN));
   assert.equal(await box.getByRole('link',{name:'Open Telegram ↗'}).getAttribute('href'),`https://t.me/${NAME}?start=machine`);await shot('start');
   own={...OFFERED,problem:'Nobody pressed Start in time. Paste the token again.'};await box.getByText('Nobody pressed Start in time.').waitFor();await field.waitFor();await shot('problem');  // it looks again by itself
-  own={...OFFERED,name:NAME};await read();await box.getByText(`To-dos come from @${NAME}.`).waitFor();assert.equal(await field.count(),0);await shot('connected');
+  own={...OFFERED,name:NAME};await read();await box.getByText(`To-dos come from @${NAME}. You can also ask it anything.`).waitFor();assert.equal(await field.count(),0);await shot('connected');
   page.once('dialog',d=>d.dismiss());const before=posts.length;await button('Disconnect').click();assert.equal(posts.length,before);
   page.once('dialog',d=>d.accept());await button('Disconnect').click();await button('Set up').waitFor();assert.deepEqual(posts.at(-1),{do:'disconnect'});
   await context.close();
