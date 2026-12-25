@@ -1,6 +1,6 @@
-// Credentials a tool printed are not kept in the agent's session transcripts (openclaw-plugin/secret-redaction.ts).
+// Credentials a tool printed are not kept in the agent's session transcripts (openclaw-plugin/keep/secret-redaction.ts).
 import assert from 'node:assert/strict';
-import {redactSecrets, redactMessage, registerSecretRedaction} from '../openclaw-plugin/secret-redaction.ts';
+import {redactSecrets, redactMessage, registerSecretRedaction} from '../openclaw-plugin/keep/secret-redaction.ts';
 
 // Made-up values in the shapes providers use, put together here so no scanner mistakes this file for a leak.
 const fill = (n, c = 'a') => c.repeat(n);
@@ -51,4 +51,11 @@ registerSecretRedaction({on(name, fn) { hooks[name] = fn; }});
 assert.ok(!JSON.stringify(hooks.tool_result_persist({message: result})).includes(fakes.slack));
 assert.ok(!JSON.stringify(hooks.before_message_write({message: result})).includes(fakes.slack));
 assert.equal(hooks.before_message_write({message: plain}), undefined);
+
+
+// A command's output is in its result twice (OpenClaw 2026.11: details.aggregated).
+const ran = redactMessage({role: 'toolResult', content: [{type: 'text', text: 'ok'}], details: {status: 'completed', exitCode: 0, aggregated: `x ${fakes.github}`, tail: [fakes.jwt]}});
+assert.deepEqual(ran.details, {status: 'completed', exitCode: 0, aggregated: 'x [redacted token]', tail: ['[redacted token]']});
+const same = {role: 'toolResult', content: [], details: {status: 'completed'}};
+assert.equal(redactMessage(same), same);
 console.log('secret redaction ok');

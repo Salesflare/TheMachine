@@ -231,6 +231,42 @@ class Moving(Home):
         self.back()
         self.assertEqual((self.now(), self.ours()), (self.config, set()))
 
+    def test_what_blanks_keys_in_openclaw_goes_in_first_and_out_last(self):
+        keep, bridge = 'the-machine-keep', 'personal-assistant-bridge'
+        said, theirs = [], self.theirs / 'openclaw.json'
+
+        def run(args, **_):
+            if 'plugins' in args:
+                name = Path(args[-1]).name.replace('openclaw-plugin', bridge) if not args[-1].endswith('openclaw-keep') else keep
+                said.append((args[2], name))
+                if args[2] in self.fails:
+                    return subprocess.CompletedProcess([], 1, '', '')
+                settings = json.loads(theirs.read_text())
+                settings.setdefault('plugins', {}).setdefault('entries', {}).setdefault(name, {})['enabled'] = args[2] != 'disable'
+                theirs.write_text(json.dumps(settings))
+            return subprocess.CompletedProcess([], 0, '', '')
+        with mock.patch.object(self, 'run_it', run):
+            self.assertIn(openclaw_switch.KEEPS, self.refused('--yes', agreed=False))
+            self.assertNotIn(openclaw_switch.KEEPS, self.refused('--yes', agreed=False, guard=False))
+            self.assertEqual(said, [])
+            self.unused()
+            self.assertEqual(said, [('install', keep), ('enable', keep), ('disable', bridge)])
+            self.unused(guard=False)  # changed their mind
+            self.assertEqual(said[3:], [('disable', keep)])
+            self.back()
+            self.unused()
+            said.clear()
+            self.back()
+            self.assertEqual(said, [('install', bridge), ('enable', bridge), ('disable', keep)])
+            said.clear()
+            self.unused(guard=False)
+            self.assertEqual(said, [('disable', bridge)])
+            self.back()
+            said.clear()
+            self.fails = ('install',)
+            self.refused('--without-key-guard')
+            self.assertEqual((self.now(), said), (self.config, [('install', keep)]))  # and the bridge stays
+
     def test_only_its_own_files_go(self):
         ai = self.data / 'ai'
         ai.mkdir()
@@ -263,7 +299,7 @@ class Moving(Home):
         self.assertEqual([ref for ref, *_ in self.asked], ['mine/big', 'mine/team'])
 
     def test_one_that_was_cut_off_is_finished_or_undone(self):
-        for where in ('settle', 'in_openclaw', 'new_buttons'):
+        for where in ('settle', 'put', 'new_buttons'):
             for then in (self.unused, self.back):
                 with self.subTest(where=where, then=then.__name__):
                     with mock.patch.object(openclaw_switch, where, side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):

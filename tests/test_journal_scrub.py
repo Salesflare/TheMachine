@@ -255,7 +255,7 @@ class Scrubber(unittest.TestCase):
 
 
 class Transcripts(unittest.TestCase):
-    """What openclaw-plugin/secret-redaction.ts takes out of OpenClaw's transcripts (its cases in
+    """What openclaw-plugin/keep/secret-redaction.ts takes out of OpenClaw's transcripts (its cases in
     tests/test_secret_redaction.mjs), this takes out of the kept journal too; what it leaves, this leaves."""
 
     def test_same_cases(self):

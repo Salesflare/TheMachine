@@ -6,7 +6,7 @@ covers: self-hosted
 code: machine/openclaw_switch.py, machine/engine/own_move.py
 order: 4
 ---
-For a Machine on a computer of your own that was installed with OpenClaw. It can do all its work itself, and you set nothing up again. OpenClaw stays yours: its own AI, keys, tools, chats and files stay as they are. Only The Machine's plugin is turned off there.
+For a Machine on a computer of your own that was installed with OpenClaw. It can do all its work itself, and you set nothing up again. OpenClaw stays yours: its own AI, keys, tools, chats and files stay as they are. Only The Machine's plugin is turned off there, and a small one goes in that keeps keys out of its saved chats, as before. Don't want that? Add `--without-key-guard` in step 3.
 
 ## If you use OpenClaw and want The Machine to work without it
 

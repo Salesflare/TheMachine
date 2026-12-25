@@ -34,7 +34,7 @@ LOST = 'Interrupted before its result was known. Check what is there now before 
 CODE_GONE = '[one-time code not kept: read the message again for the newest]'
 # A link as text or as JSON writes it (\\u0026 is its &)
 LINK = re.compile(r'https?://(?:[^\s"\'<>\\]|\\u0026)+')
-# What never stays in a link either: the names OpenClaw's transcripts lose too (openclaw-plugin/secret-redaction.ts)
+# What never stays in a link either: the names OpenClaw's transcripts lose too (openclaw-plugin/keep/secret-redaction.ts)
 LINK_SECRET = re.compile(r'(?i)\b(password|passwd|passphrase|client[_-]?secret|api[_-]?key|(?:access|refresh|session|auth|id)[_-]?token)=(?!\[redacted)[^&#;\\]+')
 
 

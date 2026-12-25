@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {notePrompt, noteToolResult, outboundCheck, blockedAddress, webSearchSetUp, commandText, commandStages, lines} from './outbound-urls.ts';
-import {readsKeyFile, KEY_FILE_REFUSAL} from './key-files.ts';
+import {readsKeyFile, KEY_FILE_REFUSAL} from './keep/key-files.ts';
 import {backgroundFallbacks} from './background-model.ts';
 
 const HOME = homedir();

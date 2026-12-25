@@ -27,7 +27,7 @@ for The Machine's own record of a run's conversation (`run_turns.text`).
 
 The OpenClaw plugin journals tool calls through the service (openclaw-plugin/review-recovery.ts sends them to
 preparation_tool_intent and preparation_tool_result), so scrubbing at the service's write covers them, a record the
-plugin clipped to a preview included. Its sibling openclaw-plugin/secret-redaction.ts does the same for OpenClaw's own
+plugin clipped to a preview included. Its sibling openclaw-plugin/keep/secret-redaction.ts does the same for OpenClaw's own
 session transcripts, secrets only; every secret it takes out, this takes out too (tests/test_journal_scrub.py,
 Transcripts)."""
 from __future__ import annotations
