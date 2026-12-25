@@ -12,6 +12,8 @@
   remove-caller NAME
   chatgpt-sign-in [--background] [--another]  our own official ChatGPT sign-in (own_chatgpt.py), in this computer's
                         browser; --background: also for work the Machine does by itself; --another: another account
+                        --link: prints OpenAI's address for a browser elsewhere, which the hosting agent hands the
+                        answer of to this computer; --use: works with ChatGPT from then on (no OpenClaw here)
   chatgpt-sign-out      end it, at OpenAI and here
   exec-resolver --token-file PATH   OpenClaw's exec SecretRef provider: API keys only (the ChatGPT sign-in never)
 
@@ -162,6 +164,8 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
     own = sub.add_parser('chatgpt-sign-in')
     own.add_argument('--background', action='store_true')
     own.add_argument('--another', action='store_true')
+    own.add_argument('--link', action='store_true')
+    own.add_argument('--use', action='store_true')
     sub.add_parser('chatgpt-sign-out')
     args = parser.parse_args(argv)
     config = config if config is not None else load_config(args.config)
@@ -204,9 +208,10 @@ BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it pre
 
 
 def own_sign_in(config, args, browse=None):
-    """chatgpt-sign-in and chatgpt-sign-out (own_chatgpt.py). The address is opened in the browser and never printed."""
+    """chatgpt-sign-in and chatgpt-sign-out (own_chatgpt.py). The address is opened in the browser, and only printed with
+    --link: it is worth nothing without the verifier this process keeps."""
     if not own_chatgpt.offered(config):
-        print('Not on this Machine: it needs "chatgpt_own_sign_in": true (and "chatgpt_own_hosted": true on a hosted one).', file=sys.stderr)
+        print('Switched off on this Machine: "chatgpt_own_sign_in" (or "chatgpt_own_hosted", on a hosted one) is false in config.json.', file=sys.stderr)
         return 2
     if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in(config):
         print('Signing in needs Node.js, which The Machine runs on too. Install it, then try again.', file=sys.stderr)
@@ -216,16 +221,26 @@ def own_sign_in(config, args, browse=None):
             confirmed = own_chatgpt.sign_out(config)
             print('Signed out.' if confirmed else 'Signed out here. OpenAI did not confirm: disconnect The Machine in ChatGPT, Settings.')
             return 0
-        said = ' '.join([ASKS, *([BACKGROUND] if args.background else [])])
+        before = own_chatgpt.status(config)
+        kept = bool(before.get('ended') and before.get('background') and not args.another)  # it ended, and no other account is taken: the earlier yes goes on
+        said = ' '.join([ASKS, *([BACKGROUND] if args.background or kept else [])])
         print(said)
-        attempt = own_chatgpt.Attempt(config, args.background, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
+        attempt = own_chatgpt.Attempt(config, args.background or kept, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
         try:
-            if not (browse or webbrowser.open)(attempt.url):
+            if args.link:
+                print(attempt.url, flush=True)
+            elif not (browse or webbrowser.open)(attempt.url):
                 print('No browser opened here. Sign in on the computer The Machine runs on.', file=sys.stderr)
                 attempt.cancel()
                 return 1
             print('Waiting for ChatGPT in your browser…')
             outcome = attempt.wait()
+            if outcome == 'signed_in' and args.use:
+                own_ai = importlib.import_module('machine.engine.own_ai')
+                try:
+                    own_ai.choose(config, 'chatgpt')
+                except own_ai.Refused:
+                    outcome = 'no_answer'
         except KeyboardInterrupt:
             attempt.cancel()
             outcome = 'canceled'

@@ -1,14 +1,22 @@
 ---
 title: GitHub
 area: connections
-summary: Review requests, mentions, assignments and failed CI runs. Files issues only when you confirm.
+summary: Review requests, mentions, assignments and replies. Files issues only when you confirm.
 covers: connector:github
 code: connectors/github.py, onboarding.py
 site: Sign in with GitHub, More sources, Remove
 ---
 ## What it reads
 
-Your GitHub notifications: review requests, mentions, assignments, replies and failed CI runs. It never marks them as read.
+Your GitHub notifications: review requests, mentions, assignments and replies. It never marks them as read.
+
+## Failed checks
+
+Failed checks (GitHub Actions) come in only when you have a [routine](routines.md) that runs on them, like “Whenever a check fails on main in GitHub, tell me what broke and why”. They go to that routine alone: they never become to-dos by themselves.
+
+- Where it looks: the default branch of the repositories pushed to in the last two weeks, up to 20. Name a repository or a branch in the routine to look there instead. It sees what your GitHub sign-in sees, with no extra access.
+- What counts: one message per commit, however many checks failed on it. When a check fails and is run again, nothing more comes in. Checks on pull requests don’t count.
+- When: it looks every 10 minutes, and reads the end of the failed check’s log to say why. Pause or stop the routine and it stops looking.
 
 ## What it can do
 

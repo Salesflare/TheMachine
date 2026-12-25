@@ -40,7 +40,7 @@ class ConnectDots(routine_templates.Template):
             return True
         if key == 'revisit' and (self.history_hold() or any(self.sync_lock(a['id']).locked() for a in self.history_accounts())):
             return True
-        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
+        if self.routine_held(run):  # the usage budget, or another wait of its (App.routine_held)
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.dots_pass(run, key), run['id'])

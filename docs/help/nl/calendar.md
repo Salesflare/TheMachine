@@ -106,7 +106,7 @@ Met **Uitnodigen** voeg je mensen uit je Graph of een e-mailadres toe. Deze opti
 
 Een to-do kan ook voorstellen om iets te wijzigen, bijvoorbeeld een ophaalafspraak toe te voegen. Je ziet precies wat er verandert. Pas als je **Toevoegen**, **Opslaan** of **Verwijderen** kiest, wordt de wijziging uitgevoerd.
 
-Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppelingen. Koppel [Google Agenda](google-calendar.md), [Outlook Calendar](microsoft.md) of [een andere agenda](other-calendars.md).
+Nog geen meetings? Als je geen agenda hebt, opent **Koppel je agenda** de Koppelingen. Koppel [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) of [een andere agenda](other-calendars.md).
 
 ## Overlap met je andere agenda
 

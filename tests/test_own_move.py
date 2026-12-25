@@ -340,7 +340,10 @@ class Plans(Home):
         with self.plan(signed_in=True, background=False):
             self.assertEqual([s for s in openclaw_switch.engine({**self.config, **own_move.ENGINE}, unused=True) if 'ChatGPT' in s], [openclaw_switch.PLAN_OWN])
         self.assertIn('Settings, Model', openclaw_switch.plan_sign_in(self.path))
-        self.assertEqual(self.now(), {**self.config, 'chatgpt_own_sign_in': True})  # so the dashboard asks for it
+        self.assertEqual(self.now(), self.config)  # the dashboard offers it already
+        self.path.write_text(json.dumps({**self.config, 'chatgpt_own_sign_in': False}))
+        openclaw_switch.plan_sign_in(self.path)
+        self.assertEqual(self.now(), {**self.config, 'chatgpt_own_sign_in': True})  # switched off there: this asks for it
         self.assertEqual(openclaw_switch.plan_sign_in(self.path), openclaw_switch.plan_sign_in(self.path))
         with self.plan(signed_in=True, background=True):
             self.assertEqual(openclaw_switch.plan_sign_in(self.path), '')

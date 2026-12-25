@@ -19,6 +19,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent.parent)]
 import claude_print  # noqa: E402
 import help_chat  # noqa: E402
 import model_service  # noqa: E402
+from machine.credentials import own_chatgpt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -429,12 +430,13 @@ class ModelService(unittest.TestCase):
     def test_turns_the_cli_rewrites_first_go_to_the_cli(self):
         """The CLI looks a mixed-case model up in the catalog, takes an @auth-profile, turns a thinking alias into its
         level, and picks the agent from an agent list: the helper does none of that, so those turns stay the CLI's."""
+        config = {own_chatgpt.FLAG: False}  # The Machine's own ChatGPT sign-in would be asked first
         for model, thinking in (('openai/GPT-5.5', None), ('openai/gpt-5.5@work', None), ('gpt-5.5', None),
                                 (None, 'on'), (None, 'think-hard'), ('Work_API/gpt-5', None)):
             with self.subTest(model=model, thinking=thinking), \
                     mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI') as cli:
-                self.assertEqual(model_service.run({}, 'hello', model, thinking, timeout=60), 'From the CLI')
-                cli.assert_called_once_with({}, 'hello', model, thinking, timeout=60)
+                self.assertEqual(model_service.run(config, 'hello', model, thinking, timeout=60), 'From the CLI')
+                cli.assert_called_once_with(config, 'hello', model, thinking, timeout=60)
         with mock.patch('onboarding.openclaw_settings', return_value={'agents': {'entries': {'ops': {}}}}), \
                 mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI'):
             self.assertEqual(model_service.run({}, 'hello'), 'From the CLI')

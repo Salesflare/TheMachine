@@ -64,7 +64,7 @@ BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 
                 'messenger': 'Messenger', 'instagram': 'Instagram', 'calendar': 'Calendar', 'outlook': 'Outlook', 'ms_graph': 'Outlook'}
 
 # Body formats the dashboard renders (events-email.js msgMarkdown): markdown, or plain text
-MARKDOWN_KINDS = {'github.notification', 'github.ci', 'shortcut.move', 'trello.action', 'slack.message', 'whatsapp.message',
+MARKDOWN_KINDS = {'github.notification', 'github.ci', 'github.check', 'shortcut.move', 'trello.action', 'slack.message', 'whatsapp.message',
                   'telegram.message', 'teams.message', 'fleet.message', 'docs.comment', 'docs.mention', 'docs.suggestion',
                   'notion.comment', 'notion.mention', 'notion.task', 'notion.page', 'linear.issue', 'linear.mention', 'linear.comment',
                   'linear.review', 'linear.triage', 'linear.due', 'todoist.task', 'ticktick.task', 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'fireflies.notes', 'notion.notes', 'notion.transcript', 'meeting.notes',
@@ -1351,7 +1351,7 @@ def shape(kind, o, m):
         shape_notification(o, m, title)
     elif kind == 'github.notification':
         shape_github(o, m)
-    elif kind == 'github.ci':  # "[repo] CI failed on main": the repo in the header, who pushed once
+    elif kind in kinds.of(service='github'):  # "[repo] CI failed on main": the repo in the header, who pushed once
         o['title'] = re.sub(r'^\[[^\]\n]{1,100}\]\s*', '', o['title'])
         actor = str(m.get('from') or '')
         o['card'] = {'ref': str(m.get('repo') or ''), 'author': actor, 'bot': bool(actor and BOT.search(actor))}

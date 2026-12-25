@@ -175,7 +175,7 @@ def note_model_check(db, found):
 
 
 def note_review_pause(db, name, at, detail):
-    """Whether reviews of new signals wait by design, as the review worker last saw it (review_pause.py)."""
+    """Whether reviews of new signals, or routines that are due, wait by design, as their worker last saw it (review_pause.py)."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail, sort_keys=True)))
 
 
@@ -183,6 +183,22 @@ def note_ai_signin_told(db, name, at, lapse, mailed=None):
     """The model sign-in lapse that was told on the phone and in Telegram, and the sign-in that was emailed
     (machine/app/ai_signin.py), so each is told once."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'lapse': lapse, 'mailed': mailed})))
+
+
+def note_chatgpt_later(db, name, at, times, lapse=None):
+    """Later on the dashboard's card about The Machine's own ChatGPT sign-in (machine/app/chatgpt_own.py): how often,
+    and the sign-in that had stopped working then."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'times': times, 'lapse': lapse})))
+
+
+def note_chatgpt_try(db, name, at, detail):
+    """Whether a ChatGPT sign-in is open in someone's browser, and the step and code the last one failed at: fixed words only."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail)))
+
+
+def note_chatgpt_switch(db, name, at, state):
+    """How far the move to The Machine's own ChatGPT sign-in is: switching, done (its day) or told, so the owner hears it once."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, state))
 
 
 def note_ai_signin_reminder(db, name, **found):

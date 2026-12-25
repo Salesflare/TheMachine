@@ -327,6 +327,8 @@ Reviews get only the message ID and time, without the text, queue references, or
 
 Notifications on threads you take part in (review requests, mentions, assignments, comments, threads you opened), each with the issue or PR and its latest comment. GET requests only; nothing is marked read. Each run checks that `gh` is logged in as `login`. Optional failed workflow runs per repository.
 
+Failed checks are also read while a routine that runs on them is on (`machine/routines/github_checks.py`), and only for that routine: stored as `github.check`, already reviewed, so they never become a to-do. At most 21 requests per read, of the 5,000 an hour GitHub gives a person, plus one for a new failure's jobs and up to three for their logs.
+
 ### Stripe
 
 Only events worth a look are stored: failed payments, disputes, ended subscriptions, scheduled cancellations, past due or unpaid, and new subscriptions of at least `large_subscription_monthly` a month. A dispute is named by the customer of its charge. GET on the account, events, customers and charges only; it never refunds, retries or changes anything. Each run checks the key belongs to `stripe_account`. Signed in with Stripe, the refresh token stays on the Machine (like Zoom's) and a Work Fleet admin can share the account with the team. For a direct key, create a restricted key with read access to Events, Customers and Account, and to Charges to see who a dispute is from. Each signal tells the review whose account it is (`shared_connectors.payment_accounts`): the owner's own trouble to act on once a person has to, or a teammate's, context only (measured in `evals/payment-alerts`).

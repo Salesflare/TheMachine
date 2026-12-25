@@ -238,9 +238,25 @@ own name and with its own tokens. [machine/credentials/own_chatgpt.py](../machin
 sign-in for The Machine. It stands beside OpenClaw's own ChatGPT sign-in: it never reads, changes or pauses it, and it
 needs neither the service above nor a take-over.
 
-- **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine offers it only with
-  `"chatgpt_own_hosted": true` as well, off everywhere: OpenAI's terms want these tokens kept locally, under the person's control.
-- **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
+- **Paid plans only.** OpenAI lets Go, Plus, Pro and Business use it (learn.chatgpt.com/docs/sign-in-with-chatgpt). Its page lets someone on the free plan
+  say yes and then turns the code down (`invalid_grant`, seen on 2026-12-25). So a Machine whose ChatGPT plan is known to be free offers nothing and
+  stays as it is; where the plan isn't known, the page says so before the press. Turned down: Settings, Model says why, and the card doesn't come back. The next try
+  uses the client id that one got, once, so OpenAI's own page explains it ("You can't continue with this workspace and plan").
+- **Offered on every other Machine, never forced.** Nothing changes until the person presses the button and says yes on OpenAI's page.
+  `"chatgpt_own_sign_in": false` takes it away on one Machine, `"chatgpt_own_hosted": false` on a hosted one. The hosting
+  service can say that to one Machine or to all of them. The tokens stay on that Machine, a hosted one's own server included.
+- **Taking over from OpenClaw**: someone whose Machine works on their ChatGPT plan through OpenClaw gets a card at the top of
+  To-dos, and the same words in Settings, Model. **Later** hides it for a week, three times; it also comes back when a sign-in stops working.
+  OpenClaw stays until the new sign-in has answered a short question, on each model the Machine works with, and may be used for all the work. A model
+  the plan doesn't have is named in Settings, Model: choose another there. OpenClaw also stays where family asked this Machine something in the last 90 days: OpenAI's terms leave
+  what someone else asks out of this sign-in, so those answers would come without a draft. Then a hosted Machine
+  that its hosting service moves (`chatgpt_own_moves`) stops OpenClaw at a quiet moment, as far as nothing else there needs it. If the
+  sign-in ends later, OpenClaw comes back by itself and the card says so. Before it stops, one Do it or review must also have finished on the new sign-in;
+  until then a to-do or review that got no answer there goes on in OpenClaw. OpenClaw's own sign-in is never touched, so going back is one step.
+- **When a sign-in fails**, wherever it does, nothing of it is used and Settings, Model says what happened in one sentence, also after a restart in between.
+  The app keeps the step and a fixed code of the last failure (never an address, a token or anything OpenAI wrote) for its hosting service's alerts. On a computer of your own nothing is stopped for you: once nothing there needs OpenClaw,
+  Settings, Model names the command, `assistant openclaw off`.
+- **Signing in**: **Sign in with ChatGPT** on that card, the button in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
   While a sign-in works, a new one is tried with one short question first; if that isn't answered, the one before stays, and only
@@ -248,19 +264,25 @@ needs neither the service above nor a take-over.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
   From another device (`away`) it is that device's own `127.0.0.1`: The Machine's desktop app (`desktop/src/chatgpt.rs`) or phone app (`SignInAnswer`) listens there
   from the moment OpenAI's address leaves for the browser, 10 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
-  that started it. In a browser without the app the owner pastes the address. Either way only the one-time code crosses, the PKCE verifier and the tokens stay on
-  the Machine, and nothing of it is logged.
+  that started it. In a browser without the app the owner pastes the address.
+  The hosting service's setup page does the same on a Machine without OpenClaw (`chatgpt-sign-in --background --link --use`): the address pasted there goes to this
+  command's own listener on the Machine, and the Machine works with ChatGPT once it answered. That address, with the one-time code, passes through the hosting service to
+  the Machine. The code alone is worth nothing: the PKCE verifier it needs never leaves the Machine, the tokens don't either, and nothing of it is logged.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
   Canceled, or signed out, before that is done: nothing is kept. The signature is checked
   by Node.js, which The Machine runs on anyway, so nothing more has to be installed.
 - **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
-  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
+  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Someone who already uses their plan for all of it
+  through OpenClaw says yes to both at once: the sentence above the button says so. Each yes is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.
-  No token goes into a log, an error, a status, an address or a command, and none into a backup or an export.
+  No token goes into a log, an error, a status, an address or a command, and none into an export. A hosted
+  Machine's nightly backup holds the sealed vault and its key file, and is itself encrypted before it leaves the server.
 - **Renewed** in the last ten minutes of an access token's hour, one at a time across processes, with the new pair on
   disk before it is used; an unused sign-in at least every week, since its refresh token ends after 30 days. A network
   error never clears a token. When OpenAI says the sign-in is over, the tokens go and The Machine asks for a new one.
+- **When OpenClaw's own sign-in has ended too**, nothing answers: **Needs you** says so, with the sign-in in Settings, and on a hosted Machine
+  Included AI in one press. Someone who picked Included AI there before goes on with it by itself until they sign in again (`chatgpt_own_stands_in`).
 - **Signing out**: `chatgpt-sign-out` ends it at OpenAI and here. When OpenAI can't be reached it ends here, and says to
   disconnect The Machine in ChatGPT's settings too.
 
