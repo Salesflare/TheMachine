@@ -161,6 +161,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 - Stores other programs own are not covered: OpenClaw's session transcripts and WhatsApp's `wacli` store. The
   Telegram mirror's store seals message text and the session itself, with a key derived from the message key. The
   Telegram cloud password is passed to Telegram once and never stored.
+- A Telegram bot of The Machine's own (Settings, Notifications) has its token in `telegram-bot.key` beside the database,
+  readable only by the Machine's user. That folder is refused to the assistant's file and shell tools, and an export
+  without keys leaves it out. Only the person Telegram was already set up for can turn it on and answer in it; Disconnect removes it.
 - Files the owner adds to a to-do chat are kept in `chat-files/` next to the database (mode 600), sealed with the
   message key when message protection is on, with their names sealed in the database. They are checked by type and
   size and served back only to the owner's dashboard (images and PDFs inline, anything else as a download). A run

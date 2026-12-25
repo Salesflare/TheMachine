@@ -1,5 +1,6 @@
 """Read OpenClaw's private Telegram cache without bringing message bodies into a review."""
 import contextlib
+import json
 import re
 import sqlite3
 import time
@@ -47,6 +48,34 @@ def owner_dm(db, config):
             and key[24:] == ':' + prefix + str(mid) and SCOPE.fullmatch(key[:24])]
 
 
+KEY_FILE = 'telegram-bot.key'  # beside the database, 0600: {'token', 'id', 'name', 'title'} of The Machine's own bot (machine/app/telegram_own.py)
+TOKEN = re.compile(r'\d+:[\w-]+')
+
+
+def own_file(config):
+    return Path((config or {}).get('database') or '~/.local/share/personal-assistant/events.sqlite').expanduser().with_name(KEY_FILE)
+
+
+def own_bot(config):
+    """The Machine's own bot, or {}."""
+    try:
+        found = json.loads(own_file(config).read_text(encoding='utf-8'))
+        return found if TOKEN.fullmatch(found['token']) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def bot_ids(config):
+    """The ids of the bots whose messages are in the owner's chat, as text. Empty without a cache to read."""
+    try:
+        with read_cache(config) as db:
+            return {str(row[0]) for row in db.execute("""SELECT DISTINCT json_extract(value_json,'$.sourceMessage.from.id') FROM plugin_state_entries
+                WHERE plugin_id='telegram' AND namespace='telegram.message-cache' AND CAST(json_extract(value_json,'$.sourceMessage.chat.id') AS TEXT)=?
+                AND json_extract(value_json,'$.sourceMessage.from.is_bot')=1 LIMIT 20""", (str(config.get('telegram_owner') or ''),)) if row[0]}
+    except (sqlite3.Error, OSError):
+        return set()
+
+
 BOT_NAMES_SECONDS = 600  # how long the bot's names are kept before the cache is read again
 _bot_names = {}
 
@@ -54,7 +83,13 @@ _bot_names = {}
 def bot_names(config, clock=time.monotonic):
     """The names the owner's chat with The Machine's Telegram bot goes by on their phone, casefolded: its first and last
     name as the bot's own messages in the owner chat carry them (OpenClaw labels its own copies "(you)", which Telegram
-    never shows). Empty without Telegram or a cache to read. Read at most every BOT_NAMES_SECONDS."""
+    never shows), and The Machine's own bot's (own_bot). Empty without Telegram or a cache to read. The cache is read at most every
+    BOT_NAMES_SECONDS."""
+    ours = ' '.join(str(own_bot(config).get('title') or '').split()).casefold()
+    return _cached_names(config, clock) | ({ours} if ours else set())
+
+
+def _cached_names(config, clock):
     owner = str(config.get('telegram_owner') or '')
     if not re.fullmatch(r'[0-9]+', owner):
         return frozenset()

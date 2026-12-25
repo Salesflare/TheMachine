@@ -73,6 +73,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
     carrying this suggestion's buttons; if none appears within the grace period, the
     send did not happen, so queue it again."""
     current = timeutil.clock()
+    known = (lambda i: f'web-{i}') if telegram_bot.own(config) else str  # another bot's number, from before The Machine had its own
     with store.connect() as db:
         rows = db.execute("SELECT suggestion_id,updated_at,send_kind,message_id,notification_message_id,previous_message_ids "
                           "FROM deliveries WHERE status='uncertain' AND coalesce(error,'')!=? AND updated_at<?",
@@ -98,7 +99,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
             if ids:
                 if notice:
                     db.execute("UPDATE deliveries SET status='sent',notification_message_id=?,error=NULL,reminder=0,updated_at=? WHERE suggestion_id=? AND status='uncertain'",
-                               (str(max(ids)),now(),row['suggestion_id']))
+                               (known(max(ids)),now(),row['suggestion_id']))
                     notify.reached(db, row['suggestion_id'], 'telegram')
                     LOG.info('delivery suggestion=%s reconciled=notice_sent',row['suggestion_id'])
                     continue
@@ -106,7 +107,7 @@ def reconcile_uncertain(store, config, grace_minutes=30):
                 if row['message_id'] and row['message_id'] not in previous:
                     previous.append(row['message_id'])
                 db.execute("UPDATE deliveries SET status='sent',message_id=?,previous_message_ids=?,error=NULL,needs_edit=1,updated_at=? "
-                           "WHERE suggestion_id=? AND status='uncertain'", (str(max(ids)), encoded(previous), now(), row['suggestion_id']))
+                           "WHERE suggestion_id=? AND status='uncertain'", (known(max(ids)), encoded(previous), now(), row['suggestion_id']))
                 notify.reached(db, row['suggestion_id'], 'telegram')
                 LOG.info('delivery suggestion=%s reconciled=sent', row['suggestion_id'])
             else:
@@ -291,6 +292,31 @@ def redraw(store, config, suggestion_id):
         row = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (suggestion_id,)).fetchone()
     if row:
         edit_card(store, config, dict(row))
+
+
+MOVED = 40  # to-dos, at most, whose message in the bot of before gets a link: the newest
+
+
+def bot_changed(db, since, only=None):
+    """To-dos come from another bot from now on: the messages of the one before are no longer theirs. Returns the rows (as EDIT_ROWS) of
+    those whose message there is worth a link. only: these to-dos (ids), and no others."""
+    these, args = '', []
+    if only is not None:
+        these, args = f" AND suggestion_id IN ({','.join('?' * len(only))})", list(only)
+    theirs = f"message_id GLOB '[0-9]*'{these}"
+    db.execute(f"UPDATE deliveries SET needs_edit=1 WHERE {theirs} AND (updated_at>=? OR suggestion_id IN (SELECT id FROM suggestions "
+               f'WHERE status IN {todo_states.sql(todo_states.OPEN)}))', (*args, since))
+    rows = [dict(r) for r in db.execute(shown_rows(db, EDIT_ROWS) + f" AND d.message_id GLOB '[0-9]*'{these.replace('suggestion_id', 'd.suggestion_id')} "
+                                        'ORDER BY d.updated_at DESC LIMIT ?', (*args, MOVED))]
+    db.execute(f"UPDATE deliveries SET message_id='web-'||message_id,notification_message_id=NULL,previous_message_ids='[]',needs_edit=0 WHERE {theirs}", args)
+    return rows
+
+
+def link_only(store, config, row):
+    """That message in the bot of before (config has telegram_bot.BEFORE), with a link in place of its buttons."""
+    with store.connect() as db:
+        row.update(store.suggestion_result(row, db))
+    telegram(config, row, 'edit', row['message_id'])
 
 
 def deliver_one(store, config, edit_cards=True):

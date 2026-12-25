@@ -1820,8 +1820,9 @@ class DecisionsStore:
                     (request_id,suggestion_id,str(card_message_id),title,started,started,kind))
         return {'awaiting_feedback': True}
 
-    def feedback_reply(self, text, message_id, timestamp=None, reply_to_id=None):
-        decision_id = 'telegram-reply:' + message_id
+    def feedback_reply(self, text, message_id, timestamp=None, reply_to_id=None, bot=''):
+        """bot: the id of The Machine's own bot (telegram_bot.own), which numbers its messages itself."""
+        decision_id = 'telegram-reply:' + (f'{bot}:' if bot else '') + message_id
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             old = db.execute('SELECT suggestion_id FROM decisions WHERE id=?', (decision_id,)).fetchone()
@@ -1868,6 +1869,11 @@ class DecisionsStore:
                 # The existing card is the visible receipt. Do not send a second
                 # Preparing card; the finished result queues its own notification.
         return {'status': 'instructions', 'handled': True}
+
+    @staticmethod
+    def forget_question(db):
+        """A question after Change that was asked in a bot no longer used: an answer in another one is not its answer."""
+        db.execute('UPDATE suggestions SET feedback_until=NULL WHERE feedback_until>? AND feedback_card_message_id IS NOT NULL', (now(),))
 
     def bind_feedback_prompt(self, suggestion_id, request_id, message_id):
         with self.connect() as db:

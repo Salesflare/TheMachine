@@ -326,11 +326,12 @@ class FleetApp:
         if telegram_on(self.config) and self.notify_on('result', 'telegram'):
             fleet_telegram(self.config, {'text': text, 'buttons': [[{'text': i18n.t('Open in To-dos'), 'url': root}]] if root else []})
 
-    def fleet_retell(self, message_id, message=None):
+    def fleet_retell(self, message_id, message=None, config=None):
+        """config: in the bot of before (Fleet.bot_changed), where the message is `message_id` and here 'web-' and that."""
         try:
-            message = message or self.fleet.telegram_view(message_id)
+            message = message or self.fleet.telegram_view(f'web-{message_id}' if config else message_id)
             if message and telegram_on(self.config):
-                fleet_telegram(self.config, message, message_id)
+                fleet_telegram(config or self.config, message, message_id)
         except Exception as error:
             LOG.warning('fleet telegram edit error=%s', type(error).__name__)
 

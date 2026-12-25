@@ -24,7 +24,7 @@ import model_service  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
 from machine import talk_live  # noqa: E402
-from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, waiting_work  # noqa: E402
+from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, telegram_cache, waiting_work  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner, tools  # noqa: E402
@@ -283,6 +283,10 @@ class Unused(Here):
         self.settings['channels']['telegram']['proxy'] = 'http://proxy.example'  # a token that only OpenClaw can use
         self.write_settings()
         self.assertIn('no longer come in Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        self.assertIn('a bot of its own', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        telegram_cache.own_file(self.config).write_text(json.dumps({'token': '2:our-own'}))
+        self.addCleanup(telegram_cache.own_file(self.config).unlink)
+        self.assertNotIn('Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
 
     def test_what_the_machine_gets_from_it_is(self):
         self.config.update(gbrain={'on': True}, accounts=[{'service': 'android', 'node_id': 'n1'}], own_loop_kinds=['preparation'])

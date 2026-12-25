@@ -119,6 +119,8 @@ def telegram_request(config,args):
             raise DeliveryNotSent(str(error)) from None
         except (OSError, ValueError, KeyError):
             raise OwnerError('Delivery not confirmed') from None
+    if telegram_bot.BEFORE in config:
+        args = {**args, 'presentation': telegram_bot.links_only(config, args.get('presentation'))}
     try:
         result = subprocess.run([node_bin(config), str(ROOT/'helpers'/'telegram-message.mjs')],env=node_env(config),
                                 input=encoded(args),capture_output=True,text=True,timeout=60)

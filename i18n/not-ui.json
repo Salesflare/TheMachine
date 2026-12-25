@@ -729,6 +729,7 @@
  "suggest needs {}: a short title and a body of about three sentences.{}",
  "support@themachine.computer",
  "target is the fact or rule id from sources",
+ "telegram took {} of {} parts: {}",
  "test notification push ping",
  "text is the description",
  "text is the notes or transcript, as Markdown; remove:true takes them off",

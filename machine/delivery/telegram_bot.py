@@ -1,5 +1,6 @@
-"""The owner's own Telegram bot without OpenClaw (`telegram_direct`, off by default): The Machine sends its to-dos to it and takes
-the taps itself. Only while OpenClaw is off here (`openclaw_off`): a bot has one reader at a time. Where OpenClaw runs for the owner alone
+"""The owner's own Telegram bot without OpenClaw: The Machine sends its to-dos to it and takes the taps itself. Either a bot of The
+Machine's own (`own`, set up in Settings, Notifications: machine/app/telegram_own.py), also beside an OpenClaw that runs, or the one
+OpenClaw has (`telegram_direct`, off by default). That one only while OpenClaw is off here (`openclaw_off`): a bot has one reader at a time. Where OpenClaw runs for the owner alone
 (`"unused"`) it stays that reader: we only send, with links in place of buttons (links_only). The bot's token stays where
 OpenClaw keeps it (openclaw.json), and the messages and buttons are the same, so going back needs nothing. No library: Telegram's
 own HTTP API (https://core.telegram.org/bots/api). The taps: machine/app/telegram_taps.py."""
@@ -9,11 +10,12 @@ import re
 import socket
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import i18n
-from machine import notify, openclaw_off
+from machine import notify, openclaw_off, telegram_cache
 from machine.dashboard_link import dashboard_link
 from machine.model_usage import telegram_account, telegram_on
 
@@ -22,6 +24,10 @@ QUICK = 8     # seconds for an edit, or the answer to a tap
 SILENT = 20   # and how long nothing is asked after Telegram didn't answer
 _rest = {'until': 0.0}
 LIMIT = 4096  # characters of a message, as shown
+MOST = 20_000_000  # bytes of a file a bot may fetch
+own, own_file, TOKEN = telegram_cache.own_bot, telegram_cache.own_file, telegram_cache.TOKEN  # The Machine's own bot
+# In a copy of the config, in memory only: the bot its messages were sent with before ({'token'}, or {} for OpenClaw's), to put links in them
+BEFORE = '_telegram_before'
 _MARKS = re.compile(r'''
     ^(?P<fence>`{3,})[^\n`]*\n(?P<block>.*?)\n(?P=fence)[ ]*$
   | \\(?P<plain>[!-/:-@\[-`{-~])
@@ -44,19 +50,51 @@ class NotReached(OSError):
     """Telegram was never reached, so nothing went out."""
 
 
+def openclaw_bots(config):
+    """(the ids of the bots OpenClaw reads, whether those are all of them). An id is the part of a token before the colon; the token of a
+    bot can be where only OpenClaw can read it, then its messages in the owner's chat say which it is."""
+    import onboarding  # late, as in token()
+    ids, sure = set(), True
+    try:
+        given = (config or {}).get('openclaw_config')
+        settings = onboarding.json5(Path(given).expanduser().read_text(encoding='utf-8')) if given else onboarding.openclaw_settings()
+        accounts = onboarding.telegram_accounts(settings) if (settings.get('channels') or {}).get('telegram') else {}
+    except FileNotFoundError:
+        return ids, True
+    except (OSError, ValueError, AttributeError, TypeError):
+        accounts, sure = {}, False
+    for account in accounts.values():
+        found = account.get('botToken')
+        if not found and account.get('tokenFile'):
+            try:
+                found = Path(account['tokenFile']).expanduser().read_text(encoding='utf-8')
+            except (OSError, TypeError):
+                found = None
+        if isinstance(found, str) and TOKEN.fullmatch(found.strip()):
+            ids.add(found.split(':')[0].strip())
+        else:
+            sure = False
+    if not sure and (seen := telegram_cache.bot_ids(config)):
+        ids, sure = ids | seen, True
+    return ids, sure
+
+
 def token(config):
-    """The bot's token as OpenClaw has it (channels.telegram, or the account of it that talks to the owner); '' when it has none, or
+    """The Machine's own bot's token (own), else the bot's token as OpenClaw has it (channels.telegram, or the account of it that talks to the owner); '' when it has none, or
     keeps it where only OpenClaw can read it."""
+    before = (config or {}).get(BEFORE)
+    if found := (own(config) if before is None else before).get('token'):
+        return found
     import onboarding  # late: it imports this app's own modules
     try:
-        own = (config or {}).get('openclaw_config')
-        settings = onboarding.json5(Path(own).expanduser().read_text(encoding='utf-8')) if own else onboarding.openclaw_settings()
+        own_ = (config or {}).get('openclaw_config')
+        settings = onboarding.json5(Path(own_).expanduser().read_text(encoding='utf-8')) if own_ else onboarding.openclaw_settings()
         channel = settings['channels']['telegram']
         name = telegram_account(config)
-        own = (channel.get('accounts') or {}).get(name) or (channel if name == 'default' else {})
-        if channel.get('proxy') or own.get('proxy') or channel.get('apiRoot') or own.get('apiRoot'):
+        account = (channel.get('accounts') or {}).get(name) or (channel if name == 'default' else {})
+        if channel.get('proxy') or account.get('proxy') or channel.get('apiRoot') or account.get('apiRoot'):
             return ''  # a way out of the owner's own: not followed here
-        found = own.get('botToken') or own.get('tokenFile') and Path(own['tokenFile']).expanduser().read_text(encoding='utf-8')
+        found = account.get('botToken') or account.get('tokenFile') and Path(account['tokenFile']).expanduser().read_text(encoding='utf-8')
     except (OSError, ValueError, KeyError, AttributeError, TypeError):
         return ''
     return found.strip() if isinstance(found, str) and re.fullmatch(r'\s*\d+:[\w-]+\s*', found) else ''
@@ -65,13 +103,18 @@ def token(config):
 def direct(config):
     """Whether The Machine sends to the bot itself."""
     config = config or {}
+    before = config.get(BEFORE)
+    if (own(config) if before is None else before).get('token'):
+        return telegram_on(config)
     allowed = openclaw_off.unused(config) or config.get('telegram_direct') is True and openclaw_off.on(config)
     return allowed and telegram_on(config) and bool(token(config))
 
 
 def reads(config):
     """Whether it is the bot's reader too. OpenClaw is where it runs for the owner alone."""
-    return direct(config) and not openclaw_off.unused(config)
+    if BEFORE in (config or {}):
+        return False
+    return direct(config) and (bool(own(config)) or not openclaw_off.unused(config))
 
 
 def resting():
@@ -85,9 +128,13 @@ def call(config, method, params, timeout=None):
         raise Refused(429, 'resting', left)
     timeout = timeout or (30 if method == 'sendMessage' else QUICK)
     request = urllib.request.Request(f'{API}/bot{token(config)}/{method}', data=json.dumps(params).encode(), headers={'Content-Type': 'application/json'})
+    return json.loads(_answer(request, timeout))['result']
+
+
+def _answer(request, timeout):
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read())['result']
+            return response.read(MOST)
     except urllib.error.HTTPError as error:
         try:
             said = json.loads(error.read())
@@ -106,6 +153,12 @@ def call(config, method, params, timeout=None):
     except TimeoutError as error:
         _rest['until'] = time.monotonic() + SILENT
         raise OSError(type(error).__name__) from None
+
+
+def fetched(config, file_id):
+    """The bytes of a file somebody sent to the bot."""
+    path = str(call(config, 'getFile', {'file_id': file_id})['file_path'])
+    return _answer(urllib.request.Request(f'{API}/file/bot{token(config)}/{urllib.parse.quote(path)}'), 60)
 
 
 def as_html(text):
@@ -149,6 +202,34 @@ def fitting(text):
     return cut + ('\n```' if cut.count('```') % 2 else '') + '\n…'
 
 
+def size(text):
+    return len(text.encode('utf-16-le')) // 2
+
+
+def parts(text):
+    """The text as the messages it takes, cut between lines, else between words. A block of code that is cut goes on as one."""
+    if size(plain(text)) <= LIMIT:
+        return [text]
+    out, now, fence = [], '', ''
+    lines = [piece for line in text.split('\n') for piece in _pieces(line, LIMIT - 200)]
+    for line in lines:
+        if now and size(now) + size(line) > LIMIT - 100:
+            out.append(now + (f'\n{fence}' if fence else ''))
+            now = fence
+        now = f'{now}\n{line}' if now else line
+        if ticks := re.match(r'`{3,}', line):
+            fence = '' if fence and line.strip() == fence else fence or ticks[0]
+    return [part for part in (*out, now) if part.strip()]
+
+
+def _pieces(line, most):
+    while size(line) > most:
+        cut = line[:most // 2].rfind(' ') if ' ' in line[:most // 2] else most // 2
+        yield line[:cut]
+        line = line[cut:].lstrip(' ')
+    yield line
+
+
 def mark(value):
     """A button's value as OpenClaw writes it, so its buttons work here and ours work there."""
     found = 2166136261
@@ -190,7 +271,19 @@ def links_only(config, presentation):
 
 
 def deliver(config, args):
-    """What telegram_request sends or edits, straight to the bot: {'messageId'}. Raises as call() does."""
+    """What telegram_request sends or edits, straight to the bot: {'messageId'}. Raises as call() does. A text longer than a message may be
+    goes as several, and the last one has the buttons and is the one that is changed later."""
+    if args['action'] != 'edit' and len(told := parts(args['message'])) > 1:
+        more = {**args, 'presentation': None}
+        for n, words in enumerate(told):
+            try:
+                found = deliver(config, {**(args if n == len(told) - 1 else more), 'message': words, 'silent': args.get('silent') or n > 0,
+                                         'replyTo': None if n else args.get('replyTo')})
+            except (Refused, NotReached) as error:
+                if not n:
+                    raise
+                raise OSError(f'telegram took {n} of {len(told)} parts: {type(error).__name__}') from None  # some of it is there: never sent again
+        return found
     shown = keyboard(args.get('presentation')) if reads(config) else keyboard(links_only(config, args.get('presentation')))
     params = {'chat_id': str(config['telegram_owner']), 'text': as_html(fitting(args['message'])), 'parse_mode': 'HTML',
               'link_preview_options': {'is_disabled': True}, 'reply_markup': reads(config) and args.get('reply_markup') or shown}

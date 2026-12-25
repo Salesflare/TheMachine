@@ -780,6 +780,8 @@ def set_telegram(config_path, owner=None, remove_bot=False, restart=True, runner
                 raise SetupError('OpenClaw could not remove the Telegram bot: ' + ((result.stderr or result.stdout or '').strip()[:300] or 'no details'),
                                  f'openclaw channels remove --channel telegram --account {account} --delete')
             notes.append(f'removed the Telegram bot ({account}) and its token from OpenClaw')
+            from machine.delivery import telegram_bot
+            telegram_bot.own_file(config).unlink(missing_ok=True)  # and The Machine's own, if it has one
         config['telegram_owner'] = ''
         config.pop('telegram_account', None)
     save(config_path, config)

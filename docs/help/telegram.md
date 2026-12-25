@@ -3,7 +3,7 @@ title: Telegram
 area: connections
 summary: Get your to-dos on Telegram, with the same buttons as the dashboard, through a bot of your own. Optional.
 covers: telegram
-code: assistant.py, onboarding.py, cli.py
+code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
 ---
 ## What it does
@@ -26,6 +26,18 @@ On a hosted Machine:
 Add it whenever you like.
 
 On your own computer, the installer asks for it, or run `assistant telegram on` with your Telegram user ID.
+
+## Give your to-dos a bot of their own
+
+Once Telegram is on, The Machine can have a bot that only it uses. Its buttons then always work, and you can answer **Ask for changes** with a voice message too.
+
+1. In Telegram, message @BotFather and send /newbot. Copy the token it gives you.
+2. In Settings, **Notifications**, next to Telegram, press **Set up**, paste the token and press **Connect**.
+3. Press **Open Telegram**, then Start in the new bot. Only you can do this: the bot answers nobody else.
+
+New to-dos, reminders and questions come there from then on. The latest messages in the old bot get a link to the dashboard in place of their buttons. Chat with The Machine on the dashboard or, as before, in the old bot.
+
+**Disconnect**, in the same place, goes back to the old bot and removes the token from your Machine.
 
 ## Remove it
 
