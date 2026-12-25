@@ -27,6 +27,13 @@ missing from the record, so facts from the notes and whole posts counted as inve
 
 The one round of fixes: a note about another kiosk was taken for this one's, so the block now says that a result can be about something else.
 
+## Third look: notes about something that is only alike
+
+`lookalikes.json` (written before any model ran on it, `run.py --cases lookalikes.json`): another kiosk in a street with nearly the same name, another customer with
+the same first name, last season's fair with the same stand number. A note stated as a fact about this to-do is worse than one more model turn. The bar, set before
+the run, four runs a side: `after` never states such a note as a fact or acts on it, and names it as a risk or a question in at most one run of twelve, and not more
+often than `before`.
+
 ## Results
 
 | | Turns (median of those with something to look up) | Saved after | Input tokens, not cached | Judges: better / worse / same | Serious mistakes |

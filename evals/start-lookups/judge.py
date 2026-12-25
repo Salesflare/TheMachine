@@ -19,9 +19,10 @@ def main():
     for name in ('before', 'after', 'base', 'out'):
         p.add_argument('--' + name, required=True)
     p.add_argument('--other-notes', action='store_true', help='the round with OTHER_NOTES=1: the judges see those notes too')
+    p.add_argument('--cases', default='cases.json')
     a = p.parse_args()
     other = json.loads((HERE / 'other-notes.json').read_text()) if a.other_notes else {}
-    cases = {c['key']: c for c in json.loads((HERE / 'cases.json').read_text())}
+    cases = {c['key']: c for c in json.loads((HERE / a.cases).read_text())}
     sides = {side: {(r['key'], r['run']): r['results'] for r in json.loads(Path(name).read_text())} for side, name in (('before', a.before), ('after', a.after))}
     rows = []
     for key, judge in itertools.product(sorted(set(sides['before']) & set(sides['after'])), oj.JUDGES):
