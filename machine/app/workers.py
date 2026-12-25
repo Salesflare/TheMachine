@@ -44,7 +44,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, openclaw_off, peak_work, speed_days, update_watch
+from machine import backup_watch, feature_flags, memory_line, openclaw_off, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -432,9 +432,10 @@ class WorkersApp:
         # what a backup killed half way left goes now, not at the next night's; on its own, as it can be a lot
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
         quotes_left.settle_soon(self.store)  # what quotes messages that went, when the app stopped before it was cleared
-        cpu = StepCpu('upkeep')
+        cpu, memory = StepCpu('upkeep'), memory_line.Hourly()
         while not self.stop.wait(600):
             cpu.begin()
+            memory.step()
             try:
                 with cpu.step('log_file'):
                     self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
