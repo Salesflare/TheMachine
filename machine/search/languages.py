@@ -53,7 +53,7 @@ CLOSE = ({'Danish', 'Norwegian', 'Swedish'}, {'Czech', 'Slovak'}, {'Spanish', 'P
 SCRIPTS = (('Greek', '\u0370', '\u03ff'), ('Hebrew', '\u0590', '\u05ff'), ('Arabic', '\u0600', '\u06ff'), ('Hindi', '\u0900', '\u097f'), ('Thai', '\u0e00', '\u0e7f'),
            ('Japanese', '\u3040', '\u30ff'), ('Korean', '\uac00', '\ud7af'), ('Chinese', '\u4e00', '\u9fff'))  # Japanese before Chinese: it has both
 WORD = re.compile(r'[^\W\d_]+')
-QUOTED = re.compile(r'“[^”]*”|„[^“”]*[“”]|«[^»]*»|"[^"]*"|‘[^’]*’|「[^」]*」|`[^`]*`|\*\*[^*]*\*\*|https?://\S+')
+QUOTED = re.compile(r'“[^”]{0,500}”|„[^“”]{0,500}[“”]|«[^»]{0,500}»|"[^"]{0,500}"|‘[^’]{0,500}’|「[^」]{0,500}」|`[^`]{0,500}`|\*\*[^*]{0,500}\*\*|https?://\S+')  # with an end: a text full of opening quotes stays fast
 SHORT_ENGLISH = frozenset('the and are have with this that you your they would for from what when our can to does please which who how should could want if these there more with one but than has'.split())  # hardly one is a word of another dashboard language
 KEPT, LOCK = {}, threading.Lock()
 
