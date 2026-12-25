@@ -155,7 +155,8 @@ class Sessions(unittest.TestCase):
         self.assertGreater(gateway.asked, asked)
 
     def test_an_app_that_stops_while_it_asks_saves_no_no(self):
-        kept, talk = [], t.Talk({}, runner=RestartedGateway(self.clock), clock=self.clock, sleep=lambda seconds: True, could=True, keep=kept.append)
+        kept = []
+        talk = t.Talk({}, runner=RestartedGateway(self.clock), clock=self.clock, sleep=lambda seconds: True, could=True, keep=kept.append)
         self.assertTrue(talk.status({}, True, wait=True)['ready'])
         self.assertEqual(kept, [])
 
