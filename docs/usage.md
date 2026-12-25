@@ -213,7 +213,8 @@ A row opens its to-do's chat, the promise's page, or the meeting in its own cale
 - On a phone, New event is a round **+** on the Today row.
 - **Where** suggests your own places first, then OpenStreetMap addresses your Machine looks up with only the typed text (`place_search`).
 - On your own calendar, **Invite** adds people from the Graph or any address as chips. The list of who gets an invite sits above the button, which says how many (**Add and invite 2**). Google sends the invitations on that tap. Without guests nobody is invited or gets an update.
-- A to-do can offer a calendar change too ("add it to the family calendar"). It shows what changes, and only your **Add**, **Save** or **Delete** makes it, once.
+- A to-do can offer a calendar change too ("add it to the family calendar"). It shows what changes, and only your **Add**, **Save** or **Delete** makes it, once. With a `gog` sign-in that may write, that can also be a calendar of that Google account that isn't connected; the to-do names the calendar and the account.
+- A to-do can offer a change in Google Drive the same way: a new folder, files added, a file or folder moved or renamed, or a reply to a comment ([Drive changes](sources.md#drive-changes)). What you ask for yourself, a run that can does directly.
 
 **Scheduling with other Machines**
 

@@ -128,8 +128,8 @@ def outlook_photos_ask(db, account, missing, at):
 # list before it restarts the app for them.
 LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', browser_history.PREPARE)
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
-# writes these without a restart, and a run already going ends where it began. review_who_next is every review's, on unless it says false.
-LIVE_ENGINE = ('own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_loop_browser', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want')
+# writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
+LIVE_ENGINE = ('own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want')
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after

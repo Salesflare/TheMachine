@@ -24,7 +24,7 @@ The number on **Connections** only counts sources that need your help.
 
 ## Common fixes
 
-- "Sign in to Google again" (or Microsoft): one **Reconnect** brings back all of that account's sources, like Gmail and Calendar.
+- "Sign in to Google again" (or Microsoft): one **Reconnect** brings back all of that account's sources, like Gmail and Calendar. You see this when the sign-in ran out, or when you removed The Machine's access in your Google or Microsoft account.
 - "needs you to sign in again": press **Reconnect** and sign in.
 - "needs a program that isn't on this computer": run the command on its card in a terminal on that computer. It says what to install, or finds a program that moved.
 - Microsoft still setting up access: it tries again by itself.

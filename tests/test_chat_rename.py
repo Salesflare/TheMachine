@@ -106,7 +106,7 @@ class ChatRename(unittest.TestCase):
 
     def test_the_instructions_say_it(self):
         text = (ROOT / 'machine/app/preparation.py').read_text()
-        self.assertIn('asks to rename the to-do, add title=<their name for it, under 90 characters> and rename:true', text)
+        self.assertIn('asks to rename the to-do, add title=<their name for it, or yours in their language, under 90 characters> and rename:true', text)
         self.assertIn('with a title_note, say it wasn\'t', text)
 
 

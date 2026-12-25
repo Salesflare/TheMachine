@@ -17,6 +17,7 @@ from machine.sending import calendar_writes
 from machine.sending import doc_writes
 from machine.people import follow_ups
 import i18n
+from machine.sending import drive_writes
 from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
 from machine.app import ai_send, ai_signin
@@ -26,7 +27,7 @@ from machine.delivery.push import app_clear_step, app_wake
 from machine.faults import loop_failed, restart_with_mirrors
 from machine.kinds import SEND
 from machine.sources import whatsapp_delivery
-from machine.sources.connectors import docs_transport, docs_write_transport, intercom_transport, linear_transport, teams_transport
+from machine.sources.connectors import docs_transport, docs_write_transport, drive_transport, intercom_transport, linear_transport, teams_transport
 from machine.store.decisions import cancel_ai_sends, cancel_queued_send, note_first, NOTHING_SENT, settle_sent
 from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
@@ -87,7 +88,7 @@ def not_taken_line(config, action, refused=()):
         return i18n.t('Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.', ', '.join(refused))
     if kind in BROWSER_SENDS:
         return i18n.t('Your Machine’s browser stayed busy. Nothing was sent; tap Send again.')
-    if kind in ('linear', 'doc_write', 'doc_reply'):
+    if kind in ('linear', 'doc_write', 'doc_reply', 'drive'):
         return i18n.t('It isn’t taking changes right now. Nothing was changed; try again later.')
     name = mailbox_name(config, action) if kind == 'email' else services.SERVICES[kind]['name']
     if name == 'Your mail server':
@@ -242,7 +243,7 @@ class ActionRunsApp:
                 job=found;break
             if not job:return 'waiting' if replies and waiting else None
             job=dict(job);action=json.loads(job['payload'])
-        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config),imessage_send.ImessageTransport(self.config),phone_reply.PhoneReplyTransport(self.config,self.store,lambda:app_wake(self.store,self.config,'sync','')))
+        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config),imessage_send.ImessageTransport(self.config),phone_reply.PhoneReplyTransport(self.config,self.store,lambda:app_wake(self.store,self.config,'sync','')),drive_transport(self.config))
         if job['status'] in ('sending','uncertain'):
             # Read outside a transaction. Positive Sent-mail identity recovers an
             # interrupted send; no-match/ambiguity never permits resending.
@@ -255,7 +256,7 @@ class ActionRunsApp:
                     action_effects.executed(db,job['id'],result)  # its receipt and effect key, as found
                     queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                     if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
-                    elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else None)
+                    elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else drive_writes.done(action) if action['kind']=='drive' else None)
                     if action['kind']=='merge' and result.get('commit'):db.execute('INSERT OR IGNORE INTO merge_effects VALUES(?,?,?,?,?)',(job['id'],'merge',encoded(result),'pending',now()))
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
                 elif result.get('rejected') and action['kind']=='doc_write':  # an Obsidian note changed before the app wrote it (obsidian_writes.outcome)
@@ -265,7 +266,7 @@ class ActionRunsApp:
                     # Keep checking Sent mail, every five minutes for a day, then hourly.
                     wait=dt.timedelta(minutes=5 if dt.datetime.fromisoformat(job['created_at'])>dt.datetime.fromisoformat(now())-dt.timedelta(days=1) else 60)
                     # What was found stays: a later read that says nothing never takes back that it arrived, or what was off (its receipt in message_id)
-                    db.execute("UPDATE action_jobs SET status='uncertain',error=CASE WHEN message_id IS NULL OR ?1 IS NOT NULL THEN ?2 ELSE error END,message_id=COALESCE(?1,message_id),retry_at=?3 WHERE id=?4 AND status IN ('sending','uncertain')",(result.get('found'),result.get('unclear') or ('I couldn’t confirm whether the fix was merged. I’m checking the code; I won’t merge it again.' if action['kind']=='merge' else linear_writes.UNCLEAR if action['kind']=='linear' else doc_writes.unclear(action) if action['kind']=='doc_write' else 'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.' if action['kind']=='calendar' else 'I couldn’t confirm whether this X '+('reply' if action.get('reply_to') else 'message')+' was sent. I’m checking X; I won’t send it again.' if action['kind']=='x' else 'I couldn’t confirm whether this WhatsApp message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='whatsapp' else 'I couldn’t confirm whether this Telegram message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='telegram' else 'I couldn’t confirm whether this Signal message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='signal' else 'I couldn’t confirm whether this iMessage was sent. I won’t send it again.' if action['kind']=='imessage' else 'I couldn’t confirm whether this Teams message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='teams' else 'I couldn’t confirm whether this Intercom reply was sent. I’m checking the conversation; I won’t send it again.' if action['kind']=='intercom' else 'I couldn’t confirm whether this doc reply was posted. I’m checking the comment; I won’t post it again.' if action['kind']=='doc_reply' else 'I couldn’t confirm whether this '+('LinkedIn' if action['kind']=='linkedin' else 'Slack')+' message was sent. I’m checking the conversation; I won’t send it again.' if action['kind'] in ('linkedin','slack') else 'I couldn’t confirm whether this email was sent. I’m checking Sent mail; I won’t send it again.'),(dt.datetime.fromisoformat(now())+wait).isoformat(),job['id']))
+                    db.execute("UPDATE action_jobs SET status='uncertain',error=CASE WHEN message_id IS NULL OR ?1 IS NOT NULL THEN ?2 ELSE error END,message_id=COALESCE(?1,message_id),retry_at=?3 WHERE id=?4 AND status IN ('sending','uncertain')",(result.get('found'),result.get('unclear') or ('I couldn’t confirm whether the fix was merged. I’m checking the code; I won’t merge it again.' if action['kind']=='merge' else linear_writes.UNCLEAR if action['kind']=='linear' else drive_writes.UNCLEAR if action['kind']=='drive' else doc_writes.unclear(action) if action['kind']=='doc_write' else 'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.' if action['kind']=='calendar' else 'I couldn’t confirm whether this X '+('reply' if action.get('reply_to') else 'message')+' was sent. I’m checking X; I won’t send it again.' if action['kind']=='x' else 'I couldn’t confirm whether this WhatsApp message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='whatsapp' else 'I couldn’t confirm whether this Telegram message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='telegram' else 'I couldn’t confirm whether this Signal message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='signal' else 'I couldn’t confirm whether this iMessage was sent. I won’t send it again.' if action['kind']=='imessage' else 'I couldn’t confirm whether this Teams message was sent. I’m checking the chat; I won’t send it again.' if action['kind']=='teams' else 'I couldn’t confirm whether this Intercom reply was sent. I’m checking the conversation; I won’t send it again.' if action['kind']=='intercom' else 'I couldn’t confirm whether this doc reply was posted. I’m checking the comment; I won’t post it again.' if action['kind']=='doc_reply' else 'I couldn’t confirm whether this '+('LinkedIn' if action['kind']=='linkedin' else 'Slack')+' message was sent. I’m checking the conversation; I won’t send it again.' if action['kind'] in ('linkedin','slack') else 'I couldn’t confirm whether this email was sent. I’m checking Sent mail; I won’t send it again.'),(dt.datetime.fromisoformat(now())+wait).isoformat(),job['id']))
             if result.get('message_id') and action['kind']=='merge':
                 self.merge_effect(job,action,result,'merge',transport.pick(action) if hasattr(transport,'pick') else transport)
             if result.get('message_id'):self.sent_echo(action,job,result)
@@ -351,7 +352,7 @@ class ActionRunsApp:
             if scheduled and not isinstance(error,ValueError):
                 with self.store.connect() as db:send_later.wait_unread(db,scheduled,now())
                 return 'waiting'
-            reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','imessage':'Messages','messenger':'Messenger','instagram':'Instagram','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
+            reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else drive_writes.UNREACHED if action['kind']=='drive' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','imessage':'Messages','messenger':'Messenger','instagram':'Instagram','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
             if approved:
                 reason += ' ' + ai_send.REVIEW
             with self.store.connect() as db:
@@ -426,6 +427,8 @@ class ActionRunsApp:
                 recovery_delay=phone_reply.PhoneReplyTransport.WAIT+30
             elif action['kind']=='telegram':
                 recovery_delay=next_actions.TelegramTransport.WAIT+30
+            elif action['kind']=='drive':
+                recovery_delay=drive_writes.DriveTransport.WAIT+30
             db.execute("UPDATE action_jobs SET status='sending',updated_at=?,retry_at=? WHERE id=?",(now(),(dt.datetime.fromisoformat(now())+dt.timedelta(seconds=recovery_delay)).isoformat(),job['id']))
             follow_ups.going_out(db,job['id'],now())  # claimed with the send: the next follow-up from this account waits, also after a restart
             if action.get('proof'):db.execute('UPDATE action_jobs SET payload=? WHERE id=?',(encoded(action),job['id']))
@@ -483,6 +486,8 @@ class ActionRunsApp:
             if action['kind']=='linear':
                 error={'sent':None,'failed':f"Last attempt failed: Linear refused it (error {result.get('rejected')}). Nothing was changed; try again or change it.",
                        'uncertain':linear_writes.UNCLEAR}[status]
+            if action['kind']=='drive':
+                error={'sent':None,'failed':drive_writes.failed(action,result.get('rejected'),result.get('reason')),'uncertain':drive_writes.UNCLEAR}[status]
             if action['kind']=='calendar':
                 error={'sent':None,'failed':f"Last attempt failed: Google Calendar refused it (error {result.get('rejected')}). Nothing was changed; try again or change it.",
                        'uncertain':'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.'}[status]
@@ -503,7 +508,7 @@ class ActionRunsApp:
                 action_effects.executed(db,job['id'],result)  # its receipt and effect key, as the provider gave them
                 queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                 if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
-                elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else None)
+                elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else drive_writes.done(action) if action['kind']=='drive' else None)
             if scheduled and status!='sent':send_later.failed(db,job['id'],now())
             if status=='sent' and action['kind']=='merge' and result.get('commit'):db.execute('INSERT OR IGNORE INTO merge_effects VALUES(?,?,?,?,?)',(job['id'],'merge',encoded(result),'pending',now()))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))

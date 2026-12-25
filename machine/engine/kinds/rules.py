@@ -65,8 +65,12 @@ def lent(switched):
     return {GOG} if any(getattr(one, 'key', '') == GOG for one in getattr(switched, 'lends', None) or ()) else set()
 
 
-def start(message, switched):
-    """The start message without its line on finding files with gog, for a run that asks service_lookup (machine/sources/google_lookup.py)."""
+def start(message, switched, changes=lambda gog: ''):
+    """The start message of a to-do's run, with how a change in Drive or on a calendar can be offered (changes), and without its line on finding
+    files with gog for a run that asks service_lookup (machine/sources/google_lookup.py)."""
+    if '\n- Attachments folder: ' in message:
+        said = changes(GOG in lent(switched))
+        message = re.sub(r'\n- Attachments folder: [^\n]*', lambda line: line[0] + said, message, count=1)
     if not any(service == 'google' for service, _ in getattr(switched, 'lookups', None) or ()):
         return message
     return re.sub(r"\n- Files of any kind in the Google Drive of this to-do's area: gog -a [^\n]*", '', message)

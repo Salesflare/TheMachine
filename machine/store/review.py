@@ -1886,14 +1886,15 @@ class ReviewStore:
                 if not isinstance(stages, list) or not all(isinstance(m, dict) for m in stages):
                     raise ValueError('stages is [{"project", "board", "stage", "reason", "event_id", "next"}]')
                 batch = {i['id'] for i in items}
-                for m in stages:
+
+                def make(m):
                     if not str(m.get('event_id') or '').isdigit() or int(m['event_id']) not in batch:
                         raise ValueError('A move\'s event_id must belong to this batch')
                     if int(m['event_id']) in private:
-                        continue
+                        return
                     if project_success.off_board(db, m):  # a project on no board: its condition, or done with its proof
                         moved.append(project_success.done_off_board(db, m, checked, 'review', now()))
-                        continue
+                        return
                     m, verdict = project_success.gate(db, m, checked)  # the last stage only with its proof
                     project = m.get('project') if m.get('separate') is True and m.get('separate_reason') else (
                         project_spread.thread_project(db, m.get('project'), [m['event_id']]))  # its thread's card, if new
@@ -1903,6 +1904,22 @@ class ReviewStore:
                     project_success.after_move(db, m, moved[-1], verdict, now())
                     if verdict and not verdict['proven']:
                         moved[-1]['not_proven'] = verdict['why']
+
+                for m in stages:
+                    if released_ids is None:
+                        make(m)  # an agent turn is told what is wrong and finishes again
+                        continue
+                    # A batched run can't take a move back (its answers add up), so one refused move failed the whole review:
+                    # it is left out alone, and the rest is saved
+                    made = len(moved)
+                    db.execute('SAVEPOINT one_move')
+                    try:
+                        make(m)
+                    except ValueError as error:
+                        db.execute('ROLLBACK TO one_move')
+                        del moved[made:]
+                        LOG.info('batch review move left out error=%s', type(error).__name__)
+                    db.execute('RELEASE one_move')
             project_next.answer(db, owner_run, next_steps, now())
             if team is not None:
                 # The Shared Graph (machine/shared_graph/core.py): each Work thread in this batch judged by meaning as client, sensitive,

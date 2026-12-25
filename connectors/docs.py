@@ -204,7 +204,7 @@ class Google:
             if error.category == 'google_scope_not_granted':
                 raise self.helpers.SourceError('docs_not_connected', error.status) from None
             if error.status == 401:
-                raise self.helpers.SourceError('docs_signin_expired', 401) from None
+                raise self.helpers.SourceError('docs_signin_expired', 401, retry_after=error.retry_after) from None
             # Drive's quota answers 403 with a rate-limit reason: a 429, never a file closed to the owner (doc_pages.refused)
             status = 429 if error.status == 403 and getattr(error, 'reason', None) in RATE_REASONS else error.status
             failure = self.helpers.SourceError('docs_' + str(error.category), status,
@@ -341,7 +341,7 @@ class Microsoft:
             if error.category == 'microsoft_scope_not_granted' or error.status == 403:
                 raise self.helpers.SourceError('docs_not_connected', error.status, route=route) from None
             if 'signin_expired' in error.category or error.status == 401:
-                raise self.helpers.SourceError('docs_signin_expired', error.status, retry_after=3600, route=route) from None
+                raise self.helpers.SourceError('docs_signin_expired', error.status, retry_after=error.retry_after or 3600, route=route) from None
             raise self.helpers.SourceError('docs_microsoft', error.status, retry_after=error.retry_after, route=route) from None
 
     def me(self):

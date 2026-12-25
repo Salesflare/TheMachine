@@ -58,6 +58,12 @@ class Activity(unittest.TestCase):
         for line in items:
             self.assertFalse(line['what'].startswith('You'))
 
+    def test_a_change_in_drive_says_what_it_was(self):
+        move = {'kind': 'drive', 'op': 'move', 'account_id': 'work', 'account': 'owner@example.com', 'file_name': 'invoice.pdf', 'from_name': 'My Drive', 'to': 'Taxes'}
+        self.job(1, move, 'sent', '2026-10-30T09:00:00+00:00')
+        self.job(2, {**move, 'op': 'rename', 'name': 'b.pdf'}, 'failed', '2026-10-30T10:00:00+00:00')
+        self.assertEqual([(i['kind'], i['what']) for i in self.page(kind='docs')['items']], [('docs', 'Rename in Drive: invoice.pdf'), ('docs', 'Moved “invoice.pdf” to “Taxes” in Drive')])
+
     def test_a_block_stays_history_when_the_send_is_canceled_or_sent_later(self):
         """A send a check stopped shows as Blocked, with its reason, under Refused or blocked, also after the to-do
         cancels it or a new Send gets it out; canceling still means what it did in the outbox."""

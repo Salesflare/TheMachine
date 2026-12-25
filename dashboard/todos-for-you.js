@@ -45,7 +45,7 @@ const cleanupSettled=s=>!!s.cleanup?.items?.length&&!closed(s)&&s.status==='pend
 const needsDecision=s=>s.status==='pending'&&!s.digest&&!s.briefing&&!cleanupSettled(s)||s.needs_owner||snoozeNeedsAttention(s)||(!closed(s)&&s.status!=='snoozed'&&s.preparation_status==='blocked');
 // An open to-do's chip in For you: needs (Needs you), ready (Prepared), read (To read) or preparing (Preparing…). All sit in For you.
 const placeOf=s=>needsDecision(s)?'needs':toRead(s)?'read':s.status==='prepared'&&!snoozeChecks(s)||cleanupSettled(s)?'ready':'preparing';
-const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_write','linear'];
+const DRAFT_KINDS=[...SENDS,'email_demo','handoff','finish','calendar','doc_write','linear','drive'];
 // Still needed? (still_needed.py): a to-do untouched for a week asks once, with the weekly recap's Not needed and Keep. Not needed is
 // the to-do's own Not needed (with its Undo); Keep never asks again. Unanswered a week more, it folds into Coming back later (setAside).
 // Its line on the to-do is drawn by the lazy part 'older' (todos-older.js stillNeeded), the old to-dos' part.

@@ -61,27 +61,32 @@ def slot_mb(group=slot_group):
         return None
 
 
-def biggest(count=6, group=slot_group):
-    """The programs in the slot that hold the most memory, each with the test file that started it (scripts/test.py puts its
-    name in their environment; one that got a clean environment has it through its parents)."""
-    programs = {}
+def programs(group=slot_group):
+    """{pid: (MB, name, the test file that started it)} of every program in the slot (scripts/test.py puts the file's name in
+    their environment; one that got a clean environment has it through its parents)."""
+    found = {}
     for pid in (group() / 'cgroup.procs').read_text().split():
         try:
             status = dict(line.split(':', 1) for line in Path('/proc', pid, 'status').read_text().splitlines() if ':' in line)
             env = Path('/proc', pid, 'environ').read_bytes().split(b'\0')
             test = next((e.split(b'=', 1)[1].decode() for e in env if e.startswith(b'THE_MACHINE_IMPACT_TEST=')), '')
-            programs[pid] = int(status['RssAnon'].split()[0]) // 1024, status['Name'].strip(), test, status['PPid'].strip()
+            found[pid] = int(status['RssAnon'].split()[0]) // 1024, status['Name'].strip(), test, status['PPid'].strip()
         except (OSError, KeyError, ValueError):
             pass  # gone meanwhile
 
     def of(pid):
-        while pid in programs:
-            if programs[pid][2]:
-                return ' of ' + programs[pid][2]
-            pid = programs[pid][3]
+        while pid in found:
+            if found[pid][2]:
+                return found[pid][2]
+            pid = found[pid][3]
         return ''
-    most = sorted(programs, key=lambda pid: -programs[pid][0])[:count]
-    return ', '.join(f'{programs[pid][1]}{of(pid)} {programs[pid][0]} MB' for pid in most)
+    return {pid: (mb, name, of(pid)) for pid, (mb, name, _, _) in found.items()}
+
+
+def biggest(count=6, group=slot_group):
+    """The programs in the slot that hold the most memory, each with the test file that started it."""
+    most = sorted(programs(group).values(), key=lambda one: -one[0])[:count]
+    return ', '.join(f'{name}{" of " + test if test else ""} {mb} MB' for mb, name, test in most)
 
 
 def main(command, place=PLACE, limit=LIMIT_MB, free=free_mb, pause=2.0, slot=slot_mb):

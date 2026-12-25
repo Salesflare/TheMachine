@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 
+from machine import speed_days
 from machine.app import run_timing
 from machine.config import LOG
 import machine.main as machine_main
@@ -54,6 +55,18 @@ class RunTiming(unittest.TestCase):
             self.assertRegex(found[name], r'^\d+\.\ds$', name)
         for private in ('private', 'secret', 'Ready', self.sid):
             self.assertNotIn(private, text)
+
+    def test_the_part_of_the_start_that_took_longest_goes_with_its_time(self):
+        for kept in (speed_days._waiting, speed_days._parts):
+            kept.clear()
+            self.addCleanup(kept.clear)
+        real = self.app.store.style_text
+        self.app.store.style_text = lambda sid: time.sleep(.6) or real(sid)
+        self.addCleanup(delattr, self.app.store, 'style_text')
+        self.run_it()
+        (build, name, took), = speed_days._parts.values()
+        self.assertEqual(name, 'style')
+        self.assertTrue(.6 <= took <= build)
 
     def test_an_older_bridge_leaves_the_models_times_unknown(self):
         found, _ = self.run_it()

@@ -36,7 +36,7 @@ from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_
 from machine.sources.signal_chats import sync_signal
 from machine.sources.telegram import sync_telegram
 from machine.sources.whatsapp import sync_whatsapp, WhatsApp
-from machine.sources.reading import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
+from machine.sources.reading import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, signin_ended, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
 from machine.todos import task_sync
@@ -1194,7 +1194,10 @@ class SyncApp:
                         error.retry_after = delay
                         if not self.collector_failed(account, error, report):
                             break
-                        LOG.warning('sync account=%s error=%s%s', account['id'], error, error_route(error))
+                        if not signin_ended(error):
+                            LOG.warning('sync account=%s error=%s%s', account['id'], error, error_route(error))
+                        elif not row or row['error'] != str(error):
+                            LOG.info('sync account=%s waits: its sign-in ended (%s)', account['id'], error)
                         # Enter the checkpoint wait directly so renewed sign-ins are watched.
                         # Ordinary failures and rate limits retain their normal backoff.
                         if re.search(SIGNIN_ERROR, str(error)):

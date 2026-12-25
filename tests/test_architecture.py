@@ -31,6 +31,7 @@ import sys
 import unittest
 
 import dashboard_parts
+from machine.web import comments
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
@@ -636,8 +637,8 @@ WHOLE_LINE_COMMENT = re.compile(r'^[ \t]*(?://[^\n]*|/\*(?:[^*]|\*(?!/))*\*/[ \t
 
 def served_size(text):
     """Bytes of text gzipped (level 9, as the service compresses it at best), without its whole-line // and /* */
-    comments: what a change adds to a download, comments aside. The page itself is served with them (a measure, not
-    a minifier)."""
+    comments: what a change adds to a download, comments aside. The dashboard comes here without any
+    (machine/web/comments.py, as it is served)."""
     return len(gzip.compress(WHOLE_LINE_COMMENT.sub('', text).encode('utf-8'), 9, mtime=0))
 
 
@@ -895,7 +896,7 @@ class Architecture(unittest.TestCase):
 
     def test_the_served_dashboard_stays_under_its_ceilings(self):
         budgets = json.loads(SIZE_BUDGETS.read_text(encoding='utf-8'))
-        first, lazy = dashboard_parts.assemble_split(ROOT)
+        first, lazy = dashboard_parts.assemble_split(ROOT, clean=comments.clean)  # as machine/web/serving.py sends it: no comments
         size = served_size(first)
         self.assertLessEqual(size, budgets['first_load'], f'The dashboard\'s first load is {size} bytes gzipped, over '
                              f'its budget ({budgets["first_load"]}, first_load in dashboard/budgets.json): every phone '
@@ -1402,7 +1403,7 @@ MODEL_RUN_SITES = {
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
-    'machine/app/draft_first.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
+    'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/workers.py': 1,
     'machine/app/shop_todos.py': 1, 'model_fallback.py': 1,

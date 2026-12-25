@@ -7,7 +7,8 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
 - slow_list, slow_other: requests over SLOW_REQUEST_SECONDS, the to-do list and every other.
 - first_list: the first to-do list after each start, however quick.
 - graph: Graph builds. context, first_call: how long a to-do's run gathered what it starts with, and how long it then
-  took until its first tool call.
+  took until its first tool call. Of the day's longest start also `part` and `part_seconds`: what took longest in it, by a
+  name of PARTS (start_message.py marks them; what isn't in the list is 'other').
 - review_20, review_60, review_120: reviews that finished their batch, by how many messages it held (up to 20, up to 60,
   more), and how long each took.
 - graph_check: the lists Graph builds read held against the messages (machine/graph/held.py); the latest day with one is
@@ -28,14 +29,28 @@ from timeutil import clock
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
 WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120', 'graph_check')
+# As cloud/work_speed.py knows them (the cloud repository): a new name goes in both
+PARTS = frozenset(('before', 'rules', 'facts', 'style', 'gaps', 'base', 'related', 'notes', 'files', 'results', 'team', 'records', 'status', 'history',
+                   'newer', 'skills', 'hint', 'inline', 'turn', 'other'))
+PART = 'context_part:'  # a row a part, in the same table: its seconds in the longest start (longest) it took the most of
 SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
-_lock, _waiting = threading.Lock(), collections.defaultdict(list)
+_lock, _waiting, _parts = threading.Lock(), collections.defaultdict(list), {}  # _parts: {day: (a start's seconds, its slowest part, that part's seconds)}
 
 
 def note(what, seconds, day=None):
     if what in WHAT and isinstance(seconds, (int, float)) and seconds >= 0:
         with _lock:
             _waiting[day or clock().astimezone(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
+
+
+def start(seconds, spans, day=None):
+    """One start of a to-do's run. spans: {part: seconds}, empty for one that was put together before."""
+    note('context', seconds, day)
+    name, took = max(((k, v) for k, v in spans.items() if v > 0), key=lambda x: x[1], default=(None, 0))
+    if name and seconds >= 0:
+        with _lock:
+            key, found = day or clock().astimezone(dt.timezone.utc).date().isoformat(), (float(seconds), name if name in PARTS else 'other', float(took))
+            _parts[key] = max(_parts.get(key, found), found)
 
 
 def review(messages, seconds):
@@ -52,8 +67,9 @@ def ensure(db):
 def keep(connect):
     """What was noted since the last time, into the database. Kept for the next time when it can't be written now."""
     with _lock:
-        found = dict(_waiting)
+        found, parts = dict(_waiting), dict(_parts)
         _waiting.clear()
+        _parts.clear()
     if not found:
         return
     try:
@@ -67,12 +83,17 @@ def keep(connect):
                 db.execute('INSERT INTO speed_days(day,what,n,seconds,longest,bins) VALUES(?,?,?,?,?,?) ON CONFLICT(day,what) DO UPDATE SET '
                            'n=n+excluded.n,seconds=seconds+excluded.seconds,longest=max(longest,excluded.longest),bins=excluded.bins',
                            (day, what, len(took), sum(took), max(took), json.dumps(bins, sort_keys=True)))
+            for day, (longest, name, took) in parts.items():
+                db.execute('INSERT INTO speed_days(day,what,n,seconds,longest,bins) VALUES(?,?,1,?,?,?) ON CONFLICT(day,what) DO UPDATE SET '
+                           'seconds=excluded.seconds,longest=excluded.longest WHERE excluded.longest>longest', (day, PART + name, took, longest, '{}'))
             oldest = dt.date.fromisoformat(max(day for day, _ in found)) - dt.timedelta(days=KEEP_DAYS)
             db.execute('DELETE FROM speed_days WHERE day<?', (oldest.isoformat(),))
     except Exception:
         with _lock:
             for key, took in found.items():
                 _waiting[key][:0] = took
+            for day, one in parts.items():
+                _parts[day] = max(_parts.get(day, one), one)
         raise
 
 
@@ -95,4 +116,11 @@ def report(db, current):
     days = [{'day': day, 'what': what, 'n': n, 'seconds': round(seconds), 'longest': round(longest, 1),
              'middle': round(min(load_speed.percentile(json.loads(bins), 0.5) / 1000, longest), 1)}
             for day, what, n, seconds, longest, bins in rows if what in WHAT]
+    parts = {}
+    for day, what, _, seconds, longest, _ in rows:
+        if what.startswith(PART):
+            parts[day] = max(parts.get(day, (0, '', 0)), (longest, what[len(PART):], seconds))
+    for entry in days:
+        if entry['what'] == 'context' and entry['day'] in parts:
+            entry['part'], entry['part_seconds'] = parts[entry['day']][1], round(parts[entry['day']][2], 1)
     return {'size': size(db), 'days': days} if days else {}

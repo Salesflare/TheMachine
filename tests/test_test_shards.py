@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +26,8 @@ def load(name):
 shards = load('test_shards')
 impact = load('test_impact')
 ci = load('ci_runs')
+runner = load('test')
+memory = load('test_memory')
 
 
 class Shards(unittest.TestCase):
@@ -574,12 +577,14 @@ class Merge(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, 'passed').write_text('test_a.py\n', encoding='utf-8')
             Path(folder, 'seconds').write_text('test_a.py\t3.4\ntest_b.py\t7.0\n', encoding='utf-8')
+            Path(folder, 'peaks').write_text('test_a.py\t812\n', encoding='utf-8')
             out = Path(folder, 'map.json.gz')
             impact.build(folder, out)
             with gzip.open(out, 'rt', encoding='utf-8') as source:
                 got = json.load(source)
         self.assertEqual(got['tests'], ['test_a.py'])
         self.assertEqual(got['seconds'], {'test_a.py': 3.4, 'test_b.py': 7.0})
+        self.assertEqual(got['peaks'], {'test_a.py': 812.0})
 
 
     def test_what_ran_only_while_starting_is_kept_apart(self):
@@ -622,55 +627,141 @@ class Merge(unittest.TestCase):
 
 
 class Room(unittest.TestCase):
-    """scripts/test.py starts a file only while the shared runner's load leaves room, with one file always going."""
+    """scripts/test.py starts a file only while the shared runner's load and the slot's memory leave room, with one file always going."""
+
+    def second(self, room, pending):
+        """Another worker that asks for a file: (the thread, what it got, set when it did)."""
+        got, started = [], threading.Event()
+        thread = threading.Thread(target=lambda: (got.append(room.take(pending)), started.set()))
+        thread.start()
+        return thread, got, started
 
     def test_a_busy_runner_holds_back_all_but_one_file(self):
-        import threading
-        runner = load('test')
         load_now = [40.0]
-        room = runner.Room(1.5, cores=16, load=lambda: load_now[0], pause=0.01)
-        room.enter()  # the first file always starts: the run keeps moving
-        started = threading.Event()
-        second = threading.Thread(target=lambda: (room.enter(), started.set()))
-        second.start()
+        room, pending = runner.Room(1.5, cores=16, load=lambda: load_now[0], pause=0.01), ['a', 'b', 'c']
+        self.assertEqual(room.take(pending), 'a')  # the first file always starts: the run keeps moving
+        thread, got, started = self.second(room, pending)
         self.assertFalse(started.wait(0.1), 'load 40 on 16 cores: the second file waits')
         load_now[0] = 20.0
         self.assertTrue(started.wait(2), 'under 24: it starts')
-        second.join()
-        self.assertEqual(room.going, 2)
+        thread.join()
+        self.assertEqual((got, room.running), (['b'], ['a', 'b']))
         self.assertGreater(room.held, 0)
-        room.leave(), room.leave()
+        room.leave('a'), room.leave('b')
         load_now[0] = 99.0
-        room.enter()
-        self.assertEqual(room.going, 1, 'nothing going: a file starts whatever the load')
+        self.assertEqual(room.take(pending), 'c', 'nothing going: a file starts whatever the load')
+        self.assertIsNone(room.take(pending))
 
     def test_a_slot_with_much_of_its_memory_in_use_starts_no_more_files(self):
-        import threading
-        runner = load('test')
         used = [3100]
-        room = runner.Room(0, memory=lambda: (used[0], 5120), pause=0.01)
-        room.enter()  # one file always runs
-        started = threading.Event()
-        second = threading.Thread(target=lambda: (room.enter(), started.set()))
-        second.start()
+        room, pending = runner.Room(0, memory=lambda: (used[0], 5120), pause=0.01), ['a', 'b']
+        room.take(pending)  # one file always runs
+        thread, got, started = self.second(room, pending)
         self.assertFalse(started.wait(0.1), 'over 60% of the slot: the second file waits')
         used[0] = 3000
         self.assertTrue(started.wait(2), 'under it: it starts')
-        second.join()
-        self.assertEqual((room.going, room.held), (2, 0))
+        thread.join()
+        self.assertEqual((len(room.running), room.held), (2, 0))
         self.assertGreater(room.held_memory, 0)
 
     def test_no_limit_unless_asked(self):
-        runner = load('test')
-        room = runner.Room(0, cores=16, load=lambda: 99.0)
+        room, pending = runner.Room(0, cores=16, load=lambda: 99.0, memory=lambda: None, expected=lambda name: 9000), list('abcdefgh')
         for _ in range(8):
-            room.enter()
-        self.assertEqual((room.going, room.held), (8, 0))
+            room.take(pending)
+        self.assertEqual((len(room.running), room.held), (8, 0))
+
+    def test_heavy_files_wait_and_light_ones_go_on_beside_them(self):
+        peaks, took = {}, {'gateway': 1300, 'guards': 1000, 'history': 950, 'big': 4000}
+        room = runner.Room(0, memory=lambda: (500, 5120), pause=0.01, expected=lambda name: took.get(name, 300), peaks=peaks)
+        pending = ['gateway', 'guards', 'history', 'a', 'b', 'c', 'big']
+        self.assertEqual([room.take(pending) for _ in range(3)], ['gateway', 'guards', 'history'])  # 3250 of the 3481 MB
+        thread, got, started = self.second(room, pending)
+        self.assertFalse(started.wait(0.05), 'a light one more would pass the share')
+        room.leave('history')
+        self.assertTrue(started.wait(2))
+        thread.join()
+        self.assertEqual(got + [room.take(pending), room.take(pending)], ['a', 'b', 'c'])  # 'big' stays, they pass it
+        peaks['a'] = 900  # took more than expected already: counted from now on
+        room.leave('b')
+        self.assertFalse(room.fits('b', 5120))
+        for name in ('gateway', 'guards', 'a', 'c'):
+            self.assertFalse(room.fits('big', 5120))
+            room.leave(name)
+        self.assertEqual(room.take(pending), 'big')  # more than the share by itself: with nothing beside it
+
+    def test_no_order_ever_passes_the_share(self):
+        """A whole run with made-up peaks: every file runs once, together they stay under the share, and it isn't one by one."""
+        import random
+        dice = random.Random(7)
+        for _ in range(20):
+            took = {f'f{n}': dice.choice((150, 150, 250, 250, 300, 300, 500, 950, 1300, 2000)) for n in range(60)}
+            room, pending, ran, most = runner.Room(0, memory=lambda: (0, 5120), expected=took.get), list(took), [], 0
+            while pending or room.running:
+                while pending and len(room.running) < 6 and (name := room.next(pending, 5120)):
+                    pending.remove(name)
+                    room.running.append(name)
+                    ran.append(name)
+                    self.assertLessEqual(sum(map(took.get, room.running)), 5120 * runner.Room.SHARE)
+                    most = max(most, len(room.running))
+                room.leave(dice.choice(room.running))
+            self.assertEqual((sorted(ran), most), (sorted(took), 6))
+
+    def test_a_heavy_file_gets_its_turn_while_lighter_ones_keep_fitting(self):
+        for heavy in (3300, 4500):  # under the share, and more than it by itself
+            room = runner.Room(0, memory=lambda: (0, 5120), pause=0.01, expected=lambda name, heavy=heavy: heavy if name == 'heavy' else 300)
+            room.running.append('first')
+            pending = ['heavy', *(f'light{n}' for n in range(40))]
+            started = []
+            while name := room.next(pending, 5120):
+                pending.remove(name)
+                started.append(name)
+                room.running.append(name)
+                room.leave(room.running[0])  # one ends each time one starts: something light would always fit
+            self.assertEqual(started, [f'light{n}' for n in range(runner.Room.PASSES)])
+            room.leave(room.running[0])
+            self.assertEqual(room.take(pending), 'heavy')
+
+    def test_one_gateway_at_a_time_whatever_it_takes(self):
+        room, pending = runner.Room(0, memory=lambda: None, alone=frozenset({'g1', 'g2'})), ['g1', 'g2', 'a']
+        self.assertEqual([room.take(pending), room.take(pending)], ['g1', 'a'])
+        room.leave('g1')
+        self.assertEqual(room.take(pending), 'g2')
+        self.assertEqual([name for name in runner.GATEWAYS if not (ROOT / 'tests' / name).exists()], [])
 
     def test_ci_sets_it_on_the_self_hosted_runner(self):
         workflow = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
         self.assertIn("THE_MACHINE_TEST_LOAD: ${{ runner.environment == 'self-hosted' && '2' || '' }}", workflow)
 
+
+
+class Memory(unittest.TestCase):
+    """scripts/test_memory.py: what each file takes at its most, measured and written down."""
+
+    def test_a_files_programs_count_together_at_their_most(self):
+        now = [[('test_a.py', 200), ('test_a.py', 900), ('test_b.mjs', 300), ('', 50)], [('test_a.py', 100), ('test_b.mjs', 350)]]
+        watch = memory.Watch(lambda: now.pop(0))
+        watch.look(), watch.look()
+        self.assertEqual(watch.peaks, {'test_a.py': 1100, 'test_b.mjs': 350})
+
+    def test_a_file_nobody_measured_counts_as_a_big_one_of_the_others(self):
+        expected = memory.Expected({'test_a.py': 1300})
+        self.assertEqual([expected(name) for name in ('test_a.py', 'test_new.py', 'test_new_dashboard.mjs')], [1300, memory.OTHERS['.py'], memory.OTHERS['.mjs']])
+
+    def test_the_numbers_are_written_down_from_the_maps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kept, maps = Path(folder, 'kept.json'), []
+            kept.write_text('{"test_release.py": 700, "test_gone.py": 900, "test_test_shards.py": 800}', encoding='utf-8')
+            for n, peaks in enumerate(({'test_architecture.py': 800, 'test_test_shards.py': 90}, {'test_architecture.py': 840.4, 'test_portable.py': 699})):
+                maps.append(Path(folder, f'{n}.json.gz'))
+                with gzip.open(maps[-1], 'wt', encoding='utf-8') as sink:
+                    json.dump({'peaks': peaks}, sink)
+            self.assertEqual(memory.write(maps, kept), {'test_architecture.py': 840, 'test_release.py': 700})
+            self.assertEqual(json.loads(kept.read_text(encoding='utf-8')), {'test_architecture.py': 840, 'test_release.py': 700})
+
+    def test_the_numbers_kept_are_of_files_that_are_there(self):
+        known = memory.Expected().known
+        self.assertEqual([name for name in known if not (ROOT / 'tests' / name).exists()], [])
+        self.assertTrue(all(isinstance(mb, int) and mb >= memory.HEAVY for mb in known.values()))
 
 if __name__ == '__main__':
     unittest.main()

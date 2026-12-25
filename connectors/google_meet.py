@@ -97,7 +97,7 @@ class Source:
             if category in ('google_broker_not_connected', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable'):
                 raise helpers.SourceError('google_meet_not_connected') from None
             if status == 401:
-                raise helpers.SourceError('google_meet_signin_expired', 401) from None
+                raise helpers.SourceError('google_meet_signin_expired', 401, retry_after=error.retry_after) from None
             if category == 'response_too_large':
                 raise helpers.SourceError('google_meet_response_too_large') from None
             if category in ('unsupported_google_method', 'unsupported_google_url', 'missing_google_parameter'):

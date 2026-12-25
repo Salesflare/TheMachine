@@ -44,7 +44,7 @@ UNSUPPORTED = 'subscription_sharing_unsupported_capability'
 # requests to the authenticated user's account." So a turn someone else starts (`family_question`), and a new purpose until it
 # is on this list, goes OpenClaw's way. The Slack bot's writer is this Machine's own person (BotApp.bot_refusal).
 OWN = frozenset('''
-    ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check
+    ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check draft_language
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
     opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins

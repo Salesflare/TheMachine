@@ -3,6 +3,7 @@
 writes a connection offers and how; Intercom's own events; a connection that keeps failing silently, and the window a
 new WhatsApp link reads its history in; the prompt lines about the calendars, meeting notes, docs and companies a turn
 can reach. Moved out of assistant.py as is."""
+import concurrent.futures
 import contextlib
 import datetime as dt
 import importlib.util
@@ -18,7 +19,7 @@ import urllib.parse
 
 from machine import abilities
 from machine.sending import calendar_writes
-from machine.sending import doc_writes
+from machine.sending import doc_writes, drive_writes
 from machine.sources import enrichment
 from machine.sending import file_writes
 import i18n
@@ -228,6 +229,20 @@ def linear_prompt(config):
     """The preparation's lines on Linear changes."""
     from machine.sending import linear_writes  # noqa: PLC0415
     return linear_writes.prompt(config)
+
+
+def drive_transport(config):
+    """Owner-approved changes in Google Drive (machine/sending/drive_writes.py), through the Docs connector's Google calls."""
+    plugin = load_connector('docs')
+    return drive_writes.DriveTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Writer') else None
+
+
+def google_changes_prompt(config, gog=False):
+    """What a run in our engine is told of the next actions for a change in Drive and on calendars that aren't connected. gog: it has that command, with a sign-in."""
+    calendars = [c for c in writable_calendars(config, told=True) if c['own'] and next(a for a in config['accounts'] if a['id'] == c['id']).get('service') == 'calendar']
+    return drive_writes.prompt(config, load_connector('docs'), CONNECTOR_HELPERS, gog) + (
+        "\n- A calendar of the owner's that isn't connected here " + ('also ' if gog else '') + "takes the calendar next action, with calendar:<its id or exact name> and, to update or delete, "
+        "event:<Google's id of the event, as text>. service_lookup calendar gives both: look calendars, then days with that id." if calendars else '')
 
 
 def docs_write_transport(config):
@@ -731,8 +746,14 @@ def read_window(account, at=None):
 def writable_calendars(config, wait=True, told=False):
     """The owner's calendars The Machine may change: own or marked writable, on a sign-in with calendar write access.
     wait=False answers from the last check and refreshes it in the background, told=True a yes of the last day (calendar_writes.may_write)."""
-    return calendar_writes.calendars(config or {}, lambda account: abilities.actions_on(account) and calendar_writes.may_write(
-        config, credential, account, next_actions.granted_scopes, wait=wait, told=told))
+    allowed = lambda account: abilities.actions_on(account) and calendar_writes.may_write(
+        config, credential, account, next_actions.granted_scopes, wait=wait, told=told)
+    mine = [a for a in (config or {}).get('accounts', []) if calendar_writes.writable(a)] if told else []
+    if len(mine) > 1:  # a start waits for the slowest check, not for one after the other
+        with concurrent.futures.ThreadPoolExecutor(4, thread_name_prefix='calendar-grants') as pool:
+            told_of = {a['id']: may for a, may in zip(mine, pool.map(allowed, mine))}
+        return calendar_writes.calendars(config, lambda account: told_of[account['id']])
+    return calendar_writes.calendars(config or {}, allowed)
 
 
 def calendar_prompt(config):

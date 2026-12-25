@@ -326,15 +326,18 @@ class Calls(Base):
                 ms_graph.token(self.config, sources.credential, account, 'User.Read')
             return caught.exception.category, caught.exception.retry_after
 
-        self.fake.broker_fail = (401, {})
+        self.fake.broker_fail = (401, {}, {'error': 'access was revoked; connect the account again'})
         # Microsoft may still be taking the new permissions: retried, each wait as long as the account's age
         self.assertEqual(refused({**self.mail, 'connected_at': ago(2)}), ('outlook:microsoft_signin_pending', 30))
         self.assertEqual(refused({**self.mail, 'connected_at': ago(300)})[1], 300)
         error = onboarding.check(self.config, {**self.mail, 'connected_at': ago(2)})
         self.assertTrue(error.startswith(onboarding.BUSY))  # saved anyway; the sync retries it
         # long after connecting, or not knowing when: expired, connect again
-        self.assertEqual(refused({**self.mail, 'connected_at': ago(3600)}), ('outlook:microsoft_signin_expired', 3600))
-        self.assertEqual(refused(self.mail), ('outlook:microsoft_signin_expired', 3600))
+        self.assertEqual(refused({**self.mail, 'connected_at': ago(3600)}), ('outlook:microsoft_signin_expired', 3 * 3600))
+        self.assertEqual(refused(self.mail), ('outlook:microsoft_signin_expired', 3 * 3600))
+        # a 401 that is the broker's own trouble says nothing about the sign-in
+        self.fake.broker_fail = (401, {}, {'error': 'unknown machine'})
+        self.assertEqual(refused(self.mail), ('microsoft_broker_unreachable', None))
         # the broker itself asks to wait (a grant Microsoft is still settling)
         self.fake.broker_fail = (503, {'Retry-After': '30'})
         self.assertEqual(refused(self.mail), ('microsoft_broker_busy', 30))

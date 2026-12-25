@@ -11,13 +11,15 @@ import threading
 import time
 from pathlib import Path
 
+import locale_prefs
 import model_fallback
 from machine.runs import run_record
 import timeutil
-from machine import feature_flags, openclaw_off
+from machine import feature_flags, mail_senders, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route
+from machine.sources.connectors import google_changes_prompt
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
 
@@ -241,7 +243,7 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
-        message = rules.start(message, run.switched)
+        message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
@@ -493,7 +495,7 @@ class Runner:
             return
         begun, broke = time.monotonic(), None
         said = checks.instead(run, said)
-        output = HANDED_ON if run.handed else checks.before(run, said['name'], said['arguments'], self.now())
+        output = HANDED_ON if run.handed else checks.before(run, said['name'], said['arguments'], self.now(), lambda action: self.theirs(run, action), locale_prefs.language_of(self.app.config))
         run.held, held = said if output else run.held, bool(output)
         try:
             output = output or tools.call(run, said['call'], said['name'], said['arguments'])
@@ -513,6 +515,16 @@ class Runner:
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+
+    def theirs(self, run, action):
+        """The texts of the to-do's messages a draft may answer: an email's only when it goes to someone on them, as another person may have another
+        language. None when the owner's notes set a language: that goes above theirs."""
+        if self.app.notes_set_language() is not False:
+            return []
+        with self.app.store.connect() as db:
+            row = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=?', (run.job,)).fetchone()
+        to = [address for _, address in mail_senders.addresses(action.get('to'))]
+        return [m['body'] for m in (self.app.to_do_messages(row[0]) if row else ()) if not to or any(a in m['who'] for a in to)]
 
     @staticmethod
     def save_held(run):

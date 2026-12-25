@@ -23,6 +23,7 @@ from machine.sources import ews_calendar
 from machine.sources import google_api
 from machine.sources import ics_feed
 from machine.sources import imap_mail
+from machine.sources import mail_grants
 from machine.sources import ms_graph
 from machine.sending import smtp_mail
 from machine import services
@@ -87,6 +88,18 @@ OWNER_STOPS = frozenset({'signal_unlinked', 'signal_outdated', 'whatsapp_unlinke
                          'imessage_no_access', 'microsoft_signin_blocked', 'connector_code', 'rankshift_no_brand', 'trakkr_no_brand'})
 
 
+# The owner's sign-in at Google or Microsoft ended (they withdrew the access, or it ran out): the card and Needs you ask to
+# connect it again. Nothing of ours is wrong, so it is never in the error reports, and the log says it once.
+SIGNIN_ENDED = frozenset({'google_signin_expired', 'microsoft_signin_expired', 'docs_signin_expired', 'google_meet_signin_expired',
+                          'google_tasks_signin_expired', 'ms_todo_signin_expired', 'teams_signin_expired'})
+
+
+def signin_ended(error):
+    """Its label with or without the source in front (gmail:google_signin_expired), and gog's own."""
+    label = str(getattr(error, 'category', '') or '').rpartition(':')[2]
+    return label.removesuffix('_run_gog_auth_add') in SIGNIN_ENDED
+
+
 class SourceError(Exception):
     """Only redacted, structured error labels are allowed in logs/checkpoints. `route` is the endpoint that failed with its
     ids masked (/accounts/{id}/feed), logged next to the category so support can tell which request it was."""
@@ -143,6 +156,8 @@ def gog_read(config, account, api, version, method, params, scope):
         except google_api.BrokerError as error:
             if error.category == 'google_broker_not_connected':
                 raise SourceError(api + NOT_SET_UP) from None
+            if error.category == 'google_signin_expired':
+                raise SourceError(api + ':google_signin_expired', retry_after=error.retry_after) from None
             raise SourceError(error.category, error.status, getattr(error, 'retry_after', None)) from None
     if account['transport'] != 'gog':
         raise SourceError('unsupported_transport')
@@ -340,6 +355,8 @@ def gog_token_path(config, account):
 def gog_signed_in_since(config, account, since):
     """True when the account's stored Google sign-in was written, or its Microsoft account connected again, after
     `since` (an ISO time)."""
+    if account.get('transport') == 'broker' and since and mail_grants.kept_after(config, account, since):
+        return True
     if account.get('service') in MICROSOFT_SERVICES and since:
         return ms_graph.connected_since(config, account, since)
     if (account.get('service') == 'imap' or account.get('service') in OTHER_CALENDARS) and since:  # a new password saved (Reconnect): try it at once

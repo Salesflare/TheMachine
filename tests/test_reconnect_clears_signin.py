@@ -37,7 +37,8 @@ class SignedInAgain(unittest.TestCase):
         return row and (row['error'], row['retry_at'])
 
     def test_a_401_is_a_sign_in_error(self):
-        for text in ('gmail:HTTP_401', 'calendar:google_signin_expired_run_gog_auth_add', 'outlook:microsoft_signin_expired', 'microsoft_signin_blocked'):
+        for text in ('gmail:HTTP_401', 'calendar:google_signin_expired_run_gog_auth_add', 'outlook:microsoft_signin_expired', 'microsoft_signin_blocked',
+                     'gmail:google_signin_expired', 'google_meet_signin_expired:HTTP_401', 'docs_signin_expired:HTTP_401'):
             self.assertTrue(re.search(assistant.SIGNIN_ERROR, text), text)
         for text in ('gmail:HTTP_403', 'gmail:HTTP_4010', 'trello_http:HTTP_401', 'calendar:timeout', 'gmail:HTTP_503'):
             self.assertFalse(re.search(assistant.SIGNIN_ERROR, text), text)

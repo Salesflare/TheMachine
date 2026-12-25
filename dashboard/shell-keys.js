@@ -65,7 +65,7 @@ actionAdd(
 const DEVICE_WORDS={'install-app':'install app pwa taskbar dock home screen pin','push-on':'notifications push bell alerts enable','push-test':'test notification push ping'};
 actionAdd(...DEVICE_ACTIONS.map(a=>({id:a.id,group:'Actions',label:a.label,keywords:DEVICE_WORDS[a.id],when:()=>a.available(),run:a.run})));
 // This card: only what the card itself offers (its own button is there), on the open chat's card or the picked one.
-const SEND_KINDS=[...SENDS,'email_demo','merge','finish','calendar','doc_write','linear'];
+const SEND_KINDS=[...SENDS,'email_demo','merge','finish','calendar','doc_write','linear','drive'];
 const kbChatInput=id=>{if(chatId!==id)chatGo(id);let n=0;const go=()=>{const i=$('#chat-input');if(i){i.focus();return}if(++n<40)setTimeout(go,50)};go()};
 actionAdd(
  {id:'card-chat',group:'This to-do',label:'Write in the chat',keywords:'message reply ask composer',keys:'r',when:c=>!!c.card,run:c=>kbChatInput(c.id)},

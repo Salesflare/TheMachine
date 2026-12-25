@@ -96,6 +96,15 @@ class GoogleLookup(unittest.TestCase):
         self.assertEqual([(p['name'], p['from']) for p in people], [('Kim Doe', 'contacts'), ('Kim Lee', 'directory')])
         self.assertEqual((people[0]['emails'], people[0]['company'], people[1]['phones']), (['kim@example.com'], 'Acme', ['+1 555 0100']))
 
+    def test_the_open_comments_on_a_file(self):
+        self.answers['drive.comments.list'] = {'comments': [
+            {'id': 'c1', 'content': 'Is this right?', 'author': {'displayName': 'Robin'}, 'quotedFileContent': {'value': '900'}, 'replies': [{'content': 'Looking', 'author': {'displayName': 'Sam'}}, {'action': 'reopen'}]},
+            {'id': 'c2', 'content': 'Old', 'resolved': True}]}
+        self.assertEqual(self.look('comments', id=DOC)['found'], [{'id': 'c1', 'by': 'Robin', 'at': None, 'text': 'Is this right?', 'on': '900', 'replies': [{'by': 'Sam', 'text': 'Looking'}]}])
+        self.assertIn('--readonly', self.asked()[-1])
+        with self.assertRaisesRegex(Refused, 'Give the id'):
+            self.look('comments')
+
     def test_it_only_reads_and_only_with_what_the_sign_in_holds(self):
         self.look('files', 'budget')
         self.look('file', id=SHEET)
@@ -140,7 +149,7 @@ class GoogleLookup(unittest.TestCase):
         settings = owner_settings.of(self.config)
         self.assertEqual(settings.lookups[:2], [('google', 'work'), ('google', 'home')])
         tool = lookups.tools('preparation', {'lookups': settings.lookups[:2]})[0]
-        self.assertEqual(tool['parameters']['properties']['look']['enum'], ['files', 'file', 'contacts'])
+        self.assertEqual(tool['parameters']['properties']['look']['enum'], ['files', 'file', 'comments', 'contacts'])
         self.assertNotIn('account_id', tool['parameters']['properties'])
         self.assertIn('not the gog command', tool['description'])
         run = SimpleNamespace(config=self.config, job='j', act=lambda name, args: getattr(self.app, name)(name, args))

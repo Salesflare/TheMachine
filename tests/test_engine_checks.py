@@ -167,6 +167,54 @@ class Checks(unittest.TestCase):
                 run, held = self.run_of(message, [old])
                 self.assertEqual('word for word' in (held(save('Hi Priya, January 14 works.')) or ''), off)
 
+class Languages(unittest.TestCase):
+    ENGLISH, DUTCH = 'Hi Robin, you can come with us on Thursday. What is the best day for you?', 'Dag Robin, je kan donderdag met ons mee. Welke dag is het best voor jullie, en met hoeveel zijn jullie?'
+
+    def look(self, args, theirs=(ENGLISH,), home='nl', asked=''):
+        return checks.other_language({**args, 'needs': 'Bekijk het en verstuur het'}, lambda action: theirs, home, asked)
+
+    def test_the_owners_text_in_theirs_and_the_draft_in_that_of_the_message(self):
+        good = save('Hi Mark, Thursday is good for us and we will be there with eight.', note='Je antwoord staat klaar en er is nog plaats voor een ander.')
+        self.assertIsNone(self.look(good))
+        self.assertIn('(body) is in English, and it has to be in Dutch', self.look({**good, 'body': 'Your reply to Mark is ready and it is on the to-do.'}))
+        self.assertIn('the draft is in Dutch, and their message is in English', self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.')))
+        self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), (self.ENGLISH, self.DUTCH)), 'they wrote in both')
+        self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), ()), 'someone new: nothing to go by')
+        self.assertIsNone(self.look({**good, 'reply': 'It is on the to-do and you can send it.'}, asked='Can you do this for me and send it to them?'), 'they wrote in English themselves')
+        self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
+        short = 'Oi Mark, a quinta-feira, 14 de janeiro, funciona melhor para nós. Seremos oito pessoas.'
+        self.assertIn('the draft is in another language, and their message is in English', self.look(save(short, note='Klaar.')))
+        for fine in ('Thursday works best for us. Eight people will come.', 'Thanks, see you Thursday!', 'Thursday 14 January, eight people. Robin'):
+            self.assertIsNone(self.look(save(fine, note='Klaar.')), fine)
+
+    def test_a_line_of_a_few_words(self):
+        for home, right, wrong in (('nl', ('Kies een printer', 'Lees “The State of the Art”', 'Open The Machine', 'Reviewen'), ('review the comparison', 'Please choose which printer to buy.')),
+                                   ('de', ('Drucker auswählen', 'Welches Angebot soll ich Priya empfehlen?', 'Review von Offer B'), ('Which offer do you want me to recommend to Priya?',)),
+                                   ('pt-BR', ('Confira e envie a resposta à Priya.', 'Checklist'), ('Revise the recommendation and send Priya a reply.',)),
+                                   ('ja', ('Priyaに返信', 'OK'), ('Which printer matters more: lower cost, or color printing?',)), ('en', ('review the comparison',), ())):
+            for text in right:
+                self.assertIsNone(checks.other_language({'needs': text}, lambda action: (), home), text)
+            for text in wrong:
+                self.assertIn('(needs) is in English', checks.other_language({'needs': text}, lambda action: (), home), text)
+
+    def test_a_blockers_reason_is_said_again_right(self):
+        run = types.SimpleNamespace(checked=False, read=[], before=(), told=(), held=None)
+        stuck = [json.dumps({'action': 'preparation_blocked', 'args': {'reason': text}}) for text in ('Gmail is not there, so the reply could not be made. Try it again later.', 'Gmail reageert niet, probeer het later opnieuw.')]
+        self.assertIn('(reason) is in English', checks.before(run, 'assistant_signals', stuck[0], NOW, home='nl'))
+        run.held = {'arguments': stuck[0]}
+        self.assertEqual(checks.instead(run, {'arguments': stuck[1]})['arguments'], stuck[1])  # not the held one again
+        self.assertIsNone(checks.before(run, 'assistant_signals', stuck[1], NOW, home='nl'))
+
+    def test_held_once_and_a_lookup_that_breaks_stops_nothing(self):
+        run = types.SimpleNamespace(checked=False, read=[('told', MAIL)], before=(), told=(), held=None)
+        asks = json.dumps({'action': 'prepare', 'args': {'body': 'Your reply to Mark is ready and it is on the to-do.', 'outcome': 'done'}})
+        self.assertIn('has to be in Dutch', checks.before(run, 'assistant_signals', asks, NOW, home='nl'))
+        self.assertIsNone(checks.before(run, 'assistant_signals', asks, NOW, home='nl'))
+        run.checked = False
+        with self.assertLogs('personal-assistant', 'ERROR'):
+            self.assertIn('2027-01-14 is a Thursday', checks.before(run, 'assistant_signals', json.dumps({'action': 'prepare', 'args': save('Hi Priya, Friday, January 14 works.')}), NOW, lambda action: 1 / 0))
+
+
 
 class InARun(Base):
     WRONG, RIGHT = (dict(body='Drafted a reply.', next_actions=[{'kind': 'email', 'to': [], 'subject': 'Re: Chairs', 'body': f'{day} works.'}])

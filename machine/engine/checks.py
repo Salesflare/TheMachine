@@ -13,8 +13,10 @@ import json
 import logging
 import re
 
+import locale_prefs
 from machine import kinds
 from machine.said_dates import DAYS, _D, clocks, dates
+from machine.search import languages
 
 LOG = logging.getLogger('personal-assistant')
 READ_LIMIT = 2_000_000  # characters of what a run read that are kept to look in; past it nothing is looked at
@@ -267,6 +269,27 @@ def no_draft(args, earlier):
     return None
 
 
+SHORT = 90  # characters of a line that is short
+
+
+def other_language(args, theirs, home, asked=''):
+    """Text for the owner that is not in their language (home, a dashboard's: 'nl'), or a draft that is not in one the messages of its to-do are
+    in (theirs: the texts of those with the person it goes to). Only what is told for sure (machine/search/languages.py): not a few words, nor two languages at once."""
+    own = locale_prefs.ENGLISH_NAMES.get(home, '').rpartition(' ')[2]  # 'Portuguese' for a Brazilian one
+    right = {own, languages.told(asked)}  # what they wrote themselves may be answered in its own language
+    for part in ('title', 'body', 'reply', 'needs', 'waiting_on', 'step', 'reason'):
+        text = args.get(part) if own and isinstance(args.get(part), str) else ''
+        there = languages.told(text) or ('English' if len(text) <= SHORT and languages.slipped(text, own) else None)
+        if there and there not in right:
+            return f'what the owner reads ({part}) is in {there}, and it has to be in {own}, all of it (right only when they asked for that text in {there})'
+    for action, body in drafts(args):
+        known = {languages.told(t) for t in theirs(action)} - {None}
+        there = languages.told(body) or ('another language' if known and languages.strayed(body, known) else None)
+        if known and there and there not in known:
+            return f'the draft is in {there}, and their message is in {" and ".join(sorted(known))}: a draft is in the language of their message (right only when the owner asked for {there})'
+    return None
+
+
 LINE = 'One check before this is saved: {}. Save it again, right; or the same again when it is meant so. Say nothing about this check to the owner.'
 
 
@@ -281,16 +304,22 @@ def look(args, read, before, asked, now, old=()):
             or lost_date(args, old, today) or clash(args, read, now.tzinfo, today) or unknown_figure(texts, evidence))
 
 
-def before(run, name, arguments, now):
+def before(run, name, arguments, now, theirs=lambda action: (), home=''):
     """The refusal a save gets instead of going through, once a run and only when something is off in it; None: it goes through.
     The app takes one result a run, so it is looked at first. The runner keeps what was held back (Runner.save_held)."""
     try:
         action, args = _args(arguments)
-        if action != 'prepare' or run.checked or args.get('send_now') or args.get('do_now'):  # those the owner approved
+        stuck = action == 'preparation_blocked'  # only its language is looked at
+        if action != 'prepare' and not stuck or run.checked or args.get('send_now') or args.get('do_now'):  # those the owner approved
             return None
         run.checked = True
         drafts_before, asked = earlier(run.before, run.told)
-        if off := look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before)):
+        found = [] if stuck else [look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before))]
+        try:
+            found.append(other_language(args, theirs, home, asked))
+        except Exception as error:  # noqa: BLE001 - what else was found still counts
+            LOG.error('engine language check failed error=%s', type(error).__name__)
+        if off := '; and '.join(filter(None, found)):
             LOG.info('engine check held a save once chars=%s', len(off))
             return json.dumps({'error': LINE.format(off)}, ensure_ascii=False)
     except Exception as error:  # noqa: BLE001 - a check never stands in the way of a result
@@ -311,7 +340,7 @@ def taken_up(run, items):
 
 def instead(run, said):
     """The call to do: when a save was held back and the run now wants to end stuck, the save that was held."""
-    return {**said, 'arguments': run.held['arguments']} if run.held and _args(said['arguments'])[0] == 'preparation_blocked' else said
+    return {**said, 'arguments': run.held['arguments']} if run.held and _args(run.held['arguments'])[0] == 'prepare' and _args(said['arguments'])[0] == 'preparation_blocked' else said
 
 
 def after(run, name, arguments, output):
