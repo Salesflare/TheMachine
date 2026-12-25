@@ -228,6 +228,17 @@
     return `<${hit.tagName.toLowerCase()}> ${quoted(textOf(hit), 60)}`;
   }
 
+  // The language around a form's only button, for one whose words say nothing (browser_final.py); null: no such button. A form to
+  // search with doesn't count, nor do its buttons that only show or clear something beside the one that submits it
+  function alone(el) {
+    const form = el.form || el.closest('form,[role=form]');
+    if (!form || form.closest('search,[role=search]') || form.querySelector('input[type=search],[role=searchbox]')) return null;
+    const all = [...new Set([...form.querySelectorAll('button,input,[role=button]'), ...(form.elements || [])])]
+      .filter(e => (e.tagName === 'BUTTON' || e.getAttribute('role') === 'button' || /^(submit|image|button)$/.test(e.type)) && e.type !== 'reset' && !e.hasAttribute('aria-expanded') && visible(e));
+    const sends = all.filter(e => e.type === 'submit' || e.type === 'image'), left = sends.length ? sends : all;
+    return left.length === 1 && left[0] === el ? (el.closest('[lang]')?.lang || '').toLowerCase().split('-')[0] : null;
+  }
+
   // Still loading, by what the page shows: a busy part, a bar without a value, a status like 'Loading…'
   function busy() {
     const short = clean(document.body?.innerText);
@@ -300,11 +311,12 @@
   const watch = new MutationObserver(list => { changes += list.length; changed = performance.now(); });
   watch.observe(document, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-expanded', 'aria-busy', 'open', 'value']});
   globalThis.machine = {
-    read, get, again, covered, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
+    read, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
     find: id => get(id) || again(id),
     requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
       .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
     off, followed: () => heard ? !heard.defaultPrevented : null,
+    called: el => shown(name(el, said.get(ids.get(el))?.[0] || role(el))),
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
     state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),
     framed: (x, y) => { let hit = document.elementFromPoint(x, y); while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y);

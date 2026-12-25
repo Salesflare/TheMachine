@@ -186,6 +186,7 @@ class Turn:
         self.calls = {}  # by id, of all answers: {'name', 'arguments', 'given', 'come', 'result', 'end'}
         self.answer, self.cut = [], set()  # the ids of the last whole answer; and of calls in one that was cut off, which are never done
         self.model = None  # which one gives the answer that is coming in
+        self.writes = False  # what comes in is a call whose arguments are told as they are written
         self.links = None  # what its search returned; None: it never searched
         self.text, self.rounds, self.tried, self.error, self.tokens = '', 0, 1, None, [0, 0, 0]
 
@@ -350,10 +351,17 @@ class Turn:
         kind = event.get('type')
         if kind == 'message_start':
             self.blocks, self.usage, self.first, self.model = [], dict(event['message'].get('usage') or {}), None, event['message'].get('model')
+        elif kind == 'content_block_start':
+            block = event.get('content_block') or {}
+            self.writes = block.get('type') == 'tool_use' and str(block.get('name')).removeprefix(PREFIX) in self.told.get('writes', ())
+            if self.writes:
+                self.tell('writing', new=True)
         elif kind == 'content_block_delta':
             self.first = self.since() if self.first is None else self.first
             if self.told.get('stream') and event['delta'].get('type') == 'text_delta':
                 self.tell('text', text=event['delta']['text'])
+            elif self.writes and event['delta'].get('type') == 'input_json_delta':
+                self.tell('writing', text=event['delta']['partial_json'])
         elif kind == 'message_delta':
             self.usage.update({k: v for k, v in (event.get('usage') or {}).items() if v is not None})
             self.usage['why'] = (event.get('delta') or {}).get('stop_reason')

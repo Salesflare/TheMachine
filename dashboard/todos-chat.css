@@ -166,6 +166,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s var(--endless)}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 /* The step, why it waits and for how long, quiet beside the dots, on their center line */
 /* (as high with it as without, so nothing moves when it comes or changes; a long one wraps, the dots on its first line) */
+.chat-writing{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-live-wait{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:calc(var(--chat-meta) * 1.5)}.chat-live-wait>.typing{flex:none;margin-top:calc((var(--chat-meta) * 1.5 - 14px) / 2)}
 .chat-live-note{min-width:0;overflow-wrap:anywhere;font-size:var(--chat-meta);color:var(--chat-quiet);line-height:1.5;font-variant-numeric:tabular-nums}.chat-live-note .elapsed{color:inherit}
 @keyframes typing{0%,60%,100%{opacity:.3}30%{opacity:1}}

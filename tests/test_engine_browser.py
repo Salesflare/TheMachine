@@ -121,10 +121,11 @@ class Pages(unittest.TestCase):
                                         {'ref': self.ref('"Country"'), 'text': 'Netherlands'}, {'ref': self.ref('"Day"'), 'text': '2026-12-31'}]},
             {'kind': 'click', 'ref': self.ref('"Large"')}, {'kind': 'type', 'ref': self.ref('"Notes"'), 'text': 'Two\nlines'}, {'kind': 'type', 'ref': self.ref('"Message"'), 'text': 'Rich words'},
             {'kind': 'click', 'ref': self.ref('"Send"')}])
-        self.assertIn('All 5 steps done.', said)
+        self.assertIn('Stopped before step 5 of 5: it is a step that sends', said)  # everything is in; what sends is pressed after a look
+        self.assertIn('= "Rich words"', said)
+        said = self.act('click', ref=self.ref('"Send"'))
         self.assertIn('sent name=Ada Example&mail=ada@example.com&country=nl&day=2026-12-31&notes=Two', said)
         self.assertIn('news=on&plan=l;', said)
-        self.assertIn('= "Rich words"', said)
         self.assertNotIn('hunter2-secret"', said.replace('pw=hunter2-secret', ''))
 
     def test_a_tick_box_already_right_stays(self):
@@ -212,6 +213,8 @@ class Pages(unittest.TestCase):
         self.assertIn('is covered by <div>', said)
         self.assertNotIn('bought', said)
         said = self.act('batch', actions=[{'kind': 'click', 'ref': self.ref('Accept cookies')}, {'kind': 'click', 'ref': self.ref('Buy')}])
+        self.assertNotIn('bought', said)
+        said = self.act('click', ref=self.ref('Buy'))
         self.assertIn('bought;', said)
 
     def test_new_tabs_are_this_runs_own(self):
@@ -285,6 +288,63 @@ class Pages(unittest.TestCase):
         self.assertIn('Stopped after step 1 of 2: the page moved on.', said)
         self.assertIn('# The next page', said)
 
+    def test_a_button_that_became_another_one_is_not_pressed(self):
+        self.open('/steps')
+        press = {'kind': 'click', 'ref': self.ref('Next')}
+        said = self.act('batch', actions=[press] * 3)
+        self.assertIn('Stopped before step 3 of 3: e1 was "Next" when you read the page and is "Place order" now.', said)
+        self.assertIn('step 2', said)
+        self.assertNotIn('ordered', said)
+        self.assertIn('ordered', self.act('click', ref='e1'))  # read again: the run's own decision, as before
+
+    def test_nor_when_it_changed_by_itself_since(self):
+        self.open('/steps')
+        self.b.chrome.evaluate(self.b.tab, '() => { b.textContent = "Delete all" }')
+        said = self.act('click', ref='e1')
+        self.assertIn('Not done: e1 was "Next"', said)
+        self.assertNotIn('step 1', said)
+
+    def test_a_row_that_became_another_one_is_not_pressed(self):
+        self.open('/rows')
+        edit = self.ref('Edit')
+        said = self.act('batch', actions=[{'kind': 'click', 'ref': self.ref('Newest first')}, {'kind': 'click', 'ref': edit}])
+        self.assertIn(f'{edit} stands with something else on the page', said)
+        self.assertIn('June contract', said)
+        self.assertNotIn('opened', said)
+        self.assertIn('opened June contract', self.act('click', ref=edit))
+
+    def test_a_forms_only_button_that_says_nothing_to_us_is_not_a_later_step(self):
+        """No words on it, or a language the list of final words doesn't have: read first. Any other button is pressed as before."""
+        go = 'Stopped before step 2 of 2'
+        for lang, button, stops in (('en', '<button aria-label="">\u2192</button>', True), ('en', '<button><svg width="20" height="20"></svg></button>', True), ('pl', '<button>Zapisz</button>', True),
+                                    ('', '<button>Zapisz</button>', True), ('', '<button>Next</button>', False), ('en', '<button>Next</button>', False), ('nl-BE', '<button>Volgende</button>', False),
+                                    ('en', '<button type="button" id="two" onclick="say(1)">x</button><button>\u2192</button>', True), ('en', '<button>\u2192</button><button>\u2190</button>', False),
+                                    ('pl', '<input type="search" aria-label="Q"><button>\u2192</button>', False), ('pl', '</form><button onclick="say(1)">Zapisz</button>', False)):
+            with self.subTest(lang=lang, button=button):
+                self.open('/chat')
+                self.b.chrome.evaluate(self.b.tab, '() => { document.documentElement.lang = %s; const d = document.createElement("div"); d.innerHTML = %s; document.body.append(d); d.addEventListener("submit", e => { e.preventDefault(); say("pressed") }) }'
+                                       % (json.dumps(lang), json.dumps(f'<form><input aria-label="Who">{button}</form>')))
+                self.b.call({'action': 'snapshot'})
+                buttons = [c for c in self.b.tab.controls.values() if c['kind'] == 'button' and c['name'] not in ('Emoji', 'x')]
+                said = self.act('batch', actions=[{'kind': 'type', 'name': 'Who', 'text': 'Ada'}, {'kind': 'click', 'ref': f"e{buttons[0]['id']}"}])
+                (self.assertIn if stops else self.assertNotIn)(go, said)
+                if stops:
+                    self.assertNotIn(go, self.act('click', ref=f"e{buttons[0]['id']}"))  # as a step of its own it is done
+
+    def test_enter_that_can_send_is_not_a_later_step(self):
+        self.open('/chat')
+        said = self.act('batch', actions=[{'kind': 'click', 'name': 'Emoji'}, {'kind': 'type', 'name': 'Message', 'text': 'Hello', 'submit': True}])
+        self.assertIn('Stopped before step 2 of 2', said)
+        self.assertNotIn('sent', said.replace('sends', ''))
+        said = self.act('batch', actions=[{'kind': 'click', 'name': 'Emoji'}, {'kind': 'type', 'name': 'Search people', 'text': 'Ada', 'submit': True}])
+        self.assertIn('found Ada', said)
+
+    def test_what_a_page_keeps_open_holds_no_later_step(self):
+        self.open('/news')
+        begun = time.monotonic()
+        self.assertIn('ok', self.act('click', ref='e1'))
+        self.assertLess(time.monotonic() - begun, 2)
+
     def test_steps_named_by_words_go_on_over_pages(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'name': 'next page'}, {'kind': 'click', 'name': 'Back to plain'}, {'kind': 'click', 'name': 'press'}])
@@ -292,6 +352,8 @@ class Pages(unittest.TestCase):
         self.assertIn('pressed;', said)
         self.open('/form')
         said = self.act('batch', actions=[{'kind': 'fill', 'fields': [{'name': 'Full name', 'text': 'Ada'}, {'name': 'Large', 'value': True}]}, {'kind': 'click', 'name': 'Send'}])
+        self.assertIn('Stopped before step 2 of 2', said)
+        said = self.act('click', name='Send')
         self.assertIn('sent name=Ada&', said)
         self.assertIn('&plan=l;', said)
 

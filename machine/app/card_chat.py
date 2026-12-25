@@ -133,6 +133,9 @@ class CardChatApp:
                   'title': card['title'], 'title_suggested': card['title_suggested']}
         if job:
             result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
+        draft, writes = self.live_draft(job['job_id']) if active and job['status'] != 'queued' else ('', False)
+        if draft:  # its draft while it is written, on every read (shown in place, never one of the items)
+            result['draft'] = draft
         if not job or fix_only:  # fix_only: Do it ran a computer-log fix (Store.machine_fix), no AI session to read
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
         if active and open_drafts.mine(job['decision_id']) and job['session_job_id'] in (None, '', job['job_id']):
@@ -153,6 +156,8 @@ class CardChatApp:
                 step = (preparation_steps(db, job['job_id'], 1) or [None])[-1]
             if job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
                 step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_THINKING, 'at': None}
+            elif writes:
+                step = {'title': PREPARING_DRAFT, 'at': None}
         found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):
@@ -173,7 +178,7 @@ class CardChatApp:
                           if flight and active and not self.chat_run_notes(own, found.get('messages')) else None)
         unchanged = found.get('kind') == 'delta' and bool(gateway_cursor)
         own_steps = own_steps if unchanged else active and chat_run_steps(found.get('messages'), job['job_id'])
-        result['step'] = None if own_steps else step
+        result['step'] = None if own_steps and not writes else step
         result['cursor'] = found['deltaCursor'] + '|' + digest + '+' * own_steps if isinstance(found.get('deltaCursor'), str) else None
         if unchanged:
             return {**result, 'unchanged': True}

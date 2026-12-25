@@ -236,7 +236,7 @@ impl Answer {
         }
     }
 
-    fn call(&mut self, delta: &mut Value) {
+    fn call(&mut self, delta: &mut Value, hear: Hear) {
         let index = delta["index"].as_u64();
         let id = delta["id"].as_str().unwrap_or_default();
         let last = self.calls.iter().rposition(|call| if index.is_some() { call.index == index } else { id.is_empty() || call.id == id });
@@ -256,9 +256,15 @@ impl Answer {
         let function = &delta["function"];
         if call.name.is_empty() {
             call.name = function["name"].as_str().unwrap_or_default().to_string();
+            if !call.name.is_empty() {
+                hear(Event::Call(call.name.clone()));
+            }
         }
         match &function["arguments"] {
-            Value::String(more) => call.arguments.push_str(more),
+            Value::String(more) => {
+                call.arguments.push_str(more);
+                hear(Event::Arguments(more.clone()));
+            }
             whole @ Value::Object(_) => call.arguments = whole.to_string(),
             _ => {}
         }
@@ -369,7 +375,7 @@ impl Reader for Answer {
             _ => {}
         }
         for call in delta["tool_calls"].as_array_mut().into_iter().flatten() {
-            self.call(call);
+            self.call(call, &mut *hear);
         }
         match choice["finish_reason"].as_str() {
             None => {}

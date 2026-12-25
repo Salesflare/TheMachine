@@ -191,6 +191,9 @@ impl Reader for Answer {
             "content_block_start" => {
                 self.block = event["content_block"].take();
                 self.text = self.block["text"].as_str().or(self.block["thinking"].as_str()).unwrap_or_default().to_string();
+                if self.block["type"] == "tool_use" {
+                    hear(Event::Call(self.block["name"].as_str().unwrap_or_default().to_string()));
+                }
             }
             "content_block_delta" => {
                 let delta = &event["delta"];
@@ -201,7 +204,13 @@ impl Reader for Answer {
                         hear(Event::Text(text.to_string()));
                     }
                     "thinking_delta" => self.text.push_str(delta["thinking"].as_str().unwrap_or_default()),
-                    "input_json_delta" => self.text.push_str(delta["partial_json"].as_str().unwrap_or_default()),
+                    "input_json_delta" => {
+                        let more = delta["partial_json"].as_str().unwrap_or_default();
+                        self.text.push_str(more);
+                        if self.block["type"] == "tool_use" {
+                            hear(Event::Arguments(more.to_string()));
+                        }
+                    }
                     "signature_delta" => self.block["signature"] = delta["signature"].clone(),
                     _ => {}
                 }
