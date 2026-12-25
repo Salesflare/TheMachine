@@ -155,6 +155,7 @@ object WearSync {
                     .put("title", item.title)
                     .put("summary", item.summary)
                 if (!item.due.isNullOrEmpty()) obj.put("due", item.due)
+                if (item.look != null) obj.put("look", item.look).put("step", item.step)
                 arr.put(obj)
             }
             val request = PutDataMapRequest.create(WearBridgeLogic.DATA_TODOS).apply {

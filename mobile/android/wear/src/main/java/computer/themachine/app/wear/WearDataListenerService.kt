@@ -24,6 +24,7 @@ class WearDataListenerService : WearableListenerService() {
         val app = applicationContext
         WatchStore.init(app)
         var changed = false
+        val before = WatchStore.currentTodos(app)
         for (event in events) {
             if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == WatchProtocol.DATA_TODOS) {
                 val map = DataMapItem.fromDataItem(event.dataItem).dataMap
@@ -42,7 +43,7 @@ class WearDataListenerService : WearableListenerService() {
                 changed = true
             }
         }
-        if (changed) PhoneBridge.requestSurfaceUpdates(app)
+        if (changed) PhoneBridge.todosArrived(app, before)
     }
 
     override fun onMessageReceived(event: MessageEvent) {

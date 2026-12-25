@@ -605,6 +605,48 @@ class WearScreenshotTest {
         rule.onNodeWithText("Mark done").assertIsDisplayed()
     }
 
+    private fun atWork(filename: String, look: String, step: String) {
+        rule.mainClock.autoAdvance = false // he never stops moving
+        renderRound(null) {
+            TodoDetailScreen(
+                todo = SampleWatchTodos.todos.first().copy(look = look, step = step),
+                phoneConnected = true,
+                onTalkClick = {},
+                onMarkDone = {},
+                onSnooze = {},
+            )
+        }
+        rule.mainClock.advanceTimeBy(2_000) // the list has faded in
+        rule.onNodeWithText(step).assertIsDisplayed()
+        capture(filename)
+    }
+
+    @Test
+    fun aRunningTodoShowsTheRobotReading() = atWork("wear-todo-working-read.png", "read", "Reading the messages")
+
+    @Test
+    fun aRunningTodoShowsTheRobotTyping() = atWork("wear-todo-working-type.png", "type", "Writing the draft")
+
+    @Test
+    fun aRunningTodoShowsTheRobotThinking() = atWork("wear-todo-working-think.png", "think", "Thinking")
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-round-watch-night-xhdpi")
+    fun aRunningTodoFitsASmallWatch() = atWork("wear-todo-working-small.png", "read", "Reading earlier work on this to-do")
+
+    @Test
+    fun aRunningTodoWithoutThePhoneShowsNoRobot() {
+        renderRound(null) {
+            TodoDetailScreen(
+                todo = SampleWatchTodos.todos.first().copy(look = "read", step = "Reading the messages"),
+                phoneConnected = false,
+                onMarkDone = {},
+                onSnooze = {},
+            )
+        }
+        rule.onAllNodesWithText("Reading the messages").assertCountEquals(0)
+    }
+
     @Test
     fun waitingRecordingsShowWithSendNowAndDiscard() {
         renderRound("wear-record-pending.png") {
