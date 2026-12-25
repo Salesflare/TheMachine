@@ -17,7 +17,7 @@ from pathlib import Path
 from machine import feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import browser_owner, browser_start, hand_over, lookups, mcp_settings, memory, search, skill_list
+from machine.engine.tools import browser_owner, browser_start, hand_over, lookups, mcp_settings, memory, notes, search, skill_list
 from machine.sources import google_lookup, live_lookup
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 
@@ -33,7 +33,7 @@ PROFILES = {'full': None, 'minimal': ('gateway',), 'coding': (*FILES, *RUNTIME, 
             'messaging': ('message', 'gateway', 'bundle-mcp')}
 SAME = {'bash': 'exec', 'image': 'view_image', 'automations': 'cron'}  # OpenClaw's other names
 OURS = {'ls': 'read', 'browser_fast_step': 'browser'}  # ours, for what it goes by there
-OWN = ('tool_search', lookups.NAME, hand_over.NAME)  # ours alone: what the run has, the owner's own connections, and giving the to-do to OpenClaw
+OWN = ('tool_search', lookups.NAME, notes.NAME, hand_over.NAME)  # ours alone: what the run has, the owner's own connections, and giving the to-do to OpenClaw
 # Settings that take nothing from a run's tools, or nothing we have
 FREE = {'profile', 'allow', 'alsoAllow', 'deny', 'web', 'exec', 'fs', 'sandbox', 'codeMode', 'toolSearch', 'loopDetection', 'media', 'updatePlan', 'agentToAgent', 'sessions',
         'sessions_spawn', 'subagents', 'openclaw', 'github', 'elevated', 'message', 'links', 'experimental'}
@@ -49,6 +49,7 @@ class Settings:
     def __init__(self):
         self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
+        self.notes = False  # a connection whose notes or documents tools/notes.py reads
         self.lookups = []  # (service, id) of the connections of The Machine's own it can look things up in (tools/lookups.py)
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.skills_there = []  # and the names of those only OpenClaw can open
@@ -91,6 +92,7 @@ def of(config, way=None, skills=True):
     out = Settings()
     out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
     state = openclaw_gateway.state_dir(config)
+    out.notes = any(a.get('service') in notes.SERVICES for a in (config or {}).get('accounts') or ())
     out.lookups = [(a['service'], str(a['id'])) for a in live_lookup.accounts(config)] + [(google_lookup.SERVICE, str(a['id'])) for a in google_lookup.accounts(config)] \
         + [(name, str(a['id'])) for name, services in ((lookups.CALENDAR, CALENDAR_SERVICES), (lookups.MAIL, MAIL_SERVICES)) for a in live_lookup.readable(config, services)]
     try:

@@ -85,7 +85,7 @@ class Kind:
 KINDS = {kind.name: kind for kind in (
     # Every tool there is here. The owner's own skills are named in its start with their files
     # (follow_ups.prep_skill_note). `*__*`: the tools of the owner's servers, GBrain's too, found with tool_search (tools/mcp.py)
-    Kind('preparation', 'agent:main:assistant-review-preparation-', (*READS, 'write', 'edit', 'exec', 'process', 'web_search', 'web_fetch', 'browser', 'service_lookup', 'tool_search', 'tool_call', '*__*', 'hand_over'),
+    Kind('preparation', 'agent:main:assistant-review-preparation-', (*READS, 'write', 'edit', 'exec', 'process', 'web_search', 'web_fetch', 'browser', 'service_lookup', 'owner_notes', 'tool_search', 'tool_call', '*__*', 'hand_over'),
          WHO, ('PREPARATION.md', 'USER.md'), rounds=60, ends_with=('prepare', 'preparation_blocked'),
          must_end=UNSAVED, told=1),  # and OpenClaw's list of skills: the right one was opened in 18 of 42 tries here, in 1 of 42 there
     Kind('review', 'agent:main:assistant-review-signals-', READS, REVIEWER, ('USER.md', 'AGENTS.md'), rounds=60, last=REVIEW_LAST, fold=REVIEW_FOLD,
