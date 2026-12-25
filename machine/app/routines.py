@@ -76,9 +76,10 @@ STOP_AFTER = RUN_SECONDS + 300  # past this, the run is stopped and didn't work
 SKILL_ROOM = 6000  # characters of the owner's skills in a routine's prompt: the ones that fit in full while they fit
 WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (the usage budget held it all day)
 # A routine with a time of its own starts at that time, whatever background work just ran (2026-12-25: behind
-# reviews many started a quarter of an hour late or more). One that reacts to a message, and the sorting of the owner's OpenClaw jobs, wait for the gap after other
-# background turns, at most this long: on a morning of back-to-back reviews every gap was taken as it opened, for hours. As long
-# at most a timed one waits for a review that runs, on a small computer where OpenClaw does the work (small_with_openclaw).
+# reviews many started a quarter of an hour late or more), and one that reacts to a message as soon as its message is seen. The
+# sorting of the owner's OpenClaw jobs waits for the gap after other background turns, at most this long: on a morning of
+# back-to-back reviews every gap was taken as it opened, for hours. As long at most the others wait for a review that runs,
+# on a small computer where OpenClaw does the work (small_with_openclaw).
 SPACED_WAIT = 1800
 SMALL_MEMORY = 6 * 1024 ** 3  # a 4 GB server: OpenClaw's Gateway leaves about 1 GB of it free
 SESSION = re.compile(r'^agent:main:assistant-review-routine-([a-f0-9]{32})$')
@@ -150,14 +151,14 @@ class RoutinesApp:
         return self._routines_lock
 
     def routine_held(self, run):
-        """A run waits for now (True): for the usage budget (Run now and Try it only for a usage limit), one without a time
-        of its own also for the gap after other background turns, and a timed one for a review that runs where memory is
+        """A run waits for now (True): for the usage budget (Run now and Try it only for a usage limit), the sorting of
+        an OpenClaw job also for the gap after other background turns, and any other for a review that runs where memory is
         short. SPACED_WAIT ends those two waits."""
         period = str(run['period'])
         now_run = period.startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
         why = self.background_pause(owner=now_run, job='routine')
         if not why and not now_run and _age(run['started_at']) <= SPACED_WAIT and (
-                not self.background_spaced() if period.startswith(('event:', 'sort:')) else self.small_with_openclaw() and self.review_runs()):
+                not self.background_spaced() if period.startswith('sort:') else self.small_with_openclaw() and self.review_runs()):
             why = {'window': 'gap'}
         self.routine_waits(why)
         return bool(why)
@@ -1049,8 +1050,10 @@ class RoutinesApp:
                 if waiting:  # behind another routine, or its own first step runs
                     self.routine_waits({'window': 'busy'})
                 return
-            # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind a scheduled run
-            run = min(waiting, key=lambda r: not (str(r['period']).startswith(('now:', 'test:')) or r['retry_at'] == ''))
+            # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind another run, and
+            # one with a time of its own never behind a burst of messages or a sorting run that waits for its gap
+            run = min(waiting, key=lambda r: 0 if str(r['period']).startswith(('now:', 'test:')) or r['retry_at'] == '' else
+                      2 if str(r['period']).startswith('event:') else 3 if str(r['period']).startswith('sort:') else 1)
             with self.store.connect() as db:
                 row = db.execute('SELECT origin,trigger FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
             run['origin'], run['trigger'] = row['origin'], routine_triggers.of(row)
