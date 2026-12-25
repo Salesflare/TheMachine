@@ -28,7 +28,7 @@ BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it pre
 MOVED = 'It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.'
 RETURNS = 'It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'
 # And on Included AI, with a ChatGPT sign-in in OpenClaw that takes over at the end of its month (the hosting service switches over and back)
-BACKUP = 'When Included AI is used up, your ChatGPT plan takes over, also for the reviews, briefs and drafts it does by itself.'
+BACKUP = 'Your ChatGPT plan then takes over when Included AI is used up, also for the reviews, briefs and drafts it does by itself.'
 KEPT = 'Signed in again with the same account. The earlier yes goes on.'
 LOOK_EVERY = 3600  # seconds between looks whether OpenClaw is still needed
 TRY_EVERY = 900  # seconds between short questions to a sign-in that hasn't answered one yet

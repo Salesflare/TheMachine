@@ -61,9 +61,9 @@ try{
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');
   own=OUT;await read();await act('later').click();await card.waitFor({state:'hidden'});assert.deepEqual(posts.at(-1),{do:'later'});
   own={...OUT,stands_in:true};await read();await card.getByText('Included AI does the work until you sign in again.').waitFor();await fits('stands in');await shot('8-stands-in');
-  own={...OUT,backup:true};ai={model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:ago(1)};await page.reload();await card.getByText('Keep ChatGPT as your backup.').waitFor();
-  assert.equal(await card.getByText('When Included AI is used up, your ChatGPT plan takes over').count(),1);await paid.waitFor();await fits('backup');await shot('10-backup');
-  await page.evaluate(()=>showSettings('model'));await page.locator('#chatgpt-own').getByText('Keep ChatGPT as your backup.').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('11-backup-settings');
+  own={...OUT,backup:true};ai={model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:ago(1)};await page.reload();await card.getByText('Keep ChatGPT as your backup').waitFor();
+  assert.equal(await card.getByText('Your ChatGPT plan then takes over when Included AI is used up, also for the reviews').count(),1);await card.getByText('Needs a paid plan.').waitFor();await fits('backup');await shot('10-backup');
+  await page.evaluate(()=>showSettings('model'));await page.locator('#chatgpt-own').getByText('Keep ChatGPT as your backup').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('11-backup-settings');
   own={...IN,backup:true,move:null};await read();await page.locator('#chatgpt-own').getByText('Your backup: it takes over when Included AI is used up.').waitFor();await shot('12-backup-signed-in');
   await page.evaluate(()=>showTab('inbox'));assert.ok(await card.isHidden());ai=null;
   own={...OUT,ended:true,dead:true};await read();assert.ok(await card.isHidden(),'Needs you says it');
