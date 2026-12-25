@@ -319,10 +319,23 @@ class WearApp:
             meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
         answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': sum(r['id'] in working for r in ordered), 'meetings': meetings,
                   'updated_at': current}
+        if self.config.get('robot_at_work') is True:
+            for item in items:
+                if item['id'] in working:
+                    item.update(self._wear_step(item['id']))
         if self._wear_listening():
             answer['listen'] = True  # the watch offers Listen all day only then
         self._wear_told = (time.monotonic(), working)
         return answer
+
+    def _wear_step(self, suggestion_id):
+        """What The Machine does on a running to-do right now, for the robot at work on the watch: its look (read, type or
+        think) and the step in the owner's language; without a step yet, or a coding agent's job, only that he thinks."""
+        try:
+            steps = self.preparation_progress(suggestion_id)['steps']
+        except OwnerError:  # a coding agent's job has no run of its own
+            steps = []
+        return {'look': steps[-1]['look'], 'step': i18n.t(steps[-1]['title'])} if steps else {'look': 'think'}
 
     def wear_wake_step(self):
         """A run started, ended or hangs, and the watch doesn't know: the phone asks again now. A run that ends without a

@@ -302,6 +302,18 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun theStepOfARunningTodoReachesTheWatchsRobotAtWork() {
+        val (logic, machine, pair) = build()
+        val row = mapOf("id" to "a".repeat(16), "title" to "Reply to Sam", "summary" to "")
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 2, "preparing" to 1, "updated_at" to "t1", "todos" to listOf(
+            row + mapOf("look" to "read", "step" to "Reading the messages"), row + mapOf("id" to "b".repeat(16)))))
+        assertTrue(logic.refreshTodos(force = true))
+        val todos = pair.second.snapshots.last().todos
+        assertEquals(listOf("read", null), todos.map { it.look })
+        assertEquals(listOf("Reading the messages", ""), todos.map { it.step })
+    }
+
+    @Test
     fun listenAllDayReachesTheWatchOnlyWhenTheMachineSaysSo() {
         val (logic, machine, pair) = build()
         val watch = pair.second
