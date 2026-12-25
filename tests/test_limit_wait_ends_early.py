@@ -162,6 +162,19 @@ class Waits(unittest.TestCase):
         self.app.included_budget_seen = (time.monotonic(), {**month, 'cap': 30.0, 'used_up': False})
         self.goes_on()
 
+    def test_included_ai_used_up_reads_as_a_rate_limit(self):
+        """OpenClaw's word for its proxy's refusal: the to-do tried once more a minute later and then stayed stuck."""
+        self.model('included/gpt-6-luna')
+        month = {'used': 10.0, 'drafts_used': 0.0, 'cap': 10.0, 'resets_at': int(time.time()) + 9 * DAY, 'used_up': True}
+        self.app.included_budget = lambda fresh=False: month
+        receipt = {'status': 'error', 'error': 'rate_limited', 'retry_at': int(time.time()) + 600}
+        self.assertEqual(self.app.note_usage_limit(receipt), month['resets_at'])
+        self.assertEqual(receipt['error'], 'usage_limited')
+        month['used_up'], self.app.usage_limit = False, None  # with room it is a busy moment, tried again soon
+        receipt = {'status': 'error', 'error': 'rate_limited', 'retry_at': int(time.time()) + 600}
+        self.assertIsNone(self.app.note_usage_limit(receipt))
+        self.assertEqual(receipt['error'], 'rate_limited')
+
     def test_the_ones_from_before_an_update_go_on_a_few_at_a_time(self):
         self.stopped(9)
         self.app = self.start()  # a new version: it knows of no limit

@@ -464,6 +464,36 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun aPieceGoesToTheMachineOnceAlsoWhenAFlushOrTheWatchSendsItAgain() {
+        val (logic, machine, pair) = build()
+        val (audio, watch) = pair
+        val session = "listen_12345678"
+        val piece = ByteArray(32) { 1 }
+        val flushes = mutableListOf<Thread>()
+        machine.answers["wear_meeting_chunk"] = WearBridgeLogic.Answer(200, mapOf("ok" to true, "text" to "Words.", "seconds" to 2.0))
+        machine.afterAct = {
+            if (flushes.isEmpty()) { // the app opens while the Machine still listens to the piece
+                val flush = Thread { logic.flushAllPending(listOf("watch-1")) }
+                flushes.add(flush)
+                flush.start()
+                val end = System.nanoTime() + 5_000_000_000L
+                while (flush.state != Thread.State.BLOCKED && flush.isAlive && System.nanoTime() < end) Thread.sleep(5)
+            }
+        }
+        assertTrue(logic.handleMeetingChunk("watch-1", machineA, session, 0, piece))
+        flushes.forEach { it.join(5_000) }
+        assertEquals(1, flushes.size)
+        assertEquals(1, machine.actions.count { it.first == "wear_meeting_chunk" })
+        // The watch missed the answer and sends the piece again: it hears that it's in, and nothing goes to the Machine
+        val answers = watch.sent.size
+        assertTrue(logic.handleMeetingChunk("watch-1", machineA, session, 0, piece))
+        assertEquals(1, machine.actions.count { it.first == "wear_meeting_chunk" })
+        assertEquals(answers + 1, watch.sent.size)
+        assertEquals(true, watch.sent.last().third["ok"])
+        assertTrue(audio.chunks.isEmpty())
+    }
+
+    @Test
     fun finishWaitsForFinalChannelChunkBeforeCallingMachineFinish() {
         val (logic, machine, pair) = build()
         val (audio, watch) = pair

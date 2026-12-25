@@ -161,6 +161,12 @@ try{
   calls.length=0;await note.locator('button').click();await box.getByText('Switching to Included AI…').waitFor();assert.deepEqual(calls,[{source:'over',on:false}]);
   ai=over('off');await open('hosted');await note.waitFor();
   assert.equal(await noted(),`Included AI is used up until ${day}. Use your ChatGPT`);await shot(page,`model-over-off-${tag}`);
+  // The banner says the same: not twice on one screen, and back on another tab. The own plan's limit meanwhile does show
+  const usedUp=page.locator('#limit-banner'),draw=p=>page.evaluate(p=>{state.model_pause=p;renderLimitBanner();aiSourceDraw();limitHide()},p);
+  await draw({name:'Included AI',window:'limit',until:month});await usedUp.waitFor({state:'hidden'});
+  await page.locator('[data-settings-tab="general"]').click();await usedUp.waitFor();await page.locator('[data-settings-tab="model"]').click();await usedUp.waitFor({state:'hidden'});
+  ai=over('on');await open('hosted');await note.waitFor();await draw({name:'ChatGPT',window:'week',until:month});await usedUp.waitFor();
+  ai=over('off');await open('hosted');await note.waitFor();
   calls.length=0;await note.locator('button').click();await note.getByText('Switching to your ChatGPT…').waitFor();assert.deepEqual(calls,[{source:'over',on:true}]);
   ai=over('failed',{why:'rate_limit'});await open('hosted');await note.waitFor();
   assert.equal(await noted(),`Included AI is used up until ${day}. Your AI is at its usage limit. Try again`);await shot(page,`model-over-failed-${tag}`);

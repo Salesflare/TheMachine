@@ -71,7 +71,8 @@ class ModelPacingApp:
             self.__dict__.setdefault('draft_provider_limits', {})[provider] = until
             return until
         vague = receipt.get('error') == 'rate_limited' or (receipt.get('error') == 'runtime_error' and receipt.get('reason') == 'unclassified')
-        if vague and (self.plan_full() or self.check_limited()):
+        # Included AI's refusal at the month's end reads as a rate limit too (December 2026: a to-do tried twice and stayed stuck)
+        if vague and (self.plan_full() or self.check_limited() or self.included_month_over()):
             receipt['error'] = 'usage_limited'
             receipt.pop('reason', None)
         if receipt.get('error') != 'usage_limited':
@@ -93,6 +94,10 @@ class ModelPacingApp:
             self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
         getattr(self, 'model_usage_wake', threading.Event()).set()
         return until
+
+    def included_month_over(self):
+        """The main model is Included AI and its month is used up, as its account says now."""
+        return models_included(self.config) and hasattr(self, 'included_budget') and month_used_up(self.included_budget(fresh=True), time.time())
 
     def plan_full(self):
         """The main model's plan has a full window, as read again now (at most once a minute: the last reading can be from
