@@ -93,7 +93,7 @@ const slides=new Set(),slideStop=a=>{a.pause();a.currentTime=a.currentTime},slid
 addEventListener('pointerdown',e=>{pressedNode=e.target;slides.forEach(slideStop)},true);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest?.('button,summary,a,[role=button]'))pressedNode=e.target},true);
 const pressLetGo=()=>{pressedNode=null;const again=pressedAgain;pressedAgain=null;if(again)setTimeout(again);if(slides.size)setTimeout(()=>pressedNode||slides.forEach(a=>a.play()))};  // after the click it makes
-for(const type of ['pointerup','pointercancel','keyup','dragend'])addEventListener(type,pressLetGo,true);
+for(const type of ['pointerup','pointercancel','keyup','dragend','contextmenu'])addEventListener(type,pressLetGo,true);
 addEventListener('blur',e=>{if(e.target===window)pressLetGo()});
 const pressedIn=(node,again)=>{if(!pressedNode||!node.contains?.(pressedNode))return false;pressedAgain=again;return true};
 function drawKept(box,h,again){if(h==='')h=html``;keptKids(box,htmlNodes(h),again)}
@@ -135,6 +135,9 @@ function keptKids(box,from,again){const kids=[...from.childNodes],ids=new Set(ki
    else if(pressedIn(o,again))put=o}  // swapped once it's let go
   if(put===n&&el)drawnMark(n,src);
   if(o&&put===n){const h=heldTake(o);o.replaceWith(n);heldPut(n,h);if(at===o)at=n}  // swapped where it stood, so nothing after it moves
+  // Lines without an id before it that go or changed are passed over (removed below), so it isn't moved: a node moved
+  // under the pointer gets no click, and loses its focus
+  if(put===o){let k=at;while(k&&k!==o&&!(k.nodeType===1&&k.id))k=k.nextSibling;if(k===o)at=k}
   used.add(put);if(put===at)at=at.nextSibling;else box.insertBefore(put,at)}
  for(const o of [...box.childNodes])if(!used.has(o)&&!pressedIn(o,again))o.remove()}
 // The field someone is typing in is never swapped for a copy, even when what's around it changed (a status line, a

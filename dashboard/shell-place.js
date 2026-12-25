@@ -65,6 +65,9 @@ const placeMoved=(f,self,a)=>{const y=scrollY,r=f.apply(self,a);if(a.some(o=>o?.
 for(const [o,n] of [[window,'scrollTo'],[window,'scroll'],[window,'scrollBy'],[Element.prototype,'scrollIntoView'],[HTMLElement.prototype,'focus']]){const f=o[n];o[n]=function(...a){return placeMoved(f,this,a)}}
 for(const t of ['hashchange','popstate'])addEventListener(t,()=>{place.opened=Date.now()+5000},true);
 for(const t of ['touchstart','wheel','keydown','mousedown'])addEventListener(t,()=>{place.opened=0},{passive:true,capture:true});
+// A press stops the app's own glide (1px off: a Mac ignores a stop in place), or what was pressed slides away before
+// it's let go and gets no click
+addEventListener('pointerdown',()=>{if(Date.now()<place.glide){place.glide=0;scrollTo({top:scrollY?scrollY-1:1,behavior:'instant'})}},true);
 const placeBusy=()=>place.touch||Date.now()-place.lifted<1000;
 // A view drawn in place of a longer one (+ Add's grid swapped for one source's form): its top just under the top bar when
 // it is out of sight or far down, then focus on it (the field given, else its heading), and that is the new place.

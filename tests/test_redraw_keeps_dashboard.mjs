@@ -77,6 +77,24 @@ try{
  const dragged=await page.evaluate(()=>getSelection().toString());assert.ok(dragged.length>3,'the drag selects text');
  await page.mouse.up();
  await page.locator(B+' h3',{hasText:titles[ids[1]]}).waitFor({timeout:3000});
+ // 6. A new to-do comes in above the one the pointer is down on: the list waits for the click, then shows it
+ await page.evaluate(()=>{getSelection().removeAllRanges()});await page.locator(B+' details.more-actions > summary').scrollIntoViewIfNeeded();
+ const b1=await page.locator(B+' details.more-actions > summary').boundingBox();
+ await page.mouse.move(b1.x+b1.width/2,b1.y+b1.height/2);await page.mouse.down();
+ const D='0d0d0d0d0d0d0d0d';titles[D]='Call Noor back';ids.unshift(D);await page.evaluate(()=>refresh());
+ assert.equal(await page.locator('#task-'+D).count(),0,'nothing moves under a pressed pointer');
+ await page.mouse.up();await page.locator('#task-'+D).waitFor({timeout:3000});
+ assert.equal(await page.evaluate(b=>document.querySelector(b+' details.more-actions').open,B),true,'the click lands on the to-do it was made on');
+ assert.ok((await page.locator('#task-'+D).boundingBox()).y<(await page.locator(B).boundingBox()).y,'the new to-do is above it');
+
+ // 7. A line without an id changes above a to-do: the to-do isn't moved, so what has the focus in it keeps it
+ assert.equal(await page.evaluate(()=>{const box=document.createElement('div');document.body.append(box);const draw=n=>drawKept(box,html`<p>${n} open</p><article id="kept-x"><button type="button">Go</button></article>`);
+  draw(1);const b=box.querySelector('button');b.focus();draw(2);const kept=document.activeElement===b&&box.textContent.startsWith('2 open')&&box.children.length===2;box.remove();return kept}),true,'focus stays when a line above changes');
+ // 8. A press while the page glides to a to-do stops the glide, so what is pressed stays under the pointer
+ const glide=await page.evaluate(async()=>{scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const end=new Promise(r=>addEventListener('scrollend',r,{once:true}));scrollTo({top:200,behavior:'smooth'});
+  document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await end;document.body.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));return scrollY});
+ assert.ok(glide<=1,'the glide stops at the press, not at '+glide);
  assert.deepEqual(errors,[]);
- console.log('Redraw keeps: unchanged to-dos, selection, focus, open menu, busy button, scroll, and a click during a redraw passed.');
+ console.log('Redraw keeps: unchanged to-dos, selection, focus, open menu, busy button, scroll, a click during a redraw, a list that waits for it, and a glide a press stops passed.');
 }finally{await browser?.close();server.close()}

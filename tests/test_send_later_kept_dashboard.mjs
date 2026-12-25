@@ -23,7 +23,7 @@ const BRAND={'/brand/avatar.png':'app-icon-192.png','/brand/serif.woff2':'fonts/
 const E='1'.repeat(16),T='5'.repeat(16),N='7'.repeat(16),rev=n=>n.repeat(12);
 const card=(id,title,x)=>({id,title,body:'Text.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[1],...x});
 const mail=(n,x)=>({kind:'email',revision:rev(n),label:'Send',from:'me@acme.example',from_options:['me@acme.example'],...x});
-let cards,posts=[],fail='',lang='en';
+let cards,posts=[],fail='',lang='en',late=null;  // late: the answers about the list held back
 const reset=()=>{posts=[];fail='';cards=[
  card(E,'Reply to Sam',{next_actions:[mail('a',{to:['sam@client.example'],to_name:'Sam',subject:'Plan',body:'Hi Sam,\n\nHere is the plan.\n\nAlex'})]}),
  card(T,'Ask Robin',{status:'pending',body:'Robin runs it: [robin@venue.example](mailto:robin@venue.example).'})]};
@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let b='';for await(const x of req)b+=
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(page_());return}
  const file=BRAND[u.pathname];if(file){res.setHeader('Content-Type',file.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../brand/'+file,import.meta.url)));return}
  if(u.pathname==='/api/session')return say({csrf:CSRF,cache_scope:'a1'.repeat(16)});
- if(u.pathname==='/api/status')return say(status());
+ if(u.pathname==='/api/status'){const now=status();if(late)await new Promise(r=>late.push(r));return say(now)}
  const cat=/^\/i18n\/(\w\w)\.json$/.exec(u.pathname);if(cat){res.end(cats[cat[1]]||'{}');return}
  if(u.pathname==='/api/action'){const {action,args:a}=JSON.parse(b||'{}'),s=cards.find(x=>x.id===a?.suggestion_id);posts.push([action,a]);
   if(fail===action)return say({error:'It can’t be scheduled now.'},409);
@@ -90,6 +90,11 @@ try{
   await later(p);await shut(p);await kept(p,0);await p.locator('.kept-row').waitFor({state:'detached'});
   // It couldn't be scheduled: it waits in its to-do, and isn't an unsent email beside it
   reset();await compose(p);fail='confirm_action';await later(p);await shut(p);await said(p,'Not sent. The email waits in a to-do.');await kept(p,0);await p.locator('.kept-row').waitFor({state:'detached'});
+  // Its list comes in late, while the pointer is down on the next address: the click still opens the composer
+  reset();await p.evaluate(()=>refresh());await compose(p);fail='confirm_action';const held=late=[],asked=p.waitForRequest(r=>r.url().endsWith('/api/status'));await later(p);await shut(p);await said(p,'Not sent.');await asked;
+  {await p.goto(base+'#card='+T);await p.waitForFunction(()=>!location.hash);const to=p.locator('a[href="mailto:robin@venue.example"]').first();await to.hover();await p.mouse.down();assert.equal(await p.locator('#task-'+N).count(),0);
+   late=null;for(const go of held)go();await p.waitForFunction(id=>state.suggestions.some(s=>s.id===id),N);await p.mouse.up();await opened(p);
+   await p.locator('#task-'+N).waitFor({state:'attached'});assert.equal(await p.locator('#send-dialog[open]').count(),1);await p.keyboard.press('Escape');await shut(p)}
   // It couldn't be saved: the composer stays open with what was typed, kept
   reset();await compose(p);fail='compose_email';await later(p);await p.locator('#send-error',{hasText:'It can’t be scheduled now.'}).waitFor();assert.match(await p.locator('#send-rich-body').innerText(),/free on Friday/);
   await kept(p,1);await p.locator('#send-cancel').click();await shut(p);await kept(p,0);
