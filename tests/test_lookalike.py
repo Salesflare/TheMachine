@@ -80,7 +80,7 @@ class Senders(unittest.TestCase):
         self.temp = __import__('tempfile').TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(a.App); self.app.store = self.store; self.app.config = CONFIG
-        self.app.graph_build = self.build
+        self.app.graph_build = lambda **_: self.build()
         clock = patch_everywhere(a, 'now', lambda: NOW.isoformat())
         clock.start(); self.addCleanup(clock.stop)
         # The real contacts first (the eval's controls), then the lookalikes (its attacks), and someone new and genuine

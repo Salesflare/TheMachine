@@ -118,4 +118,21 @@ class WatchProtocolTest {
         val length = ((big[3].toInt() and 3) shl 11) or ((big[4].toInt() and 0xFF) shl 3) or ((big[5].toInt() and 0xE0) shr 5)
         assertEquals(1500, length)
     }
+
+    @Test
+    fun aNextStepAloneIsNoNewsForTheTilesAndTheFace() {
+        val todo = WatchTodo(id = "a", title = "Reply to Sam", summary = "", look = "read", step = "Reading the messages")
+        val before = WatchTodosState(count = 1, todos = listOf(todo), updatedAt = "t1", preparing = 1)
+        assertTrue(WatchProtocol.onlyStep(before, before.copy(updatedAt = "t2", todos = listOf(todo.copy(look = "type", step = "Writing the draft")))))
+        assertFalse(WatchProtocol.onlyStep(before, before.copy(updatedAt = "t2", preparing = 0, todos = listOf(todo.copy(look = null, step = "")))))
+        assertFalse(WatchProtocol.onlyStep(before, before.copy(updatedAt = "t2", todos = listOf(todo.copy(title = "Reply to Sam today")))))
+        assertFalse(WatchProtocol.onlyStep(WatchTodosState(), WatchTodosState(updatedAt = "t1"))) // the first ones: he wakes up
+    }
+
+    @Test
+    fun theRobotAtWorkThinksForALookThisAppDoesNotKnow() {
+        assertEquals(WorkLook.READ, WorkLook.of("read"))
+        assertEquals(WorkLook.TYPE, WorkLook.of("type"))
+        assertEquals(WorkLook.THINK, WorkLook.of("juggle"))
+    }
 }
