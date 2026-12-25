@@ -42,7 +42,8 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
- if(talkWords(l.text).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null}}  // talked over: the rest of a draft isn't read
+ // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
+ if(talkWords(l.text).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(v.wear&&Date.now()-(v.soundAt||0)<GPT_LAG&&!l.cut){l.cut=true;v.wear.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
 // When to speak, stop and wait is the model's: it hears the owner while it talks. The page never touches its sound. It only
 // counts what sounded, for a yes: what the owner starts to say while the voice still sounds was said over it, whatever the
 // session's clock says (v.overAt; its text comes about a second later), and is never a yes to its question.

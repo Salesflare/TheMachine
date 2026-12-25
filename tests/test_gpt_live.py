@@ -107,6 +107,42 @@ class Live(unittest.TestCase):
         self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY))
         self.assertEqual([x['name'] for x in json.loads(call.data)['session']['delegation']['responses']['tools']], [x['name'] for x in t.MAIN_TOOLS])
 
+    def practice(self, **more):
+        with patch.object(self.app, 'meeting_practice_body', lambda sid: 'We open two stores.', create=True):
+            return self.act('talk_start', {'suggestion_id': SID, 'practice': True, 'goal': 'Get a date', 'languages': ['en-US'], **more})
+
+    def test_practicing_a_meeting_is_the_voice_alone(self):
+        with patch('locale_prefs.language', return_value='nl'):
+            started = self.practice()
+        self.assertEqual((started['gpt'], 'in Dutch' in started['begin']), (True, True))
+        self.assertNotIn('two stores', json.dumps(started))
+        self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+        session = json.loads(self.provider.calls[0].data)['session']
+        self.assertEqual(set(session), {'model', 'store', 'audio', 'instructions'})  # no tools and no backend
+        self.assertFalse(session['store'])
+        for words in ('We open two stores.', 'Get a date', 'Never delegate', 'Dutch'):
+            self.assertIn(words, session['instructions'])
+        with self.assertRaises(ValueError):
+            self.act('talk_line', {'id': started['id'], 'role': 'user', 'text': 'Hello'})  # nothing said is kept
+        self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
+        self.act('talk_end', {'id': started['id']})
+
+    def test_practice_goes_the_other_way_when_it_cannot_start(self):
+        self.provider.fail = TimeoutError()
+        started = self.practice()
+        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'fallback': True})
+        self.assertNotIn('gpt', self.practice(old=True))
+        self.assertEqual(self.gateway.calls[-1]['method'], 'start')
+
+    def test_the_watch_waits_for_its_own_switch_or_for_openclaw_to_go(self):
+        watch = lambda: self.act('talk_start', {'main': True, 'surface': 'wear'}).get('gpt')  # noqa: E731
+        self.assertIsNone(watch())
+        self.app.config['talk_live_watch'] = True
+        self.assertTrue(watch())
+        self.assertEqual(self.act('talk_status', {'open': True})['open'], 'wear')
+        self.app.config.update(talk_live_watch=False, openclaw_off='unused')
+        self.assertTrue(watch())
+
     def test_when_it_cannot_start_the_page_falls_back(self):
         for fail in (urllib.error.HTTPError('https://voice.example', 429, 'busy', {}, io.BytesIO(b'x')), TimeoutError(), urllib.error.URLError('no route')):
             self.provider = Provider(fail)

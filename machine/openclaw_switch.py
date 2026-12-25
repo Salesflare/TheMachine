@@ -337,7 +337,7 @@ def less(config, lean=False, unused=False):
         (chats, f'{chats} to-do chat{"s" if chats != 1 else ""} from before can’t show all their replies: some are only in OpenClaw. They show again once it is back.'),
         (done, f'To-dos that need something only OpenClaw has can’t be finished. In the last 30 days: {done}.'),
         (not gpt_live.ready(config), 'Talk doesn’t work.'),
-        (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
+        (gpt_live.hosted(config), 'Talk on a watch and practicing a meeting by voice don’t work.'),
         (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
         (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
