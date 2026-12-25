@@ -225,23 +225,25 @@ class Stored(unittest.TestCase):
                 app.included_budget_seen = (time.monotonic(), {**app.included_budget_seen[1], 'used_up': True})
         with patch.object(app, 'included_budget', account), patch.object(app_hold.model_service, 'failed_at', 0.0), \
                 patch.object(app_hold.models, 'included_beside', return_value=False), \
-                patch('machine.app.model_pacing.models_included', return_value=True):
+                patch('machine.app.model_pacing.models_included', return_value=True), \
+                patch.object(app, 'model_name', return_value='Included AI', create=True):
             app.ahead_hold_step()
             with patch.object(app_hold.model_service, '_turn', side_effect=OSError), self.assertRaises(OSError):
                 app_hold.model_service.run({}, 'made up')
             app.ahead_hold_step()  # asked under a minute ago
-            self.assertEqual((asked, app.background_pause(owner=True)), ([False, False], None))
+            self.assertEqual((asked, app.model_pause()), ([False, False], None))
             app.included_budget_seen = (time.monotonic() - 61, app.included_budget_seen[1])
             app_hold.model_service.failed_at -= 1
             app.ahead_hold_step()
             app.ahead_hold_step()  # nothing failed since: not again
             self.assertEqual(asked, [False, False, True, False])
-            self.assertEqual(app.background_pause(owner=True), {'window': 'limit', 'until': 9999999999, 'limited': True})
+            self.assertEqual(app.model_pause(), {'window': 'limit', 'until': 9999999999, 'name': 'Included AI'})
+            self.assertIsNone(app.background_pause(owner=True))  # said, not held
             app.included_budget_seen = (time.monotonic() - 61, app.included_budget_seen[1])
             app.ahead_hold_step()  # used up: asked each minute, so room the account gives again shows as soon
             self.assertIs(asked[-1], True)
             app.included_budget_seen[1]['over'] = True  # their own AI does the work meanwhile
-            self.assertIsNone(app.background_pause(owner=True))
+            self.assertIsNone(app.model_pause())
 
     def test_own_keys_are_unaffected(self):
         app = self.app(False, {'used': 10.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400})
