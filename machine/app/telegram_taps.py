@@ -34,9 +34,10 @@ def listen(app, after=None):
     """The bot's one reader, until the app stops. The Machine's own bot is read whatever OpenClaw does, until it is another one or gone.
     OpenClaw's: while its Gateway runs here (it is being turned off, or brought back) that is the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
     pause, owed, own = 0, [], bot.own(app.config).get('id')
+    me = app.telegram_reader = object()
     while not app.stop.wait(pause):
-        if own and bot.own(app.config).get('id') != own:
-            return
+        if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
+            return  # also when the same bot was connected again, which started a reader of its own
         if own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
             pause = 60 if own else 15
             continue
@@ -55,7 +56,7 @@ def listen(app, after=None):
             pause = min(300, max(5, pause * 2))
             LOG.info('telegram not reached error=%s', type(error).__name__)
             continue
-        for update in news if bot.own(app.config).get('id') == own else ():  # gone while Telegram held the question: not ours to answer
+        for update in news if app.telegram_reader is me and bot.own(app.config).get('id') == own else ():  # gone while Telegram held the question: not ours to answer
             after = update['update_id'] + 1  # each once: a tap that failed says so, and the owner taps again
             try:
                 saved(app, update)

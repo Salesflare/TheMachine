@@ -21,6 +21,7 @@ from machine.owner_error import OwnerError
 
 WAIT = 600         # seconds for the person to press Start
 HELD = 20          # how long Telegram holds one question meanwhile
+TAKEN = 3          # refusals because something else reads the bot, before we believe it
 SENDING = 90       # and a message that was going out at the switch
 LINKED_DAYS = 14   # messages this young get a link, and those of every open to-do
 
@@ -92,15 +93,16 @@ class TelegramOwnApp:
     def telegram_own_wait(self, waiting):
         """Reads the new bot until the owner's first word in it, Start most of all. What anybody else says there is dropped."""
         config, problem = {**self.config, bot.BEFORE: {'token': waiting.token}}, 'Nobody pressed Start in time. Paste the token again.'
-        after, until = None, time.monotonic() + WAIT
+        after, until, taken = None, time.monotonic() + WAIT, 0
         while time.monotonic() < until and not waiting.over.is_set() and not self.stop.is_set():
             try:
                 news = bot.call(config, 'getUpdates', {'timeout': HELD, 'allowed_updates': ['message', 'callback_query'], **({'offset': after} if after else {})}, timeout=HELD + 15)
             except bot.Refused as refused:
-                if refused.code in (401, 404, 409):
+                taken += refused.code == 409  # once can be our own reader from before a Disconnect, on its way out
+                if refused.code in (401, 404) or taken >= TAKEN:
                     problem = 'Another program uses that bot. Make a new one.' if refused.code == 409 else 'Telegram doesn’t know that token. Copy it again from @BotFather.'
                     break
-                waiting.over.wait(max(1, refused.wait))
+                waiting.over.wait(max(2, refused.wait))
                 continue
             except (OSError, ValueError, KeyError):
                 waiting.over.wait(5)

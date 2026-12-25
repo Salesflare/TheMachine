@@ -23,7 +23,7 @@ class Own(unittest.TestCase):
 
     def setUp(self):
         ux.UX.setUp(self)
-        self.calls, self.answers, self.news, self.through = [], {}, [], []
+        self.calls, self.answers, self.news, self.through, self.refuse_reading = [], {}, [], [], 0
         self.enterContext(mock.patch.dict(bot._rest, until=0.0))
         case = self
 
@@ -39,6 +39,9 @@ class Own(unittest.TestCase):
                     return self.reply(401, json.dumps({'description': 'Unauthorized'}).encode())
                 if method == 'getUpdates':
                     time.sleep(.02)
+                    if case.refuse_reading:
+                        case.refuse_reading -= 1
+                        return self.reply(409, json.dumps({'description': 'Conflict: terminated by other getUpdates request'}).encode())
                     given = [u for u in case.news if u['update_id'] >= params.get('offset', 0)]
                     return self.reply(200, json.dumps({'result': given}).encode())
                 case.calls.append((method, params))
@@ -165,6 +168,20 @@ class Own(unittest.TestCase):
             self.assertIsNone(self.app.telegram_own_view())
             with self.assertRaises(ValueError):
                 self.do(do='add', token=OURS)
+
+    def test_a_bot_that_something_else_reads(self):
+        self.refuse_reading = 9
+        with mock.patch.object(telegram_own, 'TAKEN', 1):
+            self.do(do='add', token=OURS)
+            self.assertIn('Another program', self.until(lambda: self.app.telegram_own_view()['problem']))
+        self.assertEqual(bot.own(self.app.config), {})
+
+    def test_connected_again_right_after_disconnect_has_one_reader(self):
+        self.connect()
+        self.do(do='disconnect')
+        self.news.clear()
+        self.connect()
+        self.until(lambda: len([t for t in threading.enumerate() if t.name == 'telegram']) == 1)
 
     def test_nobody_pressed_start(self):
         with mock.patch.object(telegram_own, 'WAIT', .2):
