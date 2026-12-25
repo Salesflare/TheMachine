@@ -875,7 +875,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
         elif action=='start':
             kept=None
-            self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
+            asking=time.monotonic();self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
+            asking=time.monotonic()-asking
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
             if not chosen:  # carrying on after a doc the owner approved (settle_doc_write): that step is the next one
@@ -939,8 +940,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 with self.store.connect() as db:fast=False if chat_model.fast_reset(db,request['session_job_id']) else None
             if fast is not None:request['fast']=fast
             turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
-            start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request),i18n.last_line(self.has_note(job),self.draft_language(job['suggestion_id'])))
-            start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
+            language=time.monotonic();spoken=self.draft_language(job['suggestion_id']);language=time.monotonic()-language
+            start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request),i18n.last_line(self.has_note(job),spoken))
+            start.spans.update(before=start.marked-begun-asking-language,slack=asking,language=language)  # before: the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             request['purpose']=self.run_purpose(job,changing)
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
@@ -1173,6 +1175,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
+        named=prep_context.beside(self.own_tools,request)  # which tools it has: it reads settings and skills, nothing the pool reads
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
         try:
             style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
@@ -1191,7 +1194,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.mark('facts')
         job['noted']=self.has_note(job)
         briefing=self.briefing_rule(job)
-        own_tools=self.own_tools(request)
+        own_tools=named.result()
         searched=self.search_ahead(job,own_tools,pool)  # what its first memory_search would find (start_lookups.py)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools)+briefing+explain
