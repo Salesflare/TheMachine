@@ -4,7 +4,7 @@ area: security
 summary: Your own private Machine, mail stored encrypted, and nothing sent without your OK. The short version, with links.
 covers:
 code: message_seal.py, next_actions.py, SECURITY.md
-site: Use your passkey, No phone with you? Get an email link, Email me a link
+site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
 ---
@@ -59,6 +59,8 @@ A hosted dashboard needs a passkey, or Google or Microsoft sign-in plus an authe
 New device, passkey on your phone? Press **Use your passkey**, choose your phone in the window that opens and scan the code. Afterwards you can add a passkey for the new device.
 
 No phone with you? Open **No phone with you? Get an email link** and press **Email me a link**. Open the link on the new device to add a passkey there. It works once, for 15 minutes, and only after your Google or Microsoft sign-in on that device. You get at most 3 an hour, and an email each time a passkey is added this way.
+
+Lost your authenticator app? Sign in with Google or Microsoft. On the page that asks for your code, open **Lost your authenticator app?** and press **Email me a link**. It works the same way. Your old authenticator app keeps working until you press **Remove authenticator app** on your account page, under **Security**.
 
 ## Connections
 
