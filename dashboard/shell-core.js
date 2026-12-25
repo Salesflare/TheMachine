@@ -137,7 +137,7 @@ function keptKids(box,from,again){const kids=[...from.childNodes],ids=new Set(ki
   if(o&&put===n){const h=heldTake(o);o.replaceWith(n);heldPut(n,h);if(at===o)at=n}  // swapped where it stood, so nothing after it moves
   // Lines without an id before it that go or changed are passed over (removed below), so it isn't moved: a node moved
   // under the pointer gets no click, and loses its focus
-  if(put===o){let k=at;while(k&&k!==o&&!(k.nodeType===1&&k.id))k=k.nextSibling;if(k===o)at=k}
+  if(put===o)for(let k=at;k&&!k.id||k===o;k=k.nextSibling)if(k===o){at=k;break}
   used.add(put);if(put===at)at=at.nextSibling;else box.insertBefore(put,at)}
  for(const o of [...box.childNodes])if(!used.has(o)&&!pressedIn(o,again))o.remove()}
 // The field someone is typing in is never swapped for a copy, even when what's around it changed (a status line, a
