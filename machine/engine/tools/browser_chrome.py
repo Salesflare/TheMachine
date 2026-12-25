@@ -61,6 +61,7 @@ class Tab:
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.since = time.time()  # when the run's last step on it began
+        self.older = set()  # what it had asked for and not got when it was last at rest
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
@@ -432,16 +433,18 @@ class Chrome:
                 continue
         return [text for at, line in enumerate(lines) for text in (line, *insides.get(at, ()))]
 
-    def settle(self, tab, before=None, least=0.08):
+    def settle(self, tab, before=None, least=0.08, all_in=False):
         """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
-        before: tab.loads from before a navigation that surely comes."""
-        started = time.monotonic()
+        before: tab.loads from before a navigation that surely comes. all_in: also wait for what was still coming when it was last
+        read; after a step only for what that step asked for, as a page can keep one open for news."""
+        started, older = time.monotonic(), set() if all_in or before is not None else set(tab.older)
         while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
             self.pause(0.05)
-        came = tab.loads
+        came, tab.older = tab.loads, set(tab.asked)
         while time.monotonic() - started < (LOAD if tab.loads != came or before is not None else SETTLE):
             if tab.dialog:
                 return
+            tab.older = set(tab.asked)
             try:
                 state = self.run(tab, tab.main, tab.session, '() => machine.state()', timeout=3)
             except DialogOpen:
@@ -450,7 +453,7 @@ class Chrome:
                 self.pause(0.1)
                 continue
             waited = time.monotonic() - started
-            if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
+            if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
                 if not state['busy'] or waited > SETTLE:
                     return
             elif state['ready'] != 'loading' and waited > SETTLE:
@@ -665,6 +668,14 @@ class Chrome:
             return self.run(tab, frame, session, '(e) => machine.is(e)', element)
         except Trouble:
             return {}
+
+    def called(self, tab, ref):
+        """What a control is called now, as a reading would say it; None when it is gone or can't be asked."""
+        try:
+            element, frame, session = self.element(tab, ref)
+            return self.run(tab, frame, session, '(e) => machine.called(e)', element)
+        except Trouble:
+            return None
 
     def has(self, tab, text):
         return any(self._has(tab, frame, session, text) for frame, session in self.frames(tab))
