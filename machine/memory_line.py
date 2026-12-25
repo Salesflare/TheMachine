@@ -7,7 +7,6 @@ service asked it for and still holds, what it gave back that glibc keeps for lat
 Python's small objects and the threads' stacks are outside these three: they
 are the rest of resident and swapped. index: the vectors search keeps.
 A `-` can't be told on this system. Numbers only, no database read."""
-import ctypes
 import re
 import sys
 import threading
@@ -19,10 +18,6 @@ from machine.search import embeddings
 LAYER = 3  # over search, for the size of its index
 EVERY = 3600  # seconds
 _NUMBERS = ('arena', 'ordblks', 'smblks', 'hblks', 'hblkhd', 'usmblks', 'fsmblks', 'uordblks', 'fordblks', 'keepcost')
-
-
-class _Heap(ctypes.Structure):  # struct mallinfo2, malloc.h
-    _fields_ = [(name, ctypes.c_size_t) for name in _NUMBERS]
 
 
 def _pages():
@@ -41,11 +36,15 @@ def _heap():
     if sys.platform != 'linux':
         return None, None, None
     try:
+        import ctypes  # here: a Python whose ctypes doesn't load still runs everything else
+
+        class Heap(ctypes.Structure):  # struct mallinfo2, malloc.h
+            _fields_ = [(name, ctypes.c_size_t) for name in _NUMBERS]
         ask = ctypes.CDLL(None).mallinfo2
-        ask.restype = _Heap
+        ask.restype = Heap
         said = ask()
         return said.uordblks, said.fordblks, said.hblkhd
-    except (OSError, AttributeError):
+    except (OSError, AttributeError, ImportError):
         return None, None, None
 
 
