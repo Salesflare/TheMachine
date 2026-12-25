@@ -2,6 +2,7 @@
 (Chat vs new to-do without keyword lists), 'For you' to-do snapshot, and chunked meeting recording transcription
 into meeting_notes + meeting_writer (matched to a calendar event when there is one). No live calls."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import http.client
 import importlib.util
@@ -20,6 +21,7 @@ spec = importlib.util.spec_from_file_location('wear_assistant', ROOT / 'assistan
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
+from machine.app import wear  # noqa: E402
 from machine.credentials import quiet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 from machine.meetings import meeting_notes  # noqa: E402
@@ -442,6 +444,40 @@ class WearBackendTest(unittest.TestCase):
         self.assertIn('[00:02] Segment 2 about hiring.', found['transcript']['text'])
         self.assertEqual(found['machine']['notes']['text'], NOTES)
         self.assertEqual((found['machine']['notes']['by'], found['machine']['notes']['written_from']), ('machine', 'transcript'))
+
+    def test_a_repeat_of_a_piece_being_transcribed_waits_for_its_text(self):
+        calls, started, go = [], threading.Event(), threading.Event()
+        def slow(frames, secs, lang):
+            calls.append(1)
+            started.set()
+            self.assertTrue(go.wait(20))
+            if len(calls) == 1:
+                raise RuntimeError('speech service gone')
+            return {'text': 'Words.', 'language': 'en'}
+        self.app.wear_transcriber = slow
+        send = lambda seq=0: self.act('wear_meeting_chunk', {'session_id': 'sess_12345678', 'seq': seq, 'data': wav_b64(2.0)})
+        def twice():
+            started.clear(), go.clear()
+            repeat_waits, result = threading.Event(), wear.Future.result
+            def waits(future, timeout=None):
+                repeat_waits.set()
+                return result(future, timeout)
+            with patch.object(wear.Future, 'result', waits), ThreadPoolExecutor(2) as pool:
+                first = pool.submit(send)
+                self.assertTrue(started.wait(20))
+                again = pool.submit(send)
+                self.assertTrue(repeat_waits.wait(20))
+                self.assertFalse(self.app._wear_lock.locked())  # another piece isn't held up meanwhile
+                go.set()
+                return [f.exception(20) or result(f) for f in (first, again)]
+        first, again = twice()  # both hear the error, and nothing of it stays
+        self.assertEqual((str(first), str(again), len(calls)), ('speech service gone',) * 2 + (1,))
+        self.assertEqual(self.app._wear_hearing, {})
+        first, again = twice()
+        self.assertEqual((first['text'], again['text'], again['duplicate'], len(calls)), ('Words.', 'Words.', True, 2))
+        self.assertNotIn('duplicate', first)
+        self.assertTrue(send()['duplicate'])
+        self.assertEqual((len(calls), self.app._wear_hearing), (2, {}))
 
     def test_unmatched_meeting_recording_and_restart_segments_still_save_notes_and_transcript(self):
         self.app.notes_model = lambda config, prompt: NOTES

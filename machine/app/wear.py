@@ -43,6 +43,7 @@ import sqlite3
 import threading
 import time
 import wave
+from concurrent.futures import Future
 
 import agent_jobs
 import i18n
@@ -247,10 +248,8 @@ class WearApp:
         return getattr(self, name)(args)
 
     def _wear_sessions(self):
-        if not hasattr(self, '_wear_lock'):
-            self._wear_lock = threading.Lock()
-            self._wear_recordings = {}
-        return self._wear_lock, self._wear_recordings
+        mine = self.__dict__  # setdefault: two first requests at once share one lock
+        return mine.setdefault('_wear_lock', threading.Lock()), mine.setdefault('_wear_recordings', {})
 
     def _wear_mark_recording(self, session_id, over=False):
         """Says beside the database that a recording goes on (quiet.recording_mark), so no update stops the app under it.
@@ -440,7 +439,8 @@ class WearApp:
         return {'text': ' '.join(t for _, _, t in found), 'language': detected}, found or None
 
     def wear_meeting_chunk(self, args):
-        """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio."""
+        """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio. A repeat that
+        comes in meanwhile waits for that answer (or error) instead of going to the speech service again."""
         session_id = str(args.get('session_id') or '')
         if not SESSION_ID.fullmatch(session_id):
             raise ValueError('Invalid session_id')
@@ -458,6 +458,7 @@ class WearApp:
         frames, seconds = _read_wav_pcm(raw)
         self._wear_mark_recording(session_id)
         lock, sessions = self._wear_sessions()
+        hearing = self.__dict__.setdefault('_wear_hearing', {})  # the pieces being transcribed now
         with lock:
             self._wear_prune_locked(sessions, time.monotonic())
             existing = sessions.get(session_id)
@@ -465,9 +466,30 @@ class WearApp:
                 seg = existing['chunks'][seq]
                 return {'ok': True, 'session_id': session_id, 'seq': seq, 'text': seg['text'], 'seconds': seg['seconds'],
                         'language': existing.get('language'), 'duplicate': True}
-            prior_seconds = sum(c['seconds'] for c in existing['chunks'].values()) if existing else 0.0
-            if prior_seconds + seconds > MAX_SECONDS:
-                raise OwnerError('Recordings can be up to 2 hours.')
+            first = hearing.get((session_id, seq))
+            if first is None:
+                prior_seconds = sum(c['seconds'] for c in existing['chunks'].values()) if existing else 0.0
+                if prior_seconds + seconds > MAX_SECONDS:
+                    raise OwnerError('Recordings can be up to 2 hours.')
+                mine = hearing[session_id, seq] = Future()
+        if first is not None:
+            answer = first.result()
+            return {**answer, 'duplicate': True} if answer['ok'] else answer
+        try:
+            answer = self._wear_hear_chunk(args, session_id, seq, frames, seconds)
+        except BaseException as error:
+            with lock:
+                hearing.pop((session_id, seq), None)
+            mine.set_exception(error)
+            raise
+        with lock:  # its text is kept by now: a later repeat finds that
+            hearing.pop((session_id, seq), None)
+        mine.set_result(answer)
+        return answer
+
+    def _wear_hear_chunk(self, args, session_id, seq, frames, seconds):
+        """Transcribe one piece and keep its text in the session: wear_meeting_chunk's answer."""
+        lock, sessions = self._wear_sessions()
         turns, voices = None, None
         if seconds < 0.3:
             heard = {'text': '', 'language': args.get('language') or None}
@@ -475,7 +497,7 @@ class WearApp:
             language = str(args.get('language') or '')
             if session_id.startswith(LISTEN_PREFIX) and voice_labels.on(self.config):
                 with lock:
-                    known = list((existing or {}).get('voices') or [])
+                    known = list(sessions.get(session_id, {}).get('voices') or [])
                 labeled = self.voice_labels.turns(frames, known)
                 if labeled:
                     turns, voices = labeled

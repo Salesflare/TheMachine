@@ -224,17 +224,35 @@ class WearBridgeLogic(
             return true
         }
         audio.bind(sessionId, pairing)
-        audio.saveChunk(sessionId, seq, wavBytes)
-        val uploaded = uploadChunk(nodeId, sessionId, seq)
+        val uploaded = synchronized(pieceLock(sessionId, seq)) {
+            // The watch sends a piece again until it hears back; one that has its text already only needs that answer
+            if (audio.readSegments(sessionId).none { it.seq == seq }) audio.saveChunk(sessionId, seq, wavBytes)
+            uploadChunk(nodeId, sessionId, seq)
+        }
         if (uploaded && audio.readPendingFinish(sessionId) != null) {
             flushSession(nodeId, sessionId)
         }
         return uploaded
     }
 
-    /** Upload a stored chunk to the Machine; deletes the audio file immediately once confirmed. */
-    fun uploadChunk(nodeId: String?, sessionId: String, seq: Int): Boolean {
-        val bytes = audio.readChunk(sessionId, seq) ?: return true
+    /** One lock per piece, near enough: as it comes from the watch and in a flush, it may be uploaded by two threads at once. */
+    private val pieceLocks = Array(16) { Any() }
+    private fun pieceLock(sessionId: String, seq: Int) = pieceLocks[Math.floorMod(31 * sessionId.hashCode() + seq, pieceLocks.size)]
+
+    /**
+     * Upload a stored chunk to the Machine; deletes the audio file immediately once confirmed. One upload of a piece at a
+     * time: a second one waits, finds the audio gone and only answers the watch.
+     */
+    fun uploadChunk(nodeId: String?, sessionId: String, seq: Int): Boolean = synchronized(pieceLock(sessionId, seq)) {
+        upload(nodeId, sessionId, seq)
+    }
+
+    private fun upload(nodeId: String?, sessionId: String, seq: Int): Boolean {
+        val bytes = audio.readChunk(sessionId, seq)
+        if (bytes == null) {
+            if (nodeId != null && audio.readSegments(sessionId).any { it.seq == seq }) ackChunk(nodeId, sessionId, seq)
+            return true
+        }
         if (!machine.signedIn()) return false
         val encoded = base64(bytes)
         val answer = machine.act(
@@ -249,13 +267,14 @@ class WearBridgeLogic(
             val seconds = (answer.body["seconds"] as? Number)?.toDouble() ?: 0.0
             audio.saveSegment(sessionId, seq, text, seconds)
             audio.deleteChunk(sessionId, seq) // privacy: audio deleted as soon as Machine confirms receipt
-            if (nodeId != null) {
-                watch.send(nodeId, PATH_MEETING_ACK, mapOf("session_id" to sessionId, "seq" to seq, "ok" to true, "error" to ""))
-            }
+            if (nodeId != null) ackChunk(nodeId, sessionId, seq)
             return true
         }
         return false
     }
+
+    private fun ackChunk(nodeId: String, sessionId: String, seq: Int) =
+        watch.send(nodeId, PATH_MEETING_ACK, mapOf("session_id" to sessionId, "seq" to seq, "ok" to true, "error" to ""))
 
     /** Handle meeting recording completion from the watch. */
     fun handleMeetingFinish(nodeId: String?, payload: Map<String, Any?>): Boolean {
