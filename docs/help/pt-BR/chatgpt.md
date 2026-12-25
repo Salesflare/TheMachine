@@ -13,7 +13,7 @@ Entre com o ChatGPT para que sua Machine leia e crie rascunhos usando seu própr
 
 ## Entrar
 
-Em uma Machine hospedada, pressione **Entrar com o ChatGPT** na página de configuração. Se você sair da conta depois, pressione **Reconectar ao ChatGPT**.
+Em uma Machine hospedada, pressione **Entrar com ChatGPT** na página de configuração. Se você sair da conta depois, pressione **Reconectar ao ChatGPT**.
 
 **Etapa 1.** Abra as [configurações de segurança do ChatGPT](https://chatgpt.com/settings/security). No fim da página, ative “Enable device code sign-in for Codex, Excel, PowerPoint, and Word”. Se a opção já estiver ativada, vá para a etapa 2. Não encontrou a opção? Você está em um plano de trabalho. Veja abaixo.
 
