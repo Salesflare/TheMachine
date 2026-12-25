@@ -310,7 +310,9 @@ a time; a to-do's own Talk live can run beside it.
 
 Ready is OpenClaw's own answer (`talk.catalog`), kept 10 minutes. Just after its restart it refuses the first question and
 gives a provisional "no" on the next, so `Talk.refresh` asks again before a "no" counts. When no answer comes, what was
-known stays and it asks again a minute later.
+known stays and it asks again a minute later. A yes is also kept over an app restart (`voice_prefs`, `talk_ready`), so Talk
+stays in the menu while OpenClaw starts. After a real "no", Settings asks for OpenAI only when there is no ChatGPT sign-in
+or key; else it says Talk doesn't work on this Machine right now.
 
 **Tools** (`talk_live.MAIN_TOOLS`):
 

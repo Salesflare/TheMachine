@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
+from machine.credentials import openclaw_side, own_chatgpt
 from machine.routines import mail_cleanup
 import timeutil
 from seams import patch_everywhere  # noqa: E402
@@ -843,6 +844,31 @@ class Api(unittest.TestCase):
         self.app._talk = t.Talk({}, runner=Gateway(ready=False), sleep=lambda seconds: None)
         self.app._talk.status({}, True, wait=True)
         self.assertIs(self.app.talk_ready(), False)
+
+    def test_after_an_app_restart_talk_stays_in_the_menu_until_openclaw_says_no(self):
+        for answer, kept in ((True, True), (False, False)):
+            self.app._talk = None                                  # the app starts
+            self.app.talk.run, self.app.talk.sleep = Gateway(ready=True), lambda seconds: None
+            self.app.talk.status({}, True, wait=True)              # it can: kept
+            self.app._talk = None                                  # the app restarts
+            talk = self.app.talk
+            talk.run, talk.sleep = Gateway(ready=answer), lambda seconds: None
+            self.assertTrue(talk.status({})['ready'])              # before OpenClaw is asked
+            self.assertIs(talk.status({}, True, wait=True)['ready'], answer)
+            self.app._talk = None
+            self.assertEqual(self.app.talk.status({}), {'ready': True, 'model': ''} if kept else None)
+        with patch.object(t.openclaw_off, 'on', return_value=True):
+            self.app._talk = None
+            self.app.talk_known(True)
+            self.assertIsNone(self.app.talk.status({}))            # OpenClaw is off: an old yes says nothing
+
+    def test_who_has_openai_is_not_told_to_get_it(self):
+        self.app._talk = t.Talk({}, runner=Gateway(ready=False), sleep=lambda seconds: None)
+        self.app._talk.status({}, True, wait=True)
+        for routes, signed_in, has in (([], False, False), ([['openai', 'oauth', 1]], False, True), ([['openai', 'api_key', 1]], False, True),
+                                       ([['google', 'api_key', 1]], False, False), ([], True, True)):
+            with patch.object(openclaw_side, 'profile_routes', return_value=routes), patch.object(own_chatgpt, 'status', return_value={'signed_in': signed_in}):
+                self.assertIs(self.app.talk_view()['openai'], has)
 
     def test_a_todo_handed_off_and_still_with_a_teammate_says_so(self):
         """Back on the list while the teammate hasn't answered: Talk says it's with them, not that there is no draft."""

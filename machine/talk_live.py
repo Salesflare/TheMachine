@@ -1130,15 +1130,16 @@ class Held:
 class Talk:
     """The live conversations this service has open (in memory only), and the Gateway helper."""
 
-    def __init__(self, config=None, runner=subprocess.run, clock=time.monotonic, holder=None, sleep=time.sleep):
-        self.config, self.run, self.clock, self.sleep = config or {}, runner, clock, sleep
+    def __init__(self, config=None, runner=subprocess.run, clock=time.monotonic, holder=None, sleep=time.sleep, could=False, keep=None):
+        """could: whether Talk could start when this was last known, before the app restarted. keep(ready) is told each time that changes."""
+        self.config, self.run, self.clock, self.sleep, self.keep = config or {}, runner, clock, sleep, keep
         self.hold = holder or (lambda env: Held(self.config.get('_node') or 'node', env))
         self.lock, self.asking = threading.Lock(), threading.Lock()
         self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered', 'surface',
                             # 'held' (its helper, which keeps the session's Gateway connection)} (+ 'main' and 'focus' for the
                             # main conversation, whose suggestion_id is '')
         self.moved = set()  # talk IDs that ended because one started elsewhere: their page is told (alive)
-        self.ready = None   # (good until, {'ready', 'model'}) from the Gateway's catalog
+        self.ready = (clock() - 1, {'ready': True, 'model': ''}) if could else None   # (good until, {'ready', 'model'}) from the Gateway's catalog
 
     def helper(self, request, env, timeout=40):
         if openclaw_off.on(self.config):
@@ -1191,6 +1192,8 @@ class Talk:
                 seen = {'ready': False, 'model': ''}
             with self.lock:
                 self.ready = (self.clock() + (600 if seen else 60), seen or before or {'ready': False, 'model': ''})
+            if self.keep and seen and (not before or before['ready'] != seen['ready']):
+                self.keep(seen['ready'])
         finally:
             if release:
                 self.asking.release()

@@ -14,10 +14,10 @@ const now=new Date().toISOString(),id='c1c1c1c1c1c1c1c1';
 const cards=[{id,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
 const PARTS=['Tell her Thursday after two works,','and that the paint is in.','Ask if she wants it delivered.'];let partFails=0;
-const actions=[],fetched=[];let local={state:'ready'},hold=null,down=false,demo=false,engine='local',said='Tell her Thursday after two works.';
+const actions=[],fetched=[];let talkNo=null,local={state:'ready'},hold=null,down=false,demo=false,engine='local',said='Tell her Thursday after two works.';
 // As voice_view: on Automatic without OpenAI, a tap uses the browser's own speech recognition until this Machine is ready
 const voiceView=()=>({engine,model:'small',language:'',local,openai:false,in_use:'local',use:local.state==='ready'?'local':engine==='auto'?'browser':'wait',
- talk_voice:'cedar',max_seconds:120,languages:['de','en','es','fr','it','nl','pt'],models:['small','base'],talk:{ready:true,limit:600,warn:540}});
+ talk_voice:'cedar',max_seconds:120,languages:['de','en','es','fr','it','nl','pt'],models:['small','base'],talk:talkNo||{ready:true,limit:600,warn:540}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(down&&url.pathname.startsWith('/api/')){res.statusCode=502;res.setHeader('Content-Type','text/html');res.end('<h1>502</h1>');return}  // the Machine can't be reached (its proxy answers)
@@ -263,6 +263,13 @@ try{
   assert.equal(await page.locator('#talk-hint').isHidden(),true,'no Talk live hint when it is ready');
   assert.match(await page.locator('#talk-note').textContent(),/^Ready\. Tap Talk in the menu, or the wave/);
   await page.locator('#settings-dictation').scrollIntoViewIfNeeded();await shot('11-settings');
+  // Talk can't start: only who has no OpenAI at all is told to get it
+  for(const [openai,words] of [[true,'Talk doesn’t work on this Machine right now.'],[false,'Talk live needs OpenAI: a ChatGPT sign-in, or an API key.']]){
+   talkNo={ready:false,openai};await page.evaluate(()=>loadDictation(true));
+   await page.waitForFunction(x=>document.querySelector('#talk-hint')?.textContent===x,words);
+   assert.ok(await page.locator('#talk-hint').isVisible());assert.equal(await page.locator('#talk-voice').count(),0);
+   await page.locator('#talk-hint').scrollIntoViewIfNeeded();await shot('11a-settings-talk-'+(openai?'not-now':'needs-openai'))}
+  talkNo=null;await page.evaluate(()=>loadDictation(true));await page.waitForSelector('#talk-voice');
   engine='auto';local={state:'preparing',step:'model',done:10,total:100};await page.evaluate(()=>loadDictation(true));
   await page.waitForFunction(()=>document.querySelector('#dictation-note')?.textContent==='Getting ready (in the background).');
   await shot('11b-settings-getting-ready');engine='local';local={state:'ready'};
