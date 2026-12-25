@@ -12,9 +12,14 @@ ROOT = str(Path(__file__).resolve().parent.parent) + os.sep
 ENDS = ('.sqlite', '.sqlite-wal', '.sqlite-shm')
 # Where it is fine, with why: {(file, function): reason}
 ALLOWED = {
+    ('machine/backup/core.py', '_cut'): "a backup's staged copy, cut into pieces",
+    ('machine/export/home.py', 'restore_db'): "an import: an unpacked OpenClaw database, and the one it replaces only while nobody has it open",
     ('machine/export/inventory.py', 'file_digest'): 'copies in an export or a backup, packed or unpacked',
     ('machine/export/moving.py', '_add_file'): 'copies SQLite made for the export',
     ('machine/export/moving.py', '_atomic_copy'): 'an unpacked export, on its way to its place',
+    ('machine/export/moving.py', '_import'): 'an import, a program of its own that has no database open while it copies',
+    ('machine/export/moving.py', '_keep_copy'): 'an import, as above',
+    ('machine/text.py', 'open_copy'): 'a copy made here, not in use yet',
     ('portable.py', '_zero'): 'a file being deleted for good',
     ('retention.py', '_is_sqlite'): 'old copies next to the database; the live ones are left out before it (backup_copies)',
     ('routine_imports.py', '_wal_mode'): "another app's database, which we only read",
