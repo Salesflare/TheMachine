@@ -26,7 +26,7 @@ from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
-from machine.app import days_ahead, prep_context, start_message, start_status
+from machine.app import days_ahead, prep_context, reply_place, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
@@ -1156,9 +1156,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources=card_sources(db,job['suggestion_id'])
-                long=bool(thread_chars(db,[i for i,_ in sources]))
+                long=bool(thread_chars(db,[i for i,_ in sources]));place=reply_place.intercom(db,self.config,[i for i,_ in sources])
                 unplaced=bool(owner_area_open(db,job['suggestion_id']))
-            start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=True,unplaced=unplaced),start_message.HOW_TO_READ)  # their own message in its chat
+            start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=True,unplaced=unplaced)+place,start_message.HOW_TO_READ)  # their own message in its chat
             start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
@@ -1204,10 +1204,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources,unplaced=card_sources(db,job['suggestion_id']),bool(owner_area_open(db,job['suggestion_id']))
-                long=bool(thread_chars(db,[i for i,_ in sources]))
+                long=bool(thread_chars(db,[i for i,_ in sources]));place=reply_place.intercom(db,self.config,[i for i,_ in sources])
             start.add('sources',source_notes(account_services(self.config,[*(json.loads(row['account_ids'] or '[]') if row else []),*(a for _,a in sources)])),start_message.HOW_TO_READ)
             # its area, and asking to move it; a run the owner started (not prepared ahead) also reads its own sources
-            start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=not job['ahead'],unplaced=unplaced),start_message.HOW_TO_READ)
+            start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=not job['ahead'],unplaced=unplaced)+place,start_message.HOW_TO_READ)
             start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('source notes error=%s',type(error).__name__)
         if not job.get('finish'):
