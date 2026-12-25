@@ -30,7 +30,8 @@ const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
 const errors=[],practice=[],talks=[];let live='';
-const ASK='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
+const ASK='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.',
+ USED_UP_HERE='Talk’s minutes for this month are used up. There are new ones on the 1st.',TYPE='You can still practice by typing.';
 const question='Can we launch in December without the list of managers?';
 const server=createServer(async(req,res)=>{let data='';for await(const chunk of req)data+=chunk;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -143,8 +144,13 @@ try{
   assert.ok(!talks.some(([a])=>a==='talk_offer'));assert.ok(await fits(page));assert.equal(await d.locator('[data-next]').count(),0);if(shots)await page.screenshot({path:`${shots}/ask-${width}x${height}-${scheme}.png`});
   await page.evaluate(()=>{window.practiceDc=null});await d.locator('[data-ok]').click();await page.waitForFunction(()=>window.practiceDc?.onmessage);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
   assert.equal(talks.find(([a,x])=>a==='talk_start'&&x.agreed)?.[1].practice,true);
-  await tell({type:'session.closed'});await d.getByText(USED_UP).waitFor();await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
-  live='gone';await todo.locator('[data-practice]').click();await d.locator('[data-live]').click();await d.getByText(USED_UP).waitFor();if(shots)await page.screenshot({path:`${shots}/none-${width}x${height}-${scheme}.png`});
+  // The month runs out after something was said: feedback stays open, and no word about typing
+  await tell({type:'session.output_transcript.delta',delta:'What about the list?'});await tell({type:'session.input_transcript.delta',delta:'It is ready.'});
+  await tell({type:'session.closed'});await d.getByText(USED_UP_HERE,{exact:true}).waitFor();assert.ok(await d.locator('[data-next]').isEnabled());assert.equal(await d.locator('[data-type]').count(),0);
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  live='gone';await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Agree on a date');await d.locator('[data-live]').click();await d.getByText(`${USED_UP_HERE} ${TYPE}`,{exact:true}).waitFor();
+  assert.equal(await d.locator('[data-next]').count(),0);assert.ok(await fits(page));if(shots)await page.screenshot({path:`${shots}/none-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-type]').click();assert.equal(await d.locator('textarea').inputValue(),'Agree on a date');await d.getByRole('button',{name:'Start practice'}).waitFor();
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});live='';
   // The meeting's details link to its to-do; a tap opens that to-do's chat
   await page.evaluate(()=>openMeeting(41,''));await page.locator('#cal-view[open]').waitFor();

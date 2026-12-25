@@ -6,6 +6,7 @@ function practiceMeeting(id){
  const d=document.createElement('dialog'),pairs=[];
  d.id='practice';d.setAttribute('aria-labelledby','practice-title');document.body.append(d);
  let goal='',question='',voice=false,reading=false,live=null;
+ const on=(s,f)=>{const b=d.querySelector(s);if(b)b.onclick=f};
  const stop=()=>{if(reading)window.speechSynthesis?.cancel();reading=false};
  d.onclose=()=>{stop();liveEnd();if(mic?.input==='practice-input')micCancel();d.remove()};
  d.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mic]')){stop();voice=true}},true);
@@ -17,17 +18,19 @@ function practiceMeeting(id){
  // Each question with what the owner said after it, the last eight
  const spoken=lines=>{const out=[];let q='',a='';for(const l of lines){if(!l.you){if(a){if(q)out.push({question:q.slice(-350),answer:a.slice(0,1200)});q=''}q=(q+' '+l.text).trim();a=''}else a=(a+' '+l.text).trim()}
   if(q&&a)out.push({question:q.slice(-350),answer:a.slice(0,1200)});return out.slice(-8)};
- function paintLive(v){if(!d.open)return;const said=live===v&&spoken(v.lines).length;
+ // Used up: no word about the microphone in a chat here. With nothing said yet, typing is the way on
+ const whyNot=(v,w)=>w&&!/^Talk’s min/.test(w)?t(w):t('Talk’s minutes for this month are used up. There are new ones on the 1st.')+(spoken(v.lines).length?'':' '+t('You can still practice by typing.'));
+ function paintLive(v){if(!d.open)return;const said=spoken(v.lines).length;
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>
    <p class="fine muted">${t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}${v.perUse?' '+t('OpenAI charges your API key per minute of talk.'):''}</p>
    ${v.lines.map(l=>html`<p translate="no">${l.you?t('You: {}',l.text):t('Simulation: {}',l.text)}</p>`)}
    <p role="status" class="muted">${v.state==='live'?t('Listening…'):v.state==='start'?t('Connecting…'):v.state}</p>
-   <div class="actions">${v.ask?html`<button class="primary" data-ok>${t('Start talking')}</button>`:html`<button class="primary" data-next${said?'':' disabled'}>${t('Get feedback')}</button>`}</div>`);
-  d.querySelector('[data-exit]').onclick=()=>d.close();
-  const ok=d.querySelector('[data-ok]');if(ok)ok.onclick=()=>startLive(true);
-  else d.querySelector('[data-next]').onclick=async e=>{const got=spoken(v.lines);liveEnd();e.target.disabled=true;d.querySelector('[role=status]').textContent=t('Thinking…');
+   <div class="actions">${v.ask?html`<button class="primary" data-ok>${t('Start talking')}</button>`:live!==v&&!said?html`<button class="primary" data-type>${t('Practice by typing')}</button>`:html`<button class="primary" data-next${said?'':' disabled'}>${t('Get feedback')}</button>`}</div>`);
+  on('[data-exit]',()=>d.close());
+  on('[data-ok]',()=>startLive(true));on('[data-type]',()=>paint());
+  on('[data-next]',async e=>{const got=spoken(v.lines);liveEnd();e.target.disabled=true;d.querySelector('[role=status]').textContent=t('Thinking…');
    try{const r=await micPost('meeting_practice',{suggestion_id:id,goal,pairs:got,finish:true});if(d.open){pairs.push(...got);paint(r||{})}}
-   catch{if(d.open)d.querySelector('[role=status]').textContent=t('Practice couldn’t continue. Try again.')}};
+   catch{if(d.open)d.querySelector('[role=status]').textContent=t('Practice couldn’t continue. Try again.')}});
   d.scrollTop=d.scrollHeight}
  async function startLive(agreed){stop();const v=live={lines:[],state:'start',agreed};paintLive(v);
   const fail=msg=>{if(live!==v)return;liveEnd();v.state=msg;paintLive(v)};
@@ -37,7 +40,7 @@ function practiceMeeting(id){
  // GPT-Live when the Machine has it (r.gpt, as in todos-chat-talk-gpt.js), else, or with old after it couldn't start, the Realtime session.
  // Closed or refused by a hosted Machine's control plane, it says why; `again` is the Machine's next way (todos-chat-talk-live.js)
  async function connect(v,fail,old){
-  const back=async again=>{if(live!==v)return;if(v.state==='live'){if(v.over)return;v.over=true;const r=await micPost('talk_end',{id:v.id,closed:true}).catch(()=>{});fail(r?.why?t(r.why):t('Talk live lost its connection. Start it again to go on.'));return}
+  const back=async again=>{if(live!==v)return;if(v.state==='live'){if(v.over)return;v.over=true;const r=await micPost('talk_end',{id:v.id,closed:true}).catch(()=>{});fail(r?.why?whyNot(v,r.why):t('Talk live lost its connection. Start it again to go on.'));return}
    clearTimeout(v.late);clearTimeout(v.limit);hang(v);v.audio?.remove();micPost('talk_end',{id:v.id}).catch(()=>{}).then(()=>{if(live===v)connect(v,fail,again!==true)})};
   const until=(s,why)=>{clearTimeout(v.limit);v.limit=setTimeout(()=>{const b=d.querySelector('[data-next]');if(live===v)b&&!b.disabled?b.click():fail(why)},s*1000)};
   try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,...(old?{old:true}:{}),...(v.agreed?{agreed:true}:{}),client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
@@ -59,8 +62,8 @@ function practiceMeeting(id){
     v.lines.push({you:m.type[0]==='c',text});paintLive(v)};
    const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);
    const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(live!==v)return;
-   if(a.fallback){v.why=a.why;back(a.again);return}if(a.last)until(a.seconds,r.used_up?t(r.used_up):t('Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.'));if(v.gpt)v.late=setTimeout(back,8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
-  catch(err){v.ask=err.field==='talk_consent';fail(v.why&&!v.ask?t(v.why):err.message||t('Talk live couldn’t start. Try again.'))}}
+   if(a.fallback){v.why=a.why;back(a.again);return}if(a.last)until(a.seconds,whyNot(v,r.used_up));if(v.gpt)v.late=setTimeout(back,8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
+  catch(err){v.ask=err.field==='talk_consent';fail(v.why&&!v.ask?whyNot(v,v.why):err.message||t('Talk live couldn’t start. Try again.'))}}
  function paint(result){
   const done=result&&!question;
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${done?t('Practice feedback'):t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>
@@ -70,16 +73,16 @@ function practiceMeeting(id){
    :html`<p class="fine muted">${question?t('Simulation · Question {} of 3',pairs.length+1):t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}</p>
     ${question?html`<p translate="no">${question}</p>`:''}
     <div class="change-editor"><label for="practice-input">${question?t('Your answer'):t('What do you want to achieve? (optional)')}</label>
-    <div class="mic-wrap"><textarea id="practice-input" maxlength="${question?1200:300}" rows="3" autocomplete="off"></textarea>${micBtn()}</div></div>
+    <div class="mic-wrap"><textarea id="practice-input" class="filled" maxlength="${question?1200:300}" rows="3" autocomplete="off"></textarea>${micBtn()}</div></div>
     <p role="status"></p><div class="actions"><button class="primary" data-next>${!question?t('Start practice'):pairs.length===2?t('Get feedback'):t('Answer')}</button>
     ${question&&pairs.length<2?html`<button class="ghost" data-finish>${t('Get feedback')}</button>`:''}
     ${!question&&talkOk()?html`<button class="link" data-live>${t('Practice by voice')}</button>`:''}</div>`}`);
-  d.querySelector('[data-exit]').onclick=()=>d.close();
+  on('[data-exit]',()=>d.close());
   d.scrollTop=0;
   if(done)return;
   const input=d.querySelector('textarea'),status=d.querySelector('[role=status]');
-  const byVoice=d.querySelector('[data-live]');
-  if(byVoice)byVoice.onclick=()=>{if(mic)return;goal=input.value.trim();startLive()};
+  if(!question)input.value=goal;
+  on('[data-live]',()=>{if(mic)return;goal=input.value.trim();startLive()});
   async function next(finish){
    if(mic||input.disabled)return;
    const answer=input.value.trim();
@@ -98,7 +101,7 @@ function practiceMeeting(id){
      const local=window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.slice(0,2)===document.documentElement.lang.slice(0,2));
      if(local){const speech=new SpeechSynthesisUtterance(t('Simulation: {}',question));speech.voice=local;reading=true;window.speechSynthesis.speak(speech)}}
    }catch{controls.forEach(b=>b.disabled=false);status.textContent=t('Practice couldn’t continue. Try again.')}}
-  d.querySelector('[data-next]').onclick=()=>next(false);
+  on('[data-next]',()=>next(false));
   const end=d.querySelector('[data-finish]');
   if(end){end.onclick=()=>next(true);input.oninput=()=>end.hidden=!pairs.length&&!input.value.trim();input.oninput()}
   input.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();next(false)}};
