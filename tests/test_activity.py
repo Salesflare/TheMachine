@@ -63,6 +63,28 @@ class Activity(unittest.TestCase):
         for secret in ('Sam', 'example.com', 'secret', 'Private', 'Hi', '0000000000000000'):
             self.assertNotIn(secret, text)
 
+    def test_closed_by_itself_and_opened_again(self):
+        """Only what The Machine closed on its own word, and of that only what the owner opened again, each on its own day."""
+        from machine.store import decision_rows as rows
+        itself, asked = (rows.MODEL, rows.AUTOMATIC), (rows.MODEL, 'chat')
+        owner, teammate = (rows.OWNER, 'dashboard'), (rows.TEAMMATE, 'fleet')
+        with self.store.connect() as db:
+            def say(todo, choice, who, at):
+                rows.write(db, a.uuid.uuid4().hex, f'{todo:016x}', choice, 'secret words', 'dashboard' if who is owner else 'assistant', at, who=who)
+            say(0, 'complete', itself, '2026-10-27T14:00:00+00:00')
+            say(0, 'undo', owner, '2026-10-29T14:00:00+00:00')          # closed too early
+            say(0, 'complete', owner, '2026-10-29T14:01:00+00:00')
+            say(0, 'reopen', owner, '2026-10-29T14:02:00+00:00')        # their own Done taken back
+            say(1, 'complete', asked, '2026-10-28T14:00:00+00:00')      # they said so in the chat
+            say(1, 'reopen', owner, '2026-10-28T14:05:00+00:00')
+            say(2, 'reject', rows.BY_RULE, '2026-10-10T14:00:00+00:00')  # closed before the week, opened again in it
+            say(2, 'reopen', owner, '2026-10-28T14:00:00+00:00')
+            say(3, 'complete', teammate, '2026-10-29T14:00:00+00:00')
+            report = activity.report(db, TZ, NOW)
+        self.assertEqual({d['day'][-2:]: (d['closed_itself'], d['opened_again']) for d in report['days'] if d['closed_itself'] or d['opened_again']},
+                         {'27': (1, 0), '28': (0, 1), '29': (0, 1)})
+        self.assertNotIn('secret', json.dumps(report))
+
     def test_dashboard_moments_count_distinct(self):
         with patch_everywhere(a, 'now', return_value=NOW), patch_everywhere(a, 'local_tz', return_value=TZ):
             self.store.note_activity('dashboard')
