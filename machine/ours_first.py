@@ -7,7 +7,7 @@ import importlib
 
 from machine import feature_flags, openclaw_off
 
-LAYER = 0
+LAYER = 1
 
 
 def _on(config, kind):

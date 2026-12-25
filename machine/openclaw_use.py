@@ -7,7 +7,6 @@ Each start or question is one line in a file beside the database (note), from wh
 log says how many there were, by place (daily): `openclaw use day=2026-12-25 total=0`."""
 from __future__ import annotations
 
-import datetime as dt
 import logging
 import os
 import sys
@@ -15,6 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 import portable
+import timeutil
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -124,14 +124,14 @@ def note(name=None):
 def _add(name):
     with open(file, 'a', encoding='utf-8') as out:
         if out.tell() < MOST:
-            out.write(f'{dt.date.today()} {name}\n')  # one short write to a file opened to append: whole, also from two processes
+            out.write(f'{timeutil.today()} {name}\n')  # one short write to a file opened to append: whole, also from two processes
 
 
 def daily():
     """Says each day that ended in the log, with its places, and forgets it. For the service, every now and then."""
     if file is None:
         return
-    today = str(dt.date.today())
+    today = str(timeutil.today())
     with open(file, 'a+', encoding='utf-8') as kept:
         portable.lock(kept)
         kept.seek(0)

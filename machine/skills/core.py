@@ -1237,7 +1237,8 @@ class Catalog:
             except OSError:
                 return 0
         try:
-            found = json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8'))
+            theirs = openclaw_side.settings_file(self.config)
+            found = json.loads(theirs.read_text(encoding='utf-8'))
             found = found if isinstance(found, dict) else {}
         except (OSError, ValueError):  # not there, or with comments: then OpenClaw's usual folders
             found = {}

@@ -493,9 +493,9 @@ def openai_ready(config, run=openclaw_cli.try_run):
 
 def providers(config, run):
     """OpenClaw's audio providers. Its answer holds until its settings or sign-ins change (openclaw_side.stamp), a day at most; none that
-    could be read isn't kept."""
-    stamp = openclaw_side.stamp(config)
-    if _providers.get('stamp') == stamp and time.monotonic() - _providers['at'] < PROVIDERS_KEPT:
+    could be read isn't kept, nor what a caller's own `run` said."""
+    stamp, ours = openclaw_side.stamp(config), run in (openclaw_cli.run, openclaw_cli.try_run)
+    if ours and _providers.get('stamp') == stamp and time.monotonic() - _providers['at'] < PROVIDERS_KEPT:
         return _providers['found']
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
@@ -508,7 +508,8 @@ def providers(config, run):
     if not isinstance(found, list):
         return []
     found = [p for p in found if isinstance(p, dict)]
-    _providers.update(stamp=stamp, at=time.monotonic(), found=found)
+    if ours:
+        _providers.update(stamp=stamp, at=time.monotonic(), found=found)
     return found
 
 
