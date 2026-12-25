@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A plain reply shows on its to-do while it is written (api/progress `draft`), as text and never as markup, and is gone
@@ -50,7 +51,7 @@ try{
   await page.evaluate(id=>{window.least=1e9;const look=()=>{const b=document.querySelector(`#task-${id} .draft .db`);window.least=Math.min(window.least,b?b.getBoundingClientRect().height:0);requestAnimationFrame(look)};look()},ID);
   const running={...card};Object.assign(card,{status:'prepared',preparation_status:'prepared',preparation_body:'A reply is ready.',next_actions:[{kind:'email',to:['tobias@example.org'],body:LONG.replace('on Monday','on Tuesday'),label:'Send',revision:'r1',reply:true}]});
   progress={status:'prepared',steps:[]};
-  await page.waitForFunction(id=>/on Tuesday/.test(document.querySelector(`#task-${id} .draft .db`)?.textContent||'')&&!document.querySelector(`#task-${id} [data-live-draft]`),ID,{timeout:15000});await page.waitForTimeout(300);
+  await page.waitForFunction(id=>/on Tuesday/.test(document.querySelector(`#task-${id} .draft .db`)?.textContent||'')&&!document.querySelector(`#task-${id} [data-live-draft]`),ID,{timeout:15000});await quiet(page);
   const after=await card_.locator('.draft .db').boundingBox(),least=await page.evaluate(()=>window.least);
   assert.ok(Math.abs(after.height-before.height)<=before.height*.15,`the text folded away: ${before.height} to ${after.height}`);
   assert.ok(least>=before.height*.85,`the page collapsed for a moment: ${least}`);assert.ok(Math.abs(after.x-before.x)<2);
@@ -70,7 +71,7 @@ try{
   const wide=await page.locator('#chat-log .chat-writing [translate]').boundingBox();
   Object.assign(card,{status:'prepared',preparation_status:'prepared',next_actions:[{kind:'email',to:['tobias@example.org'],body:LONG,label:'Send',revision:'r1',reply:true}]});
   chat={session:true,status:'prepared',active:false,cursor:null,items:[you,{kind:'reply',text:'A reply is ready.',at,drafts:[{kind:'email',to:['Tobias'],body:LONG,reply:true}]}]};
-  await page.locator('#chat-log .chat-draft .chat-clamp').waitFor({timeout:15000});await box.waitFor({state:'detached'});await page.waitForTimeout(300);
+  await page.locator('#chat-log .chat-draft .chat-clamp').waitFor({timeout:15000});await box.waitFor({state:'detached'});await quiet(page);
   const whole=await page.locator('#chat-log .chat-draft .chat-clamp').boundingBox();
   assert.ok(Math.abs(whole.height-wide.height)<=wide.height*.15,`the chat folded it away: ${wide.height} to ${whole.height}`);
   if(shots)await page.screenshot({path:`${shots}/live-draft-chat-saved-${width}x${height}.png`});
