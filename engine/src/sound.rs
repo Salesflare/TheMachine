@@ -51,7 +51,9 @@ fn pcm(given: &[u8], seconds: usize, out: &mut impl Write) -> Option<()> {
 }
 
 /// The packets of the first stream in the file, and where its last page says it ends (samples at 48 kHz).
-fn packets(mut given: &[u8]) -> Option<(Vec<Vec<u8>>, u64)> {
+type Stream = (Vec<Vec<u8>>, u64);
+
+fn packets(mut given: &[u8]) -> Option<Stream> {
     let (mut found, mut open, mut stream, mut end) = (Vec::new(), Vec::new(), None, 0);
     while !given.is_empty() {
         let head = given.get(..27)?;
