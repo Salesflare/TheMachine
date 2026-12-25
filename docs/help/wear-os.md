@@ -58,13 +58,15 @@ Add the **To-dos** complication to your watch face to see how many to-dos wait i
 
 Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 
-To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
+To save battery, the watch doesn't poll in the background. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
 
 ## The little Machine
 
 Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, now and then thinking while it works on a **Do it**, happy when all is done, asleep while your phone is signed out or hasn't answered yet. Tap it to open the watch app.
 
 If it falls asleep because your phone didn't answer, it asks again by itself and wakes up once your phone does. You don't need to open the app.
+
+Open a to-do your Machine is working on, and the robot stands big above its title. He reads, types or thinks, with the step under him. While that to-do is open, the watch asks your phone for the next step every few seconds.
 
 On other watch faces, our complication is **To-dos**: the count of what needs you, which works on any face.
 
