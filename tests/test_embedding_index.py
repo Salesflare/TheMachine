@@ -168,6 +168,17 @@ class Search(unittest.TestCase):
             now = emb.signals(db)
         self.assertTrue(any(key >= 0 and key >> emb.SHIFT in now for key in index.keys[index.first:index.whole]))  # the case it is for
 
+    def test_read_whole_it_takes_its_exact_room_in_portions_and_loses_nothing(self):
+        """A big index that grew was in memory twice at its first search: 170 MB more, for a moment, on a small server."""
+        for portion in (1, 7 * DIMS, emb.PORTION):
+            with self.subTest(portion), patch.object(emb, 'PORTION', portion), self.store.connect() as db:
+                index = (emb.SmallIndex if SETTINGS.get('program') else emb.Index)(None, DIMS)
+                index.read(db, 'm', None)
+                now, keys = emb.signals(db), {i << emb.SHIFT for i in self.events} | {(i << emb.SHIFT) + s + 1 for i in self.events[:60] for s in range(6)}
+                self.assertEqual((set(index.keys), len(index.keys), len(index.added)), (keys, len(keys), 0))
+                self.assertEqual({len(column) for column in index.columns}, {len(keys)})
+                self.assertEqual({key for key in index.keys[:index.first]}, {key for key in keys if key >> emb.SHIFT in now})
+
     def test_results_are_the_same_as_comparing_every_stored_vector_also_after_changes(self):
         reads = []
         real_read = emb.Index.read

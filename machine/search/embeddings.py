@@ -858,6 +858,7 @@ SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far bel
 DISTANCE = bytes(abs(b - 128) for b in range(256))  # a stored byte's |value| (bytes.translate)
 
 
+PORTION = 1 << 18  # bytes of vectors read before they go to their dimensions' runs (Index.read_all)
 UNKNOWN = (-4.0, 4.0)  # around any margin over a floor
 
 
@@ -921,41 +922,72 @@ class Index:
 
     def read(self, db, model, changed):
         """Every vector of the model and size (changed None), or the changed signals' again. Of a deleted one nothing stays."""
-        if changed is not None:
-            if not changed:
-                return
-            self.settle()  # a freed slot is rewritten in its dimensions' runs
-            gone = set(changed)
-            for slot, key in enumerate(self.keys):
-                if key >> SHIFT in gone:
-                    self.keys[slot] = -1
-                    self.free.append(slot)
-        within = '' if changed is None else ' AND event_id IN (SELECT value FROM json_each(?))'
-        args = (model, self.dims) + (() if changed is None else (json.dumps(changed),))
-        rest, live = (self, ()) if changed is not None else (type(self)(self.ident, self.dims, self.gentle), signals(db))
-        for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=?' + within, args):
-            (self if event_id in live else rest).put(event_id << SHIFT, blob)
-        for event_id, seq, blob in db.execute('SELECT event_id,seq,vector FROM event_passages WHERE model=? AND dims=?' + within, args):
+        if changed is None:
+            return self.read_all(db, model)
+        if not changed:
+            return
+        self.settle()  # a freed slot is rewritten in its dimensions' runs
+        gone = set(changed)
+        for slot, key in enumerate(self.keys):
+            if key >> SHIFT in gone:
+                self.keys[slot] = -1
+                self.free.append(slot)
+        args = (model, self.dims, json.dumps(changed))
+        for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=? AND event_id IN (SELECT value FROM json_each(?))', args):
+            self.put(event_id << SHIFT, blob)
+        for event_id, seq, blob in db.execute('SELECT event_id,seq,vector FROM event_passages WHERE model=? AND dims=? AND event_id IN (SELECT value FROM json_each(?))', args):
             if not 0 <= seq < (1 << SHIFT) - 1:
                 raise Unindexed('seq')
-            (self if event_id in live else rest).put((event_id << SHIFT) + seq + 1, blob)
-        if rest is not self:
-            self.join(rest)
+            self.put((event_id << SHIFT) + seq + 1, blob)
         for slot in self.free:
             for column in self.columns:
                 column[slot] = 0
 
-    def join(self, rest):
-        """History's vectors after the signals', once all are read."""
-        self.first = len(self.keys)
-        for name in ('keys', 'scales', 'sizes'):
-            if hasattr(self, name):
-                getattr(self, name).extend(getattr(rest, name))
-        self.whole = len(self.keys)
-        for j, column in enumerate(self.columns):
-            column += self.added[j::self.width]
-            column += rest.added[j::self.width]
-        self.added = bytearray()
+    def read_all(self, db, model):
+        """Every vector, the signals' from the front and history's from the back, in portions: into room that has its size
+        from the start, as a big index that grew was in memory twice for a while and kept room to spare."""
+        args, live = (model, self.dims), signals(db)
+        n = db.execute('SELECT (SELECT count(*) FROM event_vectors WHERE model=?1 AND dims=?2)+(SELECT count(*) FROM event_passages WHERE model=?1 AND dims=?2)',
+                       args).fetchone()[0]
+        self.keys, self.columns = array.array('q', bytes(8 * n)), [bytearray(n) for _ in self.columns]
+        if hasattr(self, 'scales'):
+            self.scales, self.sizes = array.array('f', bytes(4 * n)), array.array('f', bytes(4 * n))
+        near, far = (type(self)(self.ident, self.dims, self.gentle) for _ in range(2))
+        front, back = 0, n
+
+        def put(event_id, key, blob):
+            nonlocal front, back
+            some = near if event_id in live else far
+            some.put(key, blob)
+            if len(some.added) >= PORTION:
+                moved(some)
+
+        def moved(some):
+            nonlocal front, back
+            size = len(some.keys)
+            if size > back - front:
+                raise Unindexed('count')
+            if some is near:
+                at, front = front, front + size
+            else:
+                at = back = back - size
+            for name in ('keys', 'scales', 'sizes'):
+                if hasattr(self, name):
+                    getattr(self, name)[at:at + size] = getattr(some, name)
+            for j, column in enumerate(self.columns):
+                column[at:at + size] = some.added[j::self.width]
+            some.__init__(self.ident, self.dims, self.gentle)
+        for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=?', args):
+            put(event_id, event_id << SHIFT, blob)
+        for event_id, seq, blob in db.execute('SELECT event_id,seq,vector FROM event_passages WHERE model=? AND dims=?', args):
+            if not 0 <= seq < (1 << SHIFT) - 1:
+                raise Unindexed('seq')
+            put(event_id, (event_id << SHIFT) + seq + 1, blob)
+        moved(near)
+        moved(far)
+        if front != back:
+            raise Unindexed('count')
+        self.first, self.whole = front, n
 
     def parts(self, run):
         """Of a run with a value per slot, the slots a search of the signals alone scores."""
