@@ -178,10 +178,37 @@ def held(db, rows, area=None):
     return {r['id'] for r in rows if is_held(r)}
 
 
+# Where a message's conversation is named (graph.thread_key), for the kinds whose key is in the clear in a sealed store too
+# (message_seal.PLAIN_METADATA). Any other kind, a phone's texts too (their chat id is the whole key), reads every Only you message.
+_NAMED_BY = {'gmail.message': 'thread_id', 'salesflare.email': 'thread_id', 'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
+             'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id',
+             'x.mention': 'conversation_id', 'intercom.conversation': 'conversation_id'}
+# The Only you messages that can be in one conversation, and the message itself when it is one: more than those that are, never fewer. A key
+# that is no text or whole number is written another way in Python, and a phone's chat id can be any other key as it is: both are looked at.
+_NEAR = """SELECT e.id,e.kind,e.metadata FROM (SELECT event_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(:ids)) UNION
+ SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(:nodes))) h LEFT JOIN events e ON e.id=h.event_id
+ WHERE h.event_id=:id OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),:path) AS TEXT)=:key OR json_type(coalesce(nullif(e.metadata,''),'{}'),:path) NOT IN ('text','integer','null')
+ OR CAST(json_extract(coalesce(nullif(e.metadata,''),'{}'),'$.chat_id') AS TEXT)=:thread"""
+
+
+def only_you_near(db, row, meta, thread):
+    """Whether this message, or one of its conversation, is in an Only you project: the same answer as looking in
+    graph.hidden_event_ids and shared_graph.threads_of, without loading them. None: they have to be loaded."""
+    name = _NAMED_BY.get(row['kind'])
+    if not name or not meta.get(name) or type(meta[name]) not in (str, int):
+        return None
+    ids = sorted(graph.hidden_project_ids(db))
+    if not ids:
+        return False
+    # one statement: a message put in a project meanwhile is either in all of it or in none
+    near = db.execute(_NEAR, {'ids': json.dumps(ids), 'nodes': json.dumps([f'project:{i}' for i in ids]), 'id': row['id'], 'path': f'$.{name}', 'key': str(meta[name]), 'thread': thread}).fetchall()
+    return any(r['id'] is None or r['id'] == row['id'] or shared_graph.thread_of(r['kind'], json.loads(r['metadata'] or '{}'), r['id']) == thread for r in near)
+
+
 def held_check(db, area=None, few=False, own=None):
     """held() as a check for one row at a time: row -> True when a connected AI never reads it. The Only you messages
     and the thread calls are loaded once, on first use, so many rows cost one load. few: a handful of rows, so each
-    one's thread is looked up by its key instead of loading every call of a long history. own (account ids): for the
+    one's thread is looked up by its key instead of loading every call of a long history and every Only you message. own (account ids): for the
     owner's own to-do instead, which nobody else sees: what is kept from others is listed, only the other area's threads
     are not, and a coding session only of these accounts."""
     loaded = {}
@@ -189,10 +216,6 @@ def held_check(db, area=None, few=False, own=None):
     def call(r):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
-            with timing.phase('only_you_load'):
-                loaded['hidden'] = set(graph.hidden_event_ids(db)) if own is None else set()
-                loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
-            timing.loaded('only_you', len(loaded['hidden']))
             try:
                 loaded['calls'] = {} if few else {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
@@ -206,11 +229,28 @@ def held_check(db, area=None, few=False, own=None):
                 loaded['calls'][thread] = (None, None)  # no Shared Graph here
         return thread, loaded['calls'].get(thread, (None, None))
 
+    def only_you(r, thread):
+        """Whether the row, or one of its conversation, is in an Only you project."""
+        if own is not None:
+            return False
+        with timing.phase('only_you_load'):
+            if few and 'hidden' not in loaded:
+                meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+                near = only_you_near(db, r, meta, thread)
+                if near is not None:
+                    return near
+            if 'hidden' not in loaded:
+                hidden = set(graph.hidden_event_ids(db))
+                loaded['threads'] = shared_graph.threads_of(db, hidden)
+                loaded['hidden'] = hidden  # last: a load that failed halfway is made again, never taken for a whole one
+                timing.loaded('only_you', len(hidden))
+        return r['id'] in loaded['hidden'] or thread in loaded['threads']
+
     def check(r):
         if r['kind'] in CODING_SESSIONS:
             return own is None or r['account_id'] not in own
         thread, (verdict, hand) = call(r)
-        if r['id'] in loaded['hidden'] or thread in loaded['threads']:
+        if only_you(r, thread):
             return True
         # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
         return ((own is None and (verdict == 'sensitive' or hand == 'private')) or (verdict == 'personal' and area == 'work')
