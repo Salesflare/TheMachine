@@ -89,7 +89,7 @@ def last_error(db, session):
 def mark(db, run_id, **values):
     for name in values:
         if name not in ('resumed', 'status', 'error'):
-            raise ValueError('not a column of a run that changes')
+            raise ValueError(name)
         db.execute(f'UPDATE runtime_runs SET {name}=? WHERE id=?', (values[name], run_id))
 
 
