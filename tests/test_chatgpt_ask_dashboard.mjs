@@ -13,12 +13,12 @@ const words=ui==='en'?{}:JSON.parse(await readFile(new URL(`../i18n/${ui}.json`,
 const now=Date.now(),ago=m=>new Date(now-m*6e4).toISOString(),posts=[];
 const OUT={offered:true,signed_in:false,plan:false,background:false,answered:true,email:null,welcome:false,failing:false,ended:false,waiting:false,limited:false,problem:null,move:'sign_in',trying:false,later:false};
 const IN={...OUT,signed_in:true,plan:true,background:true,email:'robin@larkspur.example',move:'switching'};
-let own=OUT,plan='plus';
+let own=OUT,plan='plus',ai=null;
 const todo=(n,title,body)=>({id:n.repeat(8),title,body,status:'pending',scope:'work',created_at:ago(40),event_ids:[1],source_line:'Gmail'});
 const status=()=>({suggestions:[todo('a1','Answer Dana about the workshop on Thursday','Dana asks whether fourteen chairs are enough.'),todo('b2','Confirm the site visit with Caspian','He asks whether 10:00 on Friday still works.')],
  promises:[],suggestion_counts:{pending:2},decisions:[],analyses:[],deliveries:[],review_health:{last_completed:ago(4)},review_runs:[],review_live:{runs:[]},reviews_on:true,check:{reviewed:ago(4),waiting:0},setup_hints:[],
  connectors:[{id:'mail',service:'gmail',email:'robin@larkspur.example',display_name:'Gmail',status:'ok'}],chatgpt_own:own,
- model_status:{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan,windows:[{label:'5h',used:20}],checked_at:ago(1)},
+ model_status:ai||{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan,windows:[{label:'5h',used:20}],checked_at:ago(1)},
  locale:{locale:'en-US',region:'US',language:ui,language_set:true,clock:'24',date_locale:'en-US',languages:{en:'English',nl:'Nederlands'},saveable:true}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -61,6 +61,11 @@ try{
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');
   own=OUT;await read();await act('later').click();await card.waitFor({state:'hidden'});assert.deepEqual(posts.at(-1),{do:'later'});
   own={...OUT,stands_in:true};await read();await card.getByText('Included AI does the work until you sign in again.').waitFor();await fits('stands in');await shot('8-stands-in');
+  own={...OUT,backup:true};ai={model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:ago(1)};await page.reload();await card.getByText('Keep ChatGPT as your backup.').waitFor();
+  assert.equal(await card.getByText('When Included AI is used up, your ChatGPT plan takes over').count(),1);await paid.waitFor();await fits('backup');await shot('10-backup');
+  await page.evaluate(()=>showSettings('model'));await page.locator('#chatgpt-own').getByText('Keep ChatGPT as your backup.').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('11-backup-settings');
+  own={...IN,backup:true,move:null};await read();await page.locator('#chatgpt-own').getByText('Your backup: it takes over when Included AI is used up.').waitFor();await shot('12-backup-signed-in');
+  await page.evaluate(()=>showTab('inbox'));assert.ok(await card.isHidden());ai=null;
   own={...OUT,ended:true,dead:true};await read();assert.ok(await card.isHidden(),'Needs you says it');
   own={...IN,background:false,move:'background'};await read();assert.ok(await card.isHidden());
   own=null;await read();assert.ok(await card.isHidden());

@@ -198,7 +198,7 @@
 | `direct_key_calls` | `false` | `true`: one-shot turns on Included AI, or on a provider of your own with a pasted key, go straight to it instead of through OpenClaw's Gateway ([Direct calls](models.md#direct-calls)). OpenClaw takes whatever that can't |
 | `chatgpt_own_sign_in` | `true` | `false` takes The Machine's own official ChatGPT sign-in away here ([Our own sign-in](credential-broker.md#our-own-sign-in)) |
 | `chatgpt_own_hosted` | `true` | `false`: the same for a hosted Machine. The hosting service writes it |
-| `chatgpt_own_moves` | `false` | Written by the hosting service: this hosted Machine works without OpenClaw once its owner's own ChatGPT sign-in is ready, and To-dos asks them to sign in |
+| `chatgpt_own_moves` | `false` | Written by the hosting service: this hosted Machine works without OpenClaw once its owner's own ChatGPT sign-in is ready, and To-dos asks them to sign in. On Included AI, with ChatGPT signed in through OpenClaw, it asks for it as the backup for when Included AI is used up |
 | `chatgpt_own_stands_in` | `false` | Written by the hosting service: Included AI does the work only because this Machine's ChatGPT sign-ins have ended, until its owner signs in again |
 | `talk_live_hosted` | `false` | Hosted Machines only, written by the hosting agent: Talk on GPT-Live through the control plane, without a key here ([On GPT-Live](talk-live.md#on-gpt-live)) |
 | `talk_gpt_live` | off | Talk on OpenAI's GPT-Live 1.2, straight from the service with a key of its own: `{"key_file": "…", "url": "…", "header": "api-key"}` ([On GPT-Live](talk-live.md#on-gpt-live)). Off, or when it can't start: the Realtime voice through OpenClaw |

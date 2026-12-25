@@ -30,8 +30,10 @@ const cgExpect=()=>html`<small class="cg-expect">${t('ChatGPT’s page will say 
 // What it asks and what it gives, the same words in both places
 // They use their plan for all of it already, so the sentence above the button is the yes to both (chatgpt_own.MOVED, kept with the date)
 const cgYes=()=>t('It uses your plan as it does now, also for the reviews, briefs and drafts it does by itself.');
+const cgSpare=()=>t('When Included AI is used up, your ChatGPT plan takes over, also for the reviews, briefs and drafts it does by itself.');
 const cgWhy=c=>c.stands_in?[t('ChatGPT ended your sign-in.'),t('Included AI does the work until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
  :c.dead?[t('ChatGPT ended your sign-in.'),t('Nothing new gets checked or prepared until you sign in again.')+(c.ended&&c.problem!=='other_account'?'':' '+t('It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.'))]
+ :c.backup?[c.ended?t('ChatGPT ended your sign-in.'):t('Keep ChatGPT as your backup.'),(c.ended?t('Sign in again.'):t('Sign in once more, now for The Machine itself.'))+' '+cgSpare()]
  :c.ended?[t('ChatGPT ended your sign-in.'),t('Your Machine works the way it did before. Sign in again to use the new one.')+(c.problem==='other_account'?' '+cgYes():'')]
  :[t('The Machine has a new way to sign in to ChatGPT.'),t('Sign in once more and answers come faster.')+' '+cgYes()];
 // Once all is said yes to: the switch is the Machine's, and done is only said when it is
