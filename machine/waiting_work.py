@@ -53,7 +53,7 @@ def _routines(now):
         said = review_pause.report(db, review_pause.ROUTINES) if left and has(db, 'milestones') else None
         if said and said['window'] and now - dt.datetime.fromisoformat(said['checked_at']) <= ROUTINES_SAID:
             return refused
-        free = said and not said['window'] and said['free_since']  # it waited by design until then
+        free = said and review_pause.free_since(db, review_pause.ROUTINES)  # it waited by design until then
         return refused + [max(at, dt.datetime.fromisoformat(free)) if free else at for at in left]
     return look
 
