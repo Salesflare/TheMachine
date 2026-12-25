@@ -32,7 +32,7 @@ class Fixture(unittest.TestCase):
         self.app.store = self.store
         self.app.config = {'accounts': []}
         self.rebuilt = 0
-        build = patch.object(machine_main.App, 'graph_build', side_effect=lambda: setattr(self, 'rebuilt', self.rebuilt + 1))
+        build = patch.object(machine_main.App, 'graph_build', side_effect=lambda **_: setattr(self, 'rebuilt', self.rebuilt + 1))
         build.start()
         self.addCleanup(build.stop)
         stamp = timeutil.now()
