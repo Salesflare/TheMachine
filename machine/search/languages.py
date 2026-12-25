@@ -84,6 +84,15 @@ def slipped(text, home):
     return 'the' in words or len(low & SHORT_ENGLISH) >= 2
 
 
+def strayed(text, right):
+    """Whether a short message is in none of these languages ({'English'}): not one of their small words, and two or more of another's."""
+    text = QUOTED.sub(' ', str(text or '')[:CHARS])
+    words = {w for w in WORD.findall(text.lower()) if len(w) > 1}
+    if not right <= SMALL.keys() - {name for name, *_ in SCRIPTS} or any(words & SMALL[name] for name in right):
+        return False
+    return max(len(words & small) for small in SMALL.values()) >= 2
+
+
 def told_newest(texts):
     """The language of the first of these that can be told; None when none can."""
     return next(filter(None, map(told, texts)), None)

@@ -182,6 +182,10 @@ class Languages(unittest.TestCase):
         self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), ()), 'someone new: nothing to go by')
         self.assertIsNone(self.look({**good, 'reply': 'It is on the to-do and you can send it.'}, asked='Can you do this for me and send it to them?'), 'they wrote in English themselves')
         self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
+        short = 'Oi Mark, a quinta-feira, 14 de janeiro, funciona melhor para nós. Seremos oito pessoas.'
+        self.assertIn('the draft is in another language, and their message is in English', self.look(save(short, note='Klaar.')))
+        for fine in ('Thursday works best for us. Eight people will come.', 'Thanks, see you Thursday!', 'Thursday 14 January, eight people. Robin'):
+            self.assertIsNone(self.look(save(fine, note='Klaar.')), fine)
 
     def test_a_line_of_a_few_words(self):
         for home, right, wrong in (('nl', ('Kies een printer', 'Lees “The State of the Art”', 'Open The Machine', 'Reviewen'), ('review the comparison', 'Please choose which printer to buy.')),

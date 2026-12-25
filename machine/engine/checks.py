@@ -283,7 +283,8 @@ def other_language(args, theirs, home, asked=''):
         if there and there not in right:
             return f'what the owner reads ({part}) is in {there}, and it has to be in {own}, all of it (right only when they asked for that text in {there})'
     for action, body in drafts(args):
-        known, there = {languages.told(t) for t in theirs(action)} - {None}, languages.told(body)
+        known = {languages.told(t) for t in theirs(action)} - {None}
+        there = languages.told(body) or ('another language' if known and languages.strayed(body, known) else None)
         if known and there and there not in known:
             return f'the draft is in {there}, and their message is in {" and ".join(sorted(known))}: a draft is in the language of their message (right only when the owner asked for {there})'
     return None
