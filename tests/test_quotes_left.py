@@ -87,7 +87,7 @@ class QuotesLeft(tx.Case):
                     self.assertNotEqual(self.left(world), self.CLEAN)
                     self.assertEqual(quotes_left.settle_all(world.store), 1)
                     self.assertEqual(self.left(world), self.CLEAN)
-                    self.assertEqual(world.sql('SELECT count(*) FROM quotes_left')[0][0], 0)
+                    self.assertEqual(world.sql('SELECT count(*) FROM quotes_left WHERE cleared IS NULL')[0][0], 0)
                     self.assertEqual(quotes_left.settle_all(world.store), 0)
 
     def test_the_note_holds_no_words_of_the_message(self):
@@ -103,7 +103,7 @@ class QuotesLeft(tx.Case):
                 world, _ = self.case(self.build)
                 gone = [world.store.tombstone('own', i) for i in way.pop('events', ())]
                 world.store.commit_page('own', {}, gone, **way)
-                self.assertEqual(world.sql('SELECT count(*) FROM quotes_left')[0][0], 0)
+                self.assertEqual(world.sql('SELECT count(*) FROM quotes_left WHERE cleared IS NULL')[0][0], 0)
 
     def test_a_page_that_is_rolled_back_leaves_no_note(self):
         world, _ = self.case(self.build)
@@ -112,7 +112,7 @@ class QuotesLeft(tx.Case):
             raise RuntimeError('the page is not stored')
         with self.assertRaises(RuntimeError):
             world.store.commit_page('own', {}, [], excluded_source_ids=['m1'], after=fails)
-        self.assertEqual(world.sql('SELECT count(*) FROM quotes_left')[0][0], 0)
+        self.assertEqual(world.sql('SELECT count(*) FROM quotes_left WHERE cleared IS NULL')[0][0], 0)
         self.assertEqual(world.sql("SELECT count(*) FROM events WHERE source_id='m1'")[0][0], 1)
 
     def test_a_database_that_fails_is_tried_again_and_one_note_keeps_no_other_waiting(self):
@@ -164,6 +164,45 @@ class QuotesLeft(tx.Case):
         world.sql("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('other-4','c5','read','{}',?,?)", json.dumps({'event_id': '2026²'}), timeutil.now())
         self.assertEqual(quotes_left.settle_all(world.store), 1)
         self.assertEqual(self.left(world)[0], ['c4', 'c5'])
+
+    def saves(self, world, call, result, before):
+        """A tool call that began, `before` ran, and only then its result came."""
+        import preparation_state
+        with world.store.connect() as db:
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES('late',?,'read','{\"query\":\"pilot\"}',?)", (call, timeutil.stamp()))
+        before()
+        with world.store.connect() as db:
+            self.assertEqual(preparation_state.tool_result(db, {'job_id': 'late', 'call_id': call, 'result': result}, timeutil.stamp()), {'saved': True})
+        return [r[0] for r in world.sql('SELECT call_id FROM preparation_calls ORDER BY call_id')]
+
+    def test_a_result_that_comes_after_the_clearing_is_not_kept_when_it_quotes_the_message(self):
+        ways = {'deleted': lambda w: w.store.commit_page('own', {}, [w.store.tombstone('own', 'm1')]),
+                'excluded': lambda w: w.store.commit_page('own', {}, [], excluded_source_ids=['m1'])}
+        for way, goes in ways.items():
+            with self.subTest(way):
+                world, _ = self.case(self.build)
+                kept = self.saves(world, 'words', {'messages': [{'text': BODY}]}, lambda: goes(world))
+                self.assertEqual(kept, ['c4'])
+                self.assertEqual(self.saves(world, 'names', {'id': '<mid-00000001@client.example>'}, lambda: None), ['c4'])  # within the page's own minutes
+                self.assertEqual(self.saves(world, 'other', {'messages': [{'text': 'the weather, at some length, for everyone who asks'}]}, lambda: None), ['c4', 'other'])
+
+    def test_a_result_stays_when_nothing_went_since_its_call_began(self):
+        world, _ = self.case(self.build)
+        self.assertIn('words', self.saves(world, 'words', {'messages': [{'text': BODY}]}, lambda: None))
+        world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        world.sql("UPDATE quotes_left SET at='2020-01-01T00:00:00+00:00'")  # long before this one began
+        self.assertIn('later', self.saves(world, 'later', {'messages': [{'text': BODY}]}, lambda: None))
+
+    def test_a_cleared_note_goes_once_no_run_can_still_have_read_the_message(self):
+        world, _ = self.case(self.build)
+        world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        quotes_left.settle_all(world.store)
+        self.assertEqual(world.sql('SELECT count(*) FROM quotes_left')[0][0], 1)
+        from machine.app import prep_reads
+        self.assertGreater(quotes_left.KEPT.total_seconds(), prep_reads.RUN_SECONDS)
+        world.sql('UPDATE quotes_left SET at=?', quotes_left._before(timeutil.stamp(), quotes_left.KEPT * 2))
+        quotes_left.settle_all(world.store)
+        self.assertEqual(world.sql('SELECT count(*) FROM quotes_left')[0][0], 0)
 
     def test_a_process_of_its_own_reads_the_note_the_same(self):
         world = self.killed('deleted', 0)

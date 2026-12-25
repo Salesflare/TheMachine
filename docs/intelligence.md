@@ -1515,7 +1515,8 @@ nothing, and a log write that fails never fails the prompt.
   subject when it has four words or more, or a run of 12 words from its body. For a message
   deleted at its source, or excluded as a page is read, this runs right after the message is gone. Until it is done, a note
   (`quotes_left`, `machine/runs/quotes_left.py`) keeps the ids and hashed fingerprints, never text, so a stop in between
-  is picked up at the next start or within ten minutes. The note then goes. A message with no readable text is reached by
+  is picked up at the next start or within ten minutes. The note stays five hours more, longer than a run can last: a
+  tool call that read the message just before it went is held against it when its result is saved, and goes too. A message with no readable text is reached by
   the exact links only. Other rows stay.
 - A fact counts as used (`facts.used_at`, which recency order reads) when a preparation that
   picked it for its to-do was sent, not when it was only picked. A review's facts are never a use.
