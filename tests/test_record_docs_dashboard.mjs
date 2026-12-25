@@ -9,7 +9,8 @@ const {chromium}=await import('./browser.mjs');
 // last edited; on a phone the time alone), newest first, each a link that opens in a new tab; a long title stays on one line; no docs, no section. At 390, 1440 and 2560 nothing is wider than the screen. SHOTS=<folder>
 // saves each page, light and dark, and a 3x crop of the section. A fixture server: nothing reaches a real Machine.
 const dashboard=await dashboardPage();
-const day=n=>new Date(Date.now()-n*864e5).toISOString();
+const NOW=new Date(new Date().toISOString().slice(0,11)+'12:00:00Z'); // noon: two hours ago is today, also when it runs just after midnight
+const day=n=>new Date(NOW-n*864e5).toISOString();
 const docs=[{id:5,title:'Pilot plan',at:day(0.1),url:'https://docs.google.com/document/d/abc/edit',source:'google_doc_page'},
  {id:6,title:'Rollout checklist for the second site, with the open questions from the kickoff call',at:day(3),url:'https://docs.google.com/document/d/def/edit',source:'google_doc_page'},
  {id:7,title:'Budget',at:day(40),url:null,source:'word_page'}];
@@ -44,6 +45,7 @@ try{
  for(const [width,height] of [[390,844],[1440,900],[2560,1440]])for(const colorScheme of shots?['light','dark']:['light']){const mobile=width<600;
   const context=await browser.newContext({viewport:{width,height},colorScheme,isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await context.clock.setFixedTime(NOW);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   for(const [name,node,count] of [['person',person.id,3],['org',org.id,2],['project',project.id,3],['full',busy.id,12]]){
    await page.goto(base+'#graph/'+encodeURIComponent(node));
