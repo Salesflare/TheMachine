@@ -19,27 +19,30 @@ function practiceMeeting(id){
   if(q&&a)out.push({question:q.slice(-350),answer:a.slice(0,1200)});return out.slice(-8)};
  function paintLive(v){if(!d.open)return;const said=live===v&&spoken(v.lines).length;
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>
-   <p class="fine muted">${t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}</p>
+   <p class="fine muted">${t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}${v.perUse?' '+t('OpenAI charges your API key per minute of talk.'):''}</p>
    ${v.lines.map(l=>html`<p translate="no">${l.you?t('You: {}',l.text):t('Simulation: {}',l.text)}</p>`)}
    <p role="status" class="muted">${v.state==='live'?t('Listening…'):v.state==='start'?t('Connecting…'):v.state}</p>
-   <div class="actions"><button class="primary" data-next${said?'':' disabled'}>${t('Get feedback')}</button></div>`);
+   <div class="actions">${v.ask?html`<button class="primary" data-ok>${t('Start talking')}</button>`:html`<button class="primary" data-next${said?'':' disabled'}>${t('Get feedback')}</button>`}</div>`);
   d.querySelector('[data-exit]').onclick=()=>d.close();
-  d.querySelector('[data-next]').onclick=async e=>{const got=spoken(v.lines);liveEnd();e.target.disabled=true;d.querySelector('[role=status]').textContent=t('Thinking…');
+  const ok=d.querySelector('[data-ok]');if(ok)ok.onclick=()=>startLive(true);
+  else d.querySelector('[data-next]').onclick=async e=>{const got=spoken(v.lines);liveEnd();e.target.disabled=true;d.querySelector('[role=status]').textContent=t('Thinking…');
    try{const r=await micPost('meeting_practice',{suggestion_id:id,goal,pairs:got,finish:true});if(d.open){pairs.push(...got);paint(r||{})}}
    catch{if(d.open)d.querySelector('[role=status]').textContent=t('Practice couldn’t continue. Try again.')}};
   d.scrollTop=d.scrollHeight}
- async function startLive(){stop();const v=live={lines:[],state:'start'};paintLive(v);
+ async function startLive(agreed){stop();const v=live={lines:[],state:'start',agreed};paintLive(v);
   const fail=msg=>{if(live!==v)return;liveEnd();v.state=msg;paintLive(v)};
   try{await lazyPart('voice');v.stream=await micStream(()=>live!==v)}catch(e){const m=self.micTrouble?await micTrouble(e):null;fail(m?.msg||t('Talk live couldn’t start. Try again.'));return}
   if(live!==v){v.stream.getTracks().forEach(x=>x.stop());return}
   connect(v,fail)}
- // GPT-Live when the Machine has it (r.gpt, as in todos-chat-talk-gpt.js), else, or with old after it couldn't start, the Realtime session
+ // GPT-Live when the Machine has it (r.gpt, as in todos-chat-talk-gpt.js), else, or with old after it couldn't start, the Realtime session.
+ // Closed or refused by a hosted Machine's control plane, it says why; `again` is the Machine's next way (todos-chat-talk-live.js)
  async function connect(v,fail,old){
-  const back=()=>{if(live!==v||v.state==='live'){fail(t('Talk live lost its connection. Start it again to go on.'));return}
-   clearTimeout(v.late);clearTimeout(v.limit);hang(v);v.audio?.remove();micPost('talk_end',{id:v.id}).catch(()=>{}).then(()=>{if(live===v)connect(v,fail,true)})};
-  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,...(old?{old:true}:{}),client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
-   v.gpt=!!r.gpt;if(v.gpt)await lazyPart('talk');if(live!==v)return;
-   v.limit=setTimeout(()=>{const b=d.querySelector('[data-next]');if(live===v)b&&!b.disabled?b.click():fail(t('Talk live ends after 10 minutes. Start it again to go on.'))},(r.limit||600)*1000);
+  const back=async again=>{if(live!==v)return;if(v.state==='live'){if(v.over)return;v.over=true;const r=await micPost('talk_end',{id:v.id,closed:true}).catch(()=>{});fail(r?.why?t(r.why):t('Talk live lost its connection. Start it again to go on.'));return}
+   clearTimeout(v.late);clearTimeout(v.limit);hang(v);v.audio?.remove();micPost('talk_end',{id:v.id}).catch(()=>{}).then(()=>{if(live===v)connect(v,fail,again!==true)})};
+  const until=(s,why)=>{clearTimeout(v.limit);v.limit=setTimeout(()=>{const b=d.querySelector('[data-next]');if(live===v)b&&!b.disabled?b.click():fail(why)},s*1000)};
+  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,...(old?{old:true}:{}),...(v.agreed?{agreed:true}:{}),client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+   v.gpt=!!r.gpt;v.perUse=!!r.per_use;if(v.gpt)await lazyPart('talk');if(live!==v)return;
+   until(r.limit||600,t('Talk live ends after 10 minutes. Start it again to go on.'));
    const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;d.append(v.audio);
    pc.ontrack=e=>{v.audio.srcObject=e.streams[0];v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
    const dc=v.dc=pc.createDataChannel('oai-events'),send=m=>dc.send(JSON.stringify(m));
@@ -56,8 +59,8 @@ function practiceMeeting(id){
     v.lines.push({you:m.type[0]==='c',text});paintLive(v)};
    const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);
    const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(live!==v)return;
-   if(a.fallback){back();return}if(v.gpt)v.late=setTimeout(back,8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
-  catch(err){fail(err.message||t('Talk live couldn’t start. Try again.'))}}
+   if(a.fallback){v.why=a.why;back(a.again);return}if(a.last)until(a.seconds,r.used_up?t(r.used_up):t('Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.'));if(v.gpt)v.late=setTimeout(back,8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
+  catch(err){v.ask=err.field==='talk_consent';fail(v.why&&!v.ask?t(v.why):err.message||t('Talk live couldn’t start. Try again.'))}}
  function paint(result){
   const done=result&&!question;
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${done?t('Practice feedback'):t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>

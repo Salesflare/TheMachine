@@ -220,12 +220,12 @@ class TalkApp(TalkSteps):
                 body = self.meeting_practice_body(sid)
                 if not body:
                     raise OwnerError('This meeting can’t be practiced now.')
-                if args.get('old') is not True and gpt_live.ready(self.config) and not gpt_live.hosted(self.config):
+                if args.get('old') is not True and gpt_live.ready(self.config) and self.talk_agreed(args):
                     with self.store.connect() as db:
                         voice = voice_input.live_voice(db, language)
-                    held = gpt_live.Direct(self.config, gpt_live.practice(self.config, voice, meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)))
+                    held = self.talk_held(gpt_live.practice(self.config, voice, meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)), talk_live.LIMIT_SECONDS, args)
                     started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'), held=held)
-                    return {**started, 'gpt': True, 'limit': talk_live.LIMIT_SECONDS, 'begin': gpt_live.begin(language)}
+                    return {**started, 'gpt': True, 'limit': talk_live.LIMIT_SECONDS, 'begin': gpt_live.begin(language), 'per_use': gpt_live.per_use(self.config), **self.talk_after()}
                 started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'))
                 return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
@@ -307,6 +307,14 @@ class TalkApp(TalkSteps):
         self._talk_agreed = found.get('agreed') is True
         return self._talk_agreed
 
+    def talk_after(self):
+        """What the page says when the month runs out in this one, if an own key can take over."""
+        return {'used_up': gpt_live.ON_KEY} if gpt_live.hosted(self.config) and gpt_live.own(self.config) else {}
+
+    def talk_held(self, session, limit, args):
+        """The way this session goes: the control plane, which counts the month's minutes, or straight to the provider."""
+        return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
+
     def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface=''):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
@@ -318,10 +326,10 @@ class TalkApp(TalkSteps):
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
-                                  held=gpt_live.Cloud(self.config, session, limit, agreed) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session))
+                                  held=self.talk_held(session, limit, {'agreed': agreed}))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
-                **({'used_up': gpt_live.ON_KEY} if gpt_live.hosted(self.config) and gpt_live.own(self.config) else {}),
+                **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
                 'time_zone': zone, 'main': main, 'ready': True}
 

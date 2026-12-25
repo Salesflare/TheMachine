@@ -465,6 +465,24 @@ class Hosted(unittest.TestCase):
         self.assertNotIn('French', session['instructions'])
         self.assertEqual(session['audio']['output']['voice'], 'cedar')
 
+    def test_practicing_a_meeting_has_the_same_question_and_the_same_minutes(self):
+        practice = lambda **more: Live.practice(self, **more)  # noqa: E731
+        self.agreed = False
+        with self.assertRaises(ValueError) as no:
+            practice()
+        self.assertEqual((str(no.exception), no.exception.field), (gpt_live.CONSENT, 'talk_consent'))
+        started = practice(agreed=True)
+        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'sdp': ANSWER, 'seconds': 90, 'last': True})
+        asked = self.asked[-1]
+        self.assertEqual((asked['do'], asked['seconds'], asked['agreed'], started['per_use']), ('start', talk_live.LIMIT_SECONDS, True, False))
+        self.assertEqual(set(asked['session']), {'model', 'store', 'audio', 'instructions'})   # the voice alone
+        self.act('talk_end', {'id': started['id']})
+        self.assertEqual(self.asked[-1]['do'], 'end')
+        self.says, self.agreed = (429, 'talk_used_up'), True
+        started = practice()
+        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})['why'], gpt_live.WHY['talk_used_up'])
+        self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
+
     def test_a_change_of_the_flag_needs_no_restart(self):
         from machine.app import workers
         self.assertIn(gpt_live.HOSTED, workers.LIVE_ENGINE)

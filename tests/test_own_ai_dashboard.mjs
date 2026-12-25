@@ -48,6 +48,9 @@ try{
   ai={...ai,trying:null,uses:'google'};model={model:'google/gemini-3.8-flash',provider:'google',windows:[],checked_at:new Date().toISOString()};await read();await box.getByText('Your Machine uses your Google Gemini key.').waitFor();await shot('in-use');
   assert.equal(await box.locator('select').inputValue(),'google');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#own-ai *')].every(e=>e.getBoundingClientRect().right<=innerWidth)));
+  // Only with an OpenAI key: where its monthly credits come from
+  assert.equal(await box.getByText('monthly API credits').count(),0);ai={...ai,uses:'openai'};await read();await box.getByText('monthly API credits, which also cover Talk.').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('openai-key');
   ai={...ai,uses:'chatgpt'};own={...OUT,signed_in:true,plan:true,email:'robin@northfold.example'};await read();await page.getByText('While this is off, your Machine only works when you ask it to.').waitFor();await shot('chatgpt');
   // Another AI since: the sign-in stays, and one press goes back to it
   ai={...ai,uses:'google'};await read();await page.locator('#chatgpt-own').getByRole('button',{name:'Use ChatGPT',exact:true}).click();await page.locator('#chatgpt-own').getByText('Trying it with a short question.').waitFor();assert.deepEqual(posts.at(-1),{provider:'chatgpt'});await shot('back-to-chatgpt');
