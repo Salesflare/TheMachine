@@ -27,12 +27,25 @@ ENV = {**{k: v for k, v in os.environ.items() if not k.startswith(('OPENCLAW_', 
        'ASSISTANT_DASHBOARD_HOST': 'clean.example.ts.net', 'ASSISTANT_CONNECTORS': 'none', 'ASSISTANT_TIMEZONE': 'Europe/Brussels'}
 
 
-def ran(*args, good=(0,), named=False):
+def ran(*args, good=(0,), named=False, may_wait=False):
     done = subprocess.run([str(a) for a in args], cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=600)
     said = done.stdout + done.stderr
     print(said, flush=True)
-    assert done.returncode in good, f'{args} ended with {done.returncode}'
+    assert done.returncode in good or may_wait and WORKING in said, f'{args} ended with {done.returncode}'
     assert named or 'openclaw' not in said.lower(), f'{args} names OpenClaw'
+    return said
+
+
+WORKING = 'Work is going on right now'
+
+
+def settled(*args, good=(0,)):
+    """ran, again while it is refused because work goes on: right after a start the app may have begun some (a review, what it learns about its
+    owner). It only waits for that; any other refusal fails."""
+    until = time.monotonic() + 120
+    while WORKING in (said := ran(*args, good=good, named=True, may_wait=True)):
+        assert time.monotonic() < until, 'the work never ended'
+        time.sleep(3)
     return said
 
 
@@ -82,27 +95,24 @@ def moved(config, server, act, up, status):
     (DATA / 'config.json').write_text(json.dumps(before, indent=2))
     ran('assistant', 'service', 'restart', named=True)
     up()
-    until = time.monotonic() + 60
-    while 'Work is going on' in (said := ran('assistant', 'openclaw', 'unused', good=(1,), named=True)):  # the to-do from before
-        assert time.monotonic() < until, 'the to-do never ended'
-        time.sleep(3)
+    said = settled('assistant', 'openclaw', 'unused', good=(1,))
     assert f'included/{MODEL} comes along' in said and 'Keep OpenClaw' in said and now() == before and not list(AI.iterdir()), said
     settings['models']['providers']['included']['baseUrl'] = 'http://127.0.0.1:9/v1'  # an address that doesn't answer
     file.write_text(json.dumps(settings))
-    ran('assistant', 'openclaw', 'unused', '--yes', good=(1,), named=True)
+    settled('assistant', 'openclaw', 'unused', '--yes', good=(1,))
     assert now() == before and not list(AI.iterdir()), 'a failed switch left something'
     settings['models']['providers']['included']['baseUrl'] = f'http://127.0.0.1:{server.server_port}/v1'
     file.write_text(json.dumps(settings))
     question = 'How do I snooze a to-do?'
     for _ in range(2):
-        ran('assistant', 'openclaw', 'unused', '--yes', named=True)
+        settled('assistant', 'openclaw', 'unused', '--yes')
         up()
         assert now()['openclaw_off'] == 'unused' and json.loads(file.read_text()) == settings
         assert {p.name: stat.S_IMODE(p.stat().st_mode) for p in AI.iterdir()} == {'settings.json': 0o600, 'included.key': 0o600}
         assert key not in (AI / 'settings.json').read_text() + (DATA / 'config.json').read_text()
         assert act('help_ask', question=question, messages=[{'role': 'user', 'content': question}])['answer'] == 'Ready.'
         if not _:
-            ran('assistant', 'openclaw', 'back', named=True)
+            settled('assistant', 'openclaw', 'back')
             up()
             assert now() == before and not list(AI.iterdir()), 'not as it was'
     done = asked.read_text()
@@ -112,7 +122,7 @@ def moved(config, server, act, up, status):
     up()
     assert 'folder is missing or not complete' in status(), 'the dashboard does not say what is missing'
     assert 'Missing: ~/.openclaw/openclaw.json' in ran('assistant', 'doctor', good=(0, 1), named=True)
-    ran('assistant', 'openclaw', 'unused', '--yes', named=True)
+    settled('assistant', 'openclaw', 'unused', '--yes')
     assert 'Missing' not in ran('assistant', 'openclaw', 'status', named=True)
     gateway.close()
 
