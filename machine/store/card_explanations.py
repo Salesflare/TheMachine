@@ -86,7 +86,7 @@ def save(db, config, suggestion_id, job_id, given, body, action):
         return
     try:
         area = row_sides.todo_side(db, suggestion_id, config.get('accounts') or [])
-        check = events.message_check(db, config, area)
+        check = events.message_check(db, config, area, few=True)
         event_id = given.get('event_id')
         if event_id is not None:
             reads = preparation_state.input_evidence(db, job_id, suggestion_id)
@@ -135,7 +135,7 @@ def attach(store, cards):
                 if area != saved_area or digest([row['body'], action]) != result or card.get('body') != row['body'] or shown != action:
                     continue
                 if area not in checks:
-                    checks[area] = events.message_check(db, store.config, area)
+                    checks[area] = events.message_check(db, store.config, area, few=True)  # on every status poll: never every conversation
                 source = _source(db, store.config, area, kind, row_id, checks[area])
                 if source and digest(source) == version:
                     card['explanation'] = {'choice': choice, 'kind': kind, 'id': row_id, 'quote': source[0][start:start + length]}
