@@ -408,6 +408,38 @@ class SlowRequests(unittest.TestCase):
             self.assertEqual(self.post(port, 'notify_active', {}), 200)
         self.assertFalse([c for c in warning.call_args_list if 'slow request' in str(c)])
 
+    def test_a_slow_list_names_the_explanations_check_and_roughly_what_it_loaded(self):
+        from machine.graph import core as graph
+        from machine.knowledge import core as knowledge
+        from machine.store import card_explanations
+        with self.app.store.connect() as db:
+            graph.ensure(db)
+            db.execute("INSERT INTO projects(id,name,visibility,created_at) VALUES(7,'Secret plan','only_you','2026-12-01')")
+            db.executemany("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,'owner','2026-12-01')", [(n,) for n in range(1, 138)])
+
+        def attach(store, cards):
+            with store.connect() as db:
+                self.assertTrue(knowledge.held_check(db, 'work', few=True)({'id': 5, 'kind': 'gmail.message', 'account_id': 'x', 'metadata': {}}))
+            time.sleep(0.15)
+        self.app.talk_ready = lambda: False
+        self.addCleanup(speed_days._waiting.clear)  # the slow list it notes is this test's own
+        port = self.serve()
+        with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.1), patch.object(a.App, 'action', lambda *args, **k: {'suggestions': []}), \
+                patch.object(card_explanations, 'attach', attach), self.assertLogs(a.LOG, 'WARNING') as logged:
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+            conn.request('GET', '/api/status', headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            conn.getresponse().read(); conn.close()
+            line = self.slow_line(logged, 'slow request method=GET path=/api/status') or ''
+        self.assertRegex(line, r' status_explained=0\.[1-9]s .*only_you=100_1000 ')
+        self.assertIn(' only_you_load=', line)
+        self.assertNotIn('137', line)  # a class, never the number
+        self.assertNotIn('Secret', line)
+
+    def test_the_size_classes(self):
+        for n, word in ((0, 'under_100'), (99, 'under_100'), (100, '100_1000'), (1000, '1000_10000'), (9999, '1000_10000'), (10_000, 'over_10000')):
+            self.assertEqual(timing.sizes({'loaded': {'only_you': n}}), f' only_you={word}')
+        self.assertEqual(timing.sizes({}), '')
+
     def test_warm_status_never_queues_behind_the_database_watch(self):
         from machine import timing
         port = self.serve()

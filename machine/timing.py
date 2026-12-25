@@ -231,6 +231,21 @@ def counted(**numbers):
             timing.setdefault('counts', {})[name] = timing.get('counts', {}).get(name, 0) + n
 
 
+SIZES = ((100, 'under_100'), (1000, '100_1000'), (10_000, '1000_10000'))  # above: over_10000
+
+
+def loaded(name, n):
+    """For the slow-request line: roughly how much was loaded for a request, the most at once. A class, never the number."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is not None:
+        timing.setdefault('loaded', {})[name] = max(n, timing.get('loaded', {}).get(name, 0))
+
+
+def sizes(timing):
+    """' only_you=100_1000' for what this request loaded; '' without any."""
+    return ''.join(f" {name}={next((word for most, word in SIZES if n < most), 'over_10000')}" for name, n in timing.get('loaded', {}).items())
+
+
 # A person's, organization's or project's page, or the Team view (team_lists: its People and Organizations), over this many seconds is in the log with where the time went: far under
 # SLOW_REQUEST_SECONDS, since somebody clicked and waits. Fixed words and numbers only.
 SLOW_PAGE_SECONDS = 0.3
