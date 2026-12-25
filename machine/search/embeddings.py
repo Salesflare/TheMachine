@@ -105,6 +105,7 @@ LIMITS = {'local': (2048, 4096, 16), 'openai': (8191, 300000, 2048)}  # input, r
 SPECIAL_TOKENS = 16  # room for BOS/EOS and the like the server adds
 # The server restarting (unreachable), busy (timeout), or the service's own queue full (busy): a wait, not a fault.
 WAITS = frozenset({'unreachable', 'timeout', 'busy'})
+SHORT_TURN = 2  # texts of background work in one request to a server that searches use too
 TURN_WAIT = 600  # seconds background work waits for its turn in the queue before it gives up (busy)
 PREPARATION_WAIT = 3.0  # shared by all embedding batches in one preparation start, including time in the queue
 PREPARATION_COOLDOWN = 30.0
@@ -569,9 +570,12 @@ def _embed(settings, texts, timeout):
         raw = preparation_vectors(settings, texts, timeout, foreground)
     else:
         turns = OWN_TURNS if settings.get('program') and not foreground else TURNS
+        # on a server that searches use too, background work gives way after every few texts: a search waits for the request that runs
+        few = len(texts) or 1 if foreground or settings.get('program') else SHORT_TURN
         for group in batches(texts, settings):
-            with turns.turn(foreground, timeout) as left:
-                raw += request(settings, group, left)
+            for at in range(0, len(group), few):
+                with turns.turn(foreground, timeout) as left:
+                    raw += request(settings, group[at:at + few], left)
     result = []
     for vector in raw:
         if len(vector) < dims:

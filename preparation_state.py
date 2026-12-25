@@ -769,6 +769,7 @@ READ_ACTIONS = {'assistant_signals': {'status', 'events', 'preparation_history'}
                 'browser': {'status', 'snapshot', 'screenshot', 'tabs', 'console'}}
 PAGE = 24000
 HISTORY_ROOM = 60000  # of answer_size.FULL: a page as the agent gets it, with room for the instruction
+OTHER_PAGES = 'Each of other_pages is the offset of one more page. Ask for all of them now in one answer: one preparation_history call per offset, side by side.'
 
 
 def decoded(value):
@@ -843,6 +844,13 @@ def summary(call):
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
 
 
+def page_end(text, offset):
+    end = offset + PAGE
+    while end - offset > 1000 and answer_size.size(text[offset:end]) > answer_size.room(HISTORY_ROOM):
+        end -= (end - offset) // 8  # its quotes and backslashes are escaped again on the way to the agent
+    return end
+
+
 def history(db, job_id, offset=0, ref=None, *, mark=True):
     run = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(job_id,)).fetchone()
     if not run:
@@ -861,13 +869,16 @@ def history(db, job_id, offset=0, ref=None, *, mark=True):
     else:
         text = json.dumps([x for x in map(summary, calls) if x], ensure_ascii=False)
         instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.'
-    offset=max(0,int(offset)); end=offset+PAGE
-    while end-offset>1000 and answer_size.size(text[offset:end])>answer_size.room(HISTORY_ROOM):
-        end-=(end-offset)//8  # its quotes and backslashes are escaped again on the way to the agent
+    offset=max(0,int(offset)); end=page_end(text,offset)
+    others=[]
+    while not offset and (others[-1] if others else end)<len(text):  # the first page says where the others start, so they take one turn, not one each
+        others.append(page_end(text,others[-1]) if others else end)
+    others=[o for o in others if o<len(text)]
     # Only the page that actually ends the history counts as having read it; mark=False: a start's own copy, which
     # counts once that start went (machine/app/start_status.py).
     if mark and ref is None and end>=len(text) and offset<max(len(text),1):
         db.execute('UPDATE preparation_runs SET history_read=1 WHERE job_id=?',(job_id,))
     return {'history':text[offset:end], 'next_offset':end if end<len(text) else None,
+            **({'other_pages': others, 'read_others': OTHER_PAGES} if len(others)>1 else {}),
             **({'call_ref': ref, 'detail_complete': complete_details(selected)} if ref is not None else {}),
             'instruction': instruction}

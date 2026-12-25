@@ -425,6 +425,16 @@ class Embeddings(unittest.TestCase):
             emb.TURNS.busy = False
         self.assertTrue(emb.waiting(error.exception)); self.assertEqual(emb.TURNS.searches, 0)
 
+    def test_background_work_gives_way_after_a_few_texts(self):
+        sizes = []
+        self.calls.side_effect = lambda settings, texts, timeout=120: sizes.append(len(texts)) or fake_request(settings, texts, timeout)
+        texts = [f'message {n}' for n in range(5)]
+        with emb.background():
+            slowly = emb.embed(SETTINGS, texts)
+        self.assertEqual((sizes, len(slowly)), ([2, 2, 1], 5))
+        self.assertEqual(slowly, emb.embed(SETTINGS, texts))  # the same vectors, in the same order
+        self.assertEqual(sizes[3:], [5])  # a search's own goes whole
+
     def test_only_an_http_server_address_is_ever_opened(self):
         opened = []
         with patch.object(emb.urllib.request, 'urlopen', side_effect=lambda *a, **k: opened.append(a)), patch.object(emb, 'request', REAL_REQUEST):

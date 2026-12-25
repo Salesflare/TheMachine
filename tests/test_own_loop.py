@@ -161,6 +161,26 @@ class LoopTest(Base):
         self.assertNotIn('_run', dict(self.done)['graph'])  # the host's, taken out by run_stamp.bound; never the model's
         self.assertEqual(len([1 for name, _ in self.done if name == 'preparation_tool_result']), 2)
 
+    def test_the_log_says_where_its_time_went(self):
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.go(FakeModel([calls('events', 1, about='Dana'), calls('events', 2, fail=True)], [says('A secret answer.')]))
+        line = next(r.getMessage() for r in logs.records if 'engine run turns' in r.getMessage())
+        self.assertRegex(line, r'^engine run turns job=\w+ @\d+\.\d \d+\.\d/\d+\.\ds in=100 cached=0 out=5 assistant_signals\.events:\d+\.\d assistant_signals\.events:\d+\.\d '
+                               r'\| @\d+\.\d \d+\.\d/\d+\.\ds in=100 cached=0 out=5$')
+
+    def test_a_run_that_is_over_is_told_at_once(self):
+        fake, ended = FakeModel([says('Saved.')]), []
+        app = self.app(fake)
+        app.preparation_ended = ended.append
+        runs = runner.Runner(app, self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'session_job_id': self.job, 'message': 'Do it'})
+        self.wait(runs)
+        for _ in range(100):
+            if ended:
+                break
+            time.sleep(0.02)
+        self.assertEqual(ended, [self.job])
+
     def test_only_what_a_run_may_do(self):
         unlisted = {**calls('events', 1), 'name': 'nodes'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}

@@ -16,7 +16,7 @@ import model_fallback
 from machine.runs import run_record
 import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
-from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
+from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
@@ -80,6 +80,7 @@ class Run:
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
+        self.turns = turn_log.Turns()
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
 
     @property
@@ -420,6 +421,7 @@ class Runner:
                 run.kept.fold([tools.kept(run, item) for item in said['items']])
             elif said['type'] == 'asked':
                 run.asked.append(said)
+                run.turns.asked(said)
                 with self.app.store.connect() as db:
                     model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
                 told = getattr(self.app, 'preparation_model_call_action', None) if run.kind.name == 'preparation' else None
@@ -488,10 +490,14 @@ class Runner:
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
+        if run.kind.name == 'preparation':
+            LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
         run.attached = ()  # a run that is over stays in the list; its pictures needn't
         said = codes.clean(run, said)
         run.end(said)
         self.said(run, said)
+        if run.kind.name == 'preparation' and (ended := getattr(self.app, 'preparation_ended', None)):
+            ended(run.job)
 
     def call(self, run, said):
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""
@@ -511,6 +517,7 @@ class Runner:
             checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
+        run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke))
         run.outputs[said['call']] = output
         run.handed = run.handed or hand_over.went(said['name'], output)
         if run.handed:
