@@ -31,6 +31,7 @@ import sys
 import unittest
 
 import dashboard_parts
+from machine.web import comments
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
@@ -626,8 +627,8 @@ WHOLE_LINE_COMMENT = re.compile(r'^[ \t]*(?://[^\n]*|/\*(?:[^*]|\*(?!/))*\*/[ \t
 
 def served_size(text):
     """Bytes of text gzipped (level 9, as the service compresses it at best), without its whole-line // and /* */
-    comments: what a change adds to a download, comments aside. The page itself is served with them (a measure, not
-    a minifier)."""
+    comments: what a change adds to a download, comments aside. The dashboard comes here without any
+    (machine/web/comments.py, as it is served)."""
     return len(gzip.compress(WHOLE_LINE_COMMENT.sub('', text).encode('utf-8'), 9, mtime=0))
 
 
@@ -885,7 +886,7 @@ class Architecture(unittest.TestCase):
 
     def test_the_served_dashboard_stays_under_its_ceilings(self):
         budgets = json.loads(SIZE_BUDGETS.read_text(encoding='utf-8'))
-        first, lazy = dashboard_parts.assemble_split(ROOT)
+        first, lazy = dashboard_parts.assemble_split(ROOT, clean=comments.clean)  # as machine/web/serving.py sends it: no comments
         size = served_size(first)
         self.assertLessEqual(size, budgets['first_load'], f'The dashboard\'s first load is {size} bytes gzipped, over '
                              f'its budget ({budgets["first_load"]}, first_load in dashboard/budgets.json): every phone '
