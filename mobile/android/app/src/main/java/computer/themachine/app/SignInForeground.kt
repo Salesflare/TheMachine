@@ -3,6 +3,11 @@ package computer.themachine.app
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -14,8 +19,7 @@ import androidx.core.content.ContextCompat
 /**
  * Keeps the app awake while the owner signs in to ChatGPT or Google in the browser over it (SignInAnswer): Android freezes an app in
  * the background after a while, and their page then finds nobody. Type shortService on Android 14+, as
- * WearTalkForeground: no Play declaration, about 3 minutes. After that, or where Android refuses it, the browser waits
- * until the owner is back in the app, which then answers it.
+ * WearTalkForeground: no Play declaration, about 3 minutes. SignInAwake is there for the rest of its 10 minutes.
  */
 class SignInForeground : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -58,6 +62,7 @@ class SignInForeground : Service() {
 
         @JvmStatic
         fun start(context: Context) {
+            SignInAwake.start(context)
             try {
                 ContextCompat.startForegroundService(context, Intent(context, SignInForeground::class.java))
             } catch (_: RuntimeException) {
@@ -67,7 +72,37 @@ class SignInForeground : Service() {
 
         @JvmStatic
         fun stop(context: Context) {
+            SignInAwake.stop(context)
             runCatching { context.stopService(Intent(context, SignInForeground::class.java)) }
+        }
+    }
+}
+
+/**
+ * A job that only runs: Android doesn't freeze an app with a job going on, and gives a job at least 10 minutes, as long as
+ * SignInAnswer listens. Without it the browser gets no answer after SignInForeground's 3 minutes, until the owner opens the app.
+ */
+class SignInAwake : JobService() {
+    // The app was gone meanwhile, and the listener with it: nothing to stay awake for
+    override fun onStartJob(params: JobParameters): Boolean = waiting
+
+    override fun onStopJob(params: JobParameters): Boolean = false
+
+    companion object {
+        private const val JOB = 7331
+
+        @Volatile
+        private var waiting = false
+
+        fun start(context: Context) {
+            waiting = true
+            val job = JobInfo.Builder(JOB, ComponentName(context, SignInAwake::class.java)).setOverrideDeadline(0).build()
+            runCatching { context.getSystemService(JobScheduler::class.java)?.schedule(job) }
+        }
+
+        fun stop(context: Context) {
+            waiting = false
+            runCatching { context.getSystemService(JobScheduler::class.java)?.cancel(JOB) }
         }
     }
 }

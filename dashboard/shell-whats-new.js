@@ -39,6 +39,8 @@ const WN_ART={
  draftoptions:()=>wnChoice()+wnR('f',250,40,150,60,12)+wnBar(266,62,90,'s')+wnR('t',250,116,80,18,9)+wnR('t',338,116,62,18,9),
  // What was asked in a chat, and that it comes back
  repeat:()=>wnChoice()+wnGo(236,90,34)+wnC('f',342,90,34)+'<path class="l" d="m356 72 6 6-6 6M362 78h-26a10 10 0 0 0-10 10v2M328 108l-6-6 6-6M322 102h26a10 10 0 0 0 10-10v-2"/>',
+ // A clock at its hour, then done
+ ontime:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnC('f',318,90,46)+wnTick(318,90),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),

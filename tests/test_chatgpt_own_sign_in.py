@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 import fake_openai
 from machine import chatgpt_plan
+from machine.engine import own_ai
 from machine.credentials import __main__ as command
 from machine.credentials import own_chatgpt as own
 from machine.credentials.vault import VaultError
@@ -161,6 +162,14 @@ class OwnSignIn(unittest.TestCase):
         self.assertTrue(attempt.answered(urllib.parse.urlencode({'code': 'code-1', 'client_id': 'oaiapp_1', 'state': attempt.state})))
         self.assertEqual(attempt.wait(5), 'signed_in')
 
+    def test_openai_turns_the_code_down(self):
+        # the free plan, seen live: their page lets them say yes, and then the code isn't taken. Nothing is kept or changed
+        for code, outcome in (('invalid_grant', 'turned_down'), ('invalid_client', 'refused')):
+            self.openai.fail[TOKENS] = (400, {'error': {'code': code}})
+            attempt = self.attempt()
+            self.openai.browser(attempt.url, 'oaiapp_1')
+            self.assertEqual((attempt.wait(5), own.status(self.config)['signed_in'], self.record().get('client_id')), (outcome, False, None))
+
     def test_a_no_is_a_no(self):
         attempt = self.attempt()
         self.openai.browser(attempt.url, None, error='access_denied', code=None)
@@ -206,6 +215,21 @@ class OwnSignIn(unittest.TestCase):
         self.assertEqual((self.record()['subject'], self.openai.live), ('user-2', {self.record()['refresh_token']}))
         self.openai.models = []
         self.assertFalse(chatgpt_plan.works('any', opener=self.openai.open))
+
+    def test_what_each_model_said_is_kept_with_this_sign_in(self):
+        ask = lambda token, name: chatgpt_plan.answers_on(token, name, opener=self.openai.open)  # noqa: E731
+        prove = lambda *names: own.prove(self.config, names, ask, opener=self.openai.open, now=self.now)  # noqa: E731
+        self.sign_in()
+        self.assertRaises(own.Refused, prove, 'gone')  # not without the yes for its own work
+        self.sign_in(background=True)
+        there = self.openai.models[0]
+        there = there['slug'] if isinstance(there, dict) else there
+        prove(there, 'gone')
+        self.assertEqual(own.status(self.config)['models'], {there: True, 'gone': False})
+        own.prove(self.config, ['quiet'], lambda *_: None, opener=self.openai.open, now=self.now)
+        self.assertNotIn('quiet', own.status(self.config)['models'])
+        self.sign_in(background=True)
+        self.assertEqual(own.status(self.config)['models'], {})
 
     def test_a_token_renewed_while_the_new_one_is_tried_ends_too(self):
         self.sign_in()
@@ -270,9 +294,9 @@ class OwnSignIn(unittest.TestCase):
     def test_without_node_to_check_the_signature_no_sign_in_starts(self):
         self.refused('not_offered', own.Attempt, {**self.config, 'node': '/nowhere/node'})
 
-    def test_off_and_hosted_machines_have_none_of_it(self):
+    def test_switched_off_there_is_none_of_it(self):
         self.sign_in()
-        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage'}, {'manage_url': 'https://box.example/_manage', own.HOSTED: 'yes'}):
+        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage', own.HOSTED: False}, {'manage_url': 'https://box.example/_manage', own.HOSTED: 'yes'}):
             config = {**self.config, **change}
             self.assertEqual(own.status(config), {'offered': False})
             self.refused('not_offered', own.access, config, False)
@@ -425,8 +449,19 @@ class OwnSignIn(unittest.TestCase):
         self.assertNotIn('auth.openai.com', text)
         self.assertIn('work it does by itself', self.record()['said'][0]['words'])
         self.assertTrue(self.record()['background'])
+        for args, yes in (((), True), (('--another',), False)):  # OpenAI ended it: the same account's earlier yes goes on, another's doesn't
+            own._save(own.vault(self.config), {**self.record(), 'background': True, 'state': 'signed_out', 'last_error': {'code': 'x', 'at': 1}, 'access_token': None, 'refresh_token': None})
+            self.assertEqual(run('chatgpt-sign-in', *args, side_effect=lambda url: self.openai.browser(url, 'oaiapp_2' if '--another' in args else 'oaiapp_1') and True)[0], 0)
+            self.assertEqual(self.record()['background'], yes)
         self.assertEqual(run('chatgpt-sign-out'), (0, 'Signed out.\n'))
         self.assertEqual(run('chatgpt-sign-in', return_value=False)[0], 1)
+        with mock.patch.object(command.webbrowser, 'open', side_effect=AssertionError), mock.patch.object(own.Attempt, 'wait', lambda self: 'signed_in'), \
+                mock.patch('machine.engine.own_ai.choose') as choose:
+            code, text = run('chatgpt-sign-in', '--background', '--link', '--use')
+            self.assertEqual((code, text.splitlines()[-1], choose.call_args.args[1]), (0, 'signed_in', 'chatgpt'))
+            self.assertIn('https://auth.openai.com/', text)
+            choose.side_effect = own_ai.Refused('no')
+            self.assertEqual(run('chatgpt-sign-in', '--link', '--use')[1].splitlines()[-1], 'no_answer')
         self.assertEqual(run('chatgpt-sign-in', config={own.FLAG: False})[0], 2)
 
 

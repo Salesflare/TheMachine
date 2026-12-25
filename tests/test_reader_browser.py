@@ -51,10 +51,14 @@ class Readers(unittest.TestCase):
 
     def test_with_openclaw_or_a_browser_of_its_own_nothing_changes(self):
         on = {'accounts': []}
-        for config, account in ((on, {}), (self.config, {'browser_cdp': 'http://127.0.0.1:9300'}), (self.config, {'browser_profile': 'second'})):
+        for config, account in ((on, {}), (on, {'browser_profile': 'second'}), (self.config, {'browser_cdp': 'http://127.0.0.1:9300'})):
             with self.subTest(account=account), reader_browser.env(config, account, 'X_INBOX') as env:
                 self.assertIsNone(env)
         self.ready.assert_not_called()
+
+    def test_a_browser_that_only_openclaw_can_open_is_away(self):
+        with self.assertRaises(reader_browser.Away), reader_browser.env(self.config, {'browser_profile': 'second'}, 'X_INBOX'):
+            self.fail('read')
 
     def test_every_reader_and_sender_uses_it(self):
         action = {'account_id': 'l', 'kind': 'linkedin'}

@@ -34,6 +34,7 @@
     "atwork": 2050,
     "aioffer": 1100,
     "aisource": 2450,
+    "chatgptask": 3050,
     "chatgptown": 4100,
     "ownai": 2000,
     "telegramown": 1700,
@@ -167,7 +168,7 @@
     "talk": 21200,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 7080,
+    "whatsnew": 7130,
     "trynext": 2150
   },
   "apps": {

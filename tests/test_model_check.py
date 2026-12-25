@@ -12,6 +12,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 from unittest.mock import patch
 
 import model_check as mc
@@ -265,6 +266,17 @@ class Check(unittest.TestCase):
     def due(self, minutes=0):
         with self.later(minutes), self.store.connect() as db:
             return mc.due(mc.last(db), MAIN, mc.sign_in_stamp(self.app.config), dt.datetime.fromisoformat(a.now()))
+
+    def test_our_own_sign_in_that_openai_ended_is_checked_although_nothing_is_ready(self):
+        """Without OpenClaw nobody else says it: this check does, to the owner and in health (signed_out)."""
+        self.ready = False
+        for config, view, checked in (({'openclaw_off': True}, {'ended': True}, True), ({'openclaw_off': True}, {'ended': False}, False), ({}, {'ended': True}, False)):
+            with self.subTest(config=config, view=view), mock.patch.dict(self.app.config, config), mock.patch('machine.app.first_look.own_chatgpt.status', return_value=view), \
+                    mock.patch.object(self.app, 'model_check_run') as run:
+                thread = self.app.model_check_kick()
+                if thread:
+                    thread.join(5)
+                self.assertIs(run.called, checked)
 
     def test_a_sign_in_still_pending_checks_nothing_and_the_first_look_waits(self):
         self.ready = False

@@ -30,7 +30,6 @@ from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
-from machine.credentials import own_chatgpt
 from machine.delivery.deliver import refresh_card
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
@@ -129,7 +128,8 @@ def outlook_photos_ask(db, account, missing, at):
 LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', browser_history.PREPARE)
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
-LIVE_ENGINE = ('own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want')
+LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds',
+               'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want')
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
@@ -844,7 +844,7 @@ class WorkersApp:
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
         self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
-        own_chatgpt.keep_alive(self.config)  # The Machine's own ChatGPT sign-in, unused for a week: renewed (machine/credentials/own_chatgpt.py)
+        self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet

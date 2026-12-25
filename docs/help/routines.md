@@ -55,6 +55,13 @@ With No limit, the daily cap on messages the small model checks and your usage b
 
 Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots, What changed? and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
+With GitHub or Stripe connected, the list starts with an example of a routine that runs when something happens:
+
+- “Whenever a check fails on main in GitHub, tell me what broke and why”
+- “Whenever a Stripe payment fails, draft a friendly email to the customer”
+
+**Add** shows its test against history first, and **Add** there keeps it. What it tells you is on its card and in a notification; a draft waits for you on a to-do. The example goes away once a routine of yours runs on that service.
+
 When a lot of newsletters come in and Newsletter cleanup is off (25 or more in a week, from at least 5 senders), a line above your to-dos says how many came and what it would do, with **Turn it on** and **No thanks**.
 
 Spam cleanup is offered the same way when 5 or more mails were moved to spam by hand in a week. **Turn it on** adds it as **Add** does here. **No thanks** means it isn’t offered again, and a template you had before never is.
@@ -187,7 +194,11 @@ After a good run, your Machine may write itself a recipe for the reading that is
 
 When your Machine was off or busy, a missed run isn't stacked: only the newest one runs, once. Each date runs once, even after a restart.
 
-Routines run one at a time and wait when your AI plan's usage is low, like all background work. **Run now** runs it right away, ahead of scheduled runs; its result shows on the card when it is ready. A run that gets stuck or can't start that day shows as didn't work, and the next run tries again.
+A routine starts within about a minute of its time. Two at the same time run one after the other, and all of them wait when your AI plan's usage is low, like all background work.
+
+On a small computer with OpenClaw, a routine can wait for a check of your messages to end, up to half an hour.
+
+**Run now** runs it right away, ahead of scheduled runs; its result shows on the card when it is ready. A run that gets stuck or can't start that day shows as didn't work, and the next run tries again.
 
 When a run is cut off, by a restart, a lost connection or an AI service that is too busy, your Machine tries it again the same day: after 1, 10, 30 and 120 minutes, and at your AI plan's limit once there is room. The card says when. It is still that date's one run, so you never get two results. Don't want to wait? Press **Run now**.
 
