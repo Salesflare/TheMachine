@@ -23,6 +23,7 @@ import json
 import re
 import sqlite3
 
+from machine import timing
 from machine.graph import core as graph, labels
 from machine.shared_graph import core as shared_graph
 import timeutil
@@ -188,8 +189,10 @@ def held_check(db, area=None, few=False, own=None):
     def call(r):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
-            loaded['hidden'] = set(graph.hidden_event_ids(db)) if own is None else set()
-            loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
+            with timing.phase('only_you_load'):
+                loaded['hidden'] = set(graph.hidden_event_ids(db)) if own is None else set()
+                loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
+            timing.loaded('only_you', len(loaded['hidden']))
             try:
                 loaded['calls'] = {} if few else {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:

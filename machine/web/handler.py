@@ -49,7 +49,7 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, slow_page, view_is, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, sizes, slow_page, view_is, waited
 from machine.web import comments
 from machine.web import graph_page
 from machine.web import status_delta
@@ -289,6 +289,7 @@ def make_handler(app):
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
             if timing.get('view'):  # which of the pages on one path it was (Graph: mine, team, a person): a fixed word, never whose
                 phases = f' view={timing["view"]}' + phases
+            phases += sizes(timing)
             read = busy_threads.disk_read()
             phases += f' read={(read - timing["disk"]) / 1e6:.0f}MB' if read is not None and timing.get('disk') is not None else ''
             phases += busy_threads.line(self.started)
@@ -671,7 +672,8 @@ def make_handler(app):
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
             full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent, 'agent': self.headers.get('User-Agent')})
             cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
-            card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
+            with phase('status_explained'):
+                card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
             shown = dashboard_status({**full, 'suggestions': cards})  # its own copies of the cards
             if 'desk' in args:
                 for card in shown.get('suggestions') or []:
