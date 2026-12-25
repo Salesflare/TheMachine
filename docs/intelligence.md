@@ -1447,7 +1447,8 @@ and far above, the smallest models followed what they had read last instead. So 
   (`evals/regeneration/draft_language_calibrate.py`).
 
 In The Machine's own engine a save is also looked at (`machine/engine/checks.py`): text for the owner that is clearly in another language, or a
-draft that is, goes back to the run once. The same again is saved as it is.
+draft that is, goes back to the run once, and so does a blocker's reason. A line of a few words counts only when it is plainly English. The same again
+is saved as it is.
 
 ## What a prompt reads
 

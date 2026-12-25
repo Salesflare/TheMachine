@@ -183,6 +183,24 @@ class Languages(unittest.TestCase):
         self.assertIsNone(self.look({**good, 'reply': 'It is on the to-do and you can send it.'}, asked='Can you do this for me and send it to them?'), 'they wrote in English themselves')
         self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
 
+    def test_a_line_of_a_few_words(self):
+        for home, right, wrong in (('nl', ('Kies een printer', 'Lees “The State of the Art”', 'Open The Machine', 'Reviewen'), ('review the comparison', 'Please choose which printer to buy.')),
+                                   ('de', ('Drucker auswählen', 'Welches Angebot soll ich Priya empfehlen?', 'Review von Offer B'), ('Which offer do you want me to recommend to Priya?',)),
+                                   ('pt-BR', ('Confira e envie a resposta à Priya.', 'Checklist'), ('Revise the recommendation and send Priya a reply.',)),
+                                   ('ja', ('Priyaに返信', 'OK'), ('Which printer matters more: lower cost, or color printing?',)), ('en', ('review the comparison',), ())):
+            for text in right:
+                self.assertIsNone(checks.other_language({'needs': text}, lambda action: (), home), text)
+            for text in wrong:
+                self.assertIn('(needs) is in English', checks.other_language({'needs': text}, lambda action: (), home), text)
+
+    def test_a_blockers_reason_is_said_again_right(self):
+        run = types.SimpleNamespace(checked=False, read=[], before=(), told=(), held=None)
+        stuck = [json.dumps({'action': 'preparation_blocked', 'args': {'reason': text}}) for text in ('Gmail is not there, so the reply could not be made. Try it again later.', 'Gmail reageert niet, probeer het later opnieuw.')]
+        self.assertIn('(reason) is in English', checks.before(run, 'assistant_signals', stuck[0], NOW, home='nl'))
+        run.held = {'arguments': stuck[0]}
+        self.assertEqual(checks.instead(run, {'arguments': stuck[1]})['arguments'], stuck[1])  # not the held one again
+        self.assertIsNone(checks.before(run, 'assistant_signals', stuck[1], NOW, home='nl'))
+
     def test_held_once_and_a_lookup_that_breaks_stops_nothing(self):
         run = types.SimpleNamespace(checked=False, read=[('told', MAIL)], before=(), told=(), held=None)
         asks = json.dumps({'action': 'prepare', 'args': {'body': 'Your reply to Mark is ready and it is on the to-do.', 'outcome': 'done'}})

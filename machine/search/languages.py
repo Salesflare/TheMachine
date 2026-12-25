@@ -53,6 +53,8 @@ CLOSE = ({'Danish', 'Norwegian', 'Swedish'}, {'Czech', 'Slovak'}, {'Spanish', 'P
 SCRIPTS = (('Greek', '\u0370', '\u03ff'), ('Hebrew', '\u0590', '\u05ff'), ('Arabic', '\u0600', '\u06ff'), ('Hindi', '\u0900', '\u097f'), ('Thai', '\u0e00', '\u0e7f'),
            ('Japanese', '\u3040', '\u30ff'), ('Korean', '\uac00', '\ud7af'), ('Chinese', '\u4e00', '\u9fff'))  # Japanese before Chinese: it has both
 WORD = re.compile(r'[^\W\d_]+')
+QUOTED = re.compile(r'“[^”]*”|„[^“”]*[“”]|«[^»]*»|"[^"]*"|‘[^’]*’|「[^」]*」|`[^`]*`|\*\*[^*]*\*\*|https?://\S+')
+SHORT_ENGLISH = frozenset('the and are have with this that you your they would for from what when our can to does please which who how should could want if these there more with one but than has'.split())  # hardly one is a word of another dashboard language
 KEPT, LOCK = {}, threading.Lock()
 
 
@@ -68,6 +70,18 @@ def told(text):
         return None
     near = next((c for c in CLOSE if best[0][1] in c and best[1][1] in c), None)
     return best[0][1] if best[0][0] - best[1][0] >= AHEAD or near and best[0][0] > best[1][0] else None
+
+
+def slipped(text, home):
+    """Whether a line of a few words, too short for `told`, is in English while it should be in home ('Dutch'): two small English words, or a plain
+    "the", and none of home's own. What is quoted, or a name with a capital ("The Machine"), doesn't count."""
+    text = QUOTED.sub(' ', str(text or ''))
+    words = set(WORD.findall(text))
+    low = {w.lower() for w in words}
+    script = next(((first, last) for name, first, last in SCRIPTS if name == home), None)
+    if home == 'English' or low & SMALL.get(home, frozenset()) or script and any(script[0] <= c <= script[1] for c in text):
+        return False
+    return 'the' in words or len(low & SHORT_ENGLISH) >= 2
 
 
 def told_newest(texts):
