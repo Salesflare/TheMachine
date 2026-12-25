@@ -677,6 +677,14 @@ class Chrome:
         except Trouble:
             return None
 
+    def alone(self, tab, ref):
+        """The language around a form's only button ('' when the page doesn't say); None for any other control."""
+        try:
+            element, frame, session = self.element(tab, ref)
+            return self.run(tab, frame, session, '(e) => machine.alone(e)', element)
+        except Trouble:
+            return None
+
     def has(self, tab, text):
         return any(self._has(tab, frame, session, text) for frame, session in self.frames(tab))
 

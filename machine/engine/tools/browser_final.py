@@ -16,6 +16,9 @@ FINAL = re.compile('|'.join((
     r'\bpaga|acquista|\bordina|\binvia|pubblica|elimina|annulla|conferma|\bfirma|prenota',
     r'支払|購入|注文|送信|投稿|公開|削除|確定|予約|申し込|결제|구매|주문|보내기|전송|게시|삭제|확인|예약|제출|оплат|купить|заказ|отправ|опублик|удал|отмен|подтверд|支付|付款|购买|下单|发送|发布|删除|确认|提交|预订',
 )), re.I)
+LANGUAGES = ('en', 'nl', 'fr', 'de', 'es', 'pt', 'it', 'ja', 'ko', 'ru', 'zh')  # those of FINAL (docs/sources.md names them)
+GOES_ON = re.compile(r'\b(next|continue|proceed|back|log ?in|sign ?in|save|add|update|show|go|ok|volgende|verder|doorgaan|inloggen|aanmelden|opslaan|suivant|continuer|connexion|enregistrer'
+                     r'|weiter|anmelden|speichern|siguiente|continuar|entrar|guardar|próximo|salvar|avanti|continua|accedi|salva)\b|次へ|ログイン|保存|다음|로그인|저장|далее|войти|сохранить|下一步|继续|登录', re.I)
 SEARCH = re.compile(r'search|find|filter|zoek|cherch|recherch|such|busca|buscar|pesquis|cerca|検索|검색|поиск|搜索', re.I)
 PRESSES = re.compile(r'\.\s*(click|submit|requestSubmit)\s*\(|dispatchEvent|\bfetch\s*\(|sendBeacon|XMLHttpRequest')
 UNREAD = 'it is a step that sends, pays or deletes, so it is never done on a page you haven’t read since. Below is the page as it is now: if it is right, do it as the first step of your next act.'
@@ -45,6 +48,14 @@ def enters(step, control):
     if not (step.get('kind') == 'type' and step.get('submit') or step.get('kind') == 'press' and str(step.get('key')).lower() in ('enter', 'return', 'control+enter', 'meta+enter')):
         return False
     return not control or control.get('kind') != 'searchbox' and not SEARCH.search(str(control.get('name') or ''))
+
+
+def unsaid(name, lang):
+    """Whether a form's only button says nothing to us: no words on it, or in a language FINAL doesn't have. lang: the page's; None:
+    the button isn't a form's only one; '': the page doesn't say, and then a word we know to only go on is enough."""
+    if lang is None or SEARCH.search(str(name or '')):
+        return False
+    return not words(name) or (lang not in LANGUAGES if lang else not GOES_ON.search(str(name)))
 
 
 def final(step, control, reads=False):

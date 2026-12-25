@@ -37,7 +37,10 @@ class Responses:
         if text:
             out += [{'type': 'response.output_text.delta', 'delta': text[:3]}, {'type': 'response.output_text.delta', 'delta': text[3:]},
                     {'type': 'response.output_item.done', 'item': {'type': 'message', 'id': 'm', 'phase': 'commentary', 'content': [{'type': 'output_text', 'text': text}]}}]
-        out += [{'type': 'response.output_item.done', 'item': {'type': 'function_call', 'id': 'f' + i, 'call_id': i, 'name': n, 'arguments': json.dumps(a, ensure_ascii=False), 'status': 'completed'}} for i, n, a in calls]
+        for i, n, a in calls:
+            item, whole = {'type': 'function_call', 'id': 'f' + i, 'call_id': i, 'name': n, 'arguments': ''}, json.dumps(a, ensure_ascii=False)
+            out += [{'type': 'response.output_item.added', 'item': item}, *({'type': 'response.function_call_arguments.delta', 'delta': part} for part in (whole[:5], whole[5:])),
+                    {'type': 'response.output_item.done', 'item': {**item, 'arguments': whole, 'status': 'completed'}}]
         usage = {'input_tokens': 100, 'input_tokens_details': {'cached_tokens': 60, 'cache_write_tokens': 7}, 'output_tokens': 9}
         return sse(*out, {'type': 'response.incomplete' if cut else 'response.completed', 'response': {'usage': usage, **({'incomplete_details': {'reason': 'max_output_tokens'}} if cut else {})}})
 
@@ -333,6 +336,21 @@ class Providers(unittest.TestCase):
                     self.assertEqual(*plain)
                     if not piece:  # one by one, its end may come after the next call went out: that one doesn't wait, and opens another
                         self.assertEqual(len(server.links), 1)  # over the same connection
+
+    def test_a_call_is_told_as_it_is_written(self):
+        """Only of the tools the start names, and nothing of it for a start that names none."""
+        for speaks in SPEAKS:
+            with self.subTest(api=speaks.api):
+                said = self.run_of(self.server(speaks.answer(SAID, CALLS), speaks.answer(SAID)).route(speaks), writes=['mail'])
+                told = [line for line in said if line['type'] == 'writing']
+                if speaks.api == 'ollama':  # gives a call in one piece
+                    self.assertEqual(told, [])
+                    continue
+                self.assertEqual([line.get('new') for line in told].count(True), 1)
+                self.assertIs(told[0]['new'], True)
+                self.assertEqual(json.loads(''.join(line.get('text', '') for line in told)), next(args for _, name, args in CALLS if name == 'mail'))
+                said = self.run_of(self.server(speaks.answer(SAID, CALLS), speaks.answer(SAID)).route(speaks))
+                self.assertNotIn('writing', [line['type'] for line in said])
 
     def test_recorded_answers(self):
         """What GPT-6 on Azure and Claude really sent, with made-up mail: thoughts and two calls, then the answer."""

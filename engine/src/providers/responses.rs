@@ -157,6 +157,8 @@ impl Reader for Answer {
     fn event(&mut self, mut event: Value, hear: Hear) -> Result<Option<Over>, Failed> {
         match event["type"].as_str().unwrap_or_default() {
             "response.output_text.delta" => hear(Event::Text(event["delta"].as_str().unwrap_or_default().to_string())),
+            "response.output_item.added" if event["item"]["type"] == "function_call" => hear(Event::Call(event["item"]["name"].as_str().unwrap_or_default().to_string())),
+            "response.function_call_arguments.delta" => hear(Event::Arguments(event["delta"].as_str().unwrap_or_default().to_string())),
             "response.output_item.done" => {
                 self.some = true;
                 self.item(event["item"].take()).into_iter().for_each(|item| hear(Event::Item(item)));

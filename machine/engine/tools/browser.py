@@ -664,6 +664,8 @@ class Browser:
         control = {**tab.controls.get(ref, {}), **({'name': now} if now is not None else {})} if ref else None
         if at and browser_final.final(step, control, step.get('kind') == 'click' and bool(self.leads(tab, ref))):
             return browser_final.UNREAD
+        if at and step.get('kind') == 'click' and ref and browser_final.unsaid((control or {}).get('name'), self.chrome.alone(tab, ref)):
+            return browser_final.UNREAD
         return None
 
     def placed(self, tab, step):

@@ -1295,6 +1295,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory
 
+    def live_draft(self, job_id):
+        """(the draft of a running to-do as far as it is written; whether it is being written now), for its page and its chat only:
+        nothing is stored, and what is read out or sent comes from the saved to-do (one_turn.py; machine/engine/writing.py)."""
+        if draft := self.one_turn_draft(job_id):
+            return draft, True
+        loop = self.__dict__.get('_own_loop')
+        return loop.draft_of(job_id) if loop else ('', False)
+
     def preparation_progress(self, suggestion_id):
         with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,started_at,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
@@ -1303,14 +1311,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
-        draft = self.one_turn_draft(job['job_id']) if running else ''
-        if draft or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
+        draft, writes = self.live_draft(job['job_id']) if running else ('', False)
+        if writes or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}
         return {'status': job['status'], 'started_at': job['started_at'],
                 'steps': at_work(steps) if feature_flags.on(self.config, 'robot_at_work') else steps,
-                **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
+                **({'draft': draft} if draft else {}),  # while it is written (live_draft)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}
 

@@ -796,6 +796,14 @@ A to-do whose Do it run has been in the browser for 45 seconds or more, or that 
 - What you filled in on a page meanwhile stays: our own engine leaves those fields as they are, also where the to-do says something else, and its result names the difference.
 - The run doesn't notice clicks and typing in the browser's own window, on the computer it runs on. To take over there, stop the run first. This is the same with OpenClaw and with our own engine (`own_loop_browser`).
 
+### Steps that send, pay or delete
+
+On our own engine a run may do several steps in the browser at once. One that can send, pay, book or delete is never among the later ones: the run reads the page as it is by then, and does it as a step of its own. This is a brake besides the approval rules, which stay as they are.
+
+- It goes by the words on the button, in English, Dutch, French, German, Spanish, Portuguese, Italian, Japanese, Korean, Russian and Chinese (`machine/engine/tools/browser_final.py`), and by Enter in a field that isn't for searching.
+- A form's only button counts too when it has no words (an icon), or when the page is in another language. On a page that doesn't say its language, a word that only goes on, like Next or Save, is enough to press it.
+- A button that says something else than when the run read it, or that stands on another row, is never pressed.
+
 ### View in browser
 
 A ready to-do whose Do it run worked on a page in the assistant's browser (filled in a form, prepared something to submit, pay or book) gets **View in browser**.

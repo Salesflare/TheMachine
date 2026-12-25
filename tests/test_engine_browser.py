@@ -313,6 +313,24 @@ class Pages(unittest.TestCase):
         self.assertNotIn('opened', said)
         self.assertIn('opened June contract', self.act('click', ref=edit))
 
+    def test_a_forms_only_button_that_says_nothing_to_us_is_not_a_later_step(self):
+        """No words on it, or a language the list of final words doesn't have: read first. Any other button is pressed as before."""
+        go = 'Stopped before step 2 of 2'
+        for lang, button, stops in (('en', '<button aria-label="">\u2192</button>', True), ('en', '<button><svg width="20" height="20"></svg></button>', True), ('pl', '<button>Zapisz</button>', True),
+                                    ('', '<button>Zapisz</button>', True), ('', '<button>Next</button>', False), ('en', '<button>Next</button>', False), ('nl-BE', '<button>Volgende</button>', False),
+                                    ('en', '<button type="button" id="two" onclick="say(1)">x</button><button>\u2192</button>', True), ('en', '<button>\u2192</button><button>\u2190</button>', False),
+                                    ('pl', '<input type="search" aria-label="Q"><button>\u2192</button>', False), ('pl', '</form><button onclick="say(1)">Zapisz</button>', False)):
+            with self.subTest(lang=lang, button=button):
+                self.open('/chat')
+                self.b.chrome.evaluate(self.b.tab, '() => { document.documentElement.lang = %s; const d = document.createElement("div"); d.innerHTML = %s; document.body.append(d); d.addEventListener("submit", e => { e.preventDefault(); say("pressed") }) }'
+                                       % (json.dumps(lang), json.dumps(f'<form><input aria-label="Who">{button}</form>')))
+                self.b.call({'action': 'snapshot'})
+                buttons = [c for c in self.b.tab.controls.values() if c['kind'] == 'button' and c['name'] not in ('Emoji', 'x')]
+                said = self.act('batch', actions=[{'kind': 'type', 'name': 'Who', 'text': 'Ada'}, {'kind': 'click', 'ref': f"e{buttons[0]['id']}"}])
+                (self.assertIn if stops else self.assertNotIn)(go, said)
+                if stops:
+                    self.assertNotIn(go, self.act('click', ref=f"e{buttons[0]['id']}"))  # as a step of its own it is done
+
     def test_enter_that_can_send_is_not_a_later_step(self):
         self.open('/chat')
         said = self.act('batch', actions=[{'kind': 'click', 'name': 'Emoji'}, {'kind': 'type', 'name': 'Message', 'text': 'Hello', 'submit': True}])

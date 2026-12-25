@@ -149,6 +149,7 @@ function chatQuestion(s){const body=String(s.body||'').trim(),offer=CHAT_OFFER.e
  return {ask,offer:ask&&offer?offer[1]:'',body:ask&&offer?rest:body}}
 // what is unfolded (steps, long messages, drafts, diffs, repeated taps), kept through a poll
 const chatOpenSet=new Set();
+let chatWrote='';  // the to-do whose draft was shown here while it was written, until the saved one is
 // What is unfolded on screen right now, read before the thread is built again: the toggle event that records a fold
 // comes a moment after it opens or closes, so a repaint in between (a poll, a draft preview loading) would undo it.
 // Only from this chat's own thread, since the keys are positions in it.
@@ -292,6 +293,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
    const parts=html`${ds.map((d,m)=>{const dk=k+':d'+m,ls=liveOf(d),went=wentOut(d),liveSent=ls?.st.status==='sent'&&(snoozeUnverified(ls.st)||ds[1]||!rows[n+1]?.sent),last=d===newest&&!went&&s?.status==='prepared',not=!last&&outcome.get(d)==='not';
     if(ls?.st.owner_cancelled&&latest.get(ls)===d)return chatSendEdit(s,ls);
     const before=prev&&!ds.includes(prev)&&prev.kind===d.kind&&!wentOut(prev)&&prev.body!==d.body?chatDiff(prev.body,d.body):null;prev=d;
+    if(d===newest&&chatWrote===s?.id){chatOpenSet.add(dk);chatWrote=''}  // the one they saw being written: whole, as it was
     // A final step (Book, Submit): what goes out, whole while it is the one to check, as the owner sees it before the tap
     const to=d.to.length?' to '+d.to.join(', '):'',what=d.kind==='finish'?t('What goes out'):d.reply?'Reply':d.kind==='email'||d.kind==='email_demo'?'Email':d.kind==='whatsapp'?'WhatsApp':d.kind==='telegram'?'Telegram':d.kind==='signal'?'Signal':d.kind==='imessage'?'iMessage':'Message';
     const long=!(d.kind==='finish'&&!quiet)&&chatLong(d.body,quiet?2:4);
@@ -312,12 +314,13 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
  // above. Beside the dots, changing in place on one line (the conversation never moves for it): a run's latest step
  // where its own steps don't reach the chat (Claude Code; chat.step, machine/app/card_chat.py, as on its card), else
  // why it waits (an AI that is busy or away, chat.status_note), and how long since the message once that is a long wait.
+ // The draft a run is saving grows below that while it is written (chat.draft), with no buttons: those come with the saved one.
  // The log is a polite live region: what is beside the dots is what a screen reader hears, else the dots say Working.
  if(chat.active){const you=items.findLast(i=>i.kind==='you'||i.kind==='reply'),wait=you?.kind==='you'&&Date.now()-you.at,
    since=wait>=CHAT_LONG_WAIT&&wait<36e5?new Date(you.at).toISOString():'',note=chat.step?.title||chat.status_note||'';
   const dots=raw(`<div class="bubble typing" ${note?'aria-hidden="true"':'role="status" aria-label="Working"'}><i></i><i></i><i></i></div>`);
   const aside=note||since?html`<span class="chat-live-note">${note?html`<span class="chat-live-say" title="${note}">${note}</span>`:''}${note&&since?html`<span aria-hidden="true"> · </span>`:''}${since?html`<span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</span>`:'';
-  out.push(html`<div class="chat-msg machine chat-live">${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:html`<div class="chat-live-wait">${dots}${aside}</div>`}</div>`)}
+  out.push(html`<div class="chat-msg machine chat-live">${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:html`<div class="chat-live-wait">${dots}${aside}</div>`}${chat.draft?html`<div class="chat-draft chat-writing" aria-live="off"><div class="chat-draft-head"><span>Draft</span></div><div class="chat-writing-text" translate="no">${chat.draft}</div></div>`:''}</div>`)}
  // The run's side of the chat couldn't be read (the Gateway was slow or away) and nothing of it was loaded before:
  // said once the run is over, never as an aside under the typing dots; the next ask (a few seconds) tries again.
  if(chat.unavailable&&!chat.active)out.push(html`<p class="chat-note">I couldn’t load my replies just now. Trying again…</p>`);

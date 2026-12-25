@@ -58,8 +58,11 @@ def _args(arguments):
         said = json.loads(arguments or '{}')
     except ValueError:
         return None, {}
-    if not isinstance(said, dict):
-        return None, {}
+    return of(said) if isinstance(said, dict) else (None, {})
+
+
+def of(said):
+    """(its action, its args) of a call's arguments."""
     args = said.get('args')
     return said.get('action'), {**{k: v for k, v in said.items() if k not in ('action', 'args')}, **(args if isinstance(args, dict) else {})}  # some models leave args out
 
