@@ -146,6 +146,23 @@ class Failures(unittest.TestCase):
         self.old_way_goes_on('turned_down', 'code', 'invalid_grant')
         self.assertTrue(self.app.chatgpt_own_view()['later'])  # the card doesn't ask again
 
+    def test_on_included_ai_the_wait_and_the_refusal_show_too(self):
+        """Seen live, December 2026: signed in with a free plan, and the page said nothing at all."""
+        self.openai.fail[TOKENS] = (400, {'error': 'invalid_grant'})
+        url = self.press()
+        with mock.patch.object(chatgpt_plan, 'takes', return_value=False), mock.patch.object(own, 'stands_in', return_value=False), \
+                mock.patch.object(self.app, 'chatgpt_own_free', return_value=True):
+            self.assertTrue(self.app.chatgpt_own_view()['waiting'])
+            self.paste(self.address(url))
+            view = self.app.chatgpt_own_view()
+            self.assertEqual((view['waiting'], view['problem']), (False, 'turned_down'))
+            self.app._chatgpt_ended_at -= chatgpt_own.EXPLAINED
+            self.assertIsNone(self.app.chatgpt_own_view())
+            self.press()
+            self.app.chatgpt_own_action('chatgpt_own', {'do': 'cancel'}, owner_dashboard=True)
+            self.settled()
+            self.assertIsNone(self.app.chatgpt_own_view())  # stopped by the owner: nothing to explain
+
     def test_the_next_try_after_that_uses_the_client_id_it_got_once(self):
         asked = lambda url: dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))  # noqa: E731
         self.openai.fail[TOKENS] = (400, {'error': 'invalid_grant'})

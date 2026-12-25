@@ -285,6 +285,11 @@ class ModelPacingApp:
                     **({'free_tier': True} if free else {}), **({'standin': True} if offer else {})}
         covered = self.fallback_covers()
         if not covered:
+            # Included AI's month, as its account says, also when no run was refused yet: a question in Help or a chat
+            # (ahead_hold_step). Only said here: work still tries, as a fallback nobody checked yet may take it
+            kept = getattr(self, 'included_budget_seen', (None, None))[1]
+            if models_included(self.config) and month_used_up(kept, time.time()) and not kept.get('over'):
+                return {'window': 'limit', 'until': int(kept['resets_at']), 'name': self.model_name()}
             return None
         status = getattr(self, 'model_status', None) or {}
         limit = getattr(self, 'usage_limit', None)
