@@ -289,6 +289,14 @@ class Unused(Here):
         telegram_cache.own_file(self.config).write_text(json.dumps({'token': '2:our-own'}))
         self.addCleanup(telegram_cache.own_file(self.config).unlink)
         self.assertNotIn('Telegram', ' '.join(openclaw_switch.less(self.config, unused=True)))
+        chat = 'You can’t chat with OpenClaw in Telegram. The Machine’s own bot keeps working.'
+        self.assertNotIn(chat, openclaw_switch.less(self.config))  # OpenClaw has no bot to read
+        del self.settings['channels']['telegram']['proxy']
+        self.write_settings()
+        for lean in (False, True):
+            said = openclaw_switch.less(self.config, lean=lean)
+            self.assertIn(chat, said)
+            self.assertFalse([s for s in said if 'your assistant in Telegram' in s])
 
     def test_what_the_machine_gets_from_it_is(self):
         self.config.update(gbrain={'on': True}, accounts=[{'service': 'android', 'node_id': 'n1'}], own_loop_kinds=['preparation'])

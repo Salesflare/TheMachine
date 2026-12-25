@@ -350,7 +350,8 @@ def less(config, lean=False, unused=False):
         (unused and telegram_on(config) and not own_telegram(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more. ' + GIVE_BOT),
         (unused and telegram_on(config) and not own_telegram(config) and not bot_token(config), 'To-dos no longer come in Telegram. ' + GIVE_BOT),
         (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),
-        (not unused and own_bot(config) and not own_telegram(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.')]
+        (not unused and own_bot(config) and not own_telegram(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.'),
+        (not unused and own_telegram(config) and bot_token(config, theirs=True), 'You can’t chat with OpenClaw in Telegram. The Machine’s own bot keeps working.')]
     return [words for applies, words in said if applies]
 
 
@@ -784,9 +785,10 @@ def own_telegram(config):
     return bool(telegram_bot.own(config))
 
 
-def bot_token(config):
+def bot_token(config, theirs=False):
+    """theirs: OpenClaw's bot, also when The Machine has one of its own."""
     from machine.delivery import telegram_bot
-    return bool(telegram_bot.token(config))
+    return bool(telegram_bot.token({**config, telegram_bot.BEFORE: {}} if theirs else config))
 
 
 def back(path, run=onboarding.run, sleep=time.sleep, force=False, **wait):
