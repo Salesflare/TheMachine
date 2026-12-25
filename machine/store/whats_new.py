@@ -43,7 +43,7 @@ from timeutil import local_day, local_tz, now
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
     {'id': 'drive-changes', 'date': '2026-12-25', 'weight': 2, 'service': 'docs', 'title': 'File it in Google Drive',
-     'text': 'I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it there. If you ask for it yourself, I can do it directly.',
+     'text': 'I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.',
      'art': 'files'},
     {'id': 'analytics-connections', 'date': '2026-12-24', 'weight': 1, 'title': 'Rankshift and Trakkr, under Analytics',
      'text': 'Connect Rankshift or Trakkr, then ask in chat how often AI answers mention your brand, next to your competitors.',

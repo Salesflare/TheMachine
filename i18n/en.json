@@ -2990,7 +2990,7 @@
  "I agree": "I agree",
  "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.": "I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.",
  "I can research and prepare drafts. You approve each send or booking.": "I can research and prepare drafts. You approve each send or booking.",
- "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it there. If you ask for it yourself, I can do it directly.": "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it there. If you ask for it yourself, I can do it directly.",
+ "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.": "I can suggest filing something in Google Drive, with a button. You see where it goes and who can open it. Ask me yourself, and I can do it directly.",
  "I can’t chat here right now. Ask me on the dashboard.": "I can’t chat here right now. Ask me on the dashboard.",
  "I can’t do this with the model that is set up here. Choose another one in Settings, Model, then tap Try again.": "I can’t do this with the model that is set up here. Choose another one in Settings, Model, then tap Try again.",
  "I can’t filter on {}.": "I can’t filter on {}.",

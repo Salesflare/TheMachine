@@ -3,7 +3,7 @@ title: Microsoft OneDrive
 area: connections
 summary: Comments, mentions and tracked changes on your Word files in OneDrive. New docs and edits wait for your OK.
 covers: connector:docs
-code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, machine/sending/drive_writes.py, next_actions.py, onboarding.py
+code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
 ---
 ## What it reads
@@ -120,21 +120,6 @@ Google lets it change only the files you pick for it. The first time, the to-do 
 Formatting, charts, images and Excel or PowerPoint files stay as they are.
 
 For a large file, ask in the chat for the tab, cells or slides you mean. If a file is private to someone else, deleted or an Excel or PowerPoint file, the to-do says so. A Google Drive link works the same way when it is a Google Doc, Sheet or Slides file.
-
-## Files and folders in Google Drive
-
-Your Machine can suggest one of these in Google Drive on a to-do, with a button:
-
-- make a new folder
-- add files to a folder
-- move or rename a file or folder
-- reply to a comment on a file.
-
-The to-do shows the file, the folders and the Google account, and says so when others can open that folder. A suggested change waits until you press the button and confirm. If something changed in Drive since, nothing happens and the to-do says so. These buttons never delete anything and never share a file with anyone.
-
-When you ask for the change yourself and your Machine can make it, it does so directly and tells you what it did.
-
-On your own computer this uses a Google sign-in that already has access to your whole Drive. The Google Docs connection of a hosted Machine reaches only what your Machine made and the docs you picked for it.
 
 ## Google Docs on your own computer
 
