@@ -694,15 +694,32 @@ class Room(unittest.TestCase):
         import random
         dice = random.Random(7)
         for _ in range(20):
-            took = {f'f{n}': dice.choice((150, 250, 300, 500, 950, 1300, 2000)) for n in range(60)}
+            took = {f'f{n}': dice.choice((150, 150, 250, 250, 300, 300, 500, 950, 1300, 2000)) for n in range(60)}
             room, pending, ran, most = runner.Room(0, memory=lambda: (0, 5120), expected=took.get), list(took), [], 0
             while pending or room.running:
-                while pending and len(room.running) < 6 and (not room.running or any(room.fits(name, 5120) for name in pending)):
-                    ran.append(room.take(pending))
+                while pending and len(room.running) < 6 and (name := room.next(pending, 5120)):
+                    pending.remove(name)
+                    room.running.append(name)
+                    ran.append(name)
                     self.assertLessEqual(sum(map(took.get, room.running)), 5120 * runner.Room.SHARE)
                     most = max(most, len(room.running))
                 room.leave(dice.choice(room.running))
             self.assertEqual((sorted(ran), most), (sorted(took), 6))
+
+    def test_a_heavy_file_gets_its_turn_while_lighter_ones_keep_fitting(self):
+        for heavy in (3300, 4500):  # under the share, and more than it by itself
+            room = runner.Room(0, memory=lambda: (0, 5120), pause=0.01, expected=lambda name, heavy=heavy: heavy if name == 'heavy' else 300)
+            room.running.append('first')
+            pending = ['heavy', *(f'light{n}' for n in range(40))]
+            started = []
+            while name := room.next(pending, 5120):
+                pending.remove(name)
+                started.append(name)
+                room.running.append(name)
+                room.leave(room.running[0])  # one ends each time one starts: something light would always fit
+            self.assertEqual(started, [f'light{n}' for n in range(runner.Room.PASSES)])
+            room.leave(room.running[0])
+            self.assertEqual(room.take(pending), 'heavy')
 
     def test_one_gateway_at_a_time_whatever_it_takes(self):
         room, pending = runner.Room(0, memory=lambda: None, alone=frozenset({'g1', 'g2'})), ['g1', 'g2', 'a']

@@ -165,24 +165,42 @@ class Room:
     Unset: no limit.
     With a memory limit of its own (a CI slot has 5 GB): the peaks the running files are expected to have (scripts/test_memory.py;
     more when one took more already) stay together under SHARE of it. The first file in order that still fits starts, so a heavy one
-    waits and lighter ones go on beside it. Nothing starts either while MEMORY of the limit is in use, whoever uses it."""
+    waits and lighter ones go on beside it, at most PASSES of them: then nothing starts before the heavy one. A file that takes
+    more than the share by itself starts when nothing else runs. Nothing starts either while MEMORY of the limit is in use, whoever
+    uses it."""
     MEMORY = 0.6
     SHARE = 0.68  # 3.5 of 5 GB
+    PASSES = 6
 
     def __init__(self, per_core, cores=None, load=None, pause=1.0, memory=None, expected=None, peaks=None, alone=frozenset()):
         self.ceiling = per_core * (cores or os.cpu_count() or 1) if per_core and hasattr(os, 'getloadavg') else 0
         self.load, self.pause, self.held = load or (lambda: os.getloadavg()[0]), pause, 0
         self.memory, self.held_memory = memory or (lambda: None), 0
         self.expected, self.peaks, self.alone = expected or (lambda name: 0), {} if peaks is None else peaks, alone
-        self.running, self.lock = [], threading.Lock()
+        self.running, self.passed, self.lock = [], {}, threading.Lock()
 
     def takes(self, name):
         return max(self.expected(name), self.peaks.get(name, 0))
 
     def fits(self, name, allowed):
-        if name in self.alone and self.alone.intersection(self.running):
-            return False
         return not allowed or self.expected(name) + sum(map(self.takes, self.running)) <= allowed * self.SHARE
+
+    def next(self, pending, allowed):
+        """The first name that may start beside the running ones, or None."""
+        if not self.running:
+            return pending[0]
+        waiting = []
+        for name in pending:
+            if name in self.alone and self.alone.intersection(self.running):
+                continue  # waits for the other one to end, not for memory
+            if self.fits(name, allowed):
+                for heavy in waiting:
+                    self.passed[heavy] = self.passed.get(heavy, 0) + 1
+                return name
+            if self.passed.get(name, 0) >= self.PASSES:
+                return None  # its turn: what runs now ends first
+            waiting.append(name)
+        return None
 
     def take(self, pending):
         """The next of these names (taken off the list), once it may start; None when there are no more."""
@@ -192,8 +210,7 @@ class Room:
                     return None
                 used, allowed = self.memory() or (0, 0)
                 busy = self.running and self.ceiling and self.load() >= self.ceiling
-                name = pending[0] if not self.running else None if busy or used > allowed * self.MEMORY else next(
-                    (name for name in pending if self.fits(name, allowed)), None)
+                name = None if busy or self.running and used > allowed * self.MEMORY else self.next(pending, allowed)
                 if name:
                     pending.remove(name)
                     self.running.append(name)
