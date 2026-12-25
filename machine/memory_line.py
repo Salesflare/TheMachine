@@ -16,6 +16,7 @@ import time
 from machine.config import LOG
 from machine.search import embeddings
 
+LAYER = 3  # over search, for the size of its index
 EVERY = 3600  # seconds
 _NUMBERS = ('arena', 'ordblks', 'smblks', 'hblks', 'hblkhd', 'usmblks', 'fsmblks', 'uordblks', 'fordblks', 'keepcost')
 
