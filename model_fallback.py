@@ -25,7 +25,7 @@ import model_budget
 import model_family
 from models import background_swap
 from machine import openclaw_gateway
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, ours_first
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -126,6 +126,10 @@ def turn(config, model=None, run=openclaw_cli.run):
             return False, {'error': {'message': str(error)}}, ''
     if openclaw_off.on(config):
         return without_openclaw(config, model or configured(config)[0])
+    if run in (openclaw_cli.run, openclaw_cli.try_run) and ours_first.works(config, model or configured(config)[0]):
+        found = without_openclaw(config, model or configured(config)[0])
+        if found[0]:  # else OpenClaw is asked too: work that ours can't do goes there, and it has the provider's own words
+            return found
     if openclaw_gateway.wait(config) is None:  # a starting Gateway: the command's startup cleanup would end it
         raise ConnectionRefusedError  # still starting after openclaw_gateway.READY: not reached (model_check.NOT_REACHED)
     binary = str((config or {}).get('openclaw') or 'openclaw')

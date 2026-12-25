@@ -39,7 +39,7 @@ from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 from machine.setup import service  # noqa: E402
 import support  # noqa: E402
-from machine import openclaw_cli, openclaw_off, todo_states
+from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 from machine.runs import going
@@ -93,6 +93,7 @@ def load_config(path):
             TZ = timeutil.zone(config['timezone'])
         assistant.locale_prefs.configure(config)
         openclaw_cli.closed = openclaw_off.on(config)
+        openclaw_use.start(config)
         return config
     except OSError as error:
         raise CliError(f'Cannot read config {path}: {error.strerror}') from None

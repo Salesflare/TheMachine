@@ -13,7 +13,8 @@ from unittest import mock
 import fake_openai
 import help_chat
 import model_service
-from machine import chatgpt_plan
+from machine import chatgpt_plan, signin_search
+from machine.ai import photo_reading
 from machine.app import family_questions, one_turn, search_ask
 from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
@@ -106,7 +107,7 @@ class Plan(unittest.TestCase):
         """A new one-shot turn: put its purpose in chatgpt_plan.OWN only when the owner, or their Machine for them, starts it;
         else here, with the ones another person starts."""
         others = {'family_question'}
-        used = {word for rel in MODEL_RUN_SITES for word in re.findall(r"purpose='([a-z_]+)'", (ROOT / rel).read_text(encoding='utf-8'))}
+        used = {word for rel in (*MODEL_RUN_SITES, 'machine/ai/photo_reading.py') for word in re.findall(r"purpose='([a-z_]+)'", (ROOT / rel).read_text(encoding='utf-8'))}
         used -= {'preparation', 'review', 'routine', 'run', 'todo_chat', 'talk', 'chat', 'ask'}  # memory_use's own column
         self.assertEqual(used | {'help'}, chatgpt_plan.OWN | others)
         self.assertFalse(chatgpt_plan.OWN & others)
@@ -128,10 +129,98 @@ class Plan(unittest.TestCase):
 
     def test_only_a_model_the_account_lists_and_a_level_it_knows(self):
         self.down('model', model='openai/gpt-other')
-        self.down('level', thinking='max')
+        self.down('level', thinking='enormous')
         self.assertEqual(self.sent(), [])
         self.assertEqual(self.run_turn(thinking='off'), 'Ready')
         self.assertEqual(json.loads(self.sent()[0][0])['reasoning'], {'effort': 'none'})
+
+    def body(self):
+        return json.loads(self.sent()[-1][0])
+
+    def test_the_highest_levels_are_the_highest_effort_the_model_takes(self):
+        for name, effort in (('gpt-6.2-sol', 'max'), ('gpt-6-astra', 'high'), ('gpt-5.5', 'xhigh')):
+            chatgpt_plan.forget()
+            self.openai.models = [{'slug': name, 'display_name': name, 'visibility': 'list'}]
+            for level in ('max', 'ultra'):
+                self.assertEqual(self.run_turn(model='openai/' + name, thinking=level), 'Ready')
+                self.assertEqual(self.body()['reasoning'], {'effort': effort}, name)
+
+    def test_a_picture_goes_along(self):
+        self.assertEqual(self.run_turn(purpose='photo', images=[(b'a photo', 'image/png')]), 'Ready')
+        self.assertEqual(self.body()['input'][0]['content'], [{'type': 'input_text', 'text': 'Hello'},
+                         {'type': 'input_image', 'image_url': 'data:image/png;base64,YSBwaG90bw=='}])
+        self.assertFalse(REFUSED & set(self.body()))
+        self.openai.models = [{'slug': 'gpt-6-codex-spark', 'display_name': 'Spark', 'visibility': 'list'}]
+        chatgpt_plan.forget()
+        self.down('images', model='openai/gpt-6-codex-spark', images=[(b'a photo', 'image/png')])  # reads words only
+        self.assertEqual(len(self.sent()), 1)
+
+    def test_a_search_is_one_look_in_openais_index_and_always_looks(self):
+        self.assertEqual(self.run_turn(purpose='meeting_prep', search=True), 'Ready')
+        body = self.body()
+        self.assertEqual(body['tools'], [{'type': 'web_search', 'external_web_access': False, 'search_context_size': 'low'}])
+        self.assertEqual(body['tool_choice'], 'required')
+        self.assertFalse(REFUSED - {'tools'} & set(body))
+        self.run_turn()
+        self.assertNotIn('tools', self.body())
+
+    def test_a_refused_picture_search_or_level_leaves_the_plain_turns_alone(self):
+        def refuse(raw):
+            body = json.loads(raw)
+            special = body.get('tools') or len(body['input'][0]['content']) > 1 or body.get('reasoning', {}).get('effort') in ('max', 'xhigh')
+            return (400, {'error': {'code': 'unsupported', 'message': 'private words'}}) if special else None
+        self.openai.fail[CALL] = refuse
+        for more in ({'images': [(b'a photo', 'image/png')]}, {'search': True}, {'thinking': 'max'}):
+            with self.subTest(sorted(more)):
+                before = len(self.sent())
+                with self.assertLogs('personal-assistant', 'DEBUG') as said:
+                    self.down('http_400', **more)
+                self.assertIn('http_400', '\n'.join(said.output))
+                self.assertNotIn('private words', '\n'.join(said.output))
+                self.down('resting', **more)
+                self.assertEqual(len(self.sent()), before + 1)
+                self.assertEqual(self.run_turn(), 'Ready')
+
+    def test_a_used_up_plan_also_stops_a_picture(self):
+        self.openai.fail[CALL] = (429, {'error': {'code': chatgpt_plan.LIMIT}})
+        with self.assertRaises(help_chat.Unavailable):
+            self.run_turn(images=[(b'a photo', 'image/png')])
+
+    def test_a_photo_is_read_on_the_plan_and_by_openclaw_when_it_is_refused(self):
+        own.set_background(self.config, True, 'Also by itself.')
+        path = self.openclaw.with_name('photo.png')
+        path.write_bytes(b'\x89PNG\r\n\x1a\nmade up')
+        self.openai.stream = [('response.output_text.delta', {'delta': 'Description: A receipt.\nText: Total 7.40'}), self.openai.stream[-1]]
+        openclaw = mock.Mock(return_value=mock.Mock(returncode=0, stdout=json.dumps({'ok': True, 'outputs': [{'text': 'Description: By OpenClaw'}]}), stderr=''))
+        seen = {}
+        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw, seen), ('A receipt.', 'Total 7.40'))
+        self.assertEqual((seen['model'], seen['tokens_in'], openclaw.call_count), ('gpt-fake', 9, 0))
+        self.openai.fail[CALL] = (400, {})
+        self.assertEqual(photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)[0], 'By OpenClaw')
+        own.set_background(self.config, False)
+        chatgpt_plan.forget()
+        calls = len(self.sent())
+        photo_reading.describe(self.config, path, 'openai/gpt-fake', openclaw)  # no second yes: its own work stays off the plan
+        self.assertEqual(len(self.sent()), calls)
+
+    def test_a_first_meeting_is_searched_on_the_plan_and_through_the_gateway_when_it_is_refused(self):
+        own.set_background(self.config, True, 'Also by itself.')
+        config = {**self.config, 'database': str(self.openclaw.with_name('events.sqlite'))}
+        page = {'title': 'Team', 'url': 'https://globex.example/team', 'text': 'Sam Rivera runs operations at Globex Labs.', 'published': ''}
+        ask = {'about': 'person', 'name': 'Sam Rivera', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam Rivera" "Globex Labs"'}
+        self.openai.stream = [('response.output_text.delta', {'delta': json.dumps({'results': [page]})}), self.openai.stream[-1]]
+        gateway = mock.Mock(return_value=mock.Mock(returncode=0, stdout=json.dumps({'ok': True, 'text': json.dumps({'results': [{**page, 'title': 'Gateway'}]})})))
+        self.addCleanup(signin_search._tried.clear)
+        signin_search._tried.clear()
+        with mock.patch.object(signin_search, 'provider_set_up', return_value=False):
+            self.assertEqual([r['title'] for r in signin_search.search(config, ask, run=gateway)], ['Team'])
+            self.assertEqual((gateway.call_count, self.body()['reasoning']), (0, {'effort': 'low'}))
+            signin_search._tried.clear()
+            self.assertIsNone(signin_search.search(config, {**ask, 'lookups': False}, run=gateway))
+            self.openai.fail[CALL] = (403, {})
+            signin_search._tried.clear()
+            self.assertEqual([r['title'] for r in signin_search.search(config, ask, run=gateway)], ['Gateway'])
+        self.assertEqual((gateway.call_count, len(self.sent())), (1, 2))
 
     def test_a_token_turned_down_is_renewed_once(self):
         self.openai.good.clear()

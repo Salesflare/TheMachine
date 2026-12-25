@@ -7,7 +7,7 @@ import json
 import re
 import subprocess
 
-from machine import openclaw_off
+from machine import openclaw_off, openclaw_use
 from machine.config import ROOT
 from machine.model_usage import node_bin, node_env
 from machine.services import TELEGRAM_APPS
@@ -143,6 +143,7 @@ class Android:
     def snapshot(self):
         if openclaw_off.on(self.config):  # its Gateway has the phone
             raise SourceError('android_gateway_unavailable', retry_after=3600)
+        openclaw_use.note()
         try:
             result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'android-notifications.mjs'),
                                      self.account['node_id']], env=node_env(self.config), capture_output=True, text=True, timeout=25)

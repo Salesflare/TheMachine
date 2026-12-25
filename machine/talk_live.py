@@ -45,7 +45,7 @@ from pathlib import Path
 import locale_prefs
 from machine import readback
 import timeutil
-from machine import openclaw_off
+from machine import openclaw_off, openclaw_use
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
@@ -1086,6 +1086,7 @@ class Held:
     conversation ends (the Gateway drops a session when its connection closes). One JSON line in, one line out."""
 
     def __init__(self, node, env):
+        openclaw_use.note()
         self.process = subprocess.Popen([node, str(ROOT / 'helpers' / 'talk-live-run.mjs'), '--hold'], env=env, stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.lines = queue.Queue()
@@ -1138,6 +1139,7 @@ class Talk:
     def helper(self, request, env, timeout=40):
         if openclaw_off.on(self.config):
             return {'error': 'unavailable', 'reason': 'other'}
+        openclaw_use.note()
         try:
             result = self.run([self.config.get('_node') or 'node', str(ROOT / 'helpers' / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
                               capture_output=True, text=True, timeout=timeout)

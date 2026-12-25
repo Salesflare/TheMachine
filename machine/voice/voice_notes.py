@@ -69,15 +69,7 @@ def ready(config, run=openclaw_cli.try_run):
     openclaw_cli.SlotBusy when another `openclaw` command runs: not known yet, asked again on a later step."""
     if voice_input.direct(config, picked=False):
         return True
-    try:
-        result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
-                     capture_output=True, text=True, timeout=90)
-        providers = json.loads(result.stdout)
-    except openclaw_cli.SlotBusy:
-        raise
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return False
-    return isinstance(providers, list) and any(isinstance(p, dict) and p.get('configured') is True for p in providers)
+    return any(p.get('configured') is True for p in voice_input.providers(config, run))
 
 
 def transcribe(config, path, run=openclaw_cli.try_run, seen=None):

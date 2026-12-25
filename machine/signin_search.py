@@ -9,8 +9,8 @@ by default: only plain English words, the owner's Daily digest topics and a year
 one search and no other tool, and keeps no session:
 
 - Claude: Claude Code's print mode with its web search as the only tool (claude_print.search).
-- ChatGPT: one request with OpenAI's hosted search as the only tool (openclaw-plugin/web-search.ts), through the
-  Gateway's own sign-in. OpenClaw's setting for it (tools.web.search.openaiCodex) stays off: that would add the search to
+- ChatGPT: one request with OpenAI's hosted search as the only tool, on this app's own sign-in (machine/chatgpt_plan.py), else
+  through the Gateway's (openclaw-plugin/web-search.ts). OpenClaw's setting for it (tools.web.search.openaiCodex) stays off: that would add the search to
   every turn on the model.
 
 What comes back is untrusted: rows of title, address and text, read here, quoted in the briefing's turn and checked there
@@ -19,6 +19,7 @@ ChatGPT the addresses are those the answer names: OpenClaw's completion drops wh
 checked against it."""
 import hashlib
 import hmac
+import importlib
 import json
 import os
 from pathlib import Path
@@ -32,7 +33,9 @@ import urllib.parse
 
 import chat_model
 import claude_print
-from machine import model_reply
+import help_chat
+import model_direct
+from machine import chatgpt_plan, feature_flags, model_reply
 from machine.config import LOG
 from models import background_model, openclaw_model
 from machine import openclaw_cli, openclaw_off
@@ -89,6 +92,8 @@ def provider_set_up(config, run=openclaw_cli.try_run):
     raises openclaw_cli.SlotBusy while another `openclaw` command runs (nothing kept)."""
     if openclaw_off.on(config):
         return False  # with one it could not have been turned off (machine/openclaw_switch.py)
+    if (known := _in_settings(config)) is not None:
+        return known
     command = str((config or {}).get('openclaw') or 'openclaw')
     with _lock:
         at, known = _providers.get(command, (None, None))
@@ -107,6 +112,17 @@ def provider_set_up(config, run=openclaw_cli.try_run):
     with _lock:
         _providers[command] = (time.monotonic(), known)
     return known
+
+
+def _in_settings(config):
+    """The same from OpenClaw's own settings, while our own engine is on, which reads them for its runs (machine/engine/tools/search.py). None: can't be told."""
+    if not feature_flags.on(config, 'own_loop'):
+        return None
+    route = importlib.import_module('machine.engine.route')  # far above this one, and only with the flag
+    found = route.theirs(config)
+    if not found or '$include' in json.dumps(found):
+        return None
+    return importlib.import_module('machine.engine.tools.search').by(config, found, {**os.environ, **route.environment(config, found)}, None) == 'provider'
 
 
 def _address(url):
@@ -164,8 +180,19 @@ def signed(config, params, at=None):
     return {**params, 'at': at, 'mac': hmac.new(_key(config).encode(), said, hashlib.sha256).hexdigest()}
 
 
-def _chatgpt(config, text, model, run):
-    """The reply's text of one hosted search through the Gateway (openclaw-plugin/web-search.ts), or None."""
+def _chatgpt(config, text, model, run, ask):
+    """The reply's text of one hosted search, or None: on this app's own sign-in, else through the Gateway on OpenClaw's
+    (openclaw-plugin/web-search.ts)."""
+    if ask.get('lookups') is False:  # Look up work contacts is off; the plugin says no for the same reason
+        return None
+    if chatgpt_plan.takes(config, model):
+        purpose = 'discoveries' if ask.get('about') == 'topic' else 'meeting_prep'
+        try:
+            return chatgpt_plan.run(config, text, model, 'low', timeout=SECONDS, purpose=purpose, search=True)
+        except model_direct.Down:  # not taken, and its code is in the log: today's way
+            pass
+        except help_chat.Unavailable:  # at its limit, or it broke off: not asked twice
+            return None
     params = json.dumps(signed(config, {'prompt': text, **({'model': model} if model else {})}))
     result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', METHOD, '--json', '--timeout', str(SECONDS * 1000),
                   '--params', params], capture_output=True, text=True, timeout=SECONDS + 15)
@@ -198,7 +225,7 @@ def search(config, ask, run=openclaw_cli.try_run, call=None):
         if claude:
             reply, links = claude_print.search(config, text, claude, SECONDS, call)
         else:
-            reply, links = _chatgpt(config, text, model, run), None
+            reply, links = _chatgpt(config, text, model, run, ask), None
         return rows(reply, links) if reply else None
     except openclaw_cli.SlotBusy:
         with _lock:

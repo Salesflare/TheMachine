@@ -5,14 +5,16 @@ OpenClaw's: a one-shot turn (model_service.run) asks OpenAI's public Responses A
 in OpenClaw's Gateway. Do it runs and chats with tools stay on OpenClaw.
 
 A turn is the Machine's own work unless its caller says the owner asked for it (`asked`): that needs the owner's second
-yes. Without a yes, for what another person started (OWN), without the plan, with a model the account doesn't list, with a thinking level only OpenClaw can place,
-or when OpenAI didn't take the call, it raises Down and OpenClaw takes the turn. Once an answer has begun, or may be on its
+yes. Without a yes, for what another person started (OWN), without the plan, with a model the account doesn't list, or when OpenAI didn't take
+the call, it raises Down and OpenClaw takes the turn. A turn can have pictures with it, or one look on the web by OpenAI itself
+(https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations: no sound, and no other tool of theirs). Once an answer has begun, or may be on its
 way, it is never sent again. A usage limit is the owner's to lift: the turn ends there and says so, never around it.
 
 The body holds only what OpenAI's page for this route allows (always streamed, never stored, no output cap). The token is
 in the header of calls to URL and MODELS alone: never in a log, an error, an address, or on to another host."""
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import threading
@@ -47,7 +49,7 @@ OWN = frozenset('''
     ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check draft_language
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
-    opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins
+    opportunities owed_check person_summary photo project_about project_split project_stalled promise_check promise_twins
     reading_digest recurring reorder result_check routine_claim routine_trigger same_item search_answer search_plan secondhand
     settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
@@ -86,21 +88,34 @@ def forget():
         _state.clear()
 
 
-def request(config, text, model, thinking, purpose, client_id, without=()):
-    """The body for this turn, or Down for a level whose effort depends on the model (max, ultra)."""
+def most(name):
+    """The effort for the levels max and ultra: the highest the model takes, as OpenClaw sends it (tests/fixtures/openclaw_thinking.json).
+    What ultra adds in OpenClaw is planning and helpers, which a turn without tools has no use for."""
+    return 'high' if 'astra' in name else 'max' if 'gpt-6' in name else 'xhigh'
+
+
+def request(config, text, model, thinking, purpose, client_id, without=(), images=(), search=False):
+    """The body for this turn, or Down for a level nobody knows. images: (bytes, type) of each. search: it looks on the web once, in
+    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source."""
     name = model_direct.chatgpt_ref(config, model)[1]
     ref = f'{model_direct.PROVIDER}/{name}'
     level = model_direct.level(config, ref, thinking)
     body = {'model': name, 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=ref),
-            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}],
+            'input': [{'type': 'message', 'role': 'user', 'content': [
+                {'type': 'input_text', 'text': text},
+                *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]}],
             'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
     if level == 'off':
         if '-codex' not in name:
             body['reasoning'] = {'effort': 'none'}
     elif level in model_direct.EFFORT:
         body['reasoning'] = {'effort': model_direct.EFFORT[level]}
+    elif level in ('max', 'ultra'):
+        body['reasoning'] = {'effort': most(name)}
     else:
         raise Down('level')
+    if search:
+        body.update(tools=[{'type': 'web_search', 'external_web_access': False, 'search_context_size': 'low'}], tool_choice='required')
     return {key: value for key, value in body.items() if key not in without}
 
 
@@ -146,11 +161,11 @@ def at_limit():
     return Unavailable(i18n.t('Your ChatGPT plan is at its limit. See Usage in ChatGPT’s settings.'), reason='plan_limit')
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, asked=False, opener=None):
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, asked=False, opener=None, images=(), search=False):
     """One turn's reply text. Raises Down (OpenAI has not answered any of it: OpenClaw's path) or help_chat.Unavailable
     (its answer had begun or may be on its way, or the plan is at its limit)."""
     try:
-        return _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener)
+        return _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener, images, search)
     except own_chatgpt.Refused as refused:
         LOG.debug('chatgpt plan call left to OpenClaw code=%s', refused)
         raise Down(str(refused)) from None
@@ -159,7 +174,7 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         raise
 
 
-def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener):
+def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener, images=(), search=False):
     if purpose not in OWN:
         raise Down('not_own')
     deadline = time.monotonic() + float(timeout)
@@ -170,7 +185,12 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
         raise at_limit()
     if state.get('rest', 0) > time.monotonic():
         raise Down('resting')
-    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()))
+    if images and 'spark' in model_direct.chatgpt_ref(config, model)[1]:
+        raise Down('images')  # these read words only
+    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()), images, search)
+    kind = bool(images), search, (body.get('reasoning') or {}).get('effort') in ('max', 'xhigh')  # what not every account or model takes
+    if state.get(kind, 0) > time.monotonic():
+        raise Down('resting')
     sent = False
     for again in (False, True):
         try:
@@ -184,6 +204,9 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
             if status == 401 and not again:  # once more with a new token: nothing was answered
                 token, client_id = own_chatgpt.access(config, not asked, refused=token)
                 continue
+            if any(kind) and status in (400, 403, 404, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # this kind of turn only: plain ones go on
+                state[kind] = time.monotonic() + LISTED
+                raise Down(f'http_{status}') from None
             _turned_down(config, state, client_id, status, code, param)
         except TimeoutError:
             if sent:
@@ -201,6 +224,9 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
         if getattr(down, 'code', None) == LIMIT:
             state['limited'] = time.monotonic() + LIMIT_REST
             raise at_limit() from None
+        if any(kind):
+            state[kind] = time.monotonic() + REST[1]
+            raise
         raise _passing(state, str(down)) from None
     state.update(fails=0, rest=0, limited=0)
     return answer

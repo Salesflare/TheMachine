@@ -9,7 +9,7 @@ import os
 import time
 
 from browser_login import browser_cdp
-from machine import openclaw_gateway
+from machine import openclaw_gateway, openclaw_use
 from machine.credentials import openclaw_side
 
 LAYER = 3
@@ -45,6 +45,7 @@ def key(found):
 def line(config, port, wait):
     """A connection to it, for `wait` seconds in all: asked(method, params) gives the answer, asked.can
     says what it answers. One of NO_ANSWER when there is none."""
+    openclaw_use.note()
     until, path = time.monotonic() + wait, openclaw_side.settings_file(config)
     opens = key(json.loads(path.read_text(encoding='utf-8')))
     socket, count = browser_cdp._Socket(f'http://127.0.0.1:{port}', '', wait, path='/'), 0

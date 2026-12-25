@@ -132,7 +132,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import openclaw_cli, openclaw_off, todo_states
+from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.graph import asked as graph_asked
 from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
@@ -301,6 +301,7 @@ class App(*APP_MIXINS):
 
     def __init__(self, config, config_path=None):
         openclaw_cli.closed = openclaw_off.on(config)
+        openclaw_use.start(config)
         heal_timezone(config, config_path)
         upgrade_accounts(config, config_path)
         set_timezone(config.get('timezone'))
