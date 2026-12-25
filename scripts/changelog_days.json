@@ -1,4 +1,147 @@
 {
+ "2026-12-24": {
+  "added": [
+   {
+    "text": "Machines can run without OpenClaw when that option is enabled",
+    "refs": [
+     "o3891"
+    ]
+   },
+   {
+    "text": "Analytics connections include Rankshift and Trakkr for everyone, plus Search Console on personal computers",
+    "refs": [
+     "o3891"
+    ]
+   },
+   {
+    "text": "Search can answer questions about connected analytics data",
+    "refs": [
+     "o3891"
+    ]
+   },
+   {
+    "text": "People, organizations, and projects can include related files, links, and documents",
+    "refs": [
+     "o3874"
+    ]
+   },
+   {
+    "text": "Assigned support and project work is more likely to become a to-do",
+    "refs": [
+     "o3870",
+     "o3867"
+    ]
+   },
+   {
+    "text": "Reviews show who is expected to act next on each conversation",
+    "refs": [
+     "o3879"
+    ]
+   },
+   {
+    "text": "Search can find matching text in email attachments and other languages, but these options are off by default",
+    "refs": [
+     "o3870"
+    ]
+   },
+   {
+    "text": "Voice notes are transcribed with Included AI for everyone",
+    "refs": [
+     "o3872"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "People, Projects, and Team pages open faster with lots of information",
+    "refs": [
+     "o3877",
+     "o3874",
+     "o3872",
+     "o3862"
+    ]
+   },
+   {
+    "text": "To-do lists load faster, even with large mailboxes",
+    "refs": [
+     "o3884",
+     "o3882"
+    ]
+   },
+   {
+    "text": "Reviews catch more missing or changed details in to-dos",
+    "refs": [
+     "o3884"
+    ]
+   },
+   {
+    "text": "Completed-looking to-dos stay reopenable for a day before closing automatically",
+    "refs": [
+     "o3885"
+    ]
+   },
+   {
+    "text": "Shared email threads load faster when new messages arrive",
+    "refs": [
+     "o3888"
+    ]
+   },
+   {
+    "text": "Chats, actions, and reviews wait for an AI switch instead of failing",
+    "refs": [
+     "o3888"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "A to-do marked done while still open is returned to the open list",
+    "refs": [
+     "o3891"
+    ]
+   },
+   {
+    "text": "Settings no longer show a ChatGPT sign-in or plan when Included AI is in use",
+    "refs": [
+     "o3890"
+    ]
+   },
+   {
+    "text": "A promise is only marked kept by a later message",
+    "refs": [
+     "o3882"
+    ]
+   },
+   {
+    "text": "Private threads stay private during sharing, even without a matching Graph record",
+    "refs": [
+     "o3884",
+     "o3874"
+    ]
+   },
+   {
+    "text": "Removing a connection opens the correct account details",
+    "refs": [
+     "o3882"
+    ]
+   },
+   {
+    "text": "Reconnecting an account no longer imports recent messages a second time",
+    "refs": [
+     "o3867"
+    ]
+   },
+   {
+    "text": "Text entered on a page stays there while the rest of the task loads",
+    "refs": [
+     "o3874"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "e35f4fbc5c7e730408b5a6f9382975447e0c6417",
+  "release": "release-20261224-2218"
+ },
  "2026-12-23": {
   "added": [
    {
