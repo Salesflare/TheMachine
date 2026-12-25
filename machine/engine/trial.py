@@ -106,6 +106,11 @@ def known(config, way):
     return found if (found.window or 0) >= LEAST else None  # the owner made it smaller since
 
 
+def heard(config, way):
+    """Whether this sound model at this address wrote down our made-up clip (hearing.learn)."""
+    return _dict(_all(config).get(_name(way))).get('sound') is True
+
+
 def fitted(way, found):
     """The route with what its server said of it (server). window None: nobody says how much it takes."""
     api = found.get('api') or way.api

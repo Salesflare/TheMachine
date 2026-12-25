@@ -117,8 +117,9 @@ def spoken(app, message, sound):
             with tempfile.TemporaryDirectory(prefix='telegram-voice-') as folder:
                 file = Path(folder) / 'voice.ogg'
                 file.write_bytes(bot.fetched(app.config, sound['file_id']))
-                way = voice_notes.way(app.config, openclaw_cli.run)
-                text = way == 'included' and voice_notes.included(app.config, file) or way == 'openclaw' and voice_notes.transcribe(app.config, file, openclaw_cli.run) or ''
+                way = voice_notes.way(app.config, openclaw_cli.run, app.dictation)
+                text = (voice_notes.included(app.config, file) if way == 'included' else voice_notes.here(app.config, app.dictation, file) if way == 'local'
+                        else way and voice_notes.transcribe(app.config, file, openclaw_cli.run)) or ''
         except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:
             LOG.info('telegram voice not written down error=%s', type(error).__name__)
     if not text:

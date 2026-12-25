@@ -23,6 +23,8 @@ Pick it in **Settings**, **General**, under **Voice input**. A short line there 
 - **On this Machine**: always on your Machine, even when OpenAI is set up.
 - **With OpenAI**: always OpenAI.
 
+Without OpenClaw, a speech-to-text model you listed for your own AI address is used first, once it has written down a short test recording. A ChatGPT plan alone can't do it then, so your Machine does.
+
 A recording is deleted as soon as the text is back.
 
 ## Getting ready

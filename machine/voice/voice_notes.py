@@ -1,7 +1,10 @@
 """A WhatsApp voice note written down: through OpenClaw's own transcription, straight to OpenAI where that is the same, or on
-Included AI through the control plane (`way`). What is kept of it is machine/sources/whatsapp_voice.py, and the audio never is."""
+Included AI through the control plane (`way`). Without OpenClaw: by a speech model of the owner's own, on Included AI, or by the
+one on this computer. What is kept of it is machine/sources/whatsapp_voice.py, and the audio never is."""
 from __future__ import annotations
 
+import array
+import functools
 import json
 import subprocess
 import urllib.error
@@ -9,15 +12,18 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from machine import feature_flags, file_text, openclaw_cli
+from machine import feature_flags, file_text, openclaw_cli, openclaw_off
 from machine.ai.reach import NO_REDIRECTS
 from machine.sources import reading as sources
 import models
+from machine.owner_error import OwnerError
 from machine.voice import voice_input
 
 TEXT_LIMIT = 8000
 TIMEOUT = 180
+LONGEST = 600                  # seconds of a note, as whatsapp_voice.MAX_SECONDS
 FLAG = 'whatsapp_voice_included'  # config.json: voice notes on Included AI (included); on by default
+PIECE = 25                     # seconds, about, of a note for the speech model here at once: whoever dictates meanwhile waits for one of them
 HOLD = 3600                    # seconds, at most, before a control plane that said not now is asked again
 
 
@@ -29,13 +35,73 @@ class NotNow(openclaw_cli.SlotBusy):
         self.wait = wait
 
 
-def way(config, run=openclaw_cli.try_run):
+def way(config, run=openclaw_cli.try_run, voice=None):
     """What writes voice notes down here: 'included' on Included AI, else 'openclaw' when it has an audio provider, or
     None. Raises openclaw_cli.SlotBusy as ready does. OpenClaw isn't asked on Included AI: it lists OpenAI as configured
-    there with no key or sign-in at all, then writes nothing down (OpenClaw 2026.11.33, on a real Machine)."""
+    there with no key or sign-in at all, then writes nothing down (OpenClaw 2026.11.33, on a real Machine). Without OpenClaw a speech model the owner
+    listed comes first, and last 'local': the one on this computer (voice, voice_input.Voice), once it is ready."""
+    if openclaw_off.on(config) and (own := voice_input.direct(config, picked=False)) and own.kind() != 'openai':
+        return 'openclaw'  # what `transcribe` does: here it goes straight there
     if feature_flags.on(config, FLAG) and models.included(config) and _included_url(config):
         return 'included'
-    return 'openclaw' if ready(config, run) else None
+    if ready(config, run):
+        return 'openclaw'
+    return 'local' if openclaw_off.on(config) and voice and _model(voice) and opens(config) else None
+
+
+def _model(voice):
+    """The most accurate one that is ready."""
+    return next((model for model in ('small', 'base') if voice.ready(model)), None)
+
+
+def opens(config):
+    """Whether the engine here can open a voice note: one from before it could, can't."""
+    from machine.engine import host
+    return _opens(str(host.program(config)))
+
+
+@functools.lru_cache(maxsize=4)
+def _opens(program):
+    from machine.engine import hearing
+    return bool(_pcm(program, hearing.CLIP))
+
+
+def _pcm(program, path):
+    """A voice note as 16 kHz mono PCM, or b''. The engine's program opens it, in a process of its own (engine/src/sound.rs): others send these."""
+    try:
+        with open(path, 'rb') as note:
+            made = subprocess.run([program, 'pcm', str(LONGEST)], stdin=note, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return b''
+    return made.stdout if made.returncode == 0 else b''
+
+
+def _pieces(frames):
+    """PIECE seconds each, about: cut where the last 10 seconds of one are quietest, so never in a word."""
+    step, sound = voice_input.RATE // 5, array.array('h', frames)  # 0.2 s
+    while len(sound) > (PIECE + 5) * voice_input.RATE:
+        at = min(range((PIECE - 10) * voice_input.RATE, PIECE * voice_input.RATE, step), key=lambda at: sum(map(abs, sound[at:at + step]))) + step // 2
+        yield sound[:at].tobytes()
+        sound = sound[at:]
+    yield sound.tobytes()
+
+
+def here(config, voice, path, seen=None):
+    """What was said in one clip, by the speech model on this computer: nothing leaves it. The text, or None when it didn't work."""
+    from machine.engine import host
+    model, frames, said, language = _model(voice), _pcm(str(host.program(config)), path), [], None
+    if not model or not frames:
+        return None
+    try:
+        for piece in _pieces(frames):
+            heard = voice.transcribe(piece, model, language, voice_input.timeout_for(len(piece) / 2 / voice_input.RATE))
+            said.append(heard['text'])
+            language = language or heard.get('language')  # the first piece says it for the rest
+    except (OwnerError, voice_input.NotReady):
+        return None
+    if isinstance(seen, dict):
+        seen.update(provider='local', model=model)
+    return file_text.tidy(voice_input.clean(' '.join(said)), TEXT_LIMIT)
 
 
 def _included_url(config):
@@ -69,7 +135,7 @@ def ready(config, run=openclaw_cli.try_run):
     openclaw_cli.SlotBusy when another `openclaw` command runs: not known yet, asked again on a later step."""
     if voice_input.direct(config, picked=False):
         return True
-    return any(p.get('configured') is True for p in voice_input.providers(config, run))
+    return not openclaw_off.on(config) and any(p.get('configured') is True for p in voice_input.providers(config, run))
 
 
 def transcribe(config, path, run=openclaw_cli.try_run, seen=None):

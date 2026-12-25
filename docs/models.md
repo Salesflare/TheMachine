@@ -121,7 +121,7 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   session, and a one-line system prompt. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
 - WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
-  (`openclaw infer audio transcribe`, no model named), so whatever audio provider the Machine has answers: an OpenAI
+  (`openclaw infer audio transcribe`, no model named; without OpenClaw: [voice.md](voice.md#without-openclaw)), so whatever audio provider the Machine has answers: an OpenAI
   key or ChatGPT sign-in, a Google or Deepgram key. A Machine on Included AI with `whatsapp_voice_included`
   on always sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
   nothing of it. With neither route they wait, and stay "Sent audio".
@@ -248,6 +248,7 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 - Included AI
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key, or The Machine doesn’t use OpenClaw
+- Without OpenClaw: transcription by a model you listed for an address of your own, or by Mistral, once it wrote down a made-up clip
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
