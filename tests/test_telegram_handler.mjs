@@ -29,7 +29,7 @@ source=source.replace("import { registerFastBrowser } from './fast-browser.ts';"
 source=source.replace("import { registerPurpose } from './purpose.ts';",`import { registerPurpose } from ${JSON.stringify(new URL('../openclaw-plugin/purpose.ts',import.meta.url).pathname)};`);
 source=source.replace("import { registerBrowserTurn } from './browser-turn.ts';",`import { registerBrowserTurn } from ${JSON.stringify(new URL('../openclaw-plugin/browser-turn.ts',import.meta.url).pathname)};`);
 source=source.replace("import { savedReply } from './saved-reply.ts';",`import { savedReply } from ${JSON.stringify(new URL('../openclaw-plugin/saved-reply.ts',import.meta.url).pathname)};`);
-source=source.replace("import { registerSecretRedaction } from './secret-redaction.ts';",'const registerSecretRedaction=()=>{};');
+source=source.replace("import { registerSecretRedaction } from './keep/secret-redaction.ts';",'const registerSecretRedaction=()=>{};');
 source=source.replace("import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';",'const registerReviewRecovery=()=>{};const currentContext=()=>undefined;const currentReviewRun=key=>globalThis.fixtureRuns?.[key];');
 source=source.replace("import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry';",'const definePluginEntry=v=>v;').replace('export default definePluginEntry','globalThis.fixturePlugin=definePluginEntry');
 const fixturePath=join(fixtureDir,'handler.ts');await writeFile(fixturePath,source);
