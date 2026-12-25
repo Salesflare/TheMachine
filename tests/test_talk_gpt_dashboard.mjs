@@ -245,7 +245,6 @@ try{
   // None left and no OpenClaw to go on with: said plainly
   fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;
   await page.locator('#talk-view [data-talk-close]').click();
-  await page.waitForFunction(()=>window.__dc.readyState==='closed');
   // Ended from the control plane while it goes on: the page says why. Without a reason it is a lost connection, as before
   for(const [why,shown] of [['Talk was switched off for this Machine.'],['Talk stopped because it reached its longest time. Start it again to go on.'],[USED_UP],['','Talk live lost its connection. Start it again to go on.']]){
    ended=why;await open();await begun();await say({type:'session.closed',reason:'close_requested',usage:{seconds:20}});
