@@ -1108,6 +1108,8 @@ there, the Machine counts where the messages it cites stood in each.
   could still rank, so results are the same as comparing every stored vector: about 0.3 s over 80,000 vectors, where
   reading each took 0.7 to 0.9 s. The copy follows added, removed and re-embedded vectors through a change log; past
   20,000 vectors a background thread reads it first, while searches compare every vector as before.
+  A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
+  which stand first in that copy.
 
 ### OpenClaw's memory search on the same server
 
