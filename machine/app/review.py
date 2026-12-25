@@ -234,7 +234,7 @@ def review_steps(db, run, agent_db=None, limit=8):
 
 
 KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting', 'meetings'), 'slack.message': ('Slack message', 'Slack messages'), 'teams.message': ('Teams message', 'Teams messages'),
-              'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
+              'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'messenger.message': ('Messenger message', 'Messenger messages'), 'instagram.message': ('Instagram message', 'Instagram messages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
 
 

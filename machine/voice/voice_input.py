@@ -469,7 +469,7 @@ def direct(config, picked=True):
         return None
     from machine.engine import hearing, route  # here: only with the flag
     found = route.settings(config)
-    media = (found.get('tools') or {}).get('media') or {}
+    media = (route.theirs(config).get('tools') or {}).get('media') or {}
     main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
     main = str(main.get('primary') or '' if isinstance(main, dict) else main)
     if media.get('audio') or media.get('models'):

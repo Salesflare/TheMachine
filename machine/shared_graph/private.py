@@ -16,7 +16,9 @@ ADDRESS = re.compile(r'(?<![^@\s<>",;])[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'intercom.conversation')
 # A project's timeline beyond its email threads: meetings and their notes, Intercom conversations and chats. On a board
 # the team sees, or one shared with chosen teammates, they count as shared by being on it (visibility).
-ITEM_KINDS = (*of(timeline='meetings'), *of(timeline='intercom'), *of(timeline='chats'), *graph.DOC_KINDS)  # machine/kinds.py
+# Never the personal chats that come in through the phone's notifications (Messenger, Instagram).
+ITEM_KINDS = (*of(timeline='meetings'), *of(timeline='intercom'), *(k for k in of(timeline='chats') if k not in of(service='android')),
+              *graph.DOC_KINDS)  # machine/kinds.py
 MAIL, ITEMS, MEETINGS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS), frozenset(of(timeline='meetings'))
 # Where a message's people are, for what SQLite can see of a sealed message (message_seal.PLAIN_METADATA: from, to, the
 # member who wrote it, and the thread, chat and channel it is in; cc, a meeting's guests and what kind of chat it is are

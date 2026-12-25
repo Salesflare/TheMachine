@@ -2,11 +2,13 @@
 systemd of their own, or a clean Mac (the clean-install jobs in .github/workflows/ci.yml). Never on a computer with a Machine: it refuses there.
 
 It installs this checkout, looks at what is there, answers Help and a to-do's Do it with a made-up model on this computer, installs
-again as the nightly update does, and fails when anything names or makes something of OpenClaw's."""
+again as the nightly update does, and fails when anything names or makes something of OpenClaw's. Then the same Machine as one that was installed
+with an OpenClaw (a made-up one) takes its AI over from there, works without it, goes back, and starts with OpenClaw's folder deleted."""
 import http.server
 import json
 import os
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -25,12 +27,12 @@ ENV = {**{k: v for k, v in os.environ.items() if not k.startswith(('OPENCLAW_', 
        'ASSISTANT_DASHBOARD_HOST': 'clean.example.ts.net', 'ASSISTANT_CONNECTORS': 'none', 'ASSISTANT_TIMEZONE': 'Europe/Brussels'}
 
 
-def ran(*args, good=(0,)):
+def ran(*args, good=(0,), named=False):
     done = subprocess.run([str(a) for a in args], cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=600)
     said = done.stdout + done.stderr
     print(said, flush=True)
     assert done.returncode in good, f'{args} ended with {done.returncode}'
-    assert 'openclaw' not in said.lower(), f'{args} names OpenClaw'
+    assert named or 'openclaw' not in said.lower(), f'{args} names OpenClaw'
     return said
 
 
@@ -56,6 +58,63 @@ class Model(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(out)))
         self.end_headers()
         self.wfile.write(out)
+
+
+def moved(config, server, act, up, status):
+    """The Machine as one that was installed with OpenClaw: a program that only writes down what it is asked, and its settings."""
+    theirs, asked, key = HOME / '.openclaw', HOME / 'asked-openclaw', 'made-up-key-0123456789'
+    (theirs / 'workspace').mkdir(parents=True)
+    program = HOME / '.local/bin/openclaw'
+    program.write_text(f'#!/bin/sh\necho "$*" >> "{asked}"\n')
+    program.chmod(0o755)
+    gateway = socket.create_server(('127.0.0.1', 0))
+    settings = {'gateway': {'port': gateway.getsockname()[1]}, 'agents': {'defaults': {'model': {'primary': f'included/{MODEL}', 'fallbacks': []}}}, 'tools': {'deny': ['web_fetch']},
+                'browser': {'profiles': {'openclaw': {'cdpUrl': 'http://127.0.0.1:9222'}}},  # no Chrome on this computer
+                'models': {'providers': {'included': {'baseUrl': f'http://127.0.0.1:{server.server_port}/v1', 'api': 'openai-responses', 'apiKey': key, 'models': [{'id': MODEL, 'name': MODEL}]}}}}
+    file = theirs / 'openclaw.json'
+    file.write_text(json.dumps(settings))
+    (DATA / 'skills-catalog.json').write_text('{"skills": []}')  # as the app last read OpenClaw's
+    for left in AI.iterdir():
+        left.unlink()
+    before = {**{k: v for k, v in json.loads((DATA / 'config.json').read_text()).items() if not k.startswith(('openclaw_', 'own_loop')) and k not in ('agent_db', 'attachment_sources', 'chatgpt_own_sign_in')},
+              'openclaw_config': str(file), 'openclaw_state': str(theirs / 'state/openclaw.sqlite'), 'openclaw_workspace': str(theirs / 'workspace')}
+    now = lambda: json.loads((DATA / 'config.json').read_text())  # noqa: E731
+    (DATA / 'config.json').write_text(json.dumps(before, indent=2))
+    ran('assistant', 'service', 'restart', named=True)
+    up()
+    until = time.monotonic() + 60
+    while 'Work is going on' in (said := ran('assistant', 'openclaw', 'unused', good=(1,), named=True)):  # the to-do from before
+        assert time.monotonic() < until, 'the to-do never ended'
+        time.sleep(3)
+    assert f'included/{MODEL} comes along' in said and 'Keep OpenClaw' in said and now() == before and not list(AI.iterdir()), said
+    settings['models']['providers']['included']['baseUrl'] = 'http://127.0.0.1:9/v1'  # an address that doesn't answer
+    file.write_text(json.dumps(settings))
+    ran('assistant', 'openclaw', 'unused', '--yes', good=(1,), named=True)
+    assert now() == before and not list(AI.iterdir()), 'a failed switch left something'
+    settings['models']['providers']['included']['baseUrl'] = f'http://127.0.0.1:{server.server_port}/v1'
+    file.write_text(json.dumps(settings))
+    question = 'How do I snooze a to-do?'
+    for _ in range(2):
+        ran('assistant', 'openclaw', 'unused', '--yes', named=True)
+        up()
+        assert now()['openclaw_off'] == 'unused' and json.loads(file.read_text()) == settings
+        assert {p.name: stat.S_IMODE(p.stat().st_mode) for p in AI.iterdir()} == {'settings.json': 0o600, 'included.key': 0o600}
+        assert key not in (AI / 'settings.json').read_text() + (DATA / 'config.json').read_text()
+        assert act('help_ask', question=question, messages=[{'role': 'user', 'content': question}])['answer'] == 'Ready.'
+        if not _:
+            ran('assistant', 'openclaw', 'back', named=True)
+            up()
+            assert now() == before and not list(AI.iterdir()), 'not as it was'
+    done = asked.read_text()
+    assert 'plugins disable personal-assistant-bridge' in done and 'plugins enable personal-assistant-bridge' in done, done
+    shutil.rmtree(theirs)
+    ran('assistant', 'service', 'restart', named=True)
+    up()
+    assert 'folder is missing or not complete' in status(), 'the dashboard does not say what is missing'
+    assert 'Missing: ~/.openclaw/openclaw.json' in ran('assistant', 'doctor', good=(0, 1), named=True)
+    ran('assistant', 'openclaw', 'unused', '--yes', named=True)
+    assert 'Missing' not in ran('assistant', 'openclaw', 'status', named=True)
+    gateway.close()
 
 
 def main():
@@ -92,14 +151,15 @@ def main():
         except urllib.error.HTTPError as error:
             raise AssertionError(f'{path} {(body or {}).get("action", "")}: {error.code} {error.read()[:300]}') from None
 
-    until = time.monotonic() + 60
-    while True:
-        try:
-            call('/health')
-            break
-        except (OSError, urllib.error.URLError):
-            assert time.monotonic() < until, 'the service did not come up'
-            time.sleep(1)
+    def up():
+        until = time.monotonic() + 60
+        while True:
+            try:
+                return call('/health')
+            except (OSError, urllib.error.URLError):
+                assert time.monotonic() < until, 'the service did not come up'
+                time.sleep(1)
+    up()
     link = ran('assistant', 'open', '--link')
     signed = {'Cookie': call('/open', {'secret': link.split('#')[1].split()[0]})[1]['Set-Cookie'].split(';')[0]}
     signed['X-CSRF-Token'] = json.loads(call('/api/session', **signed)[0])['csrf']
@@ -118,10 +178,11 @@ def main():
     assert 'OpenClaw' not in call('/api/status', **signed)[0], 'the dashboard names OpenClaw'
     ran('./install.sh', '--from-main', '--non-interactive')
     assert not (HOME / '.openclaw').exists(), 'made a folder of OpenClaw\'s'
+    moved(config, server, act, up, lambda: call('/api/status', **signed)[0])
     log = subprocess.run(['assistant', 'service', 'logs', '-n', '2000'], env=ENV, capture_output=True, text=True).stdout
     assert log.strip(), 'the service keeps no log'
     assert 'Traceback' not in log, log[-4000:]
-    print('A Machine without OpenClaw: installed, answered, started a to-do and updated.')
+    print('A Machine without OpenClaw: installed, answered, started a to-do and updated. And one with OpenClaw: moved off it, back, and off it again.')
 
 
 if __name__ == '__main__':

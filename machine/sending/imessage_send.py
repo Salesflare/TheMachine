@@ -90,14 +90,14 @@ class Outbox:
             at = self.seen.get(account_id)
             return at is not None and self.clock() - at <= seconds
 
-    def put(self, account_id, job, chat, body):
+    def put(self, account_id, job, chat, body, **more):
         with self.lock:
             self.items[job] = {'account': account_id, 'chat': chat, 'body': body, 'at': self.clock(), 'taken': False,
-                               'done': threading.Event(), 'result': None}
+                               'done': threading.Event(), 'result': None, 'more': more}
             return self.items[job]
 
-    def take(self, account_id):
-        """The sends waiting for this account's Mac, marked taken; those past TAKE go unsent."""
+    def take(self, account_id, most=None):
+        """The sends waiting for this account's Mac (at most `most`), marked taken; those past TAKE go unsent."""
         out = []
         with self.lock:
             for job, item in list(self.items.items()):
@@ -108,8 +108,10 @@ class Outbox:
                     item['done'].set()
                     self.items.pop(job)
                     continue
+                if most is not None and len(out) >= most:
+                    continue
                 item['taken'] = True
-                out.append({'id': job, 'chat': item['chat'], 'body': item['body']})
+                out.append({'id': job, 'chat': item['chat'], 'body': item['body'], **item['more']})
         return out
 
     def waiting(self, account_id):

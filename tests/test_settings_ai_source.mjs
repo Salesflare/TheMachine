@@ -136,6 +136,9 @@ try{
    ai=view({want:'own',own:true,used:10.003,used_up:true,error:'x',why});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
    assert.equal(await box.locator('.upkeep-error').innerText(),['The switch didn’t finish.',said,'Try again'].filter(Boolean).join(' '),String(why));
    assert.ok(await fits(page),tag)}
+  // with some of the month left, the line above says who does the work, not that their own does
+  ai=view({want:'own',own:true,error:'x'});await open('hosted');await box.locator('[data-ai-retry]').waitFor();
+  assert.equal(await box.locator('small').first().innerText(),'Included AI is still doing the work.');
   calls.length=0;await box.locator('[data-ai-retry]').click();await box.getByText('Switching to your own AI…').waitFor();
   assert.deepEqual(calls,['own']);assert.equal(await box.locator('[data-ai-retry]').count(),0);
   // The control plane's values are data: none becomes markup

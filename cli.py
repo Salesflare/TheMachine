@@ -761,8 +761,10 @@ def cmd_openclaw(config, args):
     from machine import openclaw_switch
     problem, setup = [], openclaw_switch.onboarding
     if args.state == 'sign-ins':
-        link, left = openclaw_switch.sign_ins(args.config)
-        return out_json({'link': link, 'left': left}) if args.json else print(
+        plan, (link, left) = openclaw_switch.plan_sign_in(args.config), openclaw_switch.sign_ins(args.config)
+        if plan and not args.json:
+            print(f'Sign in with ChatGPT for The Machine, and turn on “Also for work it does by itself”: {plan}')
+        return out_json({'link': link, 'left': left, 'plan': plan}) if args.json else plan and not left or print(
             f"If to-dos should use them, sign in to {', '.join(left)} for The Machine, on a computer or a phone: {link or 'on the dashboard, Connections, Sign-ins'}"
             if left else 'Nothing to sign in to.')
     try:
@@ -783,6 +785,10 @@ def cmd_openclaw(config, args):
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
               'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if found['missing']:
+            print(found['missing'])
+        if found['take_over']:
+            print('Its AI still comes from OpenClaw’s settings. To give The Machine its own copy: assistant openclaw unused')
         if found['needs']:
             print('The Machine can leave OpenClaw to you alone, with your own jobs and chats: assistant openclaw unused' if not found['cant_unused'] else
                   'What The Machine itself still needs OpenClaw for:\n  ' + '\n  '.join(found['cant_unused']))

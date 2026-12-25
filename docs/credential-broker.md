@@ -256,7 +256,7 @@ needs neither the service above nor a take-over.
   a new one that passed ends the one before at OpenAI.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
   From another device (`away`) it is that device's own `127.0.0.1`: The Machine's desktop app (`desktop/src/chatgpt.rs`) or phone app (`SignInAnswer`) listens there
-  from the moment OpenAI's address leaves for the browser, 5 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
+  from the moment OpenAI's address leaves for the browser, 10 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
   that started it. In a browser without the app the owner pastes the address.
   The hosting service's setup page does the same on a Machine without OpenClaw (`chatgpt-sign-in --background --link --use`): the address pasted there goes to this
   command's own listener on the Machine, and the Machine works with ChatGPT once it answered. That address, with the one-time code, passes through the hosting service to

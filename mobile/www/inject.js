@@ -112,6 +112,7 @@
     });
     window.machinePhone = {
       signIn: true,  // the app hears OpenAI's page come back (SignInAnswer) and says so: `machinesignin`
+      googleSignIn: true,  // and Google's, in a setup with the owner's own Google app: `machinegoogle`
       state: async kind => (await ask(kind === 'mic' ? 'mic' : 'push')).state,  // 'granted', 'prompt' or 'blocked'
       settings: () => ask('settings'),
       // Notifications on for this phone: the phone's question, then its token to the Machine. 'on', 'blocked' or 'off'
@@ -188,6 +189,10 @@
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
       window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}), false);
+      // Messenger and Instagram chats: their messages with their notifications, and approved replies through them
+      window.machinePhone.chatAccess = async on => (await ask('chats', on === false ? {off: true} : {show: true})).state === 'on' ? 'on' : 'off';
+      window.machinePhone.phoneId = () => device;
+      window.machinePhone.chatState = async () => (await ask('chats')).state === 'on' ? 'on' : 'off';
       window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
       window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});

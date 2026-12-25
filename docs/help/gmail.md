@@ -58,7 +58,9 @@ On your own computer, once it's [paired with your account](friends.md#a-machine-
 
 Pairing links the Machine to your account. Gmail still needs its own Google sign-in. If a Gmail connection says **Not set up yet**, press **Connect Gmail** on it to give access. Until then, it waits and doesn't count as a failed sync.
 
-Not paired, or with your own Google OAuth client: open **Use your own app** there, or run `assistant connect gmail`. Press **Open Google**, sign in, then paste the address Google sends you to. Google Calendar for the same address comes along.
+Not paired, or with your own Google OAuth client: open **Use your own app** there, or run `assistant connect gmail`. Press **Open Google** and sign in. Google Calendar for the same address comes along.
+
+In a browser on the Machine's own computer, it goes on by itself once you've allowed access. On your phone or another computer, your browser ends on a page that doesn't open. That's right: copy that page's address, go back to the dashboard and press **Paste**. Closed Google's page, or came back late? The setup is still open: press **Open Google again**.
 
 A Google Workspace admin may have to allow the app first, in the Admin console.
 

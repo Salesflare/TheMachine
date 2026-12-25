@@ -81,7 +81,7 @@ class Move(unittest.TestCase):
         view = {'signed_in': True, 'plan': True, 'answered': False, 'background': True}
         for never, model, answered, chosen in ((True, None, True, 1), (True, 'included/x', True, 0), (True, None, False, 0), (False, None, True, 0)):
             with self.subTest(never=never, model=model, answered=answered), mock.patch.object(own, 'status', lambda _: view), \
-                    mock.patch.object(chatgpt_own.openclaw_off, 'never', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
+                    mock.patch.object(chatgpt_own.openclaw_off, 'ours', lambda _, never=never: never), mock.patch.object(chatgpt_own, 'openclaw_model', lambda _, model=model: model), \
                     mock.patch.object(own, 'try_again', lambda *_, answered=answered: answered), mock.patch.object(chatgpt_own.openclaw_switch, 'on_plan', lambda _: {}), \
                     mock.patch.object(chatgpt_own.own_ai, 'choose') as choose, mock.patch.object(chatgpt_own.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
                 self.app.chatgpt_own_test()

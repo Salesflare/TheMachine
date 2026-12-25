@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import models
+from machine import openclaw_off
 from help_chat import Unavailable, too_long
 from i18n import t
 
@@ -35,7 +36,7 @@ class Down(Exception):
 
 
 def _openclaw_json(config):
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
+    path = Path((openclaw_off.ai(config) or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
     try:
         found = json.loads(path.read_text())
     except (OSError, ValueError):

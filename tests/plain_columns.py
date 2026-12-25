@@ -23,7 +23,7 @@ CODE_NAME = re.compile(
 # count of edits (machine/graph/resume.py).
 CODES = '''
 graph_says.what graph_about.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
-recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
+quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
@@ -31,7 +31,7 @@ ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
 try_log.answer try_state.name try_state.value
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
-phone_devices.last_seen phone_devices.ended_why
+phone_devices.last_seen phone_devices.replies phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey

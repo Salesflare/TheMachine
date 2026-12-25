@@ -85,6 +85,7 @@ LEFT_OUT = {
         'contact_shares', 'family_invite_log', 'family_invite_offers',
     },
     'our own engine\'s working copy of a to-do\'s session, gone a month after its to-do closed (the run\'s own record is run_turns)': {'runtime_items', 'runtime_runs'},
+    'messages that went, until what quotes them in tool calls is cleared: ids and hashes, kept by the full export': {'quotes_left'},
     'counts of what the AI work used: calls, tokens and times, no content': {'runtime_calls', 'model_use'},
     'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox'},
     'settings, kept by the full export': {

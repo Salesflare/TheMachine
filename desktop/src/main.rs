@@ -115,7 +115,7 @@ struct Taken {
 }
 
 pub struct Shared {
-    /// The ChatGPT sign-in its listener waits for (chatgpt.rs).
+    /// The sign-in to ChatGPT or Google its listener waits for (chatgpt.rs).
     chatgpt: Mutex<Option<chatgpt::Going>>,
     saved: Mutex<Saved>,
     file: PathBuf,

@@ -45,7 +45,7 @@ VIEWS =('email', 'chat', 'notification', 'card')
 
 BUILT_IN = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.message': 'email', 'imap.message': 'email',
             'salesflare.email': 'email', 'fleet.email': 'email',
-            'slack.message': 'chat', 'whatsapp.message': 'chat', 'whatsapp.call': 'chat', 'telegram.message': 'chat', 'signal.message': 'chat', 'imessage.message': 'chat', 'fleet.message': 'chat',
+            'slack.message': 'chat', 'whatsapp.message': 'chat', 'whatsapp.call': 'chat', 'telegram.message': 'chat', 'signal.message': 'chat', 'imessage.message': 'chat', 'messenger.message': 'chat', 'instagram.message': 'chat', 'fleet.message': 'chat',
             'fleet.intercom': 'chat',
             'android.notification': 'notification', 'android.call': 'notification', 'gateway.alert': 'notification', 'machine.system_log': 'notification',
             'calendar.event': 'card', 'outlook.event': 'card', 'ms_graph.event': 'card', 'salesflare.meeting': 'card',
@@ -61,7 +61,7 @@ def text_only(item):
 
 # The app a built-in kind's link opens in ("Open in Salesflare"); a connector names its own in APP
 BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram',
-                'calendar': 'Calendar', 'outlook': 'Outlook', 'ms_graph': 'Outlook'}
+                'messenger': 'Messenger', 'instagram': 'Instagram', 'calendar': 'Calendar', 'outlook': 'Outlook', 'ms_graph': 'Outlook'}
 
 # Body formats the dashboard renders (events-email.js msgMarkdown): markdown, or plain text
 MARKDOWN_KINDS = {'github.notification', 'github.ci', 'shortcut.move', 'trello.action', 'slack.message', 'whatsapp.message',

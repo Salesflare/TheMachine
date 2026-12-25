@@ -14,6 +14,8 @@
     <string name="notes_battery_how">Nella pagina successiva, tocca Utilizzo batteria app (o Batteria), poi Senza limitazioni.</string>
     <string name="notes_battery_open">Apri impostazioni</string>
     <string name="assistant_functions_description">Le tue attività, promesse e bozze sulla tua Machine. Una bozza parte solo dopo il tuo sì.</string>
+    <string name="chats_title">Chat di Messenger e Instagram</string>
+    <string name="chats_body">Quando arriva una notifica di Messenger o Instagram, i messaggi che contiene vanno alla tua Machine, anche i tuoi, con chi li ha scritti e quando. Su una Machine ospitata, sono conservati sui server di The Machine. Una risposta che approvi lì parte da quella notifica, dal tuo account. Nulla viene inviato senza la tua approvazione.</string>
     <string name="calls_title">Importa le chiamate di questo telefono</string>
     <string name="calls_body">Il numero e il paese di ogni chiamata, se chi chiama l’ha nascosto, il nome del contatto mostrato dal telefono, l’ora e la durata, se era in arrivo, in uscita, persa o rifiutata, e l’app di chiamata se non è quella del telefono vanno alla tua Machine, che mostra le tue chiamate con ogni persona. Con una Machine ospitata, restano sui server di The Machine. Prima arrivano le chiamate degli ultimi 30 giorni, poi quelle nuove in background. Poi consenti l’accesso ai registri chiamate.</string>
     <string name="calls_agree">Accetto</string>
@@ -51,7 +53,7 @@
     <string name="record_waiting">In attesa di connessione. Verrà inviata da sola.</string>
     <string name="record_sign_in">Prima accedi alla tua Machine nell\'app.</string>
     <string name="record_discard_failed">Impossibile scartare questa registrazione. Riprova.</string>
-    <string name="chatgpt_channel">Accesso a ChatGPT</string>
-    <string name="chatgpt_waiting">In attesa del tuo accesso a ChatGPT</string>
-    <string name="chatgpt_back">Torna a The Machine</string>
+    <string name="signin_channel">Accesso</string>
+    <string name="signin_waiting">In attesa del tuo accesso</string>
+    <string name="signin_back">Torna a The Machine</string>
 </resources>

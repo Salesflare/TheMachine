@@ -165,7 +165,7 @@ class ChatGPTOwnApp:
                 view = own_chatgpt.status(self.config)
                 if not view.get('answered'):
                     LOG.info('chatgpt own sign-in answered=%s', (answered := own_chatgpt.try_again(self.config, chatgpt_plan.works)))
-                    if answered and openclaw_off.never(self.config) and not openclaw_model(self.config):
+                    if answered and openclaw_off.ours(self.config) and not openclaw_model(self.config):
                         own_ai.choose(self.config, 'chatgpt')  # its sign-in on the setup page asked for that, and ended before this answer
                 if self.chatgpt_own_asks(own_chatgpt.status(self.config)):
                     openclaw_switch.ask_plan(self.config)

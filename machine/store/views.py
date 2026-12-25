@@ -247,7 +247,7 @@ def area_hint(db, suggestion, accounts, here, areas=None):
 
 
 # Chats read as one thread on the dashboard (events-email.js chatThreadHTML): the conversation named once, then turns.
-CHAT_KINDS = {'slack.message', 'teams.message', 'whatsapp.message', 'whatsapp.call', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message', 'x.dm', 'fleet.message',
+CHAT_KINDS = {'slack.message', 'teams.message', 'whatsapp.message', 'whatsapp.call', 'telegram.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message', 'linkedin.message', 'x.dm', 'fleet.message',
               'intercom.conversation', 'fleet.intercom'}
 
 
@@ -1465,11 +1465,12 @@ class ViewsStore(ConversationStore):
                 feed = db.execute('SELECT last_checked,last_recorded,error FROM android_feed_health WHERE id=1').fetchone()
                 channel_health = {'transport':account.get('transport'), 'feed_health':dict(feed) if feed else None}
                 if account.get('transport') == 'app-feed':  # The Machine app's phones, each with Remove (phone_app.phones)
-                    from machine.sources import phone_app, phone_calls
+                    from machine.sources import phone_app, phone_calls, phone_threads
                     live, calls = phone_app.phones(db, account['id']), phone_calls.received(db, account['id'])
                     # its calls (phone_calls.py) on this same card, counted apart from its notifications
-                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls', 'away')}
+                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls', 'away', 'chats')}
                                                                                             for p in live],
+                                      **({'phone_chats': True} if phone_threads.on(self.config) else {}),
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)
                 from machine import browser_control

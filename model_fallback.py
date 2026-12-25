@@ -36,7 +36,7 @@ PROMPT = 'Reply with OK.'
 
 def configured(config):
     """(primary, [fallbacks]) from openclaw.json (`agents.defaults.model`); ('', []) when unreadable."""
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path((openclaw_off.ai(config) or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         model = json.loads(path.read_text()).get('agents', {}).get('defaults', {}).get('model')
     except (OSError, ValueError, AttributeError):

@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.Test;
 
-/** SignInAnswer: OpenAI's page comes back to this phone, once, and nothing else is heard. No network but 127.0.0.1. */
+/** SignInAnswer: OpenAI's or Google's page comes back to this phone, once, and nothing else is heard. No network but 127.0.0.1. */
 public class SignInAnswerTest {
     private static final String STATE = "abcdefghijklmnopqrstuvwxyz0123456789_-";
 
@@ -54,6 +54,51 @@ public class SignInAnswerTest {
     }
 
     @Test
+    public void googlesPageComesBackToItsOwnPlace() throws Exception {
+        SignInAnswer google = SignInAnswer.of(page("accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE));
+        assertEquals(43599, google.port);
+        assertEquals("machinegoogle", google.event);
+        assertEquals("machinesignin", SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:43599/auth/callback", STATE)).event);
+        String host = " HTTP/1.1\r\nHost: 127.0.0.1:43599\r\n\r\n";
+        assertEquals("code=x&state=" + STATE, google.asked("GET /oauth2/callback?code=x&state=" + STATE + host));
+        assertNull(google.asked("GET /auth/callback?code=x&state=" + STATE + host));
+        for (String[] no : new String[][] {
+            {"accounts.google.com.evil.example", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com:444", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"a@accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"myaccount.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "http://127.0.0.1:43599/auth/callback", STATE},
+            {"auth.openai.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "http://localhost:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "https://example.com/oauth2/callback", STATE},
+            {"accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", "short"},
+        }) assertNull(String.join(" ", no), SignInAnswer.of(page(no[0], no[1], no[2])));
+    }
+
+    @Test
+    public void saysWhenItsTimeRanOutButNotWhenItWasStopped() throws Exception {
+        assertEquals(600000, SignInAnswer.LASTS); // as long as the Machine's own question
+        for (boolean stopped : new boolean[] {false, true}) {
+            int port;
+            try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+                port = free.getLocalPort();
+            }
+            SignInAnswer sign = SignInAnswer.of(page("accounts.google.com", "http://127.0.0.1:" + port + "/oauth2/callback", STATE));
+            sign.lasts = stopped ? 60000 : 100;
+            LinkedBlockingQueue<Boolean> late = new LinkedBlockingQueue<>();
+            assertTrue(sign.listen("", q -> {}, late::add));
+            if (stopped) {
+                sign.stop();
+                SignInAnswer again = SignInAnswer.of(page("accounts.google.com", "http://127.0.0.1:" + port + "/oauth2/callback", STATE));
+                assertTrue(again.listen("", q -> {}, l -> {})); // opened again at once: the same port
+                again.stop();
+            }
+            assertEquals(!stopped, late.poll(5, TimeUnit.SECONDS));
+            new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close(); // its port is free again
+        }
+    }
+
+    @Test
     public void oneAnswerWithItsStateThenNobodyListens() throws Exception {
         int port;
         try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
@@ -62,7 +107,11 @@ public class SignInAnswerTest {
         SignInAnswer sign = SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:" + port + "/auth/callback", STATE));
         LinkedBlockingQueue<String> came = new LinkedBlockingQueue<>();
         CountDownLatch ended = new CountDownLatch(1);
-        assertTrue(sign.listen("<p>Back", came::add, ended::countDown));
+        LinkedBlockingQueue<Boolean> late = new LinkedBlockingQueue<>();
+        assertTrue(sign.listen("<p>Back", came::add, l -> {
+            late.add(l);
+            ended.countDown();
+        }));
         String here = "127.0.0.1:" + port, good = "/auth/callback?code=c%2F1&state=" + STATE;
         Socket quiet = new Socket(InetAddress.getByName("127.0.0.1"), port); // a browser opens more than it uses
         for (String no : new String[] {"/favicon.ico", "/auth/callback", "/auth/callback?code=x", "/auth/callback?code=x&state=y",
@@ -74,12 +123,13 @@ public class SignInAnswerTest {
         assertTrue(said, said.startsWith("HTTP/1.1 200 ") && said.endsWith("<p>Back") && said.contains("no-store") && !said.contains(STATE));
         assertEquals("code=c%2F1&state=" + STATE, came.poll(5, TimeUnit.SECONDS));
         assertTrue(ended.await(5, TimeUnit.SECONDS));
+        assertEquals(false, late.poll()); // answered
         quiet.close();
         assertTrue(came.isEmpty());
         try (ServerSocket again = new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))) {
             assertNotNull(again); // its port is free again
             SignInAnswer taken = SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:" + port + "/auth/callback", STATE));
-            assertFalse(taken.listen("", came::add, () -> {}));
+            assertFalse(taken.listen("", came::add, l -> {}));
         }
     }
 }

@@ -17,7 +17,7 @@ const USUAL: (f64, f64) = (1280.0, 860.0);
 const ZOOMS: [f64; 13] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
 /// How the dashboard knows where it is: it is the same page, but nothing to install, and downloads say where they landed.
-const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1,signIn:true})});";
+const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1,signIn:true,googleSignIn:true})});";
 
 /// WebKit's own speech recognition on a Mac ends a program that has no permission of its own for it, and WebView2's hears
 /// nothing. The Machine hears what is dictated itself.
@@ -280,6 +280,10 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 fn navigation(app: &AppHandle, url: &Url) -> bool {
+    if url.as_str() == chatgpt::STOPPED {
+        chatgpt::stop(app);
+        return false;
+    }
     let shared = app.state::<Shared>();
     let machine = machine_url(app).unwrap_or_default();
     let there = |at: &At| if let At::Machine(_, there) = at { (false, *there) } else { (true, false) };
@@ -533,6 +537,7 @@ pub fn signed_in(app: &AppHandle) {
 
 /// Signed out: nothing of it is left on this computer.
 pub fn forget(app: &AppHandle) {
+    chatgpt::stop(app);
     for label in app.webview_windows().into_keys().filter(|l| l.starts_with("file-")) {
         close_file(app, &label);
     }
@@ -545,13 +550,20 @@ pub fn forget(app: &AppHandle) {
     }
 }
 
-/// What OpenAI's page came back with (chatgpt.rs), to the dashboard that started that sign-in, and the window in front again.
-pub fn chatgpt(app: &AppHandle, query: &str) {
-    let there = matches!(app.state::<Shared>().dash.lock().unwrap().at, At::Machine(_, true));
+/// What OpenAI's or Google's page came back with (chatgpt.rs), as its event, to the dashboard of the Machine
+/// (`of`) that sign-in was started on, never another's, and the window in front again. None: the app doesn't listen (any more).
+pub fn came_back(app: &AppHandle, of: &str, event: &str, query: Option<&str>) {
+    let there = machine_url(app).as_deref() == Some(of) && shows(&app.state::<Shared>().dash.lock().unwrap().at, of);
     if let (Some(window), true) = (window(app), there) {
-        let _ = window.eval(format!("dispatchEvent(new CustomEvent('machinesignin',{{detail:{}}}))", serde_json::json!(query)));
-        windows::front(&window);
+        let _ = window.eval(format!("dispatchEvent(new CustomEvent('{event}',{{detail:{}}}))", serde_json::json!(query)));
+        if query.is_some() {
+            windows::front(&window);
+        }
     }
+}
+
+fn shows(at: &At, of: &str) -> bool {
+    matches!(at, At::Machine(url, true) if url == of)
 }
 
 /// Tells the dashboard what the app did. One that doesn't know of it does nothing.
@@ -915,6 +927,14 @@ mod tests {
 
     const OWN: &str = "https://name.app.themachine.computer/";
     const ACCOUNT: &str = "https://app.themachine.computer";
+
+    #[test]
+    fn a_sign_in_s_answer_only_goes_to_the_machine_it_was_started_on() {
+        assert!(shows(&At::Machine(OWN.into(), true), OWN));
+        for other in [At::Machine("https://other.app.themachine.computer/".into(), true), At::Machine(OWN.into(), false), At::Own(View::SignIn)] {
+            assert!(!shows(&other, OWN));
+        }
+    }
 
     #[test]
     fn where_the_dashboard_may_go() {

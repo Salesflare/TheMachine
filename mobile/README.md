@@ -92,9 +92,17 @@ Android, a Gmail link, which opens in the Gmail app when it is installed. Only t
 
 On a self-hosted Machine the owner can sign in with ChatGPT in Settings, Model (docs/credential-broker.md, "Our own sign-in"). OpenAI's page
 comes back only to `127.0.0.1`, which is the phone. So when that page's address leaves for the browser, the app listens on the port in it
-(`SignInAnswer`), for one answer with the state of that address, 5 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
+(`SignInAnswer`), for one answer with the state of that address, 10 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
 opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`) so Android doesn't freeze the app meanwhile. The app
 keeps and logs nothing: the code is worth nothing without the verifier, which never leaves the Machine.
+
+Google's page in a setup with the owner's own Google app (Gmail, Google Calendar, Search Console) comes back to `127.0.0.1` too, and is caught the
+same way: only `accounts.google.com`, at `/oauth2/callback` on the port in its address, given to the dashboard as `machinegoogle`. The page knows by
+`machinePhone.googleSignIn` (`machineDesktop.googleSignIn` in the desktop app) that it needs no paste step.
+
+The event's `detail` is what came back; `''` when the page was closed (iOS); `null` when the app doesn't listen: its time ran out, or the port is
+taken. The dashboard then offers to open Google again or paste the address. Cancel there goes to `computer.themachine.app://sign-in-stopped`,
+which ends the listener. The answer only goes to the Machine the sign-in was started on.
 
 ## Push
 
@@ -250,6 +258,28 @@ Each notification's app, account line, title and text reach the Machine as they 
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on
 the phone or the Machine.
 
+## Chats from notifications (Android)
+
+Messenger and Instagram chats, behind the Machine's `phone_chats` flag. On the Machine: `machine/sources/phone_threads.py`
+and `machine/sending/phone_reply.py`.
+
+1. Their own yes: on the Android card in the app the owner taps **Turn on** (`machinePhone.chatAccess`), and the app's own
+   screen (`chats_*` strings) says what goes where and that approved replies go out. Kept for that one Machine
+   (`PhoneLink` `chats`); another Machine, signing out or removing the phone ends it. **Turn off** also takes the message
+   lists out of the lines that still wait, and the Machine takes no list from a phone that doesn't say `"replies": "on"`.
+   The button shows this phone's own state (`machinePhone.chatState`) and names another phone that still sends.
+2. `NotificationReader` then adds the notification's own message list (`MessagingStyle`: words, time, sender) to its line
+   (`PhoneChats.with`): at most 50 messages and 20,000 characters, the newest kept.
+3. Every upload says `"replies": "on"` or `"off"`. Each answer of a Machine with the flag on says `"chats": "on"`; without
+   it the phone sends plain notifications only, until an answer says so again. The answer to an upload that says on may hand
+   over one approved reply (`reply`: id, chat, body, and at_ms and sender of the message it answers), once. The Machine wakes the phone for it with a push that shows nothing (`sync`); without the
+   push it goes with the next upload, or not at all after a minute.
+4. `NotificationReader.reply` finds the live notification of exactly that chat (`PhoneChats.chatId`, the same id as the
+   Machine's) and runs its reply action. When the app gives the chat no id of its own, the notification must still hold the
+   message the reply answers, or a later one by the same sender in a chat of two (`PhoneChats.holds`): else it is `gone`. The next upload says what came of it (`replied`): `accepted` only once Android
+   delivered it to the chat app; `gone`, `no_reply`, `refused`, `off` or `away` when nothing went out; `unknown` when no answer
+   came back, and then it is never sent again.
+
 ## Calls (Android)
 
 The phone's calls (incoming, outgoing, missed, declined), so the Machine shows them with people. On the Machine:
@@ -371,7 +401,8 @@ the Machine directly and never holding Machine credentials.
   opening the app, the To-dos tile or the complication on to-dos older than 15 minutes (or none yet, shown as
   **Updating…**) sends one `/machine/wear/refresh`, at most once a minute (`PhoneBridge.refreshIfStale`). Each meeting WAV chunk
   is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
-- **Watch face** (`android/watchface/`): known problem in Google's face runtime (2.0.1, measured on the emulator): after its
+- **Watch face** (`android/watchface/`): known problem in Google's face runtime (2.0.1 on Wear OS 5 and
+  2.0.19 on Wear OS 6, measured on the emulator): after its
   process restarts, a face often draws once and then keeps a frozen time while the screen is lit. Opening an app and going
   back to the face ends it. A face with only a clock and a step count does it too, so it isn't our layout or its clips.
   Reported to Google: [issue 600089311](https://issuetracker.google.com/issues/600089311).
@@ -395,7 +426,7 @@ npm run sync      # the Capacitor CLI, pinned, through npx
 **Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`.
 The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`) run with
 `./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest`. CI has no Android SDK: it runs only
-the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`, `SignInAnswerTest`) with the
+the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PhoneChatsTest`, `PushTextTest`, `SignInAnswerTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
 
@@ -469,7 +500,8 @@ Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) is not one of the per
 Declaration Form. What applies is Play's User Data policy: a prominent in-app disclosure and the owner's yes before
 any of it leaves the phone. That is the app's own screen (`notes_body`: each notification's app, account line, title
 and text go to the owner's Machine, on a hosted Machine kept on The Machine's servers), shown once per Machine before
-any token or upload, also when access was allowed in Android's settings directly. Another Machine, also one saved by
+any token or upload, also when access was allowed in Android's settings directly. The messages in Messenger and
+Instagram notifications, and replies through them, need their own yes on a second screen (`chats_body`). Another Machine, also one saved by
 signing in, or signing out asks again. Its strings are translated by hand in each `values-*`: the daily translator
 doesn't read these files, and a test checks that every language has them.
 

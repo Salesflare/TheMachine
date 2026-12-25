@@ -588,8 +588,9 @@ class SendLater(unittest.TestCase):
                 self.app().send_later_action('send_later_' + name, {'suggestion_id': self.sid, 'later': LATER})
 
     def test_what_can_wait_is_what_can_be_read_first(self):
-        # Every message to a person waits, unless the read before it goes would need the shared browser; a doc's never
-        browser = {'linkedin', 'x'}
+        # Every message to a person waits, unless the read before it goes would need the shared browser, or it goes
+        # through a notification that may be gone by then (Messenger, Instagram); a doc's never
+        browser = {'linkedin', 'x', 'messenger', 'instagram'}
         self.assertEqual(set(send_later.CHANNELS), {*kinds.TO_PERSON, 'email_demo'} - browser)
         # Each of them comes in on services whose account can be read now; Slack's reads the conversation instead
         for send in set(kinds.SEND_LATER) - {'slack'}:

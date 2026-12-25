@@ -266,7 +266,7 @@ class WebUI:
             if self.cancelled:
                 raise SetupError('Stopped')
             if not given:
-                raise SetupError('No answer in time', 'start again')
+                raise SetupError('No answer in time', 'start again', code='no_answer')
             return self._answer[0]
 
     def ask(self, prompt, default='', always=False):
@@ -1323,20 +1323,18 @@ def sign_in_web(config, account, gog, ui, args):
             raise SetupError(f'{email} is signed in to Google already, with access this page cannot ask for again',
                              f'run this in a terminal on this computer: assistant connect {service}')
         args = [gog, 'auth', 'add', email, '--client', account['client'], *same, '--force-consent']
-    first = run(args + ['--remote', '--step', '1'], env=gog_env(config), timeout=60)
-    url = next(iter(re.findall(r'https://accounts\.google\.com/\S+', first.stdout + '\n' + first.stderr)), None)
-    if first.returncode or not url:
-        raise SetupError('The Google sign-in could not start', f'run this in a terminal on this computer: assistant connect {service}')
-    if hasattr(ui, 'extra'):  # the dashboard says these two steps in its own words and language, with a button for the address
-        ui.extra = {'google': {'url': url, 'email': email, 'again': again}}
-    else:
-        ui.say('Open this address, sign in as ' + email + (' and allow access again.' if again else ' and allow read-only access.') + ' Then copy the whole address Google sends you to.\n' + url)
-    landed = ui.ask('The address Google sent you to').strip()
-    if not landed.startswith(('http://', 'https://')):
-        raise SetupError('That is not the address Google sent you to', 'start again')
-    second = run(args + ['--remote', '--step', '2', '--auth-url', landed], env=gog_env(config), timeout=120)
-    if second.returncode:
-        raise SetupError('Google did not accept that sign-in', 'start again; the address works only once and for a few minutes')
+    from machine.sources import google_step
+
+    def start():
+        first = run(args + ['--remote', '--step', '1'], env=gog_env(config), timeout=60)
+        url = next(iter(re.findall(r'https://accounts\.google\.com/\S+', first.stdout + '\n' + first.stderr)), None)
+        if first.returncode or not url:
+            raise SetupError('The Google sign-in could not start', f'run this in a terminal on this computer: assistant connect {service}')
+        return url
+
+    def finish(landed):
+        return google_step.refused(run(args + ['--remote', '--step', '2', '--auth-url', landed], env=gog_env(config), timeout=120))
+    google_step.sign_in(importlib.import_module('onboarding'), ui, email, again, start, finish)
 
 
 def gog_calendars(config, account):
@@ -2187,8 +2185,9 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
     place = Path(place).expanduser() if place else None
     before = place.read_text() if place and place.is_file() else None
     try:
-        STEPS.get(service, step_plugin)(config, account, ui)
-        error = None if service == 'ticktick' else check_new(config, account, ui, service)  # TickTick checks before saving
+        with importlib.import_module('machine.sources.google_step').keeping(config, account):
+            STEPS.get(service, step_plugin)(config, account, ui)
+            error = None if service == 'ticktick' else check_new(config, account, ui, service)  # TickTick checks before saving
     except SetupError:
         if before is not None and place.read_text() != before:
             write_private(place, before)
