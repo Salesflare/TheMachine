@@ -18,6 +18,7 @@ from machine import feature_flags, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route
+from machine.sources.connectors import google_changes_prompt
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
 
@@ -241,7 +242,7 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
-        message = rules.start(message, run.switched)
+        message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),

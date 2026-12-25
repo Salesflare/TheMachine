@@ -58,6 +58,7 @@ from machine import action_basis, names
 import preparation_state
 from machine.kinds import SENDS
 from machine.owner_error import OwnerError
+from machine.sending import drive_writes
 
 LOG = logging.getLogger('personal-assistant')
 KINDS = ('messages', 'docs', 'calendar', 'web', 'fixes', 'agents', 'fleet', 'learnings', 'skills', 'graph', 'connections',
@@ -178,7 +179,7 @@ def message_what(p):
 def _job_kind(kind):
     if kind in MESSAGE_KINDS:
         return 'messages'
-    return {'doc_write': 'docs', 'linear': 'docs', 'calendar': 'calendar', 'finish': 'web', 'merge': 'fixes'}.get(kind)
+    return {'doc_write': 'docs', 'linear': 'docs', 'drive': 'docs', 'calendar': 'calendar', 'finish': 'web', 'merge': 'fixes'}.get(kind)
 
 
 def _job_status(kind, status):
@@ -268,7 +269,7 @@ def _jobs(db, config, limit, tables, kinds):
             what = message_what(p)
         elif kind == 'docs':
             title = _clip(p.get('title') or p.get('label'), 100)
-            what = i18n.t('New doc: {}', title) if p.get('op') == 'create' else i18n.t('Doc edited: {}', title)
+            what = _clip(drive_writes.done(p) if outcome == 'done' else drive_writes.preview(p).split('\n')[0], 160) if p.get('kind') == 'drive' else i18n.t('New doc: {}', title) if p.get('op') == 'create' else i18n.t('Doc edited: {}', title)
         else:
             what = label or {'calendar': i18n.t('Calendar change'), 'web': i18n.t('Step on the web'), 'fixes': i18n.t('Fix merged')}[kind]
         account = accounts.get(p.get('account_id'))
@@ -430,7 +431,7 @@ def _stamp(value):
     return moment if moment.tzinfo else moment.replace(tzinfo=dt.timezone.utc)
 
 
-OUTBOX = {'messages': tuple(MESSAGE_KINDS), 'docs': ('doc_write', 'linear'), 'calendar': ('calendar',), 'web': ('finish',), 'fixes': ('merge',)}
+OUTBOX = {'messages': tuple(MESSAGE_KINDS), 'docs': ('doc_write', 'linear', 'drive'), 'calendar': ('calendar',), 'web': ('finish',), 'fixes': ('merge',)}
 
 
 def page(db, config=None, kind='', offset=0, limit=PAGE, outcome='', actor=''):

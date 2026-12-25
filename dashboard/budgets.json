@@ -1,5 +1,5 @@
 {
-  "first_load": 298800,
+  "first_load": 299000,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -20,13 +20,13 @@
     "keys": 2840,
     "clearlive": 1400,
     "compact": 2800,
-    "compose": 9650,
+    "compose": 9700,
     "connections": 33050,
     "connlink": 1300,
     "asklink": 2000,
     "deliveries": 1150,
     "digest": 3000,
-    "docwrite": 650,
+    "docwrite": 1800,
     "filewrite": 1200,
     "aiedit": 1450,
     "acctbill": 1230,

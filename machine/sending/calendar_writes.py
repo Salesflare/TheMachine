@@ -2,7 +2,8 @@
 
 Which calendars: the owner's own (a Google Calendar connection without calendar_id, or "primary"), and a calendar
 someone shared with them that they marked writable in the config ("writable": true; the share itself must allow
-"Make changes to events"). A calendar from a Fleet grant, an Outlook calendar and every other shared calendar stay
+"Make changes to events"). A next action may also name a calendar on the owner's own Google sign-in that isn't connected
+here (machine/sources/other_calendars.py finds it): `at` makes an account of it. A calendar from a Fleet grant, an Outlook calendar and every other shared calendar stay
 read-only here.
 
 How: every write is one the owner saw and tapped. A card offers it as a next action {kind: calendar} and its Add,
@@ -130,6 +131,23 @@ def account_for(config, account_id):
     return account
 
 
+def connected(config, calendar_id):
+    """Whether this Google calendar is a connection here, whatever that one may do."""
+    wanted = str(calendar_id).lower()
+    return any(isinstance(a, dict) and a.get('service') == 'calendar' and wanted == str((a.get('email') if own(a) else a['calendar_id']) or '').lower()
+               for a in config.get('accounts', []))
+
+
+def at(config, where):
+    """The account a change goes through: a connected calendar's own, or for one that isn't (google_calendar) the owner's sign-in it is on."""
+    account = account_for(config, where['account_id'])
+    if not where.get('google_calendar'):
+        return account
+    if not own(account) or account.get('enabled') is False or account.get('actions') is False or connected(config, where['google_calendar']):
+        raise OwnerError('That calendar can’t be changed this way anymore. Ask for it again.')
+    return {**account, 'calendar_id': where['google_calendar'], 'display_name': where['calendar_name'], 'writable': True}
+
+
 def _day(value):
     try:
         return dt.date.fromisoformat(str(value))
@@ -213,21 +231,22 @@ def validate(value, config, events=None, invite=False):
     if op not in OPS:
         raise ValueError('op is create, update or delete')
     result = {'kind': 'calendar', 'op': op}
+    where = (events or {}).get(('calendar', value['calendar'])) if isinstance(value.get('calendar'), str) else None  # one that isn't connected
     if op == 'create':
-        account = account_for(config, value.get('calendar'))
+        account = at(config, where) if where else account_for(config, value.get('calendar'))
         before = {}
     else:
-        event = (events or {}).get(value.get('event')) if isinstance(value.get('event'), int) and not isinstance(value.get('event'), bool) else None
+        event = events.get(('event', value['calendar'], str(value.get('event')))) if where else (events or {}).get(value.get('event')) if isinstance(value.get('event'), int) and not isinstance(value.get('event'), bool) else None
         if not event:
             raise ValueError('event is the id of a meeting on a calendar you can change (from events or the Calendar)')
-        if value.get('calendar') not in (None, event['account_id']):
+        if not where and value.get('calendar') not in (None, event['account_id']):
             raise OwnerError('That event is on another calendar')
-        account = account_for(config, event['account_id'])
+        account = at(config, event)
         if event.get('guests'):
             raise OwnerError('That event has guests. Change it in the calendar itself, so they hear about it.')
         before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day'])}
-        result.update(event_id=event['source_id'], event=value['event'], was=before)
-    result.update(account_id=account['id'], calendar_name=name(account))
+        result.update(event_id=event['source_id'], event=value['event'], was=before, **({'seen': event['seen']} if where else {}))
+    result.update(account_id=account['id'], calendar_name=name(account), **({'google_calendar': where['google_calendar'], 'google_account': account['email']} if where else {}))
     if guests:
         if op == 'delete':
             raise OwnerError('A delete only names the event')
@@ -299,7 +318,7 @@ def done(action):
 
 def preview(action):
     head = {'create': 'Add to ', 'update': 'Change on ', 'delete': 'Delete from '}[action['op']] + action['calendar_name']
-    lines = [head, action['title'], action['when']]
+    lines = [head, action['title'], action['when'], *(['Google account: ' + action['google_account']] if action.get('google_calendar') else [])]
     if action['op'] == 'update' and action.get('was') and (action['was']['title'], action['was']['when']) != (action['title'], action['when']):
         lines.append('Was: ' + action['was']['title'] + ', ' + action['was']['when'])
     if action.get('location'):
@@ -353,7 +372,7 @@ class CalendarTransport:
     def account(self, action):
         if action.get('kind') != 'calendar':
             raise OwnerError('Only an approved calendar change uses the calendar transport')
-        return account_for(self.config, action['account_id'])
+        return at(self.config, action)
 
     def calendar_id(self, account):
         return str(account.get('calendar_id') or 'primary')
@@ -380,6 +399,11 @@ class CalendarTransport:
                 raise OwnerError('That event is no longer on the calendar. Nothing was changed.')
             if any(not a.get('self') for a in event.get('attendees') or []):
                 raise OwnerError('That event has guests now. Change it in the calendar itself. Nothing was changed.')
+            if action.get('google_calendar'):  # nothing here follows that calendar: what the owner saw was read when this was offered
+                from machine.sources import other_calendars  # noqa: PLC0415 - it imports this module
+                now = other_calendars.as_shown(account, {'id': action['google_calendar']}, event)
+                if action['seen'] != now['seen']:
+                    raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
 
     def event(self, account, google_id):
         try:

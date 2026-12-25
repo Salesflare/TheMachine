@@ -43,6 +43,7 @@ READ = {
     # the sign-in's own OpenID user info (its Workspace domain, hd): with the email scope it has (onboarding.organization_of)
     'oauth2.userinfo.get': ('GET', 'https://www.googleapis.com/oauth2/v2/userinfo'),
     'calendar.calendarList.get': ('GET', 'https://www.googleapis.com/calendar/v3/users/me/calendarList/{calendarId}'),
+    'calendar.calendarList.list': ('GET', 'https://www.googleapis.com/calendar/v3/users/me/calendarList'),
     # Google Docs and Drive (connectors/docs.py), with drive.readonly from its own Connect Google Docs consent
     'drive.about.get': ('GET', 'https://www.googleapis.com/drive/v3/about'),
     'drive.files.list': ('GET', 'https://www.googleapis.com/drive/v3/files'),
@@ -90,6 +91,9 @@ WRITE = {
     # revision, or a new doc uploaded as HTML that Drive converts
     'docs.documents.batchUpdate': ('POST', 'https://docs.googleapis.com/v1/documents/{documentId}:batchUpdate'),
     'drive.files.upload': ('POST', 'https://www.googleapis.com/upload/drive/v3/files'),
+    # An owner-approved change in Drive (machine/sending/drive_writes.py): a new folder; a move, a new name
+    'drive.files.create': ('POST', 'https://www.googleapis.com/drive/v3/files'),
+    'drive.files.update': ('PATCH', 'https://www.googleapis.com/drive/v3/files/{fileId}'),
     # An owner-approved edit to a linked Google Sheet or Slides file (machine/sending/file_writes.py), with drive.file (a picked file):
     # a sheet's new tabs or rows, then its cells' values; a deck's text and new slides, pinned to the approved revision
     'sheets.spreadsheets.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate'),

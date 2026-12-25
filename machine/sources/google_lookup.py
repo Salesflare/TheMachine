@@ -13,7 +13,8 @@ from machine.sources.live_lookup import Refused, ROWS, said
 from machine.sources.reading import credential, gog_call, gog_env, SourceError
 
 SERVICE, BASE = 'google', 'https://www.googleapis.com/auth/'
-LOOKS = {'files': 'in Drive, by words', 'file': 'one read, by id; query is a part of a sheet, like Tab!A1:H200, or slides, like 21-40', 'contacts': 'by name or email'}
+LOOKS = {'files': 'in Drive, by words', 'file': 'one read, by id; query is a part of a sheet, like Tab!A1:H200, or slides, like 21-40', 'comments': 'on a file, by its id',
+         'contacts': 'by name or email'}
 DRIVE = (BASE + 'drive.readonly', BASE + 'drive')
 READ_AS = 'names,emailAddresses,phoneNumbers,organizations'
 PEOPLE = (  # where people are, the scopes that read it, and how it is asked
@@ -66,7 +67,7 @@ def look(config, there, what, query='', id='', offset=0):
         raise Refused(f'look is one of {", ".join(LOOKS)} for google.')
     if not there:
         raise Refused('No Google sign-in in this to-do’s area reads files or contacts. Carry on with what you have.')
-    if what == 'file':
+    if what in ('file', 'comments'):
         id = next((found for _, found, _ in google_links.find(id)), id)
         if not re.fullmatch(google_links.ID, id):
             raise Refused('Give the id of the file, from look files or from its link.')
@@ -78,6 +79,8 @@ def look(config, there, what, query='', id='', offset=0):
         try:
             if what == 'file':
                 return _file(config, account, id, query, offset)
+            if what == 'comments':
+                return _comments(config, account, id)
             found += (_files if what == 'files' else _people)(config, account, query)
         except (SourceError, KeyError, OSError) as error:
             errors.append(error)
@@ -135,6 +138,16 @@ def _file(config, account, id, part, offset):
     while len(json.dumps(piece, ensure_ascii=False)) > PART + 500:  # as it is sent, quotes and line ends count double: nothing may fall off the end
         piece = piece[:len(piece) * 9 // 10]
     return {**out, 'text': piece, **({'more': f'Ask again with offset {offset + len(piece)}.'} if len(text) > offset + len(piece) else {})}
+
+
+def _comments(config, account, id):
+    """The open comments on a file, with their ids: a reply is a next action (machine/sending/drive_writes.py)."""
+    found = gog_call(config, account, 'drive', 'v3', 'drive.comments.list', {'fileId': id, 'pageSize': 100, 'fields':
+                     'comments(id,content,resolved,createdTime,quotedFileContent(value),author(displayName),replies(content,createdTime,author(displayName)))'}, _need(DRIVE, config, account))
+    return {'found': [{'id': c['id'], 'by': (c.get('author') or {}).get('displayName'), 'at': c.get('createdTime'), 'text': str(c.get('content') or '')[:1500],
+                       **({'on': str(c['quotedFileContent'].get('value') or '')[:300]} if isinstance(c.get('quotedFileContent'), dict) else {}),
+                       'replies': [{'by': (r.get('author') or {}).get('displayName'), 'text': str(r.get('content') or '')[:800]} for r in c.get('replies') or [] if r.get('content')][-10:]}
+                      for c in found.get('comments') or [] if isinstance(c, dict) and c.get('id') and not c.get('resolved')]}
 
 
 def _fetched(config, account, about):
