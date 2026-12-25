@@ -36,7 +36,7 @@
 .talk-err .talk-here{flex:none;width:auto;min-height:36px;margin:0;padding:4px 16px;border-radius:999px;font-size:.88rem;line-height:1.2;white-space:nowrap}
 /* Talk (the main conversation) outside a to-do's chat: the same bar, floating at the bottom of the page */
 #talk-dock{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100vw - 32px));margin:0;transform:translateX(-50%)}
-.talk-ask{border-color:var(--c-line-strong)}.talk-ask .grow{color:var(--text);font-weight:400}
+.talk-err.talk-ask{justify-content:flex-end;border-color:var(--c-line-strong)}.talk-err.talk-ask .grow{flex-basis:min(26em,100%);color:var(--text);font-weight:400;line-height:1.45}
 #talk-dock .talk-bar{box-shadow:0 6px 24px rgba(0,0,0,.14)}
 /* While the bar floats, the page ends with room for it (bar + its gap + air), so the last to-do and the footer scroll clear */body.m-dock::after{content:'';display:block;flex:none;height:calc(var(--talk-dock-h,64px) + 32px + env(safe-area-inset-bottom,0px))}
 @media(min-width:1024px){#talk-dock{left:calc(50% + var(--side-w,0px)/2)}}

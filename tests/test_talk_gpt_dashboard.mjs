@@ -232,14 +232,14 @@ try{
   await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
 
   // A hosted Machine whose owner isn't on Included AI: one sentence and a button, before anything starts
-  consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await shot('consent');
+  consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('consent');
   assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
   const fits=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(fits);
   // The month has 61 seconds left: it counts down from there, and says why it ends
   few=61;await ok.click();await begun();assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
   await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
   // None left and no OpenClaw to go on with: said plainly
-  fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await shot('used-up');fallback=gone=false;
+  fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;
   await page.locator('#talk-view [data-talk-close]').click();
   await context.close();
  }
