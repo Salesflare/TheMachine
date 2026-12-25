@@ -60,6 +60,10 @@ GRACE_SECONDS = 30           # lines and tool calls that arrive just after the e
 LINE_CHARS = 4000
 MAIN_LIMIT_SECONDS = 1800    # the main conversation goes through several to-dos: longer, well under OpenAI's 60 minutes
 MAIN_WARN_SECONDS = 1740
+# Asking OpenClaw again whether Talk can start. After its restart the first question is refused ("warming"), then it gives a
+# "no" from before it looked at the sign-in, and only a question over 30 seconds later makes it look (its CATALOG_REFRESH_MS)
+AGAIN_SECONDS = 32
+LOOK_SECONDS = 5             # and that look is done by then
 ROLES = ('user', 'assistant')
 SESSION_PREFIX = 'agent:main:assistant-talk-'
 # What the owner reads when the Gateway can't open a session, by the helper's reason (talk-live-run.mjs failure())
@@ -1126,8 +1130,8 @@ class Held:
 class Talk:
     """The live conversations this service has open (in memory only), and the Gateway helper."""
 
-    def __init__(self, config=None, runner=subprocess.run, clock=time.monotonic, holder=None):
-        self.config, self.run, self.clock = config or {}, runner, clock
+    def __init__(self, config=None, runner=subprocess.run, clock=time.monotonic, holder=None, sleep=time.sleep):
+        self.config, self.run, self.clock, self.sleep = config or {}, runner, clock, sleep
         self.hold = holder or (lambda env: Held(self.config.get('_node') or 'node', env))
         self.lock, self.asking = threading.Lock(), threading.Lock()
         self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered', 'surface',
@@ -1164,11 +1168,29 @@ class Talk:
         return kept[1] if kept else None
 
     def refresh(self, env, release=False):
+        """Asks the Gateway, and asks again before a "no" counts: just after a restart it first says it is warming up, then
+        gives a provisional "no" (AGAIN_SECONDS). A "no" that was already known needs no second look. Without any answer, what
+        was known stays and the next look asks again after a minute."""
         try:
-            found = self.helper({'method': 'status'}, env)
-            seen = {'ready': bool(found.get('ready')), 'model': str(found.get('model') or '')[:80]} if not found.get('error') else {'ready': False, 'model': ''}
             with self.lock:
-                self.ready = (self.clock() + 600, seen)
+                before = self.ready[1] if self.ready else None
+            seen, errors, noes = None, 0, 0
+            while True:
+                found = self.helper({'method': 'status'}, env)
+                if found.get('error'):
+                    errors += 1
+                else:
+                    seen = {'ready': bool(found.get('ready')), 'model': str(found.get('model') or '')[:80]}
+                    noes += 1
+                    if seen['ready'] or noes >= (2 if errors else 3) or (before and not before['ready'] and not errors):
+                        break
+                if errors >= 3 or openclaw_off.on(self.config):
+                    break
+                self.sleep(LOOK_SECONDS if noes == 2 or (noes and errors) else AGAIN_SECONDS)
+            if openclaw_off.on(self.config):
+                seen = {'ready': False, 'model': ''}
+            with self.lock:
+                self.ready = (self.clock() + (600 if seen else 60), seen or before or {'ready': False, 'model': ''})
         finally:
             if release:
                 self.asking.release()
