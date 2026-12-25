@@ -1158,9 +1158,24 @@ class BatchedReview(unittest.TestCase):
                 with self.assertLogs('personal-assistant', 'INFO') as logs:
                     result, runner = self.review(model)
                 self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
-                self.assertIn('batch review move left out error=ValueError', '\n'.join(logs.output))
+                self.assertIn('batch review left out field=stages error=ValueError', '\n'.join(logs.output))
                 self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
                 self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
+
+    def test_a_refused_project_label_is_left_out_alone_and_a_long_name_is_shortened(self):
+        long = 'Renovatie van de gezamenlijke boerderij in de Westhoek met de buren'
+        ids = self.commit(message('one', 'Boerderij', 'De offerte is binnen'), message('two', 'Garden', 'The plants are in'), message('three', 'Vat', 'Filed'))
+        model = Model({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in ids.values()],
+                       'projects': {long: [ids['one']], 'project:9999': [ids['two']], 'Acme VAT': [ids['three']]}})
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            result, runner = self.review(model)
+        said = '\n'.join(logs.output)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        self.assertIn('batch review shortened field=project', said)
+        self.assertIn('batch review left out field=project error=OwnerError', said)
+        self.assertNotIn('Renovatie', said)
+        self.assertEqual({r['name'] for r in self.rows('SELECT name FROM projects')}, {'Renovatie van de gezamenlijke boerderij in de Westhoek met', 'Acme VAT'})
+        self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
 
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed

@@ -200,7 +200,10 @@ def project_name(name):
     """A project's name as graph.project_id takes it: a longer one ends at its last whole word that fits. One such name refused the
     whole finish, twice, and with it the run (December 2026, a Dutch review)."""
     name = ' '.join(name.split())
-    return name if len(name) <= PROJECT_NAME or name.startswith('project:') else name[:PROJECT_NAME + 1].rpartition(' ')[0].rstrip(' ,;:-') or name[:PROJECT_NAME]
+    if len(name) <= PROJECT_NAME or name.startswith('project:'):
+        return name
+    LOG.info('batch review shortened field=project')
+    return name[:PROJECT_NAME + 1].rpartition(' ')[0].rstrip(' ,;:-') or name[:PROJECT_NAME]
 
 
 def message_ids(item):

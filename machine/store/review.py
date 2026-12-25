@@ -870,6 +870,21 @@ CLAIM_TRIES = 2  # claims read without the write lock whose signals changed mean
 CHANGED, SETTLED = object(), object()  # Store.claim_once: read again, or an earlier claim was closed first
 
 
+def one_alone(db, field, save):
+    """Saves one entry of a batched run's answer. A refused one is taken back and left out alone, so the rest of the review is kept;
+    the log names its field only. Whether it was saved."""
+    db.execute('SAVEPOINT one_entry')
+    refused = None
+    try:
+        save()
+    except ValueError as error:
+        db.execute('ROLLBACK TO one_entry')
+        refused = type(error).__name__
+        LOG.info('batch review left out field=%s error=%s', field, refused)
+    db.execute('RELEASE one_entry')
+    return not refused
+
+
 def begin_review_write(db):
     """One extra lock wait for a review. Retry only admission; no writes or external steps can have run."""
     try:
@@ -1878,7 +1893,13 @@ class ReviewStore:
                     raise ValueError('projects is {"Project name": [event_ids]}')
                 projects = {name: sorted(of_batch(ids, items, 'Project event')) for name, ids in projects.items()}
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
-                project_spread.label(db, {n: ids for n, ids in projects.items() if ids and not set(ids) & private}, graph.Owner(self.own_config(), db), now())
+                named = {n: ids for n, ids in projects.items() if ids and not set(ids) & private}
+                owner = graph.Owner(self.own_config(), db)
+                if released_ids is None:
+                    project_spread.label(db, named, owner, now())  # an agent turn is told what is wrong and finishes again
+                else:  # a batched run can't take a label back either (as its moves, below): a refused one is left out alone
+                    for name, ids in named.items():
+                        one_alone(db, 'project', lambda name=name, ids=ids: project_spread.label(db, {name: ids}, owner, now()))
             moved = []
             if stages is not None:
                 # Projects on a board moved by what a message in this batch means (graph.set_stage): the owner's own move wins
@@ -1912,14 +1933,8 @@ class ReviewStore:
                     # A batched run can't take a move back (its answers add up), so one refused move failed the whole review:
                     # it is left out alone, and the rest is saved
                     made = len(moved)
-                    db.execute('SAVEPOINT one_move')
-                    try:
-                        make(m)
-                    except ValueError as error:
-                        db.execute('ROLLBACK TO one_move')
+                    if not one_alone(db, 'stages', lambda m=m: make(m)):
                         del moved[made:]
-                        LOG.info('batch review move left out error=%s', type(error).__name__)
-                    db.execute('RELEASE one_move')
             project_next.answer(db, owner_run, next_steps, now())
             if team is not None:
                 # The Shared Graph (machine/shared_graph/core.py): each Work thread in this batch judged by meaning as client, sensitive,
