@@ -25,6 +25,7 @@ import logging
 import os
 import re
 import shlex
+import sqlite3
 import subprocess
 import threading
 import time
@@ -45,7 +46,7 @@ from machine.prompts import bias
 from machine.text import encoded
 from machine.learning import memory_use
 from machine.store import events as event_store
-from machine.store import runtime_items
+from machine.store import review_pause, runtime_items
 import error_feed
 from models import background_model, openclaw_model, small_model
 from machine.todos import recurring
@@ -71,9 +72,12 @@ OFFER_GAP = 7 * 24 * 3600  # a new suggestion from the owner's activity at most 
 STOP_AFTER = RUN_SECONDS + 300  # past this, the run is stopped and didn't work
 SKILL_ROOM = 6000  # characters of the owner's skills in a routine's prompt: the ones that fit in full while they fit
 WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (the usage budget held it all day)
-# A scheduled run that waited this long for the gap after other background turns goes anyway, within the budget: on a
-# morning of back-to-back reviews of new signals every gap was taken as it opened and no routine ran for hours.
+# A routine with a time of its own starts at that time, whatever background work just ran (2026-12-25: behind
+# reviews many started a quarter of an hour late or more). One that reacts to a message, and the sorting of the owner's OpenClaw jobs, wait for the gap after other
+# background turns, at most this long: on a morning of back-to-back reviews every gap was taken as it opened, for hours. As long
+# at most a timed one waits for a review that runs, on a small computer where OpenClaw does the work (small_with_openclaw).
 SPACED_WAIT = 1800
+SMALL_MEMORY = 6 * 1024 ** 3  # a 4 GB server: OpenClaw's Gateway leaves about 1 GB of it free
 SESSION = re.compile(r'^agent:main:assistant-review-routine-([a-f0-9]{32})$')
 DRAFTS_MAX = 3  # drafts in one to-do, from a routine asked for in a chat
 DRAFT_ACTS = ('post', 'send')  # what a draft's step does: its to-do's button says it (machine/store/views.py ROUTINE_ACT)
@@ -143,12 +147,36 @@ class RoutinesApp:
         return self._routines_lock
 
     def routine_held(self, run):
-        """A run waits for now (True): for the usage budget, and a scheduled one also for the gap after other background
-        turns (Run now and Try it only for a usage limit). A scheduled run that waited SPACED_WAIT for that gap goes."""
-        now_run = str(run['period']).startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
-        if self.background_pause(owner=now_run, job='routine'):
-            return True
-        return not (now_run or self.background_spaced() or _age(run['started_at']) > SPACED_WAIT)
+        """A run waits for now (True): for the usage budget (Run now and Try it only for a usage limit), one without a time
+        of its own also for the gap after other background turns, and a timed one for a review that runs where memory is
+        short. SPACED_WAIT ends those two waits."""
+        period = str(run['period'])
+        now_run = period.startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
+        why = self.background_pause(owner=now_run, job='routine')
+        if not why and not now_run and _age(run['started_at']) <= SPACED_WAIT and (
+                not self.background_spaced() if period.startswith(('event:', 'sort:')) else self.small_with_openclaw() and self.review_runs()):
+            why = {'window': 'gap'}
+        self.routine_waits(why)
+        return bool(why)
+
+    def small_with_openclaw(self):
+        """Whether OpenClaw's Gateway and two pieces of AI work at once may not fit in this computer's memory."""
+        try:
+            return not openclaw_off.on(self.config) and os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') < SMALL_MEMORY
+        except (ValueError, OSError):  # it doesn't say
+            return False
+
+    def review_runs(self):
+        with self.store.connect() as db:
+            return bool(db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone())
+
+    def routine_waits(self, why):
+        """Kept for whoever watches this Machine: why the next run waits by design ({'window'}), None when it may go (waiting_work.py)."""
+        try:
+            with self.store.connect() as db:
+                review_pause.note(db, why, review_pause.ROUTINES)
+        except sqlite3.Error as error:  # only a note: the run goes
+            LOG.info('routine wait not kept error=%s', type(error).__name__)
 
     def routines_wake(self):
         """Set by Run now: the worker steps at once instead of at its next turn."""
@@ -960,7 +988,7 @@ class RoutinesApp:
 
     def routines_step(self):
         """Begin each due run, settle the admitted one, then start the next waiting run: one at a time, when the usage
-        budget allows (a scheduled run also waits for the gap between background turns; Run now only for a limit)."""
+        budget allows (routine_held; Run now waits only for a limit)."""
         with self.routines_lock():
             now, stamp = self.routines_now(), self.routines_stamp()
             scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger,until FROM routines WHERE state='on' AND waiting IS NULL"
@@ -1013,6 +1041,8 @@ class RoutinesApp:
                 gone = {r['id'] for r, _ in over}
                 waiting = [r for r in waiting if r['id'] not in gone]
             if busy or not waiting or any(r['id'] in steps for r in waiting):
+                if waiting:  # behind another routine, or its own first step runs
+                    self.routine_waits({'window': 'busy'})
                 return
             # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind a scheduled run
             run = min(waiting, key=lambda r: not (str(r['period']).startswith(('now:', 'test:')) or r['retry_at'] == ''))
