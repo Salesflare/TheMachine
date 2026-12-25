@@ -285,7 +285,7 @@ class Side:
         if self.holds(tokens):
             return 'already'
         if why := no_write():
-            raise OpenClawError(f'{why}; nothing changed')
+            raise OpenClawError(why)
         try:
             return self._write(path, cell, pid, tokens, expect)
         except sqlite3.Error:

@@ -1159,7 +1159,7 @@ class ReviewTest(Base):
                 self.take_over()
             pause.assert_not_called()  # OpenClaw goes on running
         self.assertIsNone(self.record())
-        with unittest.mock.patch.object(side, 'paused', return_value=True), self.assertRaisesRegex(OpenClawError, 'nothing changed'):
+        with unittest.mock.patch.object(side, 'paused', return_value=True), self.assertRaisesRegex(OpenClawError, 'can damage'):
             side.write_chatgpt({'access': 'a_fake', 'refresh': 'rt_fake_new'}, before['refresh'])
         self.assertEqual(self.openclaw.chatgpt(), before)
         self.sqlite((3, 51, 2))
