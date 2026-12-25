@@ -21,7 +21,7 @@ def env(config, account, prefix, given=None):
         yield given
         return
     if account.get('browser_profile') not in (None, '', 'openclaw'):
-        raise Away('This account is read in a browser of OpenClaw’s, which is off here.')
+        raise Away('browser_of_openclaw')  # one of its other profiles, which only it opens
     from machine.engine.tools import browser_start  # late: an app with OpenClaw loads none of it
     try:
         where = browser_start.place(config)
