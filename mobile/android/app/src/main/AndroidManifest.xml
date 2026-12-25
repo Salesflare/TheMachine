@@ -195,6 +195,11 @@
             android:name=".SignInForeground"
             android:foregroundServiceType="shortService"
             android:exported="false" />
+        <!-- And after those 3 minutes, a job for the rest of the 10 the app listens -->
+        <service
+            android:name=".SignInAwake"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
 
         <!-- Record meeting on the phone: its screen, where only Start recording starts it, and the microphone service
              that records with the screen off, with an ongoing notification (Pause or Resume, Stop) the whole time -->
