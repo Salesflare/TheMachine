@@ -107,7 +107,7 @@ class FamilyQuestionsApp:
             return stand_in(self.config, prompt)
         found = self.question_model()
         if not found:  # taken out of the settings since the question began
-            raise ValueError('no model')
+            raise ValueError('no_model')
         model, thinking = found
         return model_service.run(self.config, prompt, model, thinking, timeout=TIMEOUT, purpose='family_question')
 
