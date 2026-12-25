@@ -82,12 +82,19 @@ Everything said goes into the to-do's chat, under a **Talked live** line, to rea
 
 ## What you need
 
-Talk live uses OpenAI's voice, so your Machine needs one of these:
+On a Machine we host, Talk live works with any AI, and 60 minutes a month are included.
+
+- The first time, it asks if your voice may go to Microsoft Azure.
+- **Settings**, **General**, **Voice input** shows the minutes left, and Talk tells you when 10 are left.
+- New ones come on the 1st. Until then you can still use the microphone in a chat.
+- With an OpenAI API key of your own, Talk goes on with your key once they are used up: OpenAI charges it per minute, and the bar says so.
+
+On your own computer, your Machine needs one of these:
 
 - A ChatGPT sign-in: included in plans that offer it.
 - An OpenAI API key: OpenAI charges it per minute, and the bar says so. With both, your Machine uses the key.
 
-**Settings**, **General**, **Voice input** shows whether Talk live is ready. Without OpenAI, the wave doesn't show. After a restart or a new sign-in it can take a minute or two to come back. Your audio goes from your browser straight to OpenAI.
+**Settings**, **General**, **Voice input** shows whether Talk live is ready. Without OpenAI, the wave doesn't show. After a restart or a new sign-in it can take a minute or two to come back. Your audio goes from your browser straight to OpenAI, or to Microsoft Azure for the included minutes.
 
 ## When it doesn't work
 

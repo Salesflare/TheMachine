@@ -24,9 +24,10 @@ import model_key
 from machine import feature_flags, talk_live
 from model_direct import Down
 from machine.config import LOG
+from machine.engine import route
 from machine.sources import reading as sources
 
-LAYER = 1  # Talk's session with GPT-Live: what it is told, and making it
+LAYER = 3  # Talk's session with GPT-Live: what it is told, the way it goes (the owner's key, as the engine finds it), and making it
 
 URL = 'https://api.openai.com/v1/live/sessions'
 MODEL = 'gpt-live-1.2'
@@ -34,35 +35,58 @@ BACKEND = 'gpt-6.1-terra'   # the quickest of three with the right tools every t
 TIMEOUT = 15
 MAX_SDP = 262144
 HOSTED = 'talk_live_hosted'   # config.json, written by the hosting agent
+AGAIN = 600         # seconds until a way that started no session is tried again: the next one goes meanwhile
+_spent = {}         # {the control plane's address: until when its month counts as used up, time.monotonic()}
+_failed = {}        # the same for an own key: {hash of it: until when}
 CONSENT = 'Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.'
 # Why the control plane started none, by its code: said only when OpenClaw's Talk can't take over
-WHY = {'talk_used_up': 'Talk’s minutes for this month are used up. There are new ones on the 1st.',
+WHY = {'talk_used_up': 'Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.',
        'rate_limited': 'Talk is busy right now. Try again in a few minutes.'}
 # Why the control plane ended one that went on, by its word for it
 ENDED = {'used_up': WHY['talk_used_up'], 'time': 'Talk stopped because it reached its longest time. Start it again to go on.',
          'off': 'Talk was switched off for this Machine.', 'replaced': 'Talk went on somewhere else.'}
+ON_KEY = 'This month’s included minutes of Talk are used up. Start it again to go on with your OpenAI API key.'
 PIECE = 1200    # bytes: what is appended at once must fit 500 tokens, in any language
 
 
 def settings(config):
-    """What makes the session: the config entry {'key_file', and optionally 'url', 'header', 'model', 'backend'}, or on a hosted
-    Machine {'cloud': its control plane's address for it}, else None."""
+    """What makes the session, the one place that chooses: the config entry {'key_file', and optionally 'url', 'header', 'model',
+    'backend'}; on a hosted Machine {'cloud': the control plane's address for it}, whose minutes are included, and once they
+    are used up {'own': the route of an OpenAI key of the owner's}, which they pay per minute. Else None."""
     found = (config or {}).get('talk_gpt_live')
     if isinstance(found, dict) and found.get('key_file'):
         return found
+    cloud = offered(config)
+    way = own(config) if cloud and _spent.get(cloud, 0) > time.monotonic() else None
+    return {'own': way} if way else {'cloud': cloud} if cloud else None
+
+
+def offered(config):
+    """The control plane's address for Talk when this hosted Machine may use it, else None."""
     cloud = urllib.parse.urlsplit(str(((config or {}).get('google_broker') or {}).get('url') or ''))
-    return {'cloud': f'https://{cloud.netloc}/ai/v1/live'} if feature_flags.on(config, HOSTED) and cloud.scheme == 'https' and cloud.netloc else None
+    return f'https://{cloud.netloc}/ai/v1/live' if feature_flags.on(config, HOSTED) and cloud.scheme == 'https' and cloud.netloc else None
+
+
+def own(config):
+    """The owner's own way to GPT-Live: an OpenAI API key, when there is no ChatGPT sign-in next to it (route.stored). None: there
+    is none, or it started nothing a moment ago. (A ChatGPT plan takes no sound yet. Once it does it costs them nothing more, so it
+    goes before the included minutes, in settings.)"""
+    way = route.way_to(config, 'openai', MODEL, False)
+    if not way or not way.key or way.api != 'responses' or way.kind() != 'openai':
+        return None
+    return way if _failed.get(hash(way.key), 0) < time.monotonic() else None
 
 
 def ready(config):
     """Whether a conversation can start here: the control plane offers it, or its key file is there and private."""
     try:
-        return hosted(config) or bool(settings(config) and model_key.private_key(settings(config)['key_file']))
+        return bool(offered(config) or (found := settings(config)) and model_key.private_key(found['key_file']))
     except Down:
         return False
 
 
 def hosted(config):
+    """Whether the control plane makes the next session."""
     return 'cloud' in (settings(config) or {})
 
 
@@ -183,7 +207,7 @@ def backend(title, language, now, zone, fixed=False):
 
 def session(config, language, voice, title, now, zone, languages, tools):
     """The session as it is created. Nothing of it is kept at the provider (`store` off)."""
-    found, fixed = settings(config), hosted(config)
+    found, fixed = settings(config), bool(offered(config))
     return {'model': found.get('model') or MODEL, 'instructions': instructions(title, language, now, zone, languages, fixed), 'store': False,
             'audio': {'output': {'voice': voice}},
             'delegation': {'type': 'responses', 'responses': {
@@ -276,8 +300,8 @@ def answered(out):
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
-SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close')
-NOTES = {'queued': talk_live.QUEUED_NOTE, 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed')
+NOTES = {'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
@@ -315,12 +339,21 @@ class Direct:
         pass
 
     def create(self, sdp, opener=None):
-        """The session, made once and never retried (each one is paid from its start): {'sdp'}, or why not in fixed words."""
-        url, header = self.settings.get('url') or URL, str(self.settings.get('header') or 'Authorization')
+        """The session, or why not in fixed words. An owner's key that starts none on a hosted Machine (no credit left, no access to
+        this model) is left alone for a while, and the page asks again (`again`): the control plane then says why there is none."""
+        found = self.made(sdp, opener)
+        if found.get('error') and self.settings.get('own'):
+            _failed[hash(self.settings['own'].key)] = time.monotonic() + AGAIN
+            return {**found, 'again': True}
+        return found
+
+    def made(self, sdp, opener=None):
+        """Made once and never retried, as each one is paid from its start: {'sdp'}, or {'error', 'reason'}."""
+        url, header, way = self.settings.get('url') or URL, str(self.settings.get('header') or 'Authorization'), self.settings.get('own')
         if urllib.parse.urlsplit(url).scheme != 'https':
             return {'error': 'unavailable', 'reason': 'address'}
         try:
-            key = model_key.private_key(self.settings['key_file'])
+            key = way.key if way else model_key.private_key(self.settings['key_file'])
             call = urllib.request.Request(url, method='POST', data=json.dumps({'session': self.session, 'transport': {'type': 'webrtc', 'sdp': sdp}}).encode(),
                                           headers={'Content-Type': 'application/json', header: 'Bearer ' + key if header.lower() == 'authorization' else key})
             with (opener or model_key._open)(call, timeout=TIMEOUT) as answer:
@@ -355,6 +388,9 @@ class Cloud:
         since = time.monotonic()
         found = cloud(self.config, {'do': 'start', 'sdp': sdp, 'session': self.session, 'seconds': self.seconds, 'agreed': self.agreed})
         if found.get('error') or not isinstance(found.get('sdp'), str):
+            if found.get('error') == 'talk_used_up' and own(self.config):   # the page asks again (`again`): it goes on with their key
+                _spent[offered(self.config)] = time.monotonic() + AGAIN
+                return {'error': 'unavailable', 'reason': 'talk_used_up', 'status': found.get('status'), 'again': True}
             return {'error': 'unavailable', 'reason': found.get('error') or 'other', 'status': found.get('status'), 'why': WHY.get(found.get('error'))}
         self.talk, self.since = found.get('talk'), since
         return {'sdp': found['sdp'][:MAX_SDP], 'seconds': found.get('seconds'), 'last': found.get('last') is True}
@@ -362,7 +398,8 @@ class Cloud:
     def why(self):
         """Closed without this page: why the control plane ended it, in a sentence, or None when it didn't."""
         talk, self.talk = self.talk, None
-        return ENDED.get(cloud(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}).get('why')) if talk else None
+        why = cloud(self.config, {'do': 'end', 'talk': talk, 'seconds': round(time.monotonic() - self.since)}).get('why') if talk else None
+        return ON_KEY if why == 'used_up' and own(self.config) else ENDED.get(why)
 
     def close(self):
         """Its end, told in the background: the page never waits for it. Without it the control plane ends it on time."""
@@ -374,7 +411,7 @@ class Cloud:
 def cloud(config, given, call=None):
     """One request to the control plane with this Machine's own credential: its answer, or {'error': a fixed word, 'status'}."""
     try:
-        request = urllib.request.Request(settings(config)['cloud'], method='POST', data=json.dumps(given).encode(), headers={
+        request = urllib.request.Request(offered(config) or '', method='POST', data=json.dumps(given).encode(), headers={
             'Authorization': 'Bearer ' + sources.credential(config, 'google-broker'), 'Content-Type': 'application/json'})
         with (call or model_key._open)(request, timeout=TIMEOUT * 2 if given['do'] == 'start' else TIMEOUT) as response:
             found = json.loads(response.read(MAX_SDP * 2))

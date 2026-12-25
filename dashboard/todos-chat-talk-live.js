@@ -10,7 +10,7 @@ async function talkStart(main,first=null,wear=null,here=false,agreed=false){cons
 // after it couldn't start, the Gateway's Realtime session.
 async function talkConnect(v,old){const {main,wear,first}=v;
  try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),...(v.here?{replace:true}:{}),...(v.agreed?{agreed:true}:{}),...(wear?{}:{client:talkClient()}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
-  Object.assign(v,{id:r.id,gpt:!!r.gpt,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
+  Object.assign(v,{id:r.id,gpt:!!r.gpt,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,usedUp:r.used_up||'',tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
   if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
   const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;document.body.append(v.audio);
   pc.ontrack=e=>{v.audio.srcObject=e.streams[0];if(wear){v.audio.muted=true;wear.out(e.streams[0])}v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
@@ -19,7 +19,7 @@ async function talkConnect(v,old){const {main,wear,first}=v;
   v.stream.getAudioTracks()[0]?.addEventListener('ended',()=>talkLost(v));  // iPhone stops the mic when the app leaves the screen
   const dc=v.dc=pc.createDataChannel('oai-events');dc.onopen=()=>v.gpt||talkReady(v);dc.onmessage=e=>talkEvent(v,e.data);
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);if(talk!==v)return;
-  const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(talk!==v)return;if(a.fallback){v.why=a.why;gptBack(v);return}if(a.seconds<v.limit){v.limit=a.seconds;v.warn=a.seconds-60;v.month=a.last}if(v.gpt)v.late=setTimeout(()=>gptBack(v),8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
+  const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(talk!==v)return;if(a.fallback){v.why=a.why;gptBack(v,!a.again);return}if(a.last)v.monthLeft=a.seconds;if(a.seconds<v.limit){v.limit=a.seconds;v.warn=a.seconds-60;v.month=a.last}if(v.gpt)v.late=setTimeout(()=>gptBack(v),8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
  catch(err){if(talk===v&&v.gpt&&!err.offline){gptBack(v);return}v.other=err.field==='replace';v.ask=err.field==='talk_consent';if(err.offline)netSet(true,err.restarting);talkFail(v,err.offline&&!err.slow?t('Offline. Start it again when you’re back online.'):v.other?t('Talk is open somewhere else.'):v.why?t(v.why):err.message||t('Talk live couldn’t start. Try again.'))}}
 // A page that goes away (a reload, a closed tab, the update) ends its conversation. When that fails, the Machine still
 // lets this browser start again (client), and any other one after a minute without talkAlive.
@@ -46,7 +46,8 @@ function talkTick(v){if(talk!==v)return;if(!v.main&&!v.wear&&chatOpen()?.id!==v.
 // the backstop). end_talk ends once its goodbye has been heard; the limit ends it; a waiting note goes when it can.
 function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;talkAlive(v);v.secs=(Date.now()-v.t0)/1000;
  if(v.ending&&(Date.now()-v.ending>10000||!v.playing&&!v.responding&&(v.byeHeard||Date.now()-v.ending>1500))){talkEnd();return true}
- if(v.secs>=v.limit){talkEnd();talkLimitToast=v.month?t('Talk’s minutes for this month are used up. There are new ones on the 1st.'):v.main?t('Talk ends after 30 minutes. Start it again to go on.'):t('Talk live ends after 10 minutes. Start it again to go on.');toast(talkLimitToast);return true}
+ if(v.secs>=v.limit){talkEnd();talkLimitToast=v.month?v.usedUp?t(v.usedUp):t('Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.'):v.main?t('Talk ends after 30 minutes. Start it again to go on.'):t('Talk live ends after 10 minutes. Start it again to go on.');toast(talkLimitToast);return true}
+ if(v.monthLeft&&v.monthLeft-v.secs<=600){const n=Math.ceil((v.monthLeft-v.secs)/60);v.monthLeft=0;if(n>1)toast(t('{} min of Talk left this month.',n))}
  if(flush)talkTellNext(v);return false}
 // The connection or the microphone went away. In the background (a phone's lock screen, an iPhone leaving the app)
 // it ends cleanly and says so, with Start again; on screen it shows the error.

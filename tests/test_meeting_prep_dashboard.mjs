@@ -30,6 +30,8 @@ const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
 const errors=[],practice=[],talks=[];let live='';
+const ASK='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.',
+ USED_UP_HERE='Talk’s minutes for this month are used up. There are new ones on the 1st.',TYPE='You can still practice by typing.';
 const question='Can we launch in December without the list of managers?';
 const server=createServer(async(req,res)=>{let data='';for await(const chunk of req)data+=chunk;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -38,6 +40,10 @@ const server=createServer(async(req,res)=>{let data='';for await(const chunk of 
   const {args}=JSON.parse(data);practice.push(args);
   res.end(JSON.stringify(args.finish?{answer:args.pairs.at(-1).answer,missed:'The list still has no deadline.',stronger:'Can we agree on a date for the list before we commit?',quote:'Sam Rivera to send the list of store managers'}:{question}));return}
  if(url.pathname==='/api/action'&&/^talk_/.test(JSON.parse(data).action)){const {action,args}=JSON.parse(data);talks.push([action,args]);
+  if(live==='ask'&&action==='talk_start'&&!args.agreed){res.statusCode=400;res.end(JSON.stringify({error:ASK,field:'talk_consent'}));return}
+  if(live==='gone'&&action==='talk_start'&&args.old){res.statusCode=400;res.end(JSON.stringify({error:'No OpenClaw here.'}));return}
+  if(live==='gone'&&action==='talk_offer'){res.end(JSON.stringify({fallback:true,why:USED_UP}));return}
+  if(action==='talk_end'&&args.closed){res.end(JSON.stringify({ok:true,why:USED_UP}));return}
   res.end(JSON.stringify(action==='talk_start'&&live&&!args.old?{id:'t2',gpt:true,begin:'Begin now, in English',limit:600}:action==='talk_offer'&&live==='down'&&args.id==='t2'?{fallback:true}:action==='talk_start'?{id:'t1',tools:[],instructions:'Fictional practice only',limit:600}:action==='talk_offer'?{sdp:'v=0 answer'}:{ok:true}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/meeting'){res.end(JSON.stringify({meeting}));return}
@@ -132,6 +138,19 @@ try{
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   live='down';await voice();await d.getByText('Listening…').waitFor();  // it couldn't start: the other voice, without a word about it
   assert.deepEqual(talks.map(([a,x])=>a+(x.old?' old':'')),['talk_start','talk_offer','talk_end','talk_start old','talk_offer']);
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  // On a hosted Machine: the question about Azure first, and nothing starts before the answer. Ended from there, it says why
+  live='ask';talks.length=0;await todo.locator('[data-practice]').click();await d.locator('[data-live]').click();await d.getByText(ASK).waitFor();
+  assert.ok(!talks.some(([a])=>a==='talk_offer'));assert.ok(await fits(page));assert.equal(await d.locator('[data-next]').count(),0);if(shots)await page.screenshot({path:`${shots}/ask-${width}x${height}-${scheme}.png`});
+  await page.evaluate(()=>{window.practiceDc=null});await d.locator('[data-ok]').click();await page.waitForFunction(()=>window.practiceDc?.onmessage);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
+  assert.equal(talks.find(([a,x])=>a==='talk_start'&&x.agreed)?.[1].practice,true);
+  // The month runs out after something was said: feedback stays open, and no word about typing
+  await tell({type:'session.output_transcript.delta',delta:'What about the list?'});await tell({type:'session.input_transcript.delta',delta:'It is ready.'});
+  await tell({type:'session.closed'});await d.getByText(USED_UP_HERE,{exact:true}).waitFor();assert.ok(await d.locator('[data-next]').isEnabled());assert.equal(await d.locator('[data-type]').count(),0);
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  live='gone';await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Agree on a date');await d.locator('[data-live]').click();await d.getByText(`${USED_UP_HERE} ${TYPE}`,{exact:true}).waitFor();
+  assert.equal(await d.locator('[data-next]').count(),0);assert.ok(await fits(page));if(shots)await page.screenshot({path:`${shots}/none-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-type]').click();assert.equal(await d.locator('textarea').inputValue(),'Agree on a date');await d.getByRole('button',{name:'Start practice'}).waitFor();
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});live='';
   // The meeting's details link to its to-do; a tap opens that to-do's chat
   await page.evaluate(()=>openMeeting(41,''));await page.locator('#cal-view[open]').waitFor();

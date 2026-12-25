@@ -251,7 +251,8 @@ class Needs(Here):
         self.assertIn('Talk doesn’t work, also not on a watch, and a meeting can’t be practiced', ' '.join(openclaw_switch.less(hosted)))
         said = ' '.join(openclaw_switch.less({**hosted, 'talk_live_hosted': True}))
         self.assertNotIn('Talk doesn’t work', said)
-        self.assertIn('can’t be practiced by voice', said)
+        self.assertNotIn('practiced', said)
+        self.assertIn('Talk on a watch works once', said)
 
     def test_who_answers_the_family_on_a_chatgpt_plan_is_said(self):
         with mock.patch.object(chatgpt_plan, 'takes', return_value=True), mock.patch('machine.engine.route.for_others', side_effect=['mine/big', None]):

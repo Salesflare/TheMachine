@@ -9,9 +9,10 @@ const GPT_HMS=new Set(talkWords(`ok okay oke yes yep yeah right ja genau oui dac
 const gptSend=(v,m,what,id=v.sid)=>{if(v.dc?.readyState==='open'){v.next=true;v.dc.send(JSON.stringify(m));if(what)v.wire.push([Date.now()-(v.t0||Date.now()),what,id||''])}};
 // The offer goes with this page's network addresses in it: there is one request, and nothing to add later
 const gptGathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(ok=>{pc.addEventListener?.('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,1500)});
-// It couldn't start (no key, no answer, a backend it refuses): the Realtime session instead, on the same microphone
-function gptBack(v){if(talk!==v||!v.gpt)return;if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
- try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,true)})}
+// It couldn't start (no key, no answer, a backend it refuses): the Realtime session instead, on the same microphone. Without
+// old (the included minutes are used up and there is an own key) it is GPT-Live again, the Machine's next way
+function gptBack(v,old=true){if(talk!==v||!v.gpt)return;if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
+ try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,old)})}
 // It closed without this page: a hosted Machine's control plane may have ended it, and then it says why. No answer in 6 s: a lost connection
 async function gptClosed(v){if(v.over)return;v.over=v.ended=true;const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
  v.over=false;if(talk!==v)return;if(!r?.why){talkLost(v);return}
@@ -26,10 +27,12 @@ function gptEvent(v,e){const now=Date.now();
  else if(e.type==='response.event'){const r=e.event||{};
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
-  else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){v.work=0;v.judging=null}}
+  else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
  else if(e.type==='session.closed'){if(v.ending)talkEnd();else gptClosed(v)}
  else if(e.type==='error'){console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
+// The model behind the voice gave no answer (its limit, or it is down): said, never a silence. A yes the Machine took already has its own words
+async function gptFailed(v,judged){const r=await judged;if(talk===v&&!v.ending&&!r?.tell)gptSay(v,v.notes.failed,'failed')}
 // Who is speaking now, for the notes that wait for a pause and the goodbye (talkTellNext, talkDue)
 function gptState(v){const now=Date.now();v.speaking=now-(v.heardAt||0)<GPT_REST;v.playing=now-(v.voiceAt||0)<GPT_REST;
  v.responding=v.playing||!v.ending&&(!!v.reading||!!v.work||!!v.asked&&now-v.askedAt<15000)}
