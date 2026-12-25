@@ -61,13 +61,13 @@ try{
   chat={session:true,status:'running',active:true,cursor:null,items:[you],step:{title:'Writing the draft',at:null},draft:DRAFT.slice(0,300)};
   await page.goto('about:blank');await page.goto(base+'/#chat='+ID);const box=page.locator('#chat-log .chat-writing');
   await box.waitFor({timeout:15000});await page.evaluate(()=>{window.keeps=[];const put=localCache.put;localCache.put=(name,value)=>{window.keeps.push(JSON.stringify(value));return put(name,value)}});chat={...chat,draft:DRAFT};
-  await page.waitForFunction(n=>document.querySelector('#chat-log .chat-writing-text')?.textContent.length===n,DRAFT.length,{timeout:9000});
+  await page.waitForFunction(n=>document.querySelector('#chat-log .chat-writing [translate]')?.textContent.length===n,DRAFT.length,{timeout:9000});
   assert.equal(await box.locator('button').count(),0);assert.equal(await page.locator('#chat-log .chat-live-say').textContent(),'Writing the draft');
   assert.equal(await box.getAttribute('aria-live'),'off');
   await page.waitForFunction(()=>window.keeps?.length>1,null,{timeout:9000});const kept=await page.evaluate(()=>window.keeps.join());
   assert.ok(kept.includes('Tell him yes')&&!kept.includes('only half'),'a draft that is not saved was kept on the device');
   if(shots)await page.screenshot({path:`${shots}/live-draft-chat-${width}x${height}.png`});
-  const wide=await page.locator('#chat-log .chat-writing-text').boundingBox();
+  const wide=await page.locator('#chat-log .chat-writing [translate]').boundingBox();
   Object.assign(card,{status:'prepared',preparation_status:'prepared',next_actions:[{kind:'email',to:['tobias@example.org'],body:LONG,label:'Send',revision:'r1',reply:true}]});
   chat={session:true,status:'prepared',active:false,cursor:null,items:[you,{kind:'reply',text:'A reply is ready.',at,drafts:[{kind:'email',to:['Tobias'],body:LONG,reply:true}]}]};
   await page.locator('#chat-log .chat-draft .chat-clamp').waitFor({timeout:15000});await box.waitFor({state:'detached'});await page.waitForTimeout(300);

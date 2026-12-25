@@ -12,7 +12,6 @@ import json
 from machine import ai_text
 from machine.app import message_reads, start_message
 from machine.config import LOG
-from machine.engine.tools import memory as memory_tools
 from machine.skills import learned
 from machine.text import clamp
 
@@ -51,7 +50,10 @@ class StartLookupsApp:
 
     def search_ahead(self, job, tools, pool):
         """memory_search for the to-do's title, under way in `pool`; None when the run has no such tool."""
-        if not on(self.config) or 'memory_search' not in (tools or ()) or job.get('finish') or not memory_tools.reach(self.config)[0]:
+        if not on(self.config) or 'memory_search' not in (tools or ()) or job.get('finish'):
+            return None
+        from machine.engine.tools import memory as memory_tools  # only with our own engine on: tools is None without
+        if not memory_tools.reach(self.config)[0]:
             return None
         with self.store.connect() as db:
             row = db.execute('SELECT title FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
