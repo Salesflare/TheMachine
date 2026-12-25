@@ -61,7 +61,7 @@ class Move(unittest.TestCase):
     def test_turned_down_puts_the_card_away_for_good(self):
         self.app.config = {**HOSTED, chatgpt_own.MOVES: True}
         view = {'offered': True, 'signed_in': False, 'plan': False, 'background': False, 'ended': False}
-        self.app._chatgpt_attempt = attempt = mock.Mock(wait=lambda: 'turned_down')
+        self.app._chatgpt_attempt = attempt = mock.Mock(wait=lambda: 'turned_down', step='code', code='invalid_grant')
         with mock.patch.object(own, 'status', lambda _: view):
             self.app.chatgpt_own_wait(attempt)
         self.at += dt.timedelta(days=60)

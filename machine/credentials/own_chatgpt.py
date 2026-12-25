@@ -50,6 +50,7 @@ from machine.credentials.vault import VAULT, Vault, VaultError, choose_key, fold
 FLAG, HOSTED = 'chatgpt_own_sign_in', 'chatgpt_own_hosted'
 MOVES = 'chatgpt_own_moves'  # a hosted Machine the control plane switches over once its sign-in is ready (docs/configuration.md)
 STANDS_IN = 'chatgpt_own_stands_in'
+TRY = 'chatgpt_own_try'  # the milestone of the app's events database that says how the last sign-in went (machine/app/chatgpt_own.py)
 OWN = 'own_chatgpt'  # its key in the vault's document
 LOCK = 'own-chatgpt.lock'  # one renewal, sign-in or sign-out at a time, across processes
 NAME = 'The Machine'
@@ -271,6 +272,7 @@ class Attempt:
                     _save(self.store, self.before)
         self.client_id = None if another else self.before.get('client_id')
         self.outcome, self.done, self.kept = None, threading.Event(), None
+        self.step, self.code = 'browser', None  # how far it got, and OpenAI's word for what went wrong: fixed names, for whoever helps (chatgpt_own_note)
         self.taking, self.saving = threading.Lock(), threading.Lock()
         self.away, self.server = away, None if away else _Listener(('127.0.0.1', 0), _Callback)
         self.redirect = f'http://127.0.0.1:{secrets.choice(PORTS) if away else self.server.server_address[1]}{CALLBACK}'
@@ -307,17 +309,19 @@ class Attempt:
             except Refused as refused:
                 outcome = str(refused)
             except RefreshError as error:
-                outcome = 'openai_unreachable' if error.kind == 'transient' else 'refused'
-            except (VaultError, OSError):
-                outcome = 'not_saved'
-            except Exception:  # noqa: BLE001 - whatever it is, the attempt ends and says so; the error may hold a secret
-                outcome = 'failed'
+                outcome, self.code = 'openai_unreachable' if error.kind == 'transient' else 'refused', error.code
+            except (VaultError, OSError) as error:
+                outcome, self.code = 'not_saved', type(error).__name__
+            except Exception as error:  # noqa: BLE001 - whatever it is, the attempt ends and says so; the error may hold a secret
+                outcome, self.code = 'failed', type(error).__name__
             self.outcome = outcome
             self.done.set()
         return True
 
     def _keep(self, given):
+        self.step = 'page'
         if given.get('error'):
+            self.code = given['error'] if given['error'].replace('_', '').isalnum() and len(given['error']) <= 60 else 'other'
             # A work plan's admin doesn't allow it (3p_delegated_access_policy_denied). OpenAI said so on its own page and sent
             # nothing back when this was tried (December 2026); the wait then ends by itself, as 'expired'.
             if any('policy_denied' in given.get(name, '') for name in ('error', 'error_code', 'error_description')):
@@ -328,24 +332,31 @@ class Attempt:
         client = self.client_id or given.get('client_id')
         if not client or client == REGISTER or not given.get('code') or given.get('client_id', client) != client:
             raise Refused('incomplete')
+        self.step = 'code'
         try:
             answer, skew = _ask(TOKEN, {'grant_type': 'authorization_code', 'client_id': client, 'code': given['code'],
                                         'code_verifier': self.verifier, 'redirect_uri': self.redirect, 'resource': RESOURCE}, self.opener, self.now)
         except RefreshError as error:
             # What someone on the free plan gets: OpenAI's page lets them say yes, and then turns the code down (live, 2026-12-25). Only
             # Go, Plus, Pro and Business can use this sign-in. A code that is too old gets the same answer.
-            raise Refused('turned_down') if error.code == 'invalid_grant' else error from None
+            if error.code != 'invalid_grant':
+                raise
+            self.code = error.code
+            raise Refused('turned_down') from None
+        self.step = 'identity'
         keys = _ask(_published('jwks_uri', self.opener), opener=self.opener)[0].get('keys')
         claims = identity(answer.get('id_token'), client, self.nonce, keys if isinstance(keys, list) else [], self.now() + skew, self.node)
         if self.client_id and self.before.get('subject') and claims['sub'] != self.before['subject']:
             raise Refused('other_account')
         fresh, has = _pair(answer, {}, self.now(), skew), _record(self.store)
+        self.step = 'question'
         works = fresh['plan'] and (self.works is None or self.works(fresh['access_token']))
         if _working(has) and has.get('answered') != 0 and not works:
             if client != has.get('client_id'):  # of the same registration, ending one could end the other
                 with contextlib.suppress(RefreshError):
                     _end(fresh['refresh_token'], client, self.opener)
             raise Refused('kept_before')
+        self.step = 'save'
         with self.saving, self.store.locked(name=LOCK):  # cancel() takes `saving` too, sign_out() the vault's lock
             now, there = int(self.now()), _record(self.store)
             gone = self.outcome if self.done.is_set() else 'canceled' if there.get('outs', 0) != self.before.get('outs', 0) else None

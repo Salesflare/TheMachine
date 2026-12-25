@@ -20,7 +20,8 @@ let cgPaste=false;
 const CG_WHY={other_account:()=>t('That was another ChatGPT account than before.'),
  declined:()=>t('It wasn’t allowed on ChatGPT’s page. You can try again.'),expired:()=>t('Nothing came back from ChatGPT. Try again.'),
  turned_down:()=>t('ChatGPT didn’t accept this sign-in, so nothing changed. It needs a paid plan: Go, Plus, Pro or Business. If you have one, try again.'),
- openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),kept_before:()=>t('The new sign-in didn’t answer, so your Machine keeps the one it had.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.')};
+ openai_unreachable:()=>t('ChatGPT can’t be reached right now. Try again in a few minutes.'),kept_before:()=>t('The new sign-in didn’t answer, so your Machine keeps the one it had.'),not_saved:()=>t('Your Machine couldn’t save the sign-in. Try again.'),
+ restarted:()=>t('Your Machine restarted before the sign-in was done. Try again.')};
 function chatgptOwnDraw(){const c=state.chatgpt_own,after=$('#model-panel');if(!after)return;let box=$('#chatgpt-own');
  // OpenAI's page comes back to 127.0.0.1 of the device with the browser: the Machine itself on its own computer, else The Machine's app
  // there (desktop/src/chatgpt.rs, mobile's SignInAnswer), which hands it over as `machinesignin`. A browser without it: they paste the address

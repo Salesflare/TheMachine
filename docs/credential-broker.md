@@ -250,7 +250,10 @@ needs neither the service above nor a take-over.
   the plan doesn't have is named in Settings, Model: choose another there. OpenClaw also stays where family asked this Machine something in the last 90 days: OpenAI's terms leave
   what someone else asks out of this sign-in, so those answers would come without a draft. Then a hosted Machine
   that its hosting service moves (`chatgpt_own_moves`) stops OpenClaw at a quiet moment, as far as nothing else there needs it. If the
-  sign-in ends later, OpenClaw comes back by itself and the card says so. On a computer of your own nothing is stopped for you: once nothing there needs OpenClaw,
+  sign-in ends later, OpenClaw comes back by itself and the card says so. Before it stops, one Do it or review must also have finished on the new sign-in;
+  until then a to-do or review that got no answer there goes on in OpenClaw. OpenClaw's own sign-in is never touched, so going back is one step.
+- **When a sign-in fails**, wherever it does, nothing of it is used and Settings, Model says what happened in one sentence, also after a restart in between.
+  The app keeps the step and a fixed code of the last failure (never an address, a token or anything OpenAI wrote) for its hosting service's alerts. On a computer of your own nothing is stopped for you: once nothing there needs OpenClaw,
   Settings, Model names the command, `assistant openclaw off`.
 - **Signing in**: **Sign in with ChatGPT** on that card, the button in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for

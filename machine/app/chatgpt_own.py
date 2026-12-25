@@ -17,7 +17,7 @@ from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
 from machine.engine import own_ai
 from machine.owner_error import OwnerError
-from machine.store.first_look import note_chatgpt_later, note_chatgpt_switch
+from machine.store.first_look import note_chatgpt_later, note_chatgpt_switch, note_chatgpt_try
 from models import openclaw_model
 
 # What the two choices mean, kept in the record of what the person agreed to
@@ -31,10 +31,12 @@ LOOK_EVERY = 3600  # seconds between looks whether OpenClaw is still needed
 TRY_EVERY = 900  # seconds between short questions to a sign-in that hasn't answered one yet
 MOVES = own_chatgpt.MOVES
 SWITCHED = 'chatgpt_own_switch'  # its milestone
+TRY = own_chatgpt.TRY  # its milestone: a sign-in that is open in the browser, and the last thing that went wrong
 BACK = 3  # how often the card comes back after Later
 AGAIN = dt.timedelta(days=7)
 SOON = 3600  # seconds in which the switch normally happens; one that waits longer isn't said to be minutes away
 OVER = {'canceled', 'signed_in', 'no_plan'}  # nothing to explain
+DAY = dt.timedelta(days=1)
 
 
 FREE = 'free'  # as OpenClaw's usage names it: a plan OpenAI doesn't let any app use this way
@@ -57,6 +59,7 @@ class ChatGPTOwnApp:
             return None  # it can't have this one, and what it has goes on
         if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config) or own_chatgpt.stands_in(self.config))):
             return None
+        self.chatgpt_own_restarted(view)
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
         waiting = bool(attempt and not attempt.done.is_set())
@@ -65,6 +68,39 @@ class ChatGPTOwnApp:
                 'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
                 'no_model': next((ref.split('/', 1)[1] for ref, said in openclaw_switch.unanswered(self.config).items() if said is False), None) if move == 'model' else None,
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
+
+    def chatgpt_own_note(self, failed=None, code=None, opened=False):
+        """Kept: whether a sign-in is open now, so a restart in between can be told, and the step and code of what went wrong last,
+        for the hosting service's alert (openclaw_switch.follow). Fixed words, never an address or anything OpenAI gave. The same thing again is news after a day."""
+        if not getattr(self, 'store', None):
+            return
+        now = timeutil.clock()
+        with self.store.connect() as db:
+            row = db.execute('SELECT detail FROM milestones WHERE name=?', (TRY,)).fetchone()
+            was = json.loads(row['detail']) if row else {}
+            last = was.get('failed') or {}
+            if failed and not (last.get('step') == failed and last.get('code') == code and now - dt.datetime.fromisoformat(last['at']) < DAY):
+                last = {'step': failed, 'code': code, 'at': now.isoformat(timespec='seconds')}
+                LOG.warning('chatgpt own sign-in failed step=%s code=%s', failed, code)
+            new = {'open': opened, 'failed': last or None}
+            if new != was:
+                note_chatgpt_try(db, TRY, now.isoformat(), new)
+
+    def chatgpt_own_restarted(self, view):
+        """Once after a start: a sign-in that was open in the browser when The Machine stopped can't end any more, and its page says so."""
+        if self.__dict__.get('_chatgpt_since_start') or not getattr(self, 'store', None):
+            return
+        self._chatgpt_since_start = True
+        with self.store.connect() as db:
+            row = db.execute('SELECT at,detail FROM milestones WHERE name=?', (TRY,)).fetchone()
+        if not row or not json.loads(row['detail']).get('open') or self.__dict__.get('_chatgpt_attempt'):
+            return
+        at = dt.datetime.fromisoformat(row['at'])
+        whole = view.get('signed_in') and (view.get('signed_in_at') or 0) >= int(at.timestamp())  # it was kept just before
+        if whole or timeutil.clock() - at > DAY:
+            return self.chatgpt_own_note()
+        self._chatgpt_ended = 'restarted'
+        self.chatgpt_own_note('browser', 'restarted')
 
     def chatgpt_own_free(self):
         """Whether the ChatGPT account OpenClaw is signed in to here is on the free plan."""
@@ -177,8 +213,13 @@ class ChatGPTOwnApp:
                     LOG.info('chatgpt own sign-in answered=%s', (answered := own_chatgpt.try_again(self.config, chatgpt_plan.works)))
                     if answered and openclaw_off.ours(self.config) and not openclaw_model(self.config):
                         own_ai.choose(self.config, 'chatgpt')  # its sign-in on the setup page asked for that, and ended before this answer
-                if self.chatgpt_own_asks(own_chatgpt.status(self.config)):
+                    if not answered:
+                        self.chatgpt_own_note('question', 'no_answer')
+                view = own_chatgpt.status(self.config)
+                if view.get('answered') and self.chatgpt_own_asks(view):
                     openclaw_switch.ask_plan(self.config)
+                    if left := openclaw_switch.unanswered(self.config):
+                        self.chatgpt_own_note('model', 'not_on_plan' if False in left.values() else 'no_answer')
             except (own_chatgpt.Refused, own_ai.Refused, VaultError, OSError) as error:
                 LOG.info('chatgpt own sign-in not tried error=%s', type(error).__name__)
             finally:
@@ -206,6 +247,7 @@ class ChatGPTOwnApp:
                 self.chatgpt_own_stop()
                 attempt = own_chatgpt.Attempt(self.config, background, words, args.get('another') is True, away=args.get('away') is True, works=chatgpt_plan.works)
                 self._chatgpt_attempt, self._chatgpt_ended = attempt, None
+                self.chatgpt_own_note(opened=True)
                 threading.Thread(target=self.chatgpt_own_wait, args=(attempt,), name='chatgpt-own', daemon=True).start()
                 out = {'url': attempt.url}
             elif do == 'answer':
@@ -234,6 +276,7 @@ class ChatGPTOwnApp:
             raise OwnerError(i18n.t('You’re signed out of ChatGPT here. Sign in again.')) from None
         except (VaultError, OSError) as error:
             LOG.warning('chatgpt own sign-in do=%s error=%s', do, type(error).__name__)
+            self.chatgpt_own_note('save', type(error).__name__)
             raise OwnerError(i18n.t('Your Machine couldn’t save that. Try again.')) from None
         return {**out, 'chatgpt_own': self.chatgpt_own_view()}
 
@@ -242,9 +285,11 @@ class ChatGPTOwnApp:
         tunnel from another computer, which then has the page that doesn't open. Never kept, logged or said again: it holds the code."""
         attempt = self.__dict__.get('_chatgpt_attempt')
         if not attempt or attempt.done.is_set():
+            self.chatgpt_own_note('address', 'too_late')
             raise OwnerError(i18n.t('This sign-in has ended. Start again.'))
         text = address.strip() if isinstance(address, str) and len(address) <= 8000 else ''
         if not attempt.answered(text.rpartition('?')[2].partition('#')[0]):
+            self.chatgpt_own_note('address', 'another', opened=True)
             raise OwnerError(i18n.t('That isn’t the address of this sign-in. Copy all of it, from http://127.0.0.1 on.'))
         self._chatgpt_ended = attempt.outcome
 
@@ -253,6 +298,7 @@ class ChatGPTOwnApp:
         LOG.info('chatgpt own sign-in ended=%s', outcome)
         if self.__dict__.get('_chatgpt_attempt') is attempt:
             self._chatgpt_ended = outcome
+            self.chatgpt_own_note(*(() if outcome in OVER else (attempt.step, attempt.code or outcome)))
         if outcome == 'turned_down':
             view = own_chatgpt.status(self.config)
             self.chatgpt_own_later(view, self.chatgpt_own_move(view), note=True, away_for_good=True)

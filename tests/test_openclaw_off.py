@@ -255,9 +255,10 @@ class Needs(Here):
         self.assertFalse(signin_search.provider_set_up({**self.config, 'openclaw_off': True}, run=None))
 
     def test_talk_used_lately_and_work_going_on(self):
-        self.sql('INSERT INTO talk_lines VALUES(1000)')
+        day = lambda ago: int((time.time() - ago * 86400) * 1000)  # noqa: E731 - milliseconds, as talk_live.py keeps them
+        self.sql(f'INSERT INTO talk_lines VALUES({day(31)})')
         self.assertEqual(openclaw_switch.needs(self.config), [])  # long ago
-        self.sql('INSERT INTO talk_lines VALUES(9999999999)')
+        self.sql(f'INSERT INTO talk_lines VALUES({day(29)})')
         self.one('Talk')
         self.sql('DELETE FROM talk_lines')
         self.sql("INSERT INTO review_runs(run_id,status,updated_at) VALUES('one','recovering','2999-01-01T00:00:00+00:00')")

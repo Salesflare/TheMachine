@@ -254,12 +254,16 @@ def through_key(config):
     return path.read_text(encoding='utf-8').strip()
 
 
+def signs_in_there(config):
+    """Whether OpenClaw keeps a ChatGPT sign-in of its own."""
+    return any(of == 'openai' and kind == 'oauth' for of, kind, _ in openclaw_side.profile_routes(config))
+
+
 def through_openclaw(config, model, asked=None):
     """The ChatGPT sign-in OpenClaw keeps: OpenClaw makes the call and passes on the answer, we never see a token. None: not
     switched on, no such sign-in, a level only OpenClaw can place, or this OpenClaw can't do it now (its helpers moved, or
     it is down). Then the whole run is OpenClaw's, from its start."""
-    if not feature_flags.on(config, 'own_loop_through_openclaw') or not any(
-            of == 'openai' and kind == 'oauth' for of, kind, _ in openclaw_side.profile_routes(config)):
+    if not feature_flags.on(config, 'own_loop_through_openclaw') or not signs_in_there(config):
         return None
     effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
     if effort in ('max', thinking.ELSEWHERE):

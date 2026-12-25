@@ -57,6 +57,7 @@ GATEWAY = 'openclaw-gateway.service'  # its usual name, for what status shows wh
 PLANS = ('chatgpt', 'claude')  # Route.api of the owner's own plans
 SETTLES = 5  # and for the app to stay up
 BUSY = 'OpenClaw is still working on something, maybe a chat of yours in it. Try again when it is done.'
+PROOF = 'The first to-do or review on the new ChatGPT sign-in is still to come.'
 PLAN_OWN = 'Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.'
 UNSAID = 'OpenClaw doesn’t say whether a chat of yours is going on in it. One that is would be cut off.'
 
@@ -162,6 +163,22 @@ def unanswered(config):
     """Those of on_plan that keep OpenClaw here: False where the plan doesn't have the model, None where it hasn't answered yet. Once
     OpenClaw is off only the first: it doesn't come back because a new model is still to be asked."""
     return {ref: said for ref, said in on_plan(config).items() if said is False or said is None and own_chatgpt.moves(config)}
+
+
+def worked(config):
+    """Whether a Do it or a review was done over The Machine's own ChatGPT sign-in, since they signed in."""
+    since = own_chatgpt.status(config).get('signed_in_at')
+    return bool(since) and bool(rows(config, "SELECT 1 FROM runtime_runs WHERE kind IN ('preparation','review') AND provider='openai' AND status='ok' AND at>=? LIMIT 1",
+                                     dt.datetime.fromtimestamp(since, dt.timezone.utc).isoformat()))
+
+
+def failed_try(config):
+    """The step and code at which that sign-in went wrong last, and when, for the hosting service; None when it never did."""
+    found = rows(config, 'SELECT detail FROM milestones WHERE name=?', own_chatgpt.TRY)
+    try:
+        return json.loads(found[0][0]).get('failed') if found else None
+    except (TypeError, ValueError, AttributeError):
+        return None
 
 
 def ask_plan(config, ask=chatgpt_plan.answers_on):
@@ -369,7 +386,7 @@ def talk(config, db, now):
     """Talk, when it was used lately and has no way of its own to OpenAI."""
     if gpt_live.ready(config):
         return []
-    since = int((now - dt.timedelta(days=TALK_DAYS)).timestamp())
+    since = int((now - dt.timedelta(days=TALK_DAYS)).timestamp() * 1000)  # as talk_live.py keeps them
     try:
         used = db.execute('SELECT 1 FROM talk_lines WHERE at>=? LIMIT 1', (since,)).fetchone()
     except sqlite3.OperationalError:  # never opened here: no such table
@@ -812,7 +829,7 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
     never stays without anyone who does it. act=False: only look. force, with 'on': back now, whatever runs. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
     'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting',
-    'chatgpt_ready' (chatgpt_plan.ready), 'chatgpt_answers' (chatgpt_plan.answers)}."""
+    'chatgpt_ready' (chatgpt_plan.ready), 'chatgpt_answers' (chatgpt_plan.answers), 'chatgpt_failed' (failed_try), 'proof' (it only waits for PROOF)}."""
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
     config, why, undone_ = onboarding.load(path), [], False
@@ -832,7 +849,8 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     return {'want': want, 'is': here(config), 'why': why, 'changed': here(config) != before, 'undone': undone_,
             'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
             'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config),
-            'chatgpt_ready': chatgpt_plan.ready(config) and not unanswered(config), 'chatgpt_answers': chatgpt_plan.answers(config)}
+            'chatgpt_ready': chatgpt_plan.ready(config) and not unanswered(config), 'chatgpt_answers': chatgpt_plan.answers(config),
+            'chatgpt_failed': failed_try(config), 'proof': why == [PROOF]}
 
 
 def toward(path, want, run, sleep, wait, force=False):
@@ -868,6 +886,8 @@ def toward(path, want, run, sleep, wait, force=False):
         return ['The owner first signs in to these for The Machine, under Connections, Sign-ins: ' + listed(tools_) + '.']
     if now == 'on' and family_asks(config):  # nor do those drafts
         return [FAMILY]
+    if now != 'off' and proof_due(config):
+        return [PROOF]
     # The owner signed in anew so that it can be off: where it can't yet, all of OpenClaw simply stays
     ways = ('lean',) if want == 'lean' else ('off',) if now == 'on' and config.get(own_chatgpt.MOVES) is True else ('off', 'lean')
     for to in ways:
@@ -883,6 +903,12 @@ def toward(path, want, run, sleep, wait, force=False):
                 raise
             why = why or refused.reasons
     return why if here(onboarding.load(path)) != want else []
+
+
+def proof_due(config):
+    """Whether OpenClaw, with the sign-in it has, still waits for the first work done on the new one. It works on meanwhile: a to-do or review
+    whose run got no answer here is tried again there (runner.py better_there, reviews)."""
+    return config.get(own_chatgpt.MOVES) is True and bool(on_plan(config)) and not worked(config)
 
 
 def stays_needed(config, lean, sleep):
