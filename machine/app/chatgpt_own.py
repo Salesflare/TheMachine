@@ -72,8 +72,8 @@ class ChatGPTOwnApp:
         """Where OpenClaw still does work or keeps the sign-in: how far taking it over is, else None. sign_in, answer (it didn't
         answer the short question yet, or not on each model in use), background (that part is off, in Settings), model (the plan doesn't have
         one of those), family (OpenClaw stays for their questions), or switching: all is there, and the
-        control plane switches this Machine over. On the owner's own computer nothing is switched for them."""
-        if not own_chatgpt.moves(self.config) or hosted(self.config) and self.config.get(MOVES) is not True:
+        control plane switches this Machine over, also back from Included AI that stood in. On the owner's own computer nothing is switched for them."""
+        if not (own_chatgpt.moves(self.config) or own_chatgpt.stands_in(self.config)) or hosted(self.config) and self.config.get(MOVES) is not True:
             return None
         if not (view.get('signed_in') and view.get('plan')):
             return 'sign_in'

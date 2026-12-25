@@ -48,6 +48,11 @@ class Move(unittest.TestCase):
         self.assertIsNone(self.move({**moves, 'openclaw_off': True}, **READY))
         self.assertEqual(self.move({**moves, 'openclaw_off': 'lean'}, signed_in=False), 'sign_in')
 
+    def test_without_openclaw_it_asks_only_while_included_ai_stands_in(self):
+        never = {**HOSTED, chatgpt_own.MOVES: True, 'openclaw_off': 'never'}
+        self.assertIsNone(self.move(never, signed_in=False))
+        self.assertEqual([self.move({**never, own.STANDS_IN: True}, **view) for view in ({'signed_in': False}, READY)], ['sign_in', 'switching'])
+
     def test_a_model_or_family_that_keeps_it_as_it_is(self):
         moves = {**HOSTED, chatgpt_own.MOVES: True}
         for left, family, step in (({'openai/a': None}, False, 'answer'), ({'openai/a': None, 'openai/b': False}, False, 'model'), ({}, True, 'family'), ({}, False, 'switching')):
