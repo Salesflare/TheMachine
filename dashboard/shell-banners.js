@@ -4,7 +4,8 @@
 // "3h 9m" stays together on one line (no-break space)
 const untilText=t=>{let s=Math.max(60,t-Date.now()/1000|0),d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}d${h?`\u00a0${h}h`:''}`:h?`${h}h${m?`\u00a0${m}m`:''}`:`${m}m`};
 const clockAt=t=>{const r=new Date(t*1000),c=fmtHM(r);return t-Date.now()/1000>86400?`${localeDate(r,DL,{weekday:'short'})} ${c}`:c};
-const windowLabel=l=>['Week','168h','7d'].includes(l)?t('Weekly limit'):['Day','24h'].includes(l)?t('Daily limit'):/^\d+h$/.test(l)?t('{}-hour limit',parseInt(l)):l;
+const monthly=l=>/^\d+h$/.test(l)&&parseInt(l)>=672&&parseInt(l)<=744;  // ChatGPT's free plan says 720h
+const windowLabel=l=>['Week','168h','7d'].includes(l)?t('Weekly limit'):['Day','24h'].includes(l)?t('Daily limit'):monthly(l)?t('Monthly limit'):/^\d+h$/.test(l)?t('{}-hour limit',parseInt(l)):l;
 function resetAction(m){if(!m)return '';if(m.can_reset)return html`<button type="button" class="ghost" data-model-reset>Use a reset</button>`;
  // reset_setup: a hosted Machine's setup page, where its Codex CLI signs in to read and use them (model_usage.reset_setup)
  const on=safeURL(m.reset_setup),href=safeURL(m.usage_page);  // only a web address, never javascript:

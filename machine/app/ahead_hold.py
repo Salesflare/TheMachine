@@ -9,6 +9,7 @@ import uuid
 
 from connectors.todoist import NoRedirect  # never forwards the credential to a redirect target
 from machine.config import LOG
+import model_service
 import models
 from machine.sources import reading as sources
 from machine.store import ahead_budget, ahead_hold, ahead_rank, review_catch_up
@@ -163,7 +164,10 @@ class AheadHoldApp:
         if beside or self.drafts_included():
             # asked at once when the main model changes between the two: their own took over, or Included AI is back
             fresh, self.included_was_beside = beside != getattr(self, 'included_was_beside', beside), beside
-            self.included_budget(fresh=fresh)
+            # and once a question went unanswered since: the month may be used up, and the banner says so within a minute or two
+            asked = getattr(self, 'included_budget_seen', (None, None))[0]
+            unanswered = asked is not None and model_service.failed_at > asked and time.monotonic() - asked >= CHECK_SECONDS
+            self.included_budget(fresh=fresh or unanswered)
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
             if ahead_hold.empty(db):

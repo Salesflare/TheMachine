@@ -213,6 +213,33 @@ class Stored(unittest.TestCase):
             self.assertEqual(ahead_budget.included_room(kept, 0, 0, 9.0, time.time()), 0)
         self.assertEqual(asked, [('https://app.example.test/api/included-ai/budget', 'Bearer app-token')] * 4)
 
+    def test_a_question_that_got_no_answer_finds_the_month_used_up(self):
+        """Help and the chats ask the model without a run, so no receipt says the limit: the banner stayed away (December 2026)."""
+        app = self.app(True, {'used': 1.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': 9999999999, 'used_up': False})
+        app.config['prepare_ahead'] = False
+        asked = []
+
+        def account(fresh=False):
+            asked.append(fresh)
+            if fresh:
+                app.included_budget_seen = (time.monotonic(), {**app.included_budget_seen[1], 'used_up': True})
+        with patch.object(app, 'included_budget', account), patch.object(app_hold.model_service, 'failed_at', 0.0), \
+                patch.object(app_hold.models, 'included_beside', return_value=False), \
+                patch('machine.app.model_pacing.models_included', return_value=True):
+            app.ahead_hold_step()
+            with patch.object(app_hold.model_service, '_turn', side_effect=OSError), self.assertRaises(OSError):
+                app_hold.model_service.run({}, 'made up')
+            app.ahead_hold_step()  # asked under a minute ago
+            self.assertEqual((asked, app.background_pause(owner=True)), ([False, False], None))
+            app.included_budget_seen = (time.monotonic() - 61, app.included_budget_seen[1])
+            app_hold.model_service.failed_at -= 1
+            app.ahead_hold_step()
+            app.ahead_hold_step()  # nothing failed since: not again
+            self.assertEqual(asked, [False, False, True, False])
+            self.assertEqual(app.background_pause(owner=True), {'window': 'limit', 'until': 9999999999, 'limited': True})
+            app.included_budget_seen[1]['over'] = True  # their own AI does the work meanwhile
+            self.assertIsNone(app.background_pause(owner=True))
+
     def test_own_keys_are_unaffected(self):
         app = self.app(False, {'used': 10.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400})
         self.assertEqual(app.ahead_per_day(), (24, 'cap'))

@@ -230,6 +230,9 @@ class ModelPacingApp:
         if limit and limit['until'] > now_s and (limit.get('provider') == model_budget.provider_of(model)
                                                 or not explicit and limit.get('provider') is None):
             return {'window': 'limit', 'until': limit['until'], 'limited': True}
+        # Included AI's month, as its account says, also when no run was refused yet: a question in Help or a chat (ahead_hold_step)
+        if not covered and not explicit and models_included(self.config) and month_used_up(kept, now_s) and not kept.get('over'):
+            return {'window': 'limit', 'until': int(kept['resets_at']), 'limited': True}
         full = [{'window': '5h' if model_budget.window_kind(w['label']) == 'short' else 'week', 'until': w.get('reset'), 'limited': True}
                 for w in model_budget.full_windows(usage, now_s)]
         if full:

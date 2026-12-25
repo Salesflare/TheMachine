@@ -36,6 +36,7 @@ BACK = 3  # how often the card comes back after Later
 AGAIN = dt.timedelta(days=7)
 SOON = 3600  # seconds in which the switch normally happens; one that waits longer isn't said to be minutes away
 OVER = {'canceled', 'signed_in', 'no_plan'}  # nothing to explain
+EXPLAINED = 900  # seconds a sign-in that failed is still explained where the card has nothing else to offer
 DAY = dt.timedelta(days=1)
 
 
@@ -55,11 +56,12 @@ class ChatGPTOwnApp:
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
-        if not view.get('signed_in') and self.chatgpt_own_free():
-            return None  # it can't have this one, and what it has goes on
-        if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config) or own_chatgpt.stands_in(self.config))):
-            return None
         self.chatgpt_own_restarted(view)
+        going = self.chatgpt_own_going()
+        if not view.get('signed_in') and self.chatgpt_own_free() and not going:
+            return None  # it can't have this one, and what it has goes on
+        if not (view.get('signed_in') or going or own_chatgpt.can_sign_in(self.config) and (chatgpt_plan.takes(self.config) or openclaw_off.chooses_ai(self.config) or own_chatgpt.stands_in(self.config))):
+            return None
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
         waiting = bool(attempt and not attempt.done.is_set())
@@ -68,6 +70,18 @@ class ChatGPTOwnApp:
                 'problem': ended if ended not in OVER else None, 'move': (move := self.chatgpt_own_move(view)), 'dead': dead, 'spare': bool(view.get('signed_in') and self.__dict__.get('_openclaw_spare')), 'stands_in': own_chatgpt.stands_in(self.config), 'trying': bool(self.__dict__.get('_chatgpt_trying')),
                 'no_model': next((ref.split('/', 1)[1] for ref, said in openclaw_switch.unanswered(self.config).items() if said is False), None) if move == 'model' else None,
                 'later': self.chatgpt_own_later(view, move), 'done': self.chatgpt_own_switched(view), 'slow': move == 'switching' and time.time() - (view.get('background_at') or 0) > SOON}
+
+    def chatgpt_own_going(self):
+        """Whether a sign-in waits on OpenAI's page, or ended a moment ago with something to explain: that shows whichever AI
+        does the work, also Included AI."""
+        attempt = self.__dict__.get('_chatgpt_attempt')
+        if attempt and not attempt.done.is_set():
+            return True
+        ended = self.__dict__.get('_chatgpt_ended')
+        return bool(ended) and ended not in OVER and time.monotonic() - self.__dict__.get('_chatgpt_ended_at', 0) < EXPLAINED
+
+    def chatgpt_own_end(self, outcome):
+        self._chatgpt_ended, self._chatgpt_ended_at = outcome, time.monotonic()
 
     def chatgpt_own_note(self, failed=None, code=None, opened=False):
         """Kept: whether a sign-in is open now, so a restart in between can be told, and the step and code of what went wrong last,
@@ -99,7 +113,7 @@ class ChatGPTOwnApp:
         whole = view.get('signed_in') and (view.get('signed_in_at') or 0) >= int(at.timestamp())  # it was kept just before
         if whole or timeutil.clock() - at > DAY:
             return self.chatgpt_own_note()
-        self._chatgpt_ended = 'restarted'
+        self.chatgpt_own_end('restarted')
         self.chatgpt_own_note('browser', 'restarted')
 
     def chatgpt_own_free(self):
@@ -291,13 +305,13 @@ class ChatGPTOwnApp:
         if not attempt.answered(text.rpartition('?')[2].partition('#')[0]):
             self.chatgpt_own_note('address', 'another', opened=True)
             raise OwnerError(i18n.t('That isn’t the address of this sign-in. Copy all of it, from http://127.0.0.1 on.'))
-        self._chatgpt_ended = attempt.outcome
+        self.chatgpt_own_end(attempt.outcome)
 
     def chatgpt_own_wait(self, attempt):
         outcome = attempt.wait()
         LOG.info('chatgpt own sign-in ended=%s', outcome)
         if self.__dict__.get('_chatgpt_attempt') is attempt:
-            self._chatgpt_ended = outcome
+            self.chatgpt_own_end(outcome)
             self.chatgpt_own_note(*(() if outcome in OVER else (attempt.step, attempt.code or outcome)))
         if outcome == 'turned_down':
             view = own_chatgpt.status(self.config)
