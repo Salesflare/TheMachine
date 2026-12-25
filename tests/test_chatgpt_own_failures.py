@@ -146,6 +146,24 @@ class Failures(unittest.TestCase):
         self.old_way_goes_on('turned_down', 'code', 'invalid_grant')
         self.assertTrue(self.app.chatgpt_own_view()['later'])  # the card doesn't ask again
 
+    def test_the_next_try_after_that_uses_the_client_id_it_got_once(self):
+        asked = lambda url: dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))  # noqa: E731
+        self.openai.fail[TOKENS] = (400, {'error': 'invalid_grant'})
+        self.paste(self.address(self.press()))
+        again = self.press()  # OpenAI's page can now say itself what is wrong with the plan
+        self.assertEqual(asked(again)['client_id'], 'oaiapp_1')
+        self.assertNotIn('agent_name_hint', asked(again))
+        self.paste(self.address(again, code=None, client_id=None, error='access_denied'))
+        self.old_way_goes_on('declined', 'page', 'access_denied')
+        third = self.press()  # maybe with another account: registered anew
+        self.assertEqual(asked(third)['client_id'], own.REGISTER)
+        self.paste(self.address(third))
+        self.openai.fail.clear()
+        self.paste(self.address(self.press(), client_id=None))  # it was only a code that came too late
+        self.assertTrue(self.app.chatgpt_own_view()['signed_in'])
+        self.assertEqual(own._record(own.vault(self.config))['client_id'], 'oaiapp_1')
+        self.assertNotIn('tried', own._record(own.vault(self.config)))
+
     def test_openai_away_when_the_code_goes_in(self):
         self.openai.fail[TOKENS] = BUSY
         self.paste(self.address(self.press()))

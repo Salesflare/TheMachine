@@ -270,7 +270,7 @@ class Attempt:
                 if not self.before.get('host_id'):
                     self.before['host_id'] = f'urn:uuid:{uuid.uuid4()}'
                     _save(self.store, self.before)
-        self.client_id = None if another else self.before.get('client_id')
+        self.client_id = None if another else self.before.get('client_id') or self._tried()
         self.outcome, self.done, self.kept = None, threading.Event(), None
         self.step, self.code = 'browser', None  # how far it got, and OpenAI's word for what went wrong: fixed names, for whoever helps (chatgpt_own_note)
         self.taking, self.saving = threading.Lock(), threading.Lock()
@@ -283,6 +283,25 @@ class Attempt:
         self.timer = threading.Timer(WAIT, self.cancel, args=('expired',))
         self.timer.daemon = True
         self.timer.start()
+
+    def _tried(self):
+        """The client id of a try whose code OpenAI turned down (_keep_tried), used for one more, as its docs ask: its page then says itself
+        why a plan can't be used. Only once: the try after that registers anew, in case they choose another account."""
+        if not self.before.get('tried'):
+            return None
+        with self.store.locked(name=LOCK):
+            record = _record(self.store)
+            tried = record.pop('tried', None)
+            _save(self.store, record)
+        self.before.pop('tried')
+        return tried
+
+    def _keep_tried(self, client):
+        if not self.client_id:
+            with contextlib.suppress(VaultError, OSError), self.store.locked(name=LOCK):  # without it the next try only registers anew
+                record = _record(self.store)
+                if not record.get('client_id'):
+                    _save(self.store, {**record, 'tried': client})
 
     def _parameters(self):
         asked = {'client_id': self.client_id or REGISTER, 'ext_agent_host_id': self.before['host_id'], 'response_type': 'code',
@@ -342,6 +361,7 @@ class Attempt:
             if error.code != 'invalid_grant':
                 raise
             self.code = error.code
+            self._keep_tried(client)
             raise Refused('turned_down') from None
         self.step = 'identity'
         keys = _ask(_published('jwks_uri', self.opener), opener=self.opener)[0].get('keys')
