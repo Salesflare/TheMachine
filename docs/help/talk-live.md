@@ -13,7 +13,7 @@ In a to-do's chat, tap the wave next to the mic and allow the microphone if aske
 
 It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. Times follow your [Work hours](work-hours.md) time zone.
 
-It listens in the app's language and the languages your browser lists. Coughs, noise and other languages get no answer and stay out of the transcript.
+It listens in the app's language and the languages your browser lists. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
 The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversation lasts up to 10 minutes, with a countdown in the last minute. Start again to go on.
 
@@ -21,7 +21,7 @@ The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversat
 
 Tap **Talk** in the sidebar (in the menu on a phone). The Machine says how many to-dos wait and takes the ones in **For you** one by one, in the order your list shows. It tells you when one marked **Preparing…** is ready.
 
-Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**.
+Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**. While your Machine works on that to-do, the robot shows it at the bottom, with what it's doing under him, like "Writing the draft".
 
 Ask it to read a draft, change it, snooze it, mark it done or go to the next one. What you say about a to-do goes into its chat. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
 

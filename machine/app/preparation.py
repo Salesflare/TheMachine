@@ -1306,7 +1306,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}
         return {'status': job['status'], 'started_at': job['started_at'],
-                'steps': at_work(steps) if self.config.get('robot_at_work') is True else steps,
+                'steps': at_work(steps) if feature_flags.on(self.config, 'robot_at_work') else steps,
                 **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}

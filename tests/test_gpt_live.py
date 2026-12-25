@@ -202,6 +202,16 @@ class Live(unittest.TestCase):
         self.say('user', 'Yes.', 18000, 18300)
         self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 15900})['status'], 'queued')
 
+    def test_a_question_mark_after_an_early_yes(self):
+        """Heard in a real call: the words of the question, a yes, and only then its mark. It was asked, so it is asked again."""
+        said = lambda role, text, start, end: {'role': role, 'text': text, 'from': start, 'to': end}  # noqa: E731
+        spans = [said('assistant', 'Shall I send this reply to Dana', 1000, 1800), said('user', 'Yes', 1850, 2000)]
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'not_asked')
+        spans.append(said('assistant', '? Okay, I will pass it on.', 2050, 3500))
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'over')
+        spans.append(said('user', 'Yes, do that', 9000, 9600))     # after something else the voice said: no yes to the question
+        self.assertEqual(t.live_answer(spans, 900, QUESTION)[0], 'unclear')
+
     def test_a_yes_during_the_draft_or_before_the_question_counts_for_nothing(self):
         self.assertEqual(self.asked(('user', 'Yes.', 9000, 9400), clock=None), 'not_asked')        # talked over: the question never came
         self.act('talk_end', {'id': self.talk})
@@ -255,6 +265,103 @@ class Live(unittest.TestCase):
         self.say('user', 'Yes.', 12300, 12600)
         self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 10000})['status'], 'not_read')
         self.assertEqual(self.jobs(), [])
+
+
+class Hosted(unittest.TestCase):
+    """A hosted Machine, whose control plane makes the session: what it is asked, and what the page hears of it."""
+    act = base.Api.act
+
+    def setUp(self):
+        base.Api.setUp(self)
+        here = Path(self.app.config['database']).with_name('broker.key')
+        here.write_text(KEY)
+        self.app.config.update({gpt_live.HOSTED: True, 'google_broker': {'url': 'https://cloud.example/api'}})
+        self.app.config.setdefault('credentials', {})['google-broker'] = str(here)
+        self.asked, self.agreed, self.says, self.ended = [], True, None, 'ended'
+        real, now = gpt_live.cloud, lambda target, args, daemon: type('Now', (), {'start': lambda self: target(*args)})()
+        for target, name, value in ((gpt_live, 'cloud', lambda config, given: real(config, given, self.answer)), (gpt_live.threading, 'Thread', now)):
+            patcher = patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def answer(self, call, timeout):
+        self.assertEqual((call.full_url, call.get_header('Authorization')), ('https://cloud.example/ai/v1/live', 'Bearer ' + KEY))
+        given = json.loads(call.data)
+        self.asked.append(given)
+        if given['do'] == 'state':
+            return io.BytesIO(json.dumps({'agreed': self.agreed, 'left': 1800}).encode())
+        if self.says:
+            status, code = self.says
+            raise urllib.error.HTTPError(call.full_url, status, 'no', {}, io.BytesIO(json.dumps({'error': {'code': code, 'message': 'theirs'}}).encode()))
+        return io.BytesIO(json.dumps({'talk': 'talk1', 'sdp': ANSWER, 'seconds': 90, 'last': True} if given['do'] == 'start' else {'seconds': 5, 'why': self.ended}).encode())
+
+    def test_only_when_the_control_plane_offers_it(self):
+        self.assertTrue(gpt_live.ready(self.app.config))
+        self.assertFalse(gpt_live.per_use(self.app.config))
+        for change in ({gpt_live.HOSTED: False}, {'google_broker': {}}, {'google_broker': {'url': 'http://cloud.example/api'}}):
+            self.assertFalse(gpt_live.ready({**self.app.config, **change}))
+        own = {'key_file': '/x', 'url': 'https://voice.example'}
+        self.assertEqual(gpt_live.settings({**self.app.config, 'talk_gpt_live': own}), own)   # a key of one's own goes first
+
+    def test_the_control_plane_makes_it_and_hears_when_it_ended(self):
+        with self.assertLogs('personal-assistant', 'DEBUG') as logs:
+            started = self.act('talk_start', {'main': True})
+            self.assertEqual([a['do'] for a in self.asked], ['state'])     # nothing is paid before the page's offer
+            self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'sdp': ANSWER, 'seconds': 90, 'last': True})
+            self.act('talk_end', {'id': started['id']})
+            self.act('talk_start', {'main': True})
+        _, start, end = self.asked                                          # agreed is asked once
+        self.assertEqual((start['do'], start['sdp'], start['seconds'], start['agreed']), ('start', OFFER, 1800, False))
+        self.assertEqual((end['do'], end['talk'], type(end['seconds'])), ('end', 'talk1', int))
+        self.assertEqual((started['gpt'], started['per_use']), (True, False))
+        for hidden in (KEY, 'instructions', 'cloud.example'):
+            self.assertNotIn(hidden, json.dumps(started))
+        self.assertNotIn(KEY, '\n'.join(logs.output))
+        self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
+
+    def test_ended_from_there_the_page_hears_why(self):
+        for word in (*gpt_live.ENDED, 'ended', None):
+            with self.subTest(word):
+                started = self.act('talk_start', {'main': True})
+                self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+                self.asked, self.ended = [], word
+                self.assertEqual(self.act('talk_end', {'id': started['id'], 'closed': True}).get('why'), gpt_live.ENDED.get(word))
+                self.assertEqual([a['do'] for a in self.asked], ['end'])   # told once
+
+    def test_the_owner_agrees_first_and_once(self):
+        self.agreed = False
+        with self.assertRaises(ValueError) as no:
+            self.act('talk_start', {'main': True})
+        self.assertEqual((str(no.exception), no.exception.field), (gpt_live.CONSENT, 'talk_consent'))
+        started = self.act('talk_start', {'main': True, 'agreed': True})
+        self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
+        self.assertIs(self.asked[-1]['agreed'], True)
+
+    def test_when_it_makes_none_the_page_goes_on_with_openclaw_and_knows_why(self):
+        for says, out in (((429, 'talk_used_up'), {'fallback': True, 'why': gpt_live.WHY['talk_used_up']}),
+                          ((429, 'rate_limited'), {'fallback': True, 'why': gpt_live.WHY['rate_limited']}), ((502, 'upstream_unavailable'), {'fallback': True})):
+            with self.subTest(says):
+                self.says, self.asked = says, []
+                started = self.act('talk_start', {'main': True})
+                self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), out)
+                self.assertEqual([a['do'] for a in self.asked if a['do'] != 'state'], ['start'])   # never asked twice, and nothing to end
+
+    def test_not_offered_any_more_goes_the_other_way(self):
+        with patch.object(gpt_live, 'cloud', lambda config, given: {'error': 'other', 'status': 404}):
+            self.assertNotIn('gpt', self.act('talk_start', {'main': True}))
+
+    def test_it_keeps_to_the_language_of_the_machine(self):
+        with patch('locale_prefs.language', return_value='nl'):
+            self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US', 'fr']})['id'], 'sdp': OFFER})
+        session = self.asked[-1]['session']
+        self.assertIn('Speak Dutch, always', session['instructions'])
+        self.assertIn('Answer in Dutch, unless', session['delegation']['responses']['instructions'])
+        self.assertNotIn('French', session['instructions'])
+        self.assertEqual(session['audio']['output']['voice'], 'cedar')
+
+    def test_a_change_of_the_flag_needs_no_restart(self):
+        from machine.app import workers
+        self.assertIn(gpt_live.HOSTED, workers.LIVE_ENGINE)
 
 
 if __name__ == '__main__':
