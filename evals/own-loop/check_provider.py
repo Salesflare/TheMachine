@@ -87,7 +87,8 @@ def picture(number, wide=640, high=240, noise=0):
         rows[y][:] = os.urandom(wide * 3)
     part = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))  # noqa: E731
     data = b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', wide, high, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(b''.join(b'\0' + r for r in rows))) + part(b'IEND', b'')
-    assert len(data) <= documents.PICTURE and max(documents.sides(data)) <= documents.SIDE, 'bigger than a run sends'
+    if len(data) > documents.PICTURE or max(documents.sides(data)) > documents.SIDE:
+        raise SystemExit('the picture is bigger than a run sends')
     return 'data:image/png;base64,' + base64.b64encode(data).decode()
 
 

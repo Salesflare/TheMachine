@@ -167,7 +167,8 @@ def main():
             return app.action(name, {**{k: v for k, v in (args or {}).items() if k not in pi.HOST_ARGS}, '_prep_run': job})
         return through(app, job, name, args)
     pi.tool = tool
-    assert routine_chat.CLAIM_TRIES
+    if not routine_chat.CLAIM_TRIES:
+        raise SystemExit('routine_chat.CLAIM_TRIES is off')
     cases = [c for c in json.loads((HERE / 'cases.json').read_text()) if not opts.only or c['key'] in opts.only.split(',')]
     spend = rb.Spend(opts.cap)
 

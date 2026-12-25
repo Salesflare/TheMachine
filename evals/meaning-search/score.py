@@ -52,7 +52,8 @@ def fill(store, messages):
     store.commit_page('lab', {}, [{'account_id': 'lab', 'source_id': f"m{m['id']}", 'kind': 'gmail.message', 'occurred_at': '2026-10-01T12:00:00+00:00',
                                    'title': m['title'], 'body': m['body'], 'metadata': {}, 'deleted': False} for m in messages])
     with store.connect() as db:
-        assert all(r['source_id'] == f"m{r['id']}" for r in db.execute('SELECT id,source_id FROM events'))
+        if any(r['source_id'] != f"m{r['id']}" for r in db.execute('SELECT id,source_id FROM events')):
+            raise SystemExit('a message is not under its number in the set')
 
 
 def cut(v, dims):

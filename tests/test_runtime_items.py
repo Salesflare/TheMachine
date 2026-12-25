@@ -55,6 +55,15 @@ class RuntimeItems(unittest.TestCase):
         report = retention.run(self.store.connect, str(self.path), now=NOW, rotate=False, busy=0, config={})
         self.assertEqual((report['runtime_items'], self.left()), (2, {'s-open', 's-late'}))
 
+    def test_only_a_runs_own_columns_change(self):
+        with self.store.connect() as db:
+            runtime_items.open_run(db, 'j' * 32, 's' * 32, 'preparation', None, None, ago(1))
+            runtime_items.mark(db, 'j' * 32, status='ok')
+            with self.assertRaises(ValueError):
+                runtime_items.mark(db, 'j' * 32, session='another')
+            found = runtime_items.run(db, 'j' * 32)
+        self.assertEqual((found['status'], found['session']), ('ok', 's' * 32))
+
     def test_a_name_behind_an_escape(self):
         self.keep('s-1', ago(1), text='Nothing')
         self.keep('s-2', ago(1)).add([{'type': 'result', 'call': 'c', 'output': json.dumps({'from': 'Zoë Parker'})}])

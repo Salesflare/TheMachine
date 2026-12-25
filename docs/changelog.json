@@ -3,46 +3,102 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Ask me to repeat it turns chat requests into routines. Drafts that know your calendar look at your calendar before drafting replies about dates.",
+   "summary": "Ask me to repeat it turns chat requests into routines. Work chats under Work sorts Inbox conversations by what they’re about.",
    "highlights": [
     {
      "title": "Ask me to repeat it",
      "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
-     "app": "routines",
-     "help": "routines",
      "refs": [
       "o3844"
-     ]
-    },
-    {
-     "title": "Drafts that know your calendar",
-     "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
-     "app": "conversations",
-     "help": "do-it",
-     "refs": [
-      "o3699"
      ]
     },
     {
      "title": "Work chats under Work",
      "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
-     "app": "conversations",
-     "help": "inbox",
      "refs": [
       "o3422",
       "o3415"
+     ]
+    },
+    {
+     "title": "Replies show what they answer",
+     "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+     "refs": [
+      "o3434"
+     ]
+    },
+    {
+     "title": "The documents between you",
+     "text": "A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs.",
+     "refs": [
+      "o3874"
      ]
     }
    ],
    "added": [
     {
+     "text": "Machines can run without OpenClaw when that option is enabled",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ]
+    },
+    {
+     "text": "Analytics connections include Rankshift and Trakkr for everyone, plus Search Console on personal computers",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ]
+    },
+    {
+     "text": "Search can answer questions about connected analytics data",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ]
+    },
+    {
+     "text": "People, organizations, and projects can include related files, links, and documents",
+     "day": "2026-12-24",
+     "refs": [
+      "o3874"
+     ]
+    },
+    {
+     "text": "Assigned support and project work is more likely to become a to-do",
+     "day": "2026-12-24",
+     "refs": [
+      "o3870",
+      "o3867"
+     ]
+    },
+    {
+     "text": "Reviews show who is expected to act next on each conversation",
+     "day": "2026-12-24",
+     "refs": [
+      "o3879"
+     ]
+    },
+    {
+     "text": "Search can find matching text in email attachments and other languages, but these options are off by default",
+     "day": "2026-12-24",
+     "refs": [
+      "o3870"
+     ]
+    },
+    {
+     "text": "Voice notes are transcribed with Included AI for everyone",
+     "day": "2026-12-24",
+     "refs": [
+      "o3872"
+     ]
+    },
+    {
      "text": "Repeating tasks requested in chat can become routines",
      "day": "2026-12-23",
      "refs": [
       "o3844"
-     ],
-     "app": "routines",
-     "help": "routines"
+     ]
     },
     {
      "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
@@ -131,9 +187,7 @@
      "refs": [
       "o3422",
       "o3415"
-     ],
-     "app": "conversations",
-     "help": "inbox"
+     ]
     },
     {
      "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
@@ -180,6 +234,52 @@
    ],
    "improved": [
     {
+     "text": "People, Projects, and Team pages open faster with lots of information",
+     "day": "2026-12-24",
+     "refs": [
+      "o3877",
+      "o3874",
+      "o3872",
+      "o3862"
+     ]
+    },
+    {
+     "text": "To-do lists load faster, even with large mailboxes",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884",
+      "o3882"
+     ]
+    },
+    {
+     "text": "Reviews catch more missing or changed details in to-dos",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884"
+     ]
+    },
+    {
+     "text": "Completed-looking to-dos stay reopenable for a day before closing automatically",
+     "day": "2026-12-24",
+     "refs": [
+      "o3885"
+     ]
+    },
+    {
+     "text": "Shared email threads load faster when new messages arrive",
+     "day": "2026-12-24",
+     "refs": [
+      "o3888"
+     ]
+    },
+    {
+     "text": "Chats, actions, and reviews wait for an AI switch instead of failing",
+     "day": "2026-12-24",
+     "refs": [
+      "o3888"
+     ]
+    },
+    {
      "text": "Search and large mailboxes work faster with lots of data",
      "day": "2026-12-23",
      "refs": [
@@ -209,9 +309,7 @@
      "day": "2026-12-23",
      "refs": [
       "o3699"
-     ],
-     "app": "conversations",
-     "help": "do-it"
+     ]
     },
     {
      "text": "Do it can find private calendar events even without their titles",
@@ -358,6 +456,56 @@
     }
    ],
    "fixed": [
+    {
+     "text": "A to-do marked done while still open is returned to the open list",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ]
+    },
+    {
+     "text": "Settings no longer show a ChatGPT sign-in or plan when Included AI is in use",
+     "day": "2026-12-24",
+     "refs": [
+      "o3890"
+     ]
+    },
+    {
+     "text": "A promise is only marked kept by a later message",
+     "day": "2026-12-24",
+     "refs": [
+      "o3882"
+     ]
+    },
+    {
+     "text": "Private threads stay private during sharing, even without a matching Graph record",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884",
+      "o3874"
+     ]
+    },
+    {
+     "text": "Removing a connection opens the correct account details",
+     "day": "2026-12-24",
+     "refs": [
+      "o3882"
+     ]
+    },
+    {
+     "text": "Reconnecting an account no longer imports recent messages a second time",
+     "day": "2026-12-24",
+     "refs": [
+      "o3867"
+     ]
+    },
+    {
+     "text": "Text entered on a page stays there while the rest of the task loads",
+     "day": "2026-12-24",
+     "refs": [
+      "o3874"
+     ]
+    },
     {
      "text": "The Machine for Edge says Edge, not Chrome, in its button and settings",
      "day": "2026-12-23",
@@ -641,6 +789,7 @@
     }
    ],
    "releases": [
+    "release-20261224-2218",
     "release-20261223-2319",
     "release-20261222-2251",
     "release-20261222-0545"

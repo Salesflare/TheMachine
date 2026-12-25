@@ -98,7 +98,8 @@ for c in CASES:
 
 
 if __name__ == '__main__':
-    assert all(set(keys) <= {c['key'] for c in CASES} and len(set(keys)) == size for size, keys in SIZES.items())
+    if not all(set(keys) <= {c['key'] for c in CASES} and len(set(keys)) == size for size, keys in SIZES.items()):
+        raise SystemExit('a size in SIZES names a case twice, or one that is not there')
     text = json.dumps(CASES, ensure_ascii=False, indent=1) + '\n'
     Path(__file__).with_name('cases2.json').write_text(text, encoding='utf-8')
     print(len(CASES), 'cases, sha256', hashlib.sha256(text.encode()).hexdigest())
