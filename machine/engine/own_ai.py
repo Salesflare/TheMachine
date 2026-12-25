@@ -133,7 +133,7 @@ def answers(config, provider):
     if provider != 'chatgpt':
         return account.check(config)
     try:
-        return bool(chatgpt_plan.run(config, model_fallback.PROMPT, chosen(config), timeout=60, asked=True)), None
+        return bool(chatgpt_plan.run(config, model_fallback.PROMPT, chosen(config), timeout=60, purpose='model_check', asked=True)), None
     except (chatgpt_plan.Down, help_chat.Unavailable):
         return False, 'Its usage limit is reached.' if chatgpt_plan.limited(config) else None
 
@@ -152,7 +152,10 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
     elif (key or provider in KEYS and not entry) and not KEY.fullmatch(key or ''):
         raise Refused('That doesn’t look like an API key.')
     key = None if provider in ('claude', 'chatgpt') else key
-    model = model or next(iter(models(provider, key, config)), None)
+    options = [model] if model else models(provider, key, config)
+    if provider == 'chatgpt':  # the list can name a model that this plan doesn't have
+        options = list(dict.fromkeys([*options[:1], *([] if model else [name for name in chatgpt_plan.STAND_INS if name in options])]))
+    model = next(iter(options), None)
     if not model:
         raise Refused({'claude': 'Claude Code is not signed in to a Claude plan. Run: claude auth login', 'chatgpt': 'ChatGPT gave no models for your plan. Try again in a few minutes.'}.get(
             provider, f'{NAMES[provider]} gave no models for this key. Check the key, then try again.'))
@@ -164,8 +167,12 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
     try:
         if key:
             write_private(file, key.encode())
-        save(trying, file)
-        done, why = check({**config, openclaw_off.AI: str(trying)}, provider)
+        for model in options if provider == 'chatgpt' else (model,):
+            save(trying, file)
+            tried = {**config, openclaw_off.AI: str(trying)}
+            done, why = check(tried, provider)
+            if done or provider != 'chatgpt' or not chatgpt_plan.missing(tried, f'openai/{model}'):
+                break
         if not done:
             raise Refused(f'{NAMES.get(provider, provider)} did not answer, so nothing changed. {why or ""}'.strip())
         if key:

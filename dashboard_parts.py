@@ -205,6 +205,7 @@ LAZY = {
     'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py); not in 'learning', which is at its budget
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),
+    'chatgptask': ('shell-chatgpt-ask.js',),  # the card that asks to sign in with ChatGPT again (setupRender), and how a sign-in starts
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -303,7 +304,7 @@ LAZY_WITH = {
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
-    'chatgptown': ('settings',),  # asked for only once Settings is in (renderModelUsage)
+    'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
 }

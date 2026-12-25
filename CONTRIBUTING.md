@@ -21,6 +21,7 @@ About the test runner:
   `THE_MACHINE_TEST_JOBS=1` runs them one by one.
 - It returns a failing exit code if any suite fails.
 - Name files to run only those: `python3 scripts/test.py test_moving.py`.
+  Each file gets an empty home folder. One started by hand (`python3 -m unittest`) has yours, and fails when it finds your Machine's sign-ins there.
 - To run what your change needs, as CI does on a pull request: `python3 scripts/test.py --changed`. It compares the
   worktree (commits, edits and new files) with where it left `origin/main` and picks the tests that ran the functions
   you changed, from the test-impact map main's last full run made (`scripts/test_impact.py`, fetched with `gh`): for a

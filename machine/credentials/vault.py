@@ -28,6 +28,7 @@ import json
 import os
 import secrets
 import stat
+import sys
 import time
 from pathlib import Path
 
@@ -36,6 +37,7 @@ import message_seal
 import portable
 
 VAULT, PREVIOUS, KEY, KEYRING_MARK = 'vault.sealed', 'vault.sealed.prev', 'vault.key', 'vault.keyring'
+PLACE = '.local/state/the-machine/credentials'  # in the home folder
 LOCK, AUDIT, STATUS = 'vault.lock', 'audit.log', 'status.json'
 OPENCLAW_LOCK = 'openclaw.lock'  # held from pausing OpenClaw until it runs again: one pause at a time (handover.py)
 KEYRING_KIND = 'credential-broker-key'
@@ -52,10 +54,28 @@ class KeyLocked(VaultError):
     """The vault's key is in a keyring that is locked or not answering now: wait, nothing is lost."""
 
 
+def not_from_a_test(path, program=None, home=None):
+    """`path`, unless a test found a real vault there: then it fails and nothing is read. A test run gives each file a home folder of its
+    own (scripts/test.py); one started by hand has this account's, with the sign-ins of whoever works here."""
+    program = sys.argv[0] if program is None else program  # `python -m unittest` puts itself there
+    if (program.endswith('unittest') or Path(program).name.startswith(('test_', 'pytest', 'py.test'))) \
+            and path == Path(home or _account_home()) / PLACE and (path / VAULT).exists():
+        raise AssertionError(f'A test looked for its sign-ins in {path}, which holds real ones. Run it with scripts/test.py, or give its config a credential_broker_dir.')
+    return path
+
+
+def _account_home():
+    try:
+        import pwd
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except (ImportError, KeyError):  # Windows
+        return os.environ.get('USERPROFILE') or '/'
+
+
 def folder(config=None):
     """Where the vault lives: `credential_broker_dir` in config.json, else ~/.local/state/the-machine/credentials."""
     own = (config or {}).get('credential_broker_dir')
-    return Path(own).expanduser() if own else Path.home() / '.local/state/the-machine/credentials'
+    return Path(own).expanduser() if own else not_from_a_test(Path.home() / PLACE)
 
 
 def key_file(config=None):

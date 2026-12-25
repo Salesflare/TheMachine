@@ -26,7 +26,7 @@ from pathlib import Path
 import chat_model
 import model_fallback
 import models
-from machine import feature_flags, openclaw_gateway, openclaw_off
+from machine import chatgpt_plan, feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import claude_program, thinking, trial
 from machine.engine.trial import AT_HOME
@@ -228,8 +228,7 @@ def own_entry(config, found, entry, provider, model, asked=None):
 def signed_in(config, model, background, refused=None, asked=None):
     """The owner's ChatGPT plan with a token of their own sign-in to this app, thinking as much as in OpenClaw. None: not
     signed in, not for this, or a level only OpenClaw can place (max, ultra: machine/chatgpt_plan.py leaves those there too)."""
-    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
-    if effort in ('max', thinking.ELSEWHERE):
+    if thinking.effort(config, 'openai', model, asked, 'chatgpt') in ('max', thinking.ELSEWHERE):
         return None
     try:
         own = importlib.import_module('machine.credentials.own_chatgpt')
@@ -238,6 +237,10 @@ def signed_in(config, model, background, refused=None, asked=None):
     try:
         token, client = own.access(config, background, refused=refused)
     except own.Refused:
+        return None
+    model = chatgpt_plan.there(config, client, model) or model  # another one while the plan doesn't have it, where no OpenClaw can take it
+    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
+    if effort in ('max', thinking.ELSEWHERE):
         return None
     return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
 
@@ -356,6 +359,12 @@ def after(config, tried, error, background=True, asked=None):
             fresh = signed_in(config, failed.model, background, refused=failed.key, asked=asked)
             if fresh:
                 return fresh
+        if error == 'no_model':  # the free plan has no Sol, though it can be listed: the same sign-in goes on with one it has
+            chatgpt_plan.lacks(failed.client, failed.model)
+            other = signed_in(config, failed.model, background, asked=asked)
+            if other and other.model not in {way.model for way in tried if way.api == 'chatgpt'}:
+                LOG.info('engine goes on with another model of the plan')
+                return other
         if error == 'not_eligible':
             importlib.import_module('machine.credentials.own_chatgpt').not_eligible(config, failed.client)
     main, refs = model_fallback.configured(config)
