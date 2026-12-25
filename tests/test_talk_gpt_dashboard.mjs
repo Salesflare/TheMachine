@@ -13,17 +13,20 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false;
+const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st.';
+const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body),a=r.args||{};actions.push(r);
   if(r.action==='talk_start'&&elsewhere&&!a.replace){res.statusCode=400;res.end(JSON.stringify({error:'Talk is already open. End it first.',field:'replace'}));return}
+  if(r.action==='talk_start'&&consent&&!a.agreed){res.statusCode=400;res.end(JSON.stringify({error:CONSENT,field:'talk_consent'}));return}
+  if(r.action==='talk_start'&&gone&&a.old){res.statusCode=400;res.end(JSON.stringify({error:'No OpenClaw here.'}));return}
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
     :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',again:'Ask again.'}},
-   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true}:{sdp:'v=0\r\nanswer\r\n'},
+   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
@@ -61,7 +64,8 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await context.addInitScript(FAKE_RTC);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  const open=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();await page.waitForFunction(()=>window.__dc?.readyState==='open')};
+  const tap=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click()};
+  const open=async()=>{await tap();await page.waitForFunction(()=>window.__dc?.readyState==='open')}
   const live=()=>page.waitForFunction(()=>document.querySelector('#talk-view .talk-live strong')?.textContent==='Live');
   const shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${w}-${scheme}.png`)};
   const say=(...events)=>page.evaluate(x=>x.forEach(e=>__say(e)),events);
@@ -226,6 +230,17 @@ try{
   // Started somewhere else meanwhile: this one stops and says so
   moved=true;await page.evaluate(()=>{if(talk)talk.aliveAt=0});  // its own next look can be sooner
   await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
+
+  // A hosted Machine whose owner isn't on Included AI: one sentence and a button, before anything starts
+  consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await shot('consent');
+  assert.equal(await page.locator('#talk-view .talk-ask .grow').textContent(),CONSENT);assert.ok(!actions.some(a=>a.action==='talk_offer'));
+  const fits=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(fits);
+  // The month has 61 seconds left: it counts down from there, and says why it ends
+  few=61;await ok.click();await begun();assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
+  await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
+  // None left and no OpenClaw to go on with: said plainly
+  fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await shot('used-up');fallback=gone=false;
+  await page.locator('#talk-view [data-talk-close]').click();
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

@@ -1202,7 +1202,7 @@ class Talk:
         it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here").
         client: the browser it starts in (a random ID it keeps). A browser has one conversation at a time, so one still open
         there was lost (the page reloaded or crashed) or is in another tab: it ends without a question.
-        held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct)."""
+        held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct, gpt_live.Cloud)."""
         main = suggestion_id is None
         if not main and not re.fullmatch(r'[a-f0-9]{16}', str(suggestion_id or '')):
             raise ValueError('Unknown suggestion')
@@ -1288,9 +1288,9 @@ class Talk:
                         log_word(got.get('reason') or ('no_answer' if not got.get('error') else got.get('error'))), log_number(got.get('status')), log_number(got.get('openai')))
             self.end(talk_id, env)
             if 'spans' in found:   # GPT-Live couldn't start: the page goes on with the Gateway's session, without a word
-                return {'fallback': True}
+                return {'fallback': True, **({'why': got['why']} if got.get('why') else {})}
             raise OwnerError('Talk live couldn’t connect. Try again.')
-        return {'sdp': got['sdp']}
+        return {k: got[k] for k in ('sdp', 'seconds', 'last') if got.get(k)}
 
     def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
