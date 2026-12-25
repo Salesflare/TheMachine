@@ -9,7 +9,7 @@ from unittest import mock
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.main import Store
-from machine.shared_graph import core as shared_graph
+from machine.shared_graph import core as shared_graph, private
 from machine.sources import phone_threads
 from machine.store import events
 
@@ -108,6 +108,45 @@ class OnlyYouNear(unittest.TestCase):
                 one, two = (dict(db.execute('SELECT * FROM events WHERE source_id=?', (f's{n}-{m}',)).fetchone()) for m in (0, 1))
                 db.execute('DELETE FROM event_projects'); db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,1,'owner',?)", (one['id'], AT))
                 self.assertEqual((knowledge.held_check(db, None, few=True)(two), knowledge.held_check(db, None)(two)), (hidden, hidden), (kept, asked))
+
+    def test_people_kept_private_and_only_you_projects_together(self):
+        """What a to-do's start may list for a teammate (events.start_check): someone kept private, by mark or by rule, on the message or another of
+        its thread, beside Only you projects; marks and places come and go in between. few and whole agree, and neither hides less than the other."""
+        whole = knowledge.held_check
+        slow = lambda db, area=None, few=False, own=None: whole(db, area, False, own)  # noqa: E731
+        seen = set()
+        for seed in range(6):
+            rnd = random.Random(seed)
+            with self.store.connect() as db:
+                db.execute('INSERT OR IGNORE INTO projects(id,name,visibility,created_at) VALUES(1,?,?,?)', ('P', 'only_you', AT))
+                for n in range(4):
+                    db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,'{}')", (f'email:p{n}@client.example', f'P{n}'))
+            for n in range(12):
+                self.message(seed * 100 + n, 'gmail.message', {'thread_id': f'{seed}-{rnd.randrange(5)}', 'from': f'p{rnd.randrange(4)}@client.example', 'to': [f'p{rnd.randrange(4)}@client.example']})
+            for step in range(6):
+                with self.store.connect() as db:
+                    ids = [r['id'] for r in self.rows(db)][-12:]
+                    person, event = f'email:p{rnd.randrange(4)}@client.example', rnd.choice(ids)
+                    what = rnd.randrange(6)
+                    if what == 0:
+                        db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (person, AT))
+                    elif what == 1:
+                        db.execute('DELETE FROM share_private WHERE node_id=?', (person,))
+                    elif what == 2:
+                        db.execute("INSERT OR REPLACE INTO share_rules(key,choice,at) VALUES(?,'private',?)", (person[6:], AT))
+                    elif what == 3:
+                        db.execute('DELETE FROM share_rules')
+                    elif what == 4:
+                        db.execute("INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,1,'owner',?)", (event, AT))
+                    else:
+                        db.execute('DELETE FROM event_projects WHERE event_id=?', (event,))
+                with self.store.connect() as db, mock.patch.object(private, 'with_fleet', return_value=True):
+                    rows = self.rows(db)[-12:]
+                    near = [events.start_check(db, self.config, 'work', 'todo')(r) for r in rows]
+                    with mock.patch.object(knowledge, 'held_check', slow):
+                        self.assertEqual(near, [events.start_check(db, self.config, 'work', 'todo')(r) for r in rows], (seed, step))
+                    seen.update(near)
+        self.assertEqual(seen, {None, 'It is kept private.', 'Someone on it is kept private.'})  # each of the three came up
 
     def test_a_message_that_is_gone_by_now_is_still_hidden(self):
         self.message(1, 'gmail.message', {'thread_id': 't'})
