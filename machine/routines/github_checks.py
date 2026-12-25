@@ -29,9 +29,9 @@ JOBS = 3     # failed jobs whose log's end is read, per failure
 LOG = 2500   # characters of a job's log
 SKIP = (403, 404, 409, 410, 451)  # this repository may not be read: the others still are
 
-BRANCHES = r'(?:main|master|trunk|dev|develop|development|staging|stage|production|prod|beta|next|(?:release|releases|hotfix|feature)/[\w./-]+)'
-BRANCH = re.compile(rf"\b(?:on|to|op|naar|auf|sur|en|su|sul|in|no|na|em)\s+(?:(?:the|de|la|le|il|el|den|dem|der)\s+)?[`'\"]?({BRANCHES})(?![\w/-])"
-                    r"|\bbranch\s+[`'\"]?(?!is\b|of\b|in\b|on\b|fails?\b)([\w./-]+)|[`'\"]?\b([\w./-]+)[`'\"]?[\s-]branch\b", re.I)
+BRANCHES = r'(?:main|master|trunk|dev|develop|development|staging|stage|production|prod|beta|next|(?:release|releases|hotfix|feature)/[\w./-]{1,120})'
+BRANCH = re.compile(rf"\b(?:on|to|op|naar|auf|sur|en|su|sul|in|no|na|em)\s{{1,5}}(?:(?:the|de|la|le|il|el|den|dem|der)\s{{1,5}})?[`'\"]?({BRANCHES})(?![\w/-])"
+                    r"|\bbranch\s{1,5}[`'\"]?(?!is\b|of\b|in\b|on\b|fails?\b)([\w./-]{1,120})|[`'\"]?\b([\w./-]{1,120})[`'\"]?[\s-]branch\b", re.I)
 NO_BRANCH = {'default', 'the', 'a', 'any', 'each', 'every', 'my', 'our', 'de', 'een', 'elke', 'that', 'this', 'standard'}
 FULL = re.compile(r'(?<![\w./-])([A-Za-z0-9-]+/[\w.-]+)(?![\w/-])')
 STAMP = re.compile(r'^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?', re.M)
