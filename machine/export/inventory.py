@@ -506,6 +506,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     graph_root: which numbers the last Graph build made one person
     graph_due: message ids to build the Graph's rows of
     graph_person: per person what a build of only some others asks of them, sealed (machine/graph/part.py); goes with the lists at once
+    doc_about_names: per name in the Graph the numbers of its words and a digest, to know which kept documents a change can touch; made again from the Graph
     graph_find: keyed marks to find those rows by
     graph_who_due: numbers of people on a message that changed since the last Graph build
     graph_about: in which table something changed about whom since the last Graph build, as a group of ids; emptied by it

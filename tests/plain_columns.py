@@ -19,11 +19,12 @@ CODE_NAME = re.compile(
 # resource URL and an HMAC (ai_access.approve_chosen).
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
+# doc_about_names.words is a tag and checksums of a name's words, look a SHA-256 digest: never the name (graph_nodes has it, plain).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
 graph_says.what graph_about.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
-quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
+doc_about_names.words doc_about_names.look quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
