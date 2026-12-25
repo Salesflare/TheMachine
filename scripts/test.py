@@ -258,6 +258,49 @@ def changed_tests(args):
     return picked
 
 
+def running_in(home):
+    """The programs still running with their HOME in this folder: 'number command' (Linux only, else none)."""
+    found = []
+    for folder in Path('/proc').glob('[0-9]*'):
+        with contextlib.suppress(OSError):
+            if f'\0HOME={home}'.encode() in b'\0' + (folder / 'environ').read_bytes():
+                command = (folder / 'cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace').strip()
+                if command:
+                    found.append(f'{folder.name} {command[:150]}')
+    return found
+
+
+@contextlib.contextmanager
+def scratch_home(cache, seconds=5):
+    """The run's own folder, removed at the end. A program that a test left running can still write there while it is being
+    removed: then the removal is tried again for a few seconds, and a warning names the test's folder (each test file has
+    its own in it) and the programs still running, instead of failing a run whose tests all passed."""
+    home = tempfile.mkdtemp(prefix='themachine-tests-', dir=cache)
+    try:
+        yield home
+    finally:
+        deadline, back, programs = time.monotonic() + seconds, set(), set()
+        while True:
+            try:
+                shutil.rmtree(home)
+                break
+            except FileNotFoundError:
+                if not os.path.exists(home):
+                    break
+            except OSError:
+                pass
+            with contextlib.suppress(OSError):
+                back.update(os.listdir(home))
+            programs.update(running_in(home))
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.2)
+        if back or programs:
+            print(f'{"::warning::" if os.environ.get("GITHUB_ACTIONS") else ""}Something still wrote to the tests\' folder while it was '
+                  f'removed ({"still there: " + home if os.path.exists(home) else "removed after all"}). '
+                  f'In it: {", ".join(sorted(back)[:10]) or "nothing"}. Still running: {"; ".join(sorted(programs)[:10]) or "nothing found"}.', flush=True)
+
+
 def main():
     node = shutil.which('node')
     if not node:
@@ -276,7 +319,7 @@ def main():
             if time.time() - left.stat().st_mtime > 86400:
                 shutil.rmtree(left, ignore_errors=True)
     # A HOME under /tmp would exercise the service's forbidden PrivateTmp attachment path.
-    with tempfile.TemporaryDirectory(prefix='themachine-tests-',dir=cache) as home:
+    with scratch_home(cache) as home:
         env = {k:v for k,v in os.environ.items() if not k.startswith(('ASSISTANT_','OPENCLAW_','GOG_'))
                and k not in ('DBUS_SESSION_BUS_ADDRESS','XDG_RUNTIME_DIR','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME')}
         env.update(HOME=home,PATH=str(Path(node).parent)+os.pathsep+os.environ.get('PATH',''))
