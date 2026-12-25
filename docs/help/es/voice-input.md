@@ -6,48 +6,50 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 9dc9d7a919be8e9e
+translated: 13080df627d31aed
 ---
 ## Habla en vez de escribir
 
-Toca el micrófono en un cuadro de mensaje: el chat de una tarea, **Nueva tarea**, **Ayuda** o el cuadro para editar un borrador. Habla y luego toca la marca de verificación. También puedes mantener pulsado el micrófono mientras hablas y soltarlo cuando termines.
+Toca el micrófono en un cuadro de mensaje: el chat de una tarea, **Nueva tarea**, **Ayuda** o el cuadro para editar un borrador. Habla y toca la marca de verificación. También puedes mantener pulsado el micrófono mientras hablas y soltarlo cuando termines.
 
-Mientras escucha, el cuadro muestra un temporizador y lo que ha entendido hasta el momento. Toca la cruz para detener la grabación sin guardar nada. La grabación se detiene automáticamente después de 2 minutos.
+Mientras escucha, el cuadro muestra un temporizador y lo que ha entendido hasta el momento. Toca la X para detener la grabación sin guardar nada. La grabación se detiene automáticamente a los 2 minutos.
 
 El texto aparece en el cuadro, donde estuviera el cursor. No se envía nada: léelo, cambia lo que quieras y envíalo tú.
 
 ## Adónde va tu voz
 
-Elige esta opción en **Ajustes**, **General**, en **Entrada de voz**. Debajo se indica cuál está en uso.
+Elige dónde se procesa en **Ajustes**, **General**, en **Entrada de voz**. Una línea breve indica cuál se está usando.
 
-- **Automático** (opción predeterminada): OpenAI lo convierte en texto cuando tu Machine usa OpenAI (con una clave de OpenAI o un plan de ChatGPT que permita usar audio). Si no, tu Machine lo hace por su cuenta y la grabación nunca sale de ella.
-- **En esta Machine**: siempre en tu Machine, incluso si OpenAI está configurado.
+- **Automático** (opción predeterminada): OpenAI lo convierte en texto cuando tu Machine usa OpenAI (una clave de OpenAI o un plan de ChatGPT que permita usar audio). En caso contrario, tu Machine lo hace por sí misma y la grabación no sale de ella.
+- **En esta Machine**: siempre en tu Machine, aunque tengas OpenAI configurado.
 - **Con OpenAI**: siempre con OpenAI.
 
-La grabación se elimina en cuanto el texto está listo.
+Si no usas OpenClaw, primero se utiliza un modelo de voz a texto que hayas indicado para tu propia dirección de IA, una vez que haya transcrito una grabación de prueba breve. En ese caso, un plan de ChatGPT por sí solo no basta, así que lo hace tu Machine.
+
+La grabación se elimina en cuanto vuelve el texto.
 
 ## Preparación
 
-Para convertir voz en texto por su cuenta, tu Machine descarga primero un modelo de voz (de 150 a 500 MB) en segundo plano, cuando no la estás usando. Mientras tanto, en Ajustes aparece **Preparando (en segundo plano)**. Si se usa OpenAI, no hace falta descargarlo.
+Para convertir la voz en texto por sí misma, tu Machine descarga primero un modelo de voz (de 150 a 500 MB) en segundo plano, cuando tiene poca actividad. Mientras tanto, en Ajustes aparece **Preparándose (en segundo plano)**. Si se usa OpenAI, se omite este paso.
 
-Hasta entonces, **Automático** usa el reconocimiento de voz de tu navegador, si lo tiene, y lo indica debajo del cuadro. Algunos navegadores envían la grabación a sus desarrolladores. Si has elegido **En esta Machine**, la grabación queda a la espera y el cuadro muestra «Preparando la voz…» junto con el tiempo restante.
+Hasta entonces, **Automático** usa el reconocimiento de voz integrado en el navegador, si lo tiene, y lo indica debajo del cuadro. Algunos navegadores envían la grabación a quien los ha creado. Si eliges **En esta Machine**, la grabación espera y el cuadro muestra «Preparando la voz…» con el tiempo restante.
 
 ## Ajustes
 
 - **Pasado a texto**: **Automático**, **En esta Machine** o **Con OpenAI**.
-- **Precisión** (solo en tu Machine): **Más preciso** funciona mejor en la mayoría de los idiomas. **Más rápido** tarda menos, pero comete más errores. Es la opción predeterminada en una Machine estándar.
+- **Precisión** (solo en tu Machine): **Más preciso** funciona mejor con la mayoría de los idiomas. **Más rápido** tarda menos, pero comete más errores. Es la opción predeterminada en una Machine estándar.
 - **Idioma**: **Detectar** funciona con todos los idiomas de la app. Elegir el tuyo es un poco más rápido.
-- **Tu voz** (solo si está activado el experimento de etiquetas de voz de [Escucha todo el día](wear-os.md#listen-all-day)): lo que tu Machine ha aprendido de tus clips, para que sus notas puedan indicar lo que has dicho. **Eliminar** borra esa información.
+- **Tu voz** (solo con el experimento de etiquetas de voz activado para [Escuchar todo el día](wear-os.md#listen-all-day)): lo que tu Machine ha aprendido de tus clips, para que sus notas sepan qué has dicho. **Eliminar** hace que lo olvide.
 
-Para hablar en voz alta con The Machine, consulta [Hablar en directo](talk-live.md).
+Para hablar en voz alta con The Machine, consulta [Hablar en vivo](talk-live.md).
 
 ## Si no funciona
 
-Si no pasa nada al tocar el micrófono, empieza por las dos primeras opciones.
+Si al tocar el micrófono no pasa nada, empieza por las dos primeras opciones.
 
-- **El micrófono está bloqueado**: permite el acceso al micrófono para este sitio en los ajustes del navegador. En la app del móvil, está en los permisos de la app.
+- **El micrófono está bloqueado**: permite el acceso al micrófono para este sitio en los ajustes del navegador. En la app móvil, está en los permisos de la app.
 - **El micrófono está desactivado para The Machine**: en la app de escritorio, actívalo en los ajustes del ordenador. En un Mac: Ajustes del Sistema, Privacidad y seguridad, Micrófono.
-- **No se ha encontrado ningún micrófono**: conecta uno y vuelve a intentarlo.
-- **No se ha podido iniciar el micrófono**: puede que otra app lo esté usando. Cierra esa app y vuelve a intentarlo.
-- **No se puede conectar con tu Machine**: la grabación se conserva y se transcribe cuando tu Machine vuelve a estar disponible. Para intentarlo antes, toca **Probar ahora**.
-- **No he entendido nada**: acércate al micrófono o habla un poco más.
+- **No se ha encontrado ningún micrófono**: conecta uno e inténtalo de nuevo.
+- **No se ha podido iniciar el micrófono**: puede que otra app lo esté usando. Ciérrala e inténtalo de nuevo.
+- **No se puede conectar con tu Machine**: la grabación se conserva y se transcribe cuando tu Machine vuelva a estar disponible. Para intentarlo antes, toca **Probar ahora**.
+- **No he oído nada**: acércate al micrófono o habla un poco más.
