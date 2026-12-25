@@ -5,19 +5,27 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 
 import model_key
 from machine import openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route as routes
+from machine.engine import trial
 
 LOG = logging.getLogger('personal-assistant')
 MOST = 25_000_000  # bytes of a clip, the least any of them takes
 TYPES = {'wav': 'audio/wav', 'ogg': 'audio/ogg', 'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'webm': 'audio/webm'}
 HEARS = {'openai': 'gpt-transcribe', 'mistral': 'voxtral-mini-latest'}  # both take the same form at /audio/transcriptions
+MODEL = re.compile(r'transcribe|whisper|voxtral-mini')  # in the name of a model the owner listed for an address of their own
+CLIP, WORD = Path(__file__).with_name('clip.ogg'), 'thursday'  # made up: "The meeting has moved to Thursday afternoon."
+AGAIN = 6 * 3600  # seconds until one that didn't write it down is asked again
+_asked = {}  # {address and model: when it was, time.monotonic()}
 
 
 class Failed(Exception):
@@ -28,7 +36,10 @@ def by(config):
     """The route of the first provider with the owner's key that can hear, or None: also while none was checked with a real clip
     (`openai sound` in CHECKED). A ChatGPT plan has no address for sound. Azure counts when the owner listed such a model in their
     entry for it (which ones they have there can't be known otherwise), and only without any OpenAI sign-in or key: with one,
-    OpenClaw sends the clip to OpenAI, so it never moves to Azure unasked. Where OpenClaw isn't used, its sign-in sends nothing any more."""
+    OpenClaw sends the clip to OpenAI, so it never moves to Azure unasked. Where OpenClaw isn't used, its sign-in sends nothing any more,
+    and one that none of us checked counts too once it wrote down our made-up clip (learn): first what the owner listed for this."""
+    if openclaw_off.on(config) and (way := next((way for way in _unchecked(config) if trial.heard(config, way)), None)):
+        return way
     ways = (routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' in routes.CHECKED)
     return next((way for way in ways if way and way.api != 'chatgpt'), None) or _azure(config)
 
@@ -45,6 +56,30 @@ def _azure(config):
     ways = (routes.way_to(config, provider, m['id'], False) for provider, entry in entries if isinstance(entry, dict)
             for m in entry.get('models') or [] if isinstance(m, dict) and str(m.get('id')).startswith(HEARS['openai']))
     return next((way for way in ways if way and way.kind() == 'azure'), None)
+
+
+def _unchecked(config):
+    """Sound models the owner listed for an address of their own, then a key for a provider none of us checked with sound."""
+    config = openclaw_off.ai(config)
+    entries = ((routes.settings(config).get('models') or {}).get('providers') or {}).items()
+    ways = [routes.way_to(config, provider, m['id'], False) for provider, entry in entries if isinstance(entry, dict) and entry.get('baseUrl')
+            for m in entry.get('models') or [] if isinstance(m, dict) and MODEL.search(str(m.get('id')))]
+    ways += [routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' not in routes.CHECKED]
+    return [way for way in ways if way and way.api != 'chatgpt' and way.kind() not in ('included', 'openclaw')]
+
+
+def learn(config):
+    """Those get our made-up clip, once: only what writes it down is sent anything the owner says or gets."""
+    for way in _unchecked(config):
+        name = (way.base_url, way.model)
+        if trial.heard(config, way) or time.monotonic() - _asked.get(name, -AGAIN) < AGAIN:
+            continue
+        _asked[name] = time.monotonic()
+        try:
+            if WORD in written(way, CLIP.read_bytes(), 'ogg', timeout=60).lower():
+                trial.keep(config, way, {'sound': True})
+        except Failed:
+            pass  # it is in the log, by its code
 
 
 def written(way, data, kind='wav', language=None, timeout=120, opener=None):

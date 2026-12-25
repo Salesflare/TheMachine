@@ -10,8 +10,10 @@ function practiceMeeting(id){
  d.onclose=()=>{stop();liveEnd();if(mic?.input==='practice-input')micCancel();d.remove()};
  d.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mic]')){stop();voice=true}},true);
  addEventListener('pagehide',()=>liveEnd());
- function liveEnd(){const v=live;if(!v)return;live=null;clearTimeout(v.limit);try{v.dc?.close();v.pc?.close()}catch{}
+ function liveEnd(){const v=live;if(!v)return;live=null;clearTimeout(v.limit);clearTimeout(v.late);hang(v);
   v.stream?.getTracks().forEach(x=>x.stop());v.audio?.remove();if(v.id)micPost('talk_end',{id:v.id}).catch(()=>{})}
+ // GPT-Live is told, so nothing goes on being paid for; the connection stays just long enough for that
+ function hang({pc,dc,gpt}){const bye=()=>{try{dc?.close();pc?.close()}catch{}};try{if(gpt&&dc?.readyState==='open'){dc.send(JSON.stringify({type:'session.close'}));setTimeout(bye,400);return}}catch{}bye()}
  // Each question with what the owner said after it, the last eight
  const spoken=lines=>{const out=[];let q='',a='';for(const l of lines){if(!l.you){if(a){if(q)out.push({question:q.slice(-350),answer:a.slice(0,1200)});q=''}q=(q+' '+l.text).trim();a=''}else a=(a+' '+l.text).trim()}
   if(q&&a)out.push({question:q.slice(-350),answer:a.slice(0,1200)});return out.slice(-8)};
@@ -30,18 +32,31 @@ function practiceMeeting(id){
   const fail=msg=>{if(live!==v)return;liveEnd();v.state=msg;paintLive(v)};
   try{await lazyPart('voice');v.stream=await micStream(()=>live!==v)}catch(e){const m=self.micTrouble?await micTrouble(e):null;fail(m?.msg||t('Talk live couldn’t start. Try again.'));return}
   if(live!==v){v.stream.getTracks().forEach(x=>x.stop());return}
-  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+  connect(v,fail)}
+ // GPT-Live when the Machine has it (r.gpt, as in todos-chat-talk-gpt.js), else, or with old after it couldn't start, the Realtime session
+ async function connect(v,fail,old){
+  const back=()=>{if(live!==v||v.state==='live'){fail(t('Talk live lost its connection. Start it again to go on.'));return}
+   clearTimeout(v.late);clearTimeout(v.limit);hang(v);v.audio?.remove();micPost('talk_end',{id:v.id}).catch(()=>{}).then(()=>{if(live===v)connect(v,fail,true)})};
+  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,...(old?{old:true}:{}),client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+   v.gpt=!!r.gpt;if(v.gpt)await lazyPart('talk');if(live!==v)return;
    v.limit=setTimeout(()=>{const b=d.querySelector('[data-next]');if(live===v)b&&!b.disabled?b.click():fail(t('Talk live ends after 10 minutes. Start it again to go on.'))},(r.limit||600)*1000);
    const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;d.append(v.audio);
    pc.ontrack=e=>{v.audio.srcObject=e.streams[0];v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
    const dc=v.dc=pc.createDataChannel('oai-events'),send=m=>dc.send(JSON.stringify(m));
-   dc.onopen=()=>{send({type:'session.update',session:{type:'realtime',instructions:r.instructions,tools:[],audio:{input:{transcription:r.transcription||{model:'gpt-4o-mini-transcribe'},...(r.noise?{noise_reduction:r.noise}:{}),...(r.turn?{turn_detection:r.turn}:{})},output:{...(r.voice?{voice:r.voice}:{}),...(r.speed?{speed:r.speed}:{})}}}});
+   dc.onopen=()=>{if(v.gpt)return;send({type:'session.update',session:{type:'realtime',instructions:r.instructions,tools:[],audio:{input:{transcription:r.transcription||{model:'gpt-4o-mini-transcribe'},...(r.noise?{noise_reduction:r.noise}:{}),...(r.turn?{turn_detection:r.turn}:{})},output:{...(r.voice?{voice:r.voice}:{}),...(r.speed?{speed:r.speed}:{})}}}});
     send({type:'response.create'});v.state='live';if(live===v)paintLive(v)};
-   dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}const text=String(m.transcript||'').trim();
+   dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(v.gpt){if(live!==v)return;const said=/^session\.(in|out)put_transcript\.delta$/.exec(m.type);
+     if(m.type==='session.started'){clearTimeout(v.late);send({type:'session.instructions.append',delegation_id:null,content:r.begin});v.state='live';paintLive(v)}
+     else if(said&&m.delta){const you=said[1]==='in',last=v.lines.at(-1),l=last?.you===you?last:{you,raw:''};l.raw+=m.delta;l.text=gptClean(l.raw);if(l!==last&&l.text)v.lines.push(l);paintLive(v)}
+     else if(m.type==='session.closed'||m.type==='error')back();
+     return}
+    const text=String(m.transcript||'').trim();
     if(!text||live!==v||!/^(response\.output_audio_transcript\.done|conversation\.item\.input_audio_transcription\.completed)$/.test(m.type))return;
     v.lines.push({you:m.type[0]==='c',text});paintLive(v)};
-   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-   const a=await micPost('talk_offer',{id:v.id,sdp:offer.sdp});if(live!==v)return;await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
+   const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);
+   const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(live!==v)return;
+   if(a.fallback){back();return}if(v.gpt)v.late=setTimeout(back,8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
   catch(err){fail(err.message||t('Talk live couldn’t start. Try again.'))}}
  function paint(result){
   const done=result&&!question;

@@ -63,6 +63,7 @@ from machine.app.linkedin_welcome import LinkedInWelcomeApp
 from machine.app.teammate_line import TeammateLineApp
 from machine.app.mail import MailApp
 from machine.app.meeting_writes import MeetingWritesApp
+from machine.app.ai_test import AiTestApp
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.new_cards import NewCardsApp
 from machine.app.notifications import NotificationsApp
@@ -178,7 +179,7 @@ class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, Eve
 APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGraphApp, RecurringApp, CorrectionsApp, AiApp, MeetApp, MissedWorkApp, BringInApp, HistoryNotesApp,
               MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
-APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
+APP_MIXINS += (AiTestApp, FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)

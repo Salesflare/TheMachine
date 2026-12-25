@@ -103,7 +103,9 @@ const GRAPH_POLL_MS=60000;let graphLoadedAt=0;
 let graphSkip=false,graphAt=0,graphScroll=null,graphShown='',graphNode='',graphDrawn='',graphRequest=0,graphPane=localStorage.getItem('graph-pane')||'';
 // A row of sub-tabs (subTabs, graph-lists.js; Fleet's) fades at an edge with more to scroll, its picked one in view
 function tabsFade(row){const max=row.scrollWidth-row.clientWidth;row.classList.toggle('more-left',row.scrollLeft>2);row.classList.toggle('more-right',row.scrollLeft<max-2)}
-function tabsShow(row){if(!row)return;const t=row.querySelector('[aria-selected="true"]');if(t&&row.scrollWidth>row.clientWidth)row.scrollLeft=Math.max(0,t.offsetLeft-row.offsetLeft-(row.clientWidth-t.offsetWidth)/2);tabsFade(row)}
+// Again when a tab's width changes: the translation or the font comes after the row was placed, and left the picked one cut off
+const tabsSized=new ResizeObserver(es=>new Set(es.map(e=>e.target.parentNode)).forEach(tabsShow));
+function tabsShow(row){if(!row)return;for(const b of row.children)tabsSized.observe(b);const t=row.querySelector('[aria-selected="true"]');if(t&&row.scrollWidth>row.clientWidth)row.scrollLeft=Math.max(0,t.offsetLeft-row.offsetLeft-(row.clientWidth-t.offsetWidth)/2);tabsFade(row)}
 const allTabsFade=()=>document.querySelectorAll('.fleet-tabs,.sub-tabs').forEach(tabsFade);
 document.addEventListener('scroll',e=>{if(e.target.matches?.('.fleet-tabs,.sub-tabs'))tabsFade(e.target)},{capture:true,passive:true});addEventListener('resize',allTabsFade);
 // a row in a hidden tab or pane, or a closed dialog, waits until it shows: measuring it laid out the whole page for nothing

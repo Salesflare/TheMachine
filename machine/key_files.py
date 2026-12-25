@@ -1,6 +1,6 @@
 """Files that hold sign-in keys and that no AI run reads (`block_key_files`, off by default): OpenClaw's config, Codex's
-sign-in and AWS's credentials, with their backup copies. The list and the words are in openclaw-plugin/key-files.json.
-This is the plugin's check (openclaw-plugin/key-files.ts) for The Machine's own code: tests/key_files_cases.json goes
+sign-in and AWS's credentials, with their backup copies. The list and the words are in openclaw-plugin/keep/key-files.json.
+This is the plugin's check (openclaw-plugin/keep/key-files.ts) for The Machine's own code: tests/key_files_cases.json goes
 through both.
 
 `refused(tool, params, workspace, config)` is all a caller needs: '' when the call may run, else what the model reads.
@@ -18,7 +18,7 @@ from urllib.parse import unquote
 
 LAYER = 0  # the list and the check, nothing of the app's (a leaf)
 
-RULES = json.loads((Path(__file__).resolve().parent.parent / 'openclaw-plugin/key-files.json').read_text(encoding='utf-8'))
+RULES = json.loads((Path(__file__).resolve().parent.parent / 'openclaw-plugin/keep/key-files.json').read_text(encoding='utf-8'))
 REFUSAL = RULES['refusal']
 SHELL_TOOLS = frozenset(('exec', 'bash', 'shell', 'shell_command', 'exec_command', 'local_shell'))
 WAIT = 1.5  # seconds: a network drive that hangs, whose names were checked already

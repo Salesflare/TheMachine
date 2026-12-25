@@ -136,7 +136,7 @@ async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!
 // One short line: which engine is in use, and how this Machine's own is getting on
 function dictationNote(d){const l=d.local||{};
  if(d.openai===false&&d.engine==='openai')return t('OpenAI needs an API key, or a ChatGPT sign-in that allows audio.');
- if(d.in_use==='openai')return t('Recordings go to OpenAI.');
+ if(d.in_use==='openai')return t(d.own_model?'Recordings go to the speech-to-text model you set up.':'Recordings go to OpenAI.');
  if(l.state==='ready')return t('Recordings stay on this Machine.');
  if(l.state==='failed')return l.error||t('Getting voice ready failed. Try again later.');
  if(l.state==='preparing')return t('Getting ready (in the background).');
@@ -153,7 +153,7 @@ function renderDictation(failed){const d=dictation.view,box=$('#settings-dictati
   +(d.talk?.ready&&d.talk_voice?`<div><span class="grow"><strong>${esc(t('Talk live'))}</strong><small id="talk-note">${esc(t('Ready. Tap Talk in the menu, or the wave in a to-do’s chat.'))}</small></span><button type="button" class="quiet talk-sample" data-talk-sample aria-label="${esc(t('Play a sample'))}" title="${esc(t('Play a sample'))}">${PLAY}</button><select id="talk-voice" aria-label="${esc(t('Voice'))}">${(d.talk.voices||TALK_VOICES).map(n=>`<option value="${n}" translate="no"${d.talk_voice===n?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select></div>`:'')
   // Your voice (machine/voice/voice_labels.py, an owner-only experiment): only with it on; learned from Voice input, Delete forgets it
   +(d.your_voice?`<div><span class="grow"><strong>${esc(t('Your voice'))}</strong><small>${esc(t(d.your_voice.labels?'Learned on this Machine.':'Use voice input for a minute first.'))}</small></span><button type="button" class="quiet" data-dictation-retry="voice_forget">${esc(t('Delete'))}</button></div>`:'');
- let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready===false?t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.'):'';hint.hidden=!hint.textContent}
+ let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready!==false?'':d.talk.openai?t('Talk doesn’t work on this Machine right now.'):t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.');hint.hidden=!hint.textContent}
 $('#settings-dictation').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select'))return;const key={'dictation-engine':'engine','dictation-model':'model','dictation-language':'language','talk-voice':'talk_voice'}[el.id];if(!key)return;el.disabled=true;
  try{dictation.view={talk:dictation.view?.talk,...await setPost('voice_prefs',{[key]:el.value})};micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // Talk live's voices (voice_input.TALK_VOICES): a few seconds of each, from the Machine itself (brand/voices)

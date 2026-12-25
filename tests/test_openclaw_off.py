@@ -246,6 +246,18 @@ class Needs(Here):
             self.assertIn(words, many)
         self.assertNotIn('without web searches', many)  # OpenAI looks on the web over The Machine's own sign-in
 
+    def test_a_hosted_machine_hears_what_talk_can_do_there(self):
+        hosted = {**self.config, 'manage_url': 'https://box.example/_manage', 'google_broker': {'url': 'https://cloud.example/x'}}
+        self.assertIn('Talk doesn’t work, also not on a watch, and a meeting can’t be practiced', ' '.join(openclaw_switch.less(hosted)))
+        said = ' '.join(openclaw_switch.less({**hosted, 'talk_live_hosted': True}))
+        self.assertNotIn('Talk doesn’t work', said)
+        self.assertIn('can’t be practiced by voice', said)
+
+    def test_who_answers_the_family_on_a_chatgpt_plan_is_said(self):
+        with mock.patch.object(chatgpt_plan, 'takes', return_value=True), mock.patch('machine.engine.route.for_others', side_effect=['mine/big', None]):
+            self.assertIn('answered with mine/big', ' '.join(openclaw_switch.less(self.config)))
+            self.assertIn('no draft answer', ' '.join(openclaw_switch.less(self.config)))
+
     def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
         with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
             off, lean = openclaw_switch.less(self.config), openclaw_switch.less(self.config, lean=True)
@@ -441,9 +453,10 @@ class Switch(Here):
         before = Path(self.config['openclaw_config']).read_bytes()
         with mock.patch('shutil.which', return_value='/x/openclaw'):
             self.unused()
-            self.assertEqual(self.ran, [('app', 'unused'), ('disable', 'personal-assistant-bridge')])
+            self.assertEqual(self.ran, [('app', 'unused'), ('install', '--link', '--force', '--accept-capabilities', str(Path(self.config['database']).with_name('openclaw-keep'))), ('enable', 'the-machine-keep'),
+                                        ('disable', 'personal-assistant-bridge')])
             self.unused()
-            self.assertEqual(len(self.ran), 2)
+            self.assertEqual(len(self.ran), 4)
             for other in (self.off, self.lean):
                 self.refused(other, 'openclaw back')
             self.assertTrue(openclaw_switch.state(self.path, self.run_it)['unused'])

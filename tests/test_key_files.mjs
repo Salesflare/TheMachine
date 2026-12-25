@@ -17,10 +17,15 @@ symlinkSync(join(H, '.codex'), join(H, '.openclaw/workspace/Codex-link'));
 linkSync(join(H, '.aws/credentials'), join(H, '.openclaw/workspace/hard.json'));
 
 const {registerReviewRecovery} = await import('../openclaw-plugin/review-recovery.ts');
-const {KEY_FILE_REFUSAL} = await import('../openclaw-plugin/key-files.ts');
-const hooks = {};
+const {KEY_FILE_REFUSAL} = await import('../openclaw-plugin/keep/key-files.ts');
+const {default: keep} = await import('../openclaw-plugin/keep/index.ts');  // what stays with `assistant openclaw unused`
+let hooks = {};
 let workspace;  // the calling agent's own, as OpenClaw tells it
-registerReviewRecovery({on(name, fn) { hooks[name] = fn; }, runtime: {agent: {resolveAgentWorkspaceDir: () => workspace}}}, async () => ({active: true}));
+const api = () => { const found = {}; return {found, on(name, fn) { found[name] = fn; }, runtime: {agent: {resolveAgentWorkspaceDir: () => workspace}}}; };
+const whole = api(), small = api();
+registerReviewRecovery(whole, async () => ({active: true}));
+keep.register(small);
+assert.deepEqual(Object.keys(small.found).sort(), ['before_message_write', 'before_tool_call', 'tool_result_persist']);
 const flag = on => writeFileSync(process.env.ASSISTANT_CONFIG, JSON.stringify({telegram_owner: '1000001', ...(on === undefined ? {} : {block_key_files: on})}));
 const chat = {agentId: 'main', sessionKey: 'agent:main:main', runId: 'run', toolCallId: 'call'};
 const doIt = {...chat, sessionKey: 'agent:main:assistant-review-preparation-' + 'a'.repeat(32)};
@@ -29,6 +34,8 @@ const child = {...chat, agentId: 'helper', sessionKey: 'agent:helper:subagent:1'
 const said = async (toolName, params, ctx = chat, more = {}) => (await hooks.before_tool_call({toolName, params, ...more}, ctx))?.blockReason;
 const cases = JSON.parse(readFileSync(new URL('./key_files_cases.json', import.meta.url), 'utf8').replaceAll('<home>', H));
 
+for (const plugin of [whole, small]) {
+hooks = plugin.found;
 flag(true);
 const wrong = [];
 for (const [tool, params, own] of cases.refused) { workspace = own; if (await said(tool, params) !== KEY_FILE_REFUSAL) wrong.push(['not refused', tool, params]); }
@@ -57,4 +64,8 @@ for (const value of [undefined, false, 'true']) {
   assert.equal(await said('read', {path: '~/.codex/auth.json'}), undefined);
   assert.equal(await said('exec', {command: 'cat ~/.aws/credentials'}), undefined);
 }
+for (const event of [{toolName: 'tool_call', params: {path: '~/.codex/auth.json'}}, {toolName: 'wait', params: {runId: 'x'}}]) { flag(true); assert.equal(await said(event.toolName, event.params), undefined); }
+}
+const key = 'gh' + 'p_' + 'B'.repeat(36);
+for (const hook of ['tool_result_persist', 'before_message_write']) assert.ok(!JSON.stringify(small.found[hook]({message: {role: 'toolResult', content: [{type: 'text', text: key}]}})).includes(key));
 console.log(`Key files: ${cases.refused.length} ways to read them refused, ${cases.allowed.length} ordinary calls allowed.`);

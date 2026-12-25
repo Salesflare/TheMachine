@@ -1,0 +1,22 @@
+{
+  "name": "the-machine-keep",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "peerDependencies": {
+    "openclaw": "2026.11.33"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.10.2",
+      "minGatewayVersion": "2026.10.2"
+    },
+    "build": {
+      "openclawVersion": "2026.11.33",
+      "pluginSdkVersion": "2026.11.33"
+    }
+  }
+}

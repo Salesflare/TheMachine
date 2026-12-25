@@ -88,12 +88,13 @@ class VoiceApp:
 
     def voice_view(self, prefs, check=False):
         openai, local = self.voice_openai(check), self.dictation.status(prefs['model'])
-        engine = voice_input.engine_for(prefs, openai)
+        engine = voice_input.in_use(self.config, prefs, openai)
         # What a tap does now: the engine in use; on Automatic without OpenAI while this Machine's own isn't ready yet,
         # 'browser' (the dashboard uses the browser's own speech recognition where it has one, else waits); with On this
         # Machine picked, 'wait': the recording waits for it, never going anywhere else.
         use = engine if engine == 'openai' or local['state'] == 'ready' else 'browser' if prefs['engine'] == 'auto' else 'wait'
-        return {**prefs, 'local': local, 'openai': openai, 'in_use': engine, 'use': use,
+        way = voice_input.direct(self.config) if engine == 'openai' and check else None
+        return {**prefs, 'local': local, 'openai': openai, 'in_use': engine, 'use': use, 'own_model': bool(way and way.kind() != 'openai'),
                 'max_seconds': voice_input.MAX_SECONDS, 'languages': list(voice_input.LANGUAGES),
                 'models': list(voice_input.MODELS),
                 **({'your_voice': self.voice_labels.view()} if voice_labels.on(self.config) else {})}
@@ -122,7 +123,7 @@ class VoiceApp:
             self.voice_labels.forget()
             return self.voice_view(prefs)
         if name == 'voice_prepare':
-            if voice_input.engine_for(prefs, self.voice_openai()) == 'local':
+            if voice_input.in_use(self.config, prefs, self.voice_openai()) == 'local':
                 self.dictation.prepare(prefs['model'])
             return self.voice_view(prefs)
         try:
@@ -144,7 +145,7 @@ class VoiceApp:
         """(heard, engine) for one clip with the engine Voice input picks (OpenAI, else this Machine's own), or (None,
         None) while this Machine's own isn't ready yet (it starts getting ready). Also the watch's meeting clips (wear.py)."""
         openai = self.voice_openai(True, wait=self.voice_openai() is None, owner=True) if prefs['engine'] == 'auto' else self.voice_openai()
-        engine = voice_input.engine_for(prefs, openai)
+        engine = voice_input.in_use(self.config, prefs, openai)
         local_ready = self.dictation.ready(prefs['model'])
         if engine == 'openai':
             try:
@@ -197,7 +198,7 @@ class VoiceApp:
                 status = self.dictation.status(prefs['model'])
                 if quiet < VOICE_WARM_QUIET or (status['state'] == 'failed' and time.monotonic() - tried < 6 * 3600):
                     continue
-                if voice_input.warm_due(prefs, openai, status, self.dictation.room()):
+                if voice_input.warm_due(voice_input.in_use(self.config, prefs, openai), status, self.dictation.room()):
                     tried = time.monotonic()
                     LOG.info('voice warm start model=%s', prefs['model'])
                     self.dictation.prepare(prefs['model'])

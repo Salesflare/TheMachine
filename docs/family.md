@@ -100,6 +100,10 @@ night nothing is notified or sent until your morning, and then about half an hou
 changed rule, a restart, or no notification that arrived: it asks you first. Telegram counts only once OpenClaw runs the
 plugin of this version, as an older one doesn't know Stop: until then the phone notification does, or it asks you first.
 
+On a ChatGPT plan, OpenAI allows only the owner's own activity. Without OpenClaw these runs therefore go to the first of the
+owner's fallback models that is billed on a key of theirs (`route.for_others`), never to the plan. Without such a model
+the question waits without a draft.
+
 The asker hears that their question waits, every time, and an answer that went by itself says so (a Machine from before
 this shows only the answer). So someone can tell which of theirs asked you first, not why.
 

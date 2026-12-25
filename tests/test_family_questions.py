@@ -509,6 +509,28 @@ class Questions(unittest.TestCase):
         for ask_id in ('q1', 'q2', 'q3'):
             self.hushed(ask_id)
 
+    def test_a_chatgpt_plan_never_answers_what_someone_else_asks(self):
+        """Without OpenClaw: a fallback model of the owner's that no plan pays for does, else nobody."""
+        from machine.app import family_questions as app_part
+        self.app.ask_model, self.app.config = None, {**CONFIG, 'openclaw_off': 'unused'}
+        self.app.search_ask_model = lambda: ('openai/gpt-6-luna', 'low')
+        self.app.turn_levels = lambda ref: ['low', 'high']
+        asked = []
+        run = lambda config, prompt, model, thinking, **more: asked.append((model, thinking, more['purpose'])) or self.model(config, prompt)  # noqa: E731
+        with patch.object(app_part, 'has_model', return_value=True), patch.object(app_part.model_service, 'run', run), \
+                patch.object(app_part.chatgpt_plan, 'takes', lambda config, ref=None: ref.startswith('openai/')), \
+                patch.object(app_part.route, 'for_others', return_value=None) as other:
+            with patch.object(self.app, 'question_found', side_effect=AssertionError('searched')):
+                self.ask(ask_id='q0')
+            self.assertEqual(asked, [])
+            other.return_value = 'mine/big'
+            self.ask(ask_id='q1')
+            self.assertEqual(set(asked), {('mine/big', 'low', 'family_question')})
+            asked.clear()
+            self.app.config = {**CONFIG}  # with OpenClaw it is OpenClaw's, as before
+            self.ask(ask_id='q2')
+            self.assertEqual({model for model, _, _ in asked}, {'openai/gpt-6-luna'})
+
     def hushed(self, ask_id='q1'):
         rows = self.untold(ask_id)
         push, message = fleet.push_payload(rows, 'http://m'), fleet.telegram_message(rows, 'http://m')

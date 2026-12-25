@@ -95,12 +95,12 @@ class Prefs(unittest.TestCase):
 
     def test_the_local_model_is_only_ever_fetched_when_it_will_be_used(self):
         missing, ready, failed = {'state': 'missing'}, {'state': 'ready'}, {'state': 'failed'}
-        self.assertFalse(v.warm_due({'engine': 'auto'}, True, missing, True))    # OpenAI here: never, not even later
-        self.assertFalse(v.warm_due({'engine': 'openai'}, False, missing, True))
-        self.assertTrue(v.warm_due({'engine': 'auto'}, False, missing, True))
-        self.assertTrue(v.warm_due({'engine': 'local'}, True, failed, True))     # On this Machine picked
-        self.assertFalse(v.warm_due({'engine': 'local'}, True, ready, True))
-        self.assertFalse(v.warm_due({'engine': 'local'}, True, missing, False))  # no room on disk
+        self.assertFalse(v.warm_due(v.engine_for({'engine': 'auto'}, True), missing, True))    # OpenAI here: never, not even later
+        self.assertFalse(v.warm_due(v.engine_for({'engine': 'openai'}, False), missing, True))
+        self.assertTrue(v.warm_due(v.engine_for({'engine': 'auto'}, False), missing, True))
+        self.assertTrue(v.warm_due(v.engine_for({'engine': 'local'}, True), failed, True))     # On this Machine picked
+        self.assertFalse(v.warm_due(v.engine_for({'engine': 'local'}, True), ready, True))
+        self.assertFalse(v.warm_due(v.engine_for({'engine': 'local'}, True), missing, False))  # no room on disk
         self.assertTrue(v.idle(0.5, 2))
         self.assertFalse(v.idle(1.5, 2))
         self.assertFalse(v.idle(3.0, 4))

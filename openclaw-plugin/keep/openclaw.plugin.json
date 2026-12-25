@@ -1,0 +1,14 @@
+{
+  "id": "the-machine-keep",
+  "name": "The Machine: keys stay private",
+  "description": "Blanks keys in saved chats and keeps AI runs off the files with sign-in keys; no tools, chats or runs.",
+  "version": "0.1.0",
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

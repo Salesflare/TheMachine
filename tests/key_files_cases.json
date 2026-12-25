@@ -1,5 +1,5 @@
 {
-  "about": "Calls that go through both checks: openclaw-plugin/key-files.ts (tests/test_key_files.mjs) and machine/key_files.py (tests/test_key_files.py). <home> is a made-up home; the workspace is <home>/.openclaw/workspace. In it: alias.json, a link to .codex/auth.json; hard.json, a second name for .aws/credentials; and Codex-link, a link to .codex.",
+  "about": "Calls that go through both checks: openclaw-plugin/keep/key-files.ts (tests/test_key_files.mjs) and machine/key_files.py (tests/test_key_files.py). <home> is a made-up home; the workspace is <home>/.openclaw/workspace. In it: alias.json, a link to .codex/auth.json; hard.json, a second name for .aws/credentials; and Codex-link, a link to .codex.",
   "refused": [
     ["read", {"path": "~/.codex/auth.json"}],
     ["read", {"path": "<home>/.openclaw/openclaw.json"}],

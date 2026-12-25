@@ -10,7 +10,7 @@ import {readFileSync} from 'node:fs';
 import {readdir, realpath, stat} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {basename, dirname, resolve} from 'node:path';
-import {commandStages, lines} from './outbound-urls.ts';
+import {commandStages, lines} from './shell-lines.ts';
 
 const RULES = JSON.parse(readFileSync(new URL('./key-files.json', import.meta.url), 'utf8'));
 export const KEY_FILE_REFUSAL: string = RULES.refusal;

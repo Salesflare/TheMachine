@@ -274,6 +274,7 @@ OWNER_ACTIONS |= CARD_ACTIONS
 # the person's Fast choice for to-do chats.
 CHAT_ACTIONS = {
     'ai_switch',  # Settings, Model: Included AI or their own, so what starts next waits for it
+    'ai_test',  # Settings, Model: whether the sign-in they just made works (machine/app/ai_test.py)
     'chat_fast_set',
     'chat_file_remove',
     'chat_model_default',

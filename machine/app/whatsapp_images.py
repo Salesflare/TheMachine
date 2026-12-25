@@ -332,7 +332,7 @@ class WhatsAppImagesApp:
         kept = getattr(self, '_wa_voice_ready', None)
         if not kept or kept[0] < time.monotonic():
             try:
-                kept = self._wa_voice_ready = (time.monotonic() + 600, voice_notes.way(self.config, run))
+                kept = self._wa_voice_ready = (time.monotonic() + 600, voice_notes.way(self.config, run, self.dictation))
             except openclaw_cli.SlotBusy:
                 return None
         return kept[1]
@@ -394,6 +394,7 @@ class WhatsAppImagesApp:
                         attempt = run_stamp.tried(db, run_id, now())
                     try:
                         text = (voice_notes.included(self.config, target, seen) if through == 'included'
+                                else voice_notes.here(self.config, self.dictation, target, seen) if through == 'local'
                                 else voice_notes.transcribe(self.config, target, run, seen))
                     except openclaw_cli.SlotBusy:  # never asked, or not now: uncounted, no miss, written down on a later step
                         with self.store.connect() as db:

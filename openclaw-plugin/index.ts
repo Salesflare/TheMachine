@@ -4,7 +4,7 @@ import { registerBrowserTurn } from './browser-turn.ts';
 import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
-import { registerSecretRedaction } from './secret-redaction.ts';
+import { registerSecretRedaction } from './keep/secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
 import { registerModelRoute } from './route/model-route.ts';
 import { registerFastBrowser } from './fast-browser.ts';

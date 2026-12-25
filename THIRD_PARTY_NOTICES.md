@@ -99,3 +99,7 @@ they only show which service a message came from or goes out on.
 The service logos in Connections (its cards and + Add) are separate files in `dashboard/logos/`. Their sources and terms (Simple Icons
 under CC0 1.0, the Android robot under CC BY 3.0, and others under their owners' brand terms) are in
 [dashboard/logos/NOTICE.md](dashboard/logos/NOTICE.md). They are not covered by the AGPL.
+
+## opuscule
+
+The engine (`the-machine-engine`) reads voice messages with [opuscule](https://github.com/bryal/opuscule) 0.2.2, unchanged, under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Its source code is at that address and on [crates.io](https://crates.io/crates/opuscule/0.2.2).

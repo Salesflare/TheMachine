@@ -191,6 +191,18 @@ def session(config, language, voice, title, now, zone, languages, tools):
                 'parallel_tool_calls': False, 'reasoning': {'effort': 'none'}, 'text': {'verbosity': 'low'}}}}
 
 
+def practice(config, voice, said):
+    """The session of a practice run (machine/briefings/rehearsal.py): the voice alone. Without `delegation` the page would do the
+    backend's work, and it does none, so the voice is told that there is nobody to ask."""
+    return {'model': settings(config).get('model') or MODEL, 'store': False, 'audio': {'output': {'voice': voice}}, 'instructions': '\n'.join([
+        said, 'Never delegate: there is no backend. When the owner talks, stop at once and listen until they are done. Silence alone is no reason to go on.'])}
+
+
+def begin(language):
+    """What makes the voice speak first, once the session is there."""
+    return 'Begin now, in %s: say in a few words that this is a practice run, then ask your first question.' % names([language])
+
+
 def pieces(text, size=PIECE):
     """The text in parts of at most `size` bytes, cut after a sentence or a word where there is one."""
     out, rest = [], ' '.join(text.split())

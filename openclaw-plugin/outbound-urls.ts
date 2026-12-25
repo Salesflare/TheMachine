@@ -12,6 +12,9 @@
 // Anything else is refused with a hint to search for it instead. A Do it run, the owner's to-do chat and their own
 // chats are not checked here: the owner asked for that work.
 
+import { commandStages, lines } from './keep/shell-lines.ts';
+export { commandStages, lines };
+
 const KEEP_URLS = 4000;  // addresses remembered per run's session, newest kept
 const KEEP_SESSIONS = 100;
 const seenBySession = new Map<string, Set<string>>();
@@ -216,31 +219,6 @@ export function serviceAddress(url: URL, ownerDomains: string[] = []) {
 export function commandText(params: any) {
   const command = params?.command ?? params?.cmd;
   return Array.isArray(command) ? command.join(' ') : String(command ?? '');
-}
-
-// Small shell lexer: keep quoted arguments together, but check every separate command.
-// This catches ordinary mistakes; Python and other legitimate tools remain available.
-export function commandStages(text: string) {
-  const tokens = text.match(/(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s;&|<>])+|&&|\|\||[;&|<>]+/g) || [];
-  const stages: string[][] = [[]];
-  for (const token of tokens) {
-    if (/^[;&|]+$/.test(token)) stages.push([]);
-    else stages.at(-1)!.push(token.replace(/^(['"])(.*)\1$/, '$2'));
-  }
-  return stages.filter(s => s.length);
-}
-
-// Newlines outside quotes end a command, as ; does (a heredoc's lines are commands of the shell it feeds).
-export function lines(text: string) {
-  let out = '', quote = '';
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quote) { if (c === quote) quote = ''; else if (c === '\\' && quote === '"') { out += c + (text[++i] ?? ''); continue; } }
-    else if (c === '\\') { out += c + (text[++i] ?? ''); continue; }
-    else if (c === '"' || c === "'") quote = c;
-    out += !quote && c === '\n' ? ';' : c;
-  }
-  return out;
 }
 
 // The Machine's own service and anything else on this computer: nothing leaves it.

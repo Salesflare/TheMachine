@@ -353,7 +353,9 @@ settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `as
 
 `assistant openclaw unused` is for an OpenClaw of your own that you go on using: its Gateway, scheduled jobs, chats, agents and updates are yours, and The
 Machine does nothing with them. It starts no `openclaw` command, never restarts or updates OpenClaw, doesn't read its log, and takes its bridge plugin out
-(`openclaw plugins disable`, which a running Gateway applies without a restart). It needs no systemd. It is only refused while The Machine itself still
+(`openclaw plugins disable`, which a running Gateway applies without a restart). Two protections stay there, in a small plugin of their own (`openclaw-plugin/keep/`, copied to `openclaw-keep/` beside the database,
+`the-machine-keep`): keys that a tool printed are blanked in saved chats, and with `block_key_files` on, runs don't read the files with sign-in keys. It goes in
+before the bridge goes out, and `back` turns it off again; `--without-key-guard` leaves it out, also later. It needs no systemd. It is only refused while The Machine itself still
 gets something from OpenClaw: work its own engine doesn't do yet, a model it can't use, GBrain, a phone that sends its notifications through it.
 
 On a computer of your own The Machine takes its AI over first (`machine/engine/own_move.py`). Without `--yes` the command only says what comes along, what

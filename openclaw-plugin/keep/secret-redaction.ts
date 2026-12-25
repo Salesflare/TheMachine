@@ -31,7 +31,8 @@ const scrub = (value: any): any => typeof value === 'string' ? redactSecrets(val
   : Array.isArray(value) ? value.map(scrub)
   : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrub(v)])) : value;
 
-// Only what a person or the model reads: text parts and tool-call arguments. Thinking blocks, signatures and ids stay
+// Only what a person or the model reads: text parts and tool-call arguments, and what OpenClaw keeps of a tool's result next
+// to its text (`details`: a command's whole output is in there once more). Thinking blocks, signatures and ids stay
 // exactly as they are (a provider checks them when the session is replayed).
 export function redactMessage(message: any): any {
   if (!message || typeof message !== 'object') return message;
@@ -57,6 +58,8 @@ export function redactMessage(message: any): any {
     return item;
   };
   const content = Array.isArray(message.content) ? message.content.map(part) : part(message.content);
+  const details = scrub(message.details);
+  if (JSON.stringify(details) !== JSON.stringify(message.details)) return { ...message, content, details };
   return changed ? { ...message, content } : message;
 }
 

@@ -59,12 +59,27 @@ or the minute's limit), nothing is downloaded or asked until its Retry-After, at
 it stays on the Machine.
 
 WhatsApp voice notes (`machine/voice/voice_notes.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
-the same lower priority, never the local engine: it has no decoder for their Ogg Opus. OpenClaw names no cause when one
+the same lower priority. OpenClaw names no cause when one
 fails, so a clip that fails waits 5 minutes, then 30 minutes, 2 hours and 6 hours, while the others go on. A failure
 costs it a try only when it is clearly its own: since its last one, at least 3 other clips went through, and 4 times as
 many as failed. After 3 it stays "Sent audio". Through an outage or a flaky provider nothing is charged, and a note
 still waiting after 3 days is set aside. Of the 200 calls a day, failed ones count only up to 40, so the day still
 has room when an outage ends; all calls together stop at 400 a day.
+
+### Without OpenClaw
+
+With `openclaw_off` set, no `openclaw` command writes anything down. The first of these that is there does it:
+
+1. A speech model the owner has with a key of their own: one listed on an address of their own (a name with `transcribe`,
+   `whisper` or `voxtral-mini`), Azure's `gpt-transcribe`, or an OpenAI or Mistral key. One we never checked first gets a
+   made-up clip (`machine/engine/clip.ogg`, spoken by a synthetic voice made from public domain recordings). Only when it
+   writes that down does it get anything of the owner's (`hearing.learn`, kept in `engine-trials.json`).
+2. On Included AI, for WhatsApp voice notes and voice messages to the bot: the control plane, as above.
+3. This Machine's own engine, also for WhatsApp voice notes and voice messages to the bot. The engine program opens those
+   (`the-machine-engine pcm`, `engine/src/sound.rs`: a decoder in safe Rust, in a process of its own, at most 10 minutes),
+   and the speech model gets PCM as for dictation, in pieces of about 25 seconds cut at a quiet spot.
+
+A ChatGPT plan has no speech-to-text outside ChatGPT, so there the Machine's own engine does it.
 
 ## Getting ready ahead of time
 

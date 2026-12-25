@@ -87,7 +87,7 @@ Talk live uses OpenAI's voice, so your Machine needs one of these:
 - A ChatGPT sign-in: included in plans that offer it.
 - An OpenAI API key: OpenAI charges it per minute, and the bar says so. With both, your Machine uses the key.
 
-**Settings**, **General**, **Voice input** shows whether Talk live is ready. Without OpenAI, the wave doesn't show. Your audio goes from your browser straight to OpenAI.
+**Settings**, **General**, **Voice input** shows whether Talk live is ready. Without OpenAI, the wave doesn't show. After a restart or a new sign-in it can take a minute or two to come back. Your audio goes from your browser straight to OpenAI.
 
 ## When it doesn't work
 

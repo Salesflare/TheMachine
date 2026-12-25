@@ -1,10 +1,12 @@
+import contextlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from machine.main import App, Store
-from machine.store import card_explanations
+from machine.store import card_explanations, events
 from machine.learning import memory_use
 import preparation_state
 from machine.shared_graph import core as shared_graph
@@ -76,6 +78,48 @@ class CardExplanations(unittest.TestCase):
             kept = db.execute('SELECT explanation FROM preparation_runs WHERE job_id=?', (self.job,)).fetchone()[0]
             self.assertNotIn(self.why, kept)
         self.private()
+        self.assertIsNone(self.shown())
+
+    def test_a_poll_reads_the_cited_conversation_only(self):
+        # The whole table of thread calls, a row at a time, held each status answer up for seconds beside a busy step
+        self.prepare(choice='timing', event_id=self.older, quote=self.why)
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            db.executemany("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'other',?)", [(f'gm:other{n}', now()) for n in range(500)])
+        read, connect = [], self.store.connect
+
+        @contextlib.contextmanager
+        def counted():
+            with connect() as db:
+                db.row_factory = lambda cursor, row, make=db.row_factory: read.append(1) or (make(cursor, row) if make else row)
+                yield db
+        with mock.patch.object(self.store, 'connect', counted):
+            self.assertEqual(self.shown()['id'], self.older)
+        self.assertLess(len(read), 50)
+
+    def test_the_conversations_own_call_hides_it_whatever_it_is(self):
+        # looked up by its key: the same answer as with every conversation's call loaded
+        self.prepare(choice='timing', event_id=self.older, quote=self.why)
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            row = dict(db.execute('SELECT * FROM events WHERE id=?', (self.older,)).fetchone())
+        thread, shown = shared_graph.thread_of(row['kind'], json.loads(row['metadata']), self.older), set()
+        for verdict in (None, 'other', 'client', 'internal', 'personal', 'sensitive'):
+            for hand in (None, 'private', 'shared'):
+                with self.store.connect() as db:
+                    db.execute('INSERT OR REPLACE INTO share_threads(thread,verdict,hand,at) VALUES(?,?,?,?)', (thread, verdict, hand, now()))
+                    for area in ('work', 'personal', None):
+                        self.assertEqual(events.message_check(db, self.store.config, area, few=True)(row), events.message_check(db, self.store.config, area)(row))
+                if self.shown():
+                    shown.add((verdict, hand))
+        self.assertEqual(shown, {(v, h) for v in (None, 'other', 'client', 'internal') for h in (None, 'shared')})
+
+    def test_an_only_you_project_hides_it_at_the_next_poll(self):
+        self.prepare(choice='timing', event_id=self.older, quote=self.why)
+        self.assertTrue(self.shown())
+        with self.store.connect() as db:
+            project = db.execute("INSERT INTO projects(name,visibility,created_at) VALUES('Recital','only_you',?)", (now(),)).lastrowid
+            db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'owner',?)", (self.older, project, now()))
         self.assertIsNone(self.shown())
 
     def test_cannot_cite_the_other_area_even_when_read(self):

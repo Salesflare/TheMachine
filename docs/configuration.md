@@ -202,6 +202,7 @@
 | `chatgpt_own_stands_in` | `false` | Written by the hosting service: Included AI does the work only because this Machine's ChatGPT sign-ins have ended, until its owner signs in again |
 | `talk_live_hosted` | `false` | Hosted Machines only, written by the hosting agent: Talk on GPT-Live through the control plane, without a key here ([On GPT-Live](talk-live.md#on-gpt-live)) |
 | `talk_gpt_live` | off | Talk on OpenAI's GPT-Live 1.2, straight from the service with a key of its own: `{"key_file": "…", "url": "…", "header": "api-key"}` ([On GPT-Live](talk-live.md#on-gpt-live)). Off, or when it can't start: the Realtime voice through OpenClaw |
+| `talk_live_watch` | off | With `talk_gpt_live`: Talk on a watch uses GPT-Live too ([On GPT-Live](talk-live.md#on-gpt-live)). Without OpenClaw it always does |
 | `credential_broker` | `false` | `true` runs The Machine's own sign-in service, the one owner of the ChatGPT sign-in and API keys ([Sign-in service](credential-broker.md)). Needs SQLite 3.51.2 or newer in Python. Off: OpenClaw keeps its own sign-ins, as before |
 | `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, empty | The sign-in service's sealed vault, and optional local hours (`HH:MM-HH:MM`) for its renewals. Empty: any time of day, at a quiet moment (never while a to-do run, a review or a chat turn runs) |
 | `credential_broker_key` | `~/.local/share/the-machine/credential-broker.key` | The vault's key file when there is no keyring; kept outside the vault's folder |

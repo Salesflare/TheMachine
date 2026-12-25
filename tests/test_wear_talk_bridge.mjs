@@ -37,6 +37,7 @@ const statusPayload = () => ({
   review_health: {}, review_runs: [], review_live: {runs: []}, connectors: [], fleet: {on: true, fleets: []},
 });
 
+let gpt = false; // talk_start gives GPT-Live
 const actions = [];
 let focus = null, asked = null, openWhere = '';
 const server = createServer(async (req, res) => {
@@ -57,7 +58,7 @@ const server = createServer(async (req, res) => {
     const card = cards.find(c => c.id === a.suggestion_id);
     const answer = {
       talk_start: () => ({
-        id: 'feedfeedfeedfeed', via: 'signin',
+        id: 'feedfeedfeedfeed', via: 'signin', ...(gpt ? {gpt: true} : {}),
         limit: a.main ? 1800 : 600, warn: a.main ? 1740 : 540, main: !!a.main,
         tools: [], instructions: 'You are The Machine.', languages: ['en'],
         turn: {type: 'semantic_vad', eagerness: 'low', create_response: true, interrupt_response: true},
@@ -129,6 +130,8 @@ const INIT = () => {
         this.dc.onopen?.();
       }, 30);
     }
+    iceGatheringState = 'complete';
+    async getStats() { return new Map([[1, {type: 'inbound-rtp', audioLevel: window.__loud || 0}]]); }
     close() { this.connectionState = 'closed'; }
   };
   window.__say = e => window.__dc.onmessage({data: JSON.stringify(e)});
@@ -308,6 +311,29 @@ try {
   await page.clock.setSystemTime(await page.evaluate(() => Date.now() + 605000));
   await page.evaluate(() => __say({type: 'response.done', response: {id: 'rlim', status: 'completed'}}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'ended' && e.reason === 'limit' && e.message.includes('10 minutes')));
+
+  // --- 2b. On GPT-Live, which has no event for it: words over the voice empty the watch's buffer, words after it don't ---
+  gpt = true;
+  await page.evaluate(() => { window.__watchEvents.length = 0; });
+  await page.evaluate(() => __fromWatch({op: 'start', main: true, todo_id: '', languages: ['en']}));
+  await page.waitForFunction(() => window.__dc?.readyState === 'open');
+  await page.evaluate(() => __say({type: 'session.started'}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
+  const words = (who, delta, at) => page.evaluate(([who, delta, at]) => __say({type: `session.${who}_transcript.delta`, delta, start_ms: at, end_ms: at + 300}), [who, delta, at]);
+  const clears = () => page.evaluate(() => window.__watchEvents.filter(e => e.type === 'clear').length);
+  await words('input', 'What is there today', 1000);
+  assert.equal(await clears(), 0, 'nothing was playing');
+  await page.evaluate(() => { window.__loud = 0.4; });
+  await page.waitForFunction(() => talk.soundAt);
+  await words('output', 'You have two to-dos', 3000);
+  await words('input', ' okay', 5000);
+  assert.equal(await clears(), 0, 'a listener\'s word');
+  await words('input', ' stop, the other', 5300);
+  await words('input', ' one', 5600);
+  assert.equal(await clears(), 1, 'once for what they say');
+  await page.evaluate(() => { window.__loud = 0; talkEnd(); });
+  assert.equal(await page.evaluate(() => window.__dc.sent.at(-1).type), 'session.close', 'nothing goes on being paid for');
+  gpt = false;
 
   // --- 3. Open on a computer: the watch is asked (busy), and "End it and start here" replaces it ---
   await page.evaluate(() => { window.__watchEvents.length = 0; });
