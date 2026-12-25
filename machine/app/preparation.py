@@ -981,7 +981,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # call to the Gateway. Part names and seconds only (docs/operations.md).
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
                      'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
-            if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
+            if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built,None if kept else start.spans)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
                 holding=preparation_state.held(db,job['job_id'])
