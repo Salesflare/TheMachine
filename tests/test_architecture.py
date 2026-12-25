@@ -48,10 +48,20 @@ def python_files(tests=True):
     return out
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=4)
 def nodes(name):
-    """Every node of a file's syntax tree (walked once, the guards share it)."""
+    """Every node of a file's syntax tree. Kept for a few files only: the trees of them all take a gigabyte. What several guards ask
+    of every file is in answers()."""
     return list(ast.walk(ast.parse((ROOT / name).read_text(encoding='utf-8'), name)))
+
+
+@functools.lru_cache(maxsize=None)
+def answers(name):
+    """What the guards ask of every file outside tests/, from one walk of its tree, which is let go after."""
+    found = nodes.__wrapped__(name)
+    return {'strings': tuple(sql_strings(found)), 'loads assistant': loads_module(found, lambda m: m == 'assistant'),
+            'loads parts': loads_module(found, lambda m: m in APP_PARTS or ('.' not in m and m.endswith('_app'))),
+            'raw config': raw_config_reads(found), 'clock': clock_reads(found)}
 
 
 # --- names -----------------------------------------------------------------------------------------------------------
@@ -546,7 +556,7 @@ def schema_and_writes(other_programs=False):
     creates, writes = {}, {}
     for path in python_files(tests=False):
         name = 'assistant.py' if path in STORE_PARTS else path
-        for line, text in sql_strings(nodes(path)):
+        for line, text in answers(path)['strings']:
             if not SQL_WORD.search(text):
                 continue
             for m in CREATE.finditer(text):
@@ -717,7 +727,7 @@ class Architecture(unittest.TestCase):
         for name in python_files(tests=False):
             if name == 'assistant.py':
                 continue
-            lines = loads_module(nodes(name), lambda m: m == 'assistant')
+            lines = answers(name)['loads assistant']
             if lines:
                 found[name] = lines
         new = sorted(set(found) - set(LOADS_ASSISTANT))
@@ -747,7 +757,7 @@ class Architecture(unittest.TestCase):
         for name in python_files(tests=False):
             if name in ('assistant.py', 'machine/main.py'):  # main.py composes App; assistant.py re-exports the mixins
                 continue
-            lines = loads_module(nodes(name), lambda m: m in APP_PARTS or ('.' not in m and m.endswith('_app')))
+            lines = answers(name)['loads parts']
             with self.subTest(module=name):
                 self.assertEqual(lines, [], f'{name} imports a part of App (*_app.py, APP_PARTS); only machine/main.py composes them')
 
@@ -1015,7 +1025,7 @@ class Architecture(unittest.TestCase):
             if name.startswith(('scripts/', 'sandbox/', 'evals/', 'desktop/')):
                 continue
             with self.subTest(module=name):
-                found = raw_config_reads(nodes(name))
+                found = answers(name)['raw config']
                 if name in RAW_CONFIG_READERS:
                     self.assertTrue(found, 'reads config.json through google_api.upgrade now: take it out of RAW_CONFIG_READERS')
                 else:
@@ -1033,7 +1043,7 @@ class Architecture(unittest.TestCase):
         for name in python_files(tests=False):
             if name != CLOCK_FILE and not name.startswith(CLOCK_FREE_DIRS):
                 with self.subTest(module=name):
-                    self.assertEqual(clock_reads(nodes(name)), [], f'{name}: read the time with timeutil.clock() or '
+                    self.assertEqual(answers(name)['clock'], [], f'{name}: read the time with timeutil.clock() or '
                                                                    'timeutil.today(), not datetime.now() or date.today(), so tests can pin it')
 
     def test_the_time_to_the_second_is_timeutil_stamp(self):
@@ -1162,7 +1172,7 @@ class DecisionRows(unittest.TestCase):
 
     def test_only_one_module_inserts_a_decision(self):
         insert = re.compile(r'(?:INSERT|REPLACE)(?:\s+OR\s+\w+)?\s+INTO\s+(?:main\.)?["`\[]?decisions\b', re.I)
-        found = sorted(path for path in python_files(tests=False) if any(insert.search(text) for _line, text in sql_strings(nodes(path))))
+        found = sorted(path for path in python_files(tests=False) if any(insert.search(text) for _line, text in answers(path)['strings']))
         self.assertEqual(found, ['machine/store/decision_rows.py'], 'write a decision with decision_rows.write(db, ..., who=...): it says who decided and where')
 
     def test_every_call_says_who(self):
@@ -1223,7 +1233,7 @@ class ChangesKept(unittest.TestCase):
             # a statement at the top of the module (a table of fixed statements) says it once, above itself
             top = {i: n.lineno for n in tree.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
                    for i in range(n.lineno, (n.end_lineno or n.lineno) + 1)}
-            for line, sql in sql_strings(nodes(path)):
+            for line, sql in answers(path)['strings']:
                 match = CHANGE_WRITES.search(sql)
                 if not match or not _writes_kept(sql, match):
                     continue
@@ -1660,9 +1670,9 @@ class OpenclawCommands(unittest.TestCase):
         """A caller whose own run defaults to subprocess.run and passes it on: the worker calls it with no arguments, so
         the callee's `openclaw` command never waits (WhatsApp photos and voice notes, 180 s commands, until 2026-11-30)."""
         sources = list(app_sources())
-        trees = {rel: ast.parse(text) for rel, text in sources}
-        gated = gated_names(trees.values())
-        found = [hit for rel, tree in trees.items() for hit in plain_hand_ons(tree, rel, gated)]
+        # one tree at a time (all of them take a gigabyte), and only of files that name the module a default comes from
+        gated = gated_names(ast.parse(text) for _, text in sources if 'openclaw_cli' in text)
+        found = [hit for rel, text in sources if 'subprocess' in text for hit in plain_hand_ons(ast.parse(text), rel, gated)]
         self.assertEqual(found, [], 'default run to machine.openclaw_cli.run (owner waits) or try_run (background)')
         old = ('def whatsapp_photo_step(self, run=subprocess.run):\n    return self.whatsapp_photo_read(row, run)\n'
                'def whatsapp_voice_ready(self, run=subprocess.run):\n    return whatsapp_voice.ready(self.config, run)\n'
