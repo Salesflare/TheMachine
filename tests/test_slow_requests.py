@@ -202,6 +202,29 @@ class SlowRequests(unittest.TestCase):
                 ask()
                 time.sleep(0.2)
 
+    def test_people_and_organizations_on_team_have_their_line_too(self):
+        from machine.web import graph_page
+        port, seconds = self.serve(), [0.35]
+
+        def ask(part):
+            c = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+            c.request('GET', '/api/graph?view=team' + part, headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            answer = c.getresponse()
+            self.assertIn('Secret Name', answer.read().decode())
+            self.assertEqual(answer.status, 200)
+            c.close()
+        with patch.object(graph_page, 'team', lambda app, lists: time.sleep(seconds[0]) or {'people': [{'id': 'a', 'name': 'Secret Name'}]}), \
+                patch.object(self.app, 'fleet', object(), create=True):
+            for part, view in (('&part=lists', 'team_lists'), ('', 'team')):
+                with self.assertLogs(a.LOG, 'INFO') as lines:
+                    ask(part)
+                    end = time.monotonic() + 5
+                    while not any('slow page' in line for line in lines.output) and time.monotonic() < end:
+                        time.sleep(0.02)
+                line = next(r.getMessage() for r in lines.records if 'slow page' in r.getMessage())
+                self.assertRegex(line, rf'^slow page view={view} total=0\.\d\ds ')
+                self.assertNotIn('Secret', line)
+
     def test_a_question_that_finds_the_database_busy_is_skipped_and_the_finish_goes_on(self):
         store, execute, waits = self.app.store, timing.StoreConnection.execute, []
         store.config = {**store.config, 'review_who_next': True}

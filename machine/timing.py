@@ -231,10 +231,10 @@ def counted(**numbers):
             timing.setdefault('counts', {})[name] = timing.get('counts', {}).get(name, 0) + n
 
 
-# A person's, organization's or project's page over this many seconds is in the log with where the time went: far under
+# A person's, organization's or project's page, or the Team view (team_lists: its People and Organizations), over this many seconds is in the log with where the time went: far under
 # SLOW_REQUEST_SECONDS, since somebody clicked and waits. Fixed words and numbers only.
 SLOW_PAGE_SECONDS = 0.3
-PAGE_VIEWS = frozenset(w + tail for w in ('person', 'org', 'project') for tail in ('', '_head'))
+PAGE_VIEWS = frozenset(w + tail for w in ('person', 'org', 'project') for tail in ('', '_head')) | {'team', 'team_lists'}
 
 
 def slow_page(timing, total):
