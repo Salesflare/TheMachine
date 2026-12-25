@@ -52,6 +52,19 @@ struct SignInAnswerTest {
             need(SignInAnswer(page(host, back, own)) == nil, "not \(host) \(back)")
         }
 
+        let back = "http://127.0.0.1:43599/oauth2/callback", google = SignInAnswer(page("accounts.google.com", back))
+        need(google?.port == 43599 && google?.event == "machinegoogle", "Google's page that comes back here")
+        need(SignInAnswer(page("auth.openai.com", good))?.event == "machinesignin", "each with its own event")
+        let end = " HTTP/1.1\r\nHost: 127.0.0.1:43599\r\n\r\n"
+        need(google?.asked("GET /oauth2/callback?code=x&state=\(state)" + end) == "code=x&state=\(state)", "Google's answer, at its own place")
+        need(google?.asked("GET /auth/callback?code=x&state=\(state)" + end) == nil, "not at OpenAI's place")
+        for (host, to, own) in [("accounts.google.com.evil.example", back, state), ("accounts.google.com:444", back, state), ("a@accounts.google.com", back, state),
+                                ("myaccount.google.com", back, state), ("accounts.google.com", good, state), ("auth.openai.com", back, state),
+                                ("accounts.google.com", "http://localhost:43599/oauth2/callback", state), ("accounts.google.com", "https://example.com/oauth2/callback", state),
+                                ("accounts.google.com", back, "short")] {
+            need(SignInAnswer(page(host, to, own)) == nil, "not \(host) \(to)")
+        }
+
         let port: UInt16 = 24681, sign = SignInAnswer(page("auth.openai.com", "http://127.0.0.1:\(port)/auth/callback"))!
         let told = DispatchSemaphore(value: 0), lock = NSLock()
         var came: [String] = []
@@ -67,5 +80,20 @@ struct SignInAnswerTest {
         need(told.wait(timeout: .now() + 5) == .success && came == ["code=c%2F1&state=\(state)"], "its answer came, as it was")
         Thread.sleep(forTimeInterval: 1.2)
         need(get(port, answer, here) == "nobody" && came.count == 1, "once: nobody listens then")
+
+        need(SignInAnswer.lasts == 600, "as long as the Machine's own question")
+        for stopped in [false, true] {
+            let short = SignInAnswer(page("accounts.google.com", "http://127.0.0.1:24682/oauth2/callback"))!, late = DispatchSemaphore(value: 0)
+            short.lasts = stopped ? 60 : 0.1
+            need(short.listen(to: "", late: { late.signal() }) { _ in }, "it listens for a while")
+            if stopped {
+                short.stop()
+                let again = SignInAnswer(page("accounts.google.com", "http://127.0.0.1:24682/oauth2/callback"))!
+                need(again.listen(to: "") { _ in }, "opened again at once: the same port")
+                again.stop()
+            }
+            need((late.wait(timeout: .now() + 2) == .success) == !stopped, stopped ? "stopped: it says nothing" : "its time ran out: it says so")
+            Thread.sleep(forTimeInterval: 0.6)
+        }
     }
 }

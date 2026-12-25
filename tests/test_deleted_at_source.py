@@ -311,6 +311,29 @@ class QuotingGoesAfterTheCommit(tx.Case):
         self.assertEqual(world.sql("SELECT deleted FROM events WHERE source_id='m1'")[0][0], 1)
         self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
 
+    def test_a_message_an_exclusion_takes_out_holds_up_no_writer_either(self):
+        """A phone's page with a notification the owner's exclusion now takes out: its calls were matched under the write lock,
+        for up to fourteen seconds (2026-12-24)."""
+        for rows in (1000, 4):  # matched here, and in a process of its own
+            with self.subTest(rows), mock.patch.object(experience_store, 'APART_ROWS', rows):
+                world, _ = self.case(self.build)
+                real, wrote = experience_store.forget_quoting, []
+
+                def forget(connect, found, tied, **kwargs):
+                    other = sqlite3.connect(world.path, timeout=0)
+                    try:
+                        wrote.append(other.execute("SELECT count(*) FROM events WHERE source_id='m1'").fetchone()[0])  # it went already
+                        other.execute('BEGIN IMMEDIATE')
+                        other.execute('ROLLBACK')
+                    finally:
+                        other.close()
+                    return real(connect, found, tied, **kwargs)
+                with mock.patch.object(experience_store, 'forget_quoting', forget), \
+                        mock.patch.object(experience_store, 'forget_messages', side_effect=AssertionError('under the write lock')):
+                    world.store.commit_page('own', {}, [], excluded_source_ids=['m1'])
+                self.assertEqual(wrote, [0])
+                self.assertEqual([r[0] for r in world.sql('SELECT call_id FROM preparation_calls')], ['c4'])
+
     def test_the_rows_go_in_small_writes(self):
         world, _ = self.case(self.build)
         with world.store.connect() as db:

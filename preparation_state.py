@@ -759,6 +759,8 @@ def saving_run(db, suggestion_id, job_id, action='prepare'):
 def tool_result(db, args, stamp):
     db.execute('UPDATE preparation_calls SET result=?,error=?,finished_at=? WHERE job_id=? AND call_id=?',
                (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_id(db, args['call_id'])))
+    from machine.runs import quotes_left  # it reaches this module
+    quotes_left.saved(db, args['job_id'], journal_id(db, args['call_id']))  # a message it read may be gone by now
     return {'saved': True}
 
 

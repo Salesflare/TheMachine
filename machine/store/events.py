@@ -21,7 +21,7 @@ import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
-from machine.sources import browser_history, doc_shared
+from machine.sources import browser_history, doc_shared, phone_threads
 from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
@@ -44,6 +44,7 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo, thread_rows
 from machine import kinds as event_kinds, reactions
+from machine.runs import quotes_left
 from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
 import message_seal
@@ -529,13 +530,14 @@ class EventsStore:
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 
-    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on', calls=None):
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on', calls=None, replies=None):
         """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
         taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
         access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
         and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
         (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both.
-        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last.
+        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last. replies: whether its
+        owner lets approved answers go out through its chat notifications, the same way.
         False, writing nothing, when the phone's token ended (phone_revoke) after its request was let in, unless the same
         phone was set up again ('replaced', whose unread rows stay too): the check is this transaction's first write, so a
         Disconnect lands wholly before it or after it, never in between."""
@@ -549,7 +551,7 @@ class EventsStore:
             for entry in entries:
                 sealed = entry
                 if self.sealer:  # its words, and the account line Android shows with them, sealed; a call's number and name too
-                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text', 'number', 'name') if k in entry}}
+                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text', 'number', 'name', 'chat') if k in entry}}
                 accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
                                        'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
                                        (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
@@ -564,6 +566,8 @@ class EventsStore:
                            (stamp, accepted, device))
             if calls in ('on', 'off'):
                 db.execute('UPDATE phone_devices SET calls_state=? WHERE id=?', (calls, device))
+            if replies in ('on', 'off'):
+                db.execute('UPDATE phone_devices SET replies=? WHERE id=?', (replies, device))
         return accepted
 
     def android_feed_batch(self, account, rows, read_existing=True, settle=True, transport='existing_openclaw_feed'):
@@ -587,6 +591,8 @@ class EventsStore:
                     continue
                 old = db.execute("SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.notification_key_hash')=? ORDER BY occurred_at DESC,id DESC LIMIT 1",
                                  (account['id'],key)).fetchone() if read_existing else None
+                if old and old['kind'] in phone_threads.KINDS and any(raw['change'] != 'removed' for _, raw in entries):
+                    old = None  # a chat's message keeps its own words; only that its notification went is told to it
                 event = None
                 if old:
                     event = {k: old[k] for k in ('account_id','source_id','kind','occurred_at','title','body','deleted')}
@@ -728,7 +734,7 @@ class EventsStore:
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
         events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
-        left = set()
+        left, quoted = set(), []  # quoted: (messages that went, their exact ties), whose tool calls go once this commits
         subjects = [e for e in events if e.get('subject_filtered')]
         events = [e for e in events if not e.get('subject_filtered')]
         excluded_source_ids = [*excluded_source_ids, *(e['source_id'] for e in subjects)]
@@ -759,7 +765,7 @@ class EventsStore:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
                     left.update(dropped)
-            self.exclude_sources(db, account, excluded_source_ids)
+            self.exclude_sources(db, account, excluded_source_ids, later=quoted)
             if not history:
                 if any(e['account_id'] != account for e in reports):
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -804,6 +810,8 @@ class EventsStore:
                 if event['kind'] == 'android.notification' and event['metadata'].get('transport') in ('existing_openclaw_feed', 'machine_app'):
                     digest_event = {**event, 'metadata':{k:v for k,v in event['metadata'].items()
                         if k not in ('is_active','last_notification_event_ms','last_notification_event_id','updates_merged','snapshot_content_hash','snapshot_checked_at')}}
+                if event['kind'] in phone_threads.KINDS:  # whether its notification still shows: never a new version
+                    digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k not in phone_threads.FACTS}}
                 if event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict):
                     # Who on the team closed or answered it is kept beside, never a new version: a conversation read
                     # again for these alone is not reviewed again (its replies change its body and updated_at anyway)
@@ -955,10 +963,13 @@ class EventsStore:
                 # evidence that quote them go once this commits (forget_quoting below): matching those reads every sealed
                 # call since the oldest of them, a minute on a large history, and under this write lock every other
                 # writer of the Machine waited past its busy timeout (Gmail's trash emptied 26 month-old messages)
-                tied = experience.ties(db, gone_found)
+                quoted.append((gone_found, experience.ties(db, gone_found)))
                 experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
+            # a note each (what was deleted, what an exclusion took out: one's jobs never go by the other's times), which
+            # brings it back when the app stops before what quotes them is gone
+            notes = [(quotes_left.keep(db, *what), *what) for what in quoted if what[0]]
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
@@ -995,14 +1006,13 @@ class EventsStore:
                     ask(target)
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
-        if gone_found:
-            from machine import steps_apart
-            from machine.runs import experience
+        for note, found, tied in notes:
             try:
                 began = time.monotonic()
-                done = experience.forget_quoting(self.connect, gone_found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
-                LOG.info('deleted at source messages=%d tool_calls=%d seconds=%.1f', len(gone_found), done['calls'], time.monotonic() - began)
-            except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
+                if done := quotes_left.settle(self, note, found, tied):
+                    LOG.info('messages gone by=%s messages=%d tool_calls=%d seconds=%.1f', 'deletion' if found is gone_found else 'exclusion',
+                             len(found), done['calls'], time.monotonic() - began)
+            except sqlite3.Error as error:  # the page is in, and so is the note: the next round clears what is left
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)
 

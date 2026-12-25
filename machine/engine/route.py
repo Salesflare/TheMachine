@@ -118,6 +118,12 @@ class Route:
 
 
 def settings(config):
+    """The file that says which model and with which key: OpenClaw's, or our own in its format (openclaw_off.ai)."""
+    return theirs(openclaw_off.ai(config))
+
+
+def theirs(config):
+    """OpenClaw's own file, for everything but the model."""
     try:
         found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -163,7 +169,7 @@ def stored(config, found, provider, names):
     """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
     '' with a sign-in there, or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which.
     In our own file (machine/engine/own_ai.py) it stands with the provider."""
-    if openclaw_off.never(config):
+    if openclaw_off.ours(config):
         return secret(config, found, (((found.get('models') or {}).get('providers') or {}).get(provider) or {}).get('apiKey'))
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
     kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
@@ -302,6 +308,7 @@ def on_claude(config, provider, model, asked=None):
 def way_to(config, provider=None, model=None, background=True, asked=None):
     """Any way there that the owner's settings have, checked or not (the model list shows them all). `background`: The Machine's
     own work, for which a ChatGPT plan needs the owner's second yes. `asked`: the thinking level this start asks for."""
+    config = openclaw_off.ai(config)
     found = settings(config)
     if not (provider and model):
         main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''

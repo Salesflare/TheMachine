@@ -20,6 +20,7 @@ ACCOUNTS = [{'id': 'mail', 'service': 'gmail', 'email': 'owner@acme.example', 't
             {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER01', 'slack_host': 'acme.slack.com'},
             {'id': 'wa', 'service': 'whatsapp'}, {'id': 'tg', 'service': 'telegram'}, {'id': 'sig', 'service': 'signal'},
             {'id': 'imessage', 'service': 'imessage', 'transport': 'imessage-desktop'},
+            {'id': 'phone', 'service': 'android', 'transport': 'app-feed'}, {'id': 'phone2', 'service': 'android', 'transport': 'app-feed'},
             {'id': 'tm', 'service': 'teams'}, {'id': 'li', 'service': 'linkedin'}, {'id': 'x', 'service': 'x'},
             {'id': 'ic', 'service': 'intercom', 'reply_admin_id': '77'}, {'id': 'docs', 'service': 'docs'}]
 
@@ -65,6 +66,12 @@ CASES = {
                  {'kind': 'imessage', 'account_id': 'imessage', 'chat_id': 'iMessage;-;+15555550101'}, {'message_id': 'imessage:5A2C'}, {},
                  event('imessage', 'i2', 'imessage.message', 'Noa', 'Monday works.', chat_id='iMessage;-;+15555550101', chat_name='Noa',
                        chat_kind='dm', message_id='5A2C', from_me=True)),
+    'messenger': (event('phone', 'chat:a1', 'messenger.message', 'Kim', 'Dinner at 7?', chat_id='pn:' + 'a' * 32, chat_name='Kim', chat_kind='dm', from_me=False),
+                  {'kind': 'messenger', 'account_id': 'phone', 'chat_id': 'pn:' + 'a' * 32}, {'message_id': 'messenger:job-messenger'}, {},
+                  event('phone', 'chat:a2', 'messenger.message', 'Kim', 'Monday works.', chat_id='pn:' + 'a' * 32, chat_name='Kim', chat_kind='dm', from_me=True)),
+    'instagram': (event('phone2', 'chat:b1', 'instagram.message', 'Ana', 'Dinner at 7?', chat_id='pn:' + 'b' * 32, chat_name='Ana', chat_kind='dm', from_me=False),
+                  {'kind': 'instagram', 'account_id': 'phone2', 'chat_id': 'pn:' + 'b' * 32}, {'message_id': 'instagram:job-instagram'}, {},
+                  event('phone2', 'chat:b2', 'instagram.message', 'Ana', 'Monday works.', chat_id='pn:' + 'b' * 32, chat_name='Ana', chat_kind='dm', from_me=True)),
     'teams': (event('tm', 'teams:a', 'teams.message', 'Ops: ready?', 'ready?', chat_id='19:abc', chat_kind='oneOnOne', chat_name='Ops', message_id='100', from_me=False),
               {'kind': 'teams', 'account_id': 'tm', 'chat_id': '19:abc'}, {'message_id': 'teams:19:abc:101'}, {},
               event('tm', 'teams:b', 'teams.message', 'Ops: Monday works.', 'Monday works.', chat_id='19:abc', chat_kind='oneOnOne', chat_name='Ops',
@@ -136,6 +143,8 @@ class SentEcho(unittest.TestCase):
                 if name != 'intercom':
                     self.assertIsNone(sent_echo.keep(self.store, self.config, action, {'id': 'job-' + name, 'suggestion_id': sid, **job}, result))
                 # the sync brings the same message in: one message, the kept row now the source's
+                if not sent_echo.sent_key(action, {'id': 'job-' + name, **job}, result):  # no id of its own: matched on when it went too
+                    synced = {**synced, 'occurred_at': timeutil.now()}
                 self.store.commit_page(ev['account_id'], {}, [synced])
                 rows = self.rows(ev['account_id'])
                 said = [r for r in rows if 'Monday works.' in r['body']]

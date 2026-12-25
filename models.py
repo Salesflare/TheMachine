@@ -83,7 +83,7 @@ def uncached_chatgpt_sol(config, ref):
 
 def openclaw_model(config):
     """The model OpenClaw answers with by default (`agents.defaults.model` in openclaw.json); None when unknown."""
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         model = json.loads(path.read_text()).get('agents', {}).get('defaults', {}).get('model')
     except (OSError, ValueError, AttributeError):
@@ -96,7 +96,7 @@ def claude_plan_route(config):
     """Whether OpenClaw runs the default model through the installed Claude Code (its Claude CLI route), so usage
     counts against the Claude plan Claude Code is signed in to. Read from openclaw.json; Claude Code's own sign-in is
     never read."""
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         defaults = json.loads(path.read_text()).get('agents', {}).get('defaults', {})
         model, models = defaults.get('model'), defaults.get('models') or {}
@@ -118,7 +118,7 @@ def claude_plan_route(config):
 def main_model(config=None):
     """OpenClaw's main model (agents.defaults.model), or ''. From the settings file config.json names, as everything else that reads it."""
     import onboarding
-    named = (config or {}).get('openclaw_config')
+    named = (openclaw_off.ai(config) or {}).get('openclaw_config')
     model = ((onboarding.openclaw_settings(path=named and Path(named).expanduser()).get('agents') or {}).get('defaults') or {}).get('model')
     model = model.get('primary') if isinstance(model, dict) else model
     return model.strip() if isinstance(model, str) else ''
@@ -225,7 +225,7 @@ def background_swap(config, ref):
     astra = model_family.astra(ref)
     if not astra and not (name == UNCACHED_SOL and uncached_chatgpt_sol(config, ref)):
         return None
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         allowed = json.loads(path.read_text()).get('agents', {}).get('defaults', {}).get('models') or {}
     except (OSError, ValueError, AttributeError):
@@ -269,7 +269,7 @@ def included(config):
 def included_beside(config):
     """Whether Included AI is set up here while another model is the main one: it stands in at a limit of theirs, or theirs
     stands in while its month is used up (the account's budget says which: included_budget's `over`)."""
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         providers = json.loads(path.read_text()).get('models', {}).get('providers', {})
     except (OSError, ValueError, AttributeError):
@@ -318,7 +318,7 @@ def small_model(config):
 
 
 def _openclaw_json(config):
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    path = Path(openclaw_off.ai(config).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
         data = json.loads(path.read_text())
     except (OSError, ValueError):

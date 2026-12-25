@@ -1108,6 +1108,8 @@ there, the Machine counts where the messages it cites stood in each.
   could still rank, so results are the same as comparing every stored vector: about 0.3 s over 80,000 vectors, where
   reading each took 0.7 to 0.9 s. The copy follows added, removed and re-embedded vectors through a change log; past
   20,000 vectors a background thread reads it first, while searches compare every vector as before.
+  A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
+  which stand first in that copy.
 
 ### OpenClaw's memory search on the same server
 
@@ -1510,8 +1512,12 @@ nothing, and a log write that fails never fails the prompt.
 - The same deletes reach the Do it tool calls and run evidence tied to a message that goes: the jobs of a to-do made
   from it, a run whose prompt read it (this log), and a row that names its id, source id, thread or Message-ID. A row
   with no such link (a page a browser read, a command's output) goes only when its text quotes the message: its
-  subject when it has four words or more, or a run of 12 words from its body. These fingerprints stay in memory for
-  the delete, never stored. A message with no readable text is reached by the exact links only. Other rows stay.
+  subject when it has four words or more, or a run of 12 words from its body. For a message
+  deleted at its source, or excluded as a page is read, this runs right after the message is gone. Until it is done, a note
+  (`quotes_left`, `machine/runs/quotes_left.py`) keeps the ids and hashed fingerprints, never text, so a stop in between
+  is picked up at the next start or within ten minutes. The note stays five hours more, longer than a run can last: a
+  tool call that read the message just before it went is held against it when its result is saved, and goes too. A message with no readable text is reached by
+  the exact links only. Other rows stay.
 - A fact counts as used (`facts.used_at`, which recency order reads) when a preparation that
   picked it for its to-do was sent, not when it was only picked. A review's facts are never a use.
   `memory_use.last_used` gives the last read of any kind, skills and team learnings among them.

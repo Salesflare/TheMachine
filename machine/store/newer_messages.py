@@ -11,7 +11,7 @@ from machine.text import _address
 
 OWNER_WHO = 'the owner'  # activity_who: a message the owner wrote
 WINDOW_ROWS = 400  # rows read per conversation when they are filtered (keep) before the limit: a window's narrowed rows, at most
-NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message', 'x.dm')
+NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'messenger.message', 'instagram.message', 'linkedin.message', 'x.dm')
 # One fixed query per conversation key, way to find its messages (thread_rows: by the key's index, '+' keeps SQLite off
 # the others, or a walk of the account in time order) and whether only what a Mark done may still read counts
 ROWS = {(field, by_key, judged): 'SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE '

@@ -228,6 +228,19 @@ class Keys:
         small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(work, known) & self.on_projects(chat, known))
         return bool(small or orgs(work) & orgs(chat))
 
+    def join_app_ids(self, union, group):
+        """A chat app's person by name alone (app:messenger:sam-lee, a plain notification) is the one known there by that
+        name and their id in the app (app:messenger:sam-lee~<id>, phone_threads.person). Two ids: two people, and a name
+        alone says neither."""
+        by_app = collections.defaultdict(list)
+        for i in sorted(group):
+            if i.startswith('app:'):
+                by_app[channel(i)].append(i)
+        for ids in by_app.values():
+            named, known = [i for i in ids if '~' not in i], [i for i in ids if '~' in i]
+            if len(named) == len(known) == 1:
+                union.join(known[0], named[0], 'name')
+
     def join_names(self, db, union, known, best):
         """The same full name on different channels is one person, unless two people carry it on one channel (two
         addresses or two chats not shown to be one), someone said they differ, or it is all a work contact and a
@@ -238,6 +251,7 @@ class Keys:
             if full and full not in self.owner.names and not self.shared(identifier):  # the owner writes from other channels too
                 by_name[full].add(identifier)
         for full, group in sorted(by_name.items()):
+            self.join_app_ids(union, group)
             spaces = collections.defaultdict(set)
             for i in group:
                 spaces[channel(i)].add(union.find(i))

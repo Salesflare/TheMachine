@@ -14,11 +14,12 @@ import re
 import shutil
 from pathlib import Path
 
+from machine.sources import google_step
+
 # What the dashboard shows of this setup besides its errors; a text with {} is matched around the names in it
 ASKS = {'account': 'Which Google account do you use for Search Console?', 'other': 'Another Google account', 'sites': 'Which sites do you want to follow?',
         'same': 'The same as now: {}', 'all': 'All: {}', 'most': 'The 5 most visited: {}',
-        'first': 'Search Console signs in with the same Google app', 'older': 'update the Google sign-in tool (`gogcli`), then try again', 'account_there': 'start again and pick the same account on Google’s page',
-        'late': 'start again; the address works only once and for a few minutes', 'again': 'start again'}
+        'first': 'Search Console signs in with the same Google app', 'older': 'update the Google sign-in tool (`gogcli`), then try again', 'again': 'start again'}
 API_OFF = 'search_console_api_disabled'
 # Where the API is turned on: the page Google's own error names, and the one gog names when the project isn't known
 API_PAGE = 'https://console.developers.google.com/apis/api/searchconsole.googleapis.com/overview?project={}'
@@ -121,24 +122,17 @@ def sign_in(ob, sc, helpers, config, account, gog, ui, new):
     env = sc.gog_env(config, account, helpers.credential, new)
     alone(ob, gog, env, account['client'], new)
     args = [gog, 'auth', 'add', account['email'], '--client', account['client'], '--services', 'searchconsole', '--readonly', '--force-consent', '--remote']
-    first = ob.run(args + ['--step', '1'], env=env, timeout=60)
-    url = next(iter(re.findall(r'https://accounts\.google\.com/\S+', first.stdout + '\n' + first.stderr)), None)
-    if first.returncode or not url:
-        raise ob.SetupError('The Google sign-in could not start', 'try again in a minute')
-    if hasattr(ui, 'extra'):
-        ui.extra = {'google': {'url': url, 'email': account['email'], 'again': False}}
-    else:
-        ui.say(f'Open this address, sign in as {account["email"]} and allow read-only access. Then copy the whole address Google sends you to.\n{url}')
-    landed = ui.ask('The address Google sent you to', always=True).strip()
-    if not landed.startswith(('http://', 'https://')):
-        raise ob.SetupError('That is not the address Google sent you to', ASKS['again'])
-    if 'error=access_denied' in landed:
-        raise ob.setup_problem('search_console', 'search_console_permission')
-    second = ob.run(args + ['--step', '2', '--auth-url', landed], env=env, timeout=120)
-    if second.returncode:
-        if 'authorized as' in second.stderr:
-            raise ob.SetupError('You signed in with another Google account', ASKS['account_there'])
-        raise ob.SetupError('Google did not accept that sign-in', ASKS['late'])
+
+    def start():
+        first = ob.run(args + ['--step', '1'], env=env, timeout=60)
+        url = next(iter(re.findall(r'https://accounts\.google\.com/\S+', first.stdout + '\n' + first.stderr)), None)
+        if first.returncode or not url:
+            raise ob.SetupError('The Google sign-in could not start', 'try again in a minute')
+        return url
+
+    def finish(landed):
+        return google_step.refused(ob.run(args + ['--step', '2', '--auth-url', landed], env=env, timeout=120))
+    google_step.sign_in(ob, ui, account['email'], False, start, finish)
     try:
         sites = sc.Source(config, account, helpers, new).sites()
     except helpers.SourceError as error:  # a box left unticked, or the API off in the owner's Google project

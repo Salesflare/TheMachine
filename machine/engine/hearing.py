@@ -10,6 +10,7 @@ import urllib.request
 import uuid
 
 import model_key
+from machine import openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route as routes
 
@@ -33,6 +34,7 @@ def by(config):
 
 
 def _azure(config):
+    config = openclaw_off.ai(config)
     found = routes.settings(config)
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
     if 'azure sound' not in routes.CHECKED or any(isinstance(p, dict) and p.get('provider') == 'openai' for p in named) \
