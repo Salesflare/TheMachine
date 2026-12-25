@@ -43,7 +43,9 @@ Each run stays in the area of the messages that started it: it reads only that a
 
 Plain checks come first: the kind of message, who sent it, its area. Only when your words need judging, like "reports a bug", does a small AI model read the new messages, in batches and with a daily cap, so it stays cheap.
 
-Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A Slack direct message counts as one conversation; a channel goes by its threads. A customer's new reply in an Intercom conversation counts as a new message, and the small model reads that reply. A run that is still waiting takes the new messages along. When messages come in several conversations at once, each gets its own run, one after the other.
+Messages in one conversation start one run, and a conversation that started one doesn't start another for 12 hours. A Slack direct message counts as one conversation; a channel goes by its threads. A customer's new reply in an Intercom conversation counts as a new message, and the small model reads that reply.
+
+A run that is still waiting takes new messages in its conversation along. When messages come in several conversations at once, each gets its own run, one after the other.
 
 Its card says how many runs it starts a day: up to 50 unless you pick another number. Change when has Runs a day: 20, 50, 100 or No limit. When the day's runs are used up, the card says Paused for today and counts the messages left out. Raise the limit starts it again right away.
 
