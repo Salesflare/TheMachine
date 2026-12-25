@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import message_seal
+from machine import kinds
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.main import Store
@@ -90,6 +92,13 @@ class OnlyYouNear(unittest.TestCase):
                 with self.store.connect() as db:
                     found += self.same(db, self.rows(db)[-60:], (seed, step))
         self.assertGreater(found, 1000)
+
+    def test_a_key_sql_looks_for_is_in_the_clear_and_the_graphs_own(self):
+        for kind in kinds.KINDS:
+            if key := kinds.conversation_key(kind):
+                self.assertIn(key, message_seal.PLAIN_METADATA)
+                self.assertIn('named', graph.thread_key(kind, {key: 'named', 'message_ts': '1'})[0])
+        self.assertIsNone(kinds.conversation_key(phone_threads.KINDS[0]))
 
     def test_keys_that_read_as_one_another(self):
         """A number and its text, a value written another way in Python than in SQL, a phone chat whose id is another kind's whole key."""

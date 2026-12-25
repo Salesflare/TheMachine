@@ -28,7 +28,7 @@ from machine import timing
 from machine.graph import core as graph, labels
 from machine.shared_graph import core as shared_graph
 import timeutil
-from machine.kinds import CODING_SESSIONS
+from machine.kinds import CODING_SESSIONS, conversation_key
 from machine.store import row_sides
 
 KINDS = ('person', 'org', 'project')
@@ -179,11 +179,6 @@ def held(db, rows, area=None):
     return {r['id'] for r in rows if is_held(r)}
 
 
-# Where a message's conversation is named (graph.thread_key), for the kinds whose key is in the clear in a sealed store too
-# (message_seal.PLAIN_METADATA). Any other kind, a phone's texts too (their chat id is the whole key), reads every Only you message.
-_NAMED_BY = {'gmail.message': 'thread_id', 'salesflare.email': 'thread_id', 'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
-             'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id',
-             'x.mention': 'conversation_id', 'intercom.conversation': 'conversation_id'}
 # The Only you messages that can be in one conversation, and the message itself when it is one: more than those that are, never fewer. Looked
 # at too: a key that is no text or whole number SQLite can hold (Python writes it another way), a phone's chat id (it can be any other key as
 # it is) and a Slack channel the asked key starts with.
@@ -212,7 +207,7 @@ def one_moment(db):
 def only_you_near(db, row, meta, thread):
     """Whether this message, or one of its conversation, is in an Only you project: the same answer as looking in
     graph.hidden_event_ids and shared_graph.threads_of, without loading them. None: they have to be loaded. In one_moment."""
-    name = _NAMED_BY.get(row['kind'])
+    name = conversation_key(row['kind'])
     if not name or not meta.get(name) or type(meta[name]) not in (str, int):
         return None
     ids = sorted(graph.hidden_project_ids(db))

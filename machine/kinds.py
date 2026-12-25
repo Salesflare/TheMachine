@@ -19,6 +19,9 @@ An event kind's row:
 - media: a photo or file it sent without a caption shows as a chip (message_view.MEDIA_KINDS)
 - messenger: a conversation that reads like its messenger app, bubbles with their times (events-message.js THREAD_IM)
 - body_spacing_reread: a regular sync can refresh the stored body's spacing without a new version (machine/store/events.py)
+- conversation_key: the metadata key that names its conversation (graph.thread_key), where that key is in the clear in a sealed
+  store too (message_seal.PLAIN_METADATA). None for any other kind, a phone's texts too (their chat id is the whole key): one
+  of those is held against every Only you message (machine/knowledge/core.only_you_near)
 - receipts: its outgoing delivery state is shown in the viewer (machine/store/message_delivery.py)
 - reactions: how its source keeps an emoji reaction (machine/reactions.py), for every mail and chat kind: 'stored',
   a row of its own the connector marks; 'on_message' or 'skipped', kept on the message or left out by the source, so
@@ -38,31 +41,31 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False, 'figures': None}
+_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False, 'conversation_key': None, 'figures': None}
 
 KINDS = {
     # mail
-    'gmail.message': {**_NO, 'reactions': 'stored', 'react': 'mail', 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
+    'gmail.message': {**_NO, 'conversation_key': 'thread_id', 'reactions': 'stored', 'react': 'mail', 'via': 'email', 'service': 'gmail', 'name': 'email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'mail'},
     'outlook.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'outlook'},
     'ms_graph.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'outlook', 'name': None, 'view': 'email', 'family': MAIL, 'send': 'email', 'mark': 'source'},
     'imap.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'service': 'imap', 'name': None, 'view': 'email', 'family': MAIL, 'mark': 'imap'},
-    'salesflare.email': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare', 'body_spacing_reread': True},
+    'salesflare.email': {**_NO, 'conversation_key': 'thread_id', 'reactions': 'skipped', 'react': 'none', 'via': 'email', 'service': 'salesflare', 'name': 'CRM email', 'view': 'email', 'family': MAIL, 'timeline': 'email', 'send': 'email', 'mark': 'salesflare', 'body_spacing_reread': True},
     'fleet.email': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'email', 'view': 'email', 'family': MAIL, 'mark': 'mail'},
     # chat
-    'slack.message': {**_NO, 'reactions': 'on_message', 'react': 'multiple', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
+    'slack.message': {**_NO, 'conversation_key': 'channel_id', 'reactions': 'on_message', 'react': 'multiple', 'via': 'Slack', 'service': 'slack', 'name': 'Slack', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'slack', 'mark': 'slack', 'markdown': True},
     'teams.message': {**_NO, 'reactions': 'on_message', 'react': 'multiple', 'via': 'Teams', 'service': 'teams', 'name': 'Teams', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'teams', 'mark': 'teams', 'markdown': True, 'messenger': True},
-    'whatsapp.message': {**_NO, 'reactions': 'stored', 'react': 'replace', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
-    'telegram.message': {**_NO, 'reactions': 'on_message', 'react': 'replace', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
-    'signal.message': {**_NO, 'reactions': 'stored', 'react': 'replace', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
+    'whatsapp.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'replace', 'via': 'WhatsApp', 'service': 'whatsapp', 'name': 'WhatsApp', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'whatsapp', 'mark': 'whatsapp', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
+    'telegram.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'on_message', 'react': 'replace', 'via': 'Telegram', 'service': 'telegram', 'name': 'Telegram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'telegram', 'mark': 'telegram', 'markdown': True, 'media': True, 'messenger': True, 'receipts': True},
+    'signal.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'replace', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
     # Messages on a Mac (machine/sources/imessage.py): tapbacks come in, none go out (Messages can't send one)
-    'imessage.message': {**_NO, 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
+    'imessage.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
     # chats from the phone's notifications (machine/sources/phone_threads.py), on the phone's account; answered there too
     'messenger.message': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Messenger', 'service': 'android', 'name': 'Messenger', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'messenger', 'mark': 'messenger', 'messenger': True},
     'instagram.message': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Instagram', 'service': 'android', 'name': 'Instagram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'instagram', 'mark': 'instagram', 'messenger': True},
-    'linkedin.message': {**_NO, 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
-    'x.dm': {**_NO, 'reactions': 'on_message', 'react': 'none', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
-    'x.mention': {**_NO, 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
-    'intercom.conversation': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
+    'linkedin.message': {**_NO, 'conversation_key': 'conversation_id', 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
+    'x.dm': {**_NO, 'conversation_key': 'conversation_id', 'reactions': 'on_message', 'react': 'none', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
+    'x.mention': {**_NO, 'conversation_key': 'conversation_id', 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
+    'intercom.conversation': {**_NO, 'conversation_key': 'conversation_id', 'reactions': 'skipped', 'react': 'none', 'via': 'Intercom', 'service': 'intercom', 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'timeline': 'intercom', 'send': 'intercom', 'mark': 'intercom', 'body_spacing_reread': True},
     'fleet.message': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'message', 'view': 'chat', 'family': CHAT, 'mark': 'chat', 'markdown': True},
     'fleet.intercom': {**_NO, 'reactions': 'copy', 'react': 'none', 'service': None, 'name': 'Intercom', 'view': 'chat', 'family': CHAT, 'mark': 'intercom'},
     # meetings
@@ -220,6 +223,11 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
     want = {'family': family, 'view': view, 'timeline': timeline, 'service': service, 'send': send}
     return tuple(kind for kind, row in KINDS.items()
                  if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row.get(flag)))
+
+
+def conversation_key(kind):
+    """The metadata key SQL can find this kind's conversation by, or None (also for a kind not known here)."""
+    return KINDS.get(kind, _NO)['conversation_key']
 
 
 # A service's own numbers (Rankshift, Trakkr): one row per day, and per brand one overview of the last weeks
