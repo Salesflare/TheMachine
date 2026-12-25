@@ -119,6 +119,20 @@ class Sound(Settings):
         with self.assertRaisesRegex(Exception, 'Azure didn’t answer'):
             voice_input.openai_transcribe(self.config, self.folder / 'clips', b'\0\0' * 1600, 'nl', self.openclaw_asked)
 
+    def test_azure_takes_all_of_it_once_openclaw_is_not_used(self):
+        listed = [{'id': 'gpt-6-luna'}, {'id': 'gpt-transcribe'}]
+        self.openclaw('openai/gpt-6-luna', profiles={'a': ('openai', 'oauth')}, providers={'azure-openai': {
+            'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1', 'apiKey': self.ref, 'models': listed}})
+        self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
+        self.config['openclaw_off'] = 'unused'
+        self.assertEqual(self.heard(), ('straight', 'straight'))
+        self.assertEqual({call.full_url for call in self.sent}, {'https://x.openai.azure.com/openai/v1/audio/transcriptions'})
+        self.assertEqual(voice_notes.way(self.config, mock.Mock(side_effect=AssertionError)), 'openclaw')
+        listed.pop()
+        self.openclaw('openai/gpt-6-luna', providers={'azure-openai': {
+            'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1', 'apiKey': self.ref, 'models': listed}})
+        self.assertIsNone(voice_input.direct(self.config))  # none listed: the speech recognition here
+
     def test_a_clip_is_sent_once(self):
         self.openclaw('openai/gpt-6-luna', profiles=KEYS)
         app = VoiceApp.__new__(VoiceApp)

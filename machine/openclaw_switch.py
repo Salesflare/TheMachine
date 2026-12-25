@@ -328,6 +328,7 @@ def less(config, lean=False, unused=False):
     refs = used_models(config)
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
+    then = {**config, openclaw_off.FLAG: openclaw_off.UNUSED if unused else openclaw_off.LEAN if lean else True}
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     tools_ = [tool_sign_in.title(config, name) or name for name in signed_in_there(config)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
@@ -339,9 +340,9 @@ def less(config, lean=False, unused=False):
         (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
         (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
-        (any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
-        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(config, picked=False), 'WhatsApp voice notes are not written down.'),
-        (not voice_input.direct(config), 'Dictation uses the speech recognition on this computer or in your browser.'),
+        (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
+        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False), 'WhatsApp voice notes are not written down.'),
+        (not voice_input.direct(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
         (True, 'The Skills page shows OpenClaw’s own skills as they were last read, and can’t add or update one from its library.'),
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
