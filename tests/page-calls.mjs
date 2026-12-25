@@ -28,10 +28,13 @@ export async function waitForAction(calls,match,{timeout=15000}={}){const want=w
   await new Promise(r=>setTimeout(r,20))}}
 
 // The page's requests in flight, for quiet(): call it when the page is made, before it loads anything. quiet(page)
-// then counts them by itself.
+// then counts them by itself. Chromium never says how a request ended that was in flight when the page went to another
+// address, so once the new page is in, only that one's own count (framenavigated comes for a #hash too: nothing left then).
 const TRACKED=new WeakMap();
-export function trackRequests(page){let open=0;const done=()=>{open=Math.max(0,open-1)};
- page.on('request',()=>{open++});page.on('requestfinished',done);page.on('requestfailed',done);const count=()=>open;TRACKED.set(page,count);return count}
+export function trackRequests(page){const open=new Set();let going=null;const done=r=>{open.delete(r);if(r===going)going=null};
+ page.on('request',r=>{open.add(r);if(r.isNavigationRequest()&&r.frame()===page.mainFrame())going=r});page.on('requestfinished',done);page.on('requestfailed',done);
+ page.on('framenavigated',f=>{if(going&&f===page.mainFrame())for(const r of open)if(r!==going)open.delete(r)});
+ const count=()=>open.size;TRACKED.set(page,count);return count}
 
 // The page has settled: no request in flight (from trackRequests), and for `frames` animation frames in a
 // row no change to the page, no scroll and no animation running (an endless one, a spinner, doesn't count). For a check that
