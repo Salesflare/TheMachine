@@ -292,7 +292,7 @@ class NotAnAuthority(Base):
                     problems.append(f'{path}:{node.lineno} imports names from grant_history: call it as grant_history.<name>')
             if path in ('machine/export/inventory.py', 'machine/export/coverage.py'):
                 continue  # the export's lists of every table
-            for line, text in arch.sql_strings(arch.nodes(path)):
+            for line, text in arch.answers(path)['strings']:
                 if re.search(r'\b(grant_history|action_grants)\b', text) and arch.SQL_WORD.search(text.upper()) or re.search(r'\b(FROM|JOIN)\s+(grant_history|action_grants)\b', text):
                     problems.append(f'{path}:{line} has SQL on the grant history')
         self.assertEqual(problems, [], 'grant_history is a record: today\'s settings decide, never its rows')
@@ -422,7 +422,7 @@ class Contract(unittest.TestCase):
         for path in arch.python_files(tests=False):
             if path == 'machine/grant_history.py' or path.split('/')[0] in ('sandbox', 'evals', 'scripts'):
                 continue
-            for line, text in arch.sql_strings(arch.nodes(path)):
+            for line, text in arch.answers(path)['strings']:
                 for m in arch.WRITE.finditer(text):
                     table = m.group(1) or m.group(2)
                     if table not in grant_history.TABLES:
@@ -439,6 +439,8 @@ class Contract(unittest.TestCase):
         found = set()
         for path in arch.python_files(tests=False):
             if path.split('/')[0] in ('sandbox', 'evals', 'scripts'):
+                continue
+            if 'dump' not in (arch.ROOT / path).read_text(encoding='utf-8'):
                 continue
             for node in arch.nodes(path):
                 if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ('dumps', 'dump') and node.args

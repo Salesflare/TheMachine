@@ -11,6 +11,7 @@ import concurrent.futures
 import contextlib
 import os
 from pathlib import Path
+import queue
 import shutil
 import subprocess
 import sys
@@ -91,7 +92,7 @@ LIST_MISSED = 'a list that can never match its column'  # list_types.MISSED
 
 
 # These start a real OpenClaw Gateway, 1 to 2 GB each: one of them at a time, or two fill a CI slot of 5 GB.
-GATEWAYS = {'test_engine_through_openclaw', 'test_experiments_turns', 'test_own_loop_eval_openclaw'}
+GATEWAYS = frozenset({'test_engine_through_openclaw.py', 'test_experiments_turns.py', 'test_own_loop_eval_openclaw.py'})
 
 
 def skipped(file):
@@ -148,55 +149,70 @@ def execute(command, env, limit, folder):
     return process.returncode == 0, output, usage.ru_utime + usage.ru_stime
 
 
-def slot_memory():
-    """(MB in use, MB allowed) where this runs with a memory limit of its own, as in a CI slot; else None."""
+def script(name):
+    """A script beside this one, as a module."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location('ci_memory_tmp', ROOT / 'scripts' / 'ci_memory_tmp.py')
+    spec = importlib.util.spec_from_file_location(name, ROOT / 'scripts' / f'{name}.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.slot_mb
+    return module
 
 
 class Room:
-    """THE_MACHINE_TEST_LOAD=X: start a file only while the computer's load stays under X per core (other jobs on a
-    shared runner count too), with at least one file of this run going so it always moves on. Unset: no limit.
-    With a memory limit of its own (a CI slot has 5 GB), also only while MEMORY of that is in use: the files that run can
-    still grow, and one that starts OpenClaw's Gateway takes over 2 GB by itself."""
+    """Which file starts next, and when. The files that run always number at least one, so a run moves on.
+
+    THE_MACHINE_TEST_LOAD=X: only while the computer's load stays under X per core (other jobs on a shared runner count too).
+    Unset: no limit.
+    With a memory limit of its own (a CI slot has 5 GB): the peaks the running files are expected to have (scripts/test_memory.py;
+    more when one took more already) stay together under SHARE of it. The first file in order that still fits starts, so a heavy one
+    waits and lighter ones go on beside it. Nothing starts either while MEMORY of the limit is in use, whoever uses it."""
     MEMORY = 0.6
+    SHARE = 0.68  # 3.5 of 5 GB
 
-    def __init__(self, per_core, cores=None, load=None, pause=1.0, memory=None):
+    def __init__(self, per_core, cores=None, load=None, pause=1.0, memory=None, expected=None, peaks=None, alone=frozenset()):
         self.ceiling = per_core * (cores or os.cpu_count() or 1) if per_core and hasattr(os, 'getloadavg') else 0
-        self.load, self.pause, self.going, self.held = load or (lambda: os.getloadavg()[0]), pause, 0, 0
+        self.load, self.pause, self.held = load or (lambda: os.getloadavg()[0]), pause, 0
         self.memory, self.held_memory = memory or (lambda: None), 0
-        self.lock = threading.Lock()
+        self.expected, self.peaks, self.alone = expected or (lambda name: 0), {} if peaks is None else peaks, alone
+        self.running, self.lock = [], threading.Lock()
 
-    def full(self):
-        used, allowed = self.memory() or (0, 0)
-        return used > allowed * self.MEMORY
+    def takes(self, name):
+        return max(self.expected(name), self.peaks.get(name, 0))
 
-    def enter(self):
+    def fits(self, name, allowed):
+        if name in self.alone and self.alone.intersection(self.running):
+            return False
+        return not allowed or self.expected(name) + sum(map(self.takes, self.running)) <= allowed * self.SHARE
+
+    def take(self, pending):
+        """The next of these names (taken off the list), once it may start; None when there are no more."""
         while True:
             with self.lock:
-                full = self.going and self.full()
-                if not self.going or not full and (not self.ceiling or self.load() < self.ceiling):
-                    self.going += 1
-                    return
-                if full:
-                    self.held_memory += 1
-                else:
+                if not pending:
+                    return None
+                used, allowed = self.memory() or (0, 0)
+                busy = self.running and self.ceiling and self.load() >= self.ceiling
+                name = pending[0] if not self.running else None if busy or used > allowed * self.MEMORY else next(
+                    (name for name in pending if self.fits(name, allowed)), None)
+                if name:
+                    pending.remove(name)
+                    self.running.append(name)
+                    return name
+                if busy:
                     self.held += 1
+                else:
+                    self.held_memory += 1
             time.sleep(self.pause)
 
-    def leave(self):
+    def leave(self, name):
         with self.lock:
-            self.going -= 1
+            self.running.remove(name)
 
 
 def changed_tests(args):
     """scripts/test.py --changed [REF]: the test files this worktree's change needs, against where it left origin/main
     (or REF): commits, staged and unstaged edits and new files, picked as on a pull request (scripts/test_select.py with
     the test-impact map from main's CI, fetched with gh; without it, by following imports). None: every file."""
-    import importlib.util
     ref = args[0] if args else 'origin/main'
 
     def git(*command):
@@ -211,11 +227,7 @@ def changed_tests(args):
     if not paths:
         print(f'Nothing changed against {ref}: no tests to run.')
         return []
-    modules = {}
-    for name in ('test_select', 'test_impact'):
-        spec = importlib.util.spec_from_file_location(name, ROOT / 'scripts' / f'{name}.py')
-        modules[name] = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modules[name])
+    modules = {name: script(name) for name in ('test_select', 'test_impact')}
     found = modules['test_impact'].fetch()
     impact = modules['test_select'].load_impact(found) if found else None
     why = {}
@@ -274,7 +286,7 @@ def main():
             chosen = changed_tests(chosen[1:])
             if chosen == []:
                 return 0
-        files =[TESTS / Path(name).name for name in chosen] if chosen else sorted(TESTS.glob('test_*.py')) + sorted(TESTS.glob('test_*.mjs'))
+        files =[TESTS / name for name in dict.fromkeys(Path(name).name for name in chosen)] if chosen else sorted(TESTS.glob('test_*.py')) + sorted(TESTS.glob('test_*.mjs'))
         if not files:
             print('No test files found in tests/.', file=sys.stderr)
             return 1
@@ -288,17 +300,10 @@ def main():
         if wsl2 := sum(reason == IN_WSL2 for reason in skips.values()):
             print(f'skip {wsl2} files: {IN_WSL2}', flush=True)
 
-        room = Room(float(os.environ.get('THE_MACHINE_TEST_LOAD') or 0), memory=slot_memory())
-
-        gateway = threading.Lock()
-
-        def run(file):
-            with gateway if file.stem in GATEWAYS else contextlib.nullcontext():
-                room.enter()
-                try:
-                    return run_one(file)
-                finally:
-                    room.leave()
+        slot, memory = script('ci_memory_tmp'), script('test_memory')
+        measured = slot.slot_mb() is not None  # a limit of its own, as in a CI slot
+        watch = memory.Watch((lambda: [(test, mb) for mb, _, test in slot.programs().values()]) if measured else None)
+        room = Room(float(os.environ.get('THE_MACHINE_TEST_LOAD') or 0), memory=slot.slot_mb, expected=memory.Expected(), peaks=watch.peaks, alone=GATEWAYS)
 
         def run_one(file):
             limit = int(configured_limit or 600)
@@ -327,14 +332,32 @@ def main():
         max_failures = int(os.environ.get('THE_MACHINE_TEST_MAX_FAILURES') or 0)
         wall = time.monotonic()
         print(f'Running {len(files)} test files, {jobs} at a time' + (f' ({len(skips)} skipped on {sys.platform})' if skips else ''), flush=True)
-        with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-            # the biggest files first, so a slow one doesn't start last and keep everyone waiting
-            order = files if in_order and chosen else sorted(files, key=lambda f: -f.stat().st_size)
-            started = [pool.submit(run, file) for file in order]
-            for done in concurrent.futures.as_completed(started):
-                if done.cancelled():
-                    continue
-                name, ok, output, seconds, cpu = done.result()
+        # the biggest files first, so a slow one doesn't start last and keep everyone waiting
+        pending = [file.name for file in (files if in_order and chosen else sorted(files, key=lambda f: -f.stat().st_size))]
+        results = queue.SimpleQueue()
+
+        def work():
+            try:
+                while name := room.take(pending):
+                    try:
+                        results.put(run_one(TESTS / name))
+                    finally:
+                        room.leave(name)
+            except BaseException as error:  # noqa: BLE001 - raised again below: the run ends there
+                results.put(error)
+
+        with watch, concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+            for _ in range(min(jobs, len(files))):
+                pool.submit(work)
+            left = len(files)
+            while left:
+                done = results.get()
+                left -= 1
+                if isinstance(done, BaseException):
+                    with room.lock:
+                        pending.clear()
+                    raise done
+                name, ok, output, seconds, cpu = done
                 took.append((seconds, name))
                 cpu_total += cpu or 0
                 print(f'{"ok  " if ok else "FAIL"} {name} ({seconds:.0f} s' + (f', {cpu:.0f} s CPU' if cpu is not None else '') + ')', flush=True)
@@ -342,7 +365,10 @@ def main():
                     failed.append(name)
                     print(output.rstrip() + '\n', flush=True)
                     if max_failures and len(failed) == max_failures:
-                        skipped_now = sum(future.cancel() for future in started)
+                        with room.lock:
+                            skipped_now = len(pending)
+                            pending.clear()
+                        left -= skipped_now
                         if skipped_now:
                             print(f'{len(failed)} files failed: {skipped_now} not started (THE_MACHINE_TEST_MAX_FAILURES)', flush=True)
         wall = time.monotonic() - wall
@@ -353,6 +379,11 @@ def main():
             held = ''.join(f'; files waited {seconds} s in all for {what}' for seconds, what in ((room.held, 'the load'), (room.held_memory, 'memory')) if seconds)
             print(f'CPU {cpu_total:.0f} s in {wall:.0f} s: {cpu_total / wall:.1f} cores busy on average, {jobs} workers{load}{held}')
         print('Slowest: ' + ', '.join(f'{name} {seconds:.0f} s' for seconds, name in sorted(took, reverse=True)[:10]))
+        if watch.peaks:
+            most = sorted(watch.peaks.items(), key=lambda one: -one[1])
+            print('Most memory: ' + ', '.join(f'{name} {mb} MB' for name, mb in most[:10]))
+            if more := [f'{name} {mb} MB' for name, mb in most if mb > room.expected(name) * 1.2]:
+                print('More than expected (scripts/test_memory.py writes the numbers down again): ' + ', '.join(more))
         if record := os.environ.get('THE_MACHINE_IMPACT_DIR'):
             # the files that passed: only their records go in the test-impact map (scripts/test_impact.py build)
             passed = sorted(name for _, name in took if name not in failed)
@@ -360,6 +391,7 @@ def main():
             # how long each file took: the next full run splits its shards by these (scripts/test_shards.py)
             Path(record, 'seconds').write_text(''.join(f'{name}\t{seconds:.1f}\n' for seconds, name in sorted(took, key=lambda t: t[1])),
                                                encoding='utf-8')
+            Path(record, 'peaks').write_text(''.join(f'{name}\t{mb}\n' for name, mb in sorted(watch.peaks.items())), encoding='utf-8')
         print('\n'+('Failed: '+', '.join(sorted(failed)) if failed else 'All Python and Node suites passed.'))
         return 1 if failed else 0
 

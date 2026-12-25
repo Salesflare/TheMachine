@@ -17,8 +17,11 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
 - On our own runners the tests' temporary files are in memory (`scripts/ci_memory_tmp.py`): on disk, six shards wait for
   each other's database writes. More than 1 GB in one job stops it with an error that says so; with less than 4 GB
   free on the server when a job starts, its files go on disk.
-- A slot has 5 GB for its programs and those files together. Over 60% of it `scripts/test.py` starts no new test file
-  until there is room again. Within 256 MB of the limit the job stops with an error that names the biggest programs and
+- A slot has 5 GB for its programs and those files together. `scripts/test.py` runs files side by side only while the peaks
+  they are expected to have stay under 3.5 GB together: a heavy one waits, lighter ones go on. The peaks of the heavy files
+  were measured on CI (`scripts/test_memory.json`), any other file counts as 300 MB, a dashboard one as 500. Each run measures again
+  and names the files that took more than expected; `scripts/test_memory.py` writes the numbers down from the last full
+  runs. Over 60% of the slot in use it starts no new test file either. Within 256 MB of the limit the job stops with an error that names the biggest programs and
   their test files; at the limit itself the kernel would end the slot and GitHub would only say it lost the runner.
 - "Try tests on a branch" (`try.yml`) uses the shared slots. Its `any_slot` option also takes the ones kept for merges
   and releases: only for when none of those waits, as at night.
