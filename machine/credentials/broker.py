@@ -40,6 +40,7 @@ from pathlib import Path
 
 import support
 from machine.credentials import CHATGPT, refresh
+from machine.credentials.openclaw_side import no_write
 from machine.credentials.vault import VaultError
 
 URGENT = 86400  # a refresh waits for a quiet moment unless the access token ends sooner than this
@@ -213,6 +214,11 @@ class Broker:
             if record.get('state') == 'revoked' or (not force and not refresh.due(record, now, skew)):
                 self._serve(doc)
                 return 'not_due'
+            if self.on_rotated and (why := no_write()):  # OpenClaw would keep a spent token: it renews its own instead, and that is taken over (adopt)
+                if not any(a['kind'] == 'openclaw_unsafe_sqlite' for a in self.alerts):
+                    self._alert('openclaw_unsafe_sqlite', name, f'{name}: not renewed here: {why}')
+                self._serve(doc)
+                return 'waiting'
             urgent = record['expires_at'] - (now + skew) < URGENT
             if not force and self.rotation_gate and not urgent and not self.rotation_gate(name, record):
                 self._serve(doc)

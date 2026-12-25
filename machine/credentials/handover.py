@@ -38,7 +38,7 @@ import time
 
 from machine.credentials import CHATGPT, refresh
 from machine.credentials.broker import redact
-from machine.credentials.openclaw_side import Busy, Untouched, tokens_for_openclaw
+from machine.credentials.openclaw_side import Busy, OpenClawError, Untouched, no_write, tokens_for_openclaw
 from machine.credentials.vault import OPENCLAW_LOCK
 
 PAUSED_MARK = 'openclaw.paused'  # in the vault folder while this service has OpenClaw paused (no secret)
@@ -238,6 +238,8 @@ def take_over(broker, side, prove, now=time.time):
         recover(broker, side, 'before take-over')
         if owner(broker) == 'broker':
             return 'already'
+        if why := no_write():  # each renewal has to be written into OpenClaw's database after this
+            raise HandoverError(f'take-over refused: {why}')
         _not_busy(side, 'take-over')
         _mark(broker, 'forward', 'started')
         return _guarded(broker, side, 'take-over', lambda: _take_over(broker, side, prove, now))
@@ -279,6 +281,8 @@ def sync(broker, side):
     def hand_on(name, record, force=False):
         if name != CHATGPT or not record.get('copy_refresh'):
             return
+        if why := no_write():  # before OpenClaw is stopped for it
+            raise OpenClawError(why)
         with _alone(broker), _paused(broker, side, wait=COPY_FORCE_WAIT if force else None):
             side.write_chatgpt(tokens_for_openclaw(record),
                                expect_refresh=(record['copy_refresh'], record.get('previous_refresh')))
@@ -298,6 +302,10 @@ def hand_back(broker, side, now=time.time):
         _not_busy(side, 'hand-back')
         with contextlib.suppress(Exception):  # OpenClaw refreshed on its own: its pair is the one to hand back
             broker.adopt()
+        with broker.vault.locked():
+            record = broker.vault.read()['credentials'].get(CHATGPT)
+        if (why := no_write()) and record and record.get('state') != 'revoked' and not side.holds(tokens_for_openclaw(record)):
+            raise HandoverError(f'hand-back refused: {why}')
         _mark(broker, 'back', 'started')  # from here the broker refreshes nothing (a running refresh finished: the lock)
         return _guarded(broker, side, 'hand-back', lambda: _hand_back(broker, side))
 

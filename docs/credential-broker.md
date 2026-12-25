@@ -13,6 +13,12 @@ What it owns:
 What it never handles: the Claude sign-in. Claude stays on the owner's own signed-in `claude` CLI; the service only
 reports it (signed in, plan, end) from [machine/claude_signin.py](../machine/claude_signin.py).
 
+It needs **SQLite 3.51.2 or newer** in the Python that runs it. Python writing into OpenClaw's database with an older one
+(3.45.1, as in Ubuntu 24.04, also with Ubuntu's own fix) damaged that database while OpenClaw's Gateway started and was
+killed. With an older one `take-over` is refused before the Gateway is stopped, nothing is ever written there, and a
+service that already owns the sign-in leaves renewing it to OpenClaw. `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`
+shows yours.
+
 ## Why: how sign-ins get lost today
 
 Read from the hosted fleet's own records (error feed, ops alerts, sign-in commands; counts only):
