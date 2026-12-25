@@ -21,7 +21,7 @@ The bar has **Mute** and **End**. Say goodbye and it ends by itself. A conversat
 
 Tap **Talk** in the sidebar (in the menu on a phone). The Machine says how many to-dos wait and takes the ones in **For you** one by one, in the order your list shows. It tells you when one marked **Preparing…** is ready.
 
-Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**.
+Talk has its own page: the to-do it's on sits on top, with its draft and **Open the chat**. While your Machine works on that to-do, the robot shows it at the bottom, with what it's doing under him, like "Writing the draft".
 
 Ask it to read a draft, change it, snooze it, mark it done or go to the next one. What you say about a to-do goes into its chat. It mentions new to-dos at a pause. Say "add a to-do to..." to add one without losing your place.
 
