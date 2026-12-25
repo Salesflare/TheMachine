@@ -50,6 +50,11 @@ def never(config):
     return (config or {}).get(FLAG) == NEVER
 
 
+def chooses_ai(config):
+    """Whether the owner chooses the AI on the Machine itself: OpenClaw was never there, and no setup page of a host does it."""
+    return never(config) and not str(config.get('manage_url') or '').startswith('https://')
+
+
 def offers(config, service):
     """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
     return not (never(config) and service == 'gateway')

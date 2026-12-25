@@ -641,10 +641,11 @@ def conversation_title(db, row, meta, slack_ids, owner_names=()):
 
 def _slack_group(db, row, meta, place, slack_ids, owner_names=()):
     """A Slack group DM's other members by first name, never its "mpdm-ana--yuri-1" slug: the members who wrote in it
-    by their Slack names, then the handles its slug lists that none of those (nor the owner) is."""
+    by their Slack names, then the handles its slug lists that none of those (nor the owner) is. +kind: by the channel's own
+    index, or SQLite reads every Slack message, a tenth of a second for each group on the page."""
     wrote = [r[0] for r in db.execute(
         "SELECT json_extract(metadata,'$.user_id') FROM events WHERE +account_id=? AND json_extract(metadata,'$.channel_id')=? "
-        "AND kind='slack.message' AND deleted=0 ORDER BY occurred_at DESC LIMIT ?", (row['account_id'], meta.get('channel_id'), THREAD_IDS))]
+        "AND +kind='slack.message' AND deleted=0 ORDER BY occurred_at DESC LIMIT ?", (row['account_id'], meta.get('channel_id'), THREAD_IDS))]
     ids = [i for i in dict.fromkeys(wrote) if i and i not in slack_ids]
     named = slack_name_table(db, [*ids, *slack_ids])
     firsts = [named[i].split()[0] for i in ids if named.get(i, '').split()]

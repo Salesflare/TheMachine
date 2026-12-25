@@ -920,14 +920,10 @@ def make_handler(app):
                     team.pop('rows', None)
                     self.output(200, found)
                 elif view == 'team' and app.fleet and not query.strip():
-                    view_is('team')
-                    with app.store.connect() as db:
-                        with phase('graph_team'):
-                            found = app.fleet.team_overview(db)
-                        with phase('graph_held'):
-                            found['held'] = app.fleet.held_back(db)
-                    found.update(warmup=[])
-                    self.output(200, found)
+                    lists = params.get('part', [''])[0] == 'lists'  # People or Organizations is on screen, as below
+                    view_is('team_lists' if lists else 'team')
+                    found = graph_page.SAME.answer(('team', str(app.store.path), lists), lambda: graph_page.team(app, lists))
+                    self.output(200, status_delta.changes(found, params.get('since', [''])[0], status_delta.GRAPH))
                 elif view == 'projects':  # open projects to put a to-do on (the project picker on a to-do)
                     with app.store.connect() as db:
                         self.output(200, {'projects': graph.project_choices(db)})
