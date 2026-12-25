@@ -116,7 +116,7 @@ class StillNeeded(unittest.TestCase):
         closed, gone = self.card('Send Ayla the quote', 8), self.card('Book the venue', 9)
         self.step()
         with self.store.connect() as db:
-            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (closed,))
+            db.execute("UPDATE suggestions SET status='completed' WHERE id IN (?,?)", (closed, gone))
             db.execute('UPDATE recap_items SET ref=? WHERE ref=?', ('gone', gone))
         self.assertEqual(self.step(), [])
         self.assertEqual([r['status'] for sid in (closed, 'gone') for r in self.rows(sid)], ['closed', 'dropped'])
