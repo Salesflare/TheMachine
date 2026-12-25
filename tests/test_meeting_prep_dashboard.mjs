@@ -29,7 +29,7 @@ const card={id:ID,title:TITLE,body:PARTS.map(([k,v])=>`**${k}** ${v}`).join('\n\
 const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2026-11-10T09:00:00Z',end:'2026-11-10T10:00:00Z',all_day:false,location:'https://meet.google.com/abc-defg-hij',
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
-const errors=[],practice=[],talks=[];
+const errors=[],practice=[],talks=[];let live='';
 const question='Can we launch in December without the list of managers?';
 const server=createServer(async(req,res)=>{let data='';for await(const chunk of req)data+=chunk;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{let data='';for await(const chunk of 
   const {args}=JSON.parse(data);practice.push(args);
   res.end(JSON.stringify(args.finish?{answer:args.pairs.at(-1).answer,missed:'The list still has no deadline.',stronger:'Can we agree on a date for the list before we commit?',quote:'Sam Rivera to send the list of store managers'}:{question}));return}
  if(url.pathname==='/api/action'&&/^talk_/.test(JSON.parse(data).action)){const {action,args}=JSON.parse(data);talks.push([action,args]);
-  res.end(JSON.stringify(action==='talk_start'?{id:'t1',tools:[],instructions:'Fictional practice only',limit:600}:action==='talk_offer'?{sdp:'v=0 answer'}:{ok:true}));return}
+  res.end(JSON.stringify(action==='talk_start'&&live&&!args.old?{id:'t2',gpt:true,begin:'Begin now, in English',limit:600}:action==='talk_offer'&&live==='down'&&args.id==='t2'?{fallback:true}:action==='talk_start'?{id:'t1',tools:[],instructions:'Fictional practice only',limit:600}:action==='talk_offer'?{sdp:'v=0 answer'}:{ok:true}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/meeting'){res.end(JSON.stringify({meeting}));return}
  if(url.pathname==='/api/meeting-notes'){res.end(JSON.stringify(notes));return}
@@ -57,8 +57,8 @@ try{
   await context.clock.install({time:NOW});
   // Talk live without a microphone or OpenAI: a silent stream, and a connection whose data channel the test speaks through
   await context.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>new AudioContext().createMediaStreamDestination().stream;
-   window.RTCPeerConnection=class{addTrack(){}createDataChannel(){const dc={sent:[],send:m=>dc.sent.push(JSON.parse(m)),close(){}};return window.practiceDc=dc}
-    async createOffer(){return{sdp:'v=0 offer'}}async setLocalDescription(){}async setRemoteDescription(){setTimeout(()=>window.practiceDc.onopen())}close(){}}});
+   window.RTCPeerConnection=class{addTrack(){}createDataChannel(){const dc={sent:[],readyState:'open',send:m=>dc.sent.push(JSON.parse(m)),close(){}};return window.practiceDc=dc}
+    async createOffer(){return{sdp:'v=0 offer'}}async setLocalDescription(){}async setRemoteDescription(){setTimeout(()=>window.practiceDc.onopen())}iceGatheringState='complete';close(){}}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto(base);const todo=page.locator('#task-'+ID);await todo.locator('.body').waitFor();
   assert.equal(await todo.locator('h3').innerText(),TITLE);
@@ -116,6 +116,23 @@ try{
   assert.deepEqual(practice.at(-1),{suggestion_id:ID,goal:'Get a launch date',pairs:[{question,answer:'We start with two stores.'}],finish:true});
   assert.deepEqual(talks.map(([a])=>a),['talk_start','talk_offer','talk_end'],'never talk_line: nothing is kept');
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  // On GPT-Live: the session is the service's, the voice is told to begin, and pieces of speech make the lines
+  const voice=async()=>{talks.length=0;await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Get a launch date');await d.locator('[data-live]').click();await d.getByText('Connecting…').or(d.getByText('Listening…')).waitFor()};
+  live='up';await voice();await page.waitForFunction(()=>window.practiceDc?.onmessage&&!practiceDc.sent.length);
+  const tell=e=>page.evaluate(m=>practiceDc.onmessage({data:JSON.stringify(m)}),e),piece=(who,delta)=>tell({type:`session.${who}_transcript.delta`,delta});
+  await page.waitForFunction(()=>true);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
+  assert.deepEqual(await page.evaluate(()=>practiceDc.sent),[{type:'session.instructions.append',delegation_id:null,content:'Begin now, in English'}]);
+  for(const [who,...said] of [['output','When do ','you ','open?'],['input','In ','May.'],['output','Why ','then?']])for(const x of said)await piece(who,x);
+  for(const line of ['Simulation: When do you open?','You: In May.','Simulation: Why then?'])await d.getByText(line,{exact:true}).waitFor();
+  if(shots)await page.screenshot({path:`${shots}/gpt-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-next]').click();await d.getByText(/The list still/).waitFor();
+  assert.deepEqual(practice.at(-1).pairs,[{question:'When do you open?',answer:'In May.'}]);
+  assert.equal(await page.evaluate(()=>practiceDc.sent.at(-1).type),'session.close');
+  assert.deepEqual(talks.map(([a])=>a),['talk_start','talk_offer','talk_end']);
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  live='down';await voice();await d.getByText('Listening…').waitFor();  // it couldn't start: the other voice, without a word about it
+  assert.deepEqual(talks.map(([a,x])=>a+(x.old?' old':'')),['talk_start','talk_offer','talk_end','talk_start old','talk_offer']);
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});live='';
   // The meeting's details link to its to-do; a tap opens that to-do's chat
   await page.evaluate(()=>openMeeting(41,''));await page.locator('#cal-view[open]').waitFor();
   const link=page.locator('#cal-v-rows [data-cal-todo]');

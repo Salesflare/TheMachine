@@ -26,7 +26,7 @@ from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
 from models import openclaw_model
-from machine import gpt_live, openclaw_off, openclaw_use, ours_first
+from machine import feature_flags, gpt_live, openclaw_off, openclaw_use, ours_first
 from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
@@ -182,13 +182,19 @@ class TalkApp(TalkSteps):
                 body = self.meeting_practice_body(sid)
                 if not body:
                     raise OwnerError('This meeting can’t be practiced now.')
+                if args.get('old') is not True and gpt_live.ready(self.config) and not gpt_live.hosted(self.config):
+                    with self.store.connect() as db:
+                        voice = voice_input.live_voice(db, language)
+                    held = gpt_live.Direct(self.config, gpt_live.practice(self.config, voice, meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)))
+                    started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'), held=held)
+                    return {**started, 'gpt': True, 'limit': talk_live.LIMIT_SECONDS, 'begin': gpt_live.begin(language)}
                 started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'))
                 return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
                         'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             surface = str(args.get('surface') or '')
-            if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config) and self.talk_agreed(args):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True)
+            if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface)
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
@@ -248,6 +254,10 @@ class TalkApp(TalkSteps):
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
         return {'output': out}
 
+    def talk_watch_live(self):
+        """Whether the watch takes GPT-Live: where OpenClaw isn't used there is no other way. Before that only with `talk_live_watch`."""
+        return openclaw_off.on(self.config) or feature_flags.on(self.config, 'talk_live_watch')
+
     def talk_agreed(self, args):
         """Whether GPT-Live may start: on a hosted Machine only once its owner agreed (gpt_live.CONSENT, which the page shows with
         a button; the control plane keeps the day). False: it isn't offered or reached now, so Talk goes the other way."""
@@ -259,7 +269,7 @@ class TalkApp(TalkSteps):
         self._talk_agreed = found.get('agreed') is True
         return self._talk_agreed
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False):
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface=''):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
@@ -269,7 +279,7 @@ class TalkApp(TalkSteps):
                 language = (talk_live.spoken(voice_input.prefs(db)['language'], language))[0]
         limit = talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
-        started = self.talk.start(sid, env, voice, spoken, replace=replace, client=client,
+        started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=gpt_live.Cloud(self.config, session, limit, agreed) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
