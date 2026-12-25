@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdir, readFile} from 'node:fs/promises';
 import {brandFile, dashboardPage, screenshot} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The card at the top of To-dos that asks to sign in with ChatGPT again (dashboard/shell-chatgpt-ask.js, state.chatgpt_own.move):
@@ -42,7 +43,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(`${width}: ${e.message}`));
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   const card=page.locator('#chatgpt-ask'),read=()=>page.evaluate(()=>refresh()),act=k=>card.locator(`[data-cg-ask="${k}"]`);
-  const shot=async n=>{if(shots&&width>320){await page.waitForTimeout(400);await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
+  const shot=async n=>{if(shots&&width>320){await quiet(page);await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
   const fits=async n=>{const r=await page.evaluate(()=>{const c=document.querySelector('#chatgpt-ask'),b=c.getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth,out:[...c.querySelectorAll('button,a,strong,span,small')].filter(e=>{const r=e.getBoundingClientRect();return r.left<b.left||r.right>b.right+.5}).length}});assert.deepEqual(r,{wide:false,out:0},`${n} ${width}`)};
   await act('go').waitFor();assert.equal(await card.getByRole('button').count(),2);await fits('ask');await shot('1-ask');
   plan='business';await read();await card.locator('[data-cg-note]').waitFor();await fits('work plan');await shot('2-work-plan');plan='plus';await read();
