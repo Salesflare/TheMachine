@@ -49,7 +49,7 @@ def owner_dm(db, config):
 
 
 KEY_FILE = 'telegram-bot.key'  # beside the database, 0600: {'token', 'id', 'name', 'title'} of The Machine's own bot (machine/app/telegram_own.py)
-TOKEN = re.compile(r'\d+:[\w-]+')
+TOKEN = re.compile(r'\d{1,20}:[\w-]{1,200}')
 
 
 def own_file(config):
