@@ -844,6 +844,11 @@ def summary(call):
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
 
 
+def look_now(db, job_id):
+    """This run ended: whether it did is asked at the next look, not once its pause is over."""
+    db.execute('UPDATE preparation_runs SET retry_at=NULL WHERE job_id=? AND finished_at IS NULL', (job_id,))
+
+
 def page_end(text, offset):
     end = offset + PAGE
     while end - offset > 1000 and answer_size.size(text[offset:end]) > answer_size.room(HISTORY_ROOM):
