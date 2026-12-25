@@ -1627,6 +1627,7 @@ class OpenClawLayoutTest(unittest.TestCase):
         data = json.loads(self.openclaw('models', 'status', '--json'))
         return {p['profileId']: p.get('expiresAt') for p in data['auth']['oauth']['profiles'] if p.get('type') == 'oauth'}
 
+    @unittest.mock.patch.object(openclaw_side, 'SQLITE', (3, 53, 4))  # its own store, no Gateway on it
     def test_the_service_reads_and_writes_the_store_where_openclaw_keeps_it(self):
         key = 'sk-fake-layout-' + 'k' * 24
         self.openclaw('models', 'auth', 'paste-api-key', '--provider', 'openrouter', stdin=key + '\n')
