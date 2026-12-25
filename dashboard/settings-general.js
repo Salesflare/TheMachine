@@ -136,7 +136,7 @@ async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!
 // One short line: which engine is in use, and how this Machine's own is getting on
 function dictationNote(d){const l=d.local||{};
  if(d.openai===false&&d.engine==='openai')return t('OpenAI needs an API key, or a ChatGPT sign-in that allows audio.');
- if(d.in_use==='openai')return t('Recordings go to OpenAI.');
+ if(d.in_use==='openai')return t(d.own_model?'Recordings go to the speech-to-text model you set up.':'Recordings go to OpenAI.');
  if(l.state==='ready')return t('Recordings stay on this Machine.');
  if(l.state==='failed')return l.error||t('Getting voice ready failed. Try again later.');
  if(l.state==='preparing')return t('Getting ready (in the background).');

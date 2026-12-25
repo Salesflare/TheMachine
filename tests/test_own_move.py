@@ -124,6 +124,19 @@ class Moving(Home):
         self.assertEqual(answer_size.config_path(config), self.data / 'ai/settings.json')
         self.assertNotEqual(model_check.sign_in_stamp(config).split(',')[0], '-')
 
+    def test_a_speech_model_they_listed_comes_along_and_nothing_else_of_its_provider(self):
+        sound = {**MINE, 'models': [{'id': 'chat'}, {'id': 'whisper-large'}]}
+        self.openclaw('anthropic/claude-opus-5-5', models={'providers': {'mine': MINE, 'sound': sound, 'bare': {'models': [{'id': 'whisper'}]}}})
+        said = ' '.join(own_move.told(self.config, ['anthropic/claude-opus-5-5'], self.path))
+        self.assertIn('sound/whisper-large comes along, to write down', said)
+        self.unused()
+        config = self.now()
+        self.assertEqual(route.way_to(config, 'sound', 'whisper-large').key, OTHER)
+        providers = json.loads((self.data / 'ai/settings.json').read_text())['models']['providers']
+        self.assertEqual([row['id'] for row in providers['sound']['models']], ['whisper-large'])
+        self.assertNotIn('bare', providers)
+        self.assertEqual([ref for ref, _, _ in self.asked], ['anthropic/claude-opus-5-5'])  # tried when it is first needed: it never stops the switch
+
     def test_only_the_keys_of_its_models_and_only_for_this_account(self):
         self.unused()
         ai = self.data / 'ai'

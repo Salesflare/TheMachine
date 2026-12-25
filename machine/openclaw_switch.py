@@ -27,7 +27,7 @@ import onboarding
 import openclaw_records
 from machine.setup import service
 import timeutil
-from machine.voice import voice_input
+from machine.voice import voice_input, voice_notes
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
@@ -341,7 +341,8 @@ def less(config, lean=False, unused=False):
         (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
         (not plan and any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
-        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False), 'WhatsApp voice notes are not written down.'),
+        (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(then, picked=False),
+         'WhatsApp voice notes are written down by the speech recognition on this computer.' if voice_notes.opens(then) else 'WhatsApp voice notes are not written down.'),
         (not voice_input.direct(then), 'Dictation uses the speech recognition on this computer or in your browser.'),
         (True, 'The Skills page shows OpenClaw’s own skills as they were last read, and can’t add or update one from its library.'),
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),

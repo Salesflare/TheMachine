@@ -19,7 +19,7 @@ import onboarding
 from machine import claude_signin, openclaw_off, own_place
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.credentials.vault import write_private
-from machine.engine import account, own_ai, route
+from machine.engine import account, hearing, own_ai, route
 from machine.engine.tools import owner_settings
 
 ENGINE = {'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(own_place.KINDS)}  # nobody else does the work then
@@ -45,6 +45,7 @@ class Taken:
     keys: dict = dataclasses.field(default_factory=dict, repr=False)  # {file: key}
     tries: list = dataclasses.field(default_factory=list)  # (provider, model), one for each key, header and plan: each is asked one question before the switch
     left: list = dataclasses.field(default_factory=list)  # models that can't come along
+    sound: list = dataclasses.field(default_factory=list)  # speech models the owner listed: they come along, and are tried when they are first needed
 
 
 def here(config):
@@ -132,6 +133,13 @@ def take(config, used, place):
             out.left.append(ref)
             continue
         comes.add(ref)
+    for provider, entry in entries.items():
+        heard = [row for row in _part(entries, provider).get('models') or [] if isinstance(row, dict) and hearing.MODEL.search(str(row.get('id')))]
+        if provider == models.INCLUDED or not entry.get('baseUrl') or not (heard := [row for row in heard if route.own_entry(config, theirs, entry, provider, row['id'])]):
+            continue
+        if provider not in providers:  # nothing else of it is used here
+            providers[provider] = _entry(config, theirs, {**entry, 'models': heard}, lambda value, provider=provider: kept(provider, value))
+        out.sound += [f'{provider}/{row["id"]}' for row in heard]
     ours = {name: defaults[name] for name in DEFAULTS if name in defaults}
     for name in ('model', 'imageModel'):
         if name in ours:
@@ -176,6 +184,7 @@ def told(config, used, path):
         name = own_ai.NAMES.get(provider) or {models.INCLUDED: 'Included AI', 'ollama': 'Ollama'}.get(provider, provider)
         out.append({'chatgpt': f'{ref} goes on with The Machine’s own sign-in to your ChatGPT plan' + ('.' if signed else ', once you sign in: assistant openclaw sign-ins'), 'claude': f'{ref} goes on through Claude Code, with your sign-in there.'}.get(
             provider, f'{ref} comes along' + (f', and so does your key for {name}' if provider != models.INCLUDED and _part(found.settings, 'models', 'providers', provider).get('apiKey') else '') + '.'))
+    out += [f'{ref} comes along, to write down what you say and your voice notes.' for ref in found.sound]
     for ref in found.left:
         first = {'chatgpt': ' To take it along, sign in to ChatGPT for The Machine first: assistant openclaw sign-ins',
                  'claude': ' To take it along, sign in to Claude Code first: claude auth login'}.get(plan_of(config, ref), '')

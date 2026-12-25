@@ -174,9 +174,14 @@ def idle(load=None, cpus=None):
     return load < max(1, cpus or os.cpu_count() or 1) / 2
 
 
-def warm_due(prefs, openai_ok, status, room):
+def in_use(config, prefs, openai_ok):
+    """engine_for, and this Machine for whoever picked OpenAI while OpenClaw had a sign-in for it, once OpenClaw isn't used."""
+    return 'local' if openai_ok is False and openclaw_off.on(config) else engine_for(prefs, openai_ok)
+
+
+def warm_due(engine, status, room):
     """Whether to get the local engine ready in the background: only when this Machine will use it and there's room."""
-    return engine_for(prefs, openai_ok) == 'local' and status['state'] in ('missing', 'failed') and room
+    return engine == 'local' and status['state'] in ('missing', 'failed') and room
 
 
 def pcm(data):
@@ -465,8 +470,8 @@ def direct(config, picked=True):
     """The way to OpenAI's transcription with the owner's own key, straight from here (`own_loop`, machine/engine/hearing.py),
     or None: then OpenClaw does it, as it does for a ChatGPT sign-in and for whoever set up sound there. picked: the owner
     chose OpenAI for this. Else only while their main model is OpenAI's: the one case where OpenClaw surely sends a clip to
-    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there); without OpenClaw that
-    model writes down everything, whatever the main one is."""
+    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there). Without OpenClaw
+    whatever hearing.by finds writes down everything, whatever the main model is."""
     if not feature_flags.on(config, 'own_loop'):
         return None
     from machine.engine import hearing, route  # here: only with the flag
@@ -474,11 +479,10 @@ def direct(config, picked=True):
     media = (route.theirs(config).get('tools') or {}).get('media') or {}
     main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
     main = str(main.get('primary') or '' if isinstance(main, dict) else main)
-    if media.get('audio') or media.get('models'):
+    if (media.get('audio') or {}).get('enabled') is False or (media.get('audio') or media.get('models')) and not openclaw_off.on(config):
         return None
     way = hearing.by(config)
-    return way if way and way.kind() in ('openai', 'azure') and (
-        picked or main.startswith(way.provider + '/') or way.kind() == 'azure' and openclaw_off.on(config)) else None
+    return way if way and (openclaw_off.on(config) or way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/'))) else None
 
 
 PROVIDERS_KEPT = 24 * 3600  # seconds
@@ -488,6 +492,11 @@ _providers = {}  # {'stamp', 'at', 'found'} of the last answer (providers)
 def openai_ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
     audio providers list. Raises openclaw_cli.SlotBusy when it got no slot: not known yet (never kept as a no)."""
+    if openclaw_off.on(config):
+        if feature_flags.on(config, 'own_loop'):
+            from machine.engine import hearing
+            hearing.learn(config)
+        return bool(direct(config))
     if direct(config):
         return True
     return any(p.get('id') == 'openai' and p.get('configured') for p in providers(config, run))
@@ -539,6 +548,8 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
         except hearing.Failed as error:
             if way.kind() == 'azure':
                 raise OwnerError('Azure didn’t answer. Try again, or use this Machine for voice in Settings.') from error
+            if way.kind() != 'openai':
+                raise OwnerError('Your speech-to-text model didn’t answer. Try again, or use this Machine for voice in Settings.') from error
             raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))
