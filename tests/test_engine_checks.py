@@ -167,6 +167,32 @@ class Checks(unittest.TestCase):
                 run, held = self.run_of(message, [old])
                 self.assertEqual('word for word' in (held(save('Hi Priya, January 14 works.')) or ''), off)
 
+class Languages(unittest.TestCase):
+    ENGLISH, DUTCH = 'Hi Robin, you can come with us on Thursday. What is the best day for you?', 'Dag Robin, je kan donderdag met ons mee. Welke dag is het best voor jullie, en met hoeveel zijn jullie?'
+
+    def look(self, args, theirs=(ENGLISH,), home='nl', asked=''):
+        return checks.other_language({**args, 'needs': 'Bekijk het en verstuur het'}, lambda action: theirs, home, asked)
+
+    def test_the_owners_text_in_theirs_and_the_draft_in_that_of_the_message(self):
+        good = save('Hi Mark, Thursday is good for us and we will be there with eight.', note='Je antwoord staat klaar en er is nog plaats voor een ander.')
+        self.assertIsNone(self.look(good))
+        self.assertIn('(body) is in English, and it has to be in Dutch', self.look({**good, 'body': 'Your reply to Mark is ready and it is on the to-do.'}))
+        self.assertIn('the draft is in Dutch, and their message is in English', self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.')))
+        self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), (self.ENGLISH, self.DUTCH)), 'they wrote in both')
+        self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), ()), 'someone new: nothing to go by')
+        self.assertIsNone(self.look({**good, 'reply': 'It is on the to-do and you can send it.'}, asked='Can you do this for me and send it to them?'), 'they wrote in English themselves')
+        self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
+
+    def test_held_once_and_a_lookup_that_breaks_stops_nothing(self):
+        run = types.SimpleNamespace(checked=False, read=[('told', MAIL)], before=(), told=(), held=None)
+        asks = json.dumps({'action': 'prepare', 'args': {'body': 'Your reply to Mark is ready and it is on the to-do.', 'outcome': 'done'}})
+        self.assertIn('has to be in Dutch', checks.before(run, 'assistant_signals', asks, NOW, home='nl'))
+        self.assertIsNone(checks.before(run, 'assistant_signals', asks, NOW, home='nl'))
+        run.checked = False
+        with self.assertLogs('personal-assistant', 'ERROR'):
+            self.assertIn('2027-01-14 is a Thursday', checks.before(run, 'assistant_signals', json.dumps({'action': 'prepare', 'args': save('Hi Priya, Friday, January 14 works.')}), NOW, lambda action: 1 / 0))
+
+
 
 class InARun(Base):
     WRONG, RIGHT = (dict(body='Drafted a reply.', next_actions=[{'kind': 'email', 'to': [], 'subject': 'Re: Chairs', 'body': f'{day} works.'}])

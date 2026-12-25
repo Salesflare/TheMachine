@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from seams import patch_everywhere
+import i18n
+import locale_prefs
 from machine.app import start_message
 import machine.app.preparation as preparation
 import machine.main as machine_main
@@ -111,7 +113,7 @@ class Start(unittest.TestCase):
                 message = self.step()['message']
                 self.assertLessEqual(len(message), LIMIT)
                 self.assertIn('Agent work: newest.', message)
-                self.assertTrue(message.endswith(preparation.SAME_SESSION))
+                self.assertTrue(message.endswith(preparation.SAME_SESSION + i18n.last_line()), message[-300:])
                 self.assertEqual('RELATED' in message, 'assistant_signals related)' not in message)
 
     def test_everything_at_once_still_fits(self):
@@ -122,7 +124,7 @@ class Start(unittest.TestCase):
             message = self.step()['message']
         self.assertLessEqual(len(message), LIMIT)
         self.assertIn('Agent work: newest.', message)
-        self.assertTrue(message.endswith(preparation.SAME_SESSION))
+        self.assertTrue(message.endswith(preparation.SAME_SESSION + i18n.last_line()), message[-300:])
 
     def test_a_chat_message_fits_too(self):
         self.continues()
@@ -131,7 +133,25 @@ class Start(unittest.TestCase):
             message = self.step()['message']
         self.assertLessEqual(len(message), LIMIT)
         self.assertTrue(message.startswith('The owner wrote to you in the chat'))
-        self.assertTrue(message.endswith(preparation.SAME_SESSION))
+        self.assertTrue(message.endswith(preparation.SAME_SESSION + i18n.last_line(True)), message[-300:])
+
+    def test_it_ends_on_the_languages(self):
+        # 2026-12: said once, in English and far above, a small model wrote 6 of 10 results in the message's language instead of the owner's
+        self.do('UPDATE events SET body=?', 'Bonjour, vous pouvez venir le jeudi avec les documents que nous avons préparés pour vous.')
+        self.addCleanup(locale_prefs.configure, {})
+        self.assertEqual(set(i18n.LAST_LINE), set(locale_prefs.ENGLISH_NAMES))
+        for lang in i18n.LAST_LINE:
+            with self.subTest(lang):
+                locale_prefs.configure({'language': lang})
+                self.do("UPDATE preparations SET status='queued',retry_at=NULL,started_at=NULL")
+                message = self.step()['message']
+                self.assertTrue(message.endswith(i18n.LAST_LINE[lang].format('')), message[-300:])
+                self.assertIn('\n\nThe messages of this to-do are in French, so a draft that answers them is in French too', message[-900:])
+                self.assertNotIn('{', i18n.last_line(True))
+                self.assertLess(len(i18n.last_line(True, 'French')), 700)  # it goes with every run
+        self.do('UPDATE events SET body=?', 'ok')  # too short to tell
+        self.do("UPDATE preparations SET status='queued',retry_at=NULL,started_at=NULL")
+        self.assertNotIn('The messages of this to-do are in', self.step()['message'])
 
     def test_what_is_left_out_does_not_count_as_read(self):
         with self.rich(related='x' * 50_000):

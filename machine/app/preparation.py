@@ -939,7 +939,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 with self.store.connect() as db:fast=False if chat_model.fast_reset(db,request['session_job_id']) else None
             if fast is not None:request['fast']=fast
             turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
-            start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request))
+            start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request),i18n.last_line(self.has_note(job),self.draft_language(job['suggestion_id'])))
             start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             request['purpose']=self.run_purpose(job,changing)

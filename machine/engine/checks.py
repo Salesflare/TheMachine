@@ -15,6 +15,7 @@ import re
 
 from machine import kinds
 from machine.said_dates import DAYS, _D, clocks, dates
+from machine.search import languages
 
 LOG = logging.getLogger('personal-assistant')
 READ_LIMIT = 2_000_000  # characters of what a run read that are kept to look in; past it nothing is looked at
@@ -267,6 +268,22 @@ def no_draft(args, earlier):
     return None
 
 
+def other_language(args, theirs, home, asked=''):
+    """Text for the owner that is not in their language (home, a dashboard's: 'nl'), or a draft that is not in one the messages of its to-do are
+    in (theirs: the texts of those with the person it goes to). Only what is told for sure (machine/search/languages.py): not a few words, nor two languages at once."""
+    own = languages.DASHBOARD.get(str(home or '').split('-')[0])
+    right = {own, languages.told(asked)}  # what they wrote themselves may be answered in its own language
+    for part in ('title', 'body', 'reply', 'needs', 'waiting_on', 'step'):
+        there = languages.told(args.get(part)) if own and isinstance(args.get(part), str) else None
+        if there and there not in right:
+            return f'what the owner reads ({part}) is in {there}, and it has to be in {own}, all of it (right only when they asked for that text in {there})'
+    for action, body in drafts(args):
+        known, there = {languages.told(t) for t in theirs(action)} - {None}, languages.told(body)
+        if known and there and there not in known:
+            return f'the draft is in {there}, and their message is in {" and ".join(sorted(known))}: a draft is in the language of their message (right only when the owner asked for {there})'
+    return None
+
+
 LINE = 'One check before this is saved: {}. Save it again, right; or the same again when it is meant so. Say nothing about this check to the owner.'
 
 
@@ -281,7 +298,7 @@ def look(args, read, before, asked, now, old=()):
             or lost_date(args, old, today) or clash(args, read, now.tzinfo, today) or unknown_figure(texts, evidence))
 
 
-def before(run, name, arguments, now):
+def before(run, name, arguments, now, theirs=lambda action: (), home=''):
     """The refusal a save gets instead of going through, once a run and only when something is off in it; None: it goes through.
     The app takes one result a run, so it is looked at first. The runner keeps what was held back (Runner.save_held)."""
     try:
@@ -290,7 +307,12 @@ def before(run, name, arguments, now):
             return None
         run.checked = True
         drafts_before, asked = earlier(run.before, run.told)
-        if off := look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before)):
+        found = [look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before))]
+        try:
+            found.append(other_language(args, theirs, home, asked))
+        except Exception as error:  # noqa: BLE001 - what else was found still counts
+            LOG.error('engine language check failed error=%s', type(error).__name__)
+        if off := '; and '.join(filter(None, found)):
             LOG.info('engine check held a save once chars=%s', len(off))
             return json.dumps({'error': LINE.format(off)}, ensure_ascii=False)
     except Exception as error:  # noqa: BLE001 - a check never stands in the way of a result

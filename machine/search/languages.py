@@ -53,6 +53,9 @@ CLOSE = ({'Danish', 'Norwegian', 'Swedish'}, {'Czech', 'Slovak'}, {'Spanish', 'P
 SCRIPTS = (('Greek', '\u0370', '\u03ff'), ('Hebrew', '\u0590', '\u05ff'), ('Arabic', '\u0600', '\u06ff'), ('Hindi', '\u0900', '\u097f'), ('Thai', '\u0e00', '\u0e7f'),
            ('Japanese', '\u3040', '\u30ff'), ('Korean', '\uac00', '\ud7af'), ('Chinese', '\u4e00', '\u9fff'))  # Japanese before Chinese: it has both
 WORD = re.compile(r'[^\W\d_]+')
+# the dashboard's languages by the names above
+DASHBOARD = {'en': 'English', 'nl': 'Dutch', 'fr': 'French', 'de': 'German', 'es': 'Spanish', 'it': 'Italian', 'pt': 'Portuguese',
+             'zh': 'Chinese', 'ja': 'Japanese', 'ko': 'Korean', 'ru': 'Russian'}
 KEPT, LOCK = {}, threading.Lock()
 
 
@@ -68,6 +71,11 @@ def told(text):
         return None
     near = next((c for c in CLOSE if best[0][1] in c and best[1][1] in c), None)
     return best[0][1] if best[0][0] - best[1][0] >= AHEAD or near and best[0][0] > best[1][0] else None
+
+
+def told_newest(texts):
+    """The language of the first of these that can be told; None when none can."""
+    return next(filter(None, map(told, texts)), None)
 
 
 def spoken(texts):
