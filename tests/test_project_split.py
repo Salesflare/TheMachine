@@ -28,7 +28,7 @@ class ProjectSplit(unittest.TestCase):
         self.app.config = {'accounts': self.accounts}
         self.app.fleet = None
         self.builds = 0
-        self.app.graph_build = lambda *_, **__: setattr(self, 'builds', self.builds + 1)
+        self.app.graph_build = lambda apart=False: setattr(self, 'builds', self.builds + apart)  # in a process of its own (App.graph_build_now)
         self.prompts = []
         self.answer = lambda prompt: json.dumps({'parts': [
             {'name': 'Pilot at Northwind', 'about': 'The alloy pilot with Northwind — legal and the order form.', 'items': ['H4', 'H3', 'T1', 'P1']},

@@ -49,7 +49,7 @@ class GraphFleet(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(machine_main.App); self.app.store = self.store; self.app.config = tg.CONFIG
-        self.app.graph_build = lambda: None
+        self.app.graph_build = lambda **_: None
         self.enterContext(patch_everywhere(timeutil, 'now', lambda: tg.NOW.isoformat()))
         for days in (1, 3, 6):
             self.add(tg.mail(days, 'kim <kim@acme.com>', 'sam@acme.com'), tg.mail(days, 'sam@acme.com', 'kim@acme.com', labels=('SENT',)),
