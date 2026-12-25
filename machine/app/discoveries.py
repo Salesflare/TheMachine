@@ -45,7 +45,7 @@ class DiscoverTemplate(routine_templates.Template):
                 db.execute('BEGIN IMMEDIATE')
                 routines.report(db, run['id'], nothing=True, why=i18n.t('Nothing to go on yet'), stamp=self.routines_stamp())
             return True
-        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
+        if self.routine_held(run):  # the usage budget, or another wait of its (App.routine_held)
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.discover_pass(run), run['id'])

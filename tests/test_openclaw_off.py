@@ -861,6 +861,21 @@ class Waiting(Here):
             for said in ({**said, 'window': 'limit'}, {**said, 'checked_at': '2026-12-24T09:00:00+00:00'}, None):
                 self.assertIsNone(self.oldest(), said)
 
+    def test_a_routine_that_waits_by_design_does_not_count(self):
+        self.sql('CREATE TABLE IF NOT EXISTS milestones(name TEXT PRIMARY KEY,at TEXT,detail TEXT)')
+        self.sql('CREATE TABLE IF NOT EXISTS routine_runs(id TEXT,state TEXT,started_at TEXT,finished_at TEXT,admitted_at TEXT,retry_at TEXT,error TEXT)')
+        due, said = '2026-12-24T11:%s:00+00:00', lambda at, **more: (at, json.dumps(more))
+        self.sql("INSERT INTO routine_runs(id,state,started_at) VALUES('a','running',?)", due % 10)
+        self.assertEqual(self.oldest(), {'what': 'routine', 'since': due % 10, 'count': 1})
+        self.sql("INSERT INTO milestones VALUES('routine_pause','','')")
+        for window in ('5h', 'limit', 'busy', 'gap'):
+            self.sql("UPDATE milestones SET at=?,detail=? WHERE name='routine_pause'", *said(due % 50, window=window))
+            self.assertIsNone(self.oldest(), window)
+        self.sql("UPDATE milestones SET at=?,detail=? WHERE name='routine_pause'", *said(due % 50, window=None, free_since=due % 40))
+        self.assertEqual(self.oldest()['since'], due % 40)  # counted from when it could go
+        self.sql("UPDATE milestones SET at=?,detail=? WHERE name='routine_pause'", *said(due % 30, window='5h'))  # the worker stopped looking
+        self.assertEqual(self.oldest()['since'], due % 10)
+
     def test_a_database_that_cannot_be_read_says_so(self):
         self.assertEqual(waiting_work.oldest({'database': str(self.folder / 'gone' / 'x')})['what'], 'unread')
 

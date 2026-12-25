@@ -187,7 +187,7 @@ After a good run, your Machine may write itself a recipe for the reading that is
 
 When your Machine was off or busy, a missed run isn't stacked: only the newest one runs, once. Each date runs once, even after a restart.
 
-Routines run one at a time and wait when your AI plan's usage is low, like all background work. **Run now** runs it right away, ahead of scheduled runs; its result shows on the card when it is ready. A run that gets stuck or can't start that day shows as didn't work, and the next run tries again.
+A routine starts within about a minute of its time. Two at the same time run one after the other, and all of them wait when your AI plan's usage is low, like all background work. On a small computer with OpenClaw, a routine can wait for a check of your messages to end, up to half an hour. **Run now** runs it right away, ahead of scheduled runs; its result shows on the card when it is ready. A run that gets stuck or can't start that day shows as didn't work, and the next run tries again.
 
 When a run is cut off, by a restart, a lost connection or an AI service that is too busy, your Machine tries it again the same day: after 1, 10, 30 and 120 minutes, and at your AI plan's limit once there is room. The card says when. It is still that date's one run, so you never get two results. Don't want to wait? Press **Run now**.
 

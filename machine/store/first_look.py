@@ -175,7 +175,7 @@ def note_model_check(db, found):
 
 
 def note_review_pause(db, name, at, detail):
-    """Whether reviews of new signals wait by design, as the review worker last saw it (review_pause.py)."""
+    """Whether reviews of new signals, or routines that are due, wait by design, as their worker last saw it (review_pause.py)."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail, sort_keys=True)))
 
 

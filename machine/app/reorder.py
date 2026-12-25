@@ -52,7 +52,7 @@ class ReorderTemplate(routine_templates.Template):
             else:
                 self.reorder_finish(run)
             return True
-        if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
+        if self.routine_held(run):  # the usage budget, or another wait of its (App.routine_held)
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.reorder_pass(run, found, account), run['id'])
