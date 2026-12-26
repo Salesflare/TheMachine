@@ -12,8 +12,8 @@ const {chromium}=await import('./browser.mjs');
 const raw=await dashboardPage(process.env.PAGE);
 const ID='d0d0d0d0d0d0d0d0',SCOPE='a1'.repeat(16),t0=Date.now()-6*60000;
 const ASK='Find three landscape architects near Leuven who do small city gardens',DOING='I found eight so far. Checking who has worked on gardens under 100 m².';
-let on,active,said,live,replies,stops,saveMs,refuse;
-const reset=()=>{on=true;active=true;said=[];live={text:DOING};replies=[];stops=0;saveMs=0;refuse=false};reset();
+let on,active,state,said,live,replies,stops,saveMs,refuse;
+const reset=()=>{on=true;active=true;state='';said=[];live={text:DOING};replies=[];stops=0;saveMs=0;refuse=false};reset();
 const card=()=>({id:ID,title:'Find a landscape architect for the garden',body:'You want three names to call.',status:'instructions',scope:'personal',created_at:new Date(t0-6e4).toISOString(),event_ids:[1],
  preparation_status:active?'running':'done',preparation_started_at:new Date(t0).toISOString()});
 const items=()=>[{kind:'you',text:ASK,at:t0},...said.map(m=>({kind:'you',text:m.text,at:m.at,...(on&&m.steer?{steer:m.steer,...(m.read_at?{read_at:m.read_at}:{})}:{})})),...replies];
@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/session'){res.end(JSON.stringify({csrf:'c'.repeat(64),cache_scope:SCOPE}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card()],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},ui_version:'v1'}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');
-  if(r.action==='card_chat'){res.end(JSON.stringify({session:true,active,status:active?'running':'done',cursor:null,items:items(),live:active?live:null,step:null,...(on?{steering:true}:{})}));return}
+  if(r.action==='card_chat'){res.end(JSON.stringify({session:true,active,status:state||(active?'running':'done'),cursor:null,items:items(),live:active?live:null,step:null,...(on?{steering:true}:{})}));return}
   if(r.action==='chat_stop'){stops++;active=false;res.end('{}');return}
   if(r.action==='decide'){if(saveMs)await new Promise(x=>setTimeout(x,saveMs));
    if(refuse){res.statusCode=400;res.end(JSON.stringify({error:'That to-do changed. Use its current buttons.'}));return}
@@ -33,11 +33,11 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port,errors=[],shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 let browser;
-const open=async(width=1440,height=900,scheme='light',phone=false)=>{
+const open=async(width=1440,height=900,scheme='light',phone=false,busy=true)=>{
  const context=await browser.newContext({viewport:{width,height},locale:'en-US',timezoneId:'Europe/Brussels',hasTouch:phone,isMobile:phone,colorScheme:scheme,deviceScaleFactor:shots?2:1});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'/#chat='+ID);await page.locator('#chat-log .chat-live').waitFor();await page.evaluate(()=>document.fonts.ready.then(()=>{}));return page};
+ await page.goto(base+'/#chat='+ID);await page.locator('#chat-log '+(busy?'.chat-live':'.chat-msg.you')).first().waitFor();await page.evaluate(()=>document.fonts.ready.then(()=>{}));return page};
 const settled=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 // The thread as read from top to bottom: own messages (with their label), the live answer, replies
 const thread=page=>page.evaluate(()=>[...document.querySelectorAll('#chat-log>.chat-msg:not(.chat-card),#chat-log>.chat-result')].map(n=>n.matches('.chat-live')?'(live)':n.querySelector('.bubble')?.innerText.trim()+(n.querySelector('.chat-noted')?' | '+n.querySelector('.chat-noted').innerText.trim():'')));
@@ -97,6 +97,14 @@ try{
  await page.context().setOffline(false);await page.evaluate(()=>{outbox.wait=0;return outboxFlush()});
  await until(page,[ASK,'Here are three.',B,'(live)',A+U],'sent once back');
  assert.equal(said.filter(m=>m.text===A).length,1,'once');await page.context().close();
+
+ // Two right after each other while nothing runs: the run about to begin is told both, so neither waits and they keep their
+ // order, whatever the Machine says of the first. So too for one left unread by Stop, once a new message begins the next run
+ reset();active=false;page=await open(1440,900,'light',false,false);active=true;state='queued';live=null;said=[{text:A,at:t0+1e3,steer:'waiting'},{text:B,at:t0+2e3}];
+ await page.evaluate(()=>chatPoll());await until(page,[ASK,A,B,'(live)'],'neither waits before the run begins');
+ active=false;state='blocked';said=[{text:A,at:t0+1e3,steer:'waiting'}];await page.evaluate(()=>chatPoll());await until(page,[ASK,A+U],'left unread by Stop');
+ saveMs=600;await say(page,B);assert.deepEqual((await thread(page)).filter(x=>x!=='(live)'),[ASK,A,B],'the new one comes after it, also while it is being saved');
+ state='queued';await until(page,[ASK,A,B,'(live)']);await page.context().close();
 
  // Without the flag: Stop in Send's place until something is typed, and no label
  reset();on=false;page=await open();assert.ok(!await page.locator('[data-chat-send]').isVisible()&&await page.locator('[data-chat-stop]').isVisible());
