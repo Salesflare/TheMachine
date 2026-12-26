@@ -2,6 +2,7 @@
 shards of about equal time and runs every file exactly once, the shards' test-impact maps add up to the map one job
 would make, and a push to main builds on the newest commit under it whose full run passed."""
 import contextlib
+import errno
 import gzip
 import importlib.util
 import io
@@ -9,12 +10,14 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -771,18 +774,20 @@ class ScratchHome(unittest.TestCase):
     """scripts/test.py's folder for a run: something a test left running must not fail a run whose tests passed."""
 
     def run_with(self, seconds, busy):
-        """What is printed when a program writes in a test's folder for `busy` seconds after the run."""
-        said = io.StringIO()
+        """What is printed when a program a test left keeps its folder for `busy` seconds after the run. While it runs the removal
+        fails as it does when a file comes back in between (a real writer lost that race on a busy server now and then)."""
+        said, remove = io.StringIO(), shutil.rmtree
+
+        def held(home, *args, **kwargs):
+            if left.poll() is None:
+                raise OSError(errno.ENOTEMPTY, 'Directory not empty', home)
+            return remove(home, *args, **kwargs)
         with tempfile.TemporaryDirectory() as cache, contextlib.redirect_stdout(said):
-            with runner.scratch_home(cache, seconds) as home:
-                code = ('import os, sys, time\nend = time.time() + float(sys.argv[2])\nwhile time.time() < end:\n'
-                        '    os.makedirs(sys.argv[1], exist_ok=True)\n    try: open(os.path.join(sys.argv[1], str(time.time())), "w").close()\n'
-                        '    except OSError: pass\n')
-                left = subprocess.Popen([sys.executable, '-c', code, os.path.join(home, 'test_left.py'), str(busy)], env={**os.environ, 'HOME': home})
+            with patch.object(runner.shutil, 'rmtree', held), runner.scratch_home(cache, seconds) as home:
+                os.mkdir(os.path.join(home, 'test_left.py'))
+                left = subprocess.Popen([sys.executable, '-c', 'import sys, time; time.sleep(float(sys.argv[1]))', str(busy)], env={**os.environ, 'HOME': home})
                 self.addCleanup(left.wait)
                 self.addCleanup(left.kill)
-                while not os.path.exists(os.path.join(home, 'test_left.py')):
-                    time.sleep(0.02)
             there = os.path.exists(home)
             left.kill()
             left.wait()
