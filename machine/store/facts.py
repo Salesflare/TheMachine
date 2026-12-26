@@ -270,12 +270,15 @@ def fact_outdated(fact):
 
 def in_area(fact, area, who, told=None):
     """Whether a fact may go in a prompt of this area (work or personal), the one rule for every reader (area_facts):
-    never a connected AI's fact of the other area. The people it is about decide when they are all on one side
-    (fact_links.people_side: a family member's birthday mentioned on a Work to-do is Personal). Otherwise (about no
-    one, about people on both sides or of no known side) the area it was told in decides (told: row_sides.fact_side),
-    except for a writing rule about no one, which holds everywhere as before."""
+    never a connected AI's fact of the other area. One that is Personal itself (someone's private life, remember_fact
+    private) is that whoever it is about, a work contact too. Else the people it is about decide when they are all on
+    one side (fact_links.people_side: a family member's birthday mentioned on a Work to-do is Personal). Otherwise
+    (about no one, about people on both sides or of no known side) the area it was told in decides (told:
+    row_sides.fact_side), except for a writing rule about no one, which holds everywhere as before."""
     if fact.get('side') not in (None, area):
         return False
+    if fact.get('side') == 'personal':
+        return True
     one = fact_links.people_side(fact.get('about') or (), who)
     if one:
         return one == area
@@ -478,7 +481,7 @@ def replaced_facts(db, replaces):
         ids = sorted({int(i) for i in replaces})
     except (TypeError, ValueError):
         raise ValueError('replaces is a list of fact ids') from None
-    rows = [dict(r) for r in db.execute('SELECT id,text,kind,fact_kind,valid_until,decision_id,suggestion_id,created_at FROM facts WHERE removed_at IS NULL AND id IN (' +
+    rows = [dict(r) for r in db.execute('SELECT id,text,kind,fact_kind,valid_until,decision_id,suggestion_id,created_at,side FROM facts WHERE removed_at IS NULL AND id IN (' +
                                          ','.join('?' for _ in ids) + ') ORDER BY created_at,id', ids)]
     if len(rows) != len(ids):
         if db.execute('SELECT 1 FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL AND id IN (' + ','.join('?' for _ in ids) + ')', ids).fetchone():
@@ -706,7 +709,7 @@ class FactsStore:
         return alike[found] if found is not None else None
 
     def remember_fact(self, text, decision_id, kind=None, replaces=None, about=None, until=None, source=None, side=None, said=False,
-                      quote=None, said_text=None):
+                      quote=None, said_text=None, private=False):
         """Keep a lasting fact from one of the owner's own written notes, so later reviews and preparations use it.
         kind: event, commitment, preference or fact (FACT_SORTS, kept as a fact), or draft (a rule); until: the day it
         stops holding (an event without one holds EVENT_DAYS). With replaces (ids of facts and rules) it condenses: the new
@@ -714,7 +717,9 @@ class FactsStore:
         restore (unmerge_fact). about: the graph node ids of who the fact is about (fact_about); a condensed fact keeps who
         its originals were about. Saying a current one again starts its decay over (confirmed_at). source: a connected AI
         ('ai:<name>', machine/app/ai_access.py) instead of a note: decision_id is then 'ai:<connection id>', it is about someone, and it
-        neither condenses nor makes a rule. side: its area, work or personal (an AI's fact only). said: the note is a
+        neither condenses nor makes a rule. side: its area, work or personal (an AI's fact only). private: it is about
+        someone's private life, so its area is Personal, also about a work contact and told on a Work to-do; a fact keeps
+        that when it is condensed or said again. said: the note is a
         message the owner wrote in their own chat (decision_id 'telegram-said:<message id>' or 'webchat-said:<id>', which the service
         vouches for: remember_fact_action), not one on a to-do. source 'notes:<file>' with decision_id 'notes:<file>:<id>':
         a line of the owner's own OpenClaw notes that they ticked on Learning (machine/learning/bring_in.py); it is the owner's own, kept
@@ -744,8 +749,10 @@ class FactsStore:
         if storage not in FACT_KINDS:
             raise ValueError('kind is ' + ', '.join(FACT_SORTS) + ' (true about the world), draft (how a kind of task is done) '
                              'or voice (how the owner writes on one channel, with channel)')
+        if private is True and storage == 'fact':
+            side = 'personal'
         until = fact_until(until) if storage == 'fact' else None
-        explicit = kind != 'fact' or until is not None
+        explicit =kind != 'fact' or until is not None
         again = None if replaces else self.forgotten_again(decision_id, storage, about, text)  # a model call: before the write lock
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -790,6 +797,8 @@ class FactsStore:
                 sort = (facts_behind[-1]['fact_kind'] if facts_behind else None) or sort
                 ends = [o['valid_until'] for o in facts_behind]
                 until = max(ends) if facts_behind and all(ends) else None
+            if storage == 'fact' and any(o['kind'] == 'fact' and o['side'] == 'personal' for o in originals):
+                side = 'personal'
             if sort == 'event' and not until:
                 until = (dt.date.fromisoformat(now()[:10]) + dt.timedelta(days=EVENT_DAYS)).isoformat()
             merging = {o['id'] for o in originals}
@@ -797,6 +806,8 @@ class FactsStore:
             if by_ai and not subjects:
                 raise ValueError('A fact from a connected AI is about someone, and is not a rule or a condense')  # the owner is no one here
             existing = next((r for r in db.execute('SELECT id FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (storage, text)) if r['id'] not in merging), None)
+            if existing and side == 'personal' and not by_ai:  # said before without it: Personal from now on
+                db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=?", (existing['id'],))
             if existing and not originals:
                 self.link_fact(db, existing['id'], subjects, 'ai' if by_ai else 'review')
                 db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), existing['id']))  # said again: its decay starts over

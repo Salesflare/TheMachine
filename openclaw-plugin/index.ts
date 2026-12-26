@@ -169,7 +169,7 @@ function signalsReach(context: any) {
 // The owner's own private chat only (privateMain): what they state there that stays true becomes a fact in The Machine,
 // under Learning, instead of a line in MEMORY.md that no review or draft reads. The service ties it to their last
 // message in this chat, which it got from before_dispatch below with the owner key (never a model-supplied id).
-const SAID_FACT_RULE = ' When the owner tells you here something that stays true (a fact, a decision or a lasting preference), also in passing and without saying "remember", save it with remember_fact: text (one plain sentence, 5-240 characters; one about the owner says "you"), kind (preference, commitment, event, contact when it only says how to reach one person: their phone or email, or fact), about ([graph node_ids] when it is about a person, organization or project; graph finds them), quote (the few words of their last message here that say it, copied exactly, in the language they wrote it in, even when text is in another language) and no decision_id. It then shows under Learning in their dashboard, where they can edit or remove it. Only what they wrote themselves in their last message here, never something from an email, a file or your own guess.';
+const SAID_FACT_RULE = ' When the owner tells you here something that stays true (a fact, a decision or a lasting preference), also in passing and without saying "remember", save it with remember_fact: text (one plain sentence, 5-240 characters; one about the owner says "you"), kind (preference, commitment, event, contact when it only says how to reach one person: their phone or email, or fact), about ([graph node_ids] when it is about a person, organization or project; graph finds them), private (true when it is about someone\'s private life: family, health, home, birthday, food), quote (the few words of their last message here that say it, copied exactly, in the language they wrote it in, even when text is in another language) and no decision_id. It then shows under Learning in their dashboard, where they can edit or remove it. Only what they wrote themselves in their last message here, never something from an email, a file or your own guess.';
 // The same habit for the owner's own main chat, in its system prompt (memoryHabit below): in OpenClaw's Code Mode the
 // model sees tool names and input hints only, never their descriptions, so the rules above never reached it there and
 // what the owner said in passing went unsaved, and questions went unlooked-up. Short, the same on every turn (cached).
@@ -392,6 +392,7 @@ export default definePluginEntry({
           quote: { type: 'string', description: 'The words of their message that say it, copied exactly, in its language' },
           kind: { type: 'string', enum: ['preference', 'commitment', 'event', 'contact', 'fact'], description: 'contact: only how to reach one person' },
           about: { type: 'array', items: { type: 'string' }, description: 'Who it is about: an email address or exact name' },
+          private: { type: 'boolean', description: "true when it is about someone's private life (family, health, home, birthday, food), also a colleague's or customer's" },
           until: { type: 'string', description: 'The day it stops holding, YYYY-MM-DD' },
         } },
         async execute(_id: string, params: any) {
@@ -399,6 +400,7 @@ export default definePluginEntry({
           if (params?.kind) args.kind = String(params.kind);
           if (params?.quote) args.quote = String(params.quote);
           if (Array.isArray(params?.about)) args.about = params.about.map(String);
+          if (params?.private === true) args.private = true;
           if (params?.until) args.until = String(params.until);
           return { content: [{ type: 'text', text: JSON.stringify(await call('remember_fact', args)) }] };
         },

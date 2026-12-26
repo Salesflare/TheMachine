@@ -159,8 +159,8 @@ are judged.
   automated, kept private, of an Only you project, or with only colleagues on it.
 - A why or next step that came from a signal that never goes doesn't go either.
 - Its description (`machine/projects/about.py`) goes only when The Machine wrote it and every message, to-do, promise or fact
-  it cites went to the team, and each cited fact is Work by the one rule for a fact's side (`facts.in_area`: one also
-  about a family member stays here, whatever to-do it was told on). The owner's own edit never goes.
+  it cites went to the team, and each cited fact is Work by the one rule for a fact's side (`facts.in_area`) and
+  about no person (one also about a person stays here, a work contact too, whatever to-do it was told on). The owner's own edit never goes.
 - Its organization (`projects.org`) goes as a name and hashed domain only when that organization could go itself: one
   with a website, outside the Fleet's domains, not personal mail and not kept private. Linking a project to an
   organization never adds people, threads or timeline lines.

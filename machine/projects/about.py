@@ -404,8 +404,8 @@ def shared(db, row, views):
 
 
 def _work_fact(db, fact_id):
-    """Whether a cited fact is Work by the one rule for a fact's side (facts.in_area): its own side, else the people it
-    is about (a family member's birthday told on a Work to-do is Personal), else the to-do it was told on."""
+    """Whether a cited fact is Work by the one rule for a fact's side (facts.in_area) and about no person: one about a
+    person, a work contact too, may be about their private life, and only newer ones say so."""
     from machine.store import facts as store_facts, row_sides  # they import graph
     row = db.execute('SELECT * FROM facts WHERE id=?', (fact_id,)).fetchone()
     if not row:
@@ -413,7 +413,8 @@ def _work_fact(db, fact_id):
     fact = store_facts.with_about(db, [dict(row)])[0]
     accounts = row_sides.known(db)
     told = row_sides.fact_side(db, fact, accounts) if accounts else None
-    return store_facts.in_area(fact, 'work', fact_links.records(db, set(fact['about'])), told)
+    who = fact_links.records(db, set(fact['about']))
+    return all(n in who and who[n]['kind'] != 'person' for n in fact['about']) and store_facts.in_area(fact, 'work', who, told)
 
 
 def _ids(raw):

@@ -30,6 +30,7 @@ FACTS_YOU = '"you" in them is the owner'
 FACT_KIND_HINT = ('kind: preference (how the owner or someone likes things), commitment (something someone will do or keep doing), '
                   'event (something that happens at a time), contact (it only says how to reach one person: their phone, WhatsApp number or '
                   'email address; it goes on their record in the Graph) or fact (anything else); until=YYYY-MM-DD when it stops holding on a known day; '
+                  "private:true when it is about someone's private life (family, health, home, birthday, food), also a colleague's or customer's; "
                   + OWNER_YOU)
 # A fact is kept only when its quote is in the note it cites (Store.remember_fact).
 FACT_QUOTE_HINT = ('quote: the few words of that note that say it, copied exactly in the language the owner wrote it in, '

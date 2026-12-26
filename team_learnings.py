@@ -501,12 +501,15 @@ def _rows(db, sql, args=()):
 
 
 # Only what the owner taught: a fact a connected AI saved (source 'ai:…') is that AI's claim, not how they work. And nothing
-# about a Personal person (family, friends, the owner's own life): that never goes to the team. A note from the owner's
-# older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
+# about a person, a work contact too: a learning is never about someone, and it may be about their private life. A note
+# from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
 _TAUGHT = "AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
-_NOT_PERSONAL = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
-                 "AND n.kind='person' AND json_extract(n.info,'$.side')='personal')")
-_FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_NOT_PERSONAL if about else '') for source in (True, False) for about in (True, False)}
+_ABOUT_NO_PERSON = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
+                    "AND n.kind='person')")
+_FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_ABOUT_NO_PERSON if about else '') for source in (True, False) for about in (True, False)}
+# A note that gave a private fact (remember_fact private): the note itself is in the evidence, so the batch is Personal
+_PRIVATE_NOTE = ("SELECT 1 FROM facts f JOIN decisions d ON d.id=f.decision_id WHERE f.side='personal' AND d.source IN ('telegram','dashboard') "
+                 'AND d.created_at>=? LIMIT 1')
 _TAUGHT_SINCE = {form: f'SELECT * FROM facts WHERE removed_at IS NULL AND created_at>=? {only} ORDER BY created_at DESC LIMIT 40' for form, only in _FACT_FORMS.items()}
 _TAUGHT_FACTS = {form: f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {only} ORDER BY created_at DESC LIMIT ?" for form, only in _FACT_FORMS.items()}
 
@@ -577,7 +580,7 @@ def evidence(db, quality=None, current=None, accounts=None):
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts)
+    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
     voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
