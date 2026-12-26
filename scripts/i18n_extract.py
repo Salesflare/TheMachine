@@ -438,7 +438,7 @@ SERVER_TEXT = {
     'machine/app/ai_silent.py': ['TEXT', 'LIMIT_TEXT'],  # Needs you's line for an AI that finished no review for days
     'machine/app/tool_sign_ins.py': ['WHY', 'OTHER'],
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
-    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
+    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text', 'again_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING', 'TOKEN_LABELS'],
     'machine/shared_graph/core.py': ['why'],          # why a thread is shared or not, under Sharing
