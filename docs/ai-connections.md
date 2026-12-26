@@ -666,7 +666,7 @@ Read connections are unaffected, and so is a Read & edit one with Messages off.
 
 ## Events
 
-MCP Events (webhook delivery, `machine/ai/events.py`): an AI subscribes to an event and the Machine wakes it with a signed
+MCP Events (webhook delivery, `machine/ai_events.py`): an AI subscribes to an event and the Machine wakes it with a signed
 request when one happens, so ChatGPT (and later any MCP client) can start on new work without being asked. Generic: no
 client is special-cased.
 
