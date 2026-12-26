@@ -1,4 +1,130 @@
 {
+ "2026-12-25": {
+  "added": [
+   {
+    "text": "Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages",
+    "refs": [
+     "o3905"
+    ]
+   },
+   {
+    "text": "Sign in to ChatGPT for The Machine on your own computer with a paid plan",
+    "refs": [
+     "o3903"
+    ]
+   },
+   {
+    "text": "Move, rename, or share Drive files and manage calendar events with one approval",
+    "refs": [
+     "o3901"
+    ]
+   },
+   {
+    "text": "Without OpenClaw, voice messages can use your speech model, Included AI, or this computer",
+    "refs": [
+     "o3909"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Do it runs faster",
+    "refs": [
+     "o3915"
+    ]
+   },
+   {
+    "text": "AI settings make sign-in and usage limits clearer, and keep selected tabs visible",
+    "refs": [
+     "o3913",
+     "o3911",
+     "o3909"
+    ]
+   },
+   {
+    "text": "To-do status answers and conversation reviews get answers faster",
+    "refs": [
+     "o3911",
+     "o3909",
+     "o3893"
+    ]
+   },
+   {
+    "text": "Routines start sooner, run on time during reviews, and respond to failed GitHub checks",
+    "refs": [
+     "o3905",
+     "o3903"
+    ]
+   },
+   {
+    "text": "Google sign-in reconnects automatically across your computer, phone, and desktop app",
+    "refs": [
+     "o3895"
+    ]
+   },
+   {
+    "text": "Google access recovery gives one clear reconnect request and retries automatically",
+    "refs": [
+     "o3901"
+    ]
+   },
+   {
+    "text": "Results use your language, even with smaller AI models or messages in another language",
+    "refs": [
+     "o3901"
+    ]
+   },
+   {
+    "text": "The Team view loads faster",
+    "refs": [
+     "o3893"
+    ]
+   },
+   {
+    "text": "Deleting or excluding messages and permanently deleted mail no longer slows the app",
+    "refs": [
+     "o3895",
+     "o3893"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Talk replies stay in order and Talk remains available after restarts",
+    "refs": [
+     "o3915",
+     "o3909"
+    ]
+   },
+   {
+    "text": "Clicks no longer get lost while the to-do list refreshes",
+    "refs": [
+     "o3911"
+    ]
+   },
+   {
+    "text": "To-dos paused by an Included AI limit resume automatically when access returns",
+    "refs": [
+     "o3913"
+    ]
+   },
+   {
+    "text": "To-dos no longer close too early when a message only appears handled",
+    "refs": [
+     "o3901"
+    ]
+   },
+   {
+    "text": "Watch audio is transcribed once; phone upload fix is coming in a future version",
+    "refs": [
+     "o3913"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "a3cef4c7a5112ef04beb6ebc91abfac3114a0f9e",
+  "release": null
+ },
  "2026-12-24": {
   "added": [
    {
