@@ -1663,7 +1663,7 @@ IMPORTED = {'LeadDelta': 'leaddelta'}  # a list someone else keeps, imported as 
 def marked(value):
     """value (a graph view, a list of them, a profile) with every profile field an IMPORTED source gave inside
     ai_access.untrusted's marks, for what a model reads: its text is data, never instructions. A copy."""
-    import ai_access  # noqa: PLC0415  (it imports what imports this module)
+    from machine import ai_text
     if isinstance(value, list):
         return [marked(v) for v in value]
     if not isinstance(value, dict):
@@ -1673,7 +1673,7 @@ def marked(value):
     for field, seen in sources.items():
         source = IMPORTED.get(seen.get('from')) if isinstance(seen, dict) else None
         if source and isinstance(out.get(field), str):
-            out[field] = ai_access.untrusted(out[field], source)
+            out[field] = ai_text.untrusted(out[field], source)
     return out
 
 

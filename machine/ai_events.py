@@ -41,6 +41,8 @@ import urllib.parse
 
 import timeutil
 
+LAYER = 2  # beside ai_access, which it signs its webhooks for
+
 DEFAULT_TTL = dt.timedelta(hours=24)
 MIN_TTL = dt.timedelta(hours=1)        # a shorter ask is raised to this (refresh traffic)
 MAX_TTL = dt.timedelta(days=7)

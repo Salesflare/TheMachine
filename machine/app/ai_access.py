@@ -24,7 +24,7 @@ import uuid
 
 import ai_access
 from machine.ai import apps as ai_apps
-from machine.ai import events as ai_events
+from machine import ai_events
 from machine.ai import experience as ai_experience
 from machine.learning import ai_learnings
 from machine.ai import meetings as ai_meetings
@@ -297,7 +297,7 @@ class AiApp:
         with self.store.connect() as db:
             return self.ai_view(db)
 
-    # ------------------------------------------------------------------ MCP Events (machine/ai/events.py)
+    # ------------------------------------------------------------------ MCP Events (machine/ai_events.py)
 
     def ai_events_worker(self):
         """Every AI_EVENTS_EVERY seconds: each live subscription's new events into the outbox, and the outbox out.
