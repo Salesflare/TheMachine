@@ -99,7 +99,9 @@ try{
   // a link from an email or Telegram, and a tapped notification, open the sheet; an old one with nothing to do says so
   needs=[need('chatgpt')];next={state:'code',code:'QX7K-M42TD',url:DEVICE};state={state:'none'};
   await page.goto('about:blank');await page.goto(base+'/#signin-ai=chatgpt');await sheet.getByText('QX7K-M42TD').waitFor({timeout:15000});
-  await page.evaluate(()=>{document.querySelector('#ai-sheet .snooze-heading button').click();location.hash='chat=ai-signin-chatgpt';dispatchEvent(new HashChangeEvent('hashchange'))});  // in the very moment it closesawait sheet.getByText('QX7K-M42TD').waitFor();await press('Close').click();
+  // a link in the very moment the sheet closes
+  await page.evaluate(()=>{document.querySelector('#ai-sheet .snooze-heading button').click();location.hash='chat=ai-signin-chatgpt';dispatchEvent(new HashChangeEvent('hashchange'))});
+  await sheet.getByText('QX7K-M42TD').waitFor();await press('Close').click();
   needs=[];await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='signin-ai=claude'});await page.getByText(T('You’re signed in to {} already.','Claude')).waitFor();assert.ok(await sheet.isHidden());
   // a notification tapped on a page that was open, which doesn't know yet: it looks first, then opens
   needs=[need('claude')];state={state:'none'};next={state:'link',url:CLAUDE};await page.evaluate(()=>{location.hash='signin-ai=claude'});await claude.waitFor();assert.equal(await page.evaluate(()=>location.hash),'');await press('Not now').click();await sheet.waitFor({state:'hidden'});
