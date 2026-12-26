@@ -3,7 +3,7 @@ title: Hand to Claude Code or Codex
 area: cards
 summary: Send a coding to-do to Claude Code or Codex. The result comes back on the to-do.
 covers: hand-to-agent
-code: agent_jobs.py, agent_remote.py, dashboard.html
+code: agent_jobs.py, machine/agents/remote.py, dashboard.html
 site: Connect Codex, Add more any time, On your Machine, Other ways, On my computer
 order: 5
 ---

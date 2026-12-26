@@ -148,7 +148,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
-           'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
+           'agent_relayed': ('progress',),  # the job's progress line as last told (machine/agents/remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
            'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/change_log.py)
            'recap_items': ('line', 'data'),
