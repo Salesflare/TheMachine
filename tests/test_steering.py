@@ -260,6 +260,21 @@ class IntoTheRun(Steered):
         self.assertIn(FIRST, last.rsplit('latest_feedback, the owner', 1)[1][:400])
         self.assertIn('Interrupted before its result was known. Check what is there now', last)
 
+    def test_a_run_on_luna_stops_and_begins_again(self):
+        """It forgets what it had read before (steering.hears): the message starts a new run, and the page shows it that way."""
+        shown = []
+
+        def luna(handler, body):
+            with self.on.store.connect() as db:
+                db.execute("UPDATE runtime_runs SET model='gpt-6-luna'")
+            shown.append(self.on.action('card_chat', {'suggestion_id': self.sid}).get('steering'))
+            self.says_now(FIRST)
+            return self.notes_it(handler, body)
+        app = self.todo(luna, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual((self.heard()[-1], len(self.runs()), self.runs()[-1], shown), ([FIRST], 2, 'ok', [None]))
+        self.assertTrue(app.action('card_chat', {'suggestion_id': self.sid})['steering'])  # the new one runs on another model
+
     def test_two_files_of_the_same_name(self):
         """Each message's files are put down when the run hears it: the second quote.pdf doesn't replace the first."""
         app = self.todo(self.notes_it)

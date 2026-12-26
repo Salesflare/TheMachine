@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 
+import models
 from machine import feature_flags, talk_live
 from machine.chat import chat_draft, chat_ms
 from machine.runs import run_record
@@ -27,11 +28,23 @@ def on(config):
     return feature_flags.on(config, FLAG) and run_record.on(config)
 
 
+def hears(db, config, job_id):
+    """Whether what the owner says goes into this run. Not with GPT-6 Luna: corrected halfway through a long search it left out what it had
+    read before (right in 4 of 20 runs, against 17 of 24 when it began again; 2026-12-26). There a message starts a new run."""
+    if not on(config):
+        return False
+    row = db.execute("SELECT model FROM runtime_runs WHERE id=?", (job_id,)).fetchone() or db.execute(
+        "SELECT nullif(asked_model,'default') FROM run_attempts WHERE run_id=? ORDER BY attempt DESC LIMIT 1", (job_id,)).fetchone()
+    return 'luna' not in (row and row[0] or models.openclaw_model(config) or '')
+
+
 def takes(db, config, suggestion_id, decision_id, source, early):
     """Whether this message goes into the run that works now, which then stays."""
-    return (on(config) and source in ('dashboard', 'telegram') and not early and not str(decision_id).startswith('handoff-checkin')
-            and db.execute("""SELECT 1 FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND p.status='running' AND p.action_id IS NULL
-                AND r.finished_at IS NULL AND r.saved_at IS NULL AND r.held IS NULL AND r.slack_resume_at IS NULL""", (suggestion_id,)).fetchone() is not None)
+    if not on(config) or source not in ('dashboard', 'telegram') or early or str(decision_id).startswith('handoff-checkin'):
+        return False
+    row = db.execute("""SELECT p.job_id FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND p.status='running' AND p.action_id IS NULL
+                AND r.finished_at IS NULL AND r.saved_at IS NULL AND r.held IS NULL AND r.slack_resume_at IS NULL""", (suggestion_id,)).fetchone()
+    return bool(row) and hears(db, config, row[0])
 
 
 def told(db):
