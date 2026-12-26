@@ -48,6 +48,7 @@ from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
 from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, openclaw_use, run_status, staged_files
+from machine import reply_target
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -239,7 +240,7 @@ def card_sources(db, suggestion_id):
 def note_rules():
     """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
     In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
-    return f'''- A save that leaves next_actions out keeps the drafts and steps the card has; drop_draft:true takes them off, when the owner no longer wants them or did it themselves, not for a snooze or a reminder alone.
+    return f'''- A save that leaves next_actions out keeps the drafts and steps the card has; drop_draft:true takes off those the save leaves out, when the owner no longer wants them or did it themselves, not for a snooze or a reminder alone. With several there, drop_draft:[...] names those, as the line Ready on this to-do now does; the others stay as they are.
 - A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
 - {corrections.PROMPT}{ROUTINES_PROMPT}'''
 
@@ -1144,11 +1145,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def ready_line(self, job):
         """What the to-do has ready now, so the answer never speaks of a draft that isn't there."""
         try:
-            with self.store.connect() as db:kinds=[a['kind'] for a in action_effects.ready_steps(db,job['suggestion_id'])]
+            with self.store.connect() as db:ready=[reply_target.named(a) for a in action_effects.ready_steps(db,job['suggestion_id'])]
         except (sqlite3.Error, ValueError) as error:
             LOG.error('ready line error=%s',type(error).__name__)
             return ''
-        return '\n\nReady on this to-do now: '+(', '.join(kinds) or 'no draft or step')+'.'
+        return '\n\nReady on this to-do now: '+('; '.join(ready) or 'no draft or step')+'.'
 
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what

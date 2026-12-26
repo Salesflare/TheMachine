@@ -141,18 +141,35 @@ def fields(found):
     return {k: v for k, v in found.items() if k not in ('name', 'from', 'people')}
 
 
+def named(step):
+    """A ready step in a few words for the model: 'email to sam@example.com "Your receipt"', 'finish "Confirm document cleanup"'."""
+    who = step.get('to_name') or ', '.join(step.get('to') or ())
+    what = step.get('subject') or ('' if who else next_actions.label(step))
+    return (step['kind'] + (f' to {who[:80]}' if who else '') + (f' "{what[:60]}"' if what else ''))
+
+
+def by_name(ready, names):
+    """The ready steps a run names (`named`, or a part of it that only one has)."""
+    found = []
+    for name in names if isinstance(names, list) else [names]:
+        said = ' '.join(str(name).lower().split())
+        same = [a for a in ready if said and said in ' '.join(named(a).lower().split())]
+        if len(same) != 1:
+            raise ValueError(f'drop_draft names no single one: "{str(name)[:120]}". Copy the names from: {"; ".join(map(named, ready))}')
+        found += same
+    return found
+
+
 def left_out(ready, given):
-    """(the ready steps a new result leaves out, its own steps that are new): each step given stands for one ready step at most, the
+    """The ready steps a new result leaves out: each step given stands for one ready step at most, the
     one with its subject or place (step_target) first, else one to the same person. Other kinds than messages go by their kind."""
-    left, new = list(ready), []
+    left = list(ready)
     who = lambda a: {str(t).lower() for t in a.get('to') or ()}
     subject = lambda a: bare_subject(a.get('subject')).lower()
     alike = (lambda a, b: a['kind'] == b['kind'] and (next_actions.step_target(a) == next_actions.step_target(b) or a['kind'] not in next_actions.SEND_KINDS)
              and subject(a) == subject(b), lambda a, b: bool(subject(a)) and subject(a) == subject(b) or bool(who(a) & who(b)))
     for step in given:
         same = next((r for test in alike for r in left if test(step, r)), None)
-        if same is None:
-            new.append(step)
-        else:
+        if same is not None:
             left.remove(same)
-    return left, new
+    return left

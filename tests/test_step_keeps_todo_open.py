@@ -176,11 +176,28 @@ class StepKeepsTodoOpen(unittest.TestCase):
 
     def test_an_ordinary_chat_turn_still_drops_what_the_owner_no_longer_wants(self):
         self.ready([CLEANUP, self.draft()])
-        job = self.say('skip the doc, just the email', 'chat-skip')
-        self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'body': 'Only the reply now.',
-                                      'next_actions': [self.draft()], 'outcome': 'needs_you', 'needs': 'check the draft and send it',
-                                      'note_kind': 'new_ask'})
+        self.only('skip the doc, just the email', self.draft(), True)
         self.assertEqual(list(self.steps()), ['Send'])
+
+    def test_and_the_other_way_around(self):
+        self.ready([CLEANUP, self.draft()])
+        self.only('no email, just the doc', CLEANUP, True)
+        self.assertEqual(list(self.steps()), ['Confirm document cleanup'])
+
+    def test_a_step_that_was_only_forgotten_stays(self):
+        self.ready([CLEANUP, self.draft()])
+        self.only('make the email shorter', self.draft(), False)
+        self.assertEqual(set(self.steps()), {'Send', 'Confirm document cleanup'})
+
+    def only(self, words, step, drop):
+        """A chat turn that saves this step alone: it is asked about the other one, which is still there, and says whether it goes."""
+        job = self.say(words, 'chat-skip')
+        save = {'suggestion_id': self.sid, 'job_id': job, 'body': 'Only this one now.', 'next_actions': [step], 'outcome': 'needs_you',
+                'needs': 'check it', 'note_kind': 'new_ask'}
+        with self.assertRaisesRegex(ValueError, 'drop_draft:false.*drop_draft:true'):
+            self.app().action('prepare', save)
+        self.assertEqual(len(self.steps()), 2)
+        self.app().action('prepare', {**save, 'drop_draft': drop})
 
     def test_which_steps_count_as_the_same(self):
         email = {'kind': 'email', 'to': ['Pat@example.com']}
