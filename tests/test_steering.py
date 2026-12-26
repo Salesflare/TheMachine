@@ -406,6 +406,42 @@ class IntoTheRun(Steered):
         self.assertEqual((before['steer'], 'read_at' in before, after['steer'], after['at']), ('waiting', False, 'read', before['at']))
         self.assertGreater(after['read_at'], after['at'])
 
+    def test_the_open_chat_follows_the_run_without_openclaw(self):
+        """As the page asks it, with the last cursor: its step, the message and that it was read, and the end, from our own record alone."""
+        seen = []
+
+        def asks():
+            found = self.on.card_chat(self.sid, seen[-1]['cursor'] if seen else None)
+            items = found['items'] if 'items' in found else seen[-1]['items']
+            seen.append({**found, 'items': items, 'whole': 'items' in found, 'you': [i.get('steer') for i in items if i['kind'] == 'you']})
+
+        def middle(handler, body):
+            asks()
+            with mock.patch.object(run_record, 'chat_messages', side_effect=AssertionError('nothing is new, so the conversation is not read again')):
+                asks()
+            self.says_now(FIRST)
+            asks()
+            self.on.own_loop().tell_runs()
+            return [calls('events', 2, ids=[1], account_ids=['all'])]
+
+        def last(handler, body):
+            for _ in range(200):
+                asks()
+                if seen[-1]['you'] == ['read']:
+                    break
+                time.sleep(0.02)
+            return self.notes_it(handler, body)
+        app = self.todo(self.look(1), middle, last)
+        app.config['openclaw_off'] = True
+        self.to_the_end(app)
+        going = list(seen)
+        asks()
+        self.assertFalse([s for s in seen if s.get('unavailable')])
+        self.assertEqual([s['whole'] for s in going[:3]], [True, False, True])
+        self.assertEqual([s['you'] for s in (going[0], going[1], going[2], going[-1])], [[], [], ['waiting'], ['read']])
+        self.assertTrue(all(s['active'] and s['step']['title'] for s in going))
+        self.assertEqual((seen[-1]['active'], seen[-1]['whole'], [i['kind'] for i in seen[-1]['items']][-2:]), (False, True, ['you', 'reply']))
+
     def chat(self):
         with self.on.store.connect() as db:
             owner, _ = self.on.card_chat_service(db, self.sid)
