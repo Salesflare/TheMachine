@@ -106,9 +106,19 @@ def index(db):
 
 # --- reading and changing one ---------------------------------------------------------------------------------------
 
-def sources(app, db):
+def sources(app, db, wanted=None):
+    """What there is to show: what The Machine keeps itself first (machine/app/page_own.py), then the connected services' numbers. wanted: only
+    the sources a page uses (used)."""
     withheld = event_store.message_check(db, app.config)
-    return figures.connected(app, db, withheld), withheld
+    data = figures.connected(app, db, withheld)
+    return dict(data, services={**app.page_own(db, wanted), **data['services']}, boards=app.page_boards(db)), withheld
+
+
+def used(db, node):
+    """The sources of a page's blocks, or None when it has no blocks yet: then all there is."""
+    row = note_pages.living(db, note_pages.parse_id(node))
+    blocks = json.loads(row['data'] or '{}').get('blocks') if row else None
+    return {'/'.join(i.split('/')[:2]) for b in blocks for i in (b.get('metric'), b.get('table'), *(b.get('metrics') or ())) if i} if blocks else None
 
 
 def shown(app, db, page, data, withheld):
@@ -137,7 +147,11 @@ def starts(data):
     """Sentences an empty page offers, each one that works with what is connected."""
     out = []
     for s in data['services'].values():
-        metric = next(iter(s['metrics'].values()))
+        if s['service'] == 'board' and not out:  # the one that changed last
+            out.append(t('Who is moving through {}', s['name']))
+        metric = next((m for m in s['metrics'].values() if m['series']), None)
+        if not metric:
+            continue
         rival = next((b for b in metric['series'] if b != s['own']), None)
         out.append(t('{} against {}, last 30 days', metric['name'], rival) if rival else t('{}, last 30 days', metric['name']))
     return out[:3]
@@ -153,8 +167,8 @@ def why(cannot, data, page, request):
         if service in data['reading']:
             return dict(why='reading', service=service, name=data['reading'][service])
         return dict(why='connect', service=service, name=data['not_connected'][service]['name']) if service in data['not_connected'] else dict(why='data')
-    if kind == 'brand' and data['services']:
-        s = next(iter(data['services'].values()))
+    s = next((s for s in data['services'].values() if s['own']), None)
+    if kind == 'brand' and s:
         return dict(why='brand', what=what, name=s['name'], has=', '.join(b for b in next(iter(s['metrics'].values()))['series'] if b != s['own']))
     if kind == 'same':
         block = next((b for b in page['blocks'] if b['key'] == what), None)
@@ -170,7 +184,10 @@ def why(cannot, data, page, request):
 
 def comparing(what, data, page):
     """Why there is no period before next to what they named, and which tables do have it."""
-    tables = shape.names(data)[1]
+    metrics, tables = shape.names(data)
+    if what in metrics and metrics[what]['metrics'][what].get('count'):  # shows it by itself
+        block = next((b for b in page['blocks'] if what in (b.get('metrics') or ())), None)
+        return dict(why='same', what=shape.name(block, data)) if block else dict(why='unsaid')
     if what in tables and tables[what]['tables'][what].get('compares'):
         there = any(b.get('table') == what for b in page['blocks'])
         return dict(why='same', what=tables[what]['tables'][what]['name']) if there else dict(why='unsaid')
@@ -284,7 +301,7 @@ def act(app, args):
         if op in ('drop', 'back'):
             note_pages.remove_living(db, note_pages.parse_id(node), timeutil.now() if op == 'drop' else None)
             return {}
-        data, withheld = sources(app, db)
+        data, withheld = sources(app, db, used(db, node) if op == 'read' else None)
         if op != 'read':
             db.execute('BEGIN IMMEDIATE')
         page = read(db, node, data)

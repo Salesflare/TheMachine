@@ -11,7 +11,7 @@ const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.lengt
 const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay||''}`)};
 // What a change did, in a few words, next to Undo
 function pgDone(done,fresh){if(fresh&&done.some(d=>d[0]==='added'))return t('Page made');if(done.length>1)return t('{} changes made',done.length);
- const [what,x]=done[0];if(what==='period')return pgDays(x);const b=pgBlock(x),name=b&&pgName(b);
+ const [what,x]=done[0];if(what==='period')return pgDays(x);if(what==='source')return t('Now about {}',x);const b=pgBlock(x),name=b&&pgName(b);
  return what==='added'?t('Added: {}',name):what==='removed'?t('Removed: {}',x):what==='moved'?t('Moved: {}',name):what==='renamed'?t('Renamed'):t('Changed: {}',name)}
 // The one way a page changes: ops from a tap, or the owner's sentence (say). quiet: their own typing, already on screen
 async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.length,r=await pgPost({op:'shape',id,...ask});
@@ -77,6 +77,7 @@ async function pgTicked(b,i,done){const x=b.items[i];if(!x.todo)return pgDo({ops
  await decidePost(x.todo,{choice:done?'complete':'reopen',feedback:'',decision_id:crypto.randomUUID()});x.done=done;refresh()}
 document.addEventListener('change',e=>{const x=e.target;if(pgView.hidden||!pagesShown||!x.dataset)return;const b=pgBlock(x.closest('[data-key]')?.dataset.key);
  if('pgDays' in x.dataset)pgDo({ops:[b?{op:'set',key:b.key,days:+x.value}:{op:'period',days:+x.value}]}).catch(pgOops);
+ if('pgBoard' in x.dataset)pgDo({ops:[{op:'source',from:x.dataset.pgBoard,to:x.value}]}).catch(pgOops);
  if('pgDone' in x.dataset)pgTicked(b,+x.dataset.pgDone,x.checked).catch(err=>{x.checked=!x.checked;pgOops(err)})});
 // Dragged by its ⋯, a block moves with the finger; a tap (under 6px) opens its menu
 {let d=null;
