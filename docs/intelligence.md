@@ -1445,7 +1445,7 @@ and far above, the smallest models followed what they had read last instead. So 
   in English.
 - **The owner's rule goes above it** ("always write in English"). Whether their notes hold one, the sign-in's small model says with a yes or
   no (`machine/app/draft_language.py`), a few notes at a time and once for each: the yes or no is kept, also
-  over a restart. A rule, no clear answer within 3 seconds (a later one counts for the next start),
+  over a restart, until that note or rule changes. A rule, no clear answer within 3 seconds (a later one counts for the next start),
   or a model the question isn't measured on: no language is named. Measured on made-up notes in the dashboard's languages
   (`evals/regeneration/draft_language_calibrate.py`).
 

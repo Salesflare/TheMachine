@@ -7,6 +7,7 @@ themselves. That is asked of the small model (machine/prompts/draft_language.py)
 kept (milestones, KEPT: hashes and yes or no, never a text), also over a restart. A start waits SECONDS for it at most and names nothing
 without a clear no to all of them; answers that come later are kept for the next one. The log has counts, never a text."""
 import concurrent.futures
+import contextlib
 import hashlib
 import itertools
 import json
@@ -53,47 +54,61 @@ class DraftLanguageApp:
         with self.store.connect() as db:
             notes = [f"{v['channel']}: {v['text']}" for v in self.store.voices(db)]
             rules = [r[0] for r in db.execute("SELECT text FROM facts WHERE kind='draft' AND removed_at IS NULL ORDER BY id")]
-        groups = ['\n'.join(some) for some in (*((note,) for note in notes), *itertools.batched(rules, TOGETHER))]
-        if not groups:
-            return False
-        model = small_model(self.config)
-        if not model or model[0].rpartition('/')[2] not in CALIBRATED:
-            return None
-        texts = {hashlib.sha256(f'{model[0]}\n{draft_language_prompt(text)}'.encode()).hexdigest()[:32]: text for text in groups}
+        model = small_model(self.config) if notes or rules else None
+        if model and model[0].rpartition('/')[2] not in CALIBRATED:
+            model = None
+        key = lambda text: hashlib.sha256(f'{model and model[0]}\n{draft_language_prompt(text)}'.encode()).hexdigest()[:32]  # noqa: E731
         kept = self.languages_kept() | self.languages_told()
-        new = {key: text for key, text in texts.items() if key not in kept}
+        single = {key(text) for text in notes + rules}
+        still = [text for text in rules if kept.get(key(text)) is not False]  # a rule that got its no isn't asked again when another one changes
+        groups = {key('\n'.join(some)): some for some in (*((note,) for note in notes), *itertools.batched(still, TOGETHER))}
+        stale = set(kept) - single - set(groups)
+        if (notes or rules) and not model:
+            return None
+        new = {k: some for k, some in groups.items() if k not in kept}
+        waiting = self.ask_notes(new, {k: [key(text) for text in some] for k, some in new.items()}, model) if new else []
+        if new or stale:
+            threading.Thread(target=self.keep_languages, args=(waiting, single | set(groups)), name='draft-language-kept', daemon=True).start()
         if new:
-            waiting = self.ask_notes(new, model)
-            threading.Thread(target=self.keep_languages, args=(waiting, set(texts)), name='draft-language-kept', daemon=True).start()
             concurrent.futures.wait(waiting, SECONDS)
             kept |= self.languages_told()
-            LOG.info('draft language groups=%d asked=%d known=%d rules=%d', len(texts), len(new), sum(k in kept for k in texts), sum(kept.get(k) is True for k in texts))
-        found = [kept.get(key) for key in texts]
+            LOG.info('draft language groups=%d asked=%d rules=%d', len(groups), len(new), sum(kept.get(k) is True for k in groups))
+        found = [True if kept.get(k) else False if all(kept.get(key(text)) is False for text in some) else None for k, some in groups.items()]
         return True if True in found else None if None in found else False
 
-    def languages_kept(self):
-        with self.store.connect() as db:
+    def languages_kept(self, db=None):
+        with contextlib.nullcontext(db) if db else self.store.connect() as db:
             row = db.execute('SELECT detail FROM milestones WHERE name=?', (KEPT,)).fetchone()
         return json.loads(row[0] or '{}') if row else {}
 
     def languages_told(self):
-        """What the answers so far settle: a yes, or as many clear noes as TRIES."""
+        """What the answers so far settle: a yes for the notes asked together, or a no for each of them after as many clear noes as TRIES."""
         with ASKING:
-            said = self.__dict__.setdefault('languages_said', {})
-            return {key: True in answers for key, answers in said.items() if True in answers or answers.count(False) >= TRIES}
+            told = {}
+            for key, (each, answers) in self.__dict__.setdefault('languages_said', {}).items():
+                if True in answers:
+                    told[key] = True
+                elif answers.count(False) >= TRIES:
+                    told |= dict.fromkeys(each, False)
+            return told
 
     def keep_languages(self, waiting, keys):
-        """Written down once the last answer is in, off the start: a start never waits for the write lock. keys: the notes there are now."""
+        """Written down once the last answer is in, off the start: a start never waits for the write lock. keys: the notes there are now;
+        what was said about others goes."""
         concurrent.futures.wait(waiting)
         try:
-            kept = {key: value for key, value in (self.languages_kept() | self.languages_told()).items() if key in keys}
+            with ASKING:
+                for key in [k for k in self.languages_said if k not in keys]:
+                    del self.languages_said[key]
+            told = self.languages_told()
             with self.store.connect() as db:
-                note_draft_language(db, KEPT, kept)
+                db.execute('BEGIN IMMEDIATE')
+                note_draft_language(db, KEPT, {key: value for key, value in (self.languages_kept(db) | told).items() if key in keys})
         except Exception as error:  # noqa: BLE001 - asked again after a restart
             LOG.info('draft language not kept error=%s', type(error).__name__)
 
-    def ask_notes(self, groups, model):
-        """The answers under way for these notes, each asked until it has TRIES of them and never twice at the same time."""
+    def ask_notes(self, groups, each, model):
+        """The answers under way for these groups of notes (each: the keys of the notes in one), a group asked until it has TRIES of them and never twice at the same time."""
         def ask(key, text):
             answer = None
             try:
@@ -102,14 +117,14 @@ class DraftLanguageApp:
                 LOG.info('draft language error=%s', type(error).__name__)
             with ASKING:
                 if answer is not None:
-                    self.languages_said.setdefault(key, []).append(answer)
+                    self.languages_said.setdefault(key, (each[key], []))[1].append(answer)
 
         with ASKING:
             said, asked = self.__dict__.setdefault('languages_said', {}), self.__dict__.setdefault('languages_asked', {})
             pool = concurrent.futures.ThreadPoolExecutor(AT_ONCE, thread_name_prefix='draft-language')
-            for key, text in groups.items():
+            for key, some in groups.items():
                 under_way = [f for f in asked.get(key, ()) if not f.done()]
-                missing = TRIES - len(under_way) - len(said.get(key, ()))
-                asked[key] = under_way + [pool.submit(ask, key, text) for _ in range(missing)]
+                missing = TRIES - len(under_way) - len(said.get(key, ((), ()))[1])
+                asked[key] = under_way + [pool.submit(ask, key, '\n'.join(some)) for _ in range(missing)]
             pool.shutdown(wait=False)
             return [f for key in groups for f in asked[key]]

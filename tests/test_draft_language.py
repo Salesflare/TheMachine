@@ -69,6 +69,48 @@ class Named(unittest.TestCase):
         self.say = ['yes', 'yes']
         self.assertEqual((self.named(), len(self.asked)), (None, 8))
 
+    def rule(self, n, text=None):
+        self.app.store.remember_fact(text or f'For invoices of kind {n}, keep it short.', f'notes:x:{n}', kind='draft', source='notes:x')
+
+    def test_a_rule_that_goes_does_not_ask_about_the_others_again(self):
+        for n in range(20):
+            self.rule(n)
+        self.assertEqual((self.named(), len(self.asked)), ('French', 6))
+        self.kept()
+        with self.app.store.connect() as db:
+            db.execute("UPDATE facts SET removed_at='2026-12-26' WHERE id=(SELECT min(id) FROM facts)")
+        self.assertEqual((self.named(), len(self.asked)), ('French', 6))
+        self.kept()
+        self.assertEqual(len(self.app.languages_kept()), 19)  # and what was said about it is gone
+
+    def test_a_rule_that_set_a_language_and_goes_no_longer_counts(self):
+        for n in range(3):
+            self.rule(n)
+        self.say = ['yes', 'yes']
+        self.assertEqual((self.named(), self.named(), len(self.asked)), (None, None, 2))
+        self.say = ['no', 'no']
+        with self.app.store.connect() as db:
+            db.execute("UPDATE facts SET removed_at='2026-12-26' WHERE id=(SELECT max(id) FROM facts)")
+        self.assertEqual((self.named(), len(self.asked)), ('French', 4))
+        self.kept()
+        self.assertEqual(list(self.app.languages_kept().values()), [False, False])
+
+    def test_a_changed_note_lets_go_what_was_said_about_the_old_one(self):
+        self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
+        self.named()
+        self.kept()
+        before = set(self.app.languages_kept())
+        self.app.store.save_voice('Email', 'Always write in English.', 'owner')
+        self.say = ['yes', 'yes']
+        self.assertIsNone(self.named())
+        self.kept()
+        after = self.app.languages_kept()
+        self.assertEqual((list(after.values()), before & set(after)), ([True], set()))
+        self.app.store.save_voice('Email', '', 'owner')
+        self.assertEqual(self.named(), 'French')
+        self.kept()
+        self.assertEqual(self.app.languages_kept(), {})
+
     def test_no_answer_names_nothing_and_only_what_is_missing_is_asked_again(self):
         self.app.store.save_voice('Email', 'Short.', 'owner')
         for say, asked in ((['', ''], 2), ([ValueError('x'), 'maybe'], 4), (['no', ''], 6)):
