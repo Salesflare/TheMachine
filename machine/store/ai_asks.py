@@ -35,7 +35,7 @@ import re
 import secrets
 
 import ai_access
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 MINUTES = 15

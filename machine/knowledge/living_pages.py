@@ -16,8 +16,8 @@ from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 from machine import kinds, names, todo_states
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs

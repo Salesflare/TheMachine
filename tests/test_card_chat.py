@@ -18,7 +18,7 @@ import machine.model_usage as machine_model_usage
 import subprocess
 import threading
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 
 
 

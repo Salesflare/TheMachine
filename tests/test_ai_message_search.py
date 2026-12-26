@@ -8,7 +8,7 @@ from machine.search import embeddings
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.search import passages
-import timeutil
+from machine import timeutil
 from machine.app import ai_message_search as search
 from machine.store import coverage_spans, events
 from test_ai_access import Base, EMBED_CONFIG, a

@@ -28,7 +28,7 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.gmail as machine_sources_gmail
 import machine.text as machine_text
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 BROKER = 'https://cloud.example/api/microsoft/token'
 UPLOAD = 'https://outlook.office.com/upload/'
@@ -691,7 +691,7 @@ class CalendarSync(Base):
     def test_an_all_day_event_stays_on_its_date_east_and_west_of_utc(self):
         """Outlook, asked for UTC, may give an all-day event's midnight in UTC: Dec 4 23:00 for Dec 5 in Brussels, Dec 5 05:00
         in New York. It is stored on Dec 5 either way, at midnight in the owner's zone, so every page shows Dec 5."""
-        import timeutil
+        from machine import timeutil
         zone = timeutil.LOCAL_TZ
         self.addCleanup(setattr, timeutil, 'LOCAL_TZ', zone)
         day = lambda start, end, tz: {'id': 'bday', 'subject': 'Birthday party', 'isAllDay': True, 'originalStartTimeZone': tz,

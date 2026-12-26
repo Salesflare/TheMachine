@@ -17,7 +17,7 @@ import hmac
 import json
 import sqlite3
 
-import i18n
+from machine import i18n
 from machine import todo_states
 from machine.cards import ask_question, snooze_choices, snooze_due, todo_state
 from machine.config import LOG
@@ -28,7 +28,7 @@ from machine.store.core import checkpoint
 import next_actions
 from machine import talk_live
 from machine.todos import task_sync
-from timeutil import WORK_HOURS, local_tz, now
+from machine.timeutil import WORK_HOURS, local_tz, now
 from machine import todo_areas
 
 TASK_SURFACE = 'tasks_extension'

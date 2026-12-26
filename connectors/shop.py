@@ -7,7 +7,7 @@ import urllib.parse
 import uuid
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine import todo_areas
 from machine import kinds
 

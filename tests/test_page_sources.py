@@ -10,7 +10,7 @@ import machine.main as main
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures
 from machine.knowledge import page_shape
-import timeutil
+from machine import timeutil
 from connectors import rankshift, trakkr
 from machine.experiments import questions
 from machine import kinds, services

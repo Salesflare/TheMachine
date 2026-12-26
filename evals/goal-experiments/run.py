@@ -166,7 +166,7 @@ def main():
     sys.path.insert(0, args.root)
     from machine import locale_prefs
     import machine.main as main_module
-    timeutil = sys.modules['timeutil']
+    timeutil = sys.modules['machine.timeutil']
     timeutil.LOCAL_TZ = dt.timezone.utc
     timeutil.pin(NOW)
     locale_prefs._current.update(locale='en-US', language='en')

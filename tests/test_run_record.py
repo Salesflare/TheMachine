@@ -15,7 +15,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 from machine.learning import memory_use
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 
 TOKEN = 'ghp_' + 'a1B2' * 9
 SEEDS = (TOKEN, 'hunter2-made-up', '482913', '0123456789abcdef')  # a token, a password, a one-time code, a link's signature

@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 import message_seal
-import timeutil
+from machine import timeutil
 
 from machine.routines.routine_imports import TOKEN
 

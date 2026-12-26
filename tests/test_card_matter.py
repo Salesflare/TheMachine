@@ -7,7 +7,7 @@ from pathlib import Path
 import datetime as dt
 import machine.main as machine_main
 import machine.store.cards as machine_store_cards
-import timeutil
+from machine import timeutil
 
 
 def mail(source_id, thread, sender='Sam Example <sam@example.com>', when='2026-10-19T16:22:17+00:00', title='Re: Billing help'):

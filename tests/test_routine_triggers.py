@@ -15,7 +15,7 @@ import machine.main as machine_main
 from machine.routines import triggers as tr
 from machine.routines import core as rt
 from machine.skills import core as skills
-import timeutil
+from machine import timeutil
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'},
             {'id': 'p', 'service': 'gmail', 'email': 'sam@home.example', 'boundary': 'personal'}]

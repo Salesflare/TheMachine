@@ -12,7 +12,7 @@ from machine.store import done_checks, outcomes  # noqa: E402
 from machine.store.cards import return_waiting  # noqa: E402
 from machine.app import done_checks as app_checks  # noqa: E402
 from machine.sources.reading import SourceError
-import timeutil
+from machine import timeutil
 
 URL = 'https://partner.example/best-crm-tools'
 ASK = 'Happy to add Example CRM to our list at https://partner.example/best-crm-tools by Friday.'

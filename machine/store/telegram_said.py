@@ -2,7 +2,7 @@
 after a restart. A message is kept before it is answered; what was cut off is answered at the next start. Rows go after KEPT_DAYS."""
 import datetime as dt
 
-import timeutil
+from machine import timeutil
 
 KEPT_DAYS = 7
 AGAIN_MINUTES = 10  # a message a restart cut off is still answered while it is this young

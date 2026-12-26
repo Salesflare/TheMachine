@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.store import first_look  # noqa: E402
 NOW = dt.datetime(2026, 11, 9, 18, tzinfo=dt.timezone.utc)
 FILLER = [  # everyday mail around the cases, so matching works as in a real mailbox

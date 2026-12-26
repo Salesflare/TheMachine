@@ -19,7 +19,7 @@ from machine.fleet import learnings as fleet_learnings
 from machine.sources import google_api
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.fleet import mail_wake
 import next_actions
@@ -41,13 +41,13 @@ from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
 from machine.sources.reading import credential, SourceError
 from machine.learning import team_learnings
-from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
+from machine.timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 from machine import work_removal
 from machine.learning import kept_lessons
 from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
-import timeutil
+from machine import timeutil
 from machine import journal_scrub
 
 

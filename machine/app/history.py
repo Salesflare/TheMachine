@@ -49,7 +49,7 @@ from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
 from machine.sources.slack import slack_read_asked
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_areas
 
 LOG = logging.getLogger('personal-assistant')

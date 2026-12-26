@@ -7,10 +7,10 @@ import json
 import threading
 import time
 
-import i18n
+from machine import i18n
 import model_check
 import models
-import timeutil
+from machine import timeutil
 from machine import chatgpt_plan, openclaw_off, openclaw_switch
 from machine.app import ai_signin
 from machine.config import LOG

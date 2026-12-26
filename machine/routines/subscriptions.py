@@ -29,7 +29,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.routines import mail_cleanup
 from machine import todo_states
 from machine.store.review_wait import NO_REPLY, People, mail_wait

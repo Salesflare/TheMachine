@@ -43,8 +43,8 @@ import logging
 import sqlite3
 import uuid
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import todo_areas
 from ai_access import untrusted
 from machine import feature_flags, todo_states

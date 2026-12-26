@@ -6,7 +6,7 @@ whose run waits on the owner keeps that run's notification instead of queueing o
 import unittest
 
 import test_preparation as p
-import timeutil
+from machine import timeutil
 
 
 class StuckRunNotice(unittest.TestCase):

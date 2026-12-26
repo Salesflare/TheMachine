@@ -7,7 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-import i18n
+from machine import i18n
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 

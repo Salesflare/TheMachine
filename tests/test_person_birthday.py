@@ -14,9 +14,9 @@ from machine.people import crm_fields  # noqa: E402
 from machine.sources import enrichment  # noqa: E402
 from machine.people import person_birthday as pb  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from pinned import pinned  # noqa: E402
-from timeutil import local_tz  # noqa: E402
+from machine.timeutil import local_tz  # noqa: E402
 
 SAM = 'email:sam@mail.example'
 

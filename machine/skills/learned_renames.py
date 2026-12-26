@@ -22,7 +22,7 @@ from machine.skills import learned as learned_skills
 from machine.learning import loop as learning_loop
 from machine.skills import core as skills
 from machine.learning import team_learnings as tl
-import timeutil
+from machine import timeutil
 
 DONE = 'learned_renamed'  # learning_state: the pass ran ({'at', 'renamed', 'asked'}); DONE + '_tries' while no turn answers
 BATCH = 10                # skills in one model turn

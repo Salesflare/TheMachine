@@ -21,7 +21,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine import chat_files  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 from machine.runs import run_record  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.engine import host, runner, sessions  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_own_loop  # noqa: E402

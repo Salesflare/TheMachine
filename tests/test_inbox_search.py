@@ -51,7 +51,7 @@ class Search(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / 'events.sqlite'
-        clock = patch('timeutil.clock', return_value=NOW)
+        clock = patch('machine.timeutil.clock', return_value=NOW)
         clock.start()
         self.addCleanup(clock.stop)
 
@@ -135,7 +135,7 @@ class Search(unittest.TestCase):
 
 def browser_fixture(folder):
     from test_message_context import asked
-    with patch('timeutil.clock', return_value=NOW):
+    with patch('machine.timeutil.clock', return_value=NOW):
         app, ids = setup(a.Store(Path(folder) / 'events.sqlite'))
         full = object.__new__(a.App)
         full.store, full.config = app.store, app.config

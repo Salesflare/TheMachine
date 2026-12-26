@@ -25,7 +25,7 @@ import time
 
 from machine import stamps
 from machine.shared_graph import apart
-import timeutil
+from machine import timeutil
 
 PUBLISH_EVERY = 1800  # seconds: the read-and-publish part of a round (publish), unless forced or choices() moved
 REMOVAL_EVERY = 900  # seconds: at most one snapshot for deletions at the source this often (removed_at_source)

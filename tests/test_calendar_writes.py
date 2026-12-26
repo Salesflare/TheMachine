@@ -19,7 +19,7 @@ import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 import urllib
 
 cw = calendar_writes

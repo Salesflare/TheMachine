@@ -9,7 +9,7 @@ comes back and nothing is added.
 `ob` is the onboarding module its caller already loaded (as in machine/setup/google_pair.py)."""
 import datetime as dt
 import re
-import timeutil
+from machine import timeutil
 
 
 def docs(ob, config_path, args):

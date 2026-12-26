@@ -38,10 +38,10 @@ from machine.store import proposals
 from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
 from machine.fleet.shared_connectors import payment_accounts, received
-from timeutil import in_hours, is_work_day, local_tz, now
+from machine.timeutil import in_hours, is_work_day, local_tz, now
 from machine import answer_size, feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 
 # Mail that comes from a system, not a person: by address (slipped, first-look order) and by Gmail's category labels

@@ -9,7 +9,7 @@ from machine.graph import boards as graph_boards, core as graph, updates as grap
 from machine.people import crm, crm_fields, crm_import, record_log
 from machine.shared_graph import core as shared_graph
 from machine.timing import phase
-from timeutil import now
+from machine.timeutil import now
 
 
 class Same:

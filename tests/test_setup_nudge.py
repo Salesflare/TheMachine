@@ -161,7 +161,7 @@ class SetupNudge(unittest.TestCase):
 
     def test_the_app_sends_it_with_the_setup_to_do(self):
         import machine.main as machine_main
-        import timeutil
+        from machine import timeutil
         app = object.__new__(machine_main.App)
         app.store, app.config = self.store, dict(self.config, started_at=(timeutil.clock() - dt.timedelta(days=2)).date().isoformat())
         self.failed_note('whatsapp', at=timeutil.clock())
@@ -173,7 +173,7 @@ class SetupNudge(unittest.TestCase):
 
     def test_none_while_the_first_looks_ending_offers_its_own_next_steps(self):
         import machine.main as machine_main
-        import timeutil
+        from machine import timeutil
         from unittest import mock
         self.failed_note('whatsapp', at=timeutil.clock())
         for found, offered in ((None, True), ({'todos': 2}, True), ({'todos': 1}, False), ({'todos': 0}, False)):

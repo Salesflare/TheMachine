@@ -19,7 +19,7 @@ from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 import message_seal
 from machine.todos import task_sync
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 APP = 'TickTick'
 SERVICE = 'ticktick'

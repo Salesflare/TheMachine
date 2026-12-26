@@ -6,8 +6,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine.experiments import judge, ledger, questions, repository
 
 RESTATE_DAYS = 3  # a service may still add to its last days

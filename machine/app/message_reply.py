@@ -29,14 +29,14 @@ from machine.sources import chat_groups
 from machine.todos import check_now
 from machine.people import follow_ups
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 from machine.sources import mail_attachments
 from machine import mail_senders
 import next_actions
 from machine import own_addresses
 from machine.sending import signatures
 from machine.sending import slack_send
-import timeutil
+from machine import timeutil
 from machine import model_reply, owner_name, reply_target, todo_states
 from machine.app import inbox
 from machine.app.conversation import readable as conversation_readable

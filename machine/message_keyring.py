@@ -41,7 +41,7 @@ from contextlib import closing
 from pathlib import Path
 
 import message_seal
-import timeutil
+from machine import timeutil
 
 LAYER = 0  # the message key in the desktop's keyring
 
@@ -407,7 +407,7 @@ def settle(database):
     old = _decode(moving.read_bytes().strip())
     now = message_seal.load_key(database)
     if old and now and hmac.compare_digest(old, now):
-        import portable
+        from machine import portable
         portable.shred(moving)
         _sync_dir(moving.parent)
         return True
@@ -460,7 +460,7 @@ def to_file(database, say=print, keep_in_keyring=False, attempts=6, every=5):
     _sync_dir(key_file.parent)
     with_suppress(os.unlink, key_file.with_name(MOVING))
     try:
-        import portable
+        from machine import portable
         runtime = runtime_path(mark['id'])
         portable.shred(runtime)
         with_suppress(os.rmdir, runtime.parent)

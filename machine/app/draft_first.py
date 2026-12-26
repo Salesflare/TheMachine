@@ -14,7 +14,7 @@ import json
 import re
 
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 import next_actions
 import preparation_state
 from machine import model_reply, todo_states
@@ -24,7 +24,7 @@ from machine.owner_error import OwnerError
 from machine.prompts import bias, draft_change, draft_since
 from machine.store import decision_rows, judged_words
 from models import openclaw_model
-from timeutil import now
+from machine.timeutil import now
 
 CONFIG = 'draft_before_slack'
 TURN_SECONDS = 60

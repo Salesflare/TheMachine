@@ -14,7 +14,7 @@ from machine.graph import core as graph
 import machine.main as machine_main
 from machine.people import person_summary
 import test_graph as tg
-import timeutil
+from machine import timeutil
 from machine import work_removal
 from machine.export import inventory
 from test_work_removal import ACCOUNTS, event

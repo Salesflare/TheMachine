@@ -13,8 +13,8 @@ import datetime as dt
 import json
 import re
 
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 
 COMPARED = 3  # lines next to the owner's own: more can't be told apart
 BLOCKS = 20

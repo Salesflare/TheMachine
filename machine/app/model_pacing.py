@@ -23,7 +23,7 @@ import model_fallback
 import preparation_state
 from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
 from machine.upkeep import pacing
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)

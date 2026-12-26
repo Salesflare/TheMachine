@@ -14,7 +14,7 @@ import threading
 from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.cards import looks_done, plain, waits_on_others
 from machine.config import LOG
@@ -36,7 +36,7 @@ from machine import notify
 from machine import security_levels
 from machine.todos import still_needed
 from machine.learning import team_learnings
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link

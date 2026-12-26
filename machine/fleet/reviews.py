@@ -22,7 +22,7 @@ import logging
 import re
 
 from machine.fleet import requests as fleet_requests
-from i18n import t
+from machine.i18n import t
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 

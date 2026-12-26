@@ -9,7 +9,7 @@ from machine.sending import doc_writes
 from machine.sending import drive_writes
 from machine.sending import linear_writes
 import email.policy
-import portable
+from machine import portable
 import datetime
 from email.message import EmailMessage
 from email.utils import format_datetime
@@ -25,7 +25,7 @@ from machine.sending.whatsapp_send import WhatsAppTransport  # noqa: F401  (next
 from machine.sending.slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_person, slack_text
 from machine.sending import signatures
 import html
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from html.parser import HTMLParser
 import json
@@ -37,7 +37,7 @@ import re
 import subprocess
 import tempfile
 import time
-import timeutil
+from machine import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError

@@ -33,7 +33,7 @@ from machine.people import crm
 from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.store import history
-from timeutil import local_tz, now as now_iso
+from machine.timeutil import local_tz, now as now_iso
 
 PACE = {'page': 40, 'steps_per_day': 24, 'pause_minutes': (8, 20), 'hours': (9, 21)}
 REFRESH_DAYS = 7  # a new pass starts this long after the last one started

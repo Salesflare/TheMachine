@@ -23,7 +23,7 @@ import re
 import urllib.parse
 
 from ai_access import untrusted
-import i18n
+from machine import i18n
 from machine import model_reply
 from machine.experiments import judge, questions
 

@@ -14,7 +14,7 @@ from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.models import budget as model_budget
 import test_ux as ux
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main

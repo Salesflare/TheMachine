@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-import timeutil
+from machine import timeutil
 from machine.experiments import ledger, repository, results
 from machine.owner_error import OwnerError
 from test_experiments_gate import DESIGN, Case

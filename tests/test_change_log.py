@@ -18,7 +18,7 @@ from machine.store.review import REVIEW_SESSION_PREFIX
 from machine.people import person_summary
 from machine.runs import run_record
 from machine.runs import run_stamp
-import timeutil
+from machine import timeutil
 
 ANN, LEE = 'email:ann@example.com', 'email:lee@example.com'
 RUN = 'c' * 32

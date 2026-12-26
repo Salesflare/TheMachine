@@ -15,7 +15,7 @@ import logging
 
 from machine.help import chat as help_chat
 import model_service
-import i18n
+from machine import i18n
 from machine.routines import reorder
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
@@ -27,7 +27,7 @@ from machine.owner_error import OwnerError
 from machine.sources.connectors import CONNECTOR_HELPERS
 from machine.store import outcomes
 from models import background_model
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 REORDER_TIMEOUT = 120  # seconds the model call may take

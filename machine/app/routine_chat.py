@@ -18,7 +18,7 @@ import json
 import logging
 import threading
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
 import model_service
 from machine.app import passkey_notice
@@ -31,7 +31,7 @@ from machine.text import clamp
 from models import background_model, small_model
 import preparation_state
 from machine.todos import recurring
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 DOS = ('list', 'add', 'change', 'pause', 'resume', 'stop', 'run_now')

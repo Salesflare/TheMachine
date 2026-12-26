@@ -20,7 +20,7 @@ from machine.runs import result_files
 from machine.search import result_search
 from machine.runs import run_record
 from machine.search import ask as search_ask
-import timeutil
+from machine import timeutil
 
 REPORT = ('# CRM vendor research\n\nThree vendors fit a ten-person sales team. Pipedrive is the cheapest at 15 per seat. '
           'HubSpot has the best email sync but costs twice as much. Zoho needs the most setup.\n\n## Recommendation\n\n'

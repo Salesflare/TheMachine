@@ -11,7 +11,7 @@ from unittest.mock import patch
 from machine import ai_events
 from machine.learning import ai_learnings
 from machine import notify
-import timeutil
+from machine import timeutil
 from machine.cards import looks_done, todo_state
 from pinned import pinned
 from test_ai_access import WORK_PERSON, Base, a

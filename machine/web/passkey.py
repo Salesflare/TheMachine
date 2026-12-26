@@ -26,9 +26,9 @@ import threading
 import time
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
-import timeutil
+from machine import timeutil
 from machine.config import ADD_PASSKEY_NAME, AI_PASSKEYS_NAME
 from machine.credentials import vault
 

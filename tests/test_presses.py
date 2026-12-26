@@ -15,7 +15,7 @@ from machine.export import moving
 import machine.main as machine_main
 from machine.app import presses
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 from machine import work_removal
 
 

@@ -18,7 +18,7 @@ from machine.app import graph_actions
 from machine.export import coverage, inventory
 import message_seal
 from machine.runs import result_files
-import timeutil
+from machine import timeutil
 from machine import work_removal
 from seams import patch_everywhere  # noqa: E402
 

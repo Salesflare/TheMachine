@@ -7,7 +7,7 @@ import shlex
 from contextlib import contextmanager
 from pathlib import Path
 
-import portable
+from machine import portable
 from machine.setup import service
 from machine.setup import wacli_release
 

@@ -29,10 +29,10 @@ import json
 import re
 
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.learning import loop as learning_loop
 import next_actions
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 # The rule a to-do's preparation and chat turns get (assistant.preparation_prompt, chat_prompt).

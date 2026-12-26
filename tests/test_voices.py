@@ -16,7 +16,7 @@ from machine.store import outcomes  # noqa: E402
 import datetime as dt
 from machine.search import embeddings
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
@@ -25,7 +25,7 @@ import machine.prompts.bias as machine_prompts_bias
 import machine.prompts.profile as machine_prompts_profile
 import machine.store.profile as machine_store_profile
 import machine.store.voices as machine_store_voices
-import timeutil
+from machine import timeutil
 
 
 def mail(source_id, at, body, thread='t1', sender='Sam <sam@example.com>', to='Owner <owner@example.com>', labels=('INBOX',)):

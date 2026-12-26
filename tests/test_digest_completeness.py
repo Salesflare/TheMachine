@@ -19,7 +19,7 @@ from machine.delivery.push import reply_waits, waiting_count
 import machine.main as machine_main
 from machine import todo_states
 from machine import security_levels
-import timeutil
+from machine import timeutil
 
 UTC = dt.timezone.utc
 BXL = ZoneInfo('Europe/Brussels')

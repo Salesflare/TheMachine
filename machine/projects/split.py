@@ -34,7 +34,7 @@ from machine.graph import core as graph, follow as graph_follow, show as graph_s
 from machine.people import person_summary
 from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 THREADS = 40       # threads read, labeled first, then "probably part of it", newest first
 TODOS = 30
@@ -120,7 +120,7 @@ def group_items(db, node_id, owner):
     that answered (g:<its first key>, the GROUP_PARTS with most messages) and one for all the one-way groups (g:none).
     Each answered one names the open project its counterpart is with already ('join'), if any."""
     from machine.graph import board_reviews as graph_board_reviews
-    import i18n
+    from machine import i18n
     from machine.projects import spread as project_spread
     row = graph.project_row(db, node_id)
     found, _ = project_spread.groups(db, row['id'], owner)

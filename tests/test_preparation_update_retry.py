@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class UpdateRetry(unittest.TestCase):

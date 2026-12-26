@@ -15,7 +15,7 @@ from unittest import mock
 
 import assistant
 import fake_openai
-import timeutil
+from machine import timeutil
 from machine import chatgpt_plan, openclaw_switch
 from machine.app import chatgpt_own
 from machine.credentials import openclaw_side

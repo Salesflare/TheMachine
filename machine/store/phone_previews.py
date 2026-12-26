@@ -9,7 +9,7 @@ from machine.services import PHONE_READ_KINDS, android_apps
 from machine.sources.android import android_app_shown
 from machine.sources.exclusions import account_names
 from machine.text import shown_body
-from timeutil import now
+from machine.timeutil import now
 
 NOTE = 'android.notification'
 PACKAGES = android_apps()

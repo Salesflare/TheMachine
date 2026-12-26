@@ -33,7 +33,7 @@ from pathlib import Path
 
 from machine.people import follow_ups
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 import model_service
 from machine import abilities, openclaw_off, openclaw_use, steps_apart
@@ -64,7 +64,7 @@ from machine.routines import core as routines
 from machine.skills import core as skills
 from machine import todo_areas
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 RUN_SECONDS = 900  # the runner's own limit for a routine turn (preparation-run.mjs)

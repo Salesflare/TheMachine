@@ -28,9 +28,9 @@ import re
 import uuid
 
 from machine import change_log
-import i18n
+from machine import i18n
 import next_actions
-import timeutil
+from machine import timeutil
 from machine.text import encoded
 from machine import todo_states
 from machine.store import decision_rows, todo_moves

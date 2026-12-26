@@ -2,7 +2,7 @@
 import json
 import uuid
 
-import timeutil
+from machine import timeutil
 from machine import kinds as kinds_registry
 from machine import todo_states
 from machine.store import inbox_threads, thread_snoozes

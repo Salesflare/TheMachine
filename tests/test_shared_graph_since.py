@@ -12,7 +12,7 @@ from machine.shared_graph import apart
 from machine.shared_graph import since
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
 from test_shared_graph import BODY, FLEET, HEALTH, mail
-import timeutil
+from machine import timeutil
 
 
 class Since(base.SharedGraph):

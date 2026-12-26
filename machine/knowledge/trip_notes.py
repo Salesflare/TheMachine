@@ -36,10 +36,10 @@ import json
 import re
 import unicodedata
 
-from i18n import t
+from machine.i18n import t
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
-import timeutil
+from machine import timeutil
 from machine import todo_areas
 
 SCHEMA = '''

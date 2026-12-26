@@ -9,7 +9,7 @@ import agent_jobs
 import ai_access
 from machine import chat_files
 from machine import journal_scrub
-import timeutil
+from machine import timeutil
 import preparation_state
 from machine import todo_states
 from machine.browser import preparing_line

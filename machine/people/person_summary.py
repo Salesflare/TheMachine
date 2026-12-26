@@ -51,7 +51,7 @@ from machine import locale_prefs
 from machine.store import graph_promises, row_sides
 from machine.store.graph_history import live
 from machine.runs import run_stamp
-import timeutil
+from machine import timeutil
 from machine import model_reply, todo_states
 from machine.owner_error import OwnerError
 

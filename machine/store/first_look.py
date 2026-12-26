@@ -18,7 +18,7 @@ from machine.text import _address, encoded
 from machine.timing import answering, aside
 import next_actions
 from machine.todos import still_needed
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_states
 
 

@@ -15,6 +15,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from machine.owner_error import OwnerError
 
+LAYER = 0  # times and zones (a leaf)
+
 
 def _links():
     """{old name: name}: the links the system's time zone database lists in its tzdata.zi (`L <target> <link>`). Old

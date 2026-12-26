@@ -14,7 +14,7 @@ from machine import locale_prefs
 from machine.config import PROXY_KEY_NAME, ROOT, proxy_key_path
 from machine.web import comments
 from machine import todo_states
-import portable
+from machine import portable
 
 
 _DASHBOARD_VERSION = {}

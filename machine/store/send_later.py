@@ -27,7 +27,7 @@ from machine.runs import activity_log
 from machine.people import follow_ups
 from machine import grant_history
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine import mail_senders
 from machine import kinds, notify_again, todo_states
@@ -36,7 +36,7 @@ from machine.owner_error import OwnerError
 from machine.store import decision_rows, todo_moves
 from machine.text import encoded
 import next_actions
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 CHANNELS = (*kinds.SEND_LATER, 'email_demo')  # what can wait, and the demo's email, which goes nowhere
 LATE = dt.timedelta(hours=1)   # how long after its time it may still go; after that it asks

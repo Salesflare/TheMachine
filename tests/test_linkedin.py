@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import next_actions as n
 import test_ux as ux
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.app.status as machine_app_status
@@ -187,7 +187,7 @@ class LinkedInSource(unittest.TestCase):
         self.assertEqual(app.ai_message(row, 500)['text'],
                          '<untrusted source="linkedin">' + '\n'.join(MEDIA_NOTES) + '</untrusted>')
         translations = dict(zip(MEDIA_NOTES[1:], ['Foto bijgevoegd', 'Video bijgevoegd', 'Spraakbericht bijgevoegd']))
-        with patch('machine.locale_prefs.language', return_value='nl'), patch('i18n.catalog', return_value=translations):
+        with patch('machine.locale_prefs.language', return_value='nl'), patch('machine.i18n.catalog', return_value=translations):
             item, = app.inbox_page({})['items']
         self.assertEqual(item['what'], 'Foto bijgevoegd · Foto bijgevoegd · Video bijgevoegd · Spraakbericht bijgevoegd')
 

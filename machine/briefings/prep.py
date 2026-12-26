@@ -82,7 +82,7 @@ from machine.meetings import calendar_busy
 from machine.briefings import earlier_notes
 from machine.graph import core as graph
 from machine import mail_senders
-import timeutil
+from machine import timeutil
 from machine import kinds, model_reply, todo_states
 from machine.sources.calendar import event_files
 from machine.store import graph_history, graph_promises, message_view, row_sides

@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'integrations'))
 import browser_cdp  # noqa: E402
 from connectors import web_page  # noqa: E402
-import i18n  # noqa: E402
+from machine import i18n  # noqa: E402
 from machine import todo_states  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 

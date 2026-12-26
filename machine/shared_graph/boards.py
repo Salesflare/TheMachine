@@ -7,7 +7,7 @@ import json
 
 from machine.graph import core as graph
 from machine.shared_graph import kept, logos, photos, series
-import timeutil
+from machine import timeutil
 
 TEAM_AHEAD_DAYS = 14  # after a restart the team's records are read ahead when a page asked for them in the last days
 TEAM_ROWS = {'person': 60, 'org': 30, 'project': 40}  # rows per list in the Team view, closest first

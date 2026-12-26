@@ -18,7 +18,7 @@ import machine.main as machine_main
 from machine import model_reply
 import models
 import threading
-import timeutil
+from machine import timeutil
 
 GMAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}
 SLACK = {'id': 'slack', 'service': 'slack', 'transport': 'maton', 'boundary': 'work:Example', 'user_id': 'UOWNER1'}

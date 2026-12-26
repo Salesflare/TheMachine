@@ -10,7 +10,7 @@ import threading
 
 from machine.sources import browser_history
 from machine.store import events as event_store, review
-from timeutil import now
+from machine.timeutil import now
 
 CONFIG = 'other_languages'
 # In a run's start, after what a search for it found already

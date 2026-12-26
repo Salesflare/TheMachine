@@ -143,7 +143,7 @@ def seed_model(app):
 
 def seed_reply(app):
     """A sandbox-only reply to a to-do, with a deterministic stand-in for its meaning check."""
-    import timeutil
+    from machine import timeutil
     account, chat = 'home-telegram', '7041'
     at = dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=5)
     def add(n, words, stamp):

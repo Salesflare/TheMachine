@@ -15,7 +15,7 @@ import machine.main as machine_main
 from machine.routines import opportunities
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-import timeutil
+from machine import timeutil
 from pinned import pinned
 
 NOW = dt.datetime(2026, 11, 9, 9, 0, tzinfo=dt.timezone.utc)  # a Monday, in work hours

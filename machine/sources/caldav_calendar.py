@@ -135,7 +135,7 @@ def request(url, method='GET', body=None, headers=None, prefix='caldav', redirec
 
 def local_tz():
     """The owner's time zone, looked up on use: the installer imports setup before it checks ASSISTANT_TIMEZONE."""
-    from timeutil import local_tz as zone  # noqa: PLC0415 - timeutil reads the zone when it loads
+    from machine.timeutil import local_tz as zone  # noqa: PLC0415 - timeutil reads the zone when it loads
     return zone()
 
 

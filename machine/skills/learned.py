@@ -46,7 +46,7 @@ import urllib.parse
 from machine import mail_senders
 from machine.skills import core as skills
 from machine.learning import team_learnings as tl
-import timeutil
+from machine import timeutil
 
 SUCCESS = ('done', 'your_step', 'needs_you', 'waiting')  # outcomes of a run that got its task done (or ready for the owner)
 OPENING = ('read', 'file_fetch', 'skills_read', 'exec', 'bash', 'shell', 'shell_command', 'exec_command', 'local_shell')  # calls that open a file

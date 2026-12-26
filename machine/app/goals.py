@@ -15,7 +15,7 @@ from machine import locale_prefs
 from machine.people import person_summary
 from machine.todos import priority
 from machine.people import responsibilities
-import timeutil
+from machine import timeutil
 from machine.experiments import ledger
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself

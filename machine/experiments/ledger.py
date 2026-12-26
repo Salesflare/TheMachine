@@ -32,11 +32,11 @@ import json
 import uuid
 
 from machine.routines import goals
-import i18n
+from machine import i18n
 import message_seal
 import next_actions
 from machine.people import responsibilities
-import timeutil
+from machine import timeutil
 from machine import feature_flags, todo_states
 from machine.experiments import repository
 from machine.owner_error import OwnerError

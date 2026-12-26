@@ -68,7 +68,7 @@ from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from machine.sources.reading import gog_read, SourceError
-from timeutil import local_day, local_tz, now
+from machine.timeutil import local_day, local_tz, now
 from machine import work_removal
 from machine.owner_error import OwnerError
 
@@ -650,7 +650,7 @@ class GraphActionsApp:
         person (Store.owner_card, on their page), its email draft checked like any (next_actions.validate, with the From
         choices Review and send offers), so the dashboard opens it in the send dialog every email uses. Nothing is sent
         here: Send there is Store.confirm_action, as for any draft. An open one for the same person is opened again."""
-        import i18n
+        from machine import i18n
         import next_actions
         from machine import own_addresses
         if not owner_dashboard:

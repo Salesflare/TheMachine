@@ -6,10 +6,10 @@ import sys
 
 from machine import change_log
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.meetings import meeting_notes
-import timeutil
+from machine import timeutil
 from machine import kinds
 from machine.store import browsing_refs
 

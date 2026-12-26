@@ -14,7 +14,7 @@ from machine.store.review import REVIEW_SESSION_PREFIX
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.skills import core as skills
-import timeutil
+from machine import timeutil
 
 ANN, LEE = 'email:ann@example.com', 'email:lee@example.com'
 RUN = 'a' * 32

@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 import assistant
-import i18n
+from machine import i18n
 from machine import claude_signin
 from machine.app import ai_signin
 from machine.app import status as machine_app_status

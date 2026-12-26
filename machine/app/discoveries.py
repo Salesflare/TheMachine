@@ -13,7 +13,7 @@ only shows its finds. A pass that fails in any way ends its run as didn't work, 
 import logging
 
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 import model_service
 from machine.routines import discoveries
 from machine.graph import core as graph
@@ -22,7 +22,7 @@ from machine.routines import core as routines
 from machine import model_reply, openclaw_cli, signin_search
 from machine.sources import enrichment
 from models import background_model
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 120  # seconds a model call may take

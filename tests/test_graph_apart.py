@@ -15,7 +15,7 @@ from machine.graph import apart
 from machine import openclaw_cli, timing
 from machine.app import graph_actions
 from machine.search import embeddings, local
-import timeutil
+from machine import timeutil
 import machine.main as machine_main
 
 CONFIG = {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}

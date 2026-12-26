@@ -19,7 +19,7 @@ import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 from pinned import pinned
 
 

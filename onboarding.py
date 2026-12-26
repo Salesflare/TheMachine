@@ -32,7 +32,7 @@ from contextlib import closing
 from pathlib import Path
 
 import message_seal
-import portable
+from machine import portable
 from machine.setup import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
@@ -1444,7 +1444,7 @@ def step_salesflare(config, account, ui):
 
 
 def step_whatsapp(config, account, ui):
-    import timeutil
+    from machine import timeutil
     wacli = settle(config, 'wacli') or install_wacli(config, ui)
     if not wacli:
         raise SetupError('WhatsApp is not installed on this Machine',
@@ -1996,7 +1996,7 @@ def step_plugin(config, account, ui):
 def step_ticktick(config, account, ui):
     from machine import abilities
     from connectors import ticktick
-    from timeutil import clock
+    from machine.timeutil import clock
 
     def keep(value):
         plain = ticktick.TOKEN.fullmatch(value) and not value.startswith(('{', 'sealed:'))
@@ -2376,7 +2376,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     Microsoft tenant the grant names (tid) and the domains of Work Fleet teammates (team_domains); nobody can be asked
     here, so a doubt is Personal, a guess, which scope_check.py checks against the mail once it is in. Returns
     {'ok', 'name'}."""
-    import timeutil
+    from machine import timeutil
     from machine.fleet import core as fleet
     from machine.sources import mail_grants
     name = GRANT_LABELS[provider]
@@ -2595,7 +2595,7 @@ def healthy(config, timeout=0):
 
 
 def now():
-    import timeutil
+    from machine import timeutil
     return timeutil.clock().isoformat()
 
 
@@ -2625,7 +2625,7 @@ def database(config):
 
 def first_sync(config, account_ids, since, ui, wait=90):
     """Wait for each account's first sync after `since` and show what came in. Read-only."""
-    import timeutil
+    from machine import timeutil
     ui.say('First sync (Ctrl+C stops waiting; syncing goes on in the background):')
     deadline, seen = time.monotonic() + wait, {}
     try:
@@ -2898,7 +2898,7 @@ def offer_user_md(config, ui, workspace=None):
 # ---------------------------------------------------------------- doctor
 
 def ago(stamp):
-    import timeutil
+    from machine import timeutil
     try:
         seconds = (timeutil.clock() - dt.datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))).total_seconds()
     except ValueError:
@@ -2913,7 +2913,7 @@ def ago(stamp):
 def doctor(config_path, workspace=None):
     """Every check as (mark, text, fix): ✓ fine, ! worth a look, ✗ broken. Contacts none of your
     accounts (only your own dashboard address); source health comes from the service's own sync records."""
-    import timeutil
+    from machine import timeutil
     results = []
     add = lambda mark, text, fix='': results.append((mark, text, fix))
     try:

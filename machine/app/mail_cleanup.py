@@ -44,7 +44,7 @@ from email.utils import make_msgid
 import browser_login
 from machine.help import chat as help_chat
 import model_service
-import i18n
+from machine import i18n
 from machine.routines import mail_cleanup
 from machine.sources import ms_graph
 import next_actions
@@ -60,7 +60,7 @@ from models import background_model
 from machine.sources.reading import credential, gog_read
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 # The list's unsubscribe, and who sent the mail: a list that relayed it (a Google Group, a Microsoft 365 group,

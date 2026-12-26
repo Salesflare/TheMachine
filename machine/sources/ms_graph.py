@@ -40,7 +40,7 @@ import hashlib
 import logging
 import http.client
 import itertools
-import portable
+from machine import portable
 import json
 from machine.sources import mail_grants
 import os
@@ -324,7 +324,7 @@ def _retry_after(headers):
 
 def connected_age(config, account):
     """Seconds since a broker account was (re)connected (its "connected_at"); None when unknown."""
-    import timeutil
+    from machine import timeutil
     try:
         stamp = account.get('connected_at') if account.get('transport') == 'broker' else None
         return timeutil.clock().timestamp() - dt.datetime.fromisoformat(stamp).timestamp() if stamp else None
@@ -335,7 +335,7 @@ def connected_age(config, account):
 def connected_since(config, account, since):
     """True when the account was connected again after `since` (an ISO time): its own-app sign-in written again, or
     the broker account connected again."""
-    import timeutil
+    from machine import timeutil
     try:
         when = (credential_path(config, account).stat().st_mtime if account.get('transport') == 'graph'
                 else timeutil.clock().timestamp() - connected_age(config, account))
@@ -610,7 +610,7 @@ def _fingerprint(key):
 def checked_identity(config, account):
     """The address /me gave for this connection and until when it holds, for the sync to keep with its checkpoint
     ({key, address, until}), so a restart during a /me outage reads on. None when not checked or no longer valid."""
-    import timeutil
+    from machine import timeutil
     key = _connection_key(config, account)
     with _lock:
         known = _identities.get(key)
@@ -622,7 +622,7 @@ def checked_identity(config, account):
 def restore_identity(config, account, saved):
     """A checkpoint's checked address (checked_identity) back in the cache after a restart: only for this same connection
     (a reconnect, a changed credential or another address is another key), only while it still holds, never longer."""
-    import timeutil
+    from machine import timeutil
     if not isinstance(saved, dict) or not saved.get('address') or not isinstance(saved.get('until'), str):
         return
     key = _connection_key(config, account)
@@ -1031,7 +1031,7 @@ def sent_reply_time(config, credential, account, message_id, known):
 
 def gmail_call(config, credential, account, method, params):
     """The Gmail reads the app makes, answered from Graph. The history cursor is a time: messages changed since."""
-    import timeutil
+    from machine import timeutil
     params = dict(params or {})
     if method == GONE_METHOD:
         return {'gone': gone(config, credential, account, params.get('messages') or [], _stamp(params['after']))}

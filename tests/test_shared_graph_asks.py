@@ -13,7 +13,7 @@ import test_shared_graph as shared
 from machine.graph import core as graph
 from machine.shared_graph import core as sg
 from machine.shared_graph import kept, private, series
-import timeutil
+from machine import timeutil
 
 FLEET, ago, mail = shared.FLEET, shared.ago, shared.mail
 VERA, LEE, ZOE, BO = 'vera@secret.example', 'lee@client.example', 'zoe@gmail.com', 'bo@buyer.example'

@@ -18,7 +18,7 @@ import datetime as dt
 import re
 
 from machine.learning import team_learnings
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS help_topics(day TEXT NOT NULL,topic TEXT NOT NULL,answered INTEGER NOT NULL,n INTEGER NOT NULL,
   PRIMARY KEY(day,topic,answered));'''

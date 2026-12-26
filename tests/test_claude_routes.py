@@ -18,7 +18,7 @@ from machine.models import claude_print
 from machine.learning import missed_work
 import model_check
 import models
-import timeutil
+from machine import timeutil
 from machine.ai import photo_reading
 from machine.sources import whatsapp_images
 import machine.main as machine_main

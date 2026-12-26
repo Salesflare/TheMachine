@@ -51,10 +51,10 @@ from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
-import portable
+from machine import portable
 from machine.sources import reading as sources
 from machine.todos import task_sync
-import timeutil
+from machine import timeutil
 from machine import stamps, table_names
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill

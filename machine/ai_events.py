@@ -39,7 +39,7 @@ import socket
 import ssl
 import urllib.parse
 
-import timeutil
+from machine import timeutil
 
 LAYER = 2  # beside ai_access, which it signs its webhooks for
 

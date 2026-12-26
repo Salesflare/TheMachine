@@ -7,7 +7,7 @@ import json
 import unittest
 
 import next_actions
-import timeutil
+from machine import timeutil
 import test_preparation as p
 from machine.owner_error import OwnerError
 from machine.store import action_effects

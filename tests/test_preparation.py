@@ -15,7 +15,7 @@ import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import next_actions
 import subprocess
-import timeutil
+from machine import timeutil
 
 
 class Preparation(unittest.TestCase):

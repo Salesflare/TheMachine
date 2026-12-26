@@ -16,7 +16,7 @@ import machine.delivery.push as machine_delivery_push
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import machine.text as machine_text
-import timeutil
+from machine import timeutil
 import zoneinfo
 
 

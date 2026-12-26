@@ -17,7 +17,7 @@ from test_jpeg_image import jpeg, portrait
 from test_logo_image import chunk, png
 from test_shared_graph import FLEET, ago, graph, mail
 from machine.sources import enrichment
-import timeutil
+from machine import timeutil
 
 LEE = 'email:lee@client.example'
 KEYED = lambda text: hashlib.sha256(text.encode()).hexdigest()[:32]

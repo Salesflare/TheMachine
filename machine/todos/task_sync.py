@@ -50,7 +50,7 @@ import re
 import uuid
 
 from machine import services as service_registry, todo_states
-from timeutil import WORK_HOURS, hour_minute, local_tz, now
+from machine.timeutil import WORK_HOURS, hour_minute, local_tz, now
 from machine import todo_areas
 
 SERVICES = service_registry.of(flag='both')  # the task apps: Work and Personal alike (machine/services.py, its one list)

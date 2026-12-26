@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
-import timeutil
+from machine import timeutil
 import types
 import urllib.parse
 
@@ -22,7 +22,7 @@ from machine.sending import calendar_writes
 from machine.sending import doc_writes, drive_writes
 from machine.sources import enrichment
 from machine.sending import file_writes
-import i18n
+from machine import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
 from machine import kept_answer, names
@@ -32,7 +32,7 @@ from machine.sources.rows import Skips
 import next_actions
 from machine.shared_accounts import intercom_signin
 from machine.sources.reading import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_areas
 
 

@@ -310,7 +310,7 @@ class Calendar(unittest.TestCase):
     def test_an_all_day_event_is_midnight_to_midnight_where_the_owner_is(self):
         """East of UTC (Brussels) its midnight is the evening before in UTC, west (Los Angeles) the morning of: the row says
         so, with the dates themselves (day, until), so the Calendar shows it on Oct 26 and 27 in either."""
-        import timeutil
+        from machine import timeutil
         zone = timeutil.LOCAL_TZ
         self.addCleanup(setattr, timeutil, 'LOCAL_TZ', zone)
         for owner, start, end in (('Europe/Brussels', '2026-10-25T23:00:00+00:00', '2026-10-27T23:00:00+00:00'),
@@ -435,7 +435,7 @@ class Starts(unittest.TestCase):
         self.app.store = a.Store(Path(self.temp.name) / 'events.sqlite')
         mail = {'id': 'mail', 'email': 'owner@example.com', 'service': 'gmail'}
         self.app.config = {'accounts': [mail, ACCOUNT, SHARED], 'started_at': '2026-11-06T08:00:00+00:00'}
-        clock = sys.modules['timeutil']
+        clock = sys.modules['machine.timeutil']
         self.addCleanup(setattr, clock, 'LOCAL_TZ', clock.LOCAL_TZ)
         clock.set_timezone('Europe/Brussels')
 

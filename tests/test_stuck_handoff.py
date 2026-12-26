@@ -10,7 +10,7 @@ from machine.delivery import deliver
 import test_preparation as p
 import machine.cards as machine_cards
 import machine.delivery.push as machine_delivery_push
-import timeutil
+from machine import timeutil
 
 OLD = '2026-01-05T09:00:00+00:00'  # the stuck run, before any job
 LATER = '2999-01-01T00:00:00+00:00'  # a run stuck after the job started

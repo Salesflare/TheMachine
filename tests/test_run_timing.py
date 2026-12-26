@@ -11,7 +11,7 @@ from machine import speed_days
 from machine.app import run_timing
 from machine.config import LOG
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class RunTiming(unittest.TestCase):

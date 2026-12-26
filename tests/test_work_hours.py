@@ -19,7 +19,7 @@ import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 import zoneinfo
 
 BXL = zoneinfo.ZoneInfo('Europe/Amsterdam')

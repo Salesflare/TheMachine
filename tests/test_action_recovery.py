@@ -12,7 +12,7 @@ import datetime as dt
 import machine.cards as machine_cards
 import machine.main as machine_main
 import next_actions
-import timeutil
+from machine import timeutil
 
 STEP={'kind':'finish','label':'Submit expense claim','url':'https://expenses.invalid/E42',
       'instructions':'Submit ONLY E42 for EUR 42.50, 16 Oct 2026, Travel, receipt.pdf.',

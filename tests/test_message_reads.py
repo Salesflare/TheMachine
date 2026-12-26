@@ -11,7 +11,7 @@ from machine.graph import core as graph
 import machine.app.message_reads as reads
 import machine.main as machine_main
 from machine.shared_graph import core as shared_graph
-import timeutil
+from machine import timeutil
 
 OWNER = 'Sam Hale <sam@hale.example>'
 KIM = 'Kim Vale <kim@initech.example>'

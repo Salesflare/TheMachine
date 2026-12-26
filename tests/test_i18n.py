@@ -1,4 +1,4 @@
-"""Languages (i18n/, i18n.py, glossary.md): the catalogs are complete and follow the glossary, the moved areas of the
+"""Languages (i18n/, machine/i18n.py, glossary.md): the catalogs are complete and follow the glossary, the moved areas of the
 dashboard have no English outside the catalog, and server text and dates read in the owner's language."""
 import datetime as dt
 import json
@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
 import machine.prompts.profile as machine_prompts_profile
 import machine.prompts.review as machine_prompts_review

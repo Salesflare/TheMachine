@@ -17,7 +17,7 @@ Nothing is kept: each count reads the to-dos and decisions as they are."""
 import datetime as dt
 
 from machine.store import ahead_hold, todo_likely
-from timeutil import now
+from machine.timeutil import now
 
 PER_DAY = 24      # drafts ahead in 24 hours, the default of prepare_ahead_per_day
 NEW_SHARE = 0.55  # a kind with too little history yet: 10 of the default room of 18, as before PER_DAY was raised from 10

@@ -29,7 +29,7 @@ import time
 
 import message_seal
 from machine.text import encoded
-from timeutil import now
+from machine.timeutil import now
 
 NAME = 'plain-routing-keys'
 BATCH = 500

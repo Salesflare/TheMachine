@@ -37,8 +37,8 @@ import random
 import sqlite3
 import statistics
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import kinds, table_names
 from machine.delivery import desk
 from machine.owner_error import OwnerError

@@ -40,7 +40,7 @@ from pathlib import PurePosixPath
 from machine.graph import doc_links
 from machine import ai_text
 from machine.search import passages
-import timeutil
+from machine import timeutil
 
 MIN_CHARS = 200        # a result shorter than this concludes too little to find
 MIN_SHARED = 2         # asked words a part must hold to count, unless its to-do is on a record asked about

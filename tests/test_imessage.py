@@ -22,7 +22,7 @@ from machine.owner_error import OwnerError
 from machine.sources import connectors, imessage as im
 from machine.store.core import checkpoint
 from machine.sources.reading import SourceError
-import timeutil
+from machine import timeutil
 
 ROOT = Path(__file__).resolve().parent.parent
 RUST = (ROOT / 'desktop/src/imessage.rs').read_text()

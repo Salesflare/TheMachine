@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import i18n
+from machine import i18n
 from machine.sources import slack_api
 from machine import folding
 from machine.owner_error import OwnerError

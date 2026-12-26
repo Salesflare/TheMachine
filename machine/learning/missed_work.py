@@ -43,7 +43,7 @@ import math
 import random
 import re
 import subprocess
-import timeutil
+from machine import timeutil
 import uuid
 from pathlib import Path
 from machine import kinds

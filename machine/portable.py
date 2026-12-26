@@ -11,6 +11,8 @@ import subprocess
 import sys
 import time
 
+LAYER = 0  # what differs between Linux, macOS and Windows (a leaf)
+
 try:
     import fcntl
 except ImportError:  # Windows

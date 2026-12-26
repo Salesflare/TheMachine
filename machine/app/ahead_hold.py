@@ -16,7 +16,7 @@ from machine.sources import reading as sources
 from machine.store import ahead_budget, ahead_hold, ahead_rank, review_catch_up
 from machine.store.cards import pressing
 from machine.store.review import signal_weight
-from timeutil import now
+from machine.timeutil import now
 
 CHECK_SECONDS = 60  # how often the step asks again whether the Machine is still behind
 BUDGET_SECONDS = 900  # how often Included AI's month is asked for (included_budget)

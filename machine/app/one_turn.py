@@ -24,7 +24,7 @@ import time
 
 import ai_access
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 from machine import mail_senders
 import model_service
 import next_actions
@@ -45,7 +45,7 @@ from machine.store import open_drafts, voices
 from machine.store.voices import NOTE_KINDS
 from machine.store.decisions import HANDED_BACK
 from models import openclaw_model
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 TURN_SECONDS = 60
 PROFILE_CHARS = 12000

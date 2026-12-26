@@ -19,7 +19,7 @@ from pathlib import Path
 import models
 from machine import openclaw_off
 from machine.help.chat import Unavailable, too_long
-from i18n import t
+from machine.i18n import t
 
 MAX_ANSWER = 4_000_000  # bytes of streamed answer read at most
 PROVIDER = 'openai'   # OpenClaw 2026.11's ChatGPT route (openai-chatgpt-responses); openai-codex is its legacy id

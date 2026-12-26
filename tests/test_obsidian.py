@@ -311,7 +311,7 @@ class ConnectedAiDocuments(ConnectedAi):
 
     def test_a_deleted_document_is_gone(self):
         from machine.sources import doc_pages
-        import timeutil
+        from machine import timeutil
         doc_pages.purge(self.store, self.docs, ['f1'], timeutil.now())
         self.assertEqual(self.ask(), [])
 

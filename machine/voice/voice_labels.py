@@ -27,7 +27,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 from machine.voice import voice_input
 
 KEY = 'listen_voice_labels'

@@ -31,7 +31,7 @@ from pathlib import Path
 
 import message_seal
 from machine.sources import office_files
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 OPEN_NAME = 'the-machine-open-attachments'

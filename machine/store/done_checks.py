@@ -35,12 +35,12 @@ import json
 import re
 import uuid
 
-import i18n
+from machine import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.text import encoded
 from machine.store import browsing_refs, decision_rows, outcomes
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 KIND = 'page'
 EXPECT_MAX = 3      # words or names a page must show, each EXPECT_LEN characters at most

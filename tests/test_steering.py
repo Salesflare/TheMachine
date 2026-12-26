@@ -16,7 +16,7 @@ from machine.chat import unseen_draft
 from machine.engine.tools import browser
 from machine.runs import run_record
 from machine.store import decision_rows, steering
-from timeutil import now
+from machine.timeutil import now
 from test_own_loop import calls, says
 
 FIRST, SECOND = test_unread_words.FIRST, test_unread_words.SECOND

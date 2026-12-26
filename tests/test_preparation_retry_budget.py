@@ -12,7 +12,7 @@ import machine.main as machine_main
 from machine.cards import card
 import model_fallback
 import preparation_state
-import timeutil
+from machine import timeutil
 from pinned import pinned
 
 OVERLOADED = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime',

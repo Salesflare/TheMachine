@@ -11,7 +11,7 @@ import datetime as dt
 import machine.actions as machine_actions
 import machine.app.recap as machine_app_recap
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 UTC = dt.timezone.utc
 BXL = ZoneInfo('Europe/Brussels')

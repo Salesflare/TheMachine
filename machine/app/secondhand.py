@@ -34,14 +34,14 @@ import browser_login
 from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_service
-import i18n
+from machine import i18n
 import model_check
 import models
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.routines import secondhand
 from machine import todo_areas
-import timeutil
+from machine import timeutil
 from machine.ai import photo_reading
 from machine.sources import whatsapp_images
 from machine.browser import browser_lease_script, browser_link

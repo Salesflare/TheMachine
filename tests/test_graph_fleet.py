@@ -8,7 +8,7 @@ from seams import patch_everywhere
 import test_graph as tg
 from machine.fleet import core as fleet
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 graph = tg.graph
 

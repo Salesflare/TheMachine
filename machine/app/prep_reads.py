@@ -36,7 +36,7 @@ from machine.store import browsing_refs
 from machine.store.decisions import owner_area_open
 from machine.store.review import local_when
 from machine.text import clamp, encoded
-from timeutil import now
+from machine.timeutil import now
 
 SOURCES = 12          # source messages listed in the brief at most
 BRIEF_CHARS = 3000    # the whole block at most

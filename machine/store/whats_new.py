@@ -35,10 +35,10 @@ import datetime as dt
 import json
 import re
 
-import i18n
+from machine import i18n
 from machine import feature_flags, services
 from models import INCLUDED, openclaw_model
-from timeutil import local_day, local_tz, now
+from machine.timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [

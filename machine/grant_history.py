@@ -89,7 +89,7 @@ NETWORK_SWITCHES = ('find', 'discoverable')  # discovery.SWITCHES, in fleet_meta
 def _stamp():
     # timeutil reads the time zone when it loads, and the installer loads this (through onboarding) before it checks the
     # time zone: imported here (tests/test_architecture.py LOCAL_TIMEUTIL)
-    import timeutil  # noqa: PLC0415
+    from machine import timeutil  # noqa: PLC0415
     return timeutil.stamp()
 
 

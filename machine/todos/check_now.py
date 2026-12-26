@@ -30,7 +30,7 @@ from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_plain
 from machine.sources import coding_chats
 from machine.store import message_view, review_wait, review_whys
-import timeutil
+from machine import timeutil
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 

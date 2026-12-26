@@ -15,7 +15,7 @@ import time
 from machine import abilities
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
-from i18n import t
+from machine.i18n import t
 from machine.app.promise_checks import activity_since
 from machine.cards import handoff_checkin
 from machine.sources.calendar import company_domains
@@ -33,7 +33,7 @@ from machine.sources.reading import credential, gog_read, MAIL_SERVICES, rate_li
 from machine.fleet import task_pages
 from machine import todo_areas
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 COMPOSE_ADDRESS = re.compile(r'[^\s<>@,;"]+@[^\s<>@,;"]+\.[^\s<>@,;"]+')
 MAILBOX_REST = 60  # seconds a mailbox is not searched after its service asked to slow down

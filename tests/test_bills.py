@@ -14,7 +14,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.fleet import family_done  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
-import timeutil
+from machine import timeutil
 
 ROOT = Path(__file__).parent.parent
 MAIL = {'id': 'home', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'personal'}

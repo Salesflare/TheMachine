@@ -36,8 +36,8 @@ from machine.meetings.video_links import VIDEO, VIDEO_LINKS, video_call, video_l
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 from machine import security_levels
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

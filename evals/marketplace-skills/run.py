@@ -39,7 +39,7 @@ def fenced(event, args):
 sys.addaudithook(fenced)
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'tests'), str(ROOT)]
 import skill_package  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 HELD = HERE / 'held-out'
 ARMS = ('without', 'with')

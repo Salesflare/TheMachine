@@ -18,7 +18,7 @@ from machine.owner_error import OwnerError
 from machine.store.facts import AI_FACTS_HEAD, FACTS_LIMIT, ai_fact_by
 from machine.learning import memory_import
 from machine.app import memory_import as memory_import_app
-from timeutil import now
+from machine.timeutil import now
 
 CHATGPT = '''Here's everything I have saved about you:
 

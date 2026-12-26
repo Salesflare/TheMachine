@@ -12,7 +12,7 @@ from __future__ import annotations
 import email.utils
 import hashlib
 
-import i18n
+from machine import i18n
 from machine import services
 
 SENT_LOOKED_AT = 40   # the owner's newest sent messages in this mailbox looked at

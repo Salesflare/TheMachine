@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from unittest.mock import patch
 
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 from machine.store import ahead_rank
 from machine.web.handler import make_handler
 from test_ahead_hold import Fake, usage

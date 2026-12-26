@@ -13,7 +13,7 @@ from machine import backup_watch, bridge_wait
 from machine import system_logs
 from machine import update_watch
 from machine.sources.gateway import reply_evidence, telegram_request_key
-from timeutil import now
+from machine.timeutil import now
 from machine import table_names, todo_states
 from machine.store import decision_rows, row_sides, todo_moves
 

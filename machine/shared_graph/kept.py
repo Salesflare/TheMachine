@@ -9,7 +9,7 @@ from machine.graph import core as graph
 from machine import stamps
 from machine.shared_graph.private import conversation_of, thread_of
 from machine.fleet import network_crypto as nc
-import timeutil
+from machine import timeutil
 
 
 # What sharing works out from on a person's page and the to-do list, kept between requests (machine/stamps.py):

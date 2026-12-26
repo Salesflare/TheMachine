@@ -12,7 +12,7 @@ from machine import services, todo_states
 from machine.owner_error import OwnerError
 import next_actions
 from machine.sources.reading import credential, MAIL_SERVICES
-from timeutil import now
+from machine.timeutil import now
 
 READABLE = services.of(flag='read_now')  # whose messages a read of the account brings in, right now
 MIRRORS = ('telegram', 'signal')      # read by a mirror of ours that notes when it last reached the service

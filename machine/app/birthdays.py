@@ -12,13 +12,13 @@ import datetime as dt
 import logging
 
 from machine.routines import birthdays
-import i18n
+from machine import i18n
 from machine.sources import ms_graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.sources.reading import SourceError, credential, gog_read
-from timeutil import local_tz
-import timeutil
+from machine.timeutil import local_tz
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 CALENDAR_READ = 'https://www.googleapis.com/auth/calendar.readonly'  # the scope the calendar already has

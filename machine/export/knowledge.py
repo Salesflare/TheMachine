@@ -49,7 +49,7 @@ from machine import owner_name
 from machine import todo_states
 from machine.export import experience_records
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 # 2: the experience files (experience_records.FILES), and `said_by` of a fact the learning loop wrote is the-machine,
 # no longer owner. Version 1 folders have none of those files; a reader of either treats a missing file as empty.

@@ -6,7 +6,7 @@ review set is never asked about. A drop is logged here and undo_org_checks puts 
 import datetime as dt
 
 from machine.graph import core as graph
-import timeutil
+from machine import timeutil
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS project_org_checks(project_id INTEGER PRIMARY KEY,org TEXT NOT NULL,before_by TEXT NOT NULL,run_id TEXT,'
           'tries INTEGER NOT NULL DEFAULT 0,verdict TEXT,decided_at TEXT)')

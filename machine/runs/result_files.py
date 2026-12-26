@@ -48,7 +48,7 @@ import time
 from urllib.parse import unquote
 
 from machine import journal_scrub
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

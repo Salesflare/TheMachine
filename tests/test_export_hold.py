@@ -100,7 +100,7 @@ class Staged(unittest.TestCase):
 
     def test_stage_checks_at_once_and_apply_puts_it_in_place(self):
         tmp = Path(tempfile.mkdtemp(prefix='export-stage-'))
-        self.addCleanup(__import__('portable').shred_tree, tmp)
+        self.addCleanup(__import__('machine.portable', fromlist=['x']).shred_tree, tmp)
         data = tmp / 'old/data'
         data.mkdir(parents=True)
         config = data / 'config.json'
@@ -135,7 +135,7 @@ class Identifiers(unittest.TestCase):
     def test_a_quote_in_a_table_name_never_ends_the_identifier(self):
         from machine.export import home, inventory
         tmp = Path(tempfile.mkdtemp(prefix='export-ident-'))
-        self.addCleanup(__import__('portable').shred_tree, tmp)
+        self.addCleanup(__import__('machine.portable', fromlist=['x']).shred_tree, tmp)
         source = tmp / 'agent.sqlite'
         odd = 'auth_profile" ; DROP TABLE keep; --'
         with closing(sqlite3.connect(source)) as db, db:

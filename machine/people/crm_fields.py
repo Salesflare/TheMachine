@@ -18,7 +18,7 @@ import json
 import re
 import sqlite3
 from machine import change_log
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 KINDS = ('person', 'org', 'project')

@@ -12,7 +12,7 @@ import logging
 import threading
 import uuid
 
-import i18n
+from machine import i18n
 from machine.learning import missed_work
 import model_check
 from machine import todo_states

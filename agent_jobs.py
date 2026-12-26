@@ -55,8 +55,8 @@ import urllib.parse
 
 from machine.agent_folders import claude_dir, root, settings  # noqa: F401 (handed out as agent_jobs.<name> too)
 from machine import error_feed
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import key_files, names, todo_kinds, todo_states
 from machine.owner_error import OwnerError
 from machine.kinds import TO_PERSON

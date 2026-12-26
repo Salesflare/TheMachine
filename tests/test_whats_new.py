@@ -18,7 +18,7 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 sys.path.insert(0, str(ROOT))
 import dashboard_parts  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.store import whats_new  # noqa: E402
 
 UTC = dt.timezone.utc

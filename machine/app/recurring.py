@@ -19,7 +19,7 @@ import model_service
 from machine.todos import recurring
 from machine.owner_error import OwnerError
 from models import small_model
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 OFFER_EVERY = 3600  # seconds between looks for new offers

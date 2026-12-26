@@ -31,7 +31,7 @@ from __future__ import annotations
 import functools
 import json
 
-from timeutil import now
+from machine.timeutil import now
 
 AREAS = ('work', 'personal')
 WRITTEN, INFERRED = 'written', 'inferred'

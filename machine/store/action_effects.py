@@ -42,14 +42,14 @@ import hashlib
 import json
 import re
 
-import i18n
+from machine import i18n
 from machine import journal_scrub
 from machine import locale_prefs
 from machine import kinds
 from machine.config import LOG
 from machine.store import action_outcomes
 import next_actions
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 CHANGES = ('calendar', 'linear', 'doc_write', 'drive')  # approved changes whose whole content is the effect
 WHERE = ('account_id', 'to', 'to_email', 'chat_id', 'conversation_id', 'profile', 'user_id', 'comment_id')  # where a message lands

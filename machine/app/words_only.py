@@ -14,7 +14,7 @@ import preparation_state
 from machine.config import LOG
 from machine.prompts.words_only import words_only_answer, words_only_prompt
 from models import small_model
-from timeutil import now
+from machine.timeutil import now
 
 SECONDS = 3  # the run waits for its save meanwhile
 CALIBRATED = ('gpt-6-luna',)  # evals/regeneration/words_only_calibrate.py: no right result sent back

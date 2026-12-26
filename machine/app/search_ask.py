@@ -27,14 +27,14 @@ from machine import kinds as event_kinds
 from machine.search import compare_orders, embeddings
 from machine.graph import core as graph, labels as graph_labels
 from machine.help import search as help_search
-import i18n
+from machine import i18n
 from machine import locale_prefs
-import timeutil
+from machine import timeutil
 from machine.app import ask_connections, ask_memory
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use
-from timeutil import now
+from machine.timeutil import now
 from models import background_model, has_model
 from machine.search import ask as search_ask
 from machine.shared_graph import core as shared_graph

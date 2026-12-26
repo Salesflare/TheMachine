@@ -18,7 +18,9 @@ from pathlib import Path
 
 from machine import locale_prefs
 
-FOLDER = Path(__file__).resolve().parent / 'i18n'
+LAYER = 0  # the app's words in the owner's language (a leaf)
+
+FOLDER = Path(__file__).resolve().parents[1] / 'i18n'
 _HOLE = re.compile(r'\{(\d*)\}')
 
 

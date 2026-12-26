@@ -16,8 +16,8 @@ import time
 from machine.models import claude_print
 from machine.models import budget as model_budget
 from models import INCLUDED, claude_plan_route, openclaw_model
-import portable
-from timeutil import now
+from machine import portable
+from machine.timeutil import now
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import openclaw_cli

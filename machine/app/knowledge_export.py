@@ -12,7 +12,7 @@ from pathlib import Path
 
 from machine.export import knowledge
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 KEEP_SECONDS = 600  # an export not downloaded by then is dropped
 

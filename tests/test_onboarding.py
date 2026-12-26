@@ -1044,7 +1044,7 @@ class WhatsAppSyncTest(unittest.TestCase):
         self.assertNotIn('read-only', text)
         self.assertIn('systemctl --user enable --now the-machine-wacli-personal-whatsapp.service', self.calls())
         unit.unlink()
-        import portable
+        from machine import portable
         with open(store / 'LOCK', 'a') as held:
             portable.lock(held)
             ui = FakeUI(answers=[str(store)])

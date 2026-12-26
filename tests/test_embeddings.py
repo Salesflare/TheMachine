@@ -12,7 +12,7 @@ import machine.app.graph_actions as gm
 import machine.config as machine_config
 import machine.faults as machine_faults
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 emb = embeddings
 REAL_REQUEST = emb.request  # the HTTP call; every other test replaces it with fake vectors

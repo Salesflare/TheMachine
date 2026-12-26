@@ -52,7 +52,7 @@ from pathlib import Path
 from machine import journal_scrub
 from machine.routines import routine_imports
 from machine.skills import core as skills
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

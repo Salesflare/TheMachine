@@ -8,7 +8,7 @@ from email.message import EmailMessage
 from email.policy import SMTP
 from email.utils import format_datetime
 
-import i18n
+from machine import i18n
 from machine import mail_senders
 import next_actions
 from machine.sending import signal_send
@@ -20,7 +20,7 @@ from machine.sources import browser_history
 from machine.sources.connectors import teams_transport
 from machine.shared_accounts import received
 from machine.sources.reading import credential, gog_read
-from timeutil import clock, now
+from machine.timeutil import clock, now
 
 LAYER = 2  # Stored message eligibility and the owner's write through the connected source
 

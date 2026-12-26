@@ -11,7 +11,7 @@ import re
 import subprocess
 from pathlib import Path
 
-import i18n
+from machine import i18n
 
 PARKED = 'refs/machine/parked/'  # the same as scripts/release.py's
 UNDO = re.compile(r'^Machine-Undo: ([0-9a-f]{40})$', re.M)  # a self-fix's undo names the fix it undid (next_actions)

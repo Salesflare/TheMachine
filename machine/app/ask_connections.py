@@ -13,7 +13,7 @@ whether that read got to the end, or that it isn't connected. Never an error cod
 import re
 
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import own_addresses
 from machine.search import ask as search_ask
 from machine import names

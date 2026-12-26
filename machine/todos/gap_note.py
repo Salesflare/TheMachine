@@ -22,7 +22,7 @@ import json
 import sqlite3
 
 from machine.graph import core as graph
-import timeutil
+from machine import timeutil
 from machine import todo_states
 from machine.sources import phone_chats
 from machine.sources.android import android_app_shown

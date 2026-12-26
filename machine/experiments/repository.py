@@ -32,7 +32,7 @@ import re
 import subprocess
 import tempfile
 
-import timeutil
+from machine import timeutil
 
 REPO = re.compile(r'(?!-)[A-Za-z0-9-]{1,39}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}')
 SHA = re.compile(r'[0-9a-f]{40}')

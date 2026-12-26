@@ -3,7 +3,7 @@ next_actions.validate checks the draft; IntercomTransport sends an approved one 
 write (connectors/intercom.py Replier). Never a note, never to someone new."""
 import datetime
 import hashlib
-import i18n
+from machine import i18n
 from machine.owner_error import OwnerError
 
 # File types Intercom blocks in every workspace (its help article 3074152); anything else it refuses, it says on Send.

@@ -12,7 +12,7 @@ from machine import journal_scrub
 import message_seal
 import retention
 import test_journal_scrub as scrub_cases
-import timeutil
+from machine import timeutil
 from machine.app import preparation
 from machine.main import Store
 from machine.store import runtime_items

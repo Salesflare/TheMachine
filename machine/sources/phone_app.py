@@ -28,7 +28,7 @@ import time
 from machine.sources import phone_calls
 from machine.sources.android import ONE_TIME_CODE, settle_left
 from machine.sources.phone_words import TRANSPORT
-from timeutil import now
+from machine.timeutil import now
 
 
 OWN_PACKAGES = frozenset({'computer.themachine.app', 'ai.openclaw.app'})  # the apps that bring notifications in

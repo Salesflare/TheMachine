@@ -10,7 +10,7 @@ import ai_access
 from machine.ai import apps as ai_apps
 from machine.store import todo_context
 from test_ai_access import Base
-import timeutil
+from machine import timeutil
 
 
 class TodoWork(Base):

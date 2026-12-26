@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import timeutil
+from machine import timeutil
 import machine.main as machine_main
 from machine.briefings import prep as meeting_prep
 from machine.store import own_cards, views

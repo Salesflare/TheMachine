@@ -12,7 +12,7 @@ from machine import error_feed
 from machine import action_basis
 import preparation_state
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 GMAIL = {'id': 'work', 'service': 'gmail', 'email': 'sam@acme.example'}
 

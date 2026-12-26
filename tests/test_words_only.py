@@ -10,7 +10,7 @@ from machine.app import words_only
 from machine.prompts.words_only import words_only_answer, words_only_prompt
 from models import SMALL_MODELS
 from tests import test_handled_elsewhere
-from timeutil import now
+from machine.timeutil import now
 
 MADE = 'The packing list is ready, sorted by category.'
 

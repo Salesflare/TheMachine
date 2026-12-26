@@ -4,7 +4,7 @@ from pathlib import Path
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.store.first_look as machine_store_first_look
-import timeutil
+from machine import timeutil
 
 
 class FirstTips(unittest.TestCase):

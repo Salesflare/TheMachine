@@ -30,7 +30,7 @@ import tempfile
 import threading
 
 import chat_model
-from i18n import t
+from machine.i18n import t
 from machine import claude_signin
 
 SYSTEM = 'Do what the message asks. Answer with the requested text only.'

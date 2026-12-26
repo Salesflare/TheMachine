@@ -13,7 +13,7 @@ import contextlib
 import json
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 
 REVIEW_NAME = 'review.json'
 WHY = ('kept', 'restricted')

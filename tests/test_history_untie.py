@@ -16,7 +16,7 @@ from machine.learning import history_untie  # noqa: E402
 from machine.learning import loop as learning_loop
 import machine.main as machine_main
 from machine.learning import team_learnings
-import timeutil
+from machine import timeutil
 from machine.app.review_facts import ReviewFacts
 from machine.store.facts import history_fact
 

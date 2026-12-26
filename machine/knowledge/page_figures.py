@@ -7,7 +7,7 @@ import collections
 import json
 import re
 
-from i18n import t
+from machine.i18n import t
 from machine import kinds, names, services
 from machine import connection_state
 

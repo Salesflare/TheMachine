@@ -20,7 +20,7 @@ import datetime as dt
 import json
 import re
 
-from i18n import t
+from machine.i18n import t
 from machine.owner_error import OwnerError
 
 SCHEMA = '''

@@ -16,7 +16,7 @@ import uuid
 
 import browser_login
 import browser_viewer
-import i18n
+from machine import i18n
 from machine.browser import browser_lease_script, browser_link
 from machine.app.card_actions import owner_turn
 from machine.config import LOG
@@ -29,7 +29,7 @@ from machine.todos import recurring
 from machine.skills import core as skills_module
 from machine.skills import core as skills
 from machine import journal_scrub
-from timeutil import now
+from machine.timeutil import now
 from machine.owner_error import OwnerError
 
 

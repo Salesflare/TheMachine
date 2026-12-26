@@ -8,7 +8,7 @@ next look is QUIET later: it counts mail and messages, and ordinary calls should
 import datetime as dt
 import json
 
-import timeutil
+from machine import timeutil
 from machine import feature_flags, names
 from machine.app import ai_connections, ai_gaps, offers
 from machine import connection_state as cs

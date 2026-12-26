@@ -35,7 +35,7 @@ import re
 from machine.routines import birthdays
 from machine.graph import core as graph
 from machine.people import person_summary
-import timeutil
+from machine import timeutil
 from machine import kinds, todo_states
 
 KEY = 'touch:'  # its to-dos' dedupe keys: touch:<node id>:<day>

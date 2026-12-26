@@ -5,7 +5,7 @@ seconds). The dashboard side: test_fleet_stamp_dashboard.mjs."""
 import json
 import unittest
 
-import timeutil
+from machine import timeutil
 from machine import stamps
 from pinned import pinned
 import test_fleet as t

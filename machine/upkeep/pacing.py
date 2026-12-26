@@ -16,7 +16,7 @@ import datetime as dt
 import time
 
 from machine import error_feed
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS pacing_starts(id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,ended_at TEXT,win TEXT NOT NULL,

@@ -10,7 +10,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import cli
 import test_ux as ux
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
 import machine.actions as machine_actions

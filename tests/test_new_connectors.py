@@ -10,7 +10,7 @@ import machine.main as machine_main
 import machine.sources.android as machine_sources_android
 import machine.text as machine_text
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 
 from machine.sources.android import RECONCILE_MAX_SECONDS, feed_backoff  # noqa: E402

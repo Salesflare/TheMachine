@@ -14,9 +14,9 @@ from contextlib import closing
 from pathlib import Path
 
 from machine.export import moving
-import portable
+from machine import portable
 from machine.setup import service
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 RESULT = 'imported.json'

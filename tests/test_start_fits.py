@@ -9,13 +9,13 @@ import unittest
 from unittest.mock import patch
 
 from seams import patch_everywhere
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.app import start_message
 import machine.app.preparation as preparation
 import machine.main as machine_main
 import preparation_state
-import timeutil
+from machine import timeutil
 
 LIMIT = preparation.PROMPT_LIMIT
 REFUSED = {'status': 'error', 'error': 'prompt_too_long', 'error_phase': 'runtime'}

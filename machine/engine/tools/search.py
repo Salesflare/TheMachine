@@ -20,7 +20,7 @@ import time
 import urllib.parse
 import uuid
 
-import timeutil
+from machine import timeutil
 from machine import child_oom, openclaw_cli, openclaw_off, openclaw_use, signin_search
 from machine.config import LOG
 from machine.engine import claude_program, host

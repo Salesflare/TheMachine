@@ -2,7 +2,7 @@
 same tap (sendReview in openclaw-plugin/index.ts), for the bot The Machine talks to itself (machine/app/telegram_taps.py)."""
 import re
 
-from i18n import t
+from machine.i18n import t
 from machine import kinds
 
 LAYER = 3

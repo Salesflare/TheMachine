@@ -21,7 +21,7 @@ data (bookings.looks_booked, read by the model) come in the same way."""
 import hashlib
 import json
 
-from i18n import t
+from machine.i18n import t
 from machine.knowledge import trip_notes
 
 

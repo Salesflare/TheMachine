@@ -42,7 +42,7 @@ from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_
 from machine.store import row_sides
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 

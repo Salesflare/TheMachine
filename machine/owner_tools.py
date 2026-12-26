@@ -25,7 +25,7 @@ import time
 import ai_access
 from machine.learning import ai_learnings
 from machine import locale_prefs
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 ROOT = Path(__file__).resolve().parent.parent

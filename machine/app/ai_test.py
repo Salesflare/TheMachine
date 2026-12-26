@@ -12,7 +12,7 @@ from machine import openclaw_gateway, openclaw_off, system_logs
 from machine.owner_error import OwnerError
 import model_check
 from models import included as models_included, main_model
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 RECENT = 1800  # seconds: only a sign-in this fresh is tested

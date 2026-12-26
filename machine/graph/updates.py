@@ -14,7 +14,7 @@ import json
 import sqlite3
 
 from machine import stamps
-import timeutil
+from machine import timeutil
 
 KINDS = {'person': 'people', 'org': 'orgs', 'project': 'projects'}
 LISTED = 20   # changed records listed per kind, newest first; the line counts them all
