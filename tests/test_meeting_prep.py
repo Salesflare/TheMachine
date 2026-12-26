@@ -3,6 +3,7 @@ Machine already has, written in one background turn, or nothing when there is no
 after a move or a dismissal. Made-up people and events only."""
 import datetime as dt
 import json
+import logging
 import sqlite3
 import tempfile
 import unittest
@@ -288,6 +289,27 @@ class MeetingPrep(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                     self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
                 self.assertEqual(len(self.prompts), 6)
+
+    def test_a_meeting_passed_over_says_why_once_in_the_log_without_its_contents(self):
+        self.add(meeting('g1', '10:00'))
+        self.app.background_started = lambda: None
+
+        def step(spaced=True, pause=None):
+            self.app.background_spaced, self.app.background_pause = lambda: spaced, lambda **how: pause
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY), self.assertLogs('personal-assistant', 'INFO') as said:
+                logging.getLogger('personal-assistant').info('.')
+                self.app.meeting_prep_at = -10 ** 9
+                self.app.meeting_prep_step()
+            return [r.getMessage() for r in said.records if 'passed over' in r.getMessage()]
+        line = 'meeting prep passed over {}=1'
+        self.assertEqual(step(spaced=False), [line.format('gap')])  # another background turn had the gap
+        self.assertEqual(step(spaced=False), [])  # said once
+        self.assertEqual(step(pause={'window': 'week'}), [line.format('week')])
+        self.assertEqual(step(), [line.format('thin')])  # nothing between them yet
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            self.store.suggest('held', 'Block time', 'For the call.', [self.meeting_id('g1')], work=True)
+        self.assertEqual(step(), [line.format('taken')])
+        self.assertEqual((step(), step(spaced=False)), ([], []))  # judged: no longer waiting
 
     def test_a_to_do_that_covers_the_meeting_has_its_practice(self):
         """Made-up mails about a meeting: the review's to-do holds the meeting, so it gets no briefing. Practice is on that to-do."""

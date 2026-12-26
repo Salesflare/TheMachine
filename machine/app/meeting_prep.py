@@ -1,6 +1,7 @@
 """Meeting prep, the App's part: the pass that turns an upcoming meeting with people from outside, or one of the owner's
 own team that continues earlier notes, into one briefing to-do (machine/briefings/prep.py has the rules). A mixin of assistant.App
 (APP_MIXINS)."""
+import collections
 import datetime as dt
 import json
 import sqlite3
@@ -90,7 +91,9 @@ class MeetingPrepApp:
         thread = getattr(self, '_meeting_prep_thread', None)
         if thread and thread.is_alive():
             return None
-        if not self.background_spaced() or self.background_pause(job='meeting-prep'):
+        pause = {'window': 'gap'} if not self.background_spaced() else self.background_pause(job='meeting-prep')
+        if pause:  # another background turn had this gap, or the budget holds them all
+            self.meeting_prep_said({pause['window']: self.meeting_prep_waiting()})
             return None
         meeting, run = self.meeting_prep_next(), self.meeting_prep_run
         if not meeting:
@@ -102,6 +105,21 @@ class MeetingPrepApp:
         self._meeting_prep_thread.start()
         return meeting['id']
 
+    def meeting_prep_said(self, passed):
+        """Why meetings due a briefing got none in this pass, counted by a reason word, when that changed since the last one."""
+        line = ' '.join(f'{why}={n}' for why, n in sorted(passed.items()) if n)
+        if line and line != self.__dict__.get('meeting_prep_line'):
+            LOG.info('meeting prep passed over %s', line)
+        self.meeting_prep_line = line
+
+    def meeting_prep_waiting(self):
+        """How many meetings are due a briefing and not judged yet."""
+        current = dt.datetime.fromisoformat(now())
+        with self.store.connect() as db:
+            emails, domains = self.meeting_prep_owner(db)
+            keys = {m['key'] for m in meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())}
+            return len(keys - meeting_prep.judged(db, keys))
+
     def meeting_prep_owner(self, db):
         owner = graph.Owner({'accounts': self.config.get('accounts', [])}, db)
         return owner.emails, owner.domains | set(owner.team or ())
@@ -110,13 +128,22 @@ class MeetingPrepApp:
         """The soonest meeting due a briefing and not judged yet, with what it reads; None when there is none or the
         day's turns are used. One with no evidence is passed over (it may have some on a later pass), never asked. After a
         reply that couldn't be read none is due for a while, then the others first (model_reply.Waiting)."""
+        passed = collections.Counter()
+        try:
+            return self._meeting_prep_next(current, passed)
+        finally:
+            self.meeting_prep_said(passed)
+
+    def _meeting_prep_next(self, current, passed):
         wait = model_reply.waiting(self, 'meeting-prep')
         if wait.resting():
+            passed['unreadable'] = self.meeting_prep_waiting()
             return None
         current = current or dt.datetime.fromisoformat(now())
         sides = {a['id']: graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
         with self.store.connect() as db:
             if meeting_prep.judged_today(db, (current - dt.timedelta(days=1)).isoformat()) + wait.today() >= meeting_prep.PER_DAY:
+                passed['day'] = self.meeting_prep_waiting()
                 return None
             emails, domains = self.meeting_prep_owner(db)
             found = meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())
@@ -125,25 +152,33 @@ class MeetingPrepApp:
             room = meeting_prep.recurring_today(db, (current - dt.timedelta(days=1)).isoformat()) < meeting_prep.RECURRING_PER_DAY
             research = self.config.get('meeting_prep_research') is not False and enrichment.people_on(db)
             for meeting in sorted(found, key=lambda m: (wait.tries(m['key']), 'team' in m, series(m))):  # with people from outside first, one-offs first
-                if meeting['key'] in done or wait.spent(meeting['key']) or series(meeting) and not room:
+                if meeting['key'] in done:
+                    continue
+                if wait.spent(meeting['key']) or series(meeting) and not room:
+                    passed['unreadable' if wait.spent(meeting['key']) else 'series'] += 1
                     continue
                 if 'team' in meeting and sides.get(meeting['account_id']) == 'personal':
+                    passed['personal'] += 1
                     continue  # their own team's meetings are work
                 if meeting_prep.taken(db, meeting['id'], CARD_OPEN):  # the review already made a to-do for it
                     meeting_prep.keep(db, meeting, 'taken', None, now())
+                    passed['taken'] += 1
                     continue
                 side = sides.get(meeting['account_id'])
                 again = meeting_prep.repeated(db, meeting, current)
                 if again and not again['over']:
+                    passed['before'] += 1
                     continue  # after the one before it
                 evidence = meeting_prep.evidence(db, meeting, side, sides, emails, domains, current, CARD_OPEN, calendar_owned, graph.resolve,
                                                  person_summary.prep_lines, graph.excerpt)
                 if again:
                     evidence['recurring'] = meeting_prep.news(db, meeting, evidence, again)
                 if not meeting_prep.worth_asking(evidence) and not meeting_prep.worth_looking(meeting, side, evidence, enrichment.shared_host, research):
+                    passed['thin'] += 1
                     continue  # quality or nothing: no turn, no to-do
                 if evidence['people'] and all(p.get('role') and graph.personal_relation(p['role']) for p in evidence['people']):
                     meeting_prep.keep(db, meeting, 'family', None, now())  # family and friends only: their own life, no turn
+                    passed['family'] += 1
                     continue
                 return {**meeting, 'side': side, 'evidence': evidence}
         return None
