@@ -784,6 +784,16 @@ class Nightly(Machine):
     def test_a_backup_made_by_the_program_restores(self):
         self.made_by_the_program_and_restored()
 
+    def test_only_an_export_has_somebody_waiting(self):
+        for work, lowest, nice in (('lay_out', 1, 0), ('clear', 1, 0), ('export', 0, 1)):
+            with self.subTest(work), patch.object(apart, 'sys') as system, patch.object(apart, '_limit'), patch.object(apart.threading, 'Thread'), \
+                    patch.object(apart.child_oom, 'raise_score'), patch.object(apart.child_oom, 'lowest_priority') as low, \
+                    patch.object(os, 'nice', create=True) as behind, patch.object(os, '_exit'), patch.dict(backup.APART, {work: lambda: 1}):
+                system.stdin.buffer.readline.return_value = json.dumps([work]).encode()
+                apart.main()
+                self.assertEqual((low.call_count, behind.call_count), (lowest, nice))
+                system.stdout.write.assert_called_once_with('{"done": 1}')
+
     def test_where_no_program_can_start_the_service_does_it(self):
         self.setup_backup()
         with patch.object(apart, 'run', self.in_a_program), patch.object(apart.subprocess, 'Popen', side_effect=OSError):

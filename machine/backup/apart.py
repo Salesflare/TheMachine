@@ -26,7 +26,8 @@ STOPPING = 10  # seconds
 PLACES = frozenset(('HOME', 'USER', 'LOGNAME', 'USERPROFILE', 'SYSTEMROOT', 'PATH', 'LD_LIBRARY_PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'TMPDIR', 'TEMP', 'TMP',
                     'PYTHONPATH', 'PYTHONHOME', 'PYTHONUSERBASE', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME', 'OPENCLAW_HOME',
                     'OPENCLAW_WORKSPACE', 'OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GBRAIN_HOME', 'ASSISTANT_CONFIG',
-                    'ASSISTANT_TIMEZONE', 'THE_MACHINE_SANDBOX', 'MESSAGE_PROTECTION_TEST'))
+                    'ASSISTANT_TIMEZONE', 'THE_MACHINE_SANDBOX', 'MESSAGE_PROTECTION_TEST',
+                    'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'))  # the last two: where the keyring is (message_keyring.py)
 MEMORY = 512 << 20  # bytes of its own at least; a quarter of the computer's where that is more (100,000 files take some 300 MB)
 
 
@@ -89,9 +90,12 @@ def _limit():
 
 def main():
     child_oom.raise_score()
-    child_oom.lowest_priority()  # nobody waits for it
     _limit()
     work, *given = json.loads(sys.stdin.buffer.readline())
+    if work != 'export':
+        child_oom.lowest_priority()  # nobody waits for it
+    elif hasattr(os, 'nice'):
+        os.nice(10)  # its owner waits for it: behind the pages, the disk as everyone
     threading.Thread(target=_with_the_service, daemon=True).start()
     from machine.backup import core  # noqa: PLC0415
     from machine.export import moving  # noqa: PLC0415
