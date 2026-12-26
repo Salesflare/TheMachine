@@ -4,10 +4,11 @@ import json
 import hashlib
 import re
 import uuid
-import i18n
 from machine import journal_scrub
 import message_seal
 from machine import action_basis, answer_size, todo_states
+from machine.run_calls import (BROWSER_TOOLS, call_action, clipped, FAST_STEP, leading_action, PREPARATION_WAITING,  # noqa: F401
+                               PROVIDER_REASONS, provider_wait_note)  # handed out as preparation_state.<name> too
 
 TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 
@@ -27,14 +28,12 @@ REVIEW_REASONS = {'mcp_runtime_limit','context_overflow','model_unavailable','au
 
 # Reasons that are the AI's or the Gateway's, never one batch's: the same for every signal, so a review that failed for
 # one is never split up or blamed on a signal (machine/store/review_split.py).
-PROVIDER_REASONS = {'provider_overloaded', 'provider_error'}
 ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing'} | PROVIDER_REASONS
 # Seconds before a run the AI service failed goes again: an overload is often over in seconds, so one the owner waits for
 # goes again soon at first; work nobody asked for yet gives a busy service its minute.
 PROVIDER_BACKOFF = (60, 120, 300, 900)
 PROVIDER_BACKOFF_ASKED = (5, 20, 60, 120, 300, 900)
 PROVIDER_DEADLINE = datetime.timedelta(hours=6)
-PREPARATION_WAITING = 'Waiting for the AI to come back. Then I’ll carry on.'
 PROVIDER_NAMES = {'openai': 'OpenAI', 'openai-codex': 'OpenAI', 'azure-openai': 'Azure OpenAI', 'anthropic': 'Anthropic',
                   'claude-cli': 'Anthropic', 'google': 'Google', 'gemini-cli': 'Google', 'openrouter': 'OpenRouter',
                   'included': 'Included AI', 'xai': 'xAI'}
@@ -159,17 +158,6 @@ def initialize(db):
 
 
 START_KEEP_DAYS = 2
-
-
-def provider_wait_note(status, error, provider_wait, *, lang=None):
-    """One status line for the dashboard, notifications and connected AIs. Only public provider names leave here."""
-    if status == 'starting' and error == 'openclaw_unavailable':
-        return i18n.t(PREPARATION_WAITING, lang=lang)
-    if status == 'queued' and error in PROVIDER_REASONS:
-        name = (json.loads(provider_wait or '{}').get('name') or i18n.t('The AI service', lang=lang))
-        if error == 'provider_overloaded':
-            return i18n.t('{} is overloaded right now. I’ll carry on as soon as it answers.', name, lang=lang)
-        return i18n.t('{} isn’t responding right now. I’ll carry on as soon as it answers.', name, lang=lang)
 
 
 def start_run(db, job_id, suggestion_id, session_job_id, stamp, basis=None):
@@ -674,8 +662,6 @@ def note_route(db, job_id, to, stamp):
 # A browser step that can change something on a page (a click, typing, an upload, a dialog's answer): Activity lists a
 # run with one under Steps on the web (activity_log), with what allowed it
 OUTWARD_BROWSER = ('act', 'upload', 'dialog')
-FAST_STEP = 'assistant_browser_step'  # many clicks and reads on one tab in one call (openclaw-plugin/fast-browser.ts)
-BROWSER_TOOLS = ('browser', FAST_STEP)
 
 
 def outward(tool, params):
@@ -721,21 +707,6 @@ def finishing(args):
     return leading_action(params) in FINISH_ACTIONS
 
 
-def leading_action(text):
-    """The action a clipped record's text starts with. Only a leading action counts, never an action mentioned inside
-    the draft/text being saved. Also reads an old hook's clipped record."""
-    match = re.match(r'^\s*\{\s*"action"\s*:\s*"([^"\\]*)"\s*[,}]', str(text or ''))
-    return match[1] if match else None
-
-
-def call_action(params):
-    """The action of a recorded assistant_signals call, also when its record was clipped; None when it has none."""
-    if not isinstance(params, dict):
-        return None
-    action = leading_action(params.get('preview', '')) if clipped(params) else params.get('action')
-    return action if isinstance(action, str) else None
-
-
 def saving_run(db, suggestion_id, job_id, action='prepare'):
     """The run a save (or `action`) counts for, given the id it carries. A run that goes on in a session (after a usage limit, a retry)
     reads the ended run's message there too, and can take the id from that one: refused, its answer was lost and a retry
@@ -779,10 +750,6 @@ def decoded(value):
         return json.loads(value) if value is not None else None
     except (TypeError, ValueError):
         return value
-
-
-def clipped(value):
-    return isinstance(value, dict) and value.get('clipped') is True and value.get('full') == 'retained session transcript'
 
 
 def call_ref(call):

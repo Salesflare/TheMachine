@@ -13,7 +13,7 @@ from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID
 from machine.text import code_text, ellipsis
 import next_actions
-from preparation_state import PREPARATION_WAITING, provider_wait_note
+from machine.run_calls import PREPARATION_WAITING, provider_wait_note
 from timeutil import WORK_HOURS, hour_minute, in_hours, is_work_day, local_tz, next_work_day, now
 from machine import todo_states
 from machine.owner_error import OwnerError
