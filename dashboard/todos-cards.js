@@ -742,7 +742,7 @@ const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAF
     const calOnly=smart.length&&smart.every(a=>a.kind==='calendar')&&!s.result_files?.length;
     const links=html`${(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
      // a to-do from meeting notes (a recording's, a meeting app's): Read notes opens them whole, as its source line does
-     :notesTodo(s)?html`<button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button>`:''}${!toRead(s)&&practice||''}`,results=String(links)&&html`<span class="foot-links">${links}</span>`;
+     :notesTodo(s)?html`<button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button>`:''}${!toRead(s)&&practice||''}`,results=String(links)?html`<span class="foot-links">${links}</span>`:'';
     const readLabel=isEmail(s)?'Read email':'Read message',src=s.source_line?sourceHtml(s.source_line):'';
     // an open to-do shows where it came from on the to-do itself, a closed one under Details
     const srcOut=!closed(s)&&section!=='Chat';

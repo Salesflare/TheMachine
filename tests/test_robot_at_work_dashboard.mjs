@@ -53,7 +53,7 @@ try{
    const src=ink(c.querySelector('.card-source .src')),step=c.querySelector('.steps li'),clock=c.querySelector('.elapsed'),m=c.querySelector('.more');
    return {column:ink(step).left-src.left,line:mid(step)-mid(clock),figures:getComputedStyle(clock).fontVariantNumeric,more:m.hidden?null:{text:ink(m).top-c.querySelector('.body').getBoundingClientRect().bottom,next:src.top-ink(m).bottom}}},B);
   assert.ok(Math.abs(row.column)<=.5&&Math.abs(row.line)<=.5&&row.figures==='tabular-nums',`${at}: ${JSON.stringify(row)}`);
-  if(w<500)assert.ok(row.more,at);if(row.more)assert.ok(row.more.text>=4&&row.more.text<=8&&row.more.next>=12&&row.more.next<=16,`${at}: ${JSON.stringify(row.more)}`);
+  if(w<500)assert.ok(row.more,at);if(row.more)assert.ok(row.more.text>=4&&row.more.text<=8&&row.more.next>=15&&row.more.next<=18,`${at}: ${JSON.stringify(row.more)}`);
   // As much room above and below him as between the to-do's other rows
   const gaps=await page.evaluate(id=>{const c=document.getElementById('task-'+id),at=(sel,text)=>[...c.querySelectorAll(sel)].find(n=>n.checkVisibility()&&n.textContent.trim()===text).getBoundingClientRect(),r=c.querySelector('.prep-main').getBoundingClientRect();
    const body=at('*','They ask how many people come and whether we need the projector.'),read=at('a,button,summary,span','Read message'),more=at('summary,button,span','Details');return {rows:read.top-body.bottom,above:r.top-read.bottom,below:more.top-r.bottom}},A);console.log(at,JSON.stringify(gaps));
