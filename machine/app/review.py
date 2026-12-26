@@ -42,7 +42,7 @@ from machine.app.first_look import (
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
-from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
+from preparation_state import NAMED_REASONS, REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats, doc_shared
@@ -995,6 +995,8 @@ class ReviewApp:
                 fallback = {'error':'runtime_error','timed_out':'runtime_timeout','aborted':'runtime_aborted','lost':'runtime_lost'}
                 error = (receipt.get('error') if receipt.get('error') in REVIEW_FAILURES else fallback.get(result)) if result!='ok' else None
                 phase = (receipt.get('error_phase') if receipt.get('error_phase') in REVIEW_FAILURE_PHASES else 'runtime') if error else None
+                reason = receipt.get('reason') if receipt.get('reason') in REVIEW_REASONS else None
+                named = reason if error == 'runtime_error' and reason in NAMED_REASONS else error  # what it keeps: a sign-in that ended, never just "runtime_error"
                 # A first look's pass whose batch was saved is finished, whatever the runtime said after it (2026-10-27:
                 # a 9-hour first look). Its error code still goes to the error reports and the log.
                 status = 'ok' if error and self.review_read(lambda: self.store.first_look_run(run['run_id'], db) and self.store.review_batch_saved(db, run['run_id']), False, notes) else result
@@ -1008,7 +1010,7 @@ class ReviewApp:
                 elif status == 'ok':
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
-                           (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
+                           (status,None if status == 'ok' else named,None if status == 'ok' else phase,named,phase,error,now(),now(),now(),run['run_id']))
                 # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
@@ -1017,7 +1019,6 @@ class ReviewApp:
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).
                 # Only while the AI answers its check: a failure while it doesn't (a sign-in gone) is the AI's, not the batch's.
-                reason = receipt.get('reason') if receipt.get('reason') in REVIEW_REASONS else None
                 on_batch = status != 'ok' and review_split.batch_failure(error, reason) and self.review_read(lambda: model_check.answering(db), False, notes)
                 # A run that ended ok with its claim unfinished (an agent turn that never got to finish_analysis): the same
                 # batch would be reviewed again. A failure on the batch, marked so its next batched run defers what only an
@@ -1260,6 +1261,9 @@ class ReviewApp:
             try:  # the AI's real check when one is due (model_check.py), in a thread of its own
                 with cpu.step('model_check_kick'):self.model_check_kick()
             except Exception as error:LOG.error('model check error=%s',type(error).__name__)
+            try:  # no good review for days while messages wait: the team hears it once a day (ai_silent.py)
+                with cpu.step('reviews_silent'):self.reviews_silent_note()
+            except Exception as error:LOG.error('reviews silent error=%s',type(error).__name__)
             try:  # automated signals sorted by a small model before a review reads them (first_pass.py)
                 with cpu.step('first_pass'):self.first_pass_step()
             except Exception as error:LOG.error('first pass error=%s',type(error).__name__)
