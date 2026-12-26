@@ -87,7 +87,7 @@ def seed(A, machine, folder):
 def start(app):
     """Do it's start for the accepted to-do, admitted as preparation_gateway admits it: the start kept with what it
     holds as read (preparation_state.same_start), its inlined messages read in this run. The request, or None."""
-    import preparation_state
+    from machine.runs import preparation_state
     sent = []
 
     def admit(request):

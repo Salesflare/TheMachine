@@ -12,7 +12,7 @@ import uuid
 
 from machine.runs import activity_log
 import ai_access
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.sending import calendar_writes
 from machine.sending import doc_writes
 from machine.people import follow_ups
@@ -36,7 +36,7 @@ from machine.text import encoded
 from machine.timing import StepCpu, rounds
 import next_actions
 from machine.setup import parked_fixes
-import preparation_state
+from machine.runs import preparation_state
 from machine.sending import imessage_send
 from machine.sending import intercom_send
 from machine.sending import signal_send

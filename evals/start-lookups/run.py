@@ -46,7 +46,7 @@ def our_seed(A, case, folder):
         while recall_index.step(app.store.connect, workspace, False):
             pass
     if first:
-        import preparation_state
+        from machine.runs import preparation_state
         ids = [r[0] for r in rows(app, "SELECT id FROM events WHERE source_id LIKE ?", case['key'] + '-m%')]
         rl.ot.earlier(app, sid, {'note': first['note'], 'draft': ''}, ids[-1], 0, chat=True)
         with app.store.connect() as db:

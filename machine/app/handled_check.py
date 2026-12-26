@@ -24,7 +24,7 @@ import time
 from machine.graph import core as graph
 import i18n
 import next_actions
-import preparation_state
+from machine.runs import preparation_state
 from machine.app.follow_ups import OWNER_WHO, WINDOW_ROWS, activity_who
 from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG

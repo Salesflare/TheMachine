@@ -55,7 +55,7 @@ import re
 import i18n
 import timeutil
 from machine import action_basis, names
-import preparation_state
+from machine.runs import preparation_state
 from machine.kinds import SENDS
 from machine.owner_error import OwnerError
 from machine.sending import drive_writes

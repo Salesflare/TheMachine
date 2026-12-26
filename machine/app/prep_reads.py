@@ -25,7 +25,7 @@ import time
 import ai_access
 from machine.graph import core as graph
 from machine.briefings import titles as meeting_titles
-import preparation_state
+from machine.runs import preparation_state
 from machine import todo_areas
 from machine.todos import org as todo_org
 from machine.mail_senders import recipients, to_people

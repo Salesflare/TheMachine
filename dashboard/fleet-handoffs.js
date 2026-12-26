@@ -69,7 +69,7 @@ function mailHandoff(s){const m=s.handoff_mail;if(!m)return'';const first=firstN
   const d=handingOff.get(t.form?.dataset.card);if(d)Object.assign(d,{email:t.value,picked:{email:t.value,name:b.dataset.teamName||''}})});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.matches?.('.handoff-email')&&!sugOf(e.target)?.hidden){e.preventDefault();e.stopPropagation();seq++;hide(e.target)}},true);
  document.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('.handoff-email'))setTimeout(()=>{if(document.activeElement!==t){seq++;hide(t)}},200)})}
-// Hand to Claude Code / Hand to Codex (agent_jobs.py): the owner reads and edits the brief; the card then follows the job:
+// Hand to Claude Code / Hand to Codex (machine/agents/jobs.py): the owner reads and edits the brief; the card then follows the job:
 // Sent, Running (or Waiting for their computer), a Result to mark done, ask changes on or hand off again, or Failed.
 const agentEditing=new Map(),agentAsking=new Set(),AGENT_ACTIVE=['sent','running','waiting'];
 const agentTools=()=>state?.agent_tools||[];

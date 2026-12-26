@@ -13,7 +13,7 @@ from unittest.mock import patch
 from pathlib import Path
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
-import preparation_state
+from machine.runs import preparation_state
 from machine.sources import reading as sources
 
 from machine.sources import slack as slack_source  # noqa: E402

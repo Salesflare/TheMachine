@@ -15,7 +15,7 @@ import subprocess
 import threading
 import time
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 
 DEVICE_PAGE = re.compile(r'https://auth\.openai\.com/codex/device[\w/.-]*')
 CODE = re.compile(r'\b[A-Z0-9]{4}-[A-Z0-9]{4,6}\b')

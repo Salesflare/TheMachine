@@ -10,7 +10,7 @@ import subprocess
 import time
 import urllib.parse
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.fleet import core as fleet
 import i18n
 from machine.briefings import writer as meeting_writer

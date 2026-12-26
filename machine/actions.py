@@ -397,7 +397,7 @@ SKILL_ACTIONS = {
 }
 OWNER_ACTIONS |= SKILL_ACTIONS
 # Bigger requests only for these (an uploaded skill export, the Find my skills turn's report), marked X-Upload: skill-import.
-# Hand to Claude Code / Hand to Codex (agent_jobs.py): the owner's own, from their dashboard only.
+# Hand to Claude Code / Hand to Codex (machine/agents/jobs.py): the owner's own, from their dashboard only.
 AGENT_ACTIONS = {
     'agent_cancel',
     'agent_draft',

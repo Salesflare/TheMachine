@@ -1,6 +1,6 @@
 """A Change of a drafted message in one turn (machine/app/one_turn_change.py): the text only, else the full run; what it
 teaches is kept after. No model and no Gateway."""
-import preparation_state
+from machine.runs import preparation_state
 import json
 import threading
 import time

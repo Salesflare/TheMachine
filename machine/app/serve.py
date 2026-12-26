@@ -9,7 +9,7 @@ import threading
 import time
 
 from machine import abilities, openclaw_off
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.setup import browser_login
 import dashboard_parts
 from machine.search import embeddings, newest
@@ -22,7 +22,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.delivery import telegram_bot
 from machine.model_usage import node_bin
-import preparation_state
+from machine.runs import preparation_state
 from machine.store import kinds_held, review_requeue
 from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults

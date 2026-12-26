@@ -105,7 +105,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'preparation_runs': ('held', 'held_note'),  # a save held for Slack's reads: its draft, and what its run is handed back (handled_check.py)
            # why a run stopped, in the model's words, and what it asks the owner (decisions.preparation_blocked)
            'preparations': ('reason', 'details', 'questions'), 'tool_approval_proposals': ('title', 'detail'),
-           'gateway_starts': ('request',),  # a run's whole start, its prompt too, while it may have to be sent again (preparation_state.py)
+           'gateway_starts': ('request',),  # a run's whole start, its prompt too, while it may have to be sent again (machine/runs/preparation_state.py)
            'review_save_failures': ('error',),  # it can quote what the review tried to save (review_saves.py)
            'analyses': ('summary', 'whys'),
            'fleet_questions': ('draft', 'answer'),  # a family member's question: its draft and the exact answer that went

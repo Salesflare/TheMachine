@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.engine.tools import owner_settings, policy, skill_env
 
 LOG = logging.getLogger(__name__)

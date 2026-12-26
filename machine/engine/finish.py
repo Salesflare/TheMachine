@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-import preparation_state
+from machine.runs import preparation_state
 
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
 # not applied, words the owner must be told, a check's remark) goes to the model, as in OpenClaw.

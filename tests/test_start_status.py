@@ -5,7 +5,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-import preparation_state
+from machine.runs import preparation_state
 from machine.app import message_reads, start_message, start_status
 from machine.app.status import card_status
 from tests import test_prep_reads

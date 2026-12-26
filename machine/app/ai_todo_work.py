@@ -5,12 +5,12 @@ import json
 import urllib.parse
 import re
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 import ai_access
 from machine import chat_files
 from machine import journal_scrub
 import timeutil
-import preparation_state
+from machine.runs import preparation_state
 from machine import todo_states
 from machine.browser import preparing_line
 from machine.chat import CHAT_SENT, chat_text

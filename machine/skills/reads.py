@@ -32,7 +32,7 @@ import re
 
 from machine.skills import learned as learned_skills
 from machine import mail_senders
-import preparation_state
+from machine.runs import preparation_state
 from machine.todos import org as todo_org
 
 PROMOTE = 3      # to-dos done whose runs made the same read, each passing its test, before it is offered

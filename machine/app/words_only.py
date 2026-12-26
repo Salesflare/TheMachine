@@ -10,7 +10,7 @@ import re
 import threading
 
 import model_service
-import preparation_state
+from machine.runs import preparation_state
 from machine.config import LOG
 from machine.prompts.words_only import words_only_answer, words_only_prompt
 from models import small_model

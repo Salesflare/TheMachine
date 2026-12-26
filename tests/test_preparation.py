@@ -141,7 +141,7 @@ class Preparation(unittest.TestCase):
 
     def test_a_draft_prepared_ahead_leaves_a_long_old_session_and_nothing_else_does(self):
         from machine.store.decisions import queue_preparation
-        import preparation_state
+        from machine.runs import preparation_state
 
         def again(chars=120_000, hours=2, choice='prepare_ahead', source='assistant', said=False, covered=True):
             """A to-do whose first run read `chars`, `hours` ago, and the next run on it: (its first session, that run's request)."""
@@ -858,7 +858,7 @@ class Preparation(unittest.TestCase):
 
     def test_compact_history_has_exact_paged_call_details_after_reopen(self):
         import json
-        import preparation_state as custody
+        from machine.runs import preparation_state as custody
         self.accept();old=self.job()['job_id']
         self.app.preparation_step(lambda _: {'status':'admitted'})
         params={'cmd':'python3 -c "'+'x'*12000+'" > /workspace/EXACT_TARGET'}
@@ -918,7 +918,7 @@ class Preparation(unittest.TestCase):
         self.assertIn('retained session transcript',detail['instruction'])
 
     def test_finish_exemption_uses_action_before_clipping_and_legacy_preview(self):
-        import preparation_state as custody
+        from machine.runs import preparation_state as custody
         envelope={'clipped':True,'preview':'{"action":"prepare","args":{"body":"unfinished',
                   'full':'retained session transcript'}
         self.assertTrue(custody.finishing({'tool':'assistant_signals','params':envelope}))

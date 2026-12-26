@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from machine import answer_size, main
-import preparation_state
+from machine.runs import preparation_state
 from seams import flag_off  # noqa: E402
 
 

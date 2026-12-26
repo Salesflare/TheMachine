@@ -19,7 +19,7 @@ import math
 
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.review_last_look import CLOSED_AFTER
-from preparation_state import ACCOUNT_REASONS
+from machine.runs.preparation_state import ACCOUNT_REASONS
 
 SPLIT_AFTER = 2  # failed runs on one batch before it is split: a single failure is often the AI's moment, not the batch
 BATCH_ERRORS = ('runtime_error', 'model_idle_timeout', 'runtime_timeout', 'review_not_finished')
