@@ -68,6 +68,7 @@ from machine.runs import note_history
 from machine.runs import result_files
 from machine.search import result_search
 import message_seal
+from machine.briefings import prep as meeting_prep
 from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
@@ -783,6 +784,7 @@ class StoreCore:
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
+            meeting_prep.ensure(db)  # which meetings have a briefing (machine/briefings/prep.py), which the to-dos' views read: an empty table
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question
             db.execute('CREATE TABLE IF NOT EXISTS decision_asks(decision_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,'
                        'questions TEXT NOT NULL,created_at TEXT NOT NULL)')

@@ -50,16 +50,16 @@ class MeetingPrepApp:
 
     def meeting_practice_body(self, sid):
         """What to practice from, read again each time: an upcoming Work meeting's briefing, or the open to-do that covers
-        the meeting with its messages (meeting_rehearsal.of_todo), from Work sources only; or None.
+        the meeting with its messages (meeting_rehearsal.of_todos), from Work sources only; or None.
         An early preview: only with `meeting_practice` on in config."""
         if not feature_flags.on(self.config, 'meeting_practice'):
             return None
         accounts = self.config.get('accounts', [])
         work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
         with self.store.connect() as db:
-            todo = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+            todo = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (sid,)).fetchone()
             if todo and not meeting_prep.is_briefing(todo['dedupe_key']):
-                return meeting_rehearsal.of_todo(db, todo, accounts, dt.datetime.fromisoformat(now()))[1] or None
+                return meeting_rehearsal.of_todos(db, accounts, dt.datetime.fromisoformat(now())).get(sid, {}).get('text')
             row = db.execute("""SELECT s.*,e.occurred_at,e.metadata,e.account_id FROM suggestions s
                 JOIN meeting_preps m ON m.dedupe_key=s.dedupe_key AND m.suggestion_id=s.id
                 JOIN events e ON e.id=m.event_id AND e.deleted=0

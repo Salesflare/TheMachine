@@ -86,7 +86,7 @@ def config(folder, size):
             'dashboard_aliases': [], 'port': 0, 'http_timeout': 1, 'app_dir': str(ROOT), 'openclaw': '/nonexistent/openclaw', 'node': '/nonexistent/node',
             'gog': '/nonexistent/gog', 'wacli': '/nonexistent/wacli', 'openclaw_state': str(folder / 'openclaw.sqlite'), 'agent_db': str(folder / 'agent.sqlite'),
             'delivery_enabled': False, 'digest_at': '08:30', 'bootstrap_days': 7, 'poll_seconds': 300, 'credentials': credentials,
-            'embeddings': {'enabled': False}, 'enrichment': {'enabled': False}, 'browser_cdp_url': 'http://127.0.0.1:9'}
+            'embeddings': {'enabled': False}, 'enrichment': {'enabled': False}, 'meeting_practice': True, 'browser_cdp_url': 'http://127.0.0.1:9'}
 
 
 class Text:

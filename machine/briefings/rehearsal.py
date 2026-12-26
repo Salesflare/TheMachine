@@ -1,5 +1,6 @@
-"""Stateless practice. Only the briefing is evidence, or a to-do that covers the meeting and its messages (of_todo).
+"""Stateless practice. Only the briefing is evidence, or a to-do that covers the meeting and its messages (of_todos).
 Neither side of the role-play is a chat event."""
+import datetime as dt
 import json
 import re
 
@@ -31,32 +32,56 @@ MESSAGES = 8      # of the to-do's, the newest
 NOT_THIS = ('made', 'personal', 'family')  # a meeting with a briefing of its own to practice from, or not Work's
 
 
-def of_todo(db, todo, accounts, current):
-    """(when it starts, what to practice from) for the upcoming Work meeting an open to-do covers, else (None, '').
-    It covers a meeting whose calendar event is among its sources: why that meeting gets no briefing (prep.taken). Of
-    several to-dos on one meeting the first made has it, and none has when the meeting has a briefing."""
-    found = _covers(db, todo, accounts, current)
-    if not found:
-        return None, ''
-    if meeting_prep._has(db, 'meeting_preps') and db.execute(
-            'SELECT 1 FROM meeting_preps WHERE dedupe_key=? AND verdict IN (SELECT value FROM json_each(?))', (found['key'], json.dumps(NOT_THIS))).fetchone():
-        return None, ''
-    for other in db.execute("SELECT DISTINCT s.* FROM suggestions s, json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='calendar.event' "
-                            'AND e.deleted=0 AND e.occurred_at>? AND s.status IN (SELECT value FROM json_each(?)) AND (s.created_at,s.id)<(?,?)',
-                            (current.isoformat(), json.dumps(todo_states.OPEN_NOT_SNOOZED), todo['created_at'], todo['id'])).fetchall():
-        if (_covers(db, other, accounts, current) or {}).get('key') == found['key']:
-            return None, ''
-    return found['start'], found['text']
+def annotate(db, cards, accounts, current):
+    """`practice` on each to-do that has it: when its meeting starts, in ms as the page's clock. For the whole list each time
+    (ViewsStore._card_clock), never kept with one to-do's view: it hangs on the clock, on the meeting and on the other to-dos
+    on it. One read for the list, by the messages the to-dos rest on, as nearly none has a meeting still to come."""
+    open_, starts = [c for c in cards if c['status'] in todo_states.OPEN_NOT_SNOOZED], {}
+    ids = {i for c in open_ if not meeting_prep.is_briefing(c['dedupe_key']) for i in json.loads(c['event_ids'] or '[]') if isinstance(i, int)}
+    if ids and db.execute(f"SELECT 1 FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {AHEAD} LIMIT 1",
+                          (json.dumps(sorted(ids)), _since(current))).fetchone():
+        starts = {i: found['start'] for i, found in of_todos(db, accounts, current).items()}
+    for card in open_:
+        if meeting_prep.is_briefing(card['dedupe_key']):
+            if (card['status'] == todo_states.PENDING and card['expires_at'] and useful(card['body'])
+                    and suggestion_scope(card['account_ids'], accounts, card['area']) == 'work'):
+                starts[card['id']] = dt.datetime.fromisoformat(card['expires_at'])
+        if card['id'] in starts:
+            card['practice'] = round(starts[card['id']].timestamp() * 1000)
+
+
+AHEAD = "kind='calendar.event' AND deleted=0 AND occurred_at>?"
+
+
+def _since(current):
+    """A day early: a meeting's time can be written in any time zone. _covers looks at the moment itself."""
+    return (current - dt.timedelta(days=1)).isoformat()
+
+
+def of_todos(db, accounts, current):
+    """{to-do: {'key', 'start', 'text': what to practice from}} of the open to-dos that cover an upcoming Work meeting. One
+    does when the meeting's calendar event is among its sources: why that meeting gets no briefing (prep.taken). Of several
+    on one meeting the first made has it, and none has when the meeting has a briefing."""
+    out, rows = {}, db.execute(
+        "SELECT id,dedupe_key,title,body,status,area,account_ids,event_ids FROM suggestions s WHERE status IN (SELECT value FROM json_each(?)) AND EXISTS "
+        f'(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE {AHEAD}) ORDER BY created_at,id',
+        (json.dumps(todo_states.OPEN_NOT_SNOOZED), _since(current))).fetchall()
+    for todo in rows:
+        found = _covers(db, todo, accounts, current)
+        if found and all(found['key'] != other['key'] for other in out.values()):
+            out[todo['id']] = found
+    judged = {r[0] for r in db.execute('SELECT dedupe_key FROM meeting_preps WHERE dedupe_key IN (SELECT value FROM json_each(?)) AND verdict IN (SELECT value FROM json_each(?))',
+                                       (json.dumps([f['key'] for f in out.values()]), json.dumps(NOT_THIS)))} if out and meeting_prep._has(db, 'meeting_preps') else ()
+    return {i: found for i, found in out.items() if found['key'] not in judged}
 
 
 def _covers(db, todo, accounts, current):
     """The soonest meeting this to-do covers by itself: {'key', 'start', 'text'}, or None. Every source is a Work
     account's, and at least one is a message of a person: a to-do from the calendar alone has nothing to practice."""
-    if (todo['status'] not in todo_states.OPEN_NOT_SNOOZED or meeting_prep.is_briefing(todo['dedupe_key'])
-            or suggestion_scope(todo['account_ids'], accounts, todo['area']) != 'work'):
+    if (meeting_prep.is_briefing(todo['dedupe_key']) or suggestion_scope(todo['account_ids'], accounts, todo['area']) != 'work'):
         return None
     ids = browsing_refs.kept(db, json.loads(todo['event_ids']))
-    rows = db.execute('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id', (json.dumps(ids),)).fetchall()
+    rows = db.execute('SELECT id,account_id,source_id,kind,title,body,occurred_at,metadata,deleted FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id', (json.dumps(ids),)).fetchall()
     work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
     if any(r['deleted'] or r['account_id'] not in work for r in rows):
         return None

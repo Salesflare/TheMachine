@@ -54,7 +54,7 @@ from machine.cards import (
     SOURCE_RAW,
 )
 from machine.chat import chat_result_files
-from machine.config import WORKSPACE
+from machine.config import LOG, WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
@@ -110,13 +110,13 @@ import timeutil
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
                'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
-               'identity_names', 'mail_cleanup_items', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
+               'identity_names', 'mail_cleanup_items', 'meeting_preps', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
-# Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
+# Of those, what nearly every message changes (and the meetings' briefings, which only Practice reads): when nothing else did, the to-dos' own reads of it are made again and
 # compared (stamps.Reads), and their views stay when none found anything new.
-CARD_READS = ('events', 'graph_events')
+CARD_READS = ('events', 'graph_events', 'meeting_preps')
 CARDS = stamps.Kept(4, word='cards')
 
 
@@ -855,11 +855,6 @@ class ViewsStore(ConversationStore):
             if extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'],pre and pre.get('areas'))  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
-        if extra.get('scope') == 'work' and feature_flags.on(self.config, 'meeting_practice'):  # Practice this meeting, until it starts
-            start = (suggestion['status'] == 'pending' and meeting_rehearsal.useful(suggestion['body'])
-                     and suggestion['expires_at'] and dt.datetime.fromisoformat(suggestion['expires_at']) if extra.get('briefing')
-                     else meeting_rehearsal.of_todo(db, suggestion, self.accounts, dt.datetime.fromisoformat(now()))[0])
-            if start:extra['practice'] = round(start.timestamp() * 1000)  # ms, as the page's clock
         handoffs={'handoffs':pre['handoffs']} if pre and 'handoffs' in pre else {}
         wait=handoff_wait(db,suggestion,**handoffs)
         if wait:extra['handoff_wait']=wait
@@ -1149,6 +1144,11 @@ class ViewsStore(ConversationStore):
         still_needed.annotate(db, cards, stamp, local_tz())  # "Still needed?" on a to-do untouched for a week (machine/todos/still_needed.py)
         known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (machine/todos/priority.py), after their weight above
         still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (machine/todos/still_needed.py)
+        if feature_flags.on(getattr(self, 'config', None) or {}, 'meeting_practice'):  # Practice this meeting, until it starts
+            try:
+                meeting_rehearsal.annotate(db, cards, getattr(self, 'accounts', None) or [], dt.datetime.fromisoformat(stamp))
+            except (sqlite3.Error, ValueError, TypeError, KeyError) as error:  # the list shows without it
+                LOG.warning('practice not shown error=%s', type(error).__name__)
 
     def card_reads(self, db, cards):
         return card_reads(db, cards)

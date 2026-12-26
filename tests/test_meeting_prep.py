@@ -13,6 +13,7 @@ from machine.sources import enrichment
 import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import talk_live
+from machine.store import own_cards, views
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
@@ -109,6 +110,17 @@ class MeetingPrep(unittest.TestCase):
     def cards(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY created_at')]
+
+    def practices(self, at=MONDAY):
+        """{to-do: when its meeting starts} as the list shows Practice."""
+        self.store.config, self.store.owner_user_ids = self.app.config, set()
+        for kept in (views.CARDS, own_cards.OWN_CARDS):  # kept by the computer's clock, which this test doesn't move
+            kept.clear()
+        with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: at):
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
+            for jobs in (False, True):
+                self.store.card_views(db, cards, jobs=jobs)
+        return {c['id']: dt.datetime.fromtimestamp(c['practice'] / 1000, dt.timezone.utc).isoformat() for c in cards if 'practice' in c}
 
     def meeting_id(self, source):
         with self.store.connect() as db:
@@ -220,14 +232,14 @@ class MeetingPrep(unittest.TestCase):
         self.store.config = self.app.config
         with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: MONDAY):
             # An early preview, off by default: no button, and neither the typed turn nor a voice run starts
-            self.assertNotIn('practice', self.store.suggestion_result(before[0], db))
+            self.assertEqual(self.practices(), {})
             self.assertEqual(self.app.action('meeting_practice', args, owner_dashboard=True), {})
             with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                 self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
             self.assertEqual(self.prompts[1:], [])
         self.app.config['meeting_practice'] = True
         with self.store.connect() as db:
-            self.assertEqual(self.store.suggestion_result(before[0], db)['practice'], int(dt.datetime.fromisoformat('2026-11-10T10:00:00+00:00').timestamp() * 1000))
+            self.assertEqual(self.practices(), {args['suggestion_id']: '2026-11-10T10:00:00+00:00'})
             version = db.execute('PRAGMA data_version').fetchone()[0]
             with self.assertRaises(ValueError):
                 self.app.action('meeting_practice', args)
@@ -290,9 +302,7 @@ class MeetingPrep(unittest.TestCase):
             with patch_everywhere(timeutil, 'now', lambda: MONDAY):
                 return self.store.suggest(key, title, 'Mark asks who trains the managers. The pilot terms are still open.', ids, work=True, **more)['id']
 
-        def shown(at=MONDAY):
-            with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: at):
-                return {c['id']: v['practice'] for c in self.cards() if (v := self.store.suggestion_result(c, db)).get('practice')}
+        shown = self.practices
 
         def body(sid, at=MONDAY):
             with patch_everywhere(timeutil, 'now', lambda: at):
@@ -305,7 +315,7 @@ class MeetingPrep(unittest.TestCase):
         held = todo('held', 'Decide the pilot terms', [first, mine, event])
         self.assertIsNone(self.run_pass())
         self.assertEqual(self.verdicts(), ['taken'])
-        self.assertEqual(shown(), {held: 1762768800000 + 365 * 86400000})
+        self.assertEqual(shown(), {held: '2026-11-10T10:00:00+00:00'})
         text = body(held)
         for part in ('Decide the pilot terms', 'terms are still open', 'Pilot review with Globex', 'Mark Loper: Before we start', 'the owner: We can train them'):
             self.assertIn(part, text)
