@@ -755,10 +755,13 @@ def view(db, node_id):
     return out
 
 
-def prep_lines(db, node_id, sides=None):
+def prep_lines(db, node_id, sides=None, private=lambda ids: set()):
     """The summary's lines for a preparation: only those whose areas are the to-do's own (sides: its accounts' areas).
-    A line from a Work account stays out of a Personal to-do and the other way round."""
-    return [line['text'] for line, _ in _usable(db, node_id, sides)]
+    A line from a Work account stays out of a Personal to-do and the other way round. private(ids): those of these messages
+    that stay out (meeting_prep.personal_matters), with every line that rests on one."""
+    lines = _usable(db, node_id, sides)
+    apart = private({s['id'] for _, sources in lines for s in sources if s['type'] == 'event'})
+    return [line['text'] for line, sources in lines if not any(s['type'] == 'event' and s['id'] in apart for s in sources)]
 
 
 def area_lines(db, node_id, side):

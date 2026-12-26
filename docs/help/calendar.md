@@ -141,15 +141,15 @@ With it on, when a Work briefing has history and something to settle, choose **P
 
 A meeting you just mailed about often has a to-do already, and then gets no briefing. **Practice this meeting** is on that to-do instead, until the meeting starts, and uses what the to-do and its messages say.
 
-When [Talk live](talk-live.md) is set up, choose **Practice by voice** to rehearse out loud instead. The simulated side speaks first and reacts to what you say, for up to 10 minutes. Its lines show as **Simulation**. Nothing said is kept in the to-do's chat.
+When [Talk live](talk-live.md) is set up, choose **Practice by voice** to rehearse out loud instead. The simulated side speaks first and reacts to what you say, for up to 10 minutes. Its lines show as **Simulation**. If it stays silent, The Machine says so within seconds: choose **Try again**. Nothing said is kept in the to-do's chat.
 
-Choose **Get feedback** after an answer for one missed opportunity and a stronger reply when the briefing supports it. Practice uses your model and voice input settings. It can't approve anything, send messages, make promises or teach The Machine. Close to discard it. Use the regular chat for changes you want to keep.
+Choose **Get feedback** after an answer for one missed opportunity and a stronger reply when the briefing supports it. Practice uses your model and voice input settings. It can't approve anything, send messages, make promises or teach The Machine. Choose **Practice again** for another round, or close to discard it. Use the regular chat for changes you want to keep.
 
 Earlier meetings count when someone from outside is in both, whatever the meeting was called and whichever address they used. It reads the notes your Machine has: yours, your meeting app's, or the notes it mailed you, else the transcript or the notes in the calendar event. The newest ones weigh most, and a point settled later isn't shown as open.
 
 Notes and messages from [History](history.md) count too, so a briefing knows about meetings from before you started.
 
-A work briefing reads no personal notes, and nothing from someone else's Machine. Its text stays with you: a handoff never takes it along, and it can't go out for review. With no notes, those lines aren't there.
+A work briefing reads no personal notes, and nothing from someone else's Machine. You may read it on a shared screen, so a mail on your work mailbox that only led to Personal to-dos stays out too, like a question about photos for a party. Its text stays with you: a handoff never takes it along, and it can't go out for review. With no notes, those lines aren't there.
 
 It uses what is already on your Machine. For a first meeting with someone at a company, it also reads the home page of the company's website.
 

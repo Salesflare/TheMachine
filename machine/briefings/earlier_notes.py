@@ -239,16 +239,19 @@ def read(db, meeting, nodes, same_side, sides, owned, domains, current, same=Non
     return out
 
 
-def since(db, notes, nodes, same_side, shown, sent, calendar):
+def since(db, notes, nodes, same_side, shown, sent, calendar, private=lambda ids: set()):
     """What happened after the oldest of these notes: ({event id: row}, {'messages', 'promises_closed', 'todos_done',
     'open': promises read from the notes that are still open}). shown: messages the turn reads already; sent(meta): whether
-    the owner wrote it; calendar: the kinds that are meetings. same_side(x): an account id, or a promise row (meeting_prep._same_side)."""
+    the owner wrote it; calendar: the kinds that are meetings. same_side(x): an account id, or a promise or
+    to-do row (meeting_prep._same_side). private(ids): those of these messages that stay out (meeting_prep.personal_matters)."""
     oldest = min(n['start'] for n in notes).isoformat()
     ids = json.dumps(sorted(nodes))
     rows = [r for r in db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM '
                                   f'{graph_history.BOTH} g JOIN events e ON e.id=g.event_id WHERE g.direct=1 AND e.deleted=0 AND e.occurred_at>? '
                                   f"AND e.kind NOT IN ({_marks(calendar)}) ORDER BY e.occurred_at DESC LIMIT 60", (ids, ids, oldest, *calendar)).fetchall()
             if same_side(r['account_id']) and r['id'] not in shown]
+    apart = private({r['id'] for r in rows})
+    rows = [r for r in rows if r['id'] not in apart]
     later, texts, left = {}, {}, SINCE_CHARS
     for r in rows[:SINCE]:
         text = clip(r['body'], min(SINCE_EACH, left))
@@ -279,10 +282,10 @@ def since(db, notes, nodes, same_side, shown, sent, calendar):
                             'AND event_id IN (SELECT value FROM json_each(?)) ORDER BY coalesce(due,check_at) LIMIT 8', (mine,)).fetchall():
             if same_side(p):
                 open_[p['id']] = p
-    done = db.execute("SELECT s.title,max(d.created_at) AS at,e.account_id FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id AND d.choice='complete' AND d.source!='expiry' "
+    done = db.execute("SELECT s.title,max(d.created_at) AS at,e.account_id,s.area FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id AND d.choice='complete' AND d.source!='expiry' "
                       "JOIN json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE s.status='completed' AND d.created_at>? AND s.dedupe_key NOT LIKE 'meetprep:%' "
                       f'AND j.value IN ({touching}) GROUP BY s.id ORDER BY at DESC LIMIT 12', (oldest, ids, mine)).fetchall()
-    done = [t for t in done if same_side(t['account_id'])][:6]
+    done = [t for t in done if same_side(t)][:6]
     if done:
         out['todos_done'] = [{'todo': str(t['title'])[:120], 'date': str(t['at'])[:10]} for t in done]
     return later, open_, out
