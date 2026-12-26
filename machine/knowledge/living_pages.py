@@ -143,8 +143,8 @@ def starts(data):
     return out[:3]
 
 
-def why(cannot, data):
-    """What couldn't be done, with what the page needs to say so and help."""
+def why(cannot, data, page, request):
+    """What couldn't be done, with what the page needs to say so and help. What the model says is checked against the page and the data first."""
     if not cannot:
         return None
     kind, what = str(cannot.get('why')), str(cannot.get('what') or '')[:160]
@@ -156,7 +156,35 @@ def why(cannot, data):
     if kind == 'brand' and data['services']:
         s = next(iter(data['services'].values()))
         return dict(why='brand', what=what, name=s['name'], has=', '.join(b for b in next(iter(s['metrics'].values()))['series'] if b != s['own']))
+    if kind == 'same':
+        block = next((b for b in page['blocks'] if b['key'] == what), None)
+        return dict(why='same', what=shape.name(block, data)) if block else dict(why='unsaid')
+    if kind == 'compare':
+        return comparing(what, data, page)
+    if kind in ('page', 'data'):  # in the owner's words, or without any
+        return dict(why=kind, what=what[:80].strip(' .') if any(w in request.casefold() for w in re.findall(r'\w{2,}', what.casefold())) else '')
+    if kind == 'unsaid':
+        return dict(why='unsaid')
     return dict(why=kind if kind in ('unclear', 'many', 'chat') else 'data', what=what)
+
+
+def comparing(what, data, page):
+    """Why there is no period before next to what they named, and which tables do have it."""
+    tables = shape.names(data)[1]
+    if what in tables and tables[what]['tables'][what].get('compares'):
+        there = any(b.get('table') == what for b in page['blocks'])
+        return dict(why='same', what=tables[what]['tables'][what]['name']) if there else dict(why='unsaid')
+    if what in tables:
+        return dict(why='compare', name=tables[what]['name'], what=tables[what]['tables'][what]['name'])
+    return dict(why='compare', has=[v['name'] for s in data['services'].values() for v in s['tables'].values() if v.get('compares')][:2])
+
+
+def unknown(ops, data):
+    """The brands and numbers an operation names that aren't there: leaving them out is not the same as showing them already."""
+    metrics, _ = shape.names(data)
+    listed = lambda op, k: op[k] if isinstance(op.get(k), list) else ()
+    return [w for o in ops for w in listed(o, 'with') if not any(shape.known_as(w, m['series']) for s in data['services'].values() for m in s['metrics'].values())
+            ] + [m for o in ops for m in listed(o, 'metrics') if m not in metrics]
 
 
 def brands(data):
@@ -197,7 +225,7 @@ def say(app, node, request, waited=False):
             op['found'] = look_up(app, run, op, known=known, near=not by_name)  # a service that isn't connected: only messages that say so
             if not op['found']:
                 missed = True
-                cannot = cannot or (dict(why='connect', what=by_name[0]) if by_name else dict(why='data'))
+                cannot = cannot or (dict(why='connect', what=by_name[0]) if by_name else dict(why='data', what=str(op.get('title') or '')))
                 continue
         filled.append(op)
     if missed:
@@ -213,14 +241,15 @@ def say(app, node, request, waited=False):
         if waited and (page.get('wants') or {}).get('say') != request:
             return [], None  # done or changed meanwhile
         after, done = shape.apply(page, filled, data)
-        cannot = why(cannot, data)
+        cannot = why(cannot, data, page, request)
         if not after['blocks'] and any(d[0] == 'period' for d in done):  # nothing on it to show them for; kept for what comes
             done, page['days'] = [d for d in done if d[0] != 'period'], after['days']
             cannot = cannot or dict(why='unclear', what=t('What should this page show?'))
         if done and cannot and cannot['why'] == 'data' and not any(o.get('find') for o in ops):
             cannot = None  # nothing it looked for is missing
         if not done and not cannot:
-            cannot = dict(why='same') if page['blocks'] else dict(why='unclear', what=t('What should this page show?'))
+            named = next((shape.name(b, data) for o in filled for b in page['blocks'] if b['key'] == o.get('key')), '')
+            cannot = dict(why='same', what=named) if filled and not unknown(filled, data) and page['blocks'] else dict(why='unsaid') if page['blocks'] else dict(why='unclear', what=t('What should this page show?'))
         back = cannot and (cannot['why'] == 'unclear' and cannot['what'] or cannot['why'] == 'data' and not after['blocks'])  # what they say next goes on with it
         asked = [*shape.earlier(page), [request, cannot['what'] if cannot['why'] == 'unclear' else 'nothing was found for it']][-3:] if back else None
         if done and not after['title']:  # the model gave no name: what is on it is one

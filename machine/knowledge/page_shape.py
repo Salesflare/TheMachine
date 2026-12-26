@@ -45,6 +45,7 @@ A subject that services has no metrics or tables for is a table with "find": it 
 meetings. "from" names a record that has it, or the one app or calendar they mean, else it is []. "find" keeps their own names and
 words. terms are up to 8 other single words people write in such messages (parcel, delivery, locker for "what I ordered"), in English and
 in the request's language, in each form they would use (quote and quotes), never generic ones like page, date or conversation.
+A table with "compares" gives each row's average over the page's days and how it moved from as many days before.
 Titles are short and in sentence case: Customer complaints, AI visibility.
 Never write numbers, facts or advice as text: text is only words the owner gives you to put there.
 A list they ask you to think up (what to pack, what to ask) may have your own items, without facts or numbers. Ideas about what is in
@@ -54,16 +55,23 @@ company is left out: two items that are specific beat five that aren't.
 What can't be done: leave it out of ops and say so in cannot, why is one of "brand" (not followed; what is only its name), "connect" (they name a service under
 not_connected, or ask for numbers only it has; what is its id. Customers, deals and invoices without its name are in messages too:
 look there instead),
+"same" (a block of PAGE shows exactly this already; what is its key. Never for something that isn't in PAGE),
+"compare" (they want the period before next to a chart, to numbers, or to a table whose DATA has no "compares"; what is the id of that metric or table),
+"page" (no block can show it or do it, such as a pie chart, a color, hours of the day, a forecast, a file or sharing the page; what is that, in two or
+three of their own words),
+"data" (neither services nor messages can have it; what is missing, in a few of their own words),
 "chat" (not something to show: an errand, such as sending, reminding, or doing something every week, or asking what they should do
 or what you think; then ops stays empty, unless they ask for a page as well. A question that numbers or a table from their messages
 answer, or all there is on a customer, a call or a project, is something to show), "unclear" (only when a wrong guess would cost them work; what: a
-short question back in their language. They can undo and say it otherwise, so pick the likeliest reading and do it). Else omit cannot. BEFORE, when there, is what they said earlier and what you asked back:
+short question back in their language. They can undo and say it otherwise, so pick the likeliest reading and do it). Else omit cannot, but
+never leave out both ops and cannot. BEFORE, when there, is what they said earlier and what you asked back:
 REQUEST is the answer, so do the earlier request with it, unless REQUEST is about something else.
 """
 
 # After the request: before it, the small model took Dutch for German
 LANGUAGE = '\nWrite title, find and language in the language REQUEST is written in. Dutch is not German.'
-NOTES = {'empty': '\nYour last reply leaves the page empty. Reply again and add blocks for its subject too.',
+NOTES = {'nothing': '\nYour last reply has no ops and no cannot. Give the ops, or say in cannot why nothing changes.',
+         'empty': '\nYour last reply leaves the page empty. Reply again and add blocks for its subject too.',
          'ask': '\nDo not ask back: do it with the likeliest reading, they can undo it. A subject that is not in services is a table with "find".',
          'sort': '\nThat table has no such column to sort by. Remove it and add one with a "find" that asks for the column too, and "sort" on it.',
          'number': '\nYour last reply had numbers from DATA in its words. Those go out of date: reply again with the same ops, those words without numbers.'}
@@ -173,7 +181,7 @@ def fields(block, op, data):
         given = op.get('with', block.get('with', []))
         if not isinstance(given, list):
             raise Refused('with')
-        block['with'] = [b for b in dict.fromkeys(given) if b in followed and b != service['own']][:COMPARED]
+        block['with'] = compared_with(given, followed, service['own'])
         block['as'] = op.get('as', block.get('as', 'line'))
         if block['as'] not in ('line', 'table'):
             raise Refused('as')
@@ -292,6 +300,29 @@ def change(series, days):
     return [part[0][1], part[-1][1], (dt.date.fromisoformat(part[-1][0]) - dt.date.fromisoformat(part[0][0])).days + 1] if len(part) > 1 else None
 
 
+def averages(series, newest, days):
+    """(the average of the last `days` up to newest, that of as many days before, whether they can be compared) of a series,
+    None without a number. Fair is: neither has less than two thirds of the other's days."""
+    parts, end = [], dt.date.fromisoformat(newest)
+    for _ in range(2):
+        first = end - dt.timedelta(days=days)
+        parts.append([v for d, v in series if first.isoformat() < d <= end.isoformat()])
+        end = first
+    now, before = (round(sum(p) / len(p), 1) if p else None for p in parts)
+    return now, before, bool(all(parts)) and 3 * min(map(len, parts)) >= 2 * max(map(len, parts))
+
+
+def known_as(brand, series):
+    """A brand as its service has it: until 2026-12-27 a name was cut off at its first number ("Oak" of "Oak 365"), and a page may have kept that."""
+    longer = [s for s in series if re.split(r' \(?-?\d', s)[0] == brand]
+    return brand if brand in series else longer[0] if len(longer) == 1 else None
+
+
+def compared_with(given, series, own):
+    """The other brands of a chart, those the service follows."""
+    return [b for b in dict.fromkeys(known_as(g, series) for g in given if isinstance(g, str)) if b and b != own][:COMPARED]
+
+
 def chart(block, service, days):
     m = service['metrics'][block['metric']]
     own = since(m['series'][service['own']], days)
@@ -344,7 +375,8 @@ def view(page, data, there=lambda ids: {}):
             b['name'] = name(block, data)
             timed = timed or block['type'] != 'table' or not service['tables'][block['table']].get('fixed')
             if block['type'] == 'chart':
-                b.update(chart(block, service, days))
+                b['with'] = compared_with(block['with'], service['metrics'][block['metric']]['series'], service['own'])
+                b.update(chart(b, service, days))
             elif block['type'] == 'numbers':
                 b['tiles'] = tiles(block, metrics, days)
             else:
@@ -363,10 +395,16 @@ def outline(page, data):
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], own=s['own'], metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days'])) for k, m in s['metrics'].items()},
-                     tables={k: dict(name=v['name'], **({'top': [' '.join(r) for r in v['rows'](page['days'])[:v['top']]]} if v.get('top') else {})) for k, v in s['tables'].items()})
+                     tables={k: dict(name=v['name'], **({'compares': True} if v.get('compares') else {}),
+                                   **({'top': [' '.join(map(said, r)) for r in v['rows'](page['days'])[:v['top']]]} if v.get('top') else {})) for k, v in s['tables'].items()})
                 for s in data['services'].values()]
     return ('PAGE ' + json.dumps(dict(title=page['title'], days=page['days'], blocks=blocks), ensure_ascii=False) + '\nDATA ' + json.dumps(dict(
         services=services, records=data['records'], messages=data.get('messages', {}), not_connected={k: f'{v["name"]}: {v["what"]}' for k, v in data['not_connected'].items()}), ensure_ascii=False))
+
+
+def said(cell):
+    """A cell of a service's table in words: how a number moved as (+1.2)."""
+    return cell if isinstance(cell, str) else f'({cell[1] - cell[0]:+.1f})'
 
 
 def latest(metric, days):
@@ -413,7 +451,7 @@ def ask(model, page, request, data):
             if not ops and not cannot:
                 if not again:
                     raise Refused('nothing')
-                return [], None
+                return [], dict(why='unsaid')
             after, _ = apply(page, [o for o in ops if not o.get('find')], data)
             if not again and not cannot and not after['blocks'] and not any(o.get('find') for o in ops) and any(o.get('op') == 'period' for o in ops):
                 raise Refused('empty')

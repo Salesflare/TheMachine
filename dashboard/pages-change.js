@@ -27,7 +27,11 @@ const pgCannot=c=>c.why==='connect'?html`${t('That needs {}.',c.name)} <a href="
  :c.why==='reading'?t('{} is still reading. Try again when it’s done.',c.name)
  :c.why==='brand'?t('{} doesn’t follow {}. It follows {}.',c.name,c.what,c.has)
  :c.why==='many'?t('A chart compares up to {} at once.',c.what):c.why==='chat'?html`${t('This field only changes the page.')} <button type="button" class="link" data-pg="chat">${t('Open in chat')}</button>`
- :c.why==='same'?t('Nothing changed. The page may show this already.'):c.why==='unclear'&&c.what?c.what:html`${t('Nothing about that in what you connected.')} <a href="#connections">${t('Open Connections')}</a>`;
+ :c.why==='same'?c.what?t('“{}” already shows that.',c.what):t('The page already shows that.')
+ :c.why==='unsaid'?t('It wasn’t clear what to change. Name the part of the page and what it should show.')
+ :c.why==='page'?html`${c.what?t('A page can’t do this: {}.',c.what):t('A page can’t do that.')} ${t('It can show numbers, charts over time, tables, lists and your own words.')}`
+ :c.why==='compare'?c.what?t('{} gives only the latest numbers for “{}”, so there is no period before to compare with.',c.name,c.what):html`${t('Charts and numbers compare the first day with the last.')}${c.has.length?html` ${t('These tables compare with the period before: {}.',c.has.join(', '))}`:''}`
+ :c.why==='unclear'&&c.what?c.what:c.what?t('Nothing was found about “{}”.',c.what):t('Nothing was found about that.');
 // The sentence goes along to a new to-do, whose chat answers and does things: filled in there, not sent
 let pgAsked='';PG_ACT.chat=()=>newTodo({text:pgAsked},true);
 const pgFailed=why=>html`${why} <button type="button" class="link" data-pg="resend">${t('Try again')}</button>`;

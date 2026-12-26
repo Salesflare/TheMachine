@@ -1,5 +1,6 @@
 """The numbers on a page (machine/knowledge/page_figures.py): a connected service's own, read each time the page is shown. The real Rankshift and
 Trakkr readers against their made-up services, and a real sealed store; the model is made up."""
+import datetime as dt
 import json
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ from machine.knowledge import note_pages
 from machine.knowledge import page_figures
 from machine.knowledge import page_shape
 import timeutil
-from connectors import rankshift, trakkr
+from connectors import rankshift, search_console, trakkr
 from machine.experiments import questions
 from machine import kinds, services
 from pinned import pinned
@@ -62,6 +63,7 @@ class Numbers(unittest.TestCase):
                          [('AI visibility', 12.4, [2, 3]), ('Share of voice', 3.1, None), ('Citation rate', 6.2, None)])
         self.assertEqual((len(chart['days_shown']), chart['days_shown'][-1], [s['name'] for s in chart['series']]), (30, '2026-11-15', ['Example Tools', 'Rival One']))
         self.assertEqual((chart['change'], chart['starts'], chart['others']), ([12.4, 12.4, 30], None, ['Rival One', 'Rival Two']))
+        self.assertEqual(brands['columns'], ['Brand', 'AI visibility, average', 'Against the period before'])
         self.assertEqual([r[:2] for r in brands['rows']], [['Rival One', '30.0%'], ['Example Tools', '12.4%'], ['Rival Two', '5.0%']])
         self.assertEqual((cited['columns'], cited['rows']), (['Site', 'Answers citing it, last 30 days'], [['example.org', '24'], ['reviews.example', '9']]))
         self.assertEqual([(s['name'], s['state']) for s in page['services']], [('Rankshift', 'ok')])
@@ -76,6 +78,48 @@ class Numbers(unittest.TestCase):
         chart = self.act('shape', id=node, ops=[dict(op='period', days=365)])['page']['blocks'][1]
         self.assertEqual((len(chart['days_shown']), chart['starts']), (365, None))
         self.assertEqual(len(self.asked), 1)  # shown again and changed by hand: no model
+
+    def test_what_is_said_when_nothing_changes(self):
+        self.connect()
+        self.connect(dict(trakkr.SETUP['account'], boundary='work:Example'))
+        self.rankshift().sync(self.app.config)
+        fake = second.TrakkrTests()
+        fake.setUp()
+        self.addCleanup(fake.doCleanups)
+        ask = fake.answer
+        fake.answer = lambda path, query: ask(path, dict(query, days='30') if path == 'get-competitor-data' else query)
+        trakkr.sync(self.app.store, self.app.config, second.ACCOUNT, fake.helpers)
+        other, node = 'trakkr/Example Tools/', self.act('new')['id']
+        self.act('shape', id=node, ops=[*PAGE, dict(op='add', type='table', table=OWN + 'models')])
+        table = dict(why='compare', has=['Brands in AI answers', 'By AI model'])
+        cannot = lambda kind, what='': dict(cannot=dict(why=kind, what=what))
+        for request, reply, said in [
+                # the page has it already: only then is that said, with the name of what shows it
+                ('compare the AI models with the period before', cannot('same', 'b5'), dict(why='same', what='By AI model')),
+                ('Vergelijk de merken met de vorige periode', cannot('compare', OWN + 'brands'), dict(why='same', what='Brands in AI answers')),
+                ('last 30 days', dict(ops=[dict(op='period', days=30)]), dict(why='same', what='')),
+                ('compare the chart with Rival One', dict(ops=[dict(op='set', key='b2', **{'with': ['Rival One']})]), dict(why='same', what='AI visibility')),
+                # a page has no way to
+                ('make it a pie chart', cannot('page', 'pie chart'), dict(why='page', what='pie chart')),
+                ('Mach die Linie rot', cannot('page', 'Linie rot'), dict(why='page', what='Linie rot')),
+                ('prévois les trois prochains mois', cannot('page', 'a forecast'), dict(why='page', what='')),  # not the owner's words: left out
+                ('show it per hour', cannot('page', 'per hour'), dict(why='page', what='per hour')),
+                ('このページをPDFで共有して', cannot('page', 'PDFで共有'), dict(why='page', what='PDFで共有')),
+                ('compare the chart with the 30 days before', cannot('compare', OWN + 'visibility'), table),
+                ('and Trakkr per AI model against last month', cannot('compare', other + 'models'), dict(why='compare', name='Trakkr', what='By AI model')),
+                # what is missing, by name
+                ('how many people visited our site', cannot('data', 'people visited our site'), dict(why='data', what='people visited our site')),
+                ('nos ventes par pays', cannot('data', 'ventes par pays.'), dict(why='data', what='ventes par pays')),
+                ('compare with Acme', cannot('brand', 'Acme'), dict(why='brand', what='Acme', name='Rankshift', has='Rival One, Rival Two')),
+                # the model is wrong or silent: nothing is claimed
+                ('add the colors', cannot('same', 'b9'), dict(why='unsaid')),
+                ('hm', [dict(ops=[]), dict(ops=[])], dict(why='unsaid')),
+                ('add Zebra to the chart', dict(ops=[dict(op='set', key='b2', **{'with': ['Rival One', 'Zebra']})]), dict(why='unsaid'))]:
+            with self.subTest(request=request):
+                replies = reply if isinstance(reply, list) else [reply]
+                self.app.routine_trigger_model = lambda prompt, left=iter(replies): json.dumps(next(left))
+                got = self.act('shape', id=node, say=request)
+                self.assertEqual((got['done'], got['cannot']), ([], said))
 
     def test_a_page_first_then_connected_and_synced(self):
         node = self.act('new')['id']
@@ -180,6 +224,45 @@ class Lines(unittest.TestCase):
         self.assertEqual(found, [('Visibility score', [(None, 42.3, '')], ''), ('Presence', [(None, 31.0, '%')], ''), ('Mentions', [(None, 1120.0, '')], ''),
                                  ('Competitors', [('Rival, Inc', 61.0, ''), ('Rival Two', 20.4, '')], ''),
                                  ('Most cited sources', [('example.org', 1246.0, ''), ('reviews.example', 9.0, '')], 'citations')])
+
+    def test_a_name_with_numbers_commas_and_brackets_of_its_own(self):
+        names = ['Oak 365', '365 Oak', 'Rule 1, Inc', 'Oak 2.0', 'Oak (UK)', 'Oak - 24', 'Top 10, 20 Ltd', 'Fern 100%', '4.5']
+        values = [.9 - i / 20 for i in range(len(names))]
+        for percent in (rankshift.percent, lambda v: trakkr.score(100 * v), lambda v: trakkr.share(100 * v)):
+            for label in ('Competitors', 'By AI model'):
+                [(_, found, _)] = page_figures.lines(f'{label}: ' + ', '.join(f'{n} {percent(v)}' for n, v in zip(names, values)))
+                self.assertEqual([(n, round(v, 1)) for n, v, _ in found], [(n, round(100 * v, 1)) for n, v in zip(names, values)])
+        for one in names:  # also when it is the only one
+            self.assertEqual(page_figures.lines(f'Competitors: {one} 45.0%'), [('Competitors', [(one, 45.0, '%')], '')])
+        self.assertEqual(page_figures.lines('Most cited sources: oak365.example (1,246 answers), a 24, b (x).example (9 answers)')[0][1],
+                         [('oak365.example', 1246.0, ''), ('a 24, b (x).example', 9.0, '')])
+        searches = search_console.best([('crm 2026', 12, 340, 3.1), ('top 10, best 5', 1200, 34000, 1), ('oak (uk) 24', 1, 2, 9.5)])
+        self.assertEqual(page_figures.lines('Top searches: ' + searches)[0][1], [('crm 2026', 12.0, ''), ('top 10, best 5', 1200.0, ''), ('oak (uk) 24', 1.0, '')])
+
+    def test_a_share_above_the_whole_is_left_out(self):
+        self.assertEqual(page_figures.lines('Visibility: 365.0% (mentioned in 14 of 4 AI answers)\nVisibility score: 142.3 of 100\nMentions: 1,120 across 5 AI models\nCompetitors: Oak 365.0%, Fern 9.0%'),
+                         [('Mentions', [(None, 1120.0, '')], ''), ('Competitors', [('Fern', 9.0, '%')], '')])
+
+    def days(self, *rows):
+        """What there is of one brand: rows of (days ago, body)."""
+        made = [dict(occurred_at=(dt.date(2026, 11, 15) - dt.timedelta(days=ago)).isoformat() + 'T00:00:00+00:00', body=body, metadata={}) for ago, body in sorted(rows, reverse=True)]
+        found = page_figures.brand_source('rankshift', {}, 'Lumen', made, False)
+        return dict(services={'rankshift/Lumen': dict(found, state='ok', updated=None, since=None)}, records={}, reading={}, not_connected={}, same=set())
+
+    def test_brands_and_models_against_the_period_before(self):
+        data = self.days(*[(ago, f'Visibility: {20 if ago < 30 else 10}.0%\nBy AI model: GPT 5 {30 if ago < 30 else 40}.0%, Claude 8.0%' + (', Newcomer 2.0%' if ago < 5 else '')
+                                 + f'\nCompetitors: Oak 365 {45 if ago % 2 else 47}.0%') for ago in range(60)])
+        page = dict(id='note:1', title='', days=30, blocks=[dict(key='b1', type='table', table='rankshift/Lumen/models'), dict(key='b2', type='table', table='rankshift/Lumen/brands'),
+                                                            dict(key='b3', type='chart', metric='rankshift/Lumen/visibility', **{'with': ['Oak'], 'as': 'line'})])
+        models, brands, chart = page_shape.view(page, data)['blocks']
+        self.assertEqual(models['columns'], ['AI model', 'AI visibility, average', 'Against the period before'])
+        self.assertEqual(models['rows'], [['GPT 5', '30.0%', [40.0, 30.0, 30, '%', 'up']], ['Claude', '8.0%', [8.0, 8.0, 30, '%', 'up']], ['Newcomer', '2.0%', 'Too few days to compare']])
+        self.assertEqual(brands['rows'], [['Oak 365', '46.0%', [46.0, 46.0, 30, '%', '']], ['Lumen', '20.0%', [10.0, 20.0, 30, '%', 'up']]])
+        self.assertEqual((chart['with'], [s['name'] for s in chart['series']]), (['Oak 365'], ['Lumen', 'Oak 365']))  # kept when the name was cut off
+        self.assertTrue(page_shape.view(page, data)['timed'])
+        week = page_shape.view(dict(page, days=45), data)['blocks'][0]['rows']
+        self.assertEqual([r[2] for r in week], ['Too few days to compare'] * 3)  # 60 days hold no 45 before 45
+        self.assertIn('GPT 5 30.0% (-10.0)', page_shape.outline(dict(page, blocks=[]), data))
 
     def test_every_service_with_numbers_of_its_own_can_be_on_a_page(self):
         self.assertEqual(page_figures.SERVICES, tuple(s for s in services.SERVICES if any(r['service'] == s and r['figures'] for r in kinds.KINDS.values())))

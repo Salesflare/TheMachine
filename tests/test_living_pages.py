@@ -186,7 +186,7 @@ class Living(unittest.TestCase):
         node = self.new(dict(op='rename', title='Garden'), dict(op='add', type='text', text='One'))
         self.assertEqual(self.say(node, 'x', dict(ops=[dict(op='rename', title='Garden'), dict(op='period', days=14)]))['done'], [['period', 14]])
 
-        self.assertEqual(self.say(node, 'x', dict(ops=[dict(op='period', days=14)]))['cannot'], dict(why='same'))
+        self.assertEqual(self.say(node, 'x', dict(ops=[dict(op='period', days=14)]))['cannot'], dict(why='same', what=''))
 
     def test_ideas_name_what_the_data_shows_without_its_numbers(self):
         data = dict(services={'s/Us': dict(id='s/Us', name='S', own='Us', tables={}, metrics={'s/Us/v': dict(name='V', unit='%', good='up', series={'Us': [['2026-11-15', 78.8]]})})},
@@ -225,7 +225,7 @@ class Living(unittest.TestCase):
     def test_no_messages_no_table_and_no_page_about_it(self):
         node = self.new()
         got = self.say(node, 'compare the garden quotes', dict(ops=[dict(op='rename', title='Garden'), FIND]))
-        self.assertEqual((got['done'], got['cannot'], got['page']['title']), ([], dict(why='data', what=''), ''))
+        self.assertEqual((got['done'], got['cannot'], got['page']['title']), ([], dict(why='data', what='Garden quotes'), ''))
         self.assertEqual(len(self.asked), 1)
         self.mail(1)
         self.found = dict(missing=True)
