@@ -213,7 +213,7 @@ def note_chatgpt_switch(db, name, at, state):
 
 
 def note_ai_signin_reminder(db, name, **found):
-    """The reminder about that lapse: the day it was last tried, and the lapse it was sent for. When it was told stays,
+    """The reminders about that lapse: the day each was last tried, and the lapse it was sent for (again: the second). When it was told stays,
     and telling the next lapse starts over (note_ai_signin_told)."""
     for key, value in found.items():
         db.execute("UPDATE milestones SET detail=json_set(detail,'$.'||?,?) WHERE name=?", (key, value, name))

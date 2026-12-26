@@ -286,7 +286,7 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(text.split('\n\n'), ['Claude is still signed out', '435 messages are waiting to be checked.',
                                              'Sign in again: https://app.example.com/setup?step=model#model', OFF])
         self.assertRegex(kw['delivery'], r'^signin-reminder-[0-9a-f]{32}$')  # one without the reminder's checks refuses this id
-        for days in (0, 1, 14, 60):
+        for days in (0, 1, 13, 60):  # the last one, two weeks after it, has its own test
             claude_signin.reset()  # as after a restart
             self.assertEqual(self.step(due + dt.timedelta(days=days)), [])
         self.assertEqual((len(self.mails), self.pushes, self.telegrams), (1, [], []))
@@ -361,6 +361,69 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(self.step(due + dt.timedelta(days=3, hours=1)), [])
         self.assertEqual(self.step(due + dt.timedelta(days=4)), ['push', 'telegram', 'email'])
         self.assertEqual([m[0][2] for m in self.mails], ['ChatGPT is signed out', 'Claude is still signed out', 'Claude is signed out'])
+
+    def reminded(self, waiting=4140, checked=30):
+        """The first reminder went, `checked` days after the last finished check; returns the noon the second is due."""
+        due = self.lapsed(waiting)
+        if checked is not None:
+            with self.app.store.connect() as db:
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at) VALUES('r','ok',?1,?1,?1)", ((due - dt.timedelta(days=checked)).isoformat(),))
+        self.assertEqual(self.step(due), ['email'])
+        self.mails.clear()
+        return due + dt.timedelta(days=14)
+
+    def test_two_weeks_after_the_reminder_is_one_last_email_and_never_a_third(self):
+        due = self.reminded()
+        self.assertEqual(self.step(due - dt.timedelta(days=1)), [])
+        self.assertEqual(self.step(due.replace(hour=3)), [])  # not in the night
+        self.assertEqual(self.step(due), ['email'])
+        (_, _, subject, text), kw = self.mails[0]
+        self.assertEqual(subject, 'Sign in to Claude again to get your messages checked')
+        self.assertEqual(text.split('\n\n'), [subject, 'Nothing new has been checked for 44 days. 4,140 messages are waiting to be checked.',
+                                             'Sign in again: https://app.example.com/setup?step=model#model', OFF])
+        self.assertRegex(kw['delivery'], r'^signin-reminder-2-[0-9a-f]{32}$')
+        for days in (0, 1, 3, 14, 28, 90):
+            claude_signin.reset()
+            self.assertEqual(self.step(due + dt.timedelta(days=days)), [])
+        self.assertEqual((len(self.mails), self.pushes, self.telegrams), (1, [], []))
+
+    def test_no_second_reminder_when_nothing_waits_or_something_was_checked_or_these_emails_are_off(self):
+        due = self.reminded(checked=None)
+        self.app.review_waiting.return_value = (0, '[]')
+        self.assertEqual(self.step(due), [])
+        self.app.review_waiting.return_value = (9, '[]')
+        self.app.config['review_worker'] = {'enabled': False}
+        self.assertEqual(self.step(due), [])
+        self.app.config['review_worker'] = {'enabled': True}
+        self.app.notify_on.side_effect = lambda kind, channel: channel != 'email'
+        self.assertEqual(self.step(due), [])
+        self.app.notify_on.side_effect = None
+        with self.app.store.connect() as db:
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at) VALUES('n','ok',?1,?1,?1)", (due.isoformat(),))
+        self.assertEqual(self.step(due), [])
+        self.assertEqual(self.mails, [])
+
+    def test_no_second_reminder_after_signing_in_again_and_the_next_end_starts_from_the_first_notice(self):
+        due = self.reminded(checked=None)
+        self.ends = 30 * 86400
+        claude_signin.reset()
+        self.assertEqual(self.step(due), [])
+        self.ends = -30  # that sign-in ended too
+        claude_signin.reset()
+        self.assertEqual(self.step(due), ['push', 'telegram', 'email'])
+        self.assertEqual(self.step(due + dt.timedelta(days=1)), [])
+        self.assertEqual(self.step(due + dt.timedelta(days=3)), ['email'])
+        self.assertEqual([m[0][2] for m in self.mails], ['Claude is signed out', 'Claude is still signed out'])
+
+    def test_a_second_reminder_not_taken_is_tried_once_a_day_for_a_week_under_one_id(self):
+        due, tries = self.reminded(checked=None), []
+        def refuse(*a, **k):
+            tries.append(k['delivery'])
+            return False
+        for days in range(30):
+            for _ in range(2):
+                self.assertEqual(ai_signin.step(self.app, due + dt.timedelta(days=days), mail=refuse), [])
+        self.assertEqual((len(tries), len(set(tries))), (6, 1))  # Friday, then its working days up to the next Friday
 
     def test_the_next_sign_in_that_ends_starts_over(self):
         due = self.lapsed()

@@ -110,7 +110,8 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   email goes too, once per sign-in: three days ahead when its end is known, else when it ended, through the control
   plane's mailer (a hosted Machine or one on The Machine Network; **Email** for Results and questions). Still
   signed out three days after that notice: one reminder by email, with how many messages wait, and no more until the
-  next sign-in ends. A
+  next sign-in ends, except one last email two weeks after it, only while messages wait and nothing was checked in
+  between, and on a hosted Machine that is paid for or in its trial. A
   sign-in whose refresh failed earlier ("OAuth session expired and could not be refreshed") counts as signed out the
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
   again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is

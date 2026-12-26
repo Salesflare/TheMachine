@@ -5,7 +5,8 @@ questions (kind 'result'). OpenClaw's OAuth is renewable, so warn only when a ch
 Claude Code's sign-in can have a fixed end date: send its one email up to three days ahead in that case.
 Email uses the control plane's mailer, like the digest, on hosted or paired Machines.
 
-Still signed out REMIND_AFTER later: one more email, with how many messages wait (remind)."""
+Still signed out REMIND_AFTER later: one more email, with how many messages wait (remind). And one last one
+REMIND_AGAIN after that, while nothing was checked in between (remind_again). Never a third."""
 import datetime as dt
 import hashlib
 import json
@@ -32,6 +33,8 @@ LAPSE_BODY = 'Nothing new gets checked or prepared until you sign in again.'
 SOON = ('Your Claude sign-in ends today.', 'Your Claude sign-in ends tomorrow.', 'Your Claude sign-in ends in 2 days.')
 SOLVED_WITHIN = dt.timedelta(minutes=30)
 REMIND_AFTER = dt.timedelta(days=3)  # after the sign-in's end was told
+REMIND_AGAIN = 14  # days after the first reminder went
+AGAIN_WITHIN = 7  # and at most this many days later than that: an id is kept a month at the control plane
 
 
 def soon_solved(config, provider, key, local):
@@ -63,7 +66,7 @@ def told(db, name):
 def told_today(db, day):
     """(a first notice, a reminder) went out on this day, about any AI: never both on one."""
     rows = [(at, json.loads(detail or '{}')) for at, detail in db.execute("SELECT at,detail FROM milestones WHERE name LIKE '%_signin_told'")]
-    return any(at[:10] == day for at, _ in rows), any(d.get('reminded') and d.get('remind_tried') == day for _, d in rows)
+    return any(at[:10] == day for at, _ in rows), any(d.get('reminded') and d.get('remind_tried') == day or d.get('again_tried') == day for _, d in rows)
 
 
 def signout_text(provider):
@@ -167,6 +170,47 @@ def remind(app, provider, key, prior, local, mail=None):
     return ['email'] if went else []
 
 
+def again_text(provider):
+    if provider == 'chatgpt':
+        return 'Sign in to ChatGPT again to get your messages checked'
+    if provider in ('claude', 'anthropic'):
+        return 'Sign in to Claude again to get your messages checked'
+    return 'Sign in to your AI again to get your messages checked'
+
+
+def remind_again(app, provider, key, prior, local, mail=None):
+    """The second and last reminder, REMIND_AGAIN days after the first one went (`remind_tried`, the day of its last try),
+    while messages wait and no check finished since the sign-in's end was told. Tried once a day for AGAIN_WITHIN days
+    under one id, which the control plane sends once and only for a hosted Machine that is paid for or in its trial."""
+    config, today = app.config, local.date()
+    if not key or prior.get('reminded') != key or prior.get('again') == key or prior.get('again_tried') == today.isoformat():
+        return []
+    late = (today - dt.date.fromisoformat(prior['remind_tried'])).days - REMIND_AGAIN
+    if not 0 <= late <= AGAIN_WITHIN or late and local.weekday() >= 5:
+        return []
+    target = app.notify_mail_target() if app.notify_on('result', 'email') else None
+    if not target or not (config.get('review_worker') or {}).get('enabled') or not still_out(app, provider, key):
+        return []
+    name = f'{provider}_signin_told'
+    with app.store.connect() as db:
+        waiting = app.review_waiting(db)[0]
+        checked = db.execute("SELECT max(finished_at) FROM review_runs WHERE status='ok'").fetchone()[0]
+        if not waiting or told_today(db, today.isoformat())[0] or (
+                checked and dt.datetime.fromisoformat(checked) > dt.datetime.fromisoformat(prior['at'])):
+            return []
+        note_ai_signin_reminder(db, name, again_tried=today.isoformat())
+    subject = i18n.t(again_text(provider))
+    body = [i18n.t('Nothing new has been checked for {} days.', i18n.Number((local - dt.datetime.fromisoformat(checked)).days))] if checked else []
+    body.append(i18n.t('{} messages are waiting to be checked.', i18n.Number(waiting)))
+    delivery = 'signin-reminder-2-' + hashlib.sha256(f'{provider}-signin-reminder-2\n{key}'.encode()).hexdigest()[:32]
+    went = bool((mail or notify.mail)(*target, subject, mail_text(subject, ' '.join(body), signin_url(config), off_url(config)), delivery=delivery))
+    if went:
+        with app.store.connect() as db:
+            note_ai_signin_reminder(db, name, again=key)
+    LOG.info('ai signin second reminder sent=%d', went)
+    return ['email'] if went else []
+
+
 def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
     """Tells a lapse that wasn't told yet, and emails a sign-in that ends soon or ended once. Returns the channels it
     went to ([] when there was nothing to tell)."""
@@ -205,7 +249,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
         if tell or email:
             note_ai_signin_told(db, name, local.isoformat(), key if tell else prior.get('lapse'), mailed if email else prior.get('mailed'))
     if not tell and not email:
-        return remind(app, provider, key, prior, local, mail)
+        return remind(app, provider, key, prior, local, mail) or remind_again(app, provider, key, prior, local, mail)
     manage, url = str(config.get('manage_url') or ''), signin_url(config)
     title, text = signout_text(provider)
     title, text = i18n.t(title), i18n.t(text)
