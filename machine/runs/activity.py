@@ -18,6 +18,8 @@ Per day:
 - active_hours: hours with the dashboard open (distinct)
 - closed_itself: to-dos The Machine closed without the owner (it looked done, it lapsed, its reply came)
 - opened_again: of those, the ones the owner opened again, on the day they did: closed too early
+- done_after_writing, open_after_writing: to-dos the owner closed, or left open, after writing in their conversation
+  themselves: finished ones a review may have missed (machine/runs/after_writing.py)
 
 Counted from what the app keeps anyway (decisions, the outbox) plus a small local table of distinct marks (seen) for
 what it does not: which to-dos were on screen or opened, page loads and active hours. Those marks hold an id only
@@ -37,6 +39,7 @@ import datetime as dt
 import uuid
 from machine import todo_states
 from machine.kinds import SEND
+from machine.runs import after_writing
 from machine.store import decision_rows
 
 DAYS = 7
@@ -47,7 +50,8 @@ CHOICES = {'accept': 'do_it', 'prepare_next': 'do_it', 'send': 'send', 'complete
            'snooze': 'snoozed', 'other': 'chat'}
 OWNER_SOURCES = ('dashboard', 'telegram')
 SEND_KINDS = SEND
-KINDS = ('shown', 'opened', 'do_it', 'send', 'sent', 'done', 'dismissed', 'snoozed', 'chat', 'visits', 'active_hours', 'closed_itself', 'opened_again')
+KINDS = ('shown', 'opened', 'do_it', 'send', 'sent', 'done', 'dismissed', 'snoozed', 'chat', 'visits', 'active_hours', 'closed_itself', 'opened_again',
+         'done_after_writing', 'open_after_writing')
 SHOWN = f"status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND (deliver_after IS NULL OR deliver_after<=?)"
 USED = 'owner_used'  # milestones row: the hour the owner last had the dashboard on screen (Store.note_activity)
 HANDLED = ('accept', 'prepare_next', 'send', 'complete', 'reject', 'snooze')
@@ -158,6 +162,9 @@ def report(db, tz, current):
         if {'actor', 'surface'} <= {r[1] for r in db.execute('PRAGMA table_info(decisions)')}:
             for at, kind in closed_itself(db, since):
                 add(at, kind)
+            if {'events', 'ref_suggestion_events', 'action_jobs'} <= tables:
+                for at, kind in after_writing.counted(db, since, current):
+                    add(at, kind)
     if 'action_jobs' in tables:
         for (at,) in db.execute("SELECT updated_at FROM action_jobs WHERE status='sent' AND updated_at>=? AND json_extract(payload,'$.kind') IN (%s)"
                                 % ','.join('?' * len(SEND_KINDS)), (since, *SEND_KINDS)):
