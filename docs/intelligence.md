@@ -1432,6 +1432,17 @@ unclear one: the result is saved as it is. The log line `words only check` has c
 languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
 sum up what is in it.
 
+### A wish for one to-do is not a rule
+
+"Give her 10% off because they come back" was kept as "returning customers get 10% off". So when a run wants to keep a rule, a preference
+or a way of writing from the owner's message in a to-do's chat, the sign-in's small model first copies the words that make it lasting, or
+says none (`machine/app/lasting.py`, `machine/prompts/lasting.py`). It goes by meaning in any language, not by a list of words. With none,
+nothing is kept, the wish holds for this to-do, and the run is told not to say it will remember it. A wish on style they had asked for on
+another to-do before is lasting too. Facts, corrections and what a review learns are not asked about. The model has to think a little for
+this, so on Included AI it is the one drafts run on. No such model, one it isn't measured on, no clear answer or none within 6 seconds:
+it is kept as before. Measured on 156 made-up messages in six languages
+(`evals/regeneration/lasting_calibrate.py`).
+
 ### The language of a result and of a draft
 
 What the owner reads is in the dashboard's language, and a draft is in the language of the message it answers. Said once, in English
