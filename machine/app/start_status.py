@@ -98,10 +98,14 @@ class StartStatusApp:
     def unread_before(self, job):
         """The ids of the owner's messages from before their newest one that no run was given: the run each started was replaced before
         it began, by the next message."""
+        if not run_record.on(self.config):  # nothing says what a run was given
+            return []
         with self.store.connect() as db:
             return [r[0] for r in run_record.unread_before(db, job['suggestion_id'])]
 
     def said_before(self, job):
+        if not run_record.on(self.config):
+            return ''
         with self.store.connect() as db:
             rows = run_record.unread_before(db, job['suggestion_id'])
             asked = {r[0]: json.loads(r[1]) for r in db.execute('SELECT decision_id,questions FROM decision_asks WHERE suggestion_id=?', (job['suggestion_id'],))} if rows else {}
