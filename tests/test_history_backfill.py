@@ -293,6 +293,34 @@ class WhenItRuns(Base):
         self.assertTrue(FREE_MEMORY(path))
 
 
+class NotionSignedInAgain(Base):
+    accounts = [{'id': 'wa', 'service': 'notion', 'transport': 'api', 'boundary': 'work:Example'}]
+
+    def test_its_history_is_walked_once_more_from_the_newest_page(self):
+        """2026-12: pages the owner picked in a later sign-in, last edited before the sync's days, never came in."""
+        self.first_look_over()
+        walked = []
+
+        def page(account, state):
+            walked.append(state.get('cursor'))
+            state['cursor'] = f"c{int((state.get('cursor') or 'c0')[1:]) + 1}"
+            return 0, None, state['cursor'] == 'c2'
+        self.app.history_connector = page
+
+        def walk():
+            walked.clear()
+            while self.app.history_step():
+                self.assertLess(len(walked), 9)
+            return list(walked)
+        self.assertEqual((walk(), walk()), ([None, 'c1'], []))
+        account = self.app.config['accounts'][0] = {**self.app.config['accounts'][0], 'connected_at': '2026-11-06T10:00:00+00:00'}
+        self.assertEqual((walk(), walk()), ([None, 'c1'], []))
+        account['connected_at'] = '2026-11-07T10:00:00+00:00'
+        self.assertTrue(self.app.history_step())
+        account['connected_at'] = '2026-11-07T11:00:00+00:00'  # in the middle of a walk: from the newest again
+        self.assertEqual((walk(), walk()), ([None, 'c1'], []))
+
+
 class WhatsAppHistory(Base):
     def test_walks_back_a_week_a_step_to_its_depth_and_resumes(self):
         self.first_look_over()
