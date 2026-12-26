@@ -21,11 +21,12 @@ MORE = 'More messages match than the limit: raise it, or search with other words
 
 # The newest with a word in their title, by the word index alone (no scores: those take seconds on millions of messages).
 # Only so many are looked at, however few of them this reader's accounts have
-FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND e.occurred_at>=:since AND e.id NOT IN (SELECT value FROM json_each(:found)) '
-        'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds)))')
+# (+: the thread or the word finds the rows; an account's or a time's index would read ever more as more is stored)
+FITS = ('+e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND +e.occurred_at>=:since AND e.id NOT IN (SELECT value FROM json_each(:found)) '
+        'AND (:kinds IS NULL OR +e.kind IN (SELECT value FROM json_each(:kinds)))')
 TITLED = ('SELECT e.id FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH :word ORDER BY rowid DESC LIMIT 60) t CROSS JOIN events e ON e.id=t.id '
           f'WHERE {FITS} LIMIT 10')
-THREADED = f"SELECT e.id FROM events e WHERE json_extract(e.metadata,'$.thread_id') IN (SELECT value FROM json_each(:threads)) AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT 10"
+THREADED = f"SELECT e.id FROM events e WHERE json_extract(e.metadata,'$.thread_id') IN (SELECT value FROM json_each(:threads)) AND {FITS} ORDER BY +e.occurred_at DESC,e.id DESC LIMIT 10"
 
 
 def weaker(db, accounts, query, found, kinds=None):
