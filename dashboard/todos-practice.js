@@ -69,7 +69,7 @@ function practiceMeeting(id){
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${done?t('Practice feedback'):t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>
    ${done?result.stronger?html`<p class="muted">${t('Your answer: “{}”',result.answer)}</p>
     <p>${result.missed}</p><strong>${t('Try saying')}</strong><p translate="no">${result.stronger}</p>
-    <p class="fine muted">${t('From the briefing: “{}”',result.quote)}</p>`:html`<p>${t('There’s nothing specific to suggest from this briefing.')}</p>`
+    <p class="fine muted">${state.suggestions.find(s=>s.id===id)?.briefing?t('From the briefing: “{}”',result.quote):`“${result.quote}”`}</p>`:html`<p>${t('There’s nothing specific to suggest this time.')}</p>`
    :html`<p class="fine muted">${question?t('Simulation · Question {} of 3',pairs.length+1):t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}</p>
     ${question?html`<p translate="no">${question}</p>`:''}
     <div class="change-editor"><label for="practice-input">${question?t('Your answer'):t('What do you want to achieve? (optional)')}</label>

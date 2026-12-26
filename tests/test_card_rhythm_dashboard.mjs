@@ -26,6 +26,8 @@ const cards=[
  {id:'decide',title:'Reply to Priya about the pricing for forty seats',body:long,status:'pending',scope:'work',created_at:now,event_ids:[4],
   based_on:{event_id:4,who:'Priya',where:null,kind:'email',at:'2026-11-04T11:37:44+00:00',url:null},source_line:'Source: email from Priya · Wed 4 Nov'},
  {id:'decide-bare',title:'Pick up the parcel at the post office',body:'It waits there until Friday.',status:'pending',scope:'personal',origin:'owner',created_at:now},
+ {id:'practice',title:'Decide the pilot terms with Sam',body:'The terms are still open.',status:'prepared',scope:'work',created_at:now,event_ids:[7],preparation_status:'done',
+  practice:Date.now()+864e5,source_line:'Source: email from Sam · Thu 5 Nov'},
  {id:'stuck',title:'Book the train for Saturday',body:'Find a train to the city on Saturday morning.',status:'accepted',scope:'personal',created_at:now,event_ids:[5],
   source_line:'Source: email from Sam · Tue 3 Nov',preparation_status:'blocked',preparation_reason:'The booking site asked for a sign-in.',preparation_details:'login required'},
  {id:'job',title:'Fix the export button',body:'The export button does nothing on a phone.',status:'prepared',scope:'work',created_at:now,event_ids:[6],preparation_status:'done',

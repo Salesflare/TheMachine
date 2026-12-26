@@ -49,18 +49,22 @@ class MeetingPrepApp:
             return {}
 
     def meeting_practice_body(self, sid):
-        """The briefing to practice from, read again each time: an upcoming Work meeting's, from Work sources only; or None.
+        """What to practice from, read again each time: an upcoming Work meeting's briefing, or the open to-do that covers
+        the meeting with its messages (meeting_rehearsal.of_todo), from Work sources only; or None.
         An early preview: only with `meeting_practice` on in config."""
         if not feature_flags.on(self.config, 'meeting_practice'):
             return None
         accounts = self.config.get('accounts', [])
         work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
         with self.store.connect() as db:
+            todo = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
+            if todo and not meeting_prep.is_briefing(todo['dedupe_key']):
+                return meeting_rehearsal.of_todo(db, todo, accounts, dt.datetime.fromisoformat(now()))[1] or None
             row = db.execute("""SELECT s.*,e.occurred_at,e.metadata,e.account_id FROM suggestions s
                 JOIN meeting_preps m ON m.dedupe_key=s.dedupe_key AND m.suggestion_id=s.id
                 JOIN events e ON e.id=m.event_id AND e.deleted=0
                 WHERE s.id=? AND s.status='pending' AND m.verdict='made'""", (sid,)).fetchone()
-            if not row or not meeting_prep.is_briefing(row['dedupe_key']):
+            if not row:
                 return None
             start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
             if (not start or start <= dt.datetime.fromisoformat(now()) or not calendar_owned(meta)

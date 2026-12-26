@@ -1,11 +1,17 @@
-"""Stateless practice. Only the briefing is evidence. Neither side of the role-play is a chat event."""
+"""Stateless practice. Only the briefing is evidence, or a to-do that covers the meeting and its messages (of_todo).
+Neither side of the role-play is a chat event."""
 import json
 import re
 
 import i18n
+import timeutil
 from machine.briefings import prep as meeting_prep
-from machine import talk_live
+from machine import mail_senders, talk_live, todo_states
 from machine import model_reply
+from machine.graph import core as graph
+from machine.sources.calendar import calendar_owned
+from machine.store import browsing_refs, message_view
+from machine.store.facts import suggestion_scope
 
 
 def useful(body):
@@ -18,6 +24,62 @@ def useful(body):
 
     return (has('**So far:** {}', '**Agreed earlier:** {}', '**Changed since:** {}', '**Last contact:** {}')
             and has('**Still open:** {}', '**Open promises:** {}', '**Open questions:** {}', '**Decide or bring:** {}'))
+
+
+LEAST = 40        # characters of a message that say something about the meeting
+MESSAGES = 8      # of the to-do's, the newest
+NOT_THIS = ('made', 'personal', 'family')  # a meeting with a briefing of its own to practice from, or not Work's
+
+
+def of_todo(db, todo, accounts, current):
+    """(when it starts, what to practice from) for the upcoming Work meeting an open to-do covers, else (None, '').
+    It covers a meeting whose calendar event is among its sources: why that meeting gets no briefing (prep.taken). Of
+    several to-dos on one meeting the first made has it, and none has when the meeting has a briefing."""
+    found = _covers(db, todo, accounts, current)
+    if not found:
+        return None, ''
+    if meeting_prep._has(db, 'meeting_preps') and db.execute(
+            'SELECT 1 FROM meeting_preps WHERE dedupe_key=? AND verdict IN (SELECT value FROM json_each(?))', (found['key'], json.dumps(NOT_THIS))).fetchone():
+        return None, ''
+    for other in db.execute("SELECT DISTINCT s.* FROM suggestions s, json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='calendar.event' "
+                            'AND e.deleted=0 AND e.occurred_at>? AND s.status IN (SELECT value FROM json_each(?)) AND (s.created_at,s.id)<(?,?)',
+                            (current.isoformat(), json.dumps(todo_states.OPEN_NOT_SNOOZED), todo['created_at'], todo['id'])).fetchall():
+        if (_covers(db, other, accounts, current) or {}).get('key') == found['key']:
+            return None, ''
+    return found['start'], found['text']
+
+
+def _covers(db, todo, accounts, current):
+    """The soonest meeting this to-do covers by itself: {'key', 'start', 'text'}, or None. Every source is a Work
+    account's, and at least one is a message of a person: a to-do from the calendar alone has nothing to practice."""
+    if (todo['status'] not in todo_states.OPEN_NOT_SNOOZED or meeting_prep.is_briefing(todo['dedupe_key'])
+            or suggestion_scope(todo['account_ids'], accounts, todo['area']) != 'work'):
+        return None
+    ids = browsing_refs.kept(db, json.loads(todo['event_ids']))
+    rows = db.execute('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id', (json.dumps(ids),)).fetchall()
+    work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
+    if any(r['deleted'] or r['account_id'] not in work for r in rows):
+        return None
+    emails = {str(a.get('email') or '').lower() for a in accounts} - {''}
+    meeting, said = None, []
+    for r in rows:
+        if r['kind'] == 'calendar.event' and not meeting:
+            start, meta = meeting_prep.start_if_on(r['occurred_at'], r['metadata'])
+            ok, guests = meeting_prep.eligible(meta, calendar_owned, emails, ()) if start and start > current else (False, ())
+            if ok:
+                meeting = {'key': meeting_prep.meeting_key(r, meta), 'start': start, 'title': r['title'], 'with': [g['name'] or g['email'] for g in guests]}
+        elif r['kind'] in graph.MESSAGE_KINDS and not meeting_prep.CALENDAR_MAIL.search(str(r['body'] or '')):
+            meta = json.loads(r['metadata'] or '{}')
+            text = ' '.join(graph.excerpt(r['body'], meeting_prep.MESSAGE_HEAD, meeting_prep.MESSAGE_TAIL).split())
+            if len(text) >= LEAST and not mail_senders.automatic_answer(meta):
+                who = 'the owner' if meeting_prep._sent(meta, emails) else meeting_prep._called(message_view.sender_name(r['kind'], meta), 'someone')
+                said.append(f"{timeutil.local_day_text(r['occurred_at'], meta)}, {who}: {text}")
+    if not meeting or not said:
+        return None
+    meeting['text'] = '\n\n'.join([f"To-do before the meeting: {todo['title']}", todo['body'],
+                                   f"Meeting: {' '.join(str(meeting['title'] or '').split())[:200]}, with {', '.join(meeting['with'][:meeting_prep.GUESTS])}",
+                                   'Messages:', *said[-MESSAGES:]])
+    return meeting
 
 
 def line(value, limit):

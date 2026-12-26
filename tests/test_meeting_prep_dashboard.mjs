@@ -25,7 +25,11 @@ const PARTS=[['Who:','Sam Rivera, head of operations at Globex. Earlier ran pilo
  ['Open promises:','Promised Sam the pilot plan by Tuesday.'],['Open questions:','Who signs the order form on their side.'],
  ['Decide or bring:','The pilot plan; decide on the start date.']];
 const card={id:ID,title:TITLE,body:PARTS.map(([k,v])=>`**${k}** ${v}`).join('\n\n'),status:'pending',scope:'work',created_at:now,event_ids:[41,43],
- source_line:'Source: calendar · Tue, Nov 10 (+1 more)',expires_at:'2026-11-10T09:00:00+00:00',origin:'review',briefing:true,practice:true};
+ source_line:'Source: calendar · Tue, Nov 10 (+1 more)',expires_at:'2026-11-10T09:00:00+00:00',origin:'review',briefing:true,practice:Date.parse('2026-11-10T09:00:00Z')};
+// The to-do that covers the meeting instead: a normal one, with Practice as a link in its Details row, after Read result
+const COVER={id:'d'.repeat(16),title:'Decide the pilot terms with Sam',body:'Sam asks who trains the store managers. The terms for the pilot are still open.',status:'pending',scope:'work',created_at:now,event_ids:[41,43],
+ source_line:'Source: Gmail · Mon, Nov 9 (+1 more)',origin:'review',practice:card.practice};
+let cards=[card],lang='en';
 const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2026-11-10T09:00:00Z',end:'2026-11-10T10:00:00Z',all_day:false,location:'https://meet.google.com/abc-defg-hij',
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
@@ -45,7 +49,8 @@ const server=createServer(async(req,res)=>{let data='';for await(const chunk of 
   if(live==='gone'&&action==='talk_offer'){res.end(JSON.stringify({fallback:true,why:USED_UP}));return}
   if(action==='talk_end'&&args.closed){res.end(JSON.stringify({ok:true,why:USED_UP}));return}
   res.end(JSON.stringify(action==='talk_start'&&live&&!args.old?{id:'t2',gpt:true,begin:'Begin now, in English',limit:600}:action==='talk_offer'&&live==='down'&&args.id==='t2'?{fallback:true}:action==='talk_start'?{id:'t1',tools:[],instructions:'Fictional practice only',limit:600}:action==='talk_offer'?{sdp:'v=0 answer'}:{ok:true}));return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,locale:{locale:lang==='en'?'en-US':lang,language:lang,language_set:true,languages:{},clock:'auto',hour12:false},promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
+ const cat=/^\/i18n\/([\w-]+)\.json$/.exec(url.pathname);if(cat){res.end(await readFile(new URL(`../i18n/${cat[1]}.json`,import.meta.url)));return}
  if(url.pathname==='/api/meeting'){res.end(JSON.stringify({meeting}));return}
  if(url.pathname==='/api/meeting-notes'){res.end(JSON.stringify(notes));return}
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:[meeting],calendars:[]}));return}
@@ -167,5 +172,45 @@ try{
   await page.waitForFunction(id=>location.hash==='#chat='+id,ID);
   assert.equal(await page.locator('#cal-view').evaluate(d=>d.open),false);
   await context.close()}
+ cards=[COVER,{...COVER,id:'e'.repeat(16),title:'Send Kim the training plan',body:'Kim asks for the plan before the training call on Thursday.',event_ids:[44,45],practice:card.practice+2*864e5,status:'prepared',outcome:JSON.stringify({state:'needs_you',needs:'Which date do you want to offer?'})},
+  {...COVER,id:'f'.repeat(16),practice:NOW-1},{...COVER,id:'a'.repeat(16),status:'completed',completed_at:now}];
+ for(const [width,height] of [[1440,900],[390,844]])for(const scheme of ['light','dark']){
+  const mobile=width<600,context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await context.clock.install({time:NOW});const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
+  await page.goto(base);const todo=page.locator('#task-'+COVER.id);await todo.locator('.body').waitFor();
+  assert.ok(await todo.locator('.actions button.primary').count(),'still its own to-do, with Do it');
+  assert.deepEqual(await page.locator('[data-practice]').evaluateAll(x=>x.map(b=>b.dataset.practice[0])).then(x=>x.sort()),['d','e'],'none once the meeting began or it is done');
+  assert.match(await page.locator('#task-'+'e'.repeat(16)).innerText(),/Which date do you want to offer\?/,'its own line stays');
+  assert.ok(await fits(page));
+  assert.equal(await page.locator('.status-line [data-practice]').count(),0,'a link in the Details row, no line of its own');
+  assert.deepEqual(await page.locator('#task-'+'e'.repeat(16)+' .foot-links button').allInnerTexts(),['Read result','Practice this meeting']);
+  const look=b=>b.evaluate(x=>{const c=getComputedStyle(x);return [c.color,c.fontSize,c.fontWeight,c.borderTopWidth,c.backgroundColor,c.minHeight,c.padding]});
+  assert.deepEqual(await look(todo.locator('[data-practice]')),await look(page.locator('[data-result="read"]').first()),'looks as Read result does');
+  if(shots)await page.screenshot({path:`${shots}/cover-${width}-${scheme}.png`});
+  await todo.locator('[data-practice]').click();const d=page.locator('#practice[open]');await d.locator('[data-next]').click();
+  await d.locator('textarea').fill('Yes, send it.');await d.locator('[data-next]').click();await d.getByText('of 3').waitFor();
+  await d.locator('textarea').fill('We train them.');await d.locator('[data-finish]').click();
+  await d.getByText('“Sam Rivera to send the list of store managers”',{exact:true}).waitFor();
+  if(shots)await page.screenshot({path:`${shots}/cover-feedback-${width}-${scheme}.png`});
+  assert.equal(practice.at(-1).suggestion_id,COVER.id);await context.close()}
+ // In every language the row's links stay whole, clear of Chat, and one that doesn't fit goes on a line of its own under Details
+ for(lang of ['en','de','fr','es','it','nl','pt-BR','ru','ja','ko','zh-CN'])for(const width of [390,360]){
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:'dark'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await context.clock.install({time:NOW});const page=await context.newPage();page.on('pageerror',e=>errors.push(lang+': '+e.message));
+  const word=JSON.parse(await readFile(new URL(`../i18n/${lang}.json`,import.meta.url),'utf8'))['Practice this meeting'];
+  await page.goto(base);await page.locator('#task-'+COVER.id+' [data-practice]').getByText(word,{exact:true}).waitFor();await page.evaluate(()=>document.fonts.ready);
+  for(const id of [COVER.id,'e'.repeat(16)]){
+   const row=await page.locator('#task-'+id+' .card-foot').evaluate(f=>{const box=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,h:r.height,line:parseFloat(getComputedStyle(x).lineHeight)||20,cut:x.scrollWidth>x.clientWidth+1,name:x.textContent}};
+    return {links:[...f.querySelectorAll('.foot-row button')].map(box),chat:box(f.querySelector('.card-chat-link')),foot:box(f)}});
+   const at=`${lang} ${width} ${JSON.stringify(row)}`,[first]=row.links;
+   for(const [i,l] of row.links.entries()){assert.ok(l.h<first.h*1.6&&!l.cut,'on one line, whole: '+at);assert.ok(l.right<=row.chat.left-8||l.top>=row.chat.bottom,'clear of Chat: '+at);
+    const p=row.links[i-1];if(p)assert.ok(Math.abs(l.top-p.top)<3&&l.left>=p.right+8||l.top>=p.bottom+4&&Math.abs(l.left-first.left)<2,'beside the one before, or under Details: '+at)}
+   assert.ok(row.foot.bottom>=row.links.at(-1).bottom-1,'nothing hangs out of the row: '+at)}
+  assert.ok(await fits(page),lang);
+  if(shots&&width===390&&['de','ru'].includes(lang))await page.screenshot({path:`${shots}/cover-390-dark-${lang}.png`});
+  await context.close()}
+ lang='en';
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
