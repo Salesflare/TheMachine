@@ -179,7 +179,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)
            # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (machine/learning/bring_in.py)
            'bring_in_items': ('text',),
-           # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
+           # an OpenClaw job kept as a record: what it says can name people (machine/routines/openclaw_records.py)
            'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),
            'linkedin_welcome_people': ('personal_line',),  # what was written about one person, for their messages (linkedin_sequences.py)
            'linkedin_welcome_steps': ('text',),  # an invite note or message as sent to someone, their name in it (linkedin_sequences.py)
