@@ -12,7 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import graph_equality as g  # noqa: E402
-from machine.graph import core as graph, follow, publish  # noqa: E402
+from machine.graph import core as graph, fill, follow, publish, show  # noqa: E402
 from machine.projects import split as project_split  # noqa: E402
 from test_graph_lists import NOW  # noqa: E402
 from test_graph_part import Part  # noqa: E402
@@ -94,6 +94,50 @@ class SplitNow(Part):
         self.undo(split_id)
         after = g.outputs(self.store)
         self.assertEqual([d for d in g.differences(after, before) if d[0] in ('graph_nodes', 'graph_links', 'graph_events')], [])
+
+    def test_conversations_come_from_the_lists_and_from_messages_not_in_them_yet(self):
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND history=0 ORDER BY id')]
+            talks = lambda: sorted(sorted(members) for members in show._Shown(db, ids, NOW).threads)
+            opened = lambda: sum('SELECT metadata' in sql for sql in said)
+            said = []
+            db.set_trace_callback(said.append)
+            listed = talks()
+            self.assertEqual(opened(), 0)
+            self.assertGreater(max(map(len, listed)), 1)
+            db.executemany('INSERT INTO graph_touched VALUES(?)', [(e,) for e in ids[::3]])  # changed since
+            self.assertEqual(talks(), listed)
+            self.assertEqual(opened(), len(ids[::3]))
+            with mock.patch.object(fill, '_own_key', return_value=False):  # a backup restored under another key: none of it is used
+                self.assertEqual(talks(), listed)
+
+    def test_mail_that_came_in_after_the_last_build(self):
+        """On the project already (a review put it there), it is on the new one at once; the rest of its thread with the next build."""
+        came = lambda: self.rows.mail(self.rows.when(0, 5), 'Ann Late <ann@late.example>', g.OWNER, thread='late')
+        rows = [came() for _ in range(3)]
+        sources = json.dumps([r['source_id'] for r in rows])
+        ids = lambda db: [r[0] for r in db.execute('SELECT id FROM events WHERE source_id IN (SELECT value FROM json_each(?)) ORDER BY id', (sources,))]
+        label = lambda db, event_id: db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,1,'review',?)", (event_id, NOW))
+        g.put(self.store, {}, rows[:1])
+        with self.store.connect() as db:
+            label(db, ids(db)[0])
+        self.again()
+        g.put(self.store, {}, rows[1:])
+        with self.store.connect() as db:
+            first, second, third = ids(db)
+            label(db, second)
+            self.assertEqual([r[0] for r in db.execute('SELECT event_id FROM graph_message WHERE event_id IN (?,?,?)', (first, second, third))], [first])
+            _, found = project_split.items(db, 'project:1')
+            key = next(k for k, item in found.items() if first in item.get('events', ()))
+            db.commit()
+            db.execute('BEGIN IMMEDIATE')
+            done = project_split.apply(db, 'project:1', [{'name': 'Late', 'items': [key]}], (), NOW, None, g.CONFIG)
+            on = lambda: {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=?', (done['projects'][0]['node_id'],))}
+            self.assertLessEqual({first, second}, on())
+            db.commit()
+        self.again()
+        with self.store.connect() as db:
+            self.assertEqual(on(), {first, second, third})
 
     def test_all_or_nothing(self):
         before = g.outputs(self.store)
