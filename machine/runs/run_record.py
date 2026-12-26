@@ -265,10 +265,11 @@ def _todo(db, run_id):
 
 
 def _owner_turns(db, run_id, suggestion_id, at):
-    """The owner's chat messages on this to-do that no run has kept yet, oldest first, on the run that starts now."""
+    """The owner's chat messages on this to-do that no run has kept yet, oldest first, on the run that starts now. Not one sent
+    while its start was put together: that one isn't in it, and the run that replaces this one is told (unread)."""
     kept = {r[0] for r in db.execute("SELECT ref FROM run_turns WHERE suggestion_id=? AND role='owner'", (suggestion_id,))}
     for row in db.execute("SELECT id,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram') "
-                          'ORDER BY rowid', (suggestion_id,)).fetchall():
+                          "AND created_at<=coalesce((SELECT started_at FROM preparation_runs WHERE job_id=?),'9') ORDER BY rowid", (suggestion_id, str(run_id))).fetchall():
         if 'decision:' + row[0] not in kept:
             add_turn(db, run_id, 'owner', row[1], row[3] or at, 'decision:' + row[0], row[2], '' if str(row[1] or '').strip() else 'not_applicable',
                      suggestion_id, row[0])

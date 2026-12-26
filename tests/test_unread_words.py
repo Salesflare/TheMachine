@@ -2,6 +2,7 @@
 unread). The run the first one started was replaced before it began, and nothing told the next one of it. The model is a script."""
 import json
 import unittest
+from unittest import mock
 
 import test_engine_told_to_save
 from machine.app import message_reads, start_status
@@ -74,6 +75,24 @@ class UnreadWords(test_engine_told_to_save.ToldToSave):
         self.steps(app, lambda: len(self.starts()) == 3 and self.now(app)[0] == 'done')
         self.assertNotIn(FIRST, self.starts()[-1])
         self.assertNotIn(start_status.SAID_BEFORE, self.starts()[-1])
+
+    def test_one_sent_while_a_run_is_starting_is_told_to_the_run_after(self):
+        """The start that was being put together went out without it."""
+        self.sent = []
+        app = self.todo(*[self.notes_it] * 6)
+        real, begun = app.start_tail, []
+
+        def tail(job, request):
+            if not begun:
+                begun.append(job['job_id'])
+                self.says_now(FIRST)
+            return real(job, request)
+        with mock.patch.object(app, 'start_tail', tail), mock.patch.object(app, 'still_starting', lambda job: True):
+            app.preparation_step()
+        self.assertEqual(self.unread(), [FIRST])
+        self.says_now(SECOND)
+        self.steps(app, lambda: self.unread() == [] and self.now(app)[0] == 'done')
+        self.assertEqual([self.starts()[-1].count(words) for words in (FIRST, SECOND)], [1, 1])
 
     def test_one_message_is_told_as_before(self):
         self.sent = []
