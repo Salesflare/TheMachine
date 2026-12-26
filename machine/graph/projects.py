@@ -126,6 +126,19 @@ def place_on_projects(db, messages, config, current, age):
     for r in db.execute('SELECT event_id,project_id FROM event_projects'):
         if r['project_id'] in projects:
             labelled[r['event_id']].add(r['project_id'])
+    spread = over_threads(messages, labelled)
+    meaning = embeddings.settings(config)
+    load = lambda ids: load_vectors(db, messages.signals_only(ids), meaning) if meaning else {}  # signals only, never history
+    kept = kept_rows.probable(db, kept_rows.fresh_since(current, owner_tz(config))) if meaning else {}
+    probable, probable_rows = probable_projects(spread, messages, load, current, {pid for pid, p in projects.items() if not p['closed_at']},
+                                                kept, int(current.timestamp())) if meaning else ({}, {})
+    weighed = weigh_projects(db, messages, projects, spread, probable, current, age)
+    unnamed = unnamed_work(messages, set(spread) | set(probable), load, current) if meaning else []
+    return (projects, spread, probable, *weighed, unnamed, probable_rows)
+
+
+def over_threads(messages, labelled):
+    """{signal: its project ids}: the labels ({signal: project ids}), and what the rest of their threads get from them."""
     spread = {e: set(p) for e, p in labelled.items()}
     for members in messages.talks(labelled):
         tagged = [(at, labelled[e]) for at, e, _ in members if e in labelled]
@@ -133,11 +146,11 @@ def place_on_projects(db, messages, config, current, age):
             for tagged_at, ids in tagged:
                 if exact or abs((at - tagged_at).total_seconds()) <= 2 * 86400:
                     spread.setdefault(event_id, set()).update(ids)
-    meaning = embeddings.settings(config)
-    load = lambda ids: load_vectors(db, messages.signals_only(ids), meaning) if meaning else {}  # signals only, never history
-    kept = kept_rows.probable(db, kept_rows.fresh_since(current, owner_tz(config))) if meaning else {}
-    probable, probable_rows = probable_projects(spread, messages, load, current, {pid for pid, p in projects.items() if not p['closed_at']},
-                                                kept, int(current.timestamp())) if meaning else ({}, {})
+    return spread
+
+
+def weigh_projects(db, messages, projects, spread, probable, current, age):
+    """(heat per project and day, each project's signals, the people on it, when each was last on it)."""
     # Counted in halves (a probable one counts half until a review confirms it), so any order adds up to the same
     halves, person_halves = collections.Counter(), collections.defaultdict(collections.Counter)
     project_events = collections.defaultdict(list)
@@ -163,5 +176,4 @@ def place_on_projects(db, messages, config, current, age):
             key = (r['node_id'], r['project_id'])
             project_people[key] = max(project_people[key], 0.5)
             project_people_last.setdefault(key, current)
-    unnamed = unnamed_work(messages, set(spread) | set(probable), load, current) if meaning else []
-    return (projects, spread, probable, heat_day, project_events, project_people, project_people_last, unnamed, probable_rows)
+    return heat_day, project_events, project_people, project_people_last

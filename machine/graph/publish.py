@@ -89,13 +89,18 @@ SOME = {
 def differences(db, table, rows, some=None):
     """(keys gone, rows to change in place, rows to insert) to make `table` hold exactly `rows` (INSERT OR REPLACE order: a
     later row with the same key wins). Reads only. some: ids, when rows has only what is theirs (SOME)."""
-    keyed, select, _, _ = TABLES[table]
-    new = {}
+    select = TABLES[table][1]
+    return changes(table, rows, db.execute(select) if some is None or table not in SOME else db.execute(SOME[table], {'some': json.dumps(sorted(some))}))
+
+
+def changes(table, rows, there):
+    """differences, against these rows of the table."""
+    keyed, new = TABLES[table][0], {}
     for row in rows:
         row = tuple(_same(v) for v in row)
         new[row[:keyed]] = row
     gone, held = [], set()
-    for row in db.execute(select) if some is None or table not in SOME else db.execute(SOME[table], {'some': json.dumps(sorted(some))}):  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
+    for row in there:  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
         row = tuple(row)
         key = row[:keyed]
         if key not in new:
@@ -104,8 +109,8 @@ def differences(db, table, rows, some=None):
             del new[key]
         else:
             held.add(key)
-    there = [row for key, row in new.items() if key in held] if table in UPDATES else []
-    return gone, there, [row for key, row in new.items() if key not in held] if there else list(new.values())
+    in_place = [row for key, row in new.items() if key in held] if table in UPDATES else []
+    return gone, in_place, [row for key, row in new.items() if key not in held] if in_place else list(new.values())
 
 
 def write(db, table, found):
