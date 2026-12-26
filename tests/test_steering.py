@@ -58,6 +58,19 @@ class Steered(test_unread_words.UnreadWords):
             return [calls('events', n, ids=[1], account_ids=['all'])]
         return step
 
+    def works(self):
+        """A run that is surely in the middle of its work: its model says nothing until go() or the test's end."""
+        asked, over = threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def thinks(handler, body):
+            asked.set()
+            over.wait(20)
+            return [says('x')]
+        app = self.todo(self.look(1), thinks)
+        self.steps(app, asked.is_set)
+        return app, over.set
+
     def questions(self):
         """The run's own questions to the model; the app asks one without tools in between, or last (a check of a saved answer)."""
         return [asked for asked in self.fake.asked if asked.get('tools')]
@@ -120,28 +133,24 @@ class IntoTheRun(Steered):
         self.assertEqual((self.heard(), self.runs(), self.steers()), ([[], [FIRST]], ['ok'], ['read']))
 
     def test_looking_up_goes_on_and_changing_does_not(self):
-        app = self.todo(self.look(1), [says('x')], self.notes_it)
-        self.steps(app, lambda: self.runs() == ['running'])
+        app, go = self.works()
         with app.store.connect() as db:
             job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
             self.assertEqual([steering.refusal(db, job, *how) for how in ((True, False), (False, True))], ['', ''])
         self.says_now(FIRST)
         with app.store.connect() as db:
-            left = db.execute("SELECT status FROM preparations WHERE job_id=?", (job,)).fetchone()[0] == 'running' and steering.waiting(db, job)
-            if left:
-                self.assertEqual([steering.refusal(db, job, *how) for how in ((True, True), (True, False), (False, True))], ['', steering.READ_FIRST, steering.END_TURN])
+            self.assertEqual([steering.refusal(db, job, *how) for how in ((True, True), (True, False), (False, True))], ['', steering.READ_FIRST, steering.END_TURN])
+        go()
 
     def test_one_that_was_taken_back_holds_nothing(self):
-        app = self.todo(self.look(1), [says('x')])
-        self.steps(app, lambda: self.runs() == ['running'])
+        app, go = self.works()
         self.says_now(FIRST)
         with app.store.connect() as db:
             job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
-            db.execute("UPDATE preparations SET status='running'")
-            db.execute("DELETE FROM run_turns WHERE ref='decision:chat-0'")
             self.assertEqual(steering.refusal(db, job, True, False), steering.READ_FIRST)
             db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('chat-0','taken_back','x')")
             self.assertEqual((steering.waiting(db, job), steering.refusal(db, job, True, False)), ([], ''))
+        go()
 
     def test_as_the_run_ends_it_goes_on_by_itself(self):
         def last(handler, body):
@@ -178,7 +187,7 @@ class IntoTheRun(Steered):
         self.assertEqual([last.count(w) for w in words], [1] * 5)
         self.assertEqual((self.runs(), self.steers()), (['ok'], ['read'] * 5))
 
-    def goes_down(self, whole):
+    def goes_down(self, whole, on=True):
         """While the model thinks and a message waits, the engine is killed, or the whole app: then nothing of the old one goes on."""
         said, over = threading.Event(), threading.Event()
         self.addCleanup(over.set)
@@ -193,11 +202,12 @@ class IntoTheRun(Steered):
         old = app.own_loop()
         if whole:
             old.hear = lambda *_: None
+            self.flag = on
             self.on = app = self.started(app.store)
         old.engine.proc.kill()
         over.set()
         self.to_the_end(app)
-        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read']))  # the same run, which went on
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read'] if on else []))  # the same run, which went on
         self.assertEqual([json.dumps(asked['input']).count(FIRST) for asked in self.questions()], [0, 0, 1])
         self.assertEqual((sum(self.count_saves()), run_record_unread(app, self.sid)), (1, []))
 
@@ -206,6 +216,10 @@ class IntoTheRun(Steered):
 
     def test_the_app_restarts_with_one_waiting(self):
         self.goes_down(whole=True)
+
+    def test_the_app_restarts_with_one_waiting_and_steering_off(self):
+        """The run taken up again could not save, as a message waited, and was never told of it: it ended with a line about that."""
+        self.goes_down(whole=True, on=False)
 
     def test_asked_with_it_and_down_before_that_was_written(self):
         """The words are in the kept transcript, the note that they were read isn't: the run taken up again has them once."""
@@ -371,18 +385,90 @@ class IntoTheRun(Steered):
         self.assertEqual([Path(p).read_bytes()[-1:] for p in paths], [b'0', b'1', b'0'])
         self.assertEqual(paths[0], paths[2])  # the same one again: no copy
 
-    def test_stop_keeps_it_for_the_next_run(self):
-        def stopped(handler, body):
-            self.says_now(FIRST)
-            self.on.store.stop_chat(self.sid, self.row(self.on, self.sid)['job_id'], '')
-            return [calls('events', 2, ids=[1], account_ids=['all'])]
-        app = self.todo(self.look(1), stopped, *[self.notes_it] * 4)
+    def stop_is_down(self):
+        """The owner's Stop as the app writes it, before anything tells the run."""
+        self.assertTrue(self.on.store.stop_chat(self.sid, self.row(self.on, self.sid)['job_id'], ''))
+
+    def stopped(self, app, asked, steers):
+        """It ended there: its model was asked nothing after Stop. The next run has both messages."""
         self.steps(app, lambda: self.now(app)[:2] == ('blocked', 'stopped') and 'running' not in self.runs())
-        self.assertEqual(self.steers(), ['waiting'])
+        self.assertEqual((len(self.questions()), self.steers()), (asked, steers))
         self.says_now(SECOND)
         self.to_the_end(app)
         self.assertEqual(set(self.heard()[-1]), {FIRST, SECOND})
-        self.assertEqual(self.steers(), [])  # that run began with them
+        self.assertEqual(run_record_unread(app, self.sid), [])
+        self.assertEqual(sum(self.count_saves()), 1)
+
+    def test_stop_keeps_it_for_the_next_run(self):
+        """The engine has the message already and would take it into its next question; Stop is down before that."""
+        def stops(handler, body):
+            self.says_now(FIRST)
+            self.on.own_loop().tell_runs()
+            self.stop_is_down()
+            return [calls('events', 2, ids=[1], account_ids=['all'])]
+        app = self.todo(self.look(1), stops, *[self.notes_it] * 4)
+        self.stopped(app, 2, ['waiting'])
+
+    def test_stop_right_after_it_was_read(self):
+        written = threading.Event()
+
+        def stops(handler, body):
+            self.assertTrue(written.wait(20))
+            self.stop_is_down()
+            return [calls('events', 3, ids=[1], account_ids=['all'])]
+        app = self.todo(self.look(1), self.look(2, FIRST), stops, *[self.notes_it] * 4)
+        real = app.own_loop().has_read
+        with mock.patch.object(app.own_loop(), 'has_read', lambda *args: (real(*args), written.set())):
+            self.stopped(app, 3, ['read'])
+
+    def test_stop_between_the_engines_taking_it_and_our_writing_that_down(self):
+        app = self.todo(self.look(1), self.look(2, FIRST), self.look(3), *[self.notes_it] * 4)
+        real = app.own_loop().read_now
+
+        def read_now(run, items):
+            if FIRST in json.dumps(items) and not steps:
+                steps.append(1)
+                self.stop_is_down()
+            return real(run, items)
+        steps = []
+        with mock.patch.object(app.own_loop(), 'read_now', read_now):
+            self.steps(app, lambda: self.now(app)[:2] == ('blocked', 'stopped') and 'running' not in self.runs())
+        self.assertEqual(self.steers(), ['waiting'])  # not down as read by a run that did nothing with it
+        self.says_now(SECOND)
+        self.to_the_end(app)
+        self.assertEqual((set(self.heard()[-1]), run_record_unread(app, self.sid)), ({FIRST, SECOND}, []))
+
+    def test_the_stop_button_ends_it_without_waiting_for_the_worker(self):
+        ended = []
+
+        def stops(handler, body):
+            loop = self.on.own_loop()
+            run = loop.runs[self.row(self.on, self.sid)['job_id']]
+            self.assertTrue(self.on.chat_stop(self.sid)['stopped'])
+            ended.append((run.over.wait(10), run.done and run.done['status']))
+            return [calls('events', 2, ids=[1], account_ids=['all'])]
+        app = self.todo(self.look(1), stops, *[self.notes_it] * 2)
+        self.steps(app, lambda: ended and self.now(app)[:2] == ('blocked', 'stopped') and 'running' not in self.runs())
+        self.assertEqual((ended, len(self.questions())), ([(True, 'aborted')], 2))
+
+    def test_a_look_at_the_run_never_writes_over_a_stop(self):
+        """The worker asks how the run is, hears that it works, and Stop comes before it has written that down: the mark that it was
+        stopped went, and the run was left to end by itself."""
+        app, go = self.works()
+        real, tried = app_preparation.preparation_state.held, []
+
+        def held(db, job):
+            if not tried:  # the worker has read that it runs; Stop is pressed on another thread, and waits its turn
+                tried.append(threading.Thread(target=self.stop_is_down))
+                tried[0].start()
+                tried[0].join(0.5)
+            return real(db, job)
+        with mock.patch.object(app_preparation.preparation_state, 'held', held):
+            app.preparation_step(app.preparation_gateway)
+        tried[0].join(20)
+        with app.store.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT status,error FROM preparations').fetchone()), ('blocked', 'stopped'))
+        go()
 
     def test_two_on_a_to_do_that_rests_wait_for_nothing(self):
         app = self.todo(self.notes_it, self.notes_it)
@@ -522,11 +608,9 @@ class IntoTheRun(Steered):
 
 class NotIntoTheRun(Steered):
     def takes(self, change=''):
-        app = self.todo(self.look(1), [says('x')])
-        self.steps(app, lambda: self.runs() == ['running'])
+        app, go = self.works()
+        self.addCleanup(go)
         with app.store.connect() as db:
-            db.execute("UPDATE preparations SET status='running'")
-            db.execute('UPDATE preparation_runs SET finished_at=NULL')
             if change:
                 db.execute(change)
             return [bool(steering.takes(db, {**app.config, **more}, self.sid, *who)) for more, who in (

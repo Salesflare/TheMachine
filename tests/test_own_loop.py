@@ -98,6 +98,7 @@ class Base(unittest.TestCase):
         self.job = uuid.uuid4().hex
         with self.connect() as db:
             runtime_items.ensure(db)
+            db.execute('CREATE TABLE chat_stops(job_id)')
 
     @contextlib.contextmanager
     def connect(self):
