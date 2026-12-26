@@ -6,7 +6,9 @@ read-only through wacli, keeps it and has the Machine's model read it, then join
 (machine/sources/whatsapp_voice.py). App gives it the WhatsApp source (whatsapp_source), the message's update (whatsapp_media_event,
 whatsapp_media_left) and the usage check every background turn makes (background_pause)."""
 import datetime as dt
+import json
 import logging
+import sqlite3
 import time
 
 import message_seal
@@ -16,6 +18,7 @@ from machine.runs import run_stamp
 from machine.voice import voice_input
 from machine.ai import photo_reading
 from machine.voice import voice_notes
+from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine import openclaw_cli
@@ -37,6 +40,7 @@ class WhatsAppImagesApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {
         'whatsapp_photos': 'whatsapp_photos_action',
+        'whatsapp_same_photo': 'whatsapp_same_photo_action',
     }
 
     def whatsapp_photo_accounts(self):
@@ -58,6 +62,95 @@ class WhatsAppImagesApp:
             LOG.info('whatsapp photos read=%s personal=%s', chosen['read'], chosen['personal'])
             return whatsapp_images.view(db, account)
 
+    # --- an HD photo's two messages are one (machine/sources/whatsapp_hd.py) ---
+
+    def whatsapp_same_photo_action(self, name, args, owner_dashboard):
+        """What the page found comparing two photos it shows (dashboard/events-photos-same.js): first and second (event
+        ids), and same. Kept once; two that are one fold when their conversation is next opened."""
+        if not owner_dashboard:
+            raise OwnerError('Only the dashboard compares photos')
+        first, second = args.get('first'), args.get('second')
+        if type(first) is not int or type(second) is not int or type(args.get('same')) is not bool:
+            raise OwnerError('Two photos and an answer are needed')
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            return {'same': whatsapp_hd.told(db, self.whatsapp_photo_accounts(), first, second, args['same'], now())}
+
+    def whatsapp_opened(self, card, ids):
+        """A conversation is being opened (api/originals): photos known to be one since it was last open fold now.
+        Returns {a second one's event id: its first one's} for the ids asked for."""
+        try:
+            with self.store.connect() as db:
+                if card and not ids:
+                    row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (card,)).fetchone()
+                    ids = [i for i in json.loads(row[0] or '[]') if isinstance(i, int)][:20] if row else []
+                waits = whatsapp_hd.pending(db, ids)
+            for account, chat, message in waits:
+                self.whatsapp_fold(account, chat, message)
+            if waits:
+                self.whatsapp_photo_sharpen(self.whatsapp_photo_accounts(), here=True)
+            with self.store.connect() as db:
+                return whatsapp_hd.standing(db, ids)
+        except (ValueError, OSError, sqlite3.Error) as error:  # the conversation opens as it is
+            LOG.info('whatsapp photos not folded error=%s', type(error).__name__)
+            return {}
+
+    def whatsapp_fold(self, account, chat, message):
+        """One pair known by its pictures becomes one message, the way a sync's page does it (whatsapp_hd.fold)."""
+        with self.store.connect() as db:
+            event = whatsapp_hd.stored(db, account, chat, message)
+
+        def guard(db):
+            return bool(db.execute('UPDATE whatsapp_pairs SET done=1 WHERE account_id=? AND chat_id=? AND message_id=? AND same=1 AND done=0',
+                                   (account, chat, message)).rowcount)
+        self.store.commit_page(account, None, [event] if event else [], record_sync=False, guard=guard)
+
+    def whatsapp_photo_sharpen(self, accounts, here=False):
+        """Kept photos whose sharp file is known get it: from the second message's own kept photo when there is one, else
+        fetched as any photo. here: only from kept ones, nothing fetched. Returns how many it changed."""
+        done = 0
+        with self.store.connect() as db:
+            rows = whatsapp_hd.unsharp(db, accounts, now())
+        for row in rows:
+            account = accounts[row['account_id']]
+            with self.store.connect() as db:
+                live = self.whatsapp_media_live(db, account, row, 'photo')
+                kept = db.execute("SELECT id FROM whatsapp_photos WHERE account_id=? AND chat_id=? AND message_id=? AND status IN ('kept','read','unread')",
+                                  (row['account_id'], row['chat_id'], row['sharp_id'])).fetchone()
+                data = mime = None
+                if live and kept:
+                    try:
+                        data, mime = whatsapp_images.data_of(db, self.config, kept[0])
+                    except (ValueError, OSError, message_seal.SealError):
+                        pass
+            if not live or here and data is None:
+                continue
+            if data is None:
+                data, mime = self.whatsapp_photo_download(account, row['chat_id'], row['sharp_id'])
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if not self.whatsapp_media_live(db, account, row, 'photo', live['version']):
+                    continue
+                if mime and len(data) > (row['size'] or 0):
+                    done += whatsapp_images.sharpen(db, self.config, row, data, mime, row['sharp_id'], now())
+                else:
+                    whatsapp_hd.tried(db, row, row['sharp_id'], now(), done=data is not None)
+        return done
+
+    def whatsapp_photo_download(self, account, chat, message):
+        """One message's photo, read-only through a private folder: (bytes, type). (None, None): it didn't come this time;
+        (b'', None) or bytes without a type: not a photo this keeps."""
+        folder = whatsapp_images.private_dir(self.config)
+        try:
+            target = folder / 'photo'
+            said = self.whatsapp_source(account).download(chat, message, target)
+            data = target.read_bytes() if target.is_file() and target.stat().st_size <= whatsapp_images.IMAGE_BYTES else b''
+        except (SourceError, OSError):
+            return None, None
+        finally:
+            whatsapp_images.drop(folder)
+        return data, whatsapp_images.check(data, said.get('bytes') if isinstance(said, dict) and isinstance(said.get('bytes'), int) else None)
+
     def whatsapp_photo_worker(self):
         while not self.stop.wait(STEP_SECONDS):
             try:
@@ -72,6 +165,7 @@ class WhatsAppImagesApp:
     def whatsapp_photo_step(self, run=openclaw_cli.try_run):
         """Fetch and read a few noted photos. Returns how many it finished (read, or set aside)."""
         accounts = self.whatsapp_photo_accounts()
+        self.whatsapp_photo_sharpen(accounts)  # before the sweep takes a second message's own photo
         with self.store.connect() as db:
             connected = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == 'whatsapp']  # removed ones' photos go
             whatsapp_images.sweep(db, self.config, connected, (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=1)).isoformat())
@@ -155,17 +249,18 @@ class WhatsAppImagesApp:
     def whatsapp_photo_fetch(self, account, row):
         """Download one photo read-only and keep it when it is one, if its message and row still qualify then
         (whatsapp_media_live, in the write transaction that keeps it or counts the try): the row as it is now, or None
-        when it gave up or stopped."""
-        folder = whatsapp_images.private_dir(self.config)
-        try:
-            target = folder / 'photo'
-            try:
-                said = self.whatsapp_source(account).download(row['chat_id'], row['message_id'], target)
-                data = target.read_bytes() if target.is_file() and target.stat().st_size <= whatsapp_images.IMAGE_BYTES else b''
-            except (SourceError, OSError):
-                said, data = None, None
-        finally:
-            whatsapp_images.drop(folder)
+        when it gave up or stopped. An HD photo's sharp file first; the normal one when that doesn't come."""
+        with self.store.connect() as db:
+            sharp = whatsapp_hd.copy_of(db, row['account_id'], row['chat_id'], row['message_id'])
+        data = mime = None
+        if sharp:
+            data, mime = self.whatsapp_photo_download(account, row['chat_id'], sharp)
+            if not mime:
+                with self.store.connect() as db:
+                    whatsapp_hd.tried(db, row, sharp, now(), done=data is not None)
+                sharp = None
+        if not sharp:
+            data, mime = self.whatsapp_photo_download(account, row['chat_id'], row['message_id'])
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if not self.whatsapp_media_live(db, account, row, 'photo', row.get('version')):
@@ -173,11 +268,10 @@ class WhatsAppImagesApp:
             if data is None:
                 whatsapp_images.failed(db, row, now())
                 return None
-            mime = whatsapp_images.check(data, said.get('bytes') if isinstance(said, dict) and isinstance(said.get('bytes'), int) else None)
             if not mime:
                 whatsapp_images.failed(db, row, now(), gone=True)
                 return None
-            whatsapp_images.keep(db, self.config, row, data, mime, now())
+            whatsapp_images.keep(db, self.config, row, data, mime, now(), sharp)
             return {**row, 'status': 'kept', 'mime': mime, 'size': len(data), 'tries': 0}
 
     def whatsapp_photo_failed(self, account, row, run_id=None):

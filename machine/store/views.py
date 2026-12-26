@@ -98,6 +98,7 @@ from timeutil import local_tz, now
 from machine.todos import task_sync
 from machine import todo_areas
 from machine.todos import org as todo_org
+from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine import todo_kinds, todo_states
@@ -625,6 +626,9 @@ class ViewsStore(ConversationStore):
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
                       for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (machine/sources/whatsapp_images.py)
+            for i, compare in whatsapp_hd.comparable(db, rows).items():  # neighbors that may be one HD photo (events-photos-same.js)
+                if photos.get(i):
+                    photos[i]['compare'] = compare
             # a chat sender's own photo beside their name, as the Inbox and their page show it (a group message links its
             # sender alone: message_view.event_people)
             senders = message_view.event_people(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])

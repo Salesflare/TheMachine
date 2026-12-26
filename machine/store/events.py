@@ -21,7 +21,7 @@ import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
-from machine.sources import browser_history, doc_shared
+from machine.sources import browser_history, doc_shared, whatsapp_hd
 from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
@@ -761,6 +761,7 @@ class EventsStore:
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
                     left.update(dropped)
             self.exclude_sources(db, account, excluded_source_ids, later=quoted)
+            events = whatsapp_hd.fold(self, db, account, events, now(), history)  # an HD photo's second message into its first
             if not history:
                 if any(e['account_id'] != account for e in reports):
                     raise OwnerError('Event account does not match the checkpoint boundary')

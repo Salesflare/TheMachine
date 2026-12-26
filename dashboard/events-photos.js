@@ -12,7 +12,7 @@ document.head.append(Object.assign(document.createElement('style'),{id:'wa-photo
 `}));
 const PHOTO_DATA=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 // Images the owner added (machine/chat_files.py: New to-do, a share, the chat) show the same way: a thumbnail, tap for full size.
-const photoSrc=p=>PHOTO_DATA.test(p?.src||'')?p.src:/^wp_[0-9a-f]{20}$/.test(p?.id||'')?'api/whatsapp-photo?id='+p.id:/^cf_[0-9a-f]{20}$/.test(p?.id||'')?'api/chat-file?id='+p.id:'';
+const photoSrc=p=>PHOTO_DATA.test(p?.src||'')?p.src:/^wp_[0-9a-f]{20}$/.test(p?.id||'')?'api/whatsapp-photo?id='+p.id+(p.sharp?'&sharp=1':''):/^cf_[0-9a-f]{20}$/.test(p?.id||'')?'api/chat-file?id='+p.id:'';
 const photoThumb=p=>{const u=photoSrc(p),w=+p?.width,h=+p?.height;return u?html`<button type="button" class="wa-photo" data-photo="${u}" data-alt="${p.alt||''}" aria-label="${t('Open the photo')}"><img src="${u}" alt="${p.alt||t('Photo')}" loading="lazy" decoding="async"${w>0&&h>0?html` width="${w}" height="${h}"`:''}></button>`:''};
 const photoThumbs=(list,most=4)=>(list||[]).some(photoSrc)?html`<div class="wa-photos">${list.slice(0,most).map(photoThumb)}</div>`:'';
 // A file's name as the owner reads it, for every file they added: its own name, unless a camera, phone or screenshot
