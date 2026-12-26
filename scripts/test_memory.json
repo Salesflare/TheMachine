@@ -37,5 +37,6 @@
  "test_settings_ai_source.mjs": 999,
  "test_settings_tabs_dashboard.mjs": 736,
  "test_settings_upkeep.mjs": 860,
- "test_startup_cache_dashboard.mjs": 1144
+ "test_startup_cache_dashboard.mjs": 1144,
+ "test_whatsapp_hd_dashboard.mjs": 1121
 }
