@@ -1,9 +1,9 @@
 ---
 title: Pages
 area: graph
-summary: Private pages you shape yourself, with the numbers of your connected services, tables from your messages and your own words.
+summary: Private pages you shape yourself, with your boards, to-dos and calendar, the numbers of your connected services, tables from your messages and your own words.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.
@@ -13,6 +13,15 @@ order: 8
 Choose **New page**. Say in the field at the bottom what it should show, in any language, like "our AI visibility against two competitors" or "a table of the garden quotes". Or start writing. You can also ask for a page in a to-do's chat.
 
 Your Machine makes the best page it can from that, and you correct it from there. "Our two biggest competitors" is looked up in the numbers. If it asks something back, answer in the same field.
+
+A page looks first at what your Machine keeps itself: your boards, projects, to-dos, goals, routines and calendar. Say "who is moving through the tester pipeline" and it finds the board that fits, also when its name says it in other words. The page then shows:
+
+- how many projects are in each stage, and how long they've been there on average
+- who moved, from which stage to which, and when
+- who didn't move in the whole period
+- who reached the last stage, and how many days that took
+
+With more boards, pick another one next to the period, and the whole page is about that one. A project's name opens the project.
 
 The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
 
@@ -34,6 +43,8 @@ When nothing changes, the field says why: the page shows it already, a page can'
 Every change has **Undo**. If something takes too long or fails, nothing changes and your sentence stays in the field, so you can try again.
 
 ## Where it comes from
+
+What your Machine keeps itself is counted from your own data each time you open the page, without AI. Moves on a board are known from the first one that was kept: the line under the page's name says since when. A period that goes back further has nothing to compare with, so it says no more than what was kept.
 
 Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages and meetings, found by their words and by meaning, and read again when those messages change.
 

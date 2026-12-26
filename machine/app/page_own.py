@@ -133,7 +133,7 @@ def board(db, row):
         tables['value'] = dict(name=t('Pipeline value'), columns=[], rows=lambda days: [], fixed=True, pipeline=dict(
             stages=listed + ([dict(name=graph.STALLED, side=True)] if row['side'] else []), projects=[{k: p[k] for k in ('value', 'outcome', 'stage', 'close_date', 'at')} for p in here]))
     return dict(id=f'{BOARD}/{row["id"]}', service=BOARD, name=row['name'], own='', state='ok', updated=None, since=None, first=known, last=None,
-                about=' · '.join(filter(None, [row['about'], ' > '.join(names)]))[:300],
+                about=' · '.join(filter(None, [row['about'], ' > '.join(main)]))[:300],
                 metrics={prefix + k: m for k, m in metrics.items()}, tables={prefix + k: v for k, v in tables.items()})
 
 
