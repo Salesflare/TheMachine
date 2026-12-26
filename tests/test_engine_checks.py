@@ -184,6 +184,10 @@ class Languages(unittest.TestCase):
         dutch = 'Kan je haar vragen of vrijdag ook goed is voor ons?'
         self.assertIn('(reply) is in English, and it has to be in Dutch', self.look({'reply': 'It is on the to-do and you can send it.', 'needs': 'Send it to them'}, home='en', asked=dutch))
         self.assertIsNone(self.look({'reply': 'Ik heb het haar gevraagd en het staat klaar voor jou.', 'body': 'Your reply to Mark is ready and it is on the to-do.', 'needs': 'Send it to them'}, home='en', asked=dutch))
+        answer = {'reply': 'Ik heb het haar gevraagd en het staat klaar voor jou.', 'needs': 'Send it to them'}
+        self.assertIsNone(self.look(answer, home='en', asked='Korter graag.'), 'too short to tell: a right answer is never turned into English')
+        self.assertIn('(reply) is in Dutch', self.look(answer, home='en'), 'a Do it, without a message of theirs')
+        self.assertIn('(reply) is in English', self.look({'reply': 'It is on the to-do and you can send it.'}, asked='Korter graag.'))
         self.assertIn('(body) is in Dutch, and it has to be in English', self.look({'body': 'Je antwoord aan haar staat klaar en je kan het versturen.', 'needs': 'Send it to them'}, home='en', asked=dutch))
         self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
         short = 'Oi Mark, a quinta-feira, 14 de janeiro, funciona melhor para nós. Seremos oito pessoas.'

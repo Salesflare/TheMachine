@@ -284,6 +284,8 @@ def other_language(args, theirs, home, asked=''):
         text = args.get(part) if own and isinstance(args.get(part), str) else ''
         right = writes if part == 'reply' and writes else own
         there = languages.told(text) or ('English' if len(text) <= SHORT and languages.slipped(text, right) else None)
+        if part == 'reply' and asked and not writes and there != 'English':
+            continue  # their message doesn't tell its language, and the model saw more of what they wrote; only a slip into English is one for sure
         if there and there != right:
             return f'what the owner reads ({part}) is in {there}, and it has to be in {right}, all of it (right only when they asked for that text in {there})'
     for action, body in drafts(args):
