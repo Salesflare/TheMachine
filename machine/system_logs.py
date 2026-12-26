@@ -98,8 +98,10 @@ FAILURES = {'exit-code', 'signal', 'core-dump', 'timeout', 'watchdog', 'oom-kill
 SIGNALS = {4: 'SIGILL', 5: 'SIGTRAP', 6: 'SIGABRT', 7: 'SIGBUS', 8: 'SIGFPE', 11: 'SIGSEGV', 31: 'SIGSYS'}
 # One to-do per unit: the clearest kind wins.
 RANK = ('out_of_memory', 'gave_up', 'crash_loop', 'repeated_failures', 'stays_failed')
+# One-off commands: started with systemd-run (a restart later, a test), as a service or a scope, and a run's own (engine/tools/commands.py),
+# which hears itself how its command ended
+TRANSIENT = re.compile(r'(?:run-[\w-]+|the-machine-command-[\w-]+)\.(?:service|scope)$')
 # Omarchy's desktop pieces, by the crashed program's name
-TRANSIENT = re.compile(r'run-[\w-]+\.service$')  # one-off commands started with systemd-run (a restart later, a test)
 OMARCHY_PIECES = {'hyprland': 'hyprland', 'quickshell': 'bar', 'qs': 'bar', 'waybar': 'bar'}
 # Do it: the one safe, known fix a finding may offer, and only after the owner's OK. A failed unit of the owner's own is
 # started again, never The Machine's own units and never the OpenClaw Gateway; the bar is brought back with Omarchy's

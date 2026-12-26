@@ -119,6 +119,10 @@ class Detection(unittest.TestCase):
         [found] = detect([result('app-Hyprland-editor-1a2b3c4d.scope', 30, 'oom-kill')])
         self.assertEqual((found['kind'], found['name']), ('out_of_memory', 'editor'))
 
+    def test_a_one_off_command_that_ran_out_of_memory_is_nobodys_to_do(self):
+        for unit in ('run-r1a2b.service', 'run-p410621-i42294937.scope', 'the-machine-command-5d6397.service'):
+            self.assertEqual(detect([result(unit, 30, 'oom-kill')]), [], unit)
+
     def test_timer_failures_with_a_success_between_them_still_need_three_in_a_day(self):
         unit = 'backup.service'
         scheduled = {unit}
