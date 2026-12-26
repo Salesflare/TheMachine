@@ -4,7 +4,7 @@ area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
 ---
 ## What it is for
 
@@ -14,7 +14,7 @@ Sign in with ChatGPT and your Machine reads and drafts with it, on your own Chat
 
 On a hosted Machine, press **Sign in with ChatGPT** on your setup page.
 
-**Signed out later?** Press **Sign in again** at the top of To-dos, or in the email or Telegram message about it. It all happens in one window: press **Copy code and open OpenAI**, paste the code there and come back. Your Machine then asks ChatGPT a short question and says **It works**. If the code runs out, press **Get a new code**. Your old sign-in stays until the new one is approved.
+Signed out later? Press **Sign in again** at the top of To-dos, or in the email or Telegram message about it. It all happens in one window: press **Copy code and open OpenAI**, paste the code there and come back. Your Machine then asks ChatGPT a short question and says whether it works. If the code runs out, press **Get a new code**. Your old sign-in stays until the new one is approved.
 
 The first time:
 

@@ -34,7 +34,9 @@ During work hours, your Machine also tells you once by phone notification, Teleg
 
 Where The Machine keeps your ChatGPT sign-in renewed itself, the line says **Kept signed in by The Machine**. It renews early, at a quiet moment, never while something runs. If the line says it isn't running or keeps failing, your sign-in still works and the team hears of it.
 
-On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits. **Sign in again** has one step at a time: **Open Claude**, then paste the code it shows. Your Machine asks Claude a short question and says **It works**. If the new sign-in doesn't answer, your Machine keeps the one it had.
+On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits.
+
+**Sign in again** has one step at a time: **Open Claude**, then paste the code it shows. Your Machine asks Claude a short question and says whether it works. If the new sign-in doesn't answer, your Machine keeps the one it had.
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 

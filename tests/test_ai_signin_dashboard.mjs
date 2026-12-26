@@ -36,9 +36,9 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port,errors=[];let browser;
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const sizes=[[390,844],[1440,900],[320,640]].filter(([w])=>!process.env.WIDTH||w===+process.env.WIDTH);
  for(const [width,height] of sizes)for(const scheme of width===320?['light']:['light','dark']){
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   needs=[need('chatgpt')];state={state:'none'};next=null;status=200;posts=[];tests=[];hops=[];test=null;testing=null;
   const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,colorScheme:scheme,locale:'en-US',deviceScaleFactor:shots?2:1,permissions:['clipboard-read','clipboard-write']});
   await context.route('**/*',route=>{const h=new URL(route.request().url()).hostname;return h==='127.0.0.1'?route.continue():/openai|claude/.test(h)?route.fulfill({contentType:'text/html',body:'<title>provider stand-in</title>'}):route.abort()});
@@ -96,6 +96,6 @@ try{
   // too many codes, and an account without this: its own page, as before
   needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();
   status=404;await line.click();for(let i=0;i<100&&!hops.length;i++)await page.waitForTimeout(50);assert.deepEqual(hops,['to=ai']);
-  await context.close()}
+  await browser.close()}  // each its own: a second context in the same one sometimes hung
  assert.deepEqual(errors,[]);console.log('ok');
 }finally{await browser?.close();server.close()}
