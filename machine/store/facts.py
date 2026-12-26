@@ -437,6 +437,23 @@ def link_named_all(db, config=None):
     return out
 
 
+def said_again_at(db, fact_id, at):
+    """A current fact was said again (history_notes.say_again, machine/learning/facts_once.py): it holds from then."""
+    db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND removed_at IS NULL', (at, int(fact_id)))
+
+
+def same_into(db, fact_id, ids):
+    """These facts say what fact_id says, from the same words: set aside as 'same:<fact_id>', never deleted."""
+    db.executemany('UPDATE facts SET removed_at=?,merged_into=? WHERE id=?', [(now(), f'same:{int(fact_id)}', int(i)) for i in ids])
+
+
+def same_back(db, fact_id, ids, said, before):
+    """Undo of same_into: the ones still set aside are current again, and the kept one holds from when it did (before),
+    unless it was said again since (said: what the join made it)."""
+    db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=? AND id IN (SELECT value FROM json_each(?))', (f'same:{int(fact_id)}', json.dumps(ids)))
+    db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND confirmed_at=?', (before, int(fact_id), said))
+
+
 def history_to_owner(db, moves, at):
     """Notes from history kept with one record that are only about the owner become the owner's own (machine/learning/history_untie.py):
     off that page (the pass's own link ends), in their area (scope 'area') and as private as it was there (side, set by

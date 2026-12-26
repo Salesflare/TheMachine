@@ -705,6 +705,8 @@ ABOUT_LINES = {NAMED: 'Facts that name one person, organization or project: {}',
                'facts_tied': 'Facts tied to who they are about: {}',  # machine/people/fact_ties.py
                'notes_people': 'Facts from your notes put on who they are about: {}'}  # machine/people/notes_people.py
 ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # machine/learning/history_untie.py
+NOW_LINE = 'Now: {}'  # what a newer fact set aside: the newer one (together)
+JOINED_LINE = 'Facts saved more than once, now once: {}'  # machine/learning/facts_once.py
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
 
@@ -756,12 +758,31 @@ def run_once(db, key, step):
 
 
 def undo(db, change_id, unlink=None):
-    """Put one change back. Refused when what it changed was changed again since (the owner's edit wins). unlink: the
-    Store's unlink_named, for the one-time pass that tied facts to the record they name."""
+    """Put one change back, with those shown in its line (together). Refused when what it changed was changed again since (the
+    owner's edit wins). unlink: the Store's unlink_named, for the one-time pass that tied facts to the record they name."""
     ensure(db)
     row = db.execute("SELECT * FROM learning_changes WHERE id=? AND status='applied'", (change_id,)).fetchone()
     if not row:
         raise OwnerError('That change is already undone')
+    one = together(db, row)
+    if not one or len(one['changes']) == 1:
+        return _undo(db, row, unlink)
+    done, refused = None, None
+    for other in one['changes']:
+        try:
+            done = _undo(db, db.execute('SELECT * FROM learning_changes WHERE id=?', (other,)).fetchone(), unlink) or done
+        except OwnerError as error:  # changed since, or there already in the same words: that one stays as it is now
+            refused = error
+    if done is None:
+        raise refused
+    from machine.learning import facts_once
+    facts_once.join(db)  # what came back twice in the same words is one again
+    return {'undone': change_id}
+
+
+def _undo(db, row, unlink):
+    """One change put back (undo); OwnerError before anything is written when it can't be."""
+    change_id = row['id']
     before = json.loads(row['before']) if row['before'] else None
     done = {'undone': change_id}
     if row['kind'] == 'contact':  # a contact detail moved onto someone's record (machine/people/contact_facts.py)
@@ -779,6 +800,9 @@ def undo(db, change_id, unlink=None):
     elif row['kind'] == 'aside':  # notes about the owner moved off someone's page (machine/learning/history_untie.py): back on it
         from machine.learning import history_untie
         history_untie.undo(db, json.loads(row['target']))
+    elif row['kind'] == 'joined':  # facts saved more than once, joined into one (machine/learning/facts_once.py): each its own again
+        from machine.learning import facts_once
+        facts_once.undo(db, json.loads(row['target']))
     elif row['kind'] == 'forgot':  # the owner asked their main chat to forget it (Store.forget_fact said): it comes back
         fact = db.execute('SELECT kind,text,removed_at,merged_into FROM facts WHERE id=?', (int(row['target']),)).fetchone()
         if not fact or not fact['removed_at'] or fact['merged_into'] or fact['text'] != row['after']:
@@ -843,17 +867,47 @@ def to_you(text, names):
     return re.sub(r"(^|[.!?]\s+)(you|your)\b", lambda m: m[1] + m[2].capitalize(), text)
 
 
+TOGETHER = ('SELECT o.change_id,o.fact_id,f.id,f.text,f.decision_id FROM learning_outdated o JOIN learning_changes c ON c.id=o.change_id '
+            "JOIN facts f ON f.id=o.by_fact_id WHERE c.run_id=? AND c.status=? AND o.reason='contradicted' AND o.effect='retired' ORDER BY o.change_id")
+
+
+def together(db, change):
+    """What one newer fact, or several from one message, set aside in one pass: {'changes': [change ids], 'now': the newest of
+    those facts' texts, 'event': the message}, for a change that is one of them (else None). One line and one Undo."""
+    if change['kind'] != 'outdated':
+        return None
+    rows = db.execute(TOGETHER, (change['run_id'], change['status'])).fetchall()
+    said = {r['change_id']: r['decision_id'] if str(r['decision_id'] or '').startswith('history:') else r['id'] for r in rows}
+    if change['id'] not in said:
+        return None
+    ours = [r for r in rows if said[r['change_id']] == said[change['id']]]
+    found = re.match(r'history:[\d-]+:(\d+)$', str(ours[0]['decision_id'] or ''))
+    event = found and db.execute('SELECT id FROM events WHERE id=? AND deleted=0', (int(found.group(1)),)).fetchone()
+    return {'changes': [r['change_id'] for r in ours], 'now': list(dict.fromkeys(r['text'] for r in ours)), 'event': event[0] if event else None}
+
+
 def recent(db, limit=RECENT):
-    """For What I've learned, Recent changes: newest first, each with what it replaced and whether it can be undone."""
+    """For What I've learned, Recent changes: newest first, each with what it replaced and whether it can be undone. What one
+    message set aside is one line that says what holds now (together)."""
     ensure(db)
-    out = []
-    for r in db.execute('SELECT * FROM learning_changes ORDER BY at DESC,id DESC LIMIT ?', (limit,)):
+    out, shown = [], set()
+    for r in db.execute('SELECT * FROM learning_changes ORDER BY at DESC,id DESC LIMIT ?', (limit,)).fetchall():
+        if r['id'] in shown:
+            continue
+        one = together(db, r)
+        if one:
+            shown |= set(one['changes'])
+            gone = [t[0] for t in db.execute('SELECT after FROM learning_changes WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(one['changes']),))]
+            out.append({'id': r['id'], 'at': r['at'], 'kind': 'outdated', 'channel': None, 'text': r['after'], 'before': None, 'why': '' if one['event'] else r['why'], 'undone': r['status'] == 'undone',
+                        'effect': 'retired', 'line': [NOW_LINE, ' '.join(one['now'])], 'gone': gone, 'event_id': one['event']})
+            continue
         before = json.loads(r['before']) if r['before'] else None
         out.append({'id': r['id'], 'at': r['at'], 'kind': r['kind'], 'channel': r['target'] if r['kind'] == 'voice' else None,
                     'text': r['after'], 'before': (before or {}).get('text'), 'why': r['why'], 'undone': r['status'] == 'undone',
                     **({'line': json.loads(r['target']).get('line')} if r['kind'] == 'source' else {}),
                     **({'line': [ABOUT_LINES.get(r['run_id'], ABOUT_LINES[NAMED]), int(r['after'])]} if r['kind'] == 'about' else {}),
                     **({'line': [ASIDE_LINE, int(r['after'])]} if r['kind'] == 'aside' else {}),
+                    **({'line': [JOINED_LINE, int(r['after'])]} if r['kind'] == 'joined' else {}),
                     **({'record': before.get('node'), 'name': before.get('name')} if r['kind'] == 'contact' else {}),
                     **({'line': [OUTDATED_SHOWN.get(before.get('effect'), OUTDATED_SHOWN['lowered']), r['after']], 'effect': before.get('effect'), 'before': None}
                        if r['kind'] == 'outdated' else {})})
