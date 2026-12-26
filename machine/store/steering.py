@@ -16,6 +16,7 @@ READ_FIRST = 'Not done: the owner said something new while you worked. Read it f
 END_TURN = 'The owner said something new. End this turn now, without another step: you go on right after it, with what they said and all you did so far.'
 SAYS = ('The owner says this now, while you work on it. It goes before what they said earlier where the two differ; keep what is still of use of '
         'what you did. It approves only what it plainly says.')
+A_NOTE = 'It is a Change note, as one in latest_feedback. The rules for one:\n'
 GONE_OUT = 'Already out, and not to be taken back; say so where it matters: {}.'
 
 
@@ -83,10 +84,10 @@ def gone_out(db, job_id):
     return found
 
 
-def words(ident, text, out=()):
+def words(ident, text, out=(), rules=''):
     asked = talk_live.RELAY_NOTE if ident.startswith(talk_live.RELAY_PREFIX) else ''  # the voice waits for the answer
     # its id as in a start's latest_feedback: without it a run that keeps a fact from it asked `status` for it first
-    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, f'decision_id: {ident}', text)))
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, rules, f'decision_id: {ident}', text)))
 
 
 def states(db, config, suggestion_id):

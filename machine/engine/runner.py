@@ -290,7 +290,13 @@ class Runner:
         with self.app.store.connect() as db:
             left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
             out = steering.gone_out(db, run.job) if left else ()
-        new = {ident: codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out)) for ident, text in left}
+        if not left:
+            return []
+        rules = self.app.rules_for_a_note('\n'.join([run.message, *run.told_now.values(), *(i.get('text') or '' for i in run.kept.items())]))
+        new = {}
+        for ident, text in left:
+            new[ident] = codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out, rules))
+            rules = ''
         run.told_now.update(new)
         return list(new.values())
 

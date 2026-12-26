@@ -277,6 +277,15 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual({at: no or '' for at, no in why.items()}, {'before a word': NOT_SEEN, 'unread': NOT_SEEN, 'read': '', 'changed since': NOT_SEEN})
 
+    def test_a_run_that_began_without_a_note_gets_the_rules_for_one_once(self):
+        app = self.todo(self.look(1), self.look(2, FIRST, SECOND), self.look(3, 'And shorter.'), self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        rules = app_preparation.NOTE_RULES
+        self.assertEqual([json.dumps(asked['input']).count(rules) for asked in self.questions()], [0, 0, 1, 1])
+        self.says_now('And in Dutch.')  # its next run's start has them, as today
+        self.to_the_end(app)
+        self.assertIn(rules, self.starts()[-1])
+
     def test_it_comes_with_its_id(self):
         self.assertIn('decision_id: chat-1\n' + FIRST, steering.words('chat-1', FIRST))
 

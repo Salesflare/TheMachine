@@ -237,11 +237,14 @@ def card_sources(db, suggestion_id):
     return [(i, where[i]) for i in ids if i in where]
 
 
+NOTE_RULES = 'A Change note in latest_feedback needs note_kind'  # how a run that has them is known (rules_for_a_note)
+
+
 def note_rules():
     """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
     In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
     return f'''- A save that leaves next_actions out keeps the drafts and steps the card has; drop_draft:true takes off those the save leaves out, when the owner no longer wants them or did it themselves, not for a snooze or a reminder alone. With several there, drop_draft:[...] names those, as the line Ready on this to-do now does; the others stay as they are.
-- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
+- {NOTE_RULES}: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
 - {corrections.PROMPT}{ROUTINES_PROMPT}'''
 
 
@@ -1128,6 +1131,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if lines:job['told_more']=True  # files of the owner's, or a run to finish: never one turn (one_turn.py)
         except OSError as error:LOG.error('chat files error=%s',type(error).__name__)
         return tail
+
+    @staticmethod
+    def rules_for_a_note(seen):
+        """note_rules for a run that began without a note of the owner's and hears one while it works (steering), once."""
+        return '' if NOTE_RULES in seen else steering.A_NOTE + note_rules()
 
     def has_note(self, job):
         """Whether the owner said something about this to-do, so its run gets the rules for their notes (note_rules)."""
