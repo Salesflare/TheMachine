@@ -302,6 +302,10 @@ class Profile(unittest.TestCase):
             db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (timeutil.now(),))
         self.assertFalse(self.app.background_spaced())  # the queued voice study has this gap: other work waits
         runner = Runner('admitted')
+        self.app.briefing_first = True  # a meeting's briefing is due: it has a deadline, the study waits one gap
+        self.assertIsNone(self.app.profile_step(runner))
+        self.assertEqual(runner.requests, [])
+        self.app.briefing_first = False
         self.assertEqual(self.app.profile_step(runner), 'admitted')
         self.assertEqual(runner.requests[0]['action'], 'start')
         with self.store.connect() as db:

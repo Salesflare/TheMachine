@@ -183,9 +183,9 @@ class ProfileApp:
         run, stamp = dict(run), dt.datetime.fromisoformat(now())
         if run['status'] == 'starting':
             # One usage check before every background turn (model_budget); The Machine's own turns (profile, voices, roles,
-            # organizations) wait for the first card and start one per BACKGROUND_GAP_SECONDS; other background work waits
+            # organizations) wait for the first card and a briefing that is due, and start one per BACKGROUND_GAP_SECONDS; other background work waits
             # behind them (background_spaced). A usage limit holds all.
-            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or (run['auto'] and not (ready and self.background_gap())):
+            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or (run['auto'] and not (ready and self.background_gap() and not self.briefing_waits())):
                 return None
         age = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds()
         if run['status'] == 'starting' and run['attempts'] and run['updated_at'] > (stamp - dt.timedelta(minutes=1)).isoformat():
@@ -411,7 +411,7 @@ class ProfileApp:
         if hours is not None and hours < (ROLES_BACKLOG_SOON_HOURS if full else ROLES_BACKLOG_HOURS):
             return None
         gap = BACKGROUND_GAP_SECONDS * (1 if hours is None or hours >= ROLES_BACKLOG_LATE_HOURS else 2)
-        if time.time() - getattr(self, 'background_at', 0) < gap or self.own_turn_waits() or self.review_comes_first() or \
+        if time.time() - getattr(self, 'background_at', 0) < gap or self.briefing_waits() or self.own_turn_waits() or self.review_comes_first() or \
                 self.background_pause(job='roles-backlog'):
             return None
         run_id, started, counts = uuid.uuid4().hex, now(), {}

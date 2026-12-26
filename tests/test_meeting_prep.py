@@ -3,6 +3,7 @@ Machine already has, written in one background turn, or nothing when there is no
 after a move or a dismissal. Made-up people and events only."""
 import datetime as dt
 import json
+import logging
 import sqlite3
 import tempfile
 import unittest
@@ -17,6 +18,7 @@ from machine.store import own_cards, views
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
+import machine.app.workers as workers
 import machine.main as machine_main
 
 ROOT = Path(__file__).parent.parent
@@ -288,6 +290,87 @@ class MeetingPrep(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                     self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
                 self.assertEqual(len(self.prompts), 6)
+
+    def test_a_meeting_passed_over_says_why_once_in_the_log_without_its_contents(self):
+        self.add(meeting('g1', '10:00'))
+        self.app.background_started = lambda: None
+
+        def step(spaced=True, pause=None):
+            self.app.background_gap, self.app.background_pause = lambda: spaced, lambda **how: pause
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY), self.assertLogs('personal-assistant', 'INFO') as said:
+                logging.getLogger('personal-assistant').info('.')
+                self.app.meeting_prep_step()
+            return [r.getMessage() for r in said.records if 'passed over' in r.getMessage()]
+        line = 'meeting prep passed over {}=1'
+        self.assertEqual(step(pause={'window': 'week'}), [line.format('week')])
+        self.assertEqual(step(), [line.format('thin')])  # nothing between them yet
+        self.assertEqual(step(spaced=False), [])  # said once; nothing to write it from, so it keeps no gap
+        self.assertFalse(self.app.briefing_first)
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            self.store.suggest('held', 'Block time', 'For the call.', [self.meeting_id('g1')], work=True)
+        self.assertEqual(step(), [line.format('taken')])
+        self.assertEqual((step(), step(spaced=False)), ([], []))  # judged: no longer waiting
+
+    def test_a_due_briefing_goes_before_the_other_background_turns_and_keeps_none_of_them_waiting_long(self):
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 2)
+        self.add(meeting('g1', '10:00'), meeting('g2', '11:00'))
+        app, clock, paused = self.app, [10_000.0], [None]
+        app.background_pause, app.own_turn_waits = lambda **how: paused[0], lambda: False
+        gap = workers.BACKGROUND_GAP_SECONDS
+
+        def step(late=False, wait=0):
+            clock[0] += wait
+            found = app.meeting_prep_late_step() if late else app.meeting_prep_step()
+            if thread := app.__dict__.pop('_meeting_prep_thread', None):
+                thread.join(30)
+            return found
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY), patch.object(workers.time, 'time', lambda: clock[0]):
+            app.background_at = clock[0] - gap + 5  # another turn had the gap; it opens in 5 seconds
+            self.assertIsNone(step())
+            self.assertTrue(app.briefing_waits())
+            self.assertEqual(self.prompts, [])  # the ten minutes between turns stay
+            clock[0] += 5
+            self.assertTrue(app.background_gap())
+            self.assertFalse(app.background_spaced())  # open, and the briefing's: a summary waits
+            self.assertEqual(step(), self.meeting_id('g1'))
+            self.assertEqual((len(self.prompts), app.briefing_waits()), (1, False))
+            self.assertIsNone(step(wait=60))  # the second keeps the next gap
+            self.assertEqual(len(self.prompts), 1)
+            paused[0] = {'window': 'week'}  # the budget holds it like the others: it holds nobody
+            self.assertIsNone(step(wait=gap))
+            self.assertEqual((len(self.prompts), app.briefing_waits(), app.background_spaced()), (1, False, True))
+            paused[0], app.background_at = None, clock[0]
+            self.assertIsNone(step())
+            self.assertTrue(app.briefing_waits())
+            clock[0] += gap + workers.BRIEFING_SECONDS  # nobody came for it: the gap is anyone's again
+            self.assertTrue(app.background_spaced())
+
+            import help_chat
+
+            def busy(config, prompt):
+                raise help_chat.Unavailable()
+            answer, app.meeting_prep_model = app.meeting_prep_model, busy
+            self.assertEqual(step(), self.meeting_id('g2'))  # its turn comes to nothing, with no verdict
+            app.meeting_prep_model = answer
+            self.assertIsNone(step(wait=gap))  # it went first once: from now on it waits in line
+            self.assertTrue(app.background_spaced())
+            app.own_turn_waits = lambda: True
+            self.assertIsNone(step(late=True))
+            app.own_turn_waits = lambda: False
+            self.assertEqual(step(late=True), self.meeting_id('g2'))
+            self.assertIsNone(step(wait=gap))  # both judged
+            self.assertEqual((len(self.prompts), app.background_spaced()), (2, True))
+
+    def test_past_the_days_limit_a_due_briefing_holds_nothing(self):
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 2)
+        self.add(meeting('g1', '10:00'))
+        self.app.background_at = workers.time.time()  # the gap is closed
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            with patch.object(meeting_prep, 'PER_DAY', 0):
+                self.app.meeting_prep_step()
+                self.assertFalse(self.app.briefing_waits())
+            self.app.meeting_prep_step()
+            self.assertTrue(self.app.briefing_waits())
 
     def test_a_to_do_that_covers_the_meeting_has_its_practice(self):
         """Made-up mails about a meeting: the review's to-do holds the meeting, so it gets no briefing. Practice is on that to-do."""

@@ -2,6 +2,7 @@
 few general learnings, the service strips anything personal, and the owner is asked. Nothing goes without their Send
 on exactly what they saw; an error log only when ticked; sealed for the team's key and signed by a key for learnings
 only, never the Machine's Network identity. The Network is a stand-in here: nothing is sent anywhere."""
+import contextlib
 import datetime as dt
 import importlib.util
 import json
@@ -289,6 +290,24 @@ class TeamLearnings(unittest.TestCase):
             self.app.style_step()
         trips.assert_called_once_with()
         self.assertIn('goals step error=ValueError', log.output[0])
+
+    def test_a_due_briefing_has_the_first_turn_of_the_ten_minute_step(self):
+        self.app.fleet, went = None, []
+        names = ('fact_ties_step', 'learned_step', 'bring_in_step', 'notes_people_step', 'history_notes_step', 'missed_work_step', 'summary_step',
+                 'about_step', 'stall_step', 'opportunity_step', 'goals_step', 'experiments_step', 'meeting_prep_late_step', 'trip_extract_step')
+        with contextlib.ExitStack() as patched:
+            for name in names:
+                patched.enter_context(patch.object(self.app, name, side_effect=lambda *a, name=name, **k: went.append(name)))
+            failing = patched.enter_context(patch.object(self.app, 'meeting_prep_step', side_effect=ValueError('bad meeting')))
+            failing.side_effect = lambda: went.append('meeting_prep_step')
+            self.app.style_step()
+            self.assertEqual(went[0], 'meeting_prep_step')
+            self.assertEqual(set(went[1:]), set(names))
+            went.clear()
+            failing.side_effect = ValueError('bad meeting')
+            with self.assertLogs('personal-assistant', 'WARNING'):
+                self.app.style_step()
+            self.assertEqual(set(went), set(names))  # the others still run
 
     def test_uncertain_send_retries_the_saved_proposal_not_new_edits(self):
         ask = self.distil([{'text': 'Drafts should introduce the context first.'}])
