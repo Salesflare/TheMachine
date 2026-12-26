@@ -10468,6 +10468,7 @@
  "start again, and leave Search Console ticked on Google’s page": "もう一度始めて、Googleのページで Search Console のチェックを外さないでください",
  "start again; the address works only once and for a few minutes": "もう一度始めてください。このアドレスは一度だけ、数分間しか使えません",
  "stays with you": "手元に残ります",
+ "still being worked into your Graph": "Graphへの反映を進めています",
  "style is one of {} (or give link)": "style は {} のいずれかです（または link を指定してください）",
  "suggested changes": "変更案",
  "summary says in plain words what the fix changes, at most 500 characters": "summaryは修正で何が変わるかを平易な言葉で説明します（500文字以内）",
