@@ -1155,7 +1155,7 @@ class PagesInPreparation(unittest.TestCase):
     def test_the_run_is_told_to_search_its_notes_once_when_they_may_hold_it(self):
         """The rule names every notes source of the to-do's area (the registry's notes kinds, a live search, GBrain when
         on) and leaves when to search to the run: once, when the to-do turns on something written down."""
-        import gbrain
+        from machine.knowledge import gbrain
         with self.store.connect() as db:  # nothing matches up front: the rule alone
             db.execute("UPDATE suggestions SET title='Book the venue' WHERE id IN ('work1','home1')")
         rule = self.notes('work1')

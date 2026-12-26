@@ -1,5 +1,5 @@
 """Report a bug never loses a report: when the control plane can't take it now (its limit with Retry-After, 5xx,
-offline), the Machine keeps it and sends it by itself later (bug_queue.py). No network: the control plane is a stand-in."""
+offline), the Machine keeps it and sends it by itself later (machine/fleet/bug_queue.py). No network: the control plane is a stand-in."""
 import io
 import json
 import sys
@@ -13,7 +13,7 @@ import machine.main as machine_main
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import bug_queue  # noqa: E402
+from machine.fleet import bug_queue  # noqa: E402
 from machine.fleet import core as fleet  # noqa: E402
 
 

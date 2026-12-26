@@ -13,7 +13,7 @@ from machine.sources import enrichment
 from machine.graph import core as graph
 import i18n
 from machine.learning import loop as learning_loop
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine.briefings import rehearsal as meeting_rehearsal
 from machine.owner_error import OwnerError

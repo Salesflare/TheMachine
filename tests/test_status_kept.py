@@ -180,7 +180,7 @@ class StatusKept(unittest.TestCase):
 
     def test_an_error_or_speed_report_keeps_it(self):
         import error_feed
-        import load_speed
+        from machine import load_speed
 
         def report():
             with self.store.connect() as db:

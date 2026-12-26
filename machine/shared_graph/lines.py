@@ -9,7 +9,7 @@ fullest, and it says every teammate it came from: "via Sam, Kim and Lee"."""
 import re
 
 from machine.graph import core as graph
-import locale_prefs
+from machine import locale_prefs
 from machine import kinds
 
 HEX = re.compile(r'[a-f0-9]{32}')

@@ -43,8 +43,8 @@ import json
 import re
 
 import i18n
-import journal_scrub
-import locale_prefs
+from machine import journal_scrub
+from machine import locale_prefs
 from machine import kinds
 from machine.config import LOG
 from machine.store import action_outcomes

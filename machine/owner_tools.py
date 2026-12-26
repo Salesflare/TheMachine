@@ -24,7 +24,7 @@ import time
 
 import ai_access
 import ai_learnings
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

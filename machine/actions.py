@@ -476,7 +476,7 @@ SUPPORT_ACTIONS = {
     'support_access',
 }
 OWNER_ACTIONS |= SUPPORT_ACTIONS
-# GBrain (gbrain.py, optional): turning it on (with the owner's consent), Work too, and off; the owner's own, from the
+# GBrain (machine/knowledge/gbrain.py, optional): turning it on (with the owner's consent), Work too, and off; the owner's own, from the
 # dashboard only (Connections, + Add, GBrain).
 GBRAIN_ACTIONS = {
     'gbrain_off',

@@ -6,7 +6,7 @@ stays in assistant.py for now: it uses a helper defined there (save_hours)."""
 import logging
 import threading
 
-import gbrain
+from machine.knowledge import gbrain
 from machine.graph import core as graph
 from machine.app.card_chat import save_hours
 from timeutil import now

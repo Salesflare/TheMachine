@@ -386,7 +386,7 @@ def kinds_json(root=None):
     makes) gets the ones beside this file. "mic": voice input's languages, locale_prefs.mic_languages() ([code, name,
     BCP-47 tag], in the menu's order)."""
     kinds, states, services = _leaf(root, 'kinds'), _leaf(root, 'todo_states'), _leaf(root, 'services')
-    mic = _leaf(root, 'locale_prefs', '').mic_languages()
+    mic = _leaf(root, 'locale_prefs').mic_languages()
     # </ can't end the script element early: no kind or name has one, and < keeps it so if one ever did
     return json.dumps({'kinds': kinds.page(), 'sends': kinds.SENDS, 'todo': todo_groups(states), 'services': services.page(),
                        'mic': mic}, separators=(',', ':'), sort_keys=True).replace('<', '\\u003c')

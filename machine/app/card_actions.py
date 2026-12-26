@@ -50,7 +50,7 @@ from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 from machine.fleet import task_invites
-import journal_scrub
+from machine import journal_scrub
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 from machine.kinds import SEND_NOW

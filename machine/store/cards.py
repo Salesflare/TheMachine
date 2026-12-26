@@ -16,7 +16,7 @@ from machine.fleet import family_done
 from machine.graph import card_lead, core as graph
 import i18n
 from machine.todos import org as todo_org
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine.meetings import meeting_mail
 from machine.briefings import prep as meeting_prep

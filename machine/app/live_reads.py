@@ -6,7 +6,7 @@ Finding other mail is assistant_signals' events with mailbox:true (machine/app/m
 import datetime as dt
 import re
 
-import journal_scrub
+from machine import journal_scrub
 import timeutil
 from machine import mail_quotes
 from machine.meetings import calendar_busy

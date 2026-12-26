@@ -11,7 +11,7 @@ import sqlite3
 import threading
 
 from machine.routines import goals
-import locale_prefs
+from machine import locale_prefs
 from machine.people import person_summary
 from machine.todos import priority
 from machine.people import responsibilities

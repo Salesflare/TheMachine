@@ -16,7 +16,7 @@ import json
 import re
 from pathlib import Path
 
-import locale_prefs
+from machine import locale_prefs
 
 FOLDER = Path(__file__).resolve().parent / 'i18n'
 _HOLE = re.compile(r'\{(\d*)\}')

@@ -28,7 +28,7 @@ from machine.search import compare_orders, embeddings
 from machine.graph import core as graph, labels as graph_labels
 import help_search
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 from machine.app import ask_connections, ask_memory
 from machine.app.recall import recall

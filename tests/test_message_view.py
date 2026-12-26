@@ -619,7 +619,7 @@ class Rules(unittest.TestCase):
 
     def test_an_amount_reads_as_the_owner_writes_it(self):
         from decimal import Decimal
-        import locale_prefs
+        from machine import locale_prefs
         for language, locale, euro, whole, francs in [('en', 'en-US', '€1,234.50', '€240', 'CHF\xa012'), ('nl', 'nl-BE', '€\xa01.234,50', '€\xa0240', 'CHF\xa012'),
                                                       ('de', 'de-DE', '1.234,50\xa0€', '240\xa0€', '12\xa0CHF'), ('fr', 'fr-FR', '1\u202f234,50\xa0€', '240\xa0€', '12\xa0CHF'),
                                                       ('ja', 'ja-JP', '€1,234.50', '€240', 'CHF\xa012')]:

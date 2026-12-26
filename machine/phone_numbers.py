@@ -33,7 +33,7 @@ def region_of(config):
 def calling_code(config):
     """The calling code ('32') a number without its own is read in: the owner's region (region_of), else their
     language's (locale). None when neither says. Network discovery and the phone's calls read numbers with it."""
-    import locale_prefs  # noqa: PLC0415
+    from machine import locale_prefs  # noqa: PLC0415
     return CALLING.get(region_of(config) or (locale_prefs.region((config or {}).get('locale')) or '').upper())
 
 

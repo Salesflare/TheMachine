@@ -17,7 +17,7 @@ import re
 import sqlite3
 
 import ai_access
-import journal_scrub
+from machine import journal_scrub
 from machine.knowledge import core as knowledge
 from machine.meetings.video_links import join_link  # noqa: F401 (with the titles it goes out with)
 

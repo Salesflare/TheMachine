@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import journal_scrub
+from machine import journal_scrub
 import message_seal
 import retention
 import test_journal_scrub as scrub_cases

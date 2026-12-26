@@ -251,7 +251,7 @@ class DashboardSnoozedLine(unittest.TestCase):
     def test_dashboard_says_until_when(self):
         html = dashboard_parts.assemble(Path(__file__).parent.parent)
         self.assertIn("return line('Snoozed until '+snoozedUntil(s.snoozed_until))", html)
-        start = html.index("let DL='en-US'")  # the date and time helpers (locale_prefs.py): a Machine without a region
+        start = html.index("let DL='en-US'")  # the date and time helpers (machine/locale_prefs.py): a Machine without a region
         helpers = html[start:html.index('\n', html.index('const fmtDHM=', start))]
         root = Path(__file__).parent.parent  # t(), the page's own, over the English catalog
         english = (root / 'i18n/en.json').read_text(encoding='utf-8')

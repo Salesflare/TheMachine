@@ -11,7 +11,7 @@ import json
 import subprocess
 import unittest
 
-import bug_gate
+from machine.todos import bug_gate
 import next_actions as n
 import test_self_fix as sf
 import machine.cards as machine_cards

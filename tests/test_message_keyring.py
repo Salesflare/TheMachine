@@ -1,4 +1,4 @@
-"""The message key in the desktop's keyring (message_keyring.py): moved there only once the keyring checks out and
+"""The message key in the desktop's keyring (machine/message_keyring.py): moved there only once the keyring checks out and
 the key it gives back opens what is sealed; waited for (never made anew) while the keyring is locked, not running or
 gives a wrong key; kept in memory once read; moved back to a file on request; exports still open everything.
 
@@ -23,7 +23,7 @@ import test_message_seal
 from test_message_seal import CANARY, SOURCES, files
 import browser_login
 from machine.sources import mail_grants
-import message_keyring
+from machine import message_keyring
 import message_seal
 from machine.export import moving
 import machine.main as machine_main
@@ -379,7 +379,8 @@ class Keyring(unittest.TestCase):
 SANDBOX = r'''
 import base64, json, os, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
-import message_keyring, message_seal
+import message_seal
+from machine import message_keyring
 data = sys.argv[2]
 db = os.path.join(data, 'events.sqlite')
 os.makedirs(os.environ['XDG_RUNTIME_DIR'] + '/keyring', mode=0o700, exist_ok=True)

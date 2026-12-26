@@ -50,7 +50,7 @@ OPEN = {
     ('machine/sources/slack.py', "'network:' + name + ':' + method"): ['network:TimeoutError:' + m for m in Slack.METHODS],
     ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(_error_code(error) or error.code)"): OUTSIDE,
     ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(code or error.code)"): OUTSIDE,
-    ('gbrain.py', 'code[:80]'): OUTSIDE,
+    ('machine/knowledge/gbrain.py', 'code[:80]'): OUTSIDE,
 }
 
 

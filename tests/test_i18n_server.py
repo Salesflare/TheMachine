@@ -12,7 +12,7 @@ from unittest import mock
 
 from machine.fleet import core as fleet
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from seams import patch_everywhere  # noqa: E402
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.store.decisions as machine_store_decisions

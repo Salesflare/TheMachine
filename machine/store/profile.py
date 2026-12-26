@@ -15,7 +15,7 @@ from machine.sources import enrichment
 from machine.fleet import learnings as fleet_learnings
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine.learning import memory_use
 from machine import stamps
@@ -28,7 +28,7 @@ from machine import answer_size
 from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
 import team_learnings
-import journal_scrub
+from machine import journal_scrub
 from timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError

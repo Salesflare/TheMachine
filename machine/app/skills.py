@@ -28,7 +28,7 @@ from machine import todo_states
 from machine.todos import recurring
 from machine.skills import core as skills_module
 from machine.skills import core as skills
-import journal_scrub
+from machine import journal_scrub
 from timeutil import now
 from machine.owner_error import OwnerError
 

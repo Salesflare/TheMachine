@@ -17,6 +17,8 @@ import json
 import math
 import re
 
+LAYER = 0  # one small daily summary (a leaf)
+
 DAYS = 7
 KEEP_DAYS = 8
 STEP = 1.05

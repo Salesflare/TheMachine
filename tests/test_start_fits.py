@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from seams import patch_everywhere
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.app import start_message
 import machine.app.preparation as preparation
 import machine.main as machine_main

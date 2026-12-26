@@ -46,7 +46,7 @@ import re
 import sqlite3
 import zlib
 
-import journal_scrub
+from machine import journal_scrub
 import preparation_state
 
 LOG = logging.getLogger('personal-assistant')

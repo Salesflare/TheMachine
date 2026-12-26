@@ -21,7 +21,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from locale_prefs import SPOKEN_NAMES  # noqa: E402
+from machine.locale_prefs import SPOKEN_NAMES  # noqa: E402
 
 LANGS = {code: SPOKEN_NAMES[code] for code in ('en', 'nl', 'fr', 'de', 'es', 'pt', 'it', 'ja')}
 LANGS['nl'] += ' (as written in Belgium and the Netherlands)'

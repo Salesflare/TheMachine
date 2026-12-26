@@ -27,7 +27,7 @@ from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine import forgotten_people
 from machine.todos import gap_note
-import gbrain
+from machine.knowledge import gbrain
 from machine.graph import card_lead, core as graph
 from machine.graph import apart as graph_apart, asked as graph_asked, fill as graph_fill, follow as graph_follow, labels
 from machine.graph import resume as graph_resume
@@ -1575,7 +1575,7 @@ class GraphActionsApp:
         """One turn on what is on the project: {'parts', 'items', 'node_id', 'name'}; 'parts' [] when it reads as one
         project. Never more than one turn per click."""
         import help_chat
-        import locale_prefs
+        from machine import locale_prefs
         import model_service
         from models import background_model, has_model
         stand_in = getattr(self, 'split_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -1618,7 +1618,7 @@ class GraphActionsApp:
         defaults stay."""
         if not owner_dashboard:
             raise OwnerError('Only the owner makes a board, on the dashboard')
-        import locale_prefs
+        from machine import locale_prefs
         import model_service
         from machine.prompts.board_stages import board_stages_answer, board_stages_prompt
         from models import background_model, small_model
