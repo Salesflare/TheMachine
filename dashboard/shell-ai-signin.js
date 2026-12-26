@@ -141,7 +141,7 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='paste'){s.paste=true;asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
  try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
-async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
+async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
  f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code})&&aiSi===s){s.v=link;asDraw();toast(t('Offline. Paste the code again once you’re back.'),true)}asPoll(s)}
 // ChatGPT's answer holds a one-time code: only to the Machine, never shown again
 async function asAnswer(f){const text=f.value.trim();f.value='';if(aiSi)aiSi.paste=true;await cgAnswer(text);asDraw();chatgptAsk()}
