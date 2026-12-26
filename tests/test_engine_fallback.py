@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import machine.main as machine_main  # noqa: E402
 import model_fallback  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.engine import host  # noqa: E402
 import test_own_loop  # noqa: E402
 from test_own_loop import FakeModel, calls, says  # noqa: E402

@@ -32,7 +32,7 @@ import datetime as dt
 import hashlib
 import json
 import re
-import timeutil
+from machine import timeutil
 import uuid
 
 # what a message may say: its words, types and services (shared with the control plane)

@@ -41,13 +41,13 @@ from machine.runs import activity_log
 from machine import ai_events
 from machine.fleet import core as fleet
 from machine import grant_history
-import i18n
+from machine import i18n
 from machine import feature_flags, todo_states
 from machine.ai_text import has_code, readable, unmarked, untrusted  # noqa: F401 - the readers of messages ask for them here
 from machine.feature_flags import ON_BY_DEFAULT as ON_BY_DEFAULT
 from machine.ai_press import press_token, pressed, send_pressed, send_token  # noqa: F401 - machine/ai/apps.py asks for them here
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LEVELS = ('off', 'read', 'draft')
 AREAS = ('both', 'work', 'personal')

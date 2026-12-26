@@ -18,7 +18,7 @@ import subprocess
 
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store import review_saves
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

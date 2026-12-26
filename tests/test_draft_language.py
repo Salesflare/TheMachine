@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine.app import draft_language
 from machine.prompts.draft_language import draft_language_answer, draft_language_prompt
 from models import SMALL_MODELS

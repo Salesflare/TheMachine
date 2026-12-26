@@ -14,7 +14,7 @@ import agent_jobs
 from machine.routines import goals
 import test_ai_access
 import test_goals
-import timeutil
+from machine import timeutil
 from machine import actions, todo_kinds
 from machine.export import hold
 from machine.experiments import ledger

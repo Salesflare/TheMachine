@@ -8,7 +8,7 @@ from unittest import mock
 
 import message_seal
 import test_telegram_own as own
-import timeutil
+from machine import timeutil
 from machine import owner_tools
 from machine.app import telegram_chat as chat, telegram_taps as taps
 from machine.delivery import deliver, telegram_bot as bot

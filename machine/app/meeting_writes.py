@@ -12,7 +12,7 @@ import threading
 import time
 
 from machine.sending import calendar_writes
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.sources.calendar import calendar_write_events
 from machine.text import encoded
@@ -23,9 +23,9 @@ from machine import owner_name
 from machine import notify
 from models import background_model, has_model
 from machine.sources.reading import CALENDAR_SERVICES, credential, gog_read
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

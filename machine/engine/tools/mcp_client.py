@@ -17,7 +17,7 @@ import threading
 import time
 import urllib.parse
 
-import portable
+from machine import portable
 
 LAYER = 3
 PROTOCOL, VERSION = '2025-06-18', '1'

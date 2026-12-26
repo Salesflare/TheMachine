@@ -24,12 +24,12 @@ import datetime as dt
 import json
 import re
 
-import i18n
+from machine import i18n
 from machine.routines import mail_cleanup
 from machine.store.review_wait import People, mail_wait
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 KIND = 'routine.digest'
 LOOK_DAYS = 30  # how far back the owner's habits with each sender are read

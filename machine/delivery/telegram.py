@@ -5,7 +5,7 @@ import re
 import subprocess
 import uuid
 
-import i18n
+from machine import i18n
 from machine.cards import ask_blocked, card, card_draft, controls
 from machine.config import ROOT
 from machine.delivery import telegram_bot

@@ -29,8 +29,8 @@ import sqlite3
 
 from machine.runs import activity_log
 from machine.fleet import family_question_hold
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 from machine.owner_error import OwnerError
 
 KIND = 'question'

@@ -64,7 +64,7 @@ from machine import stamps
 from machine.faults import loop_failed
 from machine.timing import _REQUEST_TIMING, let_go
 from machine.sources import ms_graph
-from i18n import t
+from machine.i18n import t
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import log as fleet_log
 from machine.fleet import requests as fleet_requests
@@ -91,7 +91,7 @@ from machine.search import embeddings
 from machine import bot, services, todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_address, dashboard_link
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''

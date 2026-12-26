@@ -16,7 +16,7 @@ from machine.sending import calendar_writes
 import machine.actions as machine_actions
 import machine.main as machine_main
 import next_actions
-import timeutil
+from machine import timeutil
 family = fleet.family
 cw = tcw.cw
 FAM = 'fl_' + 'f' * 16

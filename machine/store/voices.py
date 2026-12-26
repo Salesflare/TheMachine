@@ -26,13 +26,13 @@ from machine.store import message_view, outcomes
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
-import i18n
+from machine import i18n
 from machine.mail_senders import addresses
 from machine.learning import memory_use
 import next_actions
 from machine.learning import team_learnings
 from machine import journal_scrub
-from timeutil import now
+from machine.timeutil import now
 from machine import todo_states
 from machine.owner_error import OwnerError
 

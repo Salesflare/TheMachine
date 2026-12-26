@@ -27,7 +27,7 @@ from machine import notify
 from machine import own_addresses
 from machine import security_levels
 from machine.learning import team_learnings
-from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
+from machine.timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
 
 

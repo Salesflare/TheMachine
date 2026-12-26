@@ -13,13 +13,13 @@ import subprocess
 import threading
 import time
 
-import i18n
+from machine import i18n
 from machine.config import LOG, ROOT
 from machine.delivery import telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import node_bin, node_env, telegram_account, telegram_on
 from machine.text import encoded
-from timeutil import now
+from machine.timeutil import now
 from machine import openclaw_off, openclaw_use, todo_states
 
 

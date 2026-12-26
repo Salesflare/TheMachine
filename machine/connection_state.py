@@ -18,10 +18,10 @@ import json
 import re
 
 from machine import abilities
-import i18n
+from machine import i18n
 from machine import names
 from machine.services import SERVICES
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 LAYER = 1  # how a connection is doing, plain code over its row
 

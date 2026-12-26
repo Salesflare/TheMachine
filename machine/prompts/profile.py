@@ -2,7 +2,7 @@
 skills, roles, organizations, the Shared Graph's history pass and an import. Moved out of assistant.py as is."""
 import json
 
-import i18n
+from machine import i18n
 
 
 PROFILE_ROOM = 1200     # characters a draft aims for when USER.md's free room is unknown; OpenClaw chats load 4,000

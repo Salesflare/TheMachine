@@ -18,7 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import i18n
+from machine import i18n
 from machine.text import without_tags
 
 KINDS = {'trello.action': 'Trello'}

@@ -24,7 +24,7 @@ import datetime as dt
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine.app import sync as app_sync
-import timeutil
+from machine import timeutil
 import machine.config as machine_config
 from machine.runs import result_files
 import preparation_state

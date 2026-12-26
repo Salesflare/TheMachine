@@ -14,7 +14,7 @@ import machine.main as machine_main
 from machine.cards import asked_snooze_time
 from pinned import pinned
 from machine.todos import task_sync
-from timeutil import now
+from machine.timeutil import now
 
 NOW = '2026-12-04T09:00:00+00:00'
 SINCE = '2026-12-01T00:00:00+00:00'
@@ -59,7 +59,7 @@ class EchoTests(unittest.TestCase):
         pin = pinned(NOW)
         self.clock = pin.__enter__()
         self.addCleanup(pin.__exit__, None, None, None)
-        self.enterContext(patch('timeutil.LOCAL_TZ', ZoneInfo('Europe/Brussels')))
+        self.enterContext(patch('machine.timeutil.LOCAL_TZ', ZoneInfo('Europe/Brussels')))
         self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')
         self.sid = self.store.owner_card('Pay the painter', 'todoist-account', due='2026-12-05')['id']
         self.apps = {s: App(s, '2026-12-05') for s in APPS}

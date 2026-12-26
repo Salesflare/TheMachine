@@ -20,7 +20,7 @@ ALLOWED = {
     ('machine/export/moving.py', '_import'): 'an import, a program of its own that has no database open while it copies',
     ('machine/export/moving.py', '_keep_copy'): 'an import, as above',
     ('machine/text.py', 'open_copy'): 'a copy made here, not in use yet',
-    ('portable.py', '_zero'): 'a file being deleted for good',
+    ('machine/portable.py', '_zero'): 'a file being deleted for good',
     ('retention.py', '_is_sqlite'): 'old copies next to the database; the live ones are left out before it (backup_copies)',
     ('machine/routines/routine_imports.py', '_wal_mode'): "another app's database, which we only read",
     ('machine/routines/routine_imports.py', '_acquire'): "another app's database, which we only read",

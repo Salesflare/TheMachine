@@ -61,8 +61,8 @@ from machine.backup import apart
 from machine.export import chat_mirrors
 import message_seal
 from machine.store import seal_all
-import portable
-import timeutil
+from machine import portable
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

@@ -12,7 +12,7 @@ from unittest import mock
 
 import machine.main as machine_main
 import machine.store.review as store_review
-import timeutil
+from machine import timeutil
 from machine.store.review import REVIEW_SESSION_PREFIX
 from seams import flag_off  # noqa: E402
 

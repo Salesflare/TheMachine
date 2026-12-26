@@ -26,7 +26,7 @@ from machine.credentials import quiet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 from machine.meetings import meeting_notes  # noqa: E402
 import served  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.voice import voice_input  # noqa: E402
 from machine import actions  # noqa: E402
 from machine.store import decision_rows  # noqa: E402

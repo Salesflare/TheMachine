@@ -10,7 +10,7 @@ from machine.store import card_explanations, events
 from machine.learning import memory_use
 import preparation_state
 from machine.shared_graph import core as shared_graph
-from timeutil import now
+from machine.timeutil import now
 
 
 class CardExplanations(unittest.TestCase):

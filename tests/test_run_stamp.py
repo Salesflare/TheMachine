@@ -26,7 +26,7 @@ from machine.store import proposals
 from machine.store.review import REVIEW_SESSION_PREFIX
 from machine.runs import run_record
 from machine.runs import run_stamp
-import timeutil
+from machine import timeutil
 
 RULES = {path.name: path.read_text(encoding='utf-8') for path in RULE_FILES}
 

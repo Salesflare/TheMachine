@@ -23,7 +23,7 @@ from machine import mail_senders
 import next_actions
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import lines as shared_graph_lines
-import timeutil
+from machine import timeutil
 from machine import todo_areas
 from machine import kinds
 from machine.app import inbox

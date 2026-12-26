@@ -22,7 +22,7 @@ import threading
 import time
 
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 import next_actions
 import preparation_state
 from machine.app.follow_ups import OWNER_WHO, WINDOW_ROWS, activity_who
@@ -32,7 +32,7 @@ from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
 from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_read_asked, slack_read_drop, slack_read_now
 from models import background_model, openclaw_model
-from timeutil import now
+from machine.timeutil import now
 from machine import model_reply, todo_states
 from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
 from machine.store.promises import sent_job_id

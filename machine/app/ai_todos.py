@@ -7,7 +7,7 @@ import ai_access
 from machine.graph import core as graph
 from machine import notify
 from machine.todos import priority
-import timeutil
+from machine import timeutil
 from machine import todo_states
 from machine.cards import looks_done_at, todo_section
 from machine.sources.coding_chats import ACCOUNT_IDS

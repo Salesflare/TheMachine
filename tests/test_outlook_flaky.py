@@ -21,7 +21,7 @@ import test_ms_graph as t
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.gmail as machine_sources_gmail
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 
 

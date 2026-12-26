@@ -21,7 +21,7 @@ import uuid
 
 from machine.config import LOG
 from machine.store import decision_rows
-from timeutil import now
+from machine.timeutil import now
 
 ANSWER_SECONDS = 0.7
 KEEP_NOTES = 24 * 3600   # seconds a note a restart left is still carried out: an older press is no longer meant

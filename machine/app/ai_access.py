@@ -40,7 +40,7 @@ from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine.graph import core as graph, labels
 from machine.graph import show as graph_show
-import i18n
+from machine import i18n
 from machine.knowledge import core as knowledge
 from machine import locale_prefs
 from machine.briefings import titles as meeting_titles
@@ -73,7 +73,7 @@ from machine import services
 from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
-import timeutil
+from machine import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
 EXPIRY_LABEL = {'1d': '1 day', '7d': '7 days', '30d': '30 days', '1y': '1 year'}

@@ -11,7 +11,7 @@ One that is already connected and works gets no link. Nothing here says a connec
 import datetime as dt
 import urllib.parse
 
-import timeutil
+from machine import timeutil
 from machine.app import ai_connections
 from machine import connection_state as cs
 from machine.dashboard_link import dashboard_link

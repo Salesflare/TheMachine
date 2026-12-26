@@ -25,8 +25,8 @@ import re
 import urllib.parse
 
 from machine.runs import activity_log
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 from machine.owner_error import OwnerError
 
 HIDE_DAYS = 90  # Not now

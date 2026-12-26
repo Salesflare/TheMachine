@@ -15,8 +15,8 @@ import urllib.parse
 import urllib.request
 
 from machine.ai import reach as ai_reach
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine.app import passkey_notice
 from machine.config import LOG
 from machine.faults import loop_failed

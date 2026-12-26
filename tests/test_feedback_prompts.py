@@ -6,7 +6,7 @@ import datetime as dt
 import machine.app.feedback as machine_app_feedback
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 class FeedbackPrompts(unittest.TestCase):
     setUp=ux.UX.setUp

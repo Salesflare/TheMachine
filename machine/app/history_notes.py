@@ -17,8 +17,8 @@ from machine.help import chat as help_chat
 import model_service
 from machine.learning import history_notes
 from models import openclaw_model
-import timeutil
-from timeutil import clock, local_tz
+from machine import timeutil
+from machine.timeutil import clock, local_tz
 
 LOG = logging.getLogger('personal-assistant')
 class Held(Exception):

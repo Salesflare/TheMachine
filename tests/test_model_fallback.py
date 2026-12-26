@@ -262,7 +262,7 @@ class StandIn(unittest.TestCase):
 
 
 def f_now():
-    from timeutil import now
+    from machine.timeutil import now
     return now()
 
 

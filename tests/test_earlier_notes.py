@@ -47,7 +47,7 @@ class EarlierNotes(Base):
             graph.build(db, self.app.config, MONDAY)
 
     def found(self):
-        with patch_everywhere(__import__('timeutil'), 'now', lambda: MONDAY):
+        with patch_everywhere(__import__('machine.timeutil', fromlist=['x']), 'now', lambda: MONDAY):
             return self.app.meeting_prep_next(NOW)
 
     def notes(self):

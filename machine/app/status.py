@@ -15,7 +15,7 @@ from machine import abilities, openclaw_off
 import agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import bot, busy_threads, feature_flags
 from machine.app import ai_signin, inbox, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
@@ -39,7 +39,7 @@ import model_check
 from machine import notify
 from models import claude_plan_route, main_model, model_ready
 from machine.sources.reading import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
-from timeutil import clock, now
+from machine.timeutil import clock, now
 from machine import todo_states
 
 

@@ -15,7 +15,7 @@ import machine.app.workers as machine_app_workers
 import machine.sources.connectors as machine_sources_connectors
 import machine.sources.slack as machine_sources_slack
 import message_seal
-import timeutil
+from machine import timeutil
 x = machine_sources_connectors.load_connector('x')
 linkedin = machine_sources_connectors.load_connector('linkedin')
 NOW = tg.NOW.isoformat()

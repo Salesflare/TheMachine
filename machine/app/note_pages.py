@@ -18,7 +18,7 @@ from machine.knowledge import note_pages
 from machine.owner_error import OwnerError
 from machine import todo_areas
 from machine.knowledge import trip_notes
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 EVENTS_EVERY = 3600  # seconds: the events brought up to date without new ticket mail (a to-do made later)

@@ -9,7 +9,7 @@ import test_fleet as tf
 from test_fleet import NOW, FakeRelay
 
 from machine.fleet import core as fleet
-import timeutil
+from machine import timeutil
 friends = fleet.friends
 FR = 'fr_' + 'a' * 16
 WORK_ID = 'fl_' + 'b' * 16

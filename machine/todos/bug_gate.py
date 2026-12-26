@@ -17,7 +17,7 @@ import json
 import re
 import subprocess
 
-import i18n
+from machine import i18n
 
 TYPES = ('error', 'wrong_data', 'not_as_intended', 'regression', 'ui_broken')
 RULE = ('It is a bug only when existing, intended behavior is broken: an error or crash, wrong data, something '

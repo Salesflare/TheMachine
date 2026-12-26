@@ -19,7 +19,7 @@ from machine.telegram_cache import owner_dm, read_cache, transcript_refs
 import next_actions
 from machine.setup import parked_fixes
 from machine.sources.reading import NO_PROGRAM, SourceError
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 
 GATEWAY_SIGNALS = (

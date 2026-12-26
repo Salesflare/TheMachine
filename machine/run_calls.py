@@ -3,7 +3,7 @@ without the rest of preparation_state."""
 import json
 import re
 
-import i18n
+from machine import i18n
 
 LAYER = 0  # small rules over one row (a leaf)
 

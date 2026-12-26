@@ -10,7 +10,7 @@ from machine.prompts import batch_review, review
 import machine.sources.gateway as machine_sources_gateway
 import machine.text as machine_text
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 account={'id':'openclaw-gateway','service':'gateway'}
 T=dt.datetime(2026,10,10,15,14,tzinfo=dt.timezone.utc)
 RUN='2026-10-10T17:14:40.572+02:00 [telegram] embedded run agent end: runId=0b1e2c3d-1111-2222-3333-444455556666 isError=true model=gpt-6.1-sol provider=example-openai error=LLM request failed: DNS lookup failed'

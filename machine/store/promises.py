@@ -12,7 +12,7 @@ from machine.people import bounces
 from machine import change_log
 from machine.people import follow_ups
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine import mail_senders
 from machine.action_basis import OWNER_SOURCES
@@ -35,7 +35,7 @@ from machine.text import _address, encoded, mail_people, unquoted, without_forwa
 from machine.learning import memory_use
 from machine.runs import run_stamp
 from machine import todo_areas
-from timeutil import days_since, local_tz, now
+from machine.timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
 from machine.owner_error import OwnerError
 

@@ -11,7 +11,7 @@ import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.gateway as machine_sources_gateway
 import machine.store.profile as machine_store_profile
-import timeutil
+from machine import timeutil
 
 WHO = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
 GATEWAY = {'id': 'openclaw-gateway', 'service': 'gateway'}

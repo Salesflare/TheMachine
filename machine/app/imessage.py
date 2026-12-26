@@ -14,7 +14,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.sources import imessage
 from machine.store.core import checkpoint
-from timeutil import now
+from machine.timeutil import now
 
 NOT_CONNECTED = 'iMessage isn’t connected on this Machine. Turn it on again in Settings.'
 OTHER_MAC = 'Another Mac reads iMessage for this Machine now. Turn it on again in Settings to read from this one.'

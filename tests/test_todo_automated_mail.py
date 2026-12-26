@@ -13,7 +13,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.store import review_requeue, review_saves  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
-import timeutil
+from machine import timeutil
 
 MAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}
 CAL = {'id': 'work-cal', 'email': 'owner@example.com', 'service': 'calendar', 'transport': 'gog', 'boundary': 'work:Example'}

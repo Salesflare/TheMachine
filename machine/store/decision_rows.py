@@ -35,7 +35,7 @@ import contextlib
 import contextvars
 
 from machine.store import proposals
-from timeutil import now
+from machine.timeutil import now
 
 OWNER, RULE, MODEL, MACHINE, TEAMMATE, UNKNOWN = 'owner', 'machine-rule', 'machine-model', 'machine', 'teammate', 'unknown'
 AI = 'ai:'  # + the connection's id

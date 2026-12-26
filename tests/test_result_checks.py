@@ -12,7 +12,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.prompts import result_check  # noqa: E402
 from machine.store import done_checks, result_checks  # noqa: E402
 from machine.app import result_checks as app_checks  # noqa: E402
-import timeutil
+from machine import timeutil
 
 URL, LIVE, later = tdc.URL, tdc.LIVE, tdc.later
 

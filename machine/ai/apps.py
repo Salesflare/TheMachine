@@ -27,7 +27,7 @@ import logging
 import re
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
 import next_actions
 from machine.web import comments

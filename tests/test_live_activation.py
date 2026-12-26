@@ -9,7 +9,7 @@ import machine.config as machine_config
 import machine.main as machine_main
 import threading
 import time
-import timeutil
+from machine import timeutil
 from pinned import pinned
 from unittest.mock import patch
 

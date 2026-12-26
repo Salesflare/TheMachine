@@ -14,7 +14,7 @@ import threading
 import time
 
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 from machine.learning import memory_use
 import model_service
 import next_actions
@@ -31,7 +31,7 @@ from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn_change as prompts
 from machine.store import voices
 from models import openclaw_model
-from timeutil import now
+from machine.timeutil import now
 
 CONFIG = 'one_turn_changes'
 MORE_TO_IT = ('attachments', 'delegate', 'wait_days', 'still_owed', 'files')  # parts that may have to change with the text

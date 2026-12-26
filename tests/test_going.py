@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import cli  # noqa: E402
 import machine.main as machine_main  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine import openclaw_switch  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 from scripts import release  # noqa: E402

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import assistant
-import timeutil
+from machine import timeutil
 from machine.app import ai_signin, chatgpt_own, status
 from machine.credentials import own_chatgpt as own
 

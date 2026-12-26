@@ -25,7 +25,7 @@ from machine.fleet import network
 import model_service
 from machine.fleet import network_crypto as nc
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 from machine import work_removal
 
 FLEET, OTHER_FLEET = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16

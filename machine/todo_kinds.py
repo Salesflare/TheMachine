@@ -9,7 +9,7 @@ where two kinds differ, the trait says so."""
 import importlib
 import sqlite3
 
-import i18n
+from machine import i18n
 from machine.owner_error import OwnerError
 
 LAYER = 0  # the to-do kinds the core paths ask about; their modules load on first use

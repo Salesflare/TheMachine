@@ -14,7 +14,7 @@ import sqlite3
 
 from machine.store.review import REVIEW_SESSION_PREFIX, answered, bulk_kind
 from machine.store.review_requeue import unpack
-import timeutil
+from machine import timeutil
 
 BACK_DAYS = 35  # OpenClaw archives a chat after 30 days
 FRESH_DAYS = 14  # an older message is no to-do any more

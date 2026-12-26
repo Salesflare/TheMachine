@@ -19,7 +19,7 @@ import machine.sources.connectors as machine_sources_connectors
 import machine.sources.gmail as machine_sources_gmail
 import machine.sources.telegram as machine_sources_telegram
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 H = machine_sources_connectors.CONNECTOR_HELPERS
 

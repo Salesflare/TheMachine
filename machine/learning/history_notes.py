@@ -103,7 +103,7 @@ from machine.store.facts import history_fact, word_scores
 from machine.mail_senders import recipients
 from machine.shared_graph.kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
-import timeutil
+from machine import timeutil
 
 RUN = 'history_notes'  # learning_state: RUN + ':' + account id, once its pass ran
 SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where the later passes got: {'at', 'id', 'checked', 'more'}

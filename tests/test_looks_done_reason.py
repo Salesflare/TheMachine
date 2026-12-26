@@ -9,7 +9,7 @@ from pathlib import Path
 from machine.prompts.review import review_prompt
 from machine.text import no_you
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class Reason(unittest.TestCase):

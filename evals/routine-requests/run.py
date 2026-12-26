@@ -24,7 +24,7 @@ pi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pi)
 rb = pi.rb
 sys.path.insert(0, str(HERE.parents[1]))
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.routines import asked as routine_asks  # noqa: E402
 
 NOW = '2026-12-22T14:30:00+01:00'  # a Tuesday

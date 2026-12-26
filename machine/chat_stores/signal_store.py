@@ -23,7 +23,7 @@ from pathlib import Path
 
 from machine.chat_stores import chat_forgotten
 import message_seal
-import timeutil
+from machine import timeutil
 
 DB_NAME = 'signal.sqlite'
 CLI_DIR = 'signal-keys'

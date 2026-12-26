@@ -14,7 +14,7 @@ import machine.delivery.deliver as deliver
 import machine.delivery.telegram as delivery_telegram
 import machine.main as machine_main
 from machine.store import ahead_hold, review_catch_up
-import timeutil
+from machine import timeutil
 
 START = dt.datetime(2026, 11, 24, 12, 0, tzinfo=dt.timezone.utc)  # a Tuesday
 

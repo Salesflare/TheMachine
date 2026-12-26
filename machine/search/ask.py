@@ -52,7 +52,7 @@ import re
 import threading
 import time
 
-import i18n
+from machine import i18n
 from machine.learning import memory_use
 
 QUESTION_CHARS = 300

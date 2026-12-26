@@ -7,7 +7,7 @@ only off or asleep brings none: it backs up as soon as it is on again. Plain fun
 nothing itself."""
 import datetime as dt
 
-import i18n
+from machine import i18n
 
 LAYER = 0  # how the built-in backup went, from its state (a leaf)
 

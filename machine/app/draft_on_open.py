@@ -22,7 +22,7 @@ from machine.app import one_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import ahead_budget, open_drafts
-from timeutil import now
+from machine.timeutil import now
 
 CONFIG = 'draft_on_open'
 

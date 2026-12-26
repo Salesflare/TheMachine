@@ -12,7 +12,7 @@ import uuid
 from decimal import Decimal
 
 from machine.help import chat as help_chat
-import i18n
+from machine import i18n
 import model_service
 import next_actions
 import preparation_state
@@ -25,7 +25,7 @@ from machine.app import handled_check
 from machine.owner_error import OwnerError
 from machine.text import without_tags
 from machine.sources.connectors import CONNECTOR_HELPERS
-from timeutil import now
+from machine.timeutil import now
 
 SEARCH_CALL = 'shop-catalog'
 LIMIT = 12

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from machine import notify
 from machine.todos import priority
-import timeutil
+from machine import timeutil
 import machine.main as machine_main
 from machine.app import batch_review
 from machine.app.status import compact_card

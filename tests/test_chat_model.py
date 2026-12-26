@@ -13,7 +13,7 @@ import chat_model
 from machine import openclaw_cli
 import machine.actions as machine_actions
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 # A models.list reply as the Gateway gives it ("configured" view), trimmed to what is read

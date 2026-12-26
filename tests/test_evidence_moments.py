@@ -16,7 +16,7 @@ import datetime as dt
 from machine.people import follow_ups
 from machine.graph import core as graph
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 GMAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}
 CALENDAR = {'id': 'cal', 'email': 'owner@example.com', 'service': 'calendar', 'boundary': 'work:Example'}

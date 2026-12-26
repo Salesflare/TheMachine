@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import browser_cdp  # noqa: E402
 sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
-import portable  # noqa: E402
+from machine import portable  # noqa: E402
 
 LEASE = Path(__file__).resolve().parent / 'browser-lease.py'
 OWNER = 'x-inbox-' + str(os.getpid()) + '-' + uuid.uuid4().hex[:6]
@@ -702,7 +702,7 @@ def run(mode, **params):
 
 
 def when(ms):
-    import timeutil
+    from machine import timeutil
     d = datetime.fromtimestamp(ms / 1000).astimezone()
     today = timeutil.clock(None).astimezone().date()
     return d.strftime('%H:%M') if d.date() == today else d.strftime('%a %H:%M') if (today - d.date()).days < 7 else d.strftime('%Y-%m-%d')
@@ -728,7 +728,7 @@ def x_length(text):
 
 
 def log_send(entry):
-    import timeutil
+    from machine import timeutil
     SENDS_LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with SENDS_LOG.open('a') as f:
         f.write(json.dumps({'at': timeutil.clock(None).astimezone().isoformat(timespec='seconds'), **entry}, ensure_ascii=False) + '\n')

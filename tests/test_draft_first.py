@@ -6,7 +6,7 @@ import json
 import unittest
 
 import test_handled_elsewhere as elsewhere
-import timeutil
+from machine import timeutil
 from machine.app import handled_check
 from machine.prompts import draft_since
 from machine import model_reply

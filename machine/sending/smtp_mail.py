@@ -290,7 +290,7 @@ UNREACHABLE = 'Couldn’t reach the mail server. Nothing was sent; try again in 
 
 def preflight(transport, action, account, *, strict_signature=False):
     """Right before admission: the files are there, the signature is loaded and the server takes the password."""
-    import i18n  # noqa: PLC0415
+    from machine import i18n  # noqa: PLC0415
     import next_actions  # noqa: PLC0415 - next_actions hands sends here
     for record in action.get('attachments', []):
         try:

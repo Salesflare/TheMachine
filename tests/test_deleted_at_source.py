@@ -23,7 +23,7 @@ from machine.sources.signal_chats import signal_event
 from machine.sources.telegram import telegram_event
 from machine.sources.whatsapp import whatsapp_event
 import machine.sources.gmail as gmail_source
-import timeutil
+from machine import timeutil
 
 CANARY = tev.CANARY
 HOME = {'id': 'home'}

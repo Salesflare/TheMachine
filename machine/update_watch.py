@@ -21,7 +21,7 @@ import json
 import subprocess
 from pathlib import Path
 
-import i18n
+from machine import i18n
 
 LAYER = 0  # how the last nightly update went, read from the checkout (a leaf)
 

@@ -23,7 +23,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 import machine.config as machine_config
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
 OLD = '2026-09-01T00:00:00+00:00'

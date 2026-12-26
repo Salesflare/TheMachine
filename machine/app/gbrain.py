@@ -9,7 +9,7 @@ import threading
 from machine.knowledge import gbrain
 from machine.graph import core as graph
 from machine.app.card_chat import save_hours
-from timeutil import now
+from machine.timeutil import now
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

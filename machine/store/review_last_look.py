@@ -20,7 +20,7 @@ import sqlite3
 
 from machine.store import review_wait
 from machine.store.events import SET_ASIDE_AFTER
-from timeutil import now
+from machine.timeutil import now
 from machine import todo_states
 
 LAST_LOOK_DAYS = 3        # the one more look: this long after the message came in

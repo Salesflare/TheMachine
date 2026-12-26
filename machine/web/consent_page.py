@@ -4,7 +4,7 @@ keeps the request, the grant and the refusal pages."""
 import html
 
 import ai_access
-import i18n
+from machine import i18n
 
 
 CONSENT_STYLE = """body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#f6f5f2;color:#1d1c1a}

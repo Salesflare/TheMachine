@@ -32,7 +32,7 @@ import machine.sources.gmail as machine_sources_gmail
 import machine.sources.slack as machine_sources_slack
 import machine.text as machine_text
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 from seams import flag_off  # noqa: E402
 
 __getattr__ = assistant_on_use.handed_out('assistant', 'assistant')  # for the tests that still import it from here

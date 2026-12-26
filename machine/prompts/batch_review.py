@@ -8,7 +8,7 @@ is the one place it always was. Fixed text first (instructions), then what chang
 share, then this batch: a cached prefix ends at the first byte that differs."""
 import json
 
-import i18n
+from machine import i18n
 from machine import kinds
 from machine.prompts.profile import ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
 from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, MEETING_WORD, ONLY_OWNER,

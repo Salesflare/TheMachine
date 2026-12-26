@@ -28,7 +28,7 @@ from pathlib import Path
 
 import chat_model
 from machine.models import key as model_key
-import timeutil
+from machine import timeutil
 from machine import openclaw_off
 from machine.credentials.vault import write_private
 from machine.engine import claude_program

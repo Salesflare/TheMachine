@@ -13,7 +13,7 @@ import machine.actions as machine_actions
 import machine.config as machine_config
 import machine.main as machine_main
 import next_actions
-import timeutil
+from machine import timeutil
 import uuid
 
 

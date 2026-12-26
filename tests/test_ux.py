@@ -9,7 +9,7 @@ import machine.config as machine_config
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from pinned import pinned
 from test_assistant import event
 from seams import patch_everywhere  # noqa: E402

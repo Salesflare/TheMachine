@@ -11,7 +11,7 @@ from pathlib import Path
 import test_graph  # noqa: F401  (puts the app on the path)
 import experience_fixtures as fx
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine import work_removal
 from machine.export import experience_inspector as experience
 from machine.sources.exclusions import ANDROID_STATUS_NOTICES

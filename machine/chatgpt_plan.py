@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.request
 
-import i18n
+from machine import i18n
 from machine.models import direct as model_direct
 from machine.help.chat import Unavailable, too_long
 from machine import openclaw_off

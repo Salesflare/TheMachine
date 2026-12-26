@@ -6,13 +6,13 @@ from pathlib import Path
 import re
 import urllib.parse
 
-import i18n
+from machine import i18n
 from machine.cards import CHAT_HANDLE, chat_plain_name
 from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
 from machine import run_calls
 from machine import talk_live
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 LAYER = 1
 

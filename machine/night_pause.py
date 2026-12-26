@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-import timeutil
+from machine import timeutil
 
 LAYER = 0  # when the reviews of new signals pause for the night (a leaf)
 

@@ -22,7 +22,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 FIELD = 'birthday'

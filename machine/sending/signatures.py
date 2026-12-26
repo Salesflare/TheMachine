@@ -9,12 +9,12 @@ attributes before it is stored, shown or sent: no scripts, event handlers, frame
 from __future__ import annotations
 
 import datetime as dt
-import portable
+from machine import portable
 import html
 import json
 import os
 import re
-import timeutil
+from machine import timeutil
 from html.parser import HTMLParser
 from pathlib import Path
 from machine.mail_quotes import new_html

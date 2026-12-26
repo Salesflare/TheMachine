@@ -11,7 +11,7 @@ import machine.main as machine_main
 import machine.store.review as review
 from machine.store import review_catch_up as catch_up
 import review_backlog
-import timeutil
+from machine import timeutil
 from seams import flag_off  # noqa: E402
 
 ME = 'owner@example.com'

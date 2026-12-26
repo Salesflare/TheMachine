@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('review_batch_eval', HERE.parent / 'review-batch' / 'run.py')
 rb = importlib.util.module_from_spec(spec)

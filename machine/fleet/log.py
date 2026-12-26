@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS fleet_log(id INTEGER PRIMARY KEY,at TEXT NOT NULL,direction TEXT NOT NULL,fleet TEXT NOT NULL,

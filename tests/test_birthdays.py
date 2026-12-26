@@ -23,8 +23,8 @@ from machine.routines import templates as routine_templates  # noqa: E402
 from machine.app.workers import GOOGLE_PHOTO_LISTS  # noqa: E402
 from machine.sources.calendar import calendar_event  # noqa: E402
 from pinned import pinned  # noqa: E402
-from timeutil import local_tz  # noqa: E402
-import timeutil  # noqa: E402
+from machine.timeutil import local_tz  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 ACCOUNTS = [{'id': 'home', 'email': 'owner@mail.example', 'service': 'gmail', 'boundary': 'personal'},
             {'id': 'cal', 'email': 'owner@mail.example', 'service': 'calendar', 'boundary': 'personal'},

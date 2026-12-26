@@ -54,8 +54,8 @@ from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
 from machine.timing import StepCpu
 from machine.learning import team_learnings
-from timeutil import local_tz, now
-import timeutil
+from machine.timeutil import local_tz, now
+from machine import timeutil
 
 
 # Contact photos from the owner's Google contacts and Workspace directory, with the scopes the gog sign-in already has

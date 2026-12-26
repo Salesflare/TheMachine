@@ -1,10 +1,10 @@
-"""timeutil.py: the owner's time zone and hours, and the clock, as plain functions."""
+"""machine/timeutil.py: the owner's time zone and hours, and the clock, as plain functions."""
 import datetime as dt
 import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import timeutil
+from machine import timeutil
 
 
 class TimeUtil(unittest.TestCase):
@@ -191,7 +191,7 @@ class OldZoneNames(unittest.TestCase):
     def test_an_unknown_name_never_stops_the_app(self):
         self.assertIsNone(timeutil.zone_name('Nowhere/Atlantis'))
         self.assertIsNone(timeutil.zone_name(''))
-        with self.assertLogs('timeutil', 'WARNING'):
+        with self.assertLogs('machine.timeutil', 'WARNING'):
             self.assertEqual(timeutil.zone('Nowhere/Atlantis').key, 'UTC')
         self.assertEqual(str(timeutil.zone('Nowhere/Atlantis', 'Europe/Amsterdam')), 'Europe/Amsterdam')
 

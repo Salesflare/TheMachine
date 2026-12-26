@@ -44,7 +44,7 @@ from machine.runs import run_stamp
 from machine import talk_live
 from machine.kinds import BROWSING
 from machine.store import row_sides
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 

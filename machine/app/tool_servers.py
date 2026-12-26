@@ -27,7 +27,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.sources import live_lookup
 from machine.store import tool_server_use
-from timeutil import now
+from machine.timeutil import now
 
 CONFIG = 'leave_out_tool_servers'
 USED_DAYS = 30

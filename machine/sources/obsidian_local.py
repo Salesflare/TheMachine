@@ -330,7 +330,7 @@ def lock_held(path, config_dir='.obsidian'):
 def setup_lock():
     """One new setup at a time on this computer, from + Add, the terminal or a hosted Machine's setup: the last list of
     ob's setups, sync-setup and the mode change run under it (in ob's own store, so every Machine here shares it)."""
-    import portable  # noqa: PLC0415
+    from machine import portable  # noqa: PLC0415
     ob_home().mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(ob_home() / 'machine-setup.lock', 'a') as handle:
         portable.lock(handle)

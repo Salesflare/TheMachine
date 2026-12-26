@@ -12,7 +12,7 @@ import machine.app.preparation as preparation
 import machine.cards as machine_cards
 import machine.store.decisions as machine_store_decisions
 import next_actions
-import timeutil
+from machine import timeutil
 
 CLEANUP, PLACEMENT = dn.CLEANUP, dn.PLACEMENT
 OPEN = {'kind': 'open', 'label': 'Open Google Doc', 'url': 'https://docs.example.invalid/d/42/edit'}

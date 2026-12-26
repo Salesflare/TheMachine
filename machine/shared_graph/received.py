@@ -11,7 +11,7 @@ from machine.people import person_birthday
 from machine.projects import about as project_about
 from machine.shared_graph import lines as shared_graph_lines
 from machine.shared_graph import logos
-import timeutil
+from machine import timeutil
 from machine.config import LOG
 from machine.shared_graph.logos import team_logo
 

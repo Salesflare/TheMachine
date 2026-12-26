@@ -57,7 +57,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-import timeutil  # noqa: E402  the one clock (tests pin it)
+from machine import timeutil  # noqa: E402  the one clock (tests pin it)
 
 CANARY = 'R2CANARY'      # on what no prompt may ever hold: a forgotten fact
 OWNER_MARK = 'R2OWNER'   # on a planted owner-written summary: a prompt may hold it (the owner's words go in, as in production)

@@ -4,7 +4,7 @@ day, and summary only after AWAY_DAYS without a visit. Made-up data; every send 
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine import notify
 from machine.delivery import deliver
@@ -16,7 +16,7 @@ import machine.delivery.push as machine_delivery_push
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import subprocess
-import timeutil
+from machine import timeutil
 
 UTC = dt.timezone.utc
 DAY = '2026-10-12'

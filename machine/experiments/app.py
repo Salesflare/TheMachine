@@ -9,8 +9,8 @@ import threading
 from machine.runs import activity_log
 from machine.models import claude_print
 from machine.help import chat as help_chat
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import todo_kinds
 from machine.actions import OWNER_ACTIONS
 from machine.dashboard_link import dashboard_link

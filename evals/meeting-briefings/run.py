@@ -209,7 +209,7 @@ def search_turn(case, turn, kept):
 def briefing(case, text, folder, turn, history=False, kept=None):
     """The briefing's text ('' for none), and its turn's (input, output) tokens. kept: the search turn runs too, its rows go there."""
     from machine.briefings import prep as meeting_prep
-    import i18n
+    from machine import i18n
     import inspect
     app, used = prepare(case, text, folder, history), [0, 0]
 
@@ -255,7 +255,7 @@ def main():
     sys.path.insert(0, a.root)
     from machine import locale_prefs
     import machine.main  # noqa: F401  every module it sets the clock of is loaded
-    clock = sys.modules['timeutil']
+    clock = sys.modules['machine.timeutil']
     clock.LOCAL_TZ = dt.timezone.utc
     real, settled = clock.now, (NOW - dt.timedelta(days=6)).isoformat()  # when a promise was kept or a to-do done
     for module in list(sys.modules.values()):

@@ -13,7 +13,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 from machine import timing
 from machine.store import core
-import timeutil
+from machine import timeutil
 
 
 class Starts(unittest.TestCase):

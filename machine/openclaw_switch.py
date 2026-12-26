@@ -26,7 +26,7 @@ import models
 import onboarding
 from machine.routines import openclaw_records
 from machine.setup import service
-import timeutil
+from machine import timeutil
 from machine.voice import voice_input, voice_notes
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT

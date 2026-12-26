@@ -38,7 +38,7 @@ if __name__ == '__main__':
     from machine import own_place
     own_place.enter(sys.argv)  # before anything reads where its files are
 
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine import claude_signin
 from machine.credentials import CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
 from machine.credentials.broker import AlreadyServing, Broker, Client, Refused, runtime_socket, serve

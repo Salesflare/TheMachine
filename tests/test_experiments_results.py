@@ -7,7 +7,7 @@ import random
 import unittest
 from unittest import mock
 
-import timeutil
+from machine import timeutil
 from machine.experiments import judge, ledger, results
 from machine.owner_error import OwnerError
 from test_experiments_think import Brand

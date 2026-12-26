@@ -90,7 +90,7 @@ TLDS = {'com', 'org', 'net', 'io', 'co', 'ai', 'app', 'dev', 'eu', 'be', 'nl', '
 
 
 def _t():
-    import i18n
+    from machine import i18n
     return i18n.t
 
 

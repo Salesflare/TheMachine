@@ -15,7 +15,7 @@ import ai_access
 from machine.owner_error import OwnerError
 from machine.store import ai_asks
 import served  # noqa: E402
-import timeutil
+from machine import timeutil
 from test_ai_access import HOST, ISSUER, OWNER, TOKEN, Base, a
 
 WHATSAPP = {'source': 'whatsapp'}

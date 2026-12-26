@@ -22,7 +22,7 @@ import json
 import re
 
 from machine.meetings import meeting_notes
-import timeutil
+from machine import timeutil
 from machine import table_names, todo_states
 
 # The meeting apps' own sending address for their notes mail, read from the From address: a sender, never the words

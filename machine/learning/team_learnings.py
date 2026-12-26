@@ -48,7 +48,7 @@ from machine import grant_history
 from machine.name_cleaning import EMAIL, GENERIC, known_names, PATTERNS, PRODUCTS, scrub_log, strip  # noqa: F401 (handed out as team_learnings.<name> too)
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (machine/grant_history.py)

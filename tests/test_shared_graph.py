@@ -27,7 +27,7 @@ from machine.sources import enrichment
 import machine.app.recap as machine_app_recap
 import machine.main as machine_main
 import machine.store.profile as machine_store_profile
-import timeutil
+from machine import timeutil
 import uuid
 from seams import flag_off  # noqa: E402
 

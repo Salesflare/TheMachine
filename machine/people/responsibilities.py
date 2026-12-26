@@ -8,7 +8,7 @@ import uuid
 
 from machine.routines import goals
 import message_seal
-import timeutil
+from machine import timeutil
 from machine import todo_areas
 from ai_access import untrusted
 from machine import kinds, services, todo_states

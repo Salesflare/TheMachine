@@ -32,7 +32,7 @@ from pathlib import Path
 from machine import change_log
 from machine import grant_history
 from machine import security_levels
-import timeutil
+from machine import timeutil
 from machine import folding, forgotten_people, mail_senders, people_names
 from machine.birth_dates import birthday_value
 from machine.site_names import readable_name, registrable, SECOND_LEVEL, website  # noqa: F401 (handed out as enrichment.<name> too)

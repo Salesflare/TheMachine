@@ -17,7 +17,7 @@ from machine.app.recall import recall  # noqa: E402
 from machine.search import embeddings
 from machine.graph import core as graph
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
 SETTINGS = {'url': 'http://embed.invalid', 'model': 'm', 'dims': 2}

@@ -11,7 +11,7 @@ from unittest import mock
 
 from machine.help import chat as help_chat
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine.app import draft_on_open
 from machine.delivery import deliver
 from machine.owner_error import OwnerError

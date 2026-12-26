@@ -14,7 +14,7 @@ from machine.app import start_lookups
 from machine.people import bounces
 from machine.people import follow_ups
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.config import WORKSPACE
 from machine.store import action_outcomes, ahead_budget
 from machine.sources.calendar import company_domains
@@ -29,7 +29,7 @@ import next_actions
 from machine import own_addresses
 from machine.skills import core as skills
 from machine.sources.reading import MICROSOFT_SERVICES, SourceError
-from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
+from machine.timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
 from machine import todo_areas
 from machine import todo_states
 from machine.kinds import TO_PERSON

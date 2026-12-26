@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import machine.main as machine_main
 
 from machine.routines import recipe as rr  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from pinned import pinned  # noqa: E402
 
 T = dt.datetime

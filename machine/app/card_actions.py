@@ -19,7 +19,7 @@ from machine.sending import linear_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.people import lookalike
 from machine import mail_senders
 from machine.browser import FINAL_STEPS
@@ -51,7 +51,7 @@ from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 from machine.fleet import task_invites
 from machine import journal_scrub
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.owner_error import OwnerError
 from machine.kinds import SEND_NOW
 

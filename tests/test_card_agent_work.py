@@ -10,7 +10,7 @@ from machine.chat import AGENT_DO_IT_NOTE
 import machine.app.status as machine_app_status
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
-import timeutil
+from machine import timeutil
 
 
 DONE = 'The acme.example link is now live across all 14 languages, keeping the existing wording.'

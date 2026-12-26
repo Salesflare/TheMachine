@@ -24,7 +24,7 @@ from machine.config import LOG
 import next_actions
 from machine.setup import service
 from machine.sources.reading import SourceError
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 LAYER = 1
 

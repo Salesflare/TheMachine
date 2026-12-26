@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
-import timeutil
+from machine import timeutil
 
 
 def setUpModule():  # these read snoozes landing at 09:00, the old default (now 08:00, before the 08:30 digest)

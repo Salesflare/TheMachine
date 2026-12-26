@@ -9,7 +9,7 @@ import unicodedata
 from machine.todos import check_now
 import message_seal
 from machine import own_addresses
-import timeutil
+from machine import timeutil
 from machine.app import inbox
 from machine.sources.slack import slack_named
 from machine.store import inbox_areas, inbox_state, message_view

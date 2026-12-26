@@ -5,7 +5,7 @@ unreviewed again (Store.answers_cut), once per version, so a message that can't 
 The app's one-shot reviews and reviews from before this have nothing noted here and end as they did."""
 import json
 
-from timeutil import now
+from machine.timeutil import now
 
 
 def ensure(db):

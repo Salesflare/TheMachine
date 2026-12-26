@@ -32,12 +32,12 @@ from machine import grant_history
 from machine.graph import core as graph
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
-from i18n import t
+from machine.i18n import t
 import next_actions
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.store import message_view
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''

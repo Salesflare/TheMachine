@@ -12,7 +12,7 @@ import urllib.parse
 
 import agent_jobs
 from machine.fleet import core as fleet
-import i18n
+from machine import i18n
 from machine.briefings import writer as meeting_writer
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
@@ -27,11 +27,11 @@ from machine import qr
 from machine import security_levels
 from machine.sources.reading import credential
 from machine.todos import still_needed
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import action_basis, todo_states
 from machine.kinds import TO_PERSON
 from machine.dashboard_link import dashboard_link
-import timeutil
+from machine import timeutil
 
 
 @functools.lru_cache(maxsize=4)

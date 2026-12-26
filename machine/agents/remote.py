@@ -34,7 +34,7 @@ import time
 import agent_jobs as aj
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 SESSION = re.compile(r'(?:session_|cse_)[A-Za-z0-9]{8,64}')

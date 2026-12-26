@@ -23,7 +23,7 @@ from machine.main import App, Store  # noqa: E402
 from machine.app.preparation import preparation_prompt  # noqa: E402
 from machine.store import card_explanations  # noqa: E402
 import preparation_state  # noqa: E402
-from timeutil import now  # noqa: E402
+from machine.timeutil import now  # noqa: E402
 
 TOOLS = [{'type': 'function', 'name': 'assistant_signals', 'description': 'Read private account-scoped signals and save your result.',
           'strict': False, 'parameters': {'type': 'object', 'properties': {'action': {'type': 'string', 'enum': ['prepare']},

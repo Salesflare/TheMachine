@@ -23,7 +23,7 @@ from machine.graph import core as graph
 import machine.main as machine_main
 from machine.runs import run_import
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 
 KEY = run_record.SESSIONS['preparation']
 

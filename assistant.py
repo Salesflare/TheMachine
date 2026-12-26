@@ -48,7 +48,7 @@ if __name__ == '__main__':
     from machine import own_place
     own_place.enter(sys.argv)  # before anything reads where its files are
 
-from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
+from machine.timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 from machine import abilities
 from machine.fleet import bug_queue
@@ -66,7 +66,7 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine import notify
 from machine.todos import clear_pace
@@ -130,7 +130,7 @@ from machine.people import bounces
 from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing
-import portable
+from machine import portable
 from machine.setup import service
 import dashboard_parts
 import ai_access

@@ -71,7 +71,7 @@ from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, 
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded, no_you
 from models import background_model
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 

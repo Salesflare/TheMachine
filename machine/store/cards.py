@@ -14,7 +14,7 @@ from machine import chat_files
 import deletion_reach
 from machine.fleet import family_done
 from machine.graph import card_lead, core as graph
-import i18n
+from machine import i18n
 from machine.todos import org as todo_org
 from machine import locale_prefs
 from machine import mail_senders
@@ -33,7 +33,7 @@ from machine.store import browsing_refs
 from machine.sources.connectors import connector_broken, connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.todos import task_sync
 from machine import todo_areas
 from machine import names, todo_kinds, todo_states

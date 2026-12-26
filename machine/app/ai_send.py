@@ -5,10 +5,10 @@ import threading
 import uuid
 
 import ai_access
-import i18n
+from machine import i18n
 import next_actions
 from machine import talk_live
-import timeutil
+from machine import timeutil
 from machine import action_basis, mail_quotes
 from machine.app import ai_drafts
 from machine.cards import card_draft

@@ -13,8 +13,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import portable
-import timeutil
+from machine import portable
+from machine import timeutil
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')

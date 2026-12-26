@@ -14,7 +14,7 @@ transaction, and its note says what it did. A database newer than the code (afte
 nothing is undone, and the newer code's rows stay."""
 import hashlib
 
-import timeutil
+from machine import timeutil
 from machine.store import list_refs, salesflare_links
 
 SCHEMA_VERSION = 67

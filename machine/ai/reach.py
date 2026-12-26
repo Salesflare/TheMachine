@@ -44,7 +44,7 @@ import ai_access
 import onboarding
 from machine.config import AI_CERTIFICATES_NAME
 from machine.web import passkey, passkey_consent
-import timeutil
+from machine import timeutil
 from machine.faults import loop_failed
 
 try:

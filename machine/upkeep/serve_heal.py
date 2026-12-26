@@ -13,7 +13,7 @@ import logging
 import time
 
 import onboarding
-import portable
+from machine import portable
 
 GAP = 3600  # at most one try an hour
 STATE = 'dashboard-serve.json'  # in the data directory: {"on": bool, "paths": [mount, ...]}

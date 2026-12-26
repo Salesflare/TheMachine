@@ -9,7 +9,7 @@ from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 from machine.store import mail_met
-import timeutil
+from machine import timeutil
 
 NOW = '2026-10-16T10:00:00+00:00'
 ACCOUNTS = [{'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}]

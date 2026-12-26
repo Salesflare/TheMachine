@@ -18,7 +18,7 @@ from machine.sending import doc_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import action_basis, notify_again
@@ -53,7 +53,7 @@ from machine.store.action_effects import NOT_TAKEN
 from machine.store.review import intercom_handled
 from machine.skills import core as skills
 from machine.todos import task_sync
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_areas
 from machine import todo_kinds, todo_states
 from machine.store import inbox_state, send_later, steering, todo_moves

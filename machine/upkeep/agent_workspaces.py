@@ -26,7 +26,7 @@ import shutil
 import sqlite3
 
 import agent_jobs
-import timeutil
+from machine import timeutil
 from machine import todo_states
 
 LOG = logging.getLogger('personal-assistant')

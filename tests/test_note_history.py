@@ -20,7 +20,7 @@ from machine.runs import note_history
 import onboarding
 import plain_columns
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 
 
 class NoteHistoryTests(unittest.TestCase):

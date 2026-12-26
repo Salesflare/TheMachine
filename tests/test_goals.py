@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from machine.routines import goals
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 from seams import patch_everywhere
 

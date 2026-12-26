@@ -62,7 +62,7 @@ from machine.owner_error import OwnerError
 from machine import abilities
 from machine.sending import file_writes
 from machine import google_links
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('assistant')
 

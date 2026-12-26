@@ -29,7 +29,7 @@ from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
 from machine.learning import team_learnings
 from machine import journal_scrub
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError
 

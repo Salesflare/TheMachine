@@ -18,7 +18,7 @@ from machine.fleet import family_questions
 from machine.fleet import core as fleet
 import chat_model
 from machine.help import chat as help_chat
-from i18n import t
+from machine.i18n import t
 from machine import bridge_wait, chatgpt_plan, openclaw_off
 from machine.dashboard_link import dashboard_link
 from machine.delivery.push import push_reach, push_send
@@ -30,7 +30,7 @@ import model_service
 from models import has_model
 from machine import own_addresses
 from machine import security_levels
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 60

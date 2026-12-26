@@ -25,7 +25,7 @@ import logging
 from pathlib import Path
 
 from machine.fleet import network_crypto as nc
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

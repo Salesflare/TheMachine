@@ -21,7 +21,7 @@ from machine.store.review import REVIEW_PAGE_CHARS, own_message
 from machine import answer_size
 from machine.text import encoded
 from machine.timing import view_is
-import timeutil
+from machine import timeutil
 
 AROUND_DEFAULT, AROUND_MAX = 5, 10      # messages on each side of the one asked about
 FILTER_DEFAULT, FILTER_MAX = 20, 30     # rows filter_messages lists

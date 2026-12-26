@@ -77,7 +77,7 @@ from machine.knowledge import trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
-import portable
+from machine import portable
 import preparation_state
 from machine.todos import recurring
 from machine.routines import asked as routine_asks
@@ -87,11 +87,11 @@ from machine import talk_live
 from machine.fleet import task_pages
 from machine.todos import task_sync
 from machine.learning import team_learnings
-from timeutil import now
+from machine.timeutil import now
 from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
-import timeutil
+from machine import timeutil
 
 
 def check_sealed(db):

@@ -16,7 +16,7 @@ from machine.store import result_checks
 from machine.store.review import own_message
 from machine.own_addresses import mail_primaries
 from models import background_model, openclaw_model
-from timeutil import now
+from machine.timeutil import now
 
 EVERY = 20  # seconds between steps
 SECONDS = 90  # one turn at most

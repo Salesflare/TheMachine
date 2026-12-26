@@ -39,9 +39,9 @@ from pathlib import Path, PurePosixPath
 from machine.export import chat_mirrors
 import message_seal
 from machine.store import seal_all
-import portable
+from machine import portable
 from machine.chat_stores import telegram_store
-import timeutil
+from machine import timeutil
 from machine import own_place
 from machine.config import STAYS_HERE, proxy_key_path
 from machine.model_usage import node_bin

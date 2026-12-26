@@ -19,7 +19,7 @@ import machine.main as machine_main
 import machine.sources.gateway as machine_sources_gateway
 from machine.sources import reading as sources
 import sqlite3
-import timeutil
+from machine import timeutil
 
 # What a fix says about the bug it fixes (bug_gate.evidence): the graph.py of the test app shows the intent
 BUG = {'verdict': 'bug', 'type': 'error', 'broken': 'The graph rebuild stops with a KeyError when a row has no key.',

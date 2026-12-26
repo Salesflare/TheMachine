@@ -25,7 +25,7 @@ import datetime as dt
 import json
 import re
 from machine.runs import run_stamp
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 SCHEMA = '''

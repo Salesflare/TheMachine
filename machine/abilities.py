@@ -17,7 +17,7 @@ from __future__ import annotations
 from machine import services
 from machine.owner_error import OwnerError
 from machine.shared_accounts import received
-from timeutil import now
+from machine.timeutil import now
 
 LAYER = 1  # a connection's two abilities, from its account
 
@@ -122,7 +122,7 @@ def refuse(config, account_id):
     account = next((a for a in (config or {}).get('accounts') or () if a.get('id') == account_id), None)
     if account is None or not can_act(account) or actions_on(account):
         return None
-    import i18n  # noqa: PLC0415
+    from machine import i18n  # noqa: PLC0415
     from machine import names  # noqa: PLC0415
     return i18n.t('“{}” is off for {}. Turn it on under Connections first.', i18n.t(labels(account)[ACTIONS]),
                   names.account_name(account, (config or {}).get('accounts') or (), account_id))

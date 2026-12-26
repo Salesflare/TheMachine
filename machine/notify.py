@@ -51,8 +51,8 @@ import urllib.error
 import urllib.request
 
 from machine.todos import clear_pace
-from i18n import t
-import timeutil
+from machine.i18n import t
+from machine import timeutil
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError

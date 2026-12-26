@@ -31,7 +31,7 @@ from machine.config import LOG
 from machine.prompts.review import FACTS_YOU
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import AI_FACTS_HEAD, FACTS_FLOOR, ai_fact_by, area_facts, fact_line, fact_weight, note_facts, suggestion_scope, with_about
-from timeutil import now
+from machine.timeutil import now
 
 LIMIT = 3000          # the review's fact cap in characters, as Store.facts_text has it
 STANDING_SHARE = 0.5  # of the cap, at most, for the standing facts

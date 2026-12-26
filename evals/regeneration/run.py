@@ -43,7 +43,7 @@ if str(ROOT) not in sys.path:
 import message_seal  # noqa: E402
 import model_fallback  # noqa: E402
 import models  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 
 def _sibling(name):

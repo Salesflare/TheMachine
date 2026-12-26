@@ -10,7 +10,7 @@ import sqlite3
 
 from machine.graph import core as graph
 from machine.people import lookalike
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 SORT_TRIES = 3          # reviews that get an unplaced project before its tile says sorting failed

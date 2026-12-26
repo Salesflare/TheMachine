@@ -17,7 +17,7 @@ from machine.search import ask as search_ask
 from machine.sources import coding_chat_reader as reader, coding_chats
 from machine.store import event_versions
 from machine.store.review import review_view
-from timeutil import now
+from machine.timeutil import now
 
 SID = '55555555-1111-4222-8333-444444444444'
 SID2 = '66666666-1111-4222-8333-444444444444'

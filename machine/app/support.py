@@ -13,7 +13,7 @@ from machine.fleet import bug_queue
 import chat_model
 from machine.fleet import core as fleet
 import help_topics
-import i18n
+from machine import i18n
 from models import INCLUDED, background_model, has_model
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link

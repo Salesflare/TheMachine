@@ -26,7 +26,7 @@ from pathlib import Path
 import time
 
 import message_seal
-import portable
+from machine import portable
 
 FILE = 'mail-grants.json'
 RECEIPTS = 'revocations.json'
@@ -241,12 +241,12 @@ def forget(config, provider, email, revoke=True, older_than=None):
 
 
 def _now():
-    import timeutil
+    from machine import timeutil
     return timeutil.stamp()
 
 
 def _age_minutes(stamp):
-    import timeutil
+    from machine import timeutil
     try:
         return (timeutil.clock() - dt.datetime.fromisoformat(stamp)).total_seconds() / 60
     except (TypeError, ValueError):

@@ -15,7 +15,7 @@ import re
 import sqlite3
 import threading
 import time
-import timeutil
+from machine import timeutil
 
 from machine import table_names
 from machine.timing import made_again

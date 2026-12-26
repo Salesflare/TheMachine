@@ -13,7 +13,7 @@ stored event that already holds all its turns) get nothing added. Read-only."""
 import datetime as dt
 import json
 
-from timeutil import local_tz
+from machine.timeutil import local_tz
 from machine.owner_error import OwnerError
 from machine.store import message_delivery, phone_previews, thread_rows
 

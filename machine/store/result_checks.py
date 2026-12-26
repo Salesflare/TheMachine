@@ -27,7 +27,7 @@ import hashlib
 import json
 import uuid
 
-import i18n
+from machine import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.prompts.result_check import verdict as kept_verdict

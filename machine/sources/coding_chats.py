@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 from machine import agent_folders, kinds
 from machine.config import LOG, WORKSPACE
 from machine.sources import coding_chat_reader as reader

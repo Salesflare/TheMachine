@@ -12,9 +12,9 @@ import datetime as dt
 import json
 import math
 import statistics
-import timeutil
+from machine import timeutil
 
-from i18n import t
+from machine.i18n import t
 
 PACE_DAYS = 30
 MIN_GAP, MAX_GAP = 2, 600

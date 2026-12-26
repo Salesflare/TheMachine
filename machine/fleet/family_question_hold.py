@@ -17,8 +17,8 @@ import logging
 import secrets
 import sqlite3
 
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 
 LOG = logging.getLogger('personal-assistant')
 KIND = 'question'

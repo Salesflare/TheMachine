@@ -18,7 +18,7 @@ import test_shared_graph as base  # by module: its test classes run in its own f
 from test_shared_graph import BODY, DEAL, FLEET, HEALTH, PERSONAL, ago, fleet, graph, mail
 import machine.main as machine_main
 import machine.prompts.profile as machine_prompts_profile
-import timeutil
+from machine import timeutil
 from machine.web import graph_page, status_delta
 
 

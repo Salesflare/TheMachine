@@ -3,7 +3,7 @@ import json
 import uuid
 
 from machine import chat_files
-import timeutil
+from machine import timeutil
 from machine import todo_states
 
 CHARS = 1500

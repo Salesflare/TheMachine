@@ -25,7 +25,7 @@ from machine.search import embeddings
 from machine.fleet import family_question_facts as fqf
 from machine.fleet import family_question_links as links
 from machine.fleet import family_question_sources as fqs
-import timeutil
+from machine import timeutil
 from machine import kinds
 
 CHARS = 200            # an answer nobody reads first

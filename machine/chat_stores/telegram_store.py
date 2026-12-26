@@ -23,7 +23,7 @@ from pathlib import Path
 from machine.chat_stores import chat_forgotten
 from machine import forgotten_people
 import message_seal
-import timeutil
+from machine import timeutil
 
 DB_NAME = 'telegram.sqlite'
 SESSION_NAME = 'session.sealed'

@@ -53,12 +53,12 @@ from machine.people import crm
 from machine.sources import enrichment
 from machine import grant_history
 from machine.graph import core as graph
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import feature_flags, reader_browser
 from machine.owner_error import OwnerError
 from machine import table_names
-from timeutil import in_hours, is_work_day, local_tz, now as now_iso
+from machine.timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
 EXPIRE_DAYS, CAP, HOURLY = 21, 20, 5

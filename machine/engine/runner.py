@@ -14,7 +14,7 @@ from pathlib import Path
 from machine import locale_prefs
 import model_fallback
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
 from machine.engine.kinds import rules

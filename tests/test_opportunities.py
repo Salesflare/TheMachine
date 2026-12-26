@@ -14,7 +14,7 @@ from unittest import mock
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine.routines import opportunities
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 11, 9, 18, tzinfo=dt.timezone.utc)
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Larkspur', 'email': 'robin@larkspur.example'},

@@ -14,7 +14,7 @@ exists in any state, so there is one runner, and a stopped routine stays stopped
 import datetime as dt
 import logging
 
-import i18n
+from machine import i18n
 from machine.routines import opportunities
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines

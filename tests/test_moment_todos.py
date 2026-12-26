@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine import locale_prefs
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 import machine.cards as machine_cards
 import machine.main as machine_main

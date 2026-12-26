@@ -9,7 +9,7 @@ import machine.app.profile as machine_app_profile
 import machine.main as machine_main
 import machine.prompts.profile as machine_prompts_profile
 import machine.store.profile as machine_store_profile
-import timeutil
+from machine import timeutil
 
 def load(name, file):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).parent.parent.joinpath(file))

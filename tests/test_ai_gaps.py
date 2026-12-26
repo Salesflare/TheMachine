@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from machine import abilities
 from machine.app import ai_gaps
-import timeutil
+from machine import timeutil
 from test_ai_access import Base, a
 
 EXTRA = [{'id': 's', 'boundary': 'work:acme.example', 'service': 'slack', 'transport': 'api', 'workspace_name': 'Acme'},

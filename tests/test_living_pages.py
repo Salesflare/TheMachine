@@ -16,7 +16,7 @@ from machine.app import preparation
 from machine.owner_error import OwnerError
 from machine.knowledge import note_pages
 from machine.knowledge import page_shape
-import timeutil
+from machine import timeutil
 from pinned import pinned
 
 QUOTES = dict(title='Garden quotes', columns=['Firm', 'Price', 'First plan'], rows=[['Oak', '$3,200', '2027-05-08'], ['Fern', '$3,850', None]], sources=[1, 2, 99])

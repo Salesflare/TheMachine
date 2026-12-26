@@ -17,7 +17,7 @@ offer (machine/todos/recurring.py) goes first.
 Table (this module owns it): routine_offers, one row per template: its count, open, added or declined."""
 import datetime as dt
 
-import i18n
+from machine import i18n
 from machine.routines import templates as routine_templates
 from machine.owner_error import OwnerError
 

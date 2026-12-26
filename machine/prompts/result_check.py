@@ -7,7 +7,7 @@ what came that show it and the thread's words that fixed it; verdict checks both
 quoted_in), else it can't tell. What came can't leave its quotes: <<< and >>> inside it are only characters."""
 import re
 
-import i18n
+from machine import i18n
 from machine.text import QUOTE_EDGE, QUOTE_MAX as QUOTE_CHARS, QUOTE_MIN, quoted_in
 
 STATES = ('matches', 'differs', 'early', 'unsure')

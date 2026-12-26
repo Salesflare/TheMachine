@@ -13,7 +13,7 @@ import json
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine import own_addresses
-import timeutil
+from machine import timeutil
 from machine import feature_flags, names
 from machine import connection_state as cs
 from machine.kinds import KINDS
@@ -86,5 +86,5 @@ def found(app, ids, services, named=False, only=None):
 
 
 def _as_is(text, *args):
-    import i18n
+    from machine import i18n
     return i18n.fill(text, args)

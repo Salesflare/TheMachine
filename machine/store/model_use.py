@@ -12,7 +12,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 from machine import feature_flags
 
 LOG = logging.getLogger('personal-assistant')

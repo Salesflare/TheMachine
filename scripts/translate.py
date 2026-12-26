@@ -2,7 +2,7 @@
 """Translate what English has and another language doesn't yet: catalog keys (i18n/<code>.json) and help articles
 (docs/help/<code>/*.md). The model is gpt-6-luna behind Salesflare's Azure API gateway (the startup credits), with the
 glossary (i18n/glossary.md) in every request. The languages are the app's own (locale_prefs.LANGUAGES), with their
-names and plural forms from i18n.py, so a new language here is the same change that adds it to the app.
+names and plural forms from machine/i18n.py, so a new language here is the same change that adds it to the app.
 
     AZ_TRANSLATE_KEY=... python3 scripts/translate.py catalog   # en.json keys missing in i18n/<code>.json
     AZ_TRANSLATE_KEY=... python3 scripts/translate.py help      # docs/help/*.md -> docs/help/<code>/*.md
@@ -43,7 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
-import i18n  # noqa: E402
+from machine import i18n  # noqa: E402
 import i18n_extract  # noqa: E402
 from machine import locale_prefs  # noqa: E402
 

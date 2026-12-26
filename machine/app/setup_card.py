@@ -14,7 +14,7 @@ from machine.delivery.push import (
 )
 from machine.owner_error import OwnerError
 from machine.shared_accounts import received
-import timeutil
+from machine import timeutil
 
 
 class SetupCardApp:

@@ -24,7 +24,7 @@ from machine import openclaw_cli
 from machine.cards import HANDOFF
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
-import timeutil
+from machine import timeutil
 
 LAYER = 1
 

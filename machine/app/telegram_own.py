@@ -10,8 +10,8 @@ import re
 import threading
 import time
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import openclaw_off
 from machine.app import telegram_taps
 from machine.config import LOG

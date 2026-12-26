@@ -8,7 +8,7 @@ move: there an expression that reads status (closed_from=status) still reads the
 The history holds the statuses, when, and a short reason in code words (such as 'do_it' or 'wake'), never text from
 the to-do. Removing a source's work removes its rows with the to-do (work_removal: the suggestion_id column)."""
 from machine import todo_kinds, todo_states
-from timeutil import now
+from machine.timeutil import now
 
 
 class MoveNotAllowed(ValueError):

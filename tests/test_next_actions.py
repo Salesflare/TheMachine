@@ -8,7 +8,7 @@ from unittest.mock import patch
 import next_actions as n
 import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
-import timeutil
+from machine import timeutil
 import machine.actions as machine_actions
 import machine.cards as machine_cards
 import machine.config as machine_config

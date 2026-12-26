@@ -8,7 +8,7 @@ SETTINGS is the whole list of what can be proposed. Never on it: a connected AI'
 security level, sending, sharing, the AI model, billing, and deleting or disconnecting anything."""
 import datetime as dt
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine import notify
 from machine.todos import recurring
@@ -16,7 +16,7 @@ from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
-import timeutil
+from machine import timeutil
 from machine.app import ai_connect
 from machine.app.settings_actions import hours_settings, hours_to_save
 from machine.store import ai_asks

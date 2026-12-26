@@ -8,7 +8,7 @@ import uuid
 
 import agent_jobs
 from machine.fleet import core as fleet
-import i18n
+from machine import i18n
 import next_actions
 from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
@@ -22,9 +22,9 @@ from machine.store import ahead_hold, telegram_said
 from machine.telegram_cache import read_cache
 from machine import notify
 from machine.todos import still_needed
-from timeutil import in_hours, is_work_day, local_tz, now
+from machine.timeutil import in_hours, is_work_day, local_tz, now
 from machine import todo_kinds, todo_states
-import timeutil
+from machine import timeutil
 
 
 def refresh_card(db, suggestion_id):

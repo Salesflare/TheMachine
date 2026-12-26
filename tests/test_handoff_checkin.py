@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import test_fleet_requests as tr
 from seams import patch_everywhere  # noqa: E402
-import timeutil
+from machine import timeutil
 import machine.cards as machine_cards
 import zoneinfo
 

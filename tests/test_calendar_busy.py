@@ -19,7 +19,7 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 from machine.sources import ms_graph
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere
 
 UTC = dt.timezone.utc

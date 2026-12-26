@@ -44,7 +44,7 @@ from pathlib import Path
 
 from machine import locale_prefs
 from machine import readback
-import timeutil
+from machine import timeutil
 from machine import openclaw_off, openclaw_use
 from machine.owner_error import OwnerError
 from machine.kinds import SEND

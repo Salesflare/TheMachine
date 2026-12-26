@@ -8,7 +8,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine.cards import action_busy, card_draft, snooze_choices
 from machine.config import LOG
 from machine.app import telegram_chat

@@ -22,7 +22,7 @@ import json
 import re
 
 from machine.graph import core as graph
-from timeutil import now
+from machine.timeutil import now
 from machine import todo_states
 from machine.kinds import KINDS, RECEIPT_SENDS, SENDS, SENT_IDS
 from machine.sources import browser_history

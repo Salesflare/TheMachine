@@ -38,7 +38,7 @@ from machine.fleet import companies
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import trust as ft
 from machine.graph import core as graph
-from i18n import t
+from machine.i18n import t
 from machine import stamps
 from machine.kinds import of
 from machine.shared_graph import private as shared_graph_private
@@ -63,7 +63,7 @@ from machine.shared_graph.received import (
     _clean_mail, _clean_record, _clean_text, _mime, listed_files, mail_version, receive_graph, receive_state,
 )
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 TAG = b'tm-shared-graph/1\n'

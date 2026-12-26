@@ -35,7 +35,7 @@ import sqlite3
 from machine.people import fact_links
 from machine.graph import core as graph
 from machine.people import person_summary
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 COLUMNS = graph.PROJECT_ABOUT_COLUMNS

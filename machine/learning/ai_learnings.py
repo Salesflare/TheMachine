@@ -18,7 +18,7 @@ import sqlite3
 
 from machine.store import facts as fact_store
 from machine.search import embeddings
-import timeutil
+from machine import timeutil
 
 FLAG = 'ai_learnings'  # config: get_learnings, get_brief, save_learning and the brief in the server's instructions
 LIMIT, MOST = 30, 100  # rules and facts per list: given, and the most asked

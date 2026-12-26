@@ -12,7 +12,7 @@ import preparation_state
 from machine.app import tool_servers
 from machine.store import tool_server_use
 from tests import test_prep_reads
-from timeutil import now
+from machine.timeutil import now
 
 SERVERS = {'tidepool': {'url': 'https://mcp.tidepool.example/v1', 'transport': 'streamable-http'},
            'depot-2': {'url': 'https://tools.parcelyard.example/mcp?key=marigold'},

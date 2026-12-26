@@ -32,10 +32,10 @@ import shutil
 import tempfile
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine.sources import mail_attachments
 from machine import run_call, voice_prefs
-import timeutil
+from machine import timeutil
 from machine.sources import whatsapp_images
 
 VOICE_BYTES = 3 * 1024 * 1024  # WhatsApp records voice notes at about 16 to 32 kbps: well over MAX_SECONDS of it

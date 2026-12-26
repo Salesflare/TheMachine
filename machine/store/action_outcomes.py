@@ -45,12 +45,12 @@ import datetime as dt
 import hashlib
 import json
 
-import i18n
+from machine import i18n
 from machine import journal_scrub
 from machine import kinds
 from machine.store import event_pages, proposals
 import next_actions
-from timeutil import now
+from machine.timeutil import now
 
 FLAG = 'outcomes'
 # kind -> its class. A send has one delivery outcome; a reply, a completion and a business result are their own.

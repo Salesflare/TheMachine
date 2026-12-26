@@ -9,8 +9,8 @@ import subprocess
 import time
 from pathlib import Path
 
-import portable
-import timeutil
+from machine import portable
+from machine import timeutil
 from machine.credentials.vault import write_private
 
 FILE = 'machine-setup-open'  # in the checkout's git folder, beside the update's own state

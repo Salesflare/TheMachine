@@ -11,7 +11,7 @@ from connectors import web_page
 from machine.config import LOG
 from machine.store import done_checks
 from machine.sources.reading import SourceError
-from timeutil import now
+from machine.timeutil import now
 
 EVERY = 30  # seconds between steps
 

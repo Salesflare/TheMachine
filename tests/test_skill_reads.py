@@ -15,7 +15,7 @@ import machine.main as machine_main
 from machine.learning import memory_use
 from machine.skills import reads as sr
 from machine.skills import core as skills
-import timeutil
+from machine import timeutil
 
 ACCOUNTS = [{'id': 'w', 'boundary': 'work:acme.example', 'email': 'owner@acme.example'},
             {'id': 'p', 'boundary': 'personal', 'email': 'owner@home.example'}]

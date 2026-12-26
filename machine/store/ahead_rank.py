@@ -13,7 +13,7 @@ from machine.todos import still_needed
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.store import ahead_hold
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 TOP = 3
 DAILY = 6  # extra drafts at most, within (not in addition to) the existing daily room

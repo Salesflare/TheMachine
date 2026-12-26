@@ -13,7 +13,7 @@ import json
 import random
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 
 CANARY = 'R0CANARY'
 FACT_MARK = 'R0FACTMARK'

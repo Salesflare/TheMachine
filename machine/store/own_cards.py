@@ -19,7 +19,7 @@ import sqlite3
 import threading
 import time
 
-import timeutil
+from machine import timeutil
 from machine import stamps
 
 LOG = logging.getLogger(__name__)

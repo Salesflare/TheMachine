@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine.kinds import KINDS, MEETING
-from timeutil import now
+from machine.timeutil import now
 
 # What takes place at its time instead of being said then (a meeting's notes and transcript are said)
 TAKES_PLACE = frozenset(k for k, row in KINDS.items() if row['family'] == MEETING and k.endswith(('.event', '.meeting')))
