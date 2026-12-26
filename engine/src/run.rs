@@ -131,6 +131,8 @@ fn shortened(item: &Item) -> Item {
     item
 }
 
+const NOTES: &str = "Your notes of the work so far:\n\n"; // machine/engine/gate.py knows them by it
+
 /// The end of the session that stays word for word when the rest is folded: as many whole steps (an answer with its calls
 /// and all their results) as fit in `most` tokens, and always the last one.
 fn recent(items: &[Item], most: u64) -> &[Item] {
@@ -365,7 +367,8 @@ impl Run {
         }
     }
 
-    /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last steps whole.
+    /// The session goes on with this run's start as it was, the model's own notes of everything else, what it was told while it worked
+    /// word for word, and its last steps whole.
     async fn fold(&mut self) -> Result<(), Failed> {
         if self.fold.is_empty() {
             return Err("context_overflow".into()); // a run of one answer: nothing to go on with
@@ -379,7 +382,11 @@ impl Run {
         self.folds += 1;
         let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
         let steps: Vec<Item> = recent(&self.items[after..], RECENT.min(self.window / 8)).iter().map(unseen).collect();
-        self.items = vec![self.start.clone(), Item::message(Role::User, &format!("Your notes of the work so far:\n\n{notes}"))];
+        let told: Vec<Item> = self.items[after..self.items.len() - steps.len()].iter().filter(|item| {
+            matches!(&item.what, What::Message { role: Role::User, text, .. } if !text.starts_with(NOTES))
+        }).cloned().collect();
+        self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}{notes}"))];
+        self.items.extend(told);
         self.items.extend(steps);
         self.keep("fold", &self.items);
         Ok(())
