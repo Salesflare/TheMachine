@@ -142,9 +142,22 @@ def fields(found):
 
 
 def named(step):
-    """A ready step in a few words for the model: "email to sam@example.com", 'finish "Confirm document cleanup"'."""
+    """A ready step in a few words for the model: 'email to sam@example.com "Your receipt"', 'finish "Confirm document cleanup"'."""
     who = step.get('to_name') or ', '.join(step.get('to') or ())
-    return (f"{step['kind']} to {who}" if who else f"{step['kind']} \"{next_actions.label(step)}\"")[:120]
+    what = step.get('subject') or ('' if who else next_actions.label(step))
+    return (step['kind'] + (f' to {who[:80]}' if who else '') + (f' "{what[:60]}"' if what else ''))
+
+
+def by_name(ready, names):
+    """The ready steps a run names (`named`, or a part of it that only one has)."""
+    found = []
+    for name in names if isinstance(names, list) else [names]:
+        said = ' '.join(str(name).lower().split())
+        same = [a for a in ready if said and said in ' '.join(named(a).lower().split())]
+        if len(same) != 1:
+            raise ValueError(f'drop_draft names no single one: "{str(name)[:120]}". Copy the names from: {"; ".join(map(named, ready))}')
+        found += same
+    return found
 
 
 def left_out(ready, given):

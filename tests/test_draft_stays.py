@@ -74,13 +74,17 @@ class DraftStays(ChatSaves):
         kim = {**DRAFT, 'label': 'Send to Kim', 'to': ['kim@example.com'], 'subject': 'The receipt', 'body': 'Hi Kim,\n\nCan you check it?\n\nAlex'}
         self.save(self.turn('Also write Kim', 'chat-1'), next_actions=[DRAFT, kim], needs='check the drafts and send them')
         job = self.turn('Skip the one to Kim', 'chat-2')
-        with self.assertRaisesRegex(ValueError, 'next_actions holding those that stay'):
-            self.save(job, outcome='answered', drop_draft=True)
+        for more in ({}, {'next_actions': []}):
+            with self.assertRaisesRegex(ValueError, 'email to sam@example.com "Your receipt"; email to kim@example.com "The receipt".*drop_draft:\\['):
+                self.save(job, outcome='answered', drop_draft=True, **more)
+        for wrong in ('email', 'email to lee@example.com', ['email to kim@example.com', 'x']):
+            with self.assertRaisesRegex(ValueError, 'names no single one'):
+                self.save(job, outcome='answered', drop_draft=wrong)
         self.assertEqual(len(self.drafts()), 2)
-        self.save(job, outcome='answered', drop_draft=True, next_actions=[DRAFT])
+        self.save(self.turn('Skip the one to Kim', 'chat-2b'), outcome='answered', drop_draft=['email to Kim@example.com "The receipt"'])
         self.assertEqual(self.drafts(), [DRAFT['body']])
         self.save(self.turn('Write both again', 'chat-3'), next_actions=[DRAFT, kim], needs='check the drafts and send them')
-        self.save(self.turn('Skip both', 'chat-4'), outcome='answered', drop_draft=True, next_actions=[])
+        self.save(self.turn('Skip both', 'chat-4'), outcome='answered', drop_draft=['sam@example.com', 'kim@example.com'])
         self.assertEqual(self.drafts(), [])
 
     def test_a_draft_for_someone_else_only_is_asked_about(self):
@@ -126,7 +130,7 @@ class DraftStays(ChatSaves):
     def test_the_chat_message_says_what_is_ready(self):
         job = {'job_id': 'j', 'suggestion_id': self.sid}
         self.assertIn('leaves next_actions out keeps the drafts', preparation.chat_prompt(job))
-        self.assertIn(self.app.ready_line(job), '\n\nReady on this to-do now: email to sam@example.com.')
+        self.assertIn(self.app.ready_line(job), '\n\nReady on this to-do now: email to sam@example.com "Your receipt".')
         self.save(self.turn('I called', 'chat-1'), outcome='answered', reply='Fine.', drop_draft=True)
         self.assertEqual(self.app.ready_line(job), '\n\nReady on this to-do now: no draft or step.')
 

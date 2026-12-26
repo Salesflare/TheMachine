@@ -121,17 +121,14 @@ def draft_stays(ready, args, outcome, action):
     ready = reply_target.left_out(ready, given)
     if not ready or state in ('done', 'already_done'):
         return action
-    drop = args.get('drop_draft')
-    if drop is not None and not isinstance(drop, bool):
-        raise ValueError('drop_draft is true or false')
-    if drop and 'next_actions' not in args and 'next_action' not in args and len(ready) > 1:
-        raise ValueError(f'This to-do has: {"; ".join(map(reply_target.named, ready))}, and drop_draft:true without next_actions takes them all off. Save again with next_actions '
-                         'holding those that stay, as they are now, or next_actions:[] when none does.')
+    drop, names = args.get('drop_draft'), '; '.join(map(reply_target.named, ready))
     if drop is None and (given or state == 'waiting' or state not in ('answered', 'snoozed') and 'next_actions' in args):
-        what = ' and '.join(map(reply_target.named, ready))
-        raise ValueError(f'This to-do still has: {what}. This save leaves that out. Save again with drop_draft:false to keep it, right when their message isn\'t about it, or '
+        raise ValueError(f"This to-do still has: {names}. This save leaves that out. Save again with drop_draft:false to keep it, right when their message isn't about it, or "
                          'with drop_draft:true when they said to skip it or did it themselves. reply and body say what is true after that.')
-    return action if drop else {'kind': 'menu', 'actions': next_actions.actions(action) + ready}
+    if drop is True and len(ready) > 1:
+        raise ValueError(f'This to-do has: {names}. Save again with drop_draft:[...], the names of those they no longer want, copied from here. The others stay as they are.')
+    dropped = ready if drop is True else reply_target.by_name(ready, drop) if drop else []
+    return action if len(dropped) == len(ready) else {'kind': 'menu', 'actions': next_actions.actions(action) + [a for a in ready if a not in dropped]}
 
 
 def confirmed_step(db, suggestion_id, job_id):
