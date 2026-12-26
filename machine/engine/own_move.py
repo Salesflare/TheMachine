@@ -24,7 +24,7 @@ from machine.engine.tools import owner_settings
 
 ENGINE = {'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(own_place.KINDS)}  # nobody else does the work then
 NAMES = (openclaw_off.FLAG, openclaw_off.AI, *ENGINE)  # what the switch changes in config.json, and puts back
-# What is read of these parts, here and in model_direct.py, chat_model.py, answer_size.py: the rest could hold a key of something else
+# What is read of these parts, here and in machine/models/direct.py, chat_model.py, answer_size.py: the rest could hold a key of something else
 DEFAULTS = ('model', 'models', 'modelPolicy', 'thinkingDefault', 'imageModel', 'contextTokens')
 AGENT, PARAMS = ('id', 'default', 'model', 'thinkingDefault', 'contextTokens'), ('thinking', 'authRequirement')
 ENTRY = ('baseUrl', 'api', 'authHeader')

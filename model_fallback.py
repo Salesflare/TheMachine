@@ -1,6 +1,6 @@
-"""A fallback model that carries work past the sign-in's usage limits (model_budget.py, docs/help/model.md, "With a fallback").
+"""A fallback model that carries work past the sign-in's usage limits (machine/models/budget.py, docs/help/model.md, "With a fallback").
 
-The usage rules (model_budget.py: pacing at 65/85% of the 5-hour window and the day's share of the week, holding
+The usage rules (machine/models/budget.py: pacing at 65/85% of the 5-hour window and the day's share of the week, holding
 everything once a limit is reached) protect a sign-in whose limits are shared with the owner's own chats. When
 OpenClaw has a fallback in `agents.defaults.model.fallbacks` that is billed apart from the main model (another
 provider: a custom provider, an API key, another plan), it takes over once the main model reaches its limit (OpenClaw
@@ -20,8 +20,8 @@ import threading
 import time
 from pathlib import Path
 
-import claude_print
-import model_budget
+from machine.models import claude_print
+from machine.models import budget as model_budget
 from machine import model_family
 from models import background_swap
 from machine import openclaw_gateway
@@ -118,7 +118,7 @@ def turn(config, model=None, run=openclaw_cli.run):
     """(ok, data, stderr): one tiny fixed-prompt turn through the Gateway on `model` alone, else on the main model.
 
     API keys and the ChatGPT sign-in: `openclaw infer model run --gateway`, a raw model call (no tools, no session).
-    The Claude CLI route: Claude Code's own print mode on that model (claude_print.py), the executable and sign-in
+    The Claude CLI route: Claude Code's own print mode on that model (machine/models/claude_print.py), the executable and sign-in
     reviews run on (signed in only as the Gateway is: claude_print.env), with no tools, skills or workspace files: about 550 tokens, where a Gateway agent turn took about
     48,000. It has no fallbacks, so only that model can answer. Raises OSError and TimeoutExpired."""
     claude = claude_print.ref(config, model or configured(config)[0] or None)

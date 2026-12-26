@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from machine.people import follow_ups
 from machine.graph import core as graph
-import model_budget
+from machine.models import budget as model_budget
 import test_ux as ux
 import timeutil
 from seams import patch_everywhere  # noqa: E402

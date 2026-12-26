@@ -5,7 +5,7 @@ the person writes in another one.
 
 Cheap by design: only the few passages that match the question go in (machine/help/search.py; never every article), with a short
 prompt, as a one-shot turn on the Machine's own model through OpenClaw (the Gateway call `openclaw infer model run
---gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: claude_print.py),
+--gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: machine/models/claude_print.py),
 so it can answer and change nothing. Nothing about the owner goes in: no
 messages, people or settings, only the question, the last few turns of this help chat, the public docs and code, and
 one line on how technical they likely are (level), guessed here from their setup, the role in USER.md and how they
@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-import claude_print
+from machine.models import claude_print
 from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
@@ -345,7 +345,7 @@ def prompt(question, history, sections, snippets, audience=None, lang='en', agai
 
 def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT):
     """One raw model turn through the Gateway (its own session, no tools); the reply's text. timeout: seconds. On a
-    Claude sign-in, Claude Code's own print mode instead (claude_print.py): `infer model run` never takes that route.
+    Claude sign-in, Claude Code's own print mode instead (machine/models/claude_print.py): `infer model run` never takes that route.
     Callers use model_service.run: this CLI process per turn is its fallback, and the contract it keeps."""
     claude = claude_print.ref(config, model)
     if claude:

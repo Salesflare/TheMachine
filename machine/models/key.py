@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 import models
-from model_direct import Down, finish, gone, too_long
+from machine.models.direct import Down, finish, gone, too_long
 from machine.config import LOG
 
 CONFIG = 'direct_key_calls'

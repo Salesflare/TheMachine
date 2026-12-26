@@ -3,7 +3,7 @@ title: No new to-dos
 area: troubleshooting
 summary: Checks are off, waiting, or stopped on your model's usage limit. How to tell and what to do.
 covers:
-code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, model_budget.py, machine/app/ahead_hold.py
+code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
 ---
 To-dos come from checks: your Machine looks at what came in within about 15 minutes.

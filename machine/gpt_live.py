@@ -20,9 +20,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import model_key
+from machine.models import key as model_key
 from machine import feature_flags, talk_live
-from model_direct import Down
+from machine.models.direct import Down
 from machine.config import LOG
 from machine.engine import route
 from machine.sources import reading as sources
