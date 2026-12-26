@@ -1,71 +1,71 @@
 ---
-title: Parla dal vivo
+title: Conversazione dal vivo
 area: cards
-summary: Una conversazione a voce con The Machine su un’attività, con la voce di OpenAI. Si svolge nella chat dell’attività e invia una bozza solo dopo che hai dato l’ok.
+summary: Una conversazione a voce con The Machine su un’attività, con la voce di OpenAI. Funziona nella chat dell’attività e invia una bozza solo dopo che hai dato il tuo consenso.
 covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8338f471c129780a
+translated: f6249e74b461e3b2
 ---
-## Avvia una conversazione
+## Inizia una conversazione
 
-Nella chat di un’attività, tocca l’onda accanto al microfono e consenti l’accesso al microfono, se richiesto. Quando la barra mostra **Dal vivo**, parla come al telefono. The Machine risponde a voce. Puoi interromperla parlando.
+Nella chat di un’attività, tocca l’onda accanto al microfono e, se richiesto, consenti l’accesso al microfono. Quando la barra mostra **Dal vivo**, parla come durante una chiamata. The Machine risponde a voce. Puoi interromperla parlando sopra di lei.
 
-Conosce l’attività: i suoi messaggi, la bozza e la chat. Può anche cercare informazioni sulle altre tue attività. Di’ «contrassegna come completata», «posticipala a domani alle 9» o «non serve» e lo farà. Per annullare, di’ «no, non quello» subito dopo. Gli orari seguono il fuso orario delle tue [Orario di lavoro](work-hours.md).
+Conosce questa attività: i suoi messaggi, la bozza e la chat. Può anche cercare informazioni sulle altre tue attività. Di’ «segna come completata», «posticipala a domani alle 9» oppure «non serve» e lo farà. Per annullare, di’ «no, non così» subito dopo. Gli orari seguono il fuso orario del tuo [Orario di lavoro](work-hours.md).
 
-Ascolta nella lingua dell’app e nelle lingue indicate dal browser. Su una Machine ospitata con la voce più recente, parla una sola lingua: quella impostata in Input vocale oppure, se non è impostata, quella dell’app. Chiedile di parlarne un’altra e cambierà lingua. Tosse, rumori e parole in altre lingue non ricevono risposta e non vengono trascritti.
+Ascolta nella lingua dell’app e nelle lingue indicate dal browser. Su una Machine ospitata con la nuova voce, parla una sola lingua, quella impostata in Input vocale o, in mancanza, quella dell’app. Chiedile di usarne un’altra e cambierà lingua. Tosse, rumori e parole in altre lingue non ricevono risposta e non vengono trascritti.
 
-La barra contiene **Silenzia** e **Termina**. Se saluti, la conversazione termina da sola. Può durare fino a 10 minuti, con un conto alla rovescia nell’ultimo minuto. Riavviala per continuare.
+La barra mostra **Silenzia** e **Termina**. Se saluti, la conversazione termina da sola. Dura fino a 10 minuti e nell’ultimo minuto compare un conto alla rovescia. Per continuare, avviane un’altra.
 
-## Parla di tutte le tue attività
+## Parla con tutte le tue attività
 
-Tocca **Parla** nella barra laterale, oppure nel menu su un telefono. The Machine ti dice quante attività sono in attesa e passa una alla volta a quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando un’attività contrassegnata **In preparazione…** è pronta.
+Tocca **Parla** nella barra laterale, oppure nel menu su un telefono. The Machine ti dice quante attività sono in attesa e procede una alla volta con quelle in **Per te**, nell’ordine in cui compaiono nell’elenco. Ti avvisa quando è pronta un’attività contrassegnata come **In preparazione…**.
 
-Parla ha una pagina dedicata: l’attività su cui stai lavorando compare in alto, con la bozza e **Apri la chat**. Mentre la tua Machine lavora sull’attività, il robot la mostra in fondo e indica cosa sta facendo, per esempio «Scrive la bozza».
+Parla ha una pagina dedicata: l’attività su cui sta lavorando compare in alto, insieme alla bozza e a **Apri la chat**. Mentre la tua Machine lavora sull’attività, il robot la mostra in basso, con una descrizione di quello che sta facendo, per esempio «Sta scrivendo la bozza».
 
-Chiedile di leggere una bozza, modificarla, posticiparla, contrassegnarla come completata o passare alla successiva. Quello che dici su un’attività viene aggiunto alla relativa chat. Durante una pausa, ti segnala le nuove attività. Di’ «aggiungi un’attività per…» per aggiungerne una senza perdere il punto in cui eri arrivato.
+Puoi chiederle di leggere una bozza, modificarla, posticiparla, segnarla come completata o passare alla successiva. Quello che dici su un’attività viene aggiunto alla sua chat. Quando c’è una pausa, ti segnala le nuove attività. Di’ «aggiungi un’attività per... » per aggiungerne una senza perdere il segno.
 
-Quando fai pulizia tra spam e newsletter, nomina ogni email in poche parole e ti chiede cosa fare. Rispondi come faresti con una persona: «tutto spam», «tieni la seconda» o «salta» per lasciarla lì. Ripete le tue scelte e le salva solo dopo un sì esplicito, per esempio **Salva le scelte**. Prima di allora non cambia nulla.
+Quando riordini spam o newsletter, The Machine nomina ogni email in poche parole e ti chiede cosa fare. Rispondi come faresti con una persona: «tutto spam», «tieni la seconda» oppure «salta» per lasciarla dov’è. Ripete le tue scelte e le salva solo dopo un chiaro sì, per esempio quando tocchi **Salva le scelte**. Prima di allora, non cambia nulla.
 
-Se un passaggio non si può completare a voce, per esempio Keep o Cancel per un abbonamento, un accesso o una bozza da copiare, ti dice che serve lo schermo e passa oltre. Puoi comunque contrassegnare le attività come completate o posticiparle.
+Se un passaggio non si può completare a voce, per esempio Mantieni o Annulla per un abbonamento, l’accesso o una bozza da copiare, The Machine ti dice che serve lo schermo e passa oltre. Puoi comunque completare o posticipare l’attività.
 
-Chiedile informazioni su una persona, un’organizzazione, un progetto, una riunione o una promessa: le cerca e te le mostra. Può leggere i messaggi appena prima e dopo un messaggio, oppure elencare i messaggi indicando mittente e data. Può anche scartare, rinominare o riaprire attività, incluse quelle in **Fatte / scartate**. Per tutto il resto, passa la domanda alla chat di una nuova attività e ti comunica la risposta.
+Se chiedi informazioni su una persona, un’organizzazione, un progetto, una riunione o una promessa, le cerca e te le mostra. Può leggere i messaggi che precedono o seguono un altro messaggio, oppure elencare i messaggi in base a chi li ha inviati e quando. Può anche scartare, rinominare o riaprire attività, comprese quelle in **Fatte / scartate**. Per qualsiasi altra richiesta, passa la domanda alla chat di una nuova attività e ti comunica la risposta.
 
-Ricorda le conversazioni precedenti con te. Chiedile «cosa avevo deciso sulla riunione fuori sede?» e ti dirà cosa avevi deciso e quando. Solo Parla nella barra laterale può farlo.
+Ricorda le conversazioni precedenti. Chiedi «cosa avevo deciso sull’incontro fuori sede?» e ti dirà cosa avevi deciso e quando. Solo la funzione Parla nella barra laterale può farlo.
 
-Nel frattempo puoi usare altre pagine: la barra resta in fondo e **Parla** ti riporta alla conversazione. Questa conversazione dura fino a 30 minuti. Continua in background su computer e Android. Su iPhone si interrompe quando l’app non è più sullo schermo.
+Nel frattempo puoi aprire altre pagine: la barra resta in basso e **Parla** ti riporta alla conversazione. Questa conversazione dura fino a 30 minuti. Su computer e Android continua in background. Su iPhone si interrompe quando l’app non è più in primo piano.
 
-Ricaricare o chiudere la pagina termina Parla. Se è ancora aperta su un altro dispositivo, scegli **Chiudilo e inizia qui**.
+Ricaricando o chiudendo la pagina, la conversazione termina. Se è ancora aperta su un altro dispositivo, scegli **Chiudilo e inizia qui**.
 
-## Sul tuo orologio
+## Sull’orologio
 
-Su un orologio Wear OS abbinato, **Parla** nella schermata principale, il riquadro **Parla** o il pulsante assistente dell’orologio tenuto premuto (dopo le [risposte istantanee](wear-os.md#instant-answers)) avviano la versione completa di Parla della barra laterale. Passa una alla volta alle attività in **Per te**, gestisce bozze, ricerche, conversazioni precedenti, «fallo» e «segnala un bug». Aprendo un’attività sull’orologio puoi anche scegliere **Parla** per parlare solo di quell’attività.
+Su un orologio Wear OS associato, puoi avviare la funzione Parla completa della barra laterale toccando **Parla** nella schermata principale o nel riquadro **Parla**, oppure premendo a lungo il pulsante dell’assistente dell’orologio, dopo aver configurato le [risposte immediate](wear-os.md#instant-answers). Procede una alla volta con le attività in **Per te**, gestisce le bozze e le ricerche, ricorda le conversazioni precedenti e risponde a «fallo» e «segnala un bug». Aprendo un’attività sull’orologio, puoi anche scegliere **Parla** per parlare solo di quell’attività.
 
-L’audio usa il microfono e l’altoparlante dell’orologio, oppure gli auricolari Bluetooth collegati, se presenti. La sessione dal vivo si svolge nell’app del telefono abbinato. Se il telefono non è connesso, l’orologio mostra **Telefono non connesso** e non avvia la conversazione.
+L’audio usa il microfono e l’altoparlante dell’orologio oppure, se collegati, gli auricolari Bluetooth. La sessione dal vivo si svolge nell’app del telefono associato. Se il telefono non è connesso, l’orologio mostra **Telefono non connesso** e la sessione non parte.
 
-Parlare dall’orologio non conta come visualizzare una bozza sullo schermo. Per leggerla, aprila sul telefono o sul computer.
+Parlare sull’orologio non equivale a visualizzare una bozza sullo schermo. Per leggerla, aprila sul telefono o sul computer.
 
-L’invio segue esattamente le stesse regole: le bozze vengono lette per intero, inclusi tutti i campi Cc e Ccn, l’oggetto, i file e il testo. Serve un sì esplicito. Sullo schermo dell’orologio compare **Annulla** con un conto alla rovescia, che puoi usare anche a voce. Le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività corrente, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua a schermo spento e termina quando saluti. Vedi [App per smartwatch Wear OS](wear-os.md).
+Per l’invio valgono le stesse regole: le bozze vengono lette per intero, inclusi tutti i destinatari in Cc e Ccn, l’oggetto, gli allegati e il testo. Serve un chiaro sì. Il conto alla rovescia di **Annulla** appare sullo schermo dell’orologio e funziona anche a voce. Le bozze troppo lunghe restano in attesa sullo schermo. L’orologio mostra **Dal vivo**, l’attività corrente, **Silenzia**, **Termina** e il conto alla rovescia dell’ultimo minuto. La conversazione continua anche a schermo spento e termina quando saluti. Scopri di più nell’[App per smartwatch Wear OS](wear-os.md).
 
-## Chiedi qualcosa e invia dopo aver dato l’ok
+## Chiedi quello che ti serve e invia con un sì
 
-Chiedi qualcosa, per esempio «scrivi una risposta dicendo che giovedì va bene», e The Machine lo invia alla chat dell’attività come se lo avessi digitato. La chat segue le sue normali regole.
+Chiedi qualcosa, per esempio «scrivi una risposta dicendo che giovedì va bene», e The Machine lo inoltra alla chat dell’attività come se l’avessi scritto tu. La chat segue le sue solite regole.
 
 La chat può anche cercare informazioni, per esempio gli orari di apertura di un negozio. Ti mostra che sta lavorando e puoi continuare a parlare. Quando la risposta è pronta, The Machine te la comunica e ti dice dove l’ha trovata.
 
-Per inviare una bozza, chiedilo. The Machine la legge ad alta voce (a chi è indirizzata, inclusi tutti i campi Cc e Ccn, l’oggetto, gli eventuali file e il testo) e ti chiede, per esempio: «Invio questa risposta via email a Sam?». Puoi tenere il telefono in tasca. Di’ chiaramente di sì, per esempio «sì, inviala», e la bozza verrà inviata.
+Per inviare una bozza, chiedilo. The Machine la legge ad alta voce, compresi i destinatari, tutti quelli in Cc e Ccn, l’oggetto, gli allegati e il testo, poi ti chiede, per esempio: «Invio questa risposta via email a Sam?». Puoi tenere il telefono in tasca. Di’ un sì chiaro, per esempio «sì, inviala», e la bozza verrà inviata.
 
-- Invia esattamente la bozza che ha letto. Se ha tralasciato una persona, un campo Cc o Ccn, un file, un importo, un «non» o la destinazione di un link, non invia nulla e ti dice cosa ha omesso. Se succede due volte, la bozza resta in attesa sullo schermo. Se la bozza cambia, la legge e ti chiede di nuovo.
-- Se una bozza è troppo lunga da leggere ad alta voce (più di 4.000 caratteri o più di 20 persone), resta in attesa sullo schermo. Se non rispondi a una richiesta entro 3 minuti, scade.
-- Se la risposta non è un sì esplicito, non invia nulla.
-- Se hai già visto o ascoltato una bozza, non la legge di nuovo. Ti chiede solo, per esempio: «La invio a Pat?».
-- Lo stesso vale per gli altri passaggi di un’attività, come aggiungere eventi, invitare persone o modificare un problema Linear. Parla ti dice cosa succederà e un solo sì può autorizzare più azioni.
-- «Cosa ho inviato?» fa rileggere il messaggio inviato.
-- Alcune operazioni richiedono ancora lo schermo, come accedere, inviare un modulo o passare il lavoro a un collega. Parla te lo dice prima e il pulsante si trova sulla scheda.
-- Di’ «invia tutte quelle pronte» e ti chiederà conferma con i nomi di tutti i destinatari. Un sì le invia tutte.
-- Dopo un sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla» o «aspetta».
-- Dopo l’invio, Parla dice «Inviato» e l’attività mostra **Inviato a** quella persona, con l’orario. Se l’invio non riesce, Parla ti spiega il motivo. Puoi chiedere «è stato inviato?» in qualsiasi momento: verifica, non tira a indovinare.
+- Invia esattamente la bozza che ha letto. Se ha tralasciato una persona, un destinatario in Cc o Ccn, un allegato, un importo, un «non» o la destinazione di un link, non invia nulla e ti dice cosa manca. Se succede due volte, la bozza resta in attesa sullo schermo. Se la bozza cambia, la legge e ti chiede di nuovo il consenso.
+- Le bozze troppo lunghe da leggere ad alta voce, cioè oltre 4.000 caratteri o con più di 20 destinatari, restano in attesa sullo schermo. Se non rispondi a una domanda entro 3 minuti, scade.
+- Senza un sì chiaro, non viene inviato nulla.
+- Una bozza che hai già visto o ascoltato non viene letta di nuovo. The Machine ti chiede solo, per esempio: «La invio a Pat?».
+- Lo stesso vale per gli altri passaggi di un’attività: aggiungere eventi, invitare persone o modificare una segnalazione Linear. Parla ti dice cosa succederà e un solo sì può autorizzare più operazioni.
+- Chiedi «cosa ho inviato?» per ascoltare il messaggio inviato.
+- Alcune operazioni richiedono ancora lo schermo, per esempio accedere, inviare un modulo o passare il lavoro a un collega. Parla te lo dice prima e mostra il pulsante sulla scheda.
+- Di’ «invia tutte quelle pronte» e The Machine nominerà tutti i destinatari in un’unica domanda. Un sì le invia tutte.
+- Dopo il sì, Parla mostra **Annulla** con un conto alla rovescia. Toccalo oppure di’ «annulla» o «aspetta».
+- Dopo l’invio, Parla dice «Inviato» e nell’attività compare **Inviato a**, con il destinatario e l’ora. Se l’invio non riesce, Parla ti spiega perché. Puoi chiedere «è stato inviato?» in qualsiasi momento: verifica, non tira a indovinare.
 
 Puoi anche toccare **Approva**.
 
@@ -73,29 +73,36 @@ Di’ «fallo» per avviare The Machine sull’attività, come con **Fallo**. Di
 
 ## Scegli una voce
 
-In **Impostazioni**, **Generale**, sotto **Input vocale**, scegli una **Voce** e tocca play per ascoltarla. **Cedar** è la voce predefinita. La voce Cove di ChatGPT non è disponibile.
+In **Impostazioni**, **Generale**, alla voce **Input vocale**, scegli una **Voce** e tocca il pulsante di riproduzione per ascoltarla. **Cedar** è la voce predefinita. La voce Cove di ChatGPT non è disponibile.
 
 ## Una registrazione nella chat
 
-Tutto quello che viene detto compare nella chat dell’attività, sotto la voce **Conversazione dal vivo**, per poterlo rileggere in seguito.
+Tutto quello che dici viene aggiunto alla chat dell’attività, sotto la voce **Conversazione dal vivo**, per poterlo rileggere in seguito.
 
-**Esercitati a voce** nel briefing di una riunione (una versione di anteprima, disattivata per impostazione predefinita) fa esercitare con una controparte simulata. Non conserva nulla e non può cercare informazioni né inviare contenuti ([Calendario](calendar.md)).
+**Esercitati a voce** in un briefing di riunione, una funzione sperimentale disattivata per impostazione predefinita, è un’eccezione: simula l’altra persona, non salva nulla e non può cercare informazioni né inviare messaggi ([Calendario](calendar.md)).
 
-## Cosa serve
+## Requisiti
 
-Parla dal vivo usa la voce di OpenAI, quindi la tua Machine deve avere una di queste opzioni:
+Su una Machine ospitata da noi, la conversazione dal vivo funziona con qualsiasi IA e include 60 minuti al mese.
 
-- Un accesso a ChatGPT: incluso nei piani che lo prevedono.
-- Una chiave API OpenAI: OpenAI addebita il costo al minuto e la barra te lo segnala. Se hai entrambe le opzioni, la tua Machine usa la chiave.
+- La prima volta, ti chiede se può inviare la tua voce a Microsoft Azure.
+- **Impostazioni**, **Generale**, **Input vocale** mostra i minuti rimasti. Parla ti avvisa quando ne restano 10.
+- I minuti si rinnovano il giorno 1. Fino ad allora, puoi comunque usare il microfono in una chat.
+- Se hai una chiave API di OpenAI, una volta esauriti i minuti inclusi Parla continua a usare la tua chiave. OpenAI addebita il costo al minuto e la barra te lo segnala.
 
-In **Impostazioni**, **Generale**, **Input vocale** puoi verificare se Parla dal vivo è pronto. Senza OpenAI, l’icona dell’onda non compare. Dopo un riavvio o un nuovo accesso, potrebbe volerci un minuto o due prima che ricompaia. L’audio passa direttamente dal browser a OpenAI.
+Sul tuo computer, la tua Machine ha bisogno di una di queste opzioni:
+
+- Accesso a ChatGPT: incluso nei piani che lo prevedono.
+- Una chiave API di OpenAI: OpenAI addebita il costo al minuto e la barra te lo segnala. Se hai entrambe le opzioni, la tua Machine usa la chiave.
+
+**Impostazioni**, **Generale**, **Input vocale** indica se la conversazione dal vivo è pronta. Se OpenAI non è disponibile, l’icona dell’onda non compare. Dopo un riavvio o un nuovo accesso, potrebbero volerci uno o due minuti prima che ricompaia. L’audio passa direttamente dal browser a OpenAI oppure a Microsoft Azure per i minuti inclusi.
 
 ## Se non funziona
 
 - **Il microfono è bloccato**: consenti l’accesso al microfono per questo sito nelle impostazioni del browser.
-- **Il microfono è disattivato per The Machine**: nell’app desktop, attivalo nelle impostazioni del computer. Su Mac: Impostazioni di Sistema, Privacy e sicurezza, Microfono.
-- **Impossibile avviare il microfono**: potrebbe essere in uso da un’altra app. Chiudi l’altra app e riprova.
-- **Impossibile avviare Parla dal vivo**: controlla l’accesso a ChatGPT o la chiave OpenAI e riprova.
-- **Parla ha impiegato troppo tempo ad avviarsi**, oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
-- **Parla dal vivo ha perso la connessione**: riavvia la conversazione. Quello che hai detto resta nella chat.
+- **Il microfono è disattivato per The Machine**: nell’app desktop, attivalo dalle impostazioni del computer. Su Mac: Impostazioni di Sistema, Privacy e sicurezza, Microfono.
+- **Impossibile avviare il microfono**: potrebbe essere in uso da un’altra app. Chiudi quell’app e riprova.
+- **Impossibile avviare la conversazione dal vivo**: controlla il tuo accesso a ChatGPT o la chiave OpenAI e riprova.
+- **L’avvio della conversazione ha richiesto troppo tempo** oppure l’IA sulla tua Machine **non risponde**: riprova tra un minuto.
+- **La conversazione dal vivo ha perso la connessione**: avviala di nuovo. Quello che hai detto resta nella chat.
 - Se dice che non riesce a capire le tue parole, controlla il microfono oppure scrivi nella chat.
