@@ -79,6 +79,24 @@ class OnceTest(test_own_loop.Base):
         self.assertIn('purpose=first_pass thinking=low left=engine:', log.output[0])
         self.assertNotIn('secret', log.output[0])
 
+    def test_more_at_once_than_there_is_room_for(self):
+        """OpenClaw takes it at once. Where that is off nobody else would, so it waits for a place, for half its time at most."""
+        fake = FakeModel([says('Yes.')])
+        config = self.app(fake).config
+        with mock.patch.object(model_key, 'FREE', threading.BoundedSemaphore(1)):
+            model_key.FREE.acquire()
+            began = time.monotonic()
+            with self.assertRaisesRegex(Down, '^busy$'):
+                once.run(config, 'Which?', engine=self.engine, timeout=60)
+            self.assertLess(time.monotonic() - began, 5)
+            config['openclaw_off'] = True
+            with self.assertRaisesRegex(Down, '^busy$'):
+                once.run(config, 'Which?', engine=self.engine, timeout=0.2)
+            threading.Timer(0.3, model_key.FREE.release).start()
+            self.assertEqual(once.run(config, 'Which?', engine=self.engine, timeout=60), 'Yes.')
+            self.assertTrue(model_key.FREE.acquire(blocking=False))  # given back
+        self.assertEqual(len(fake.asked), 1)
+
     def test_a_picture(self):
         """To a model that is known to see; else nothing is sent and today's way reads it."""
         fake = FakeModel([says('A receipt.')])
