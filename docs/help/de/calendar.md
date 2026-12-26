@@ -5,7 +5,7 @@ summary: Die kommende Woche auf einen Blick: Meetings, fällige Aufgaben, zurüc
 covers: tab:calendar
 code: dashboard.html, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/briefings/rehearsal.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
 order: 1
-translated: 6d364ba0821a501c
+translated: 7157c7ccb8e64e7f
 ---
 ## Was angezeigt wird
 
@@ -13,155 +13,157 @@ Deine Tage ab heute mit:
 
 - Meetings aus den Kalendern, die du verbunden hast,
 - Aufgaben, die an diesem Tag fällig sind, und zurückgestellten Aufgaben an dem Tag, an dem sie wieder anstehen,
-- Nachfragen zu übergebenen Aufgaben,
-- Versprechen mit Datum,
-- [Reisen und Events](calendar.md#trips-and-events) aus Buchungs- und Ticketmails.
+- Nachfassnachrichten zu übergebenen Aufgaben,
+- Versprechen mit einem Datum,
+- [Reisen und Veranstaltungen](calendar.md#trips-and-events) aus deinen Buchungs- und Ticket-Mails.
 
-Ein Meeting in zwei Kalendern wird nur einmal angezeigt. Ein Kalender, den jemand mit dir geteilt hat, zeigt die Termine der Person abgeblendet und mit ihrem Vornamen an. Diese Termine werden nie zu einer Aufgabe. Ganztägige und mehrtägige Termine werden an jedem betroffenen Tag als ganztägig angezeigt. Eine Reise steht in der Agenda an jedem ihrer Tage zuerst. In der Wochen- und Monatsansicht erscheint sie als ein Balken über die Reisetage, zum Beispiel „Reise nach Lissabon“.
+Ein Meeting in zwei Kalendern wird nur einmal angezeigt. Ein Kalender, den jemand mit dir geteilt hat, zeigt die Termine dieser Person ausgegraut und mit ihrem Vornamen an. Aus diesen Terminen entstehen nie Aufgaben. Ganztägige und mehrtägige Termine werden an jedem Tag, den sie umfassen, als ganztägig angezeigt. In der Agenda steht eine Reise an jedem ihrer Tage ganz oben. In der Wochen- und Monatsansicht erscheint sie als ein Balken über die betreffenden Tage, zum Beispiel „Reise nach Lissabon“.
 
-Ein gemeinsamer Plan ist ein Versprechen, das mit „Mit“ und dem Namen der anderen Person markiert ist. Ein Versprechen zu einem Meeting an diesem Tag mit derselben Person erscheint in der Zeile des Meetings.
+Ein gemeinsamer Plan ist ein Versprechen, das mit „Mit“ und dem Namen der anderen Person gekennzeichnet ist. Ein Versprechen zu einem Meeting an diesem Tag mit derselben Person steht in der Zeile dieses Meetings.
 
-**Überfällig** steht an erster Stelle. Bei einem Meeting mit einer offenen Aufgabe wird **Vorbereitung bereit**, **Wird vorbereitet**, während The Machine daran arbeitet, oder **Aufgabe** angezeigt. Eine Aufgabe, die erledigt zu sein scheint (du hast bereits geantwortet oder ein Durchlauf hat sie als erledigt erkannt), wird nicht als **Fällig** angezeigt.
+**Überfällig** steht ganz oben. Bei einem Meeting mit einer offenen Aufgabe wird **Vorbereitung bereit**, **Wird vorbereitet**, während The Machine daran arbeitet, oder **Aufgabe** angezeigt. Eine Aufgabe, die erledigt zu sein scheint (du hast bereits geantwortet oder der Durchlauf hat festgestellt, dass sie erledigt ist), wird nicht als **Fällig** angezeigt.
 
 ## Agenda, Woche oder Monat
 
-- **Agenda** zeigt die einzelnen Tage. Scrolle nach unten zu späteren Tagen oder nach oben (oder wähle **Frühere Tage anzeigen**) zu früheren Tagen. Die Ansicht reicht bis eine Woche vor dem Verbinden deines Kalenders zurück. Oben steht eine Zeile mit dem Startdatum. Sobald der [Verlauf](history.md) geladen ist, reicht sie etwa ein Jahr zurück.
-- **Woche** zeigt eine Übersicht von Montag bis Sonntag. Auf dem Handy werden drei Tage angezeigt.
-- **Monat** zeigt den ganzen Monat. Am Computer werden bis zu drei Einträge pro Tag angezeigt, auf dem Handy Punkte. Tippe auf einen Tag, um seine Einträge zu sehen.
+- **Agenda** zeigt die einzelnen Tage. Scrolle nach unten zu späteren Tagen oder nach oben zu früheren Tagen. Du kannst auch **Frühere Tage anzeigen** wählen. Die Ansicht reicht bis zu einer Woche vor dem Zeitpunkt zurück, an dem du deinen Kalender verbunden hast. Oben steht, ab welchem Tag die Ansicht beginnt. Sobald dein [Verlauf](history.md) geladen ist, reicht sie ungefähr ein Jahr zurück.
+- **Woche** zeigt eine Ansicht von Montag bis Sonntag. Auf dem Handy werden drei Tage angezeigt.
+- **Monat** zeigt den ganzen Monat. Auf einem Computer werden bis zu drei Einträge pro Tag angezeigt. Auf dem Handy siehst du Punkte. Tippe darauf, um die Termine des Tages aufzurufen.
 
 Mit **Heute**, ‹ und › oben wechselst du zwischen Wochen oder Monaten. Die gewählte Ansicht wird auf diesem Gerät gespeichert.
 
-In der Wochenübersicht stehen Termine zur selben Zeit nebeneinander, bleiben aber lesbar. Weitere Termine werden als **+N** angezeigt. Tippe darauf, um den Tag in der Agenda zu öffnen.
+In der Wochenansicht stehen Termine zur selben Zeit nebeneinander, sodass jeder lesbar bleibt. Die übrigen Termine werden als **+N** angezeigt. Damit öffnest du den betreffenden Tag in der Agenda.
 
-## Eintrag öffnen
+## Etwas öffnen
 
-Klicke auf eine Zeile, um den Chat zur Aufgabe, das Versprechen, die Reise oder das Event oder das Meeting zu öffnen. Ein Meeting, das du hier nicht ändern kannst, zum Beispiel das einer anderen Person oder eines mit Gästen, zeigt seine Details: wann, wo und wer. Personen, die dein Graph kennt, sowie die Organisationen und Projekte, zu denen das Meeting gehört, sind mit ihren Seiten verknüpft. Wird eine eingeladene Person ohne Namen angezeigt, erscheint stattdessen der Name, den dein Graph für sie gespeichert hat, oder ihre Adresse.
+Klicke auf eine Zeile, um den Chat zur Aufgabe, das Versprechen, die Reise oder Veranstaltung oder das Meeting zu öffnen. Bei einem Meeting, das du hier nicht ändern kannst, etwa weil es jemand anderem gehört oder Gäste hat, werden die Details angezeigt: wann, wo und wer. Personen, die dein Graph kennt, sowie die Organisationen und Projekte, zu denen das Meeting gehört, sind mit ihren jeweiligen Seiten verlinkt. Wird jemand in der Einladung nicht namentlich genannt, erscheint der Name, den dein Graph für die Person kennt, oder andernfalls ihre Adresse.
 
-Bei einem Meeting mit einer Aufgabe öffnet die Zeile das Meeting. Über die Bezeichnung (**Aufgabe**, **Vorbereitung bereit**) öffnest du die Aufgabe. Auf dem Handy öffnest du das Meeting und tippst unter **Aufgabe** auf die Aufgabe.
+Bei einem Meeting mit einer Aufgabe öffnet ein Klick auf die Zeile das Meeting. Über die Bezeichnung (**Aufgabe**, **Vorbereitung bereit**) öffnest du die Aufgabe. Auf dem Handy öffnest du das Meeting und tippst unter **Aufgabe** auf die Aufgabe.
 
-Über **In Google Calendar öffnen** (oder **In Outlook öffnen**) im Menü **⋮** oben rechts öffnest du den Termin dort. Das Öffnen ändert nichts.
+**In Google Calendar öffnen** (oder **In Outlook öffnen**) im Menü **⋮** oben rechts öffnet den Termin dort. Das ändert nichts.
 
 Ein für ein Meeting gebuchter Besprechungsraum wird unter „Wo“ angezeigt, nie als Person oder in deinem Graph.
 
-Ein Meeting-Link wird mit dem jeweiligen Dienst angezeigt, zum Beispiel Zoom, Google Meet oder Teams, oder als **Videoanruf**. Öffne das Meeting, um teilzunehmen.
+Ein Meeting-Link wird mit dem Namen des Dienstes angezeigt, etwa Zoom, Google Meet oder Teams, oder als **Videoanruf**. Öffne das Meeting, um teilzunehmen.
 
-Dateien, die an eine Google Calendar-Einladung angehängt sind, werden unter **Dateien** angezeigt. Jede Datei ist mit ihrem Speicherort verknüpft. Deine Machine speichert nur den Titel und den Link, nie die Datei.
+Dateien, die an eine Google Calendar-Einladung angehängt sind, werden unter **Dateien** angezeigt. Jede Datei ist mit ihrem Speicherort verlinkt. Deine Machine speichert nur den Titel und den Link, nicht die Datei.
 
-## Reisen und Events
+## Reisen und Veranstaltungen
 
-Wenn eine Flug-, Hotel-, Ferienhaus-, Zug-, Bus-, Fähr-, Mietwagen-, Taxi- oder Flughafenparkplatzbuchung in deinem Postfach eingeht, fügt deine Machine sie einer Reise hinzu. Buchungen für eine Reise werden in einer Reise zusammengefasst, auch wenn sie aus verschiedenen Postfächern stammen: die Zugfahrt zum Flughafen, die Flüge, das Auto, die Unterkunft und die Rückreise. Buchungen werden zusammengefasst, wenn sich ihre Tage überschneiden oder eine direkt an die andere anschließt.
+Wenn eine Flug-, Hotel-, Ferienhaus-, Zug-, Bus-, Fähr-, Mietwagen-, Taxi- oder Flughafenparkplatzbuchung in deinem Posteingang eingeht, fügt deine Machine sie einer Reise hinzu. Buchungen für dieselbe Reise werden zu einer Reise zusammengefasst, egal aus welchem deiner Postfächer sie stammen: die Zugfahrt zum Flughafen, die Flüge, das Auto, die Unterkunft und die Rückreise. Buchungen werden zusammengeführt, wenn sich ihre Tage überschneiden oder eine direkt an die andere anschließt.
 
-Die Reise wird als ein Balken über ihre Tage angezeigt. Öffne sie, um die einzelnen Buchungen in zeitlicher Reihenfolge mit Uhrzeiten, Adresse, Buchungscode und Sitzplatz zu sehen.
+Die Reise wird als ein Balken über die betreffenden Tage angezeigt. Öffne sie, um die einzelnen Buchungen chronologisch mit Uhrzeiten, Adresse, Buchungscode und Sitzplatz zu sehen.
 
-Tickets für ein Konzert, ein Spiel, ein Festival oder eine Konferenz werden zu einem Event pro Veranstaltung. Angezeigt werden der Ort, der Buchungscode, der Sitzplatz und die Anzahl der Tickets. Eine zweite Bestellung für dasselbe Event wird demselben Event hinzugefügt. Ein Event, das über dein Arbeits-Postfach gebucht wurde, ist Arbeit, ansonsten ist es privat. Tickets für etwas, das während einer Reise stattfindet, werden stattdessen der Reise hinzugefügt.
+Tickets für ein Konzert, ein Spiel, ein Festival oder eine Konferenz ergeben jeweils eine Veranstaltung mit Ort, Buchungscode, Sitzplatz und Anzahl der Tickets. Eine zweite Bestellung für dieselbe Veranstaltung wird derselben Veranstaltung hinzugefügt. Eine Veranstaltung, die über dein geschäftliches Postfach gebucht wurde, ist geschäftlich, andernfalls privat. Tickets für etwas, das während einer Reise stattfindet, werden stattdessen der Reise hinzugefügt.
 
-Bei einer bevorstehenden Reise zeigt deine Machine an, was noch fehlt, zum Beispiel **Für 2 Nächte keine Unterkunft gebucht** oder dass für die Fahrt vom Flughafen zum Hotel nichts gebucht ist. Diese Zeilen sind abgeblendet und mit **Keine Buchung** markiert. Bei einer Reise ohne Übernachtungen gibt es keinen Hinweis zu Nächten.
+Bei einer bevorstehenden Reise weist deine Machine auf fehlende Buchungen hin, zum Beispiel mit **Keine Unterkunft für 2 Nächte gebucht** oder dem Hinweis, dass nichts für die Fahrt vom Flughafen zum Hotel gebucht wurde. Diese Zeilen sind ausgegraut und mit **Keine Buchung** gekennzeichnet. Bei einer Reise ganz ohne Unterkunft gibt es keinen Hinweis auf fehlende Nächte.
 
-- In jeder Zeile steht, von wem die Buchung stammt, zum Beispiel **Von Example Tickets**. Öffne sie, um die zugehörige Mail aufzurufen.
-- Wenn aus der Mail eine Aufgabe entstanden ist, zum Beispiel das Bezahlen der Tickets, öffnet **Aufgabe öffnen** sie.
-- Bei einer geänderten Buchung wird die Zeile aktualisiert. Eine stornierte Buchung wird entfernt. Wenn alle Buchungen storniert sind, wird auch die Reise oder das Event entfernt.
-- Buchungen für andere Personen, zum Beispiel der weitergeleitete Flug einer Kollegin oder eines Kollegen, erscheinen nicht in deinen Reisen.
+- Jede Zeile nennt, von wem die Buchung stammt, zum Beispiel **Von Example Tickets**, und öffnet die entsprechende Mail.
+- Wenn aus der Mail eine Aufgabe entstanden ist, etwa die Tickets zu bezahlen, wird sie über **Aufgabe öffnen** angezeigt.
+- Eine geänderte Buchung aktualisiert die entsprechende Zeile. Eine stornierte Buchung wird entfernt. Wenn alle Buchungen storniert sind, wird auch die Reise oder Veranstaltung entfernt.
+- Eine Buchung für jemand anderen, etwa der Flug einer Kollegin, den sie an dich weitergeleitet hat, wird nicht deinen Reisen hinzugefügt.
 
-Die meisten Bestätigungen enthalten ihre Details in einem Format, das deine Machine ohne KI lesen kann. Bei Buchungen, die das nicht tun, etwa weitergeleiteten Mails oder kleinen Buchungsseiten, liest dein [Modell](model.md) die Mail im Hintergrund, einige auf einmal. In der Nähe deines Nutzungslimits wartet es. Buchungsmails aus dem Jahr des [Verlaufs](history.md), das deine Machine speichert, werden im Hintergrund gelesen, sobald der Verlauf geladen ist.
+Die meisten Bestätigungen enthalten ihre Details in einem Format, das deine Machine ohne KI lesen kann. Bei Bestätigungen, die das nicht tun, etwa weitergeleiteten Mails oder Mails von kleinen Buchungsseiten, liest dein [Modell](model.md) die Mail im Hintergrund, einige auf einmal. Wenn du dich deinem Nutzungslimit näherst, wartet es. Buchungs-Mails aus dem Jahr deines [Verlaufs](history.md), das deine Machine speichert, werden im Hintergrund gelesen, sobald dieser Verlauf geladen ist.
 
-## Meetingnotizen und Transkript
+## Meeting-Notizen und Transkript
 
-Die Details eines Meetings bestehen aus zwei Teilen. **Notizen** sind die Zusammenfassung: Entscheidungen und Aufgaben. Das **Transkript** enthält wortwörtlich, was gesagt wurde. Es ist zunächst eingeklappt und zeigt seine Länge an. Mit **Anzeigen** öffnest du es.
+Die Details eines Meetings bestehen aus zwei Teilen. **Notizen** enthalten die Zusammenfassung: Entscheidungen und Aufgaben. Das **Transkript** enthält wortwörtlich, was gesagt wurde. Es ist zunächst eingeklappt und zeigt an, wie lange es ist. Über **Anzeigen** kannst du es öffnen.
 
-Wenn die Inhalte nicht geladen werden, versucht die App es etwa eine halbe Minute lang automatisch erneut. Tippe danach auf **Erneut versuchen**.
+Wenn die Inhalte nicht geladen werden, versucht die App es etwa eine halbe Minute lang automatisch erneut. Danach kannst du auf **Erneut versuchen** tippen.
 
-Für beide gibt es jeweils **Notizen hinzufügen** oder **Transkript hinzufügen**, **Datei hochladen** für eine Markdown- oder Textdatei, **Bearbeiten** und **Entfernen** (zweimal tippen). Inhalte bleiben jeweils dort, wo du sie hinzugefügt hast. Bei einem Meeting, das du ändern kannst, öffnet **Notizen** unter dem Formular die Notizen.
+Für Notizen und Transkript gibt es jeweils eigene Optionen: **Notizen hinzufügen** oder **Transkript hinzufügen**, **Datei hochladen** für eine Markdown- oder Textdatei sowie **Bearbeiten** und **Entfernen**. Tippe zum Entfernen zweimal. Was du zu einem Teil hinzufügst, bleibt dort. Bei einem Meeting, das du ändern kannst, öffnest du die Notizen über **Notizen** unter dem Formular.
 
-Wenn [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) oder [Notion](notion.md) verbunden ist, werden die Notizen des jeweiligen Dienstes unter „Notizen“ und das Transkript unter „Transkript“ angezeigt. Sie sind mit **Von Zoom**, **Von Google Meet**, **Aus Teams**, **Von Granola**, **Von Fireflies** oder **Aus Notion** gekennzeichnet. Sie ersetzen nie deine eigenen Inhalte. Wenn beide vorhanden sind, werden beide angezeigt.
+Wenn [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) oder [Notion](notion.md) verbunden ist, werden die jeweiligen Notizen unter „Notizen“ und das Transkript unter „Transkript“ angezeigt. Sie sind mit **Von Zoom**, **Von Google Meet**, **Aus Teams**, **Von Granola**, **Von Fireflies** oder **Aus Notion** gekennzeichnet. Sie ersetzen nie deine eigenen Inhalte. Wenn beides vorhanden ist, wird beides angezeigt.
 
-Notizen können auch im Kalendereintrag des Meetings selbst stehen, nachdem das Meeting begonnen hat, oder per Mail von Zoom oder Gemini eingehen. Nach dem Meeting erstellt The Machine daraus nur dann Aufgaben, wenn klare nächste Schritte festgehalten sind. Kommen dieselben Notizen auf zwei Wegen an, wird daraus eine Aufgabe mit dem Meeting als Quelle: „Quelle: Notizen aus“ dem Meeting.
+Notizen können auch im zugehörigen Kalendereintrag des Meetings stehen, nachdem es begonnen hat, oder per Mail von Zoom oder Gemini eingehen. Nach dem Meeting erstellt The Machine daraus nur dann Aufgaben, wenn die nächsten Schritte eindeutig sind. Dieselben Notizen, die auf zwei Wegen eingehen, ergeben eine einzige Aufgabe. Als Quelle ist das Meeting angegeben: „Quelle: Notizen von“ dem Meeting.
 
-Versprechen, die dir in einem Meeting gegeben werden, zählen ebenfalls, auch in Notizen, die ein Teammitglied weiterleitet. Zwei Dinge werden zuerst geprüft: Wenn jemand, mit dem du noch nie zu tun hattest, behauptet, du hättest kostenloser Arbeit, einem niedrigeren Preis oder einer Zahlung zugestimmt, sowie Aufforderungen, etwas an eine Adresse zu senden, die du noch nie verwendet hast.
+Auch Versprechen, die in einem Meeting für dich gemacht werden, zählen. Das gilt auch für Notizen, die dir ein Teammitglied weiterleitet. Bei zwei Dingen wird zuerst nachgefragt: wenn jemand, mit dem du noch nie zu tun hattest, behauptet, du hättest kostenloser Arbeit, einem niedrigeren Preis oder einer Zahlung zugestimmt, sowie bei einer Aufforderung, Dinge an eine Adresse zu senden, die du noch nie verwendet hast.
 
-Wenn Notizen oder ein Transkript zu einem Meeting eingehen, erstellt The Machine automatisch eigene Notizen, gekennzeichnet mit **The Machine mit Kontext**. Sie werden neben deinen und den Notizen der App angezeigt und ersetzen diese nicht.
+Wenn Notizen oder ein Transkript zu einem Meeting eingehen, erstellt The Machine automatisch eigene Notizen, die mit **The Machine mit Kontext** gekennzeichnet sind. Sie werden neben deinen und den Notizen der App angezeigt und ersetzen diese nie.
 
-Sie enthalten eine kurze Zusammenfassung, Entscheidungen und Aufgaben mit den jeweils zuständigen Personen in der Sprache des Meetings. Dazu kommen ein oder zwei Abschnitte, die zur Art des Meetings passen, zum Beispiel Einwände bei einem Verkaufsgespräch. Damit Namen und Rollen stimmen, liest The Machine das Transkript (oder, falls keines vorhanden ist, die Notizen der App), wer laut deinem Graph eingeladen war, frühere Meetings mit diesen Personen und offene Versprechen.
+Sie enthalten eine kurze Zusammenfassung, Entscheidungen und Aufgaben mit den jeweils Verantwortlichen in der Sprache des Meetings sowie ein oder zwei Abschnitte, die zur Art des Meetings passen, zum Beispiel Einwände bei einem Verkaufsgespräch. Damit Namen und Rollen stimmen, liest The Machine das Transkript (oder die Notizen der App), wer laut deinem Graph eingeladen war, frühere Meetings mit diesen Personen und offene Versprechen.
 
-Falsch verstandene Namen aus dem Transkript werden so geschrieben, wie sie in deinem Graph stehen. Wenn sich The Machine nicht sicher ist, sagt sie das dazu: „Dentrion (wahrscheinlich Deltrian)“. Personen, die im Transkript nicht benannt werden, bekommen nur dann einen Namen, wenn klar ist, wer sie sind. Ein Beruf oder eine Organisation, die im Meeting genannt wird, erscheint unter **Personen** und wird von deinem Graph gelernt.
+Namen, die im Transkript falsch erkannt wurden, werden so geschrieben, wie dein Graph sie kennt. Wenn The Machine sich nicht sicher ist, sagt sie das dazu: „Dentrion (wahrscheinlich Deltrian)“. Personen ohne Namen bekommen nur dann einen Namen, wenn klar ist, wer sie sind. Der im Meeting genannte Beruf oder die Organisation einer Person wird unter **Personen** angezeigt und in deinem Graph gespeichert.
 
-Unter **Mit dem Deck abgeglichen** werden Zahlen, Namen oder Fakten aufgeführt, die im Meeting anders genannt wurden als in einer geteilten Datei. Geprüft werden Dateien, die ungefähr zum Meeting-Zeitpunkt mit den Gästen per Mail verschickt wurden, sowie deine eigenen passenden Dokumente aus [Docs](docs.md), [Notion](notion.md) oder [Obsidian](obsidian.md). Die geprüften Dateien werden benannt.
+Unter **Mit dem Deck abgeglichen** werden Zahlen, Namen oder Fakten aufgelistet, die im Meeting genannt wurden, aber laut einer geteilten Datei nicht stimmen. Dabei werden Dateien überprüft, die rund um das Meeting mit den Gästen per Mail verschickt wurden, sowie passende Dokumente von dir aus [Docs](docs.md), [Notion](notion.md) oder [Obsidian](obsidian.md). Die überprüften Dateien werden aufgeführt.
 
-Die Funktion läuft einmal pro Meeting mit deinem günstigeren Hintergrundmodell und innerhalb deiner Nutzungslimits. Während die Notizen erstellt werden, wird im Meeting **Notizen werden geschrieben…** angezeigt. Falls das nicht klappt, steht **Erneut versuchen** zur Verfügung.
+Das passiert einmal pro Meeting, mit deinem günstigeren Hintergrundmodell und innerhalb deiner Nutzungslimits. Während die Notizen erstellt werden, steht beim Meeting **Notizen werden geschrieben…**. Wenn das nicht klappt, kannst du es über **Erneut versuchen** noch einmal probieren.
 
-The Machine kann die Notizen auch hinzufügen. Bitte sie in einer Aufgabe darum, zum Beispiel: „Füge dieses Transkript zum heutigen Board-Meeting hinzu.“ Ein Transkript kommt unter „Transkript“, eine Zusammenfassung unter „Notizen“. Bei einem Meeting mit solchen Inhalten wird im Kalender **Notizen** oder **Transkript** angezeigt.
+Du kannst sie auch von The Machine hinzufügen lassen. Frag in einer Aufgabe danach, zum Beispiel: „Füge dieses Transkript zum heutigen Board-Meeting hinzu.“ Ein Transkript wird unter „Transkript“ gespeichert, eine Zusammenfassung unter „Notizen“. Bei einem Meeting mit solchen Inhalten steht im Kalender **Notizen** oder **Transkript**.
 
-The Machine liest beides, um Nachfassnachrichten zum Meeting zu erstellen. Sie sind wie das Meeting als Arbeit oder privat gekennzeichnet und werden nur dann deinem Team zugewiesen, wenn auch das Meeting deinem Team zugewiesen ist.
+The Machine liest beides, um die Nachfassnachrichten zum Meeting zu erstellen. Sie sind wie das Meeting geschäftlich oder privat und werden nur dann deinem Team zugewiesen, wenn das Meeting ebenfalls dem Team zugewiesen ist.
 
-Ein Meeting lässt sich überall mit denselben Details öffnen, egal ob du es in einer Chronik, in einer Nachrichtensuche oder als Quelle einer Aufgabe findest. Über **Ursprüngliche Einladung** im Menü **⋮** oben rechts wird die Einladung so angezeigt, wie sie eingegangen ist. Auf dem Handy wird sie als eigener Bildschirm geöffnet. Mit **Zurück** oben links oder der Zurück-Funktion deines Handys kehrst du zur vorherigen Ansicht zurück.
+Ein Meeting wird mit diesen Details überall geöffnet, wo du es findest: in einer Zeitleiste, in einer Nachrichtensuche oder als Quelle einer Aufgabe. Über **Ursprüngliche Einladung** im Menü **⋮** oben rechts siehst du die Einladung so, wie sie eingegangen ist. Auf dem Handy wird sie auf einem eigenen Bildschirm geöffnet. Über **Zurück** oben links oder die Zurück-Funktion deines Handys kehrst du zur vorherigen Ansicht zurück.
 
-## Ein Event hinzufügen oder ändern
+## Termin hinzufügen oder ändern
 
-Deinen eigenen Google-Kalender kannst du hier ändern. Outlook und andere Kalender werden nur angezeigt. Mit **Neuer Termin** fügst du einen Termin hinzu (auf dem Handy findest du die Option unter **+** in der oberen Leiste): Wähle den Kalender, einen Titel und die Uhrzeit. Klicke auf einen Termin ohne Gäste in diesem Kalender, um ihn zu ändern oder über **Löschen** zu entfernen (zweimal tippen).
+Deinen eigenen Google-Kalender kannst du hier ändern. Outlook-Kalender und andere Kalender sind nur sichtbar. Über **Neuer Termin** fügst du einen Termin hinzu. Auf dem Handy findest du die Option unter **+** in der oberen Leiste. Wähle den Kalender, einen Titel und eine Uhrzeit aus. Klicke auf einen Termin ohne Gäste in diesem Kalender, um ihn zu ändern oder über **Löschen** zu entfernen. Tippe zum Löschen zweimal.
 
-Unter **Wo** werden während der Eingabe Orte vorgeschlagen: zuerst Orte, die du bereits verwendet hast, und deine Organisationen, dann Adressen von [OpenStreetMap](https://www.openstreetmap.org), einer kostenlosen Karte. Nur die eingegebenen Wörter werden zur Suche gesendet. Wähle einen Vorschlag aus oder behalte deinen eigenen Text.
+Unter „Wo“ werden beim Tippen Orte vorgeschlagen: zuerst Orte, die du bereits verwendet hast, und deine Organisationen, danach Adressen von [OpenStreetMap](https://www.openstreetmap.org), einer kostenlosen Karte. Nur die Wörter, die du eingibst, werden zur Suche übermittelt. Wähle einen Vorschlag aus oder lass deinen eigenen Text stehen.
 
 Mit einer selbst gehosteten Machine kannst du auch eine eigene Photon-Adresssuche auswählen oder sie ausschalten: `place_search` in `config.json`.
 
-Mit **Einladen** fügst du Personen aus deinem Graph oder beliebige E-Mail-Adressen hinzu. Die Option gibt es nur in deinem eigenen Kalender. Über der Schaltfläche werden die eingeladenen Personen aufgelistet. Die Schaltfläche zeigt ihre Anzahl an: **Hinzufügen und 2 einladen**. Google verschickt die Einladungen erst, wenn du darauf tippst. Ohne Gäste wird niemand eingeladen oder über Änderungen informiert.
+Über **Einladen** kannst du Personen aus deinem Graph oder beliebige E-Mail-Adressen hinzufügen. Diese Option gibt es nur in deinem eigenen Kalender. Über der Schaltfläche werden die eingeladenen Personen aufgeführt. Die Schaltfläche zeigt ihre Anzahl an: **Hinzufügen und 2 einladen**. Google verschickt die Einladungen erst, wenn du darauf tippst. Ohne Gäste wird niemand eingeladen oder über Änderungen benachrichtigt.
 
-Eine Aufgabe kann ebenfalls eine Änderung vorschlagen, zum Beispiel einen Abholtermin. Sie zeigt genau, was geändert wird. Erst wenn du auf **Hinzufügen**, **Speichern** oder **Löschen** tippst, wird die Änderung vorgenommen.
+Eine Aufgabe kann auch eine Änderung vorschlagen, zum Beispiel einen Abholtermin. Sie zeigt genau an, was geändert wird. Die Änderung erfolgt erst, wenn du auf **Hinzufügen**, **Speichern** oder **Löschen** tippst.
 
 Noch keine Meetings? Wenn kein Kalender verbunden ist, öffnet **Kalender verbinden** die Verbindungen. Verbinde [Google Kalender](google-calendar.md), [Outlook Calendar](microsoft.md) oder [einen anderen Kalender](other-calendars.md).
 
 ## Überschneidungen mit deinem anderen Kalender
 
-Wenn sich ein Arbeitsmeeting mit einem Termin in deinem privaten Kalender überschneidet oder umgekehrt, erstellt The Machine eine Aufgabe zum neueren der beiden Termine. Sie kann einen kurzen Entwurf schreiben, um den Termin zu verschieben, oder vorschlagen, ihn abzusagen. Nichts wird verschickt, bevor du es freigibst.
+Wenn sich ein geschäftliches Meeting mit etwas in deinem privaten Kalender überschneidet oder umgekehrt, erstellt The Machine eine Aufgabe zum späteren der beiden Termine. Sie kann einen kurzen Text verfassen, um den Termin zu verschieben, oder anbieten, ihn abzusagen. Nichts wird verschickt, bevor du es bestätigst.
 
-Überschneidet sich ein Termin mit mehreren anderen, wird eine Aufgabe dazu erstellt. Solange sie offen ist, werden neue Überschneidungen hinzugefügt. Sobald sie erledigt oder verworfen ist, wird sie nur durch ein später erstelltes oder geändertes Meeting wieder geöffnet.
+Überschneidet sich ein Termin mit mehreren anderen, gibt es eine einzige Aufgabe zu diesem Termin. Solange sie offen ist, werden neue Überschneidungen hinzugefügt. Sobald sie erledigt oder verworfen ist, wird sie nur durch ein Meeting erneut erstellt, das später angelegt oder geändert wurde.
 
-Ganztägige, freie und vorläufige Termine zählen nie. Jede Überschneidung wird nur einmal berücksichtigt. Auch Googles Arbeitsort, Fokuszeit und Abwesenheitsnotizen zählen nicht. Das gilt ebenfalls für einen selbst erstellten Block mit anderen Meetings, zum Beispiel einem Bürotag: Nur die Meetings darin können sich überschneiden. Ein Block ohne andere Personen und ohne Meetings, zum Beispiel ein Flug, kann sich dagegen mit einem Termin überschneiden, an dem andere Personen teilnehmen.
+Ganztägige, freie und vorläufige Termine zählen nie. Jede Überschneidung wird nur einmal erfasst. Auch Googles Arbeitsort, Fokuszeit und Abwesenheit zählen nicht. Ebenso wenig ein selbst erstellter Block, der andere Meetings enthält, etwa ein Bürotag. Nur die darin enthaltenen Meetings können sich überschneiden. Ein Block ohne weitere Personen und ohne Meetings, etwa ein Flug, kann sich dagegen mit einem Termin überschneiden, an dem andere beteiligt sind.
 
-Eine Arbeitsaufgabe weist nur auf einen Konflikt hin, damit dein Team den privaten Termin nie sieht. Nur du siehst, womit er sich überschneidet: zuerst die beiden ersten Termine, danach die Anzahl weiterer Termine. Eine Aufgabe, mit der du nichts gemacht hast, wird automatisch geschlossen, wenn die Überschneidung zu einer anderen Aufgabe gehört oder doch keine Überschneidung war.
+Eine geschäftliche Aufgabe weist nur auf einen Konflikt hin, damit dein Team den privaten Termin nie sieht. Nur du siehst, womit er sich überschneidet: zuerst die beiden ersten Termine, danach die Anzahl der weiteren. Eine Aufgabe, mit der du nichts gemacht hast, wird automatisch geschlossen, wenn die Überschneidung bereits zu einer anderen Aufgabe gehört oder gar keine war.
 
 ## Bereit für deine Meetings
 
-Vor einem Meeting mit Personen außerhalb deines Unternehmens erstellt The Machine eine Aufgabe: **Vorbereiten auf** das Meeting. Sie enthält eine kurze Zusammenfassung:
+Vor einem Meeting mit Personen außerhalb deines Unternehmens erstellt The Machine eine Aufgabe: **Vorbereiten auf** das Meeting. Sie enthält eine kurze Übersicht:
 
-- **Wer:** Wer die Personen sind, basierend auf deinem Graph. Wenn bekannt, ergänzt The Machine Informationen zu ihrem Hintergrund.
-- **Organisation:** Was ihr Unternehmen macht, für wen und zu welchem Preis, wenn das für das Meeting relevant ist.
-- **Bisher:** Was ihr besprochen, gefragt und angeboten habt und wie der aktuelle Stand ist. Nach dem Meeting werden die entsprechenden Nachrichten als Quellen der Aufgabe angezeigt.
-- **Früher vereinbart:**, **Seitdem geändert:** und **Noch offen:** Was aus früheren Meetings mit denselben Personen hervorgegangen ist. Jede Zeile verweist auf das entsprechende Meeting oder die Nachricht.
-- **Offene Versprechen:** Was du oder die anderen Personen noch erledigen müssen, basierend auf den Versprechen auf deiner Machine.
-- **Offene Fragen:** Was noch unbeantwortet ist.
-- **Entscheiden oder mitbringen:** Was geklärt oder mitgebracht werden muss und was den anderen wahrscheinlich wichtig ist.
+- **Wer:** wer die Personen sind, laut deinem Graph, mit Informationen zu ihrem Hintergrund, sofern bekannt.
+- **Organisation:** was ihr Unternehmen macht, für wen und zu welchem Preis, sofern das für das Meeting wichtig ist.
+- **Bisher:** was ihr besprochen, gefragt und angeboten habt und wo die Dinge stehen. Nach dem Meeting sind diese Nachrichten die Quellen der Aufgabe.
+- **Früher vereinbart:**, **Seitdem geändert:** und **Noch offen:** die Ergebnisse früherer Meetings mit denselben Personen. Zu jeder Zeile gehört das Meeting oder die Nachricht, aus der sie stammt.
+- **Offene Versprechen:** was du oder die anderen noch schulden, basierend auf den Versprechen in deiner Machine.
+- **Offene Fragen:** was noch unbeantwortet ist.
+- **Entscheiden oder mitbringen:** was zu klären oder mitzubringen ist und was den anderen wahrscheinlich wichtig ist.
 
-Die Aufgabe wird am Morgen eines Arbeitstags erstellt: am Tag des Meetings, wenn es nachmittags stattfindet, andernfalls am vorhergehenden Arbeitstag. Sie ist zum Lesen gedacht. Sobald du sie gelesen hast, wird sie **Erledigt**. Ein Versprechen oder eine Frage, für die etwas getan werden muss, bekommt eine eigene Aufgabe.
+Die Aufgabe erscheint am Morgen eines Arbeitstags: am Tag des Meetings, wenn es am Nachmittag stattfindet, andernfalls am vorherigen Arbeitstag. Sie ist zum Lesen gedacht. Wenn du sie gelesen hast, markiere sie als **Erledigt**. Ein Versprechen oder eine Frage darin, um die du dich kümmern musst, erhält eine eigene Aufgabe.
 
-Frag im Chat zum Meeting danach oder ergänze, was du weißt. The Machine antwortet oder arbeitet deine Notiz in die Zusammenfassung ein, zum Beispiel unter **Entscheiden oder mitbringen**, und lernt daraus. Aus einer Zusammenfassung wird nichts verschickt.
+Frag im Chat zum Meeting danach oder ergänze dein Wissen: The Machine antwortet oder arbeitet deine Notiz in die Übersicht ein, zum Beispiel unter **Entscheiden oder mitbringen**, und lernt daraus. Aus einer Übersicht wird nichts verschickt.
 
-**Dieses Meeting üben** ist eine frühe Vorschau und standardmäßig deaktiviert. Aktiviere sie über `meeting_practice` in der [Konfigurationsanleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md).
+**Dieses Meeting üben** ist eine frühe Vorschau und standardmäßig deaktiviert. Du kannst sie mit `meeting_practice` im [Konfigurationshandbuch](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) aktivieren.
 
-Wenn die Funktion aktiviert ist, kannst du bei einer Arbeitszusammenfassung mit Verlauf und etwas zu klären **Dieses Meeting üben** auswählen. Wenn du möchtest, kannst du ein Ziel hinzufügen. Tippe oder verwende das Mikrofon, prüfe den Text und tippe dann auf **Antworten**. In einer Simulation werden bis zu drei Fragen gestellt, basierend auf der Zusammenfassung und deinen Antworten. Die Simulation weiß nicht, was andere denken. Wenn eine lokale Stimme verfügbar ist, kann sie die Fragen vorlesen, nachdem du das Mikrofon verwendet hast.
+Wenn die Funktion aktiviert ist und eine geschäftliche Übersicht frühere Informationen sowie etwas zu klären enthält, wähle **Dieses Meeting üben**. Wenn du möchtest, kannst du ein Ziel hinzufügen. Tippe oder nutze das Mikrofon, überprüfe den erkannten Text und tippe dann auf **Antworten**. Eine Simulation stellt basierend auf der Übersicht und deinen Antworten bis zu drei Fragen. Sie weiß nicht, was jemand denkt. Wenn eine lokale Stimme verfügbar ist, kann sie die Fragen vorlesen, nachdem du das Mikrofon benutzt hast.
 
-Wenn [Live sprechen](talk-live.md) eingerichtet ist, wähle **Per Sprache üben**, um stattdessen laut zu üben. Die simulierte Person spricht zuerst und reagiert auf deine Antworten. Die Übung dauert höchstens 10 Minuten. Ihre Beiträge werden als **Simulation** angezeigt. Gesagtes wird nicht im Aufgabenchat gespeichert.
+Wenn du gerade erst über ein Meeting gemailt hast, gibt es oft schon eine Aufgabe. Dann wird keine Übersicht erstellt. **Dieses Meeting üben** steht stattdessen auf dieser Aufgabe zur Verfügung, bis das Meeting beginnt, und nutzt die Informationen aus der Aufgabe und den zugehörigen Nachrichten.
 
-Wähle nach einer Antwort **Feedback ansehen**, um eine verpasste Gelegenheit und eine bessere Antwort zu erhalten, sofern die Zusammenfassung genügend Informationen dafür enthält. Zum Üben werden deine Modell- und Spracheingabeeinstellungen verwendet. Die Funktion kann nichts freigeben, keine Nachrichten senden, keine Versprechen machen und The Machine nichts beibringen. Schließe die Übung, um sie zu verwerfen. Für Änderungen, die du behalten möchtest, nutze den normalen Chat.
+Wenn [Live sprechen](talk-live.md) eingerichtet ist, kannst du stattdessen **Per Sprache üben** wählen, um laut zu üben. Die simulierte Person spricht zuerst und reagiert auf deine Antworten. Das dauert höchstens 10 Minuten. Ihre Beiträge werden als **Simulation** angezeigt. Nichts Gesagtes wird im Chat der Aufgabe gespeichert.
 
-Frühere Meetings werden berücksichtigt, wenn eine Person von außerhalb an beiden teilgenommen hat, unabhängig vom Titel des Meetings und der verwendeten Adresse. The Machine liest die gespeicherten Notizen auf deiner Machine: deine eigenen, die deiner Meeting-App oder Notizen, die dir per Mail zugeschickt wurden. Wenn keine davon vorhanden sind, liest sie das Transkript oder die Notizen im Kalendereintrag. Neuere Inhalte zählen stärker. Ein später geklärter Punkt wird nicht mehr als offen angezeigt.
+Wähle nach einer Antwort **Feedback ansehen**, um eine verpasste Gelegenheit und eine bessere Antwort zu erhalten, sofern die Übersicht genug Informationen dafür enthält. Beim Üben werden deine Modell- und Spracheingabeeinstellungen verwendet. Dabei kann nichts bestätigt oder verschickt werden, es können keine Versprechen gemacht und keine Informationen für The Machine gespeichert werden. Schließe die Übung, um sie zu verwerfen. Verwende den normalen Chat, wenn du Änderungen dauerhaft übernehmen möchtest.
 
-Auch Notizen und Nachrichten aus dem [Verlauf](history.md) werden berücksichtigt. So kennt die Zusammenfassung auch Meetings von vor deinem Start.
+Frühere Meetings werden berücksichtigt, wenn jemand von außerhalb an beiden beteiligt war, unabhängig vom Titel des Meetings und der verwendeten Adresse. The Machine liest die Notizen, die deine Machine gespeichert hat: deine eigenen, die deiner Meeting-App oder die Notizen, die dir per Mail geschickt wurden. Andernfalls liest sie das Transkript oder die Notizen im Kalendereintrag. Neuere Informationen zählen stärker. Ein Punkt, der später geklärt wurde, wird nicht mehr als offen angezeigt.
 
-Eine Arbeitszusammenfassung liest keine privaten Notizen und nichts von der Machine einer anderen Person. Der Inhalt bleibt bei dir: Bei einer Übergabe wird er nicht mitgeschickt und kann nicht zur Prüfung weitergegeben werden. Ohne Notizen werden diese Zeilen nicht angezeigt.
+Auch Notizen und Nachrichten aus dem [Verlauf](history.md) werden berücksichtigt. So weiß die Übersicht auch über Meetings Bescheid, die vor deinem Einstieg stattgefunden haben.
 
-Die Zusammenfassung nutzt Informationen, die bereits auf deiner Machine stehen. Bei einem ersten Meeting mit jemandem aus einem Unternehmen liest sie außerdem die Startseite der Unternehmenswebsite.
+Eine geschäftliche Übersicht berücksichtigt keine privaten Notizen und nichts von der Machine einer anderen Person. Der Text bleibt bei dir: Bei einer Übergabe wird er nicht mitgeschickt und kann nicht zur Überprüfung weitergegeben werden. Wenn keine Notizen vorhanden sind, werden diese Zeilen nicht angezeigt.
 
-Zusätzlich wird kurz im Web nach dem Namen und Unternehmen der Person gesucht. Dafür wird dein ChatGPT- oder Claude-Konto verwendet, was einen kleinen Teil des jeweiligen Kontingents verbraucht. Wenn du in OpenClaw einen Suchanbieter eingerichtet hast, wird dieser verwendet. Ohne Suchanbieter wird nichts gesucht, wenn du einen OpenAI-API-Schlüssel oder ein anderes Modell verwendest. Um nur die Suche über das angemeldete Konto auszuschalten, setze `meeting_prep_signin_search` in `config.json` auf `false`.
+Die Übersicht nutzt Informationen, die bereits in deiner Machine stehen. Bei einem ersten Meeting mit jemandem aus einem Unternehmen wird außerdem die Startseite der Unternehmenswebsite gelesen.
 
-Bei der Suche werden nur der öffentliche Name, der Unternehmensname und die Website der Person verwendet, niemals deine Nachrichten. Die Suchergebnisse enthalten einen Link und werden 30 Tage lang wiederverwendet. Bei ChatGPT nennt das Modell den Link. Die Angaben werden nicht überprüft. Öffne den Link, bevor du dich auf die Informationen verlässt. Im Aufgabenchat wird **Hat im Web gesucht** angezeigt.
+Zusätzlich wird kurz im Web nach dem Namen der Person und ihrem Unternehmen gesucht. Dafür wird deine eigene Anmeldung bei ChatGPT oder Claude verwendet, was einen kleinen Teil deines jeweiligen Tarifs beansprucht. Wenn du in OpenClaw einen Suchanbieter eingerichtet hast, wird dieser verwendet. Ohne Suchanbieter wird nichts gesucht, wenn du einen OpenAI-API-Schlüssel oder ein anderes Modell verwendest. Wenn du nur die Suche über die Anmeldung ausschalten möchtest, setze `meeting_prep_signin_search` in `config.json` auf `false`.
 
-So kann es schon vor dem ersten Austausch eine Zusammenfassung zu einem Meeting geben, zu dem du zugesagt hast: was das Unternehmen macht, was das für dich bedeutet und, wenn bekannt, wer die Person ist. Bei nur einem Vornamen werden Suchergebnisse nur dann übernommen, wenn sie eindeutig auf eine Person hindeuten. Wenn **Arbeitskontakte nachschlagen** deaktiviert ist (Einstellungen, Sicherheit), werden keine Informationen nachgeschlagen oder gesucht.
+An die Suche werden nur der öffentliche Name, der Unternehmensname und die Website der Person übermittelt, niemals deine Nachrichten. Die Suchergebnisse werden mit einem Link angezeigt und 30 Tage lang wiederverwendet. Bei ChatGPT nennt das Modell den Link, aber die Angaben werden nicht überprüft. Öffne den Link, bevor du dich auf die Informationen verlässt. Im Chat der Aufgabe wird **Hat im Web gesucht** angezeigt.
 
-Für wiederkehrende Meetings wird nur dann eine Zusammenfassung erstellt, wenn seit dem letzten Meeting etwas passiert ist: eine Nachricht, Notizen oder ein Versprechen. Sie enthält die Neuigkeiten, nicht den Inhalt der letzten Zusammenfassung. Sie wird erstellt, sobald das vorherige Meeting beendet ist, und höchstens für zwei wiederkehrende Meetings pro Tag.
+So kann es auch für ein erstes Meeting, dem du zugesagt hast, eine Übersicht geben, bevor ihr ein Wort gewechselt habt: was das Unternehmen macht, was das für dich bedeutet und, sofern bekannt, wer die Person ist. Wenn nur ein Vorname vorliegt, werden Suchergebnisse nur dann übernommen, wenn sie eindeutig auf eine Person hindeuten. Wenn **Arbeitskontakte nachschlagen** unter „Einstellungen“ und „Sicherheit“ deaktiviert ist, wird nichts nachgeschlagen oder gesucht.
 
-Für ein Meeting nur mit deinem Team gibt es nur dann eine Zusammenfassung, wenn frühere Notizen derselben Serie (oder desselben Titels, wenn du an einem davon teilgenommen hast) noch einen Punkt für dich offenlassen: einen eigenen offenen Schritt, eine an dich gerichtete Frage, eine noch zu treffende Entscheidung oder ein Versprechen von dir. Schritte, die nur Kolleginnen oder Kollegen betreffen, führen nicht zu einer Zusammenfassung. Die Funktion sucht keine Informationen über deine Kolleginnen und Kollegen. Die Zusammenfassung erscheint möglichst am Morgen des Meetings.
+Für ein wiederkehrendes Meeting wird nur dann eine Übersicht erstellt, wenn es seit dem letzten Termin etwas Neues gab: eine Nachricht, Notizen oder ein Versprechen. Die Übersicht nennt die neuen Informationen, nicht die der letzten Übersicht. Sie wird erstellt, sobald der vorherige Termin vorbei ist, und höchstens für zwei wiederkehrende Meetings pro Tag.
 
-Wenn es nichts Nützliches zu sagen gibt, wird keine Aufgabe erstellt. Für private und abgelehnte Meetings gibt es keine Zusammenfassung. Wird ein Meeting verschoben, bleibt seine Aufgabe erhalten und wird auf die neue Uhrzeit aktualisiert. Eine verworfene Aufgabe wird nicht erneut erstellt. Die Aufgabe zu einem abgesagten Meeting wird automatisch geschlossen.
+Für ein Meeting nur mit deinem eigenen Team gibt es nur dann eine Übersicht, wenn frühere Notizen aus derselben Terminreihe (oder mit demselben Titel, an der eine Person aus dem Team beteiligt war) noch etwas für dich offenlassen: einen eigenen offenen Schritt, eine an dich gerichtete Frage, eine noch zu treffende Entscheidung oder ein Versprechen, das du gemacht hast. Offene Aufgaben, für die nur Kolleginnen oder Kollegen zuständig sind, führen zu keiner Übersicht. Deine Kolleginnen und Kollegen werden nicht nachgeschlagen. Wenn möglich, erscheint die Übersicht am Morgen des Meetings.
 
-Wenn eine Aktualisierung den Inhalt einer Zusammenfassung ändert, werden offene Zusammenfassungen für bevorstehende Meetings einmal in der neuen Form erstellt. Titel, Quellen und Position in deiner Liste bleiben unverändert. Eine Zusammenfassung, die du geändert, zurückgestellt oder geschlossen hast, bleibt unverändert. Das gilt auch für Zusammenfassungen zu Meetings, die in den nächsten Minuten beginnen.
+Wenn es nichts Sinnvolles zu sagen gibt, wird keine Aufgabe erstellt. Für private und abgesagte Meetings gibt es keine. Wird ein Meeting verschoben, bleibt es bei derselben Aufgabe, die dann zur neuen Uhrzeit erscheint. Eine verworfene Aufgabe wird nicht erneut erstellt. Die Aufgabe eines abgesagten Meetings wird automatisch geschlossen.
 
-Die Details des Meetings zeigen die zugehörige Aufgabe unter **Aufgabe** an. Tippe darauf, um zum Chat der Aufgabe zu gelangen.
+Wenn eine Aktualisierung den Inhalt einer Übersicht ändert, werden offene Übersichten für bevorstehende Meetings einmal in der neuen Form erstellt. Titel, Quellen und Position in deiner Liste bleiben gleich. Eine Übersicht, die du geändert, zurückgestellt oder geschlossen hast, bleibt unverändert. Dasselbe gilt für eine Übersicht zu einem Meeting, das in wenigen Minuten beginnt.
+
+Die Details des Meetings zeigen die zugehörige Aufgabe unter **Aufgabe**. Von dort ist ihr Chat nur einen Fingertipp entfernt.
