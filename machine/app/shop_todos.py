@@ -11,7 +11,7 @@ import sqlite3
 import uuid
 from decimal import Decimal
 
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 import model_service
 import next_actions

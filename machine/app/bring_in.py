@@ -9,7 +9,7 @@ import logging
 import threading
 
 from machine.learning import bring_in
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import message_seal
 from machine.people import notes_people

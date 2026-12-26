@@ -13,7 +13,7 @@ import datetime as dt
 import json
 import re
 
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 import next_actions
 import preparation_state

@@ -12,7 +12,7 @@ area, its pages as its evidence. It never notifies, never sends and never shares
 only shows its finds. A pass that fails in any way ends its run as didn't work, once."""
 import logging
 
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 import model_service
 from machine.routines import discoveries

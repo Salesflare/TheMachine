@@ -13,7 +13,7 @@ import queue
 import time
 import uuid
 
-import help_chat
+from machine.help import chat as help_chat
 import model_direct
 import model_key
 import models

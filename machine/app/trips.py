@@ -59,7 +59,7 @@ class TripsApp:
     def trip_extract_run(self):
         """One call over the newest mails waiting; what it reads is kept and the trips follow (trip_notes_step).
         Returns how many mails had bookings."""
-        import help_chat
+        from machine.help import chat as help_chat
         with self.store.connect() as db:
             mails = trip_notes.pending(db, EXTRACT_MAILS)
         if not mails:

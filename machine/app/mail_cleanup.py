@@ -42,7 +42,7 @@ import uuid
 from email.utils import make_msgid
 
 import browser_login
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import i18n
 from machine.routines import mail_cleanup

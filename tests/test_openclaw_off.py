@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import chat_model  # noqa: E402
-import help_chat  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 import installer  # noqa: E402
 import model_check  # noqa: E402
 import model_fallback  # noqa: E402

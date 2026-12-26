@@ -2445,7 +2445,7 @@ unsent. Off skips everything waiting.
 
 ### What Help is asked
 
-Help (`help_chat.py`) ends each answer with a TOPIC: line, a few generic words for what the question was about.
+Help (`machine/help/chat.py`) ends each answer with a TOPIC: line, a few generic words for what the question was about.
 `help_topics.py` keeps it only when it passes `team_learnings.strip` with every name the Machine knows, the use-case
 check and uses only words from the public help pages; else it keeps "other" for an unanswered question, or nothing.
 Once a day the finished days go to the control plane as counts per topic, without the account. Settings, Security,

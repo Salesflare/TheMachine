@@ -1,4 +1,4 @@
-// Help (help_chat.py, docs/help/help-chat.md): ask how The Machine works. It answers from the help pages first and the
+// Help (machine/help/chat.py, docs/help/help-chat.md): ask how The Machine works. It answers from the help pages first and the
 // app's own code second, on this Machine's own model, and changes nothing. Report a bug shows the description, the
 // screenshot and the scrubbed support report exactly as they go, and sends them only on Send: a hosted Machine to its
 // account (/_machine/bug, with the owner's sign-in there), a self-hosted one paired with the Network through its app

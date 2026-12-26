@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine.learning import memory_import
 from models import background_model

@@ -4,7 +4,7 @@ import threading
 import unittest
 import unittest.mock
 
-import help_chat
+from machine.help import chat as help_chat
 from machine.app import settled
 from machine.prompts.settled import settled_answer, settled_prompt
 from models import SMALL_MODELS

@@ -31,7 +31,7 @@ import uuid
 from pathlib import Path
 
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import model_direct
 import model_key
 from machine import chatgpt_plan, feature_flags, openclaw_off, openclaw_use

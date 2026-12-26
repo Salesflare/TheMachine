@@ -115,7 +115,7 @@ class MeetingWritesApp:
     def meeting_write_model(self, prompt, usage=None):
         """One turn on the owner's model for notes: the cheaper background model when there is one."""
         swap = background_model(self.config)
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         try:
             return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS, purpose='meeting_notes', usage=usage)
