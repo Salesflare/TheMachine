@@ -31,7 +31,7 @@ import math
 import re
 import unicodedata
 
-import message_seal
+from machine import message_seal
 from machine import kinds
 from machine.doc_blocks import csv_blocks, DOC_CHARS, HEADING, text_blocks  # noqa: F401 (handed out as passages.<name> too)
 

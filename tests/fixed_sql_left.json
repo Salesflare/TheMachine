@@ -658,7 +658,7 @@
  "machine/work_report.py": {
   "report": 3
  },
- "message_seal.py": {
+ "machine/message_seal.py": {
   "_columns": 1,
   "_protect": 1,
   "_same_words": 1,

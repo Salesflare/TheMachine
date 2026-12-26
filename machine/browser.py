@@ -15,7 +15,7 @@ import sys
 import time
 import urllib.parse
 
-import browser_login
+from machine.setup import browser_login
 import browser_viewer
 from machine import locale_prefs
 import next_actions

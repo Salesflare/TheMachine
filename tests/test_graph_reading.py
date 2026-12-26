@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 from machine.graph import core as graph
 from machine.graph import apart, publish, reading
 from machine.graph.relations import relation_links

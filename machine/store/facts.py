@@ -645,7 +645,7 @@ def close_facts(db, ids):
 
 # Where machine/app/retained_facts.py looks, however many facts years of use leave outside the current list: a keyword
 # index of the facts' words (FTS5 over facts.text, kept by triggers like the messages' event_search) and the facts
-# about one record (fact_about by node_id). Facts are never sealed (message_seal.py), so the index holds what facts.text does.
+# about one record (fact_about by node_id). Facts are never sealed (machine/message_seal.py), so the index holds what facts.text does.
 FACT_INDEX = (
     "CREATE VIRTUAL TABLE IF NOT EXISTS fact_search USING fts5(text,content='facts',content_rowid='id')",
     'CREATE TRIGGER IF NOT EXISTS fact_search_insert AFTER INSERT ON facts BEGIN '

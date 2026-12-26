@@ -142,7 +142,7 @@ def record(folder):
         frame, at = sys._getframe(1), ''
         while frame and not at:
             name = os.path.relpath(frame.f_code.co_filename, ROOT)
-            if not name.startswith(('..', 'tests')) and not name.endswith(('message_seal.py', 'machine/store/core.py', 'machine/timing.py')):
+            if not name.startswith(('..', 'tests')) and not name.endswith(('machine/message_seal.py', 'machine/store/core.py', 'machine/timing.py')):
                 at = f'{name} {frame.f_code.co_name}'
             frame = frame.f_back
         if at:  # else the test's own

@@ -2,7 +2,7 @@
 title: Your browser's home connection
 area: troubleshooting
 summary: Let your hosted Machine's browser go out through your home internet with Tailscale, so sites accept its sign-ins.
-code: browser_login.py
+code: machine/setup/browser_login.py
 site: Tailscale, Sign in to Tailscale, Use this exit node, Open it in Tailscale, Test it, Sign in again, Stop using it, Sign it out of Tailscale too
 keywords: tailscale, exit node, home internet, ip address, cloudflare, linkedin
 order: 4

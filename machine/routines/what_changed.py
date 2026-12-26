@@ -12,7 +12,7 @@ from machine import abilities
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.learning import history_notes
-import message_seal
+from machine import message_seal
 from machine.routines import opportunities as dots
 from machine.shared_graph import private as shared_graph_private
 from machine import reactions

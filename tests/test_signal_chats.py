@@ -22,7 +22,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import message_seal  # noqa: E402
+from machine import message_seal  # noqa: E402
 import next_actions as n  # noqa: E402
 import onboarding  # noqa: E402
 import signal_mirror as sm  # noqa: E402

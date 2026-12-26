@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 import test_telegram_own as own
 from machine import timeutil
 from machine import owner_tools

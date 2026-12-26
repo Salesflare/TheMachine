@@ -167,7 +167,7 @@ class Run:
         return self.dir / name
 
     def sealer(self):
-        import message_seal
+        from machine import message_seal
         key = message_seal.load_key(Path(self.get('data_db')))
         if not key:
             raise SystemExit('no message key next to the data folder')
@@ -175,7 +175,7 @@ class Run:
 
     def open(self, name, sealed=True, readonly=False):
         """A copy in this run folder, with the Machine's sealer attached (rows open themselves; triggers can seal)."""
-        import message_seal
+        from machine import message_seal
         target = self.path(name)
         uri = f'file:{target}?mode=ro' if readonly else f'file:{target}'
         db = sqlite3.connect(uri, uri=True, timeout=20, factory=message_seal.Connection, isolation_level=None)
@@ -298,7 +298,7 @@ def freeze(data, run_id):
     folder = (home() / run_id).resolve()
     if folder == data or data in folder.parents or folder in data.parents:
         raise SystemExit('the run folder may not be in the data folder, nor the other way round')
-    import message_seal
+    from machine import message_seal
     if not message_seal.load_key(live):
         raise SystemExit('no message key next to the database')
     run = Run(run_id, create=True)
@@ -333,7 +333,7 @@ def delete_at_source(run, event_ids):
     """Each message deleted at its source, the way a sync page brings that in: Store.tombstone, then commit_page with
     no cursor (as a re-read does), so its text and earlier readings go as they would on the Machine."""
     import machine.main as machine_main
-    import message_seal
+    from machine import message_seal
     from unittest import mock
     key = message_seal.load_key(Path(run.get('data_db')))  # read where it lives, never copied next to the copy
     with mock.patch.object(message_seal, 'load_key', lambda *a, **k: key):

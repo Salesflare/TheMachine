@@ -1,7 +1,7 @@
 import tempfile, threading, unittest
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
-import browser_login
+from machine.setup import browser_login
 
 class Recovery(unittest.TestCase):
     def test_two_owner_requests_do_not_lose_saved_signins(self):

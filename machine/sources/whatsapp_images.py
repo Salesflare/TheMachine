@@ -49,7 +49,7 @@ from machine import file_text
 from machine import run_call, work_or_personal
 from machine import i18n
 from machine.sources import mail_attachments
-import message_seal
+from machine import message_seal
 from machine import portable
 from machine import timeutil
 from machine.owner_error import OwnerError

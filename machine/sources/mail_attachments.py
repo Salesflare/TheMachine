@@ -1,6 +1,6 @@
 """Email attachments at rest (SECURITY.md, "Message contents at rest").
 
-A file a Do-it run takes from an email is that email's content, so with message protection on (message_seal.py) it is
+A file a Do-it run takes from an email is that email's content, so with message protection on (machine/message_seal.py) it is
 kept sealed with the same message key, as one sealed file (message_seal.FILE_MAGIC), in its job's attachments folder
 (data/assistant-attachments/<job id>/ in the OpenClaw workspace). Files a run makes itself there (a filled-in form, a
 CSV, a preview) stay as they are.
@@ -29,7 +29,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 from machine.sources import office_files
 from machine import timeutil
 from machine.owner_error import OwnerError

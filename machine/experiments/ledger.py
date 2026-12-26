@@ -33,7 +33,7 @@ import uuid
 
 from machine.routines import goals
 from machine import i18n
-import message_seal
+from machine import message_seal
 import next_actions
 from machine.people import responsibilities
 from machine import timeutil

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import message_seal
+from machine import message_seal
 from machine.app import inbox, inbox_search
 from test_inbox import ACCOUNTS, NOW, OWNER, a, chat, mail
 

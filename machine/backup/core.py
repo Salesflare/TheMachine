@@ -58,7 +58,7 @@ import tempfile
 import threading
 
 from machine.export import chat_mirrors
-import message_seal
+from machine import message_seal
 from machine.store import seal_all
 from machine import portable
 from machine import timeutil

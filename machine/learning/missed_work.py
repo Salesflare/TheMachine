@@ -847,7 +847,7 @@ def status(connect):
 def open_readonly(path, key_from=None):
     """A read-only connection to a database (sealed messages opened with the key next to `key_from`, else next to it)."""
     import sqlite3
-    import message_seal
+    from machine import message_seal
     db = sqlite3.connect(f'file:{Path(path).expanduser()}?mode=ro', uri=True, factory=message_seal.Connection)
     db.row_factory = sqlite3.Row
     try:

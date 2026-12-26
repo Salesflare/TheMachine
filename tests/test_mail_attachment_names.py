@@ -8,7 +8,7 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from machine.sources import ms_graph
 
-import message_seal  # noqa: E402  (on the path once assistant.py is loaded)
+from machine import message_seal  # noqa: E402  (on the path once assistant.py is loaded)
 
 WORK = {'id': 'work', 'service': 'gmail', 'email': 'owner@example.com'}
 PDF = b'%PDF-1.4 secret amount 123.45 EUR'

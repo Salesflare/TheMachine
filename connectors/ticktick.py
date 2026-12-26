@@ -17,7 +17,7 @@ from machine.ai.reach import retry_after
 from connectors.todoist import NoRedirect, forget as forget_key, oneline, stamp
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
-import message_seal
+from machine import message_seal
 from machine.todos import task_sync
 from machine.timeutil import local_tz
 

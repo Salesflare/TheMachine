@@ -3,7 +3,7 @@ title: Security and privacy
 area: security
 summary: Your own private Machine, mail stored encrypted, and nothing sent without your OK. The short version, with links.
 covers:
-code: message_seal.py, next_actions.py, SECURITY.md
+code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep

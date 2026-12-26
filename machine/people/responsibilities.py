@@ -7,7 +7,7 @@ import re
 import uuid
 
 from machine.routines import goals
-import message_seal
+from machine import message_seal
 from machine import timeutil
 from machine import todo_areas
 from ai_access import untrusted

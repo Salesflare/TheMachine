@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from machine import journal_scrub
-import message_seal
+from machine import message_seal
 import retention
 import test_journal_scrub as scrub_cases
 from machine import timeutil

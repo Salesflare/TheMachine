@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 from machine import message_keyring
-import message_seal
+from machine import message_seal
 from machine import portable
 
 VAULT, PREVIOUS, KEY, KEYRING_MARK = 'vault.sealed', 'vault.sealed.prev', 'vault.key', 'vault.keyring'

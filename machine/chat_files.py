@@ -2,7 +2,7 @@
 
 Each file is uploaded on its own as soon as it is added (`save`), kept in the app's data folder (chat-files/ next to the
 database, mode 700, one file per upload named by its ID), and bound to the message when it is sent (`bind`, in the
-same transaction as the message). With message protection on (message_seal.py) a file is kept sealed with the message
+same transaction as the message). With message protection on (machine/message_seal.py) a file is kept sealed with the message
 key, as one sealed file (message_seal.FILE_MAGIC), and its name is sealed in the database (message_seal.DERIVED), like
 an email attachment (machine/sources/mail_attachments.py). A file is opened only for a preview (`read`) and for its run.
 
@@ -33,7 +33,7 @@ from pathlib import Path
 
 from machine import file_text
 from machine.sources import mail_attachments
-import message_seal
+from machine import message_seal
 from machine import portable
 from machine.owner_error import OwnerError
 

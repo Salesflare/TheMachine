@@ -36,7 +36,7 @@ import subprocess
 import threading
 import time
 
-import browser_login
+from machine.setup import browser_login
 from machine.setup import login_export_guide
 from machine.owner_error import OwnerError
 

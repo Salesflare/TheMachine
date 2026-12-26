@@ -50,7 +50,7 @@ def place():
         if name.startswith(ROOT) and not name.startswith(HERE):
             here = f'{name[len(ROOT):].lstrip("/")}:{frame.f_lineno} {frame.f_code.co_name}'
             first = first or here
-            if not name.endswith(('message_seal.py', 'machine/store/core.py', 'machine/timing.py')):
+            if not name.endswith(('machine/message_seal.py', 'machine/store/core.py', 'machine/timing.py')):
                 return here
         frame = frame.f_back
     return first or 'elsewhere'

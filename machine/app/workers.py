@@ -44,7 +44,7 @@ from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
 from machine import backup_watch, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
-import message_seal
+from machine import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions

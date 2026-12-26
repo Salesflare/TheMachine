@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 from machine import apart, openclaw_cli, steps_apart
 from machine.routines import patterns
 import test_routine_patterns as made

@@ -7,7 +7,7 @@ import time
 import unicodedata
 
 from machine.todos import check_now
-import message_seal
+from machine import message_seal
 from machine import own_addresses
 from machine import timeutil
 from machine.app import inbox

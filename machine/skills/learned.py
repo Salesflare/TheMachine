@@ -7,7 +7,7 @@ whose it is (name_of); its description names the site or workflow ("Use when wor
 and a preparation's skill list match it to later tasks by meaning; its instructions follow one template: Steps, Didn't work, Workarounds, Done when.
 The origin is the only thing that marks it: it lets learning update or retire it by itself, and keeps learning off the
 owner's own skills. This module decides, and skills.Skills.learn and retire write. Its one table, learned_drafts, holds what waits for the
-check, scrubbed and sealed (message_seal.py), a few days at most, so a restart loses none (keep, claim, take).
+check, scrubbed and sealed (machine/message_seal.py), a few days at most, so a restart loses none (keep, claim, take).
 
 What a run hands in: a run the owner started (Do it, not prepared ahead) that got its task done gives procedure= on
 prepare (clean). Only the generic method is kept:

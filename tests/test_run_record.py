@@ -275,7 +275,7 @@ class Flow(Rig):
         self.assertEqual([(t['run_id'], t['role'], t['text'], t['source']) for t in self.conversation()], [(job, 'stopped', 'So far I have', 'chat')])
 
     def test_the_tables_are_sealed_and_in_the_data_dictionary(self):
-        import message_seal
+        from machine import message_seal
         from machine.export import coverage, inventory
         self.assertEqual(message_seal.DERIVED['run_turns'], ('text',))
         listed = {name for names in inventory._BY_PART.values() for name in names}

@@ -14,7 +14,7 @@ import sys
 import time
 import uuid
 
-import browser_login
+from machine.setup import browser_login
 import browser_viewer
 from machine import i18n
 from machine.browser import browser_lease_script, browser_link

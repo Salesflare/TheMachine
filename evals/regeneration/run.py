@@ -40,7 +40,7 @@ ROOT = HERE.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import message_seal  # noqa: E402
+from machine import message_seal  # noqa: E402
 import model_fallback  # noqa: E402
 import models  # noqa: E402
 from machine import timeutil  # noqa: E402

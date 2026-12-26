@@ -197,7 +197,7 @@ def give_way(path, key, protected, config):
 
 def reading(path, key, protected):
     """A child's own connection, for reading only."""
-    import message_seal
+    from machine import message_seal
     db = sqlite3.connect(path, timeout=20, factory=message_seal.Connection)
     db.row_factory = sqlite3.Row
     db.protected = protected

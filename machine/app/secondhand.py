@@ -30,7 +30,7 @@ import subprocess
 import sys
 import urllib.request
 
-import browser_login
+from machine.setup import browser_login
 from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_service

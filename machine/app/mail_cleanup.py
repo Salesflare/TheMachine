@@ -41,7 +41,7 @@ import urllib.parse
 import uuid
 from email.utils import make_msgid
 
-import browser_login
+from machine.setup import browser_login
 from machine.help import chat as help_chat
 import model_service
 from machine import i18n

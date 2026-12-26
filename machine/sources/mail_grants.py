@@ -1,7 +1,7 @@
 """Google, Microsoft, Zoom, Stripe and Slack sign-ins of broker accounts, kept on this Machine only (docs/configuration.md, "Broker accounts").
 
 A hosting control plane keeps the OAuth client and its secret, never the sign-ins themselves. A broker account's refresh
-token lives here, in `mail-grants.json` next to the database (mode 600), sealed with the message key (message_seal.py).
+token lives here, in `mail-grants.json` next to the database (mode 600), sealed with the message key (machine/message_seal.py).
 The app sends it along with each request for an access token (machine/sources/google_api.py, machine/sources/ms_graph.py); the control plane asks
 Google or Microsoft with its client secret and answers with the access token (and Microsoft's rotated refresh token,
 saved here), keeping neither. Disconnecting forgets a sign-in here; it is never revoked at Google or Microsoft from
@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 import time
 
-import message_seal
+from machine import message_seal
 from machine import portable
 
 FILE = 'mail-grants.json'

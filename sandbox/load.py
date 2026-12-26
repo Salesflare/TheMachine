@@ -897,8 +897,8 @@ def load_job(db, fixture, base):
 
 def load_logins(directory, fixture):
     """Connections > Sign-ins: sites the browser signs back in to. Made-up sites; the password is a placeholder."""
-    import browser_login
-    import message_seal
+    from machine.setup import browser_login
+    from machine import message_seal
     message_seal.load_key(directory / 'events.sqlite', create=True)  # the app makes it at start too; sealed in-process, no openssl
     logins = browser_login.LoginStore(directory)
     for entry in fixture.get('saved_logins', []):

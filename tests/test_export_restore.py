@@ -13,7 +13,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 from machine.export import moving
 from machine.export import inventory
 

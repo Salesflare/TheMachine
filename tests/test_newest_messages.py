@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 from machine import timeutil
 from machine.main import Store
 from machine.search import newest

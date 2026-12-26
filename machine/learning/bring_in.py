@@ -27,7 +27,7 @@ import logging
 import re
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 from machine import timeutil
 
 from machine.routines.routine_imports import TOKEN

@@ -13,7 +13,7 @@ import json
 from machine.people import follow_ups
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
-import message_seal
+from machine import message_seal
 from machine.search import newest
 from machine.store.review import note_source
 from machine.store import events as event_store

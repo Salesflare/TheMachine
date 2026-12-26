@@ -65,7 +65,7 @@ MIGRATIONS = {
     42: 'ai_draft_reads arrives here: number 39 was reserved for it, but 40 went out first without the table (ai_access.py), a new table, empty',
     43: 'try_log and try_state: Try next\'s picks and answers, its off switch and holdout group (machine/app/try_next.py), new tables, empty',
     44: 'inbox_areas: the owner\'s own Work or Personal per Inbox conversation (machine/store/inbox_areas.py), a new table, empty',
-    45: 'seal_backfills: the seal guards in place over columns sealed through, by hash (message_seal.py), a new table, empty',
+    45: 'seal_backfills: the seal guards in place over columns sealed through, by hash (machine/message_seal.py), a new table, empty',
     46: "ai_questions and ai_question_days: an AI visibility service's numbers per question, for experiments (machine/experiments/questions.py), new tables, empty",
     47: 'read_gaps: stretches of time the live reads left out, read behind them (machine/sources/read_gaps.py), a new table, empty',
     48: "experiments: tests proposed for the owner's goals, what was approved and what came of them (machine/experiments/ledger.py), a new table, empty",

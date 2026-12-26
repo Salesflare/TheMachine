@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('bring_in_assistant', Path(__file_
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 from machine.learning import bring_in
-import message_seal
+from machine import message_seal
 import onboarding
 
 MEMORY = '''# MEMORY.md

@@ -11,7 +11,7 @@ import threading
 from machine.learning import bring_in
 from machine.help import chat as help_chat
 import model_service
-import message_seal
+from machine import message_seal
 from machine.people import notes_people
 from machine.config import WORKSPACE
 from machine.owner_error import OwnerError

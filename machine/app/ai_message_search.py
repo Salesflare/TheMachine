@@ -10,7 +10,7 @@ from machine.search import embeddings
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine import i18n
-import message_seal
+from machine import message_seal
 from machine.search import passages
 from machine.shared_graph import core as shared_graph
 from machine import timeutil

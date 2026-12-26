@@ -9,7 +9,7 @@ import datetime as dt
 import logging
 import time
 
-import message_seal
+from machine import message_seal
 import model_check
 import models
 from machine.runs import run_stamp
