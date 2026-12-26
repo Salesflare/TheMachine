@@ -1432,14 +1432,27 @@ unclear one: the result is saved as it is. The log line `words only check` has c
 languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
 sum up what is in it.
 
+### A wish for one to-do is not a rule
+
+"Give her 10% off because they come back" was kept as "returning customers get 10% off". So when a run wants to keep a rule, a preference
+or a way of writing from the owner's message in a to-do's chat, the sign-in's small model first copies the words that make it lasting, or
+says none (`machine/app/lasting.py`, `machine/prompts/lasting.py`). It goes by meaning in any language, not by a list of words. With none,
+nothing is kept, the wish holds for this to-do, and the run is told not to say it will remember it. A wish on style they had asked for on
+another to-do before is lasting too. Facts, corrections and what a review learns are not asked about. The model has to think a little for
+this, so on Included AI it is the one drafts run on. No such model, one it isn't measured on, no clear answer or none within 6 seconds:
+it is kept as before. Measured on 156 made-up messages in six languages
+(`evals/regeneration/lasting_calibrate.py`).
+
 ### The language of a result and of a draft
 
 What the owner reads is in the dashboard's language, and a draft is in the language of the message it answers. Said once, in English
 and far above, the smallest models followed what they had read last instead. So a run's start message ends on it, in a few lines
 (`i18n.last_line`, in every language of the dashboard, in that language itself):
 
-- **The owner's text:** result, title, steps, questions and the answer in the chat in their language. Where they wrote something themselves,
-  their own message may change that.
+- **The owner's text:** result, title, steps, questions and the answer in the chat in their language. When they write to it in another language
+  than the dashboard's, told from their own words (`languages.written`), only the answer and its questions are in that one, and a last
+  line in it says so. The title and status stay in the dashboard's, so the list stays in one language. A few words that don't tell: the
+  message before counts, else the model goes by their message.
 - **A draft:** the language of the to-do's messages is named ("so a draft that answers them is in French too"), when it can be told for sure
   (`machine/search/languages.py`). Otherwise notes that describe someone's "short English emails" had a small model answer a French mail
   in English.

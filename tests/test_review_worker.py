@@ -57,6 +57,7 @@ class ReviewWorker(unittest.TestCase):
             self.store.finish_analysis(claim['analysis_id'],'Read',session,run)
             self.step(runner,T+dt.timedelta(minutes=2))
             self.assertEqual([c.args for c in noted.call_args_list if c.args[0].startswith('review')],[('review_20',120.0)])
+            self.assertIn(('long_failed',120.0),[c.args for c in noted.call_args_list])  # an agent turn: also by why it was one
             self.store.commit_page('work',{},[{'account_id':'work','source_id':'two','kind':'gmail.message','occurred_at':a.now(),'title':'Hi','body':'Text','metadata':{},'deleted':False}])
             self.step(runner,T+dt.timedelta(minutes=30));self.step(runner,T+dt.timedelta(minutes=31))  # ended without a batch
             self.assertEqual(len(runner.requests),4)

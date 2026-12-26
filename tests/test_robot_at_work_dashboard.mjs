@@ -6,12 +6,13 @@ import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The robot at work (robot_at_work, dashboard/todos-at-work.js): beside a running to-do's Preparing line, doing what its
-// step says, and big in Talk with the step under him. He has as much room as the other rows; he stands still off
+// step says, and big in Talk with the step under him. His row is as high as without him, its step starts where the source line's text does; he stands still off
 // the screen and with reduced motion; with the flag off nothing of him is there, and none of his pictures are asked for.
 const dashboard=await dashboardPage();
 const A='a1a1a1a1a1a1a1a1',B='b2b2b2b2b2b2b2b2',now=new Date().toISOString();
 const card=(id,title,body,ago)=>({id,title,body,status:'accepted',scope:'work',created_at:now,event_ids:[1],preparation_status:'running',preparation_started_at:new Date(Date.now()-ago*1000).toISOString()});
-const cards=[card(A,'Reply to the venue about the offsite','They ask how many people come and whether we need the projector.',42),card(B,'Find who can review the partner guide','The guide is due on Friday.',134)];
+const cards=[card(A,'Reply to the venue about the offsite','They ask how many people come and whether we need the projector.',42),card(B,'Find who can review the partner guide','The guide is due on Friday. Three partners read the first version and asked for a shorter one, with the prices on the first page and a list of who to call.',134)];
+cards[1].source_line='Source: WhatsApp from Robin Example · Fri, Dec 25';
 const STEPS={[A]:{title:'Writing the draft',look:'type'},[B]:{title:'Looking up people and projects',look:'read'}};
 let on=true,asked=[];
 const state=()=>({...(on?{robot_at_work:true}:{}),talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
@@ -45,7 +46,14 @@ try{
   assert.equal((await him(page,A)).play,'running');assert.ok(!asked.some(x=>/work-(read|type|think)\.webp/.test(x)),'the big ones only in Talk');
   const withHim=await high(page);console.log(at,'height without',without,'with',withHim);
   if(SHOTS)await screenshot(page,`${SHOTS}/small-${w}-${scheme}.png`);
-  withHim.forEach((x,i)=>assert.ok(x<=without[i]+24,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  withHim.forEach((x,i)=>assert.ok(Math.abs(x-without[i])<=.5,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  // One text column under the source line's text, the step and its clock on one line, and Show more close to its text with
+  // the source line after it as far away as from a text without one
+  const row=await page.evaluate(id=>{const c=document.getElementById('task-'+id),ink=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()},mid=n=>{const b=ink(n);return (b.top+b.bottom)/2};
+   const src=ink(c.querySelector('.card-source .src')),step=c.querySelector('.steps li'),clock=c.querySelector('.elapsed'),m=c.querySelector('.more');
+   return {column:ink(step).left-src.left,line:mid(step)-mid(clock),figures:getComputedStyle(clock).fontVariantNumeric,more:m.hidden?null:{text:ink(m).top-c.querySelector('.body').getBoundingClientRect().bottom,next:src.top-ink(m).bottom}}},B);
+  assert.ok(Math.abs(row.column)<=.5&&Math.abs(row.line)<=.5&&row.figures==='tabular-nums',`${at}: ${JSON.stringify(row)}`);
+  if(w<500)assert.ok(row.more,at);if(row.more)assert.ok(row.more.text>=4&&row.more.text<=8&&row.more.next>=15&&row.more.next<=18,`${at}: ${JSON.stringify(row.more)}`);
   // As much room above and below him as between the to-do's other rows
   const gaps=await page.evaluate(id=>{const c=document.getElementById('task-'+id),at=(sel,text)=>[...c.querySelectorAll(sel)].find(n=>n.checkVisibility()&&n.textContent.trim()===text).getBoundingClientRect(),r=c.querySelector('.prep-main').getBoundingClientRect();
    const body=at('*','They ask how many people come and whether we need the projector.'),read=at('a,button,summary,span','Read message'),more=at('summary,button,span','Details');return {rows:read.top-body.bottom,above:r.top-read.bottom,below:more.top-r.bottom}},A);console.log(at,JSON.stringify(gaps));

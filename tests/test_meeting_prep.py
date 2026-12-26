@@ -13,6 +13,7 @@ from machine.sources import enrichment
 import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import talk_live
+from machine.store import own_cards, views
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
@@ -109,6 +110,17 @@ class MeetingPrep(unittest.TestCase):
     def cards(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY created_at')]
+
+    def practices(self, at=MONDAY):
+        """{to-do: when its meeting starts} as the list shows Practice."""
+        self.store.config, self.store.owner_user_ids = self.app.config, set()
+        for kept in (views.CARDS, own_cards.OWN_CARDS):  # kept by the computer's clock, which this test doesn't move
+            kept.clear()
+        with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: at):
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id')]
+            for jobs in (False, True):
+                self.store.card_views(db, cards, jobs=jobs)
+        return {c['id']: dt.datetime.fromtimestamp(c['practice'] / 1000, dt.timezone.utc).isoformat() for c in cards if 'practice' in c}
 
     def meeting_id(self, source):
         with self.store.connect() as db:
@@ -220,14 +232,14 @@ class MeetingPrep(unittest.TestCase):
         self.store.config = self.app.config
         with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: MONDAY):
             # An early preview, off by default: no button, and neither the typed turn nor a voice run starts
-            self.assertNotIn('practice', self.store.suggestion_result(before[0], db))
+            self.assertEqual(self.practices(), {})
             self.assertEqual(self.app.action('meeting_practice', args, owner_dashboard=True), {})
             with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                 self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
             self.assertEqual(self.prompts[1:], [])
         self.app.config['meeting_practice'] = True
         with self.store.connect() as db:
-            self.assertTrue(self.store.suggestion_result(before[0], db)['practice'])
+            self.assertEqual(self.practices(), {args['suggestion_id']: '2026-11-10T10:00:00+00:00'})
             version = db.execute('PRAGMA data_version').fetchone()[0]
             with self.assertRaises(ValueError):
                 self.app.action('meeting_practice', args)
@@ -276,6 +288,71 @@ class MeetingPrep(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                     self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
                 self.assertEqual(len(self.prompts), 6)
+
+    def test_a_to_do_that_covers_the_meeting_has_its_practice(self):
+        """Made-up mails about a meeting: the review's to-do holds the meeting, so it gets no briefing. Practice is on that to-do."""
+        first = self.mail('wmail', 'Mark Loper <sam@globex.example>', 'Before we start the pilot in the two stores we want to know who trains the store managers.', 3)
+        mine = self.mail('wmail', 'Robin <robin@acme.example>', 'We can train them. Can you send me the list of store managers before our call?', 2)
+        self.add(meeting('g1', '10:00'))
+        event = self.meeting_id('g1')
+        self.store.config = self.app.config
+        self.app.config['meeting_practice'] = True
+
+        def todo(key, title, ids, **more):
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+                return self.store.suggest(key, title, 'Mark asks who trains the managers. The pilot terms are still open.', ids, work=True, **more)['id']
+
+        shown = self.practices
+
+        def body(sid, at=MONDAY):
+            with patch_everywhere(timeutil, 'now', lambda: at):
+                return self.app.meeting_practice_body(sid)
+
+        def change(sql, *args):
+            with self.store.connect() as db:
+                db.execute(sql, args)
+        bare = todo('bare', 'Block time for the call', [event])  # from the calendar alone: nothing to practice from
+        held = todo('held', 'Decide the pilot terms', [first, mine, event])
+        self.assertIsNone(self.run_pass())
+        self.assertEqual(self.verdicts(), ['taken'])
+        self.assertEqual(shown(), {held: '2026-11-10T10:00:00+00:00'})
+        text = body(held)
+        for part in ('Decide the pilot terms', 'terms are still open', 'Pilot review with Globex', 'Mark Loper: Before we start', 'the owner: We can train them'):
+            self.assertIn(part, text)
+        self.assertIsNone(body(bare))
+        self.assertEqual(len(self.cards()), 2)  # no briefing and no to-do of its own
+        # One practice for a meeting: the to-do made first has it, until it is closed
+        change("UPDATE suggestions SET created_at='2026-11-09T09:30:00+00:00' WHERE id!=?", held)
+        later = todo('later', 'Send the training plan', [mine, event])
+        change("UPDATE suggestions SET created_at='2026-11-09T10:00:00+00:00' WHERE id=?", later)
+        self.assertEqual(list(shown()), [held])
+        self.assertIsNone(body(later))
+        for status in ('completed', 'rejected', 'snoozed'):
+            change('UPDATE suggestions SET status=? WHERE id=?', status, held)
+            self.assertEqual(list(shown()), [later])
+            self.assertIsNone(body(held))
+        change("UPDATE suggestions SET status='prepared' WHERE id=?", held)
+        self.assertEqual(list(shown()), [held])
+        # Before the start only; never with a briefing, for Personal, or from a source that isn't Work's or is gone
+        self.assertEqual(shown('2026-11-10T10:00:00+00:00'), {})
+        self.assertIsNone(body(held, '2026-11-10T10:00:00+00:00'))
+        private = self.mail('pmail', 'Sam <sam@globex.example>', 'Birthday drinks at my place on Friday, will you be there too?', 1)
+        for there, back in (("UPDATE meeting_preps SET verdict='made'", "UPDATE meeting_preps SET verdict='taken'"),
+                            ("UPDATE suggestions SET area='personal'", 'UPDATE suggestions SET area=NULL'),
+                            (f"UPDATE suggestions SET event_ids='[{first},{private},{event}]'", f"UPDATE suggestions SET event_ids='[{first},{event}]'"),
+                            ('UPDATE events SET deleted=1 WHERE id=%d' % first, 'UPDATE events SET deleted=0'),
+                            ("UPDATE events SET metadata=json_set(metadata,'$.status','cancelled') WHERE id=%d" % event,
+                             "UPDATE events SET metadata=json_set(metadata,'$.status','confirmed') WHERE id=%d" % event)):
+            change(there)
+            self.assertEqual((shown(), body(held)), ({}, None), there)
+            change(back)
+            self.assertEqual(list(shown()), [held])
+        # Only an invitation or an automatic answer about it: nobody said anything yet
+        change("UPDATE events SET metadata=json_set(metadata,'$.auto_submitted','auto-replied') WHERE kind='gmail.message'")
+        self.assertEqual(shown(), {})
+        change("UPDATE events SET metadata=json_remove(metadata,'$.auto_submitted') WHERE kind='gmail.message'")
+        self.app.config['meeting_practice'] = False
+        self.assertEqual((shown(), body(held)), ({}, None))
 
     def test_a_note_in_a_briefings_chat_is_answered_and_worked_into_it(self):
         """The owner's note in a briefing's chat ("they are closer to X than to us") was refused as "only for reading".

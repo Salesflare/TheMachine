@@ -42,6 +42,9 @@ CLEAR_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY_OLD', 'ANTHROPIC_API_TOKEN'
              'CLAUDE_CODE_USE_VERTEX', 'MAX_THINKING_TOKENS')
 # Nothing but the message: no system prompt of its own, MCP servers, commands, saved session or settings files
 ALONE = ('--system-prompt', SYSTEM, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '')
+# A turn here is one message nobody asks anything after: not kept in Anthropic's prompt cache, where a plan would keep it
+# for an hour at twice the price of reading it once (Claude Code's own setting; nothing of it could be read back, each turn is another text)
+ONCE = {'DISABLE_PROMPT_CACHING': '1'}
 # OpenClaw's thinking levels as Claude Code's effort
 EFFORT = {'off': 'low', 'minimal': 'low', 'low': 'low', 'medium': 'medium', 'adaptive': 'medium', 'high': 'high',
           'xhigh': 'xhigh', 'max': 'max', 'ultra': 'max'}
@@ -142,7 +145,7 @@ def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
         args += ['--effort', EFFORT[thinking]]
     with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
         try:
-            return (call or subprocess.run)(args, input=text, capture_output=True, text=True, timeout=timeout, env=env(hand_on), cwd=folder)
+            return (call or subprocess.run)(args, input=text, capture_output=True, text=True, timeout=timeout, env={**env(hand_on), **({} if 'WebSearch' in how else ONCE)}, cwd=folder)
         except OSError:
             raise Failed(t('Claude Code could not be started.')) from None
 
@@ -162,7 +165,7 @@ def without_tools(config, text, model, timeout=90, start=None):
     args = [str(claude), '-p', '--model', model.split('/', 1)[-1], '--output-format', 'stream-json', '--verbose', '--tools', '', *ALONE]
     with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
         try:
-            proc = (start or subprocess.Popen)(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env(), cwd=folder)
+            proc = (start or subprocess.Popen)(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**env(), **ONCE}, cwd=folder)
         except OSError:
             raise Failed(t('Claude Code could not be started.')) from None
         late, timer = threading.Event(), None

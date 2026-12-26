@@ -22,7 +22,7 @@ def mail(n, body, day=21):
             'metadata': {'from': 'Sam <sam@example.com>', 'to': 'owner@example.com', 'thread_id': 't1', 'labels': ['INBOX']}}
 
 
-class ChatSaveApplied(unittest.TestCase):
+class ChatSaves(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -47,6 +47,8 @@ class ChatSaveApplied(unittest.TestCase):
         return self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'body': 'The receipt is still to send.',
                                            'outcome': 'needs_you', 'needs': 'send the receipt', 'note_kind': 'continue', **extra})
 
+
+class ChatSaveApplied(ChatSaves):
     def test_a_due_date_the_save_never_reads_says_it_did_not_change(self):
         saved = self.save(self.turn('Move the due date to Friday', 'chat-1'), due='2026-10-30', deadline='2026-10-30')
         self.assertEqual(saved['applied'], ['result saved; the to-do stays open'])

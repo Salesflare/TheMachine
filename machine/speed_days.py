@@ -11,6 +11,8 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
   name of PARTS (start_message.py marks them; what isn't in the list is 'other').
 - review_20, review_60, review_120: reviews that finished their batch, by how many messages it held (up to 20, up to 60,
   more), and how long each took.
+- long_<reason>: finished reviews that ran as a whole agent turn, with several calls, instead of one short call, by the first
+  reason why (LONG, machine/app/review_loop.py WHY): each costs many times a short one. They count in review_20 and so on too.
 - graph_check: the lists Graph builds read held against the messages (machine/graph/held.py); the latest day with one is
   when they were last checked.
 - cpu: the CPU seconds of the workers that log them (timing.StepCpu); n is how many ten-minute spans.
@@ -28,8 +30,10 @@ from timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
-WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120', 'graph_check')
-# As cloud/work_speed.py knows them (the cloud repository): a new name goes in both
+# As cloud/work_speed.py knows them (the cloud repository), LONG and PARTS too: a new name goes in both
+LONG = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped', 'next_steps', 'failed', 'learning', 'body_unread', 'no_room')
+WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120', 'graph_check',
+        *('long_' + reason for reason in LONG))
 PARTS = frozenset(('before', 'rules', 'facts', 'style', 'gaps', 'base', 'related', 'notes', 'files', 'results', 'team', 'records', 'status', 'history',
                    'newer', 'skills', 'hint', 'inline', 'turn', 'other'))
 PART = 'context_part:'  # a row a part, in the same table: its seconds in the longest start (longest) it took the most of
@@ -53,10 +57,11 @@ def start(seconds, spans, day=None):
             _parts[key] = max(_parts.get(key, found), found)
 
 
-def review(messages, seconds):
-    """One finished review, in its size class only."""
+def review(messages, seconds, reason=None):
+    """One finished review, in its size class, and by its reason when it was a long one."""
     if messages > 0:
         note('review_20' if messages <= 20 else 'review_60' if messages <= 60 else 'review_120', seconds)
+        note(f'long_{reason}', seconds)  # none, or one that isn't in the list: not counted
 
 
 def ensure(db):

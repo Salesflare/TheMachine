@@ -125,7 +125,7 @@ button.stat[aria-expanded="true"]::after{left:40%;right:40%;height:2px;border-ra
 #suggestions :is(.section-head[data-fold],.sec)::before{content:"";position:absolute;left:0;top:50%;box-sizing:border-box;width:8px;height:8px;margin:-4px 0 0 -2px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .15s}
 #suggestions :is(.section-head[aria-expanded="true"],details[open]>.sec)::before{margin:-6px 0 0 1px;transform:rotate(45deg)}
 @media(max-width:560px){#suggestions .section-head:has(>.section-note)>.clear-go{display:none}#suggestions .section-head:has(>.section-note)>.count{margin-left:auto}}
-#suggestions>:is(article.card,.card-list)+:is(details,.section-head){margin-top:var(--sp-5)}
+#suggestions>article.card+:is(details,.section-head){margin-top:var(--sp-5)}
 .section-head{margin:var(--sp-6) 0 var(--sp-3)}
 .section-head h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight) var(--serif);letter-spacing:0;color:var(--text)}
 .section-head p{font-size:var(--fs-sm);color:var(--faint)}

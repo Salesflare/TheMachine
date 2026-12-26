@@ -7,7 +7,7 @@ function practiceMeeting(id){
  d.id='practice';d.setAttribute('aria-labelledby','practice-title');document.body.append(d);
  let goal='',question='',voice=false,reading=false,live=null;
  const on=(s,f)=>{const b=d.querySelector(s);if(b)b.onclick=f};
- const stop=()=>{if(reading)window.speechSynthesis?.cancel();reading=false};
+ const stop=()=>{if(reading)speechSynthesis.cancel();reading=false};
  d.onclose=()=>{stop();liveEnd();if(mic?.input==='practice-input')micCancel();d.remove()};
  d.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mic]')){stop();voice=true}},true);
  addEventListener('pagehide',()=>liveEnd());
@@ -54,7 +54,7 @@ function practiceMeeting(id){
    dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
     if(v.gpt){if(live!==v)return;const said=/^session\.(in|out)put_transcript\.delta$/.exec(m.type);
      if(m.type==='session.started'){clearTimeout(v.late);send({type:'session.instructions.append',delegation_id:null,content:r.begin});v.state='live';paintLive(v)}
-     else if(said&&m.delta){const you=said[1]==='in',last=v.lines.at(-1),l=last?.you===you?last:{you,raw:''};l.raw+=m.delta;l.text=gptClean(l.raw);if(l!==last&&l.text)v.lines.push(l);paintLive(v)}
+     else if(said&&m.delta){const you=said[1]==='in',own=v.lines.findLast(x=>x.you===you),l=v.lines.at(-1)?.you===you||m.start_ms-own?.to<500?own:{you,raw:''};l.raw+=m.delta;l.to=m.end_ms;l.text=gptClean(l.raw);if(l!==own&&l.text)v.lines.push(l);paintLive(v)}
      else if(m.type==='session.closed'||m.type==='error')back();
      return}
     const text=String(m.transcript||'').trim();
@@ -69,7 +69,7 @@ function practiceMeeting(id){
   setHTML(d,html`<div class="snooze-heading"><h2 id="practice-title">${done?t('Practice feedback'):t('Practice this meeting')}</h2><button aria-label="Close" data-exit>×</button></div>
    ${done?result.stronger?html`<p class="muted">${t('Your answer: “{}”',result.answer)}</p>
     <p>${result.missed}</p><strong>${t('Try saying')}</strong><p translate="no">${result.stronger}</p>
-    <p class="fine muted">${t('From the briefing: “{}”',result.quote)}</p>`:html`<p>${t('There’s nothing specific to suggest from this briefing.')}</p>`
+    <p class="fine muted">${state.suggestions.find(x=>x.id===id)?.briefing?t('From the briefing: “{}”',result.quote):'“'+result.quote+'”'}</p>`:html`<p>${t('There’s nothing specific to suggest this time.')}</p>`
    :html`<p class="fine muted">${question?t('Simulation · Question {} of 3',pairs.length+1):t('Simulation only. Nothing here counts as an action or a promise. Close to discard.')}</p>
     ${question?html`<p translate="no">${question}</p>`:''}
     <div class="change-editor"><label for="practice-input">${question?t('Your answer'):t('What do you want to achieve? (optional)')}</label>
@@ -99,7 +99,7 @@ function practiceMeeting(id){
     question=r.question||'';paint(r);
     if(voice&&question){
      const local=window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.slice(0,2)===document.documentElement.lang.slice(0,2));
-     if(local){const speech=new SpeechSynthesisUtterance(t('Simulation: {}',question));speech.voice=local;reading=true;window.speechSynthesis.speak(speech)}}
+     if(local){const speech=new SpeechSynthesisUtterance(t('Simulation: {}',question));speech.voice=local;reading=true;speechSynthesis.speak(speech)}}
    }catch{controls.forEach(b=>b.disabled=false);status.textContent=t('Practice couldn’t continue. Try again.')}}
   on('[data-next]',()=>next(false));
   const end=d.querySelector('[data-finish]');

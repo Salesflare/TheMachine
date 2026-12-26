@@ -115,12 +115,16 @@ def written_in(lang=None):
     return 'US English (organization, color, prioritize)' if lang == 'en' else language_name(lang)
 
 
-def prompt_rule(lang=None):
+def prompt_rule(lang=None, reply=None):
     """The language line in the review, preparation and chat prompts: drafts to other people in the language of their
-    thread, the owner's own text (card titles, summaries, notes, replies to them) in the owner's UI language."""
+    thread, the owner's own text (card titles, summaries, notes, replies to them) in the owner's UI language. reply: the
+    language they write to the assistant in ('Dutch'), when that is told for sure and is another one: its answer is in that."""
+    lang = lang or locale_prefs.language()
     return (f'Languages: a draft or message to someone else is in the language of that thread (or what they write to the '
-            f'owner in). What the owner reads from you (to-do titles, summaries, bodies, notes, steps, chat replies) is in '
-            f'{written_in(lang)}, unless the owner writes to you in another language. Product names stay as they are.'
+            f'owner in). What the owner reads from you (to-do titles, summaries, bodies, notes, steps'
+            + (f') is in {written_in(lang)}, and your answer to them in the chat (reply, questions) in {reply}, the language they write to you in.'
+               if other_language(reply, lang) else f', chat replies) is in {written_in(lang)}, unless the owner writes to you in another language.')
+            + ' Product names stay as they are.'
             + button_names(lang))
 
 
@@ -148,13 +152,36 @@ UNLESS = {
     'ja': '（所有者が別の言語で書いてきた場合を除く）', 'ko': '(소유자가 다른 언어로 쓴 경우는 제외)', 'ru': ', если только владелец не пишет тебе на другом языке',
 }
 
+# Said last of all when the owner writes in another language than the dashboard's, in the one they write in
+ONLY_REPLY = {
+    'English': 'Only your answer to the owner in the chat (reply, questions) is in English, the language they write to you in.',
+    'Dutch': 'Alleen je antwoord aan de eigenaar in de chat (reply, questions) is in het Nederlands, de taal waarin die jou schrijft.',
+    'French': 'Seule ta réponse au propriétaire dans le chat (reply, questions) est en français, la langue dans laquelle il t’écrit.',
+    'German': 'Nur deine Antwort an den Besitzer im Chat (reply, questions) ist auf Deutsch, in der Sprache, in der er dir schreibt.',
+    'Spanish': 'Solo tu respuesta al propietario en el chat (reply, questions) va en español, el idioma en que te escribe.',
+    'Italian': 'Solo la tua risposta al proprietario nella chat (reply, questions) è in italiano, la lingua in cui ti scrive.',
+    'Portuguese': 'Só a sua resposta ao proprietário no chat (reply, questions) é em português, o idioma em que ele escreve para você.',
+    'Chinese': '只有你在聊天中给所有者的回复（reply、questions）用中文，也就是对方给你写信所用的语言。',
+    'Japanese': 'チャットでの所有者への返信（reply、questions）だけは、所有者が書いてきた言語である日本語で書いてください。',
+    'Korean': '채팅에서 소유자에게 하는 답변(reply, questions)만 소유자가 쓰는 언어인 한국어로 쓰세요.',
+    'Russian': 'Только ответ владельцу в чате (reply, questions) пиши по-русски: на этом языке он тебе пишет.',
+}
 
-def last_line(noted=False, theirs=None, lang=None):
+
+def other_language(reply, lang=None):
+    """Whether the language the owner writes in ('Dutch') is another one than the dashboard's."""
+    return bool(reply) and reply != language_name(lang).rpartition(' ')[2]  # 'Portuguese' for a Brazilian one
+
+
+def last_line(noted=False, theirs=None, lang=None, reply=None):
     """The language rules once more, short, for the very end of a run's message: the owner's own text in their language, said in it. theirs:
-    the language a draft of this to-do is in ('English'), when that is sure (machine/app/draft_language.py)."""
+    the language a draft of this to-do is in ('English'), when that is sure (machine/app/draft_language.py). reply: as in prompt_rule."""
     lang = lang or locale_prefs.language()
     lang = lang if lang in LAST_LINE else 'en'
     draft = f"The messages of this to-do are in {theirs}, so a draft that answers them is in {theirs} too, also when the notes on how the owner writes describe messages in another language.\n" if theirs else ''
+    if other_language(reply, lang):
+        only = ONLY_REPLY.get(reply) or f'Only your answer to the owner in the chat (reply, questions) is in {reply}, the language they write to you in.'
+        return '\n\n' + draft + LAST_LINE[lang].format('') + '\n' + only
     return '\n\n' + draft + LAST_LINE[lang].format(UNLESS[lang] if noted else '')
 
 

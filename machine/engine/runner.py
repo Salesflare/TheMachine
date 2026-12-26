@@ -259,6 +259,8 @@ class Runner:
                 'max_output': min(MOST_OUT, way.window // 4)}  # a session is folded at 70% of a context: its answer has to fit too
         run.read = checks.given(told)
         engine = self.engine_of(run)
+        if engine is self.claude:
+            told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
         engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
 

@@ -913,11 +913,13 @@ class ReviewApp:
         return result
 
     def review_sized(self, run):
-        """How many messages this run's finished batches held, as a size class for the daily numbers (speed_days.py)."""
+        """How many messages this run's finished batches held, as a size class, and why it ran long if it did, for the daily numbers (speed_days.py)."""
         with self.store.connect() as db:
             messages = db.execute("SELECT coalesce(sum(json_array_length(items)),0) FROM analyses WHERE owner_session=? AND status='complete'",
                                   (REVIEW_SESSION_PREFIX + run['run_id'],)).fetchone()[0]
-        speed_days.review(messages, (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
+            why = db.execute('SELECT agent_why FROM review_runs WHERE run_id=?', (run['run_id'],)).fetchone()
+        speed_days.review(messages, (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(run['started_at'])).total_seconds(),
+                          review_loop.reason(why and why[0]))
 
     def review_note_failed(self, error):
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""

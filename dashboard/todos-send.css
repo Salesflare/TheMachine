@@ -34,7 +34,7 @@
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}
 .foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;flex:1 1 0;min-width:0}.foot-links{display:contents}
 /* On a phone the row stays one line: Copy draft shows where it fits, else it is in Read result (it wraps under it, out of sight) */
-@media(max-width:560px){.foot-links{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:min-content;height:1.5em;gap:30px 16px;overflow:clip;overflow-clip-margin:11px}.foot-links button{white-space:nowrap}}
+@media(max-width:560px){.foot-links{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:min-content;height:1.5em;gap:30px 16px;overflow:clip;overflow-clip-margin:11px}.foot-links button{white-space:nowrap}.foot-links:has([data-practice]){display:contents}}
 .card .foot-links button{margin:0;padding:0;border:0;background:none;min-height:0;font-size:inherit;font-weight:600;color:var(--muted)}.card .foot-links button:hover{color:var(--text)}
 .card .first-tip .tip-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:0;min-width:0;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer}
 .card .first-tip .tip-x:hover{background:color-mix(in srgb,var(--c-accent) 16%,transparent);color:var(--text)}

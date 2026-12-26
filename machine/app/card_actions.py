@@ -8,6 +8,7 @@ import uuid
 
 from machine.people import bounces
 from machine import chat_files
+from machine import reply_target
 from machine.store import todo_context
 from machine.sources import chat_groups, other_calendars
 from machine.people import crm_fixes
@@ -40,6 +41,7 @@ from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 from machine.engine import sessions as own_sessions
@@ -107,6 +109,26 @@ def owner_turn(db, suggestion_id, job_id):
     turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
+
+
+def draft_stays(ready, args, outcome, action):
+    """The next actions of a chat turn's save on a to-do with steps that wait for the owner (ready_steps): those it leaves out
+    stay, so an answer, a snooze or a routine never loses one. Gone when the to-do is finished or the run says they no longer
+    want it (drop_draft). Where leaving one out can mean either ("skip the doc, just the email", or one forgotten beside a
+    rewritten one), the run is asked: neither their "skip it" nor a draft is lost without a word."""
+    state = (outcome or {}).get('state')
+    given = [a for a in next_actions.actions(action) if a['kind'] in next_actions.WAITING_KINDS]
+    ready = reply_target.left_out(ready, given)
+    if not ready or state in ('done', 'already_done'):
+        return action
+    drop, names = args.get('drop_draft'), '; '.join(map(reply_target.named, ready))
+    if drop is None and (given or state == 'waiting' or state not in ('answered', 'snoozed') and 'next_actions' in args):
+        raise ValueError(f"This to-do still has: {names}. This save leaves that out. Save again with drop_draft:false to keep it, right when their message isn't about it, or "
+                         'with drop_draft:true when they said to skip it or did it themselves. reply and body say what is true after that.')
+    if drop is True and len(ready) > 1:
+        raise ValueError(f'This to-do has: {names}. Save again with drop_draft:[...], the names of those they no longer want, copied from here. The others stay as they are.')
+    dropped = ready if drop is True else reply_target.by_name(ready, drop) if drop else []
+    return action if len(dropped) == len(ready) else {'kind': 'menu', 'actions': next_actions.actions(action) + [a for a in ready if a not in dropped]}
 
 
 def confirmed_step(db, suggestion_id, job_id):
@@ -407,7 +429,9 @@ class CardActionsApp:
             before={a.get('revision') for a in next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0] or 'null')}
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
             finishing=confirmed_step(db,args['suggestion_id'],args.get('job_id'))
+            ready=ready_steps(db,args['suggestion_id']) if turn and not early and not finishing and not args.get('send_now') and not args.get('do_now') else []
         wait_fields(args, outcome, turn)
+        action = draft_stays(ready, args, outcome, action)
         if not held:  # it says something was made, and nothing is there (machine/app/words_only.py): back to the run, once
             why=self.words_only(args,outcome,next_actions.actions(action),turn)
             if why:raise ValueError(why)

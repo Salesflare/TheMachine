@@ -310,7 +310,6 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
  .board-fits li .fit-pick{padding-top:1px}.board-fits li :is(.fit-text,.fit-acts){grid-column:-2/-1}.board-fits li .fit-acts{margin-left:-8px}.board-fits li .fit-acts button{min-height:28px}
  .board-fits li:not(:has(.fit-pick)){grid-template-columns:minmax(0,1fr)}}  /* one project to review has no tick box: the text and buttons get the whole row */
 /*@eager*/
-.proj-new{display:none;margin:0 0 10px}
 /*@lazy*/
 /* A project's description (machine/projects/about.py): a short paragraph under the name line, when it was updated quietly under it */
 .proj-about-text{margin:10px 0 0;max-width:68ch;line-height:1.5;overflow-wrap:anywhere}.proj-about .about-meta{margin:2px 0 0;color:var(--faint);font-size:var(--fs-xs)}

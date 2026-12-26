@@ -694,6 +694,7 @@ const undo=closed(s)&&s.undo_until&&Date.parse(s.undo_until)>Date.now();
 const confirming=!closed(s)&&snoozeChecks(s),status=confirming?t('Sending…'):cardState(s),tn=confirming?'lavender':lapsed(s)||toRead(s)?'muted':tone(cleanupSettled(s)?'prepared':(s.needs_owner||snoozeNeedsAttention(s))?'pending':s.status);
 // One status line, under the title: where it stands and what's left for you. A later sign that it's
 // handled wins over the result's own line; nothing else repeats it.
+const practice=s.practice>Date.now()&&!closed(s)&&html`<button type="button" class="link" data-practice="${s.id}">${t('Practice this meeting')}</button>`;
 const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line${cls}">${format(text)}</p>`;
  // Snoozed from a Change ("remind me about this on Tuesday"): the card says until when, like the Snooze button's.
  if(s.send_later&&(s.status==='snoozed'||s.send_later.unread))return line(laterLine(s));
@@ -703,9 +704,8 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  if(reply)return line(reply.text);
  if(s.checking)return line(s.checking,' done-line');
  if(s.status==='snoozed')return '';
- // To read says so in words, in place of its chip
- if(s.practice&&toRead(s)&&new Date(s.expires_at)>new Date())return html`<p class="note status-line read-line"><button class="link" data-practice="${s.id}">${t('Practice this meeting')}</button></p>`;
- if(readHint(s))return line(readHint(s),' read-line');
+ // To read says so in words, in place of its chip; any other to-do has Practice in its Details row
+ if(readHint(s))return practice?html`<p class="note status-line">${practice}</p>`:line(readHint(s),' read-line');
  let o=null;if(s.status==='prepared'&&s.outcome)try{o=JSON.parse(s.outcome)}catch{}
  if(o?.state==='already_done')return line('Looks done already. Mark it done if that’s right.',' outcome done');
  // rows left by hand
@@ -740,9 +740,9 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
 const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)):[];
 // One faint line, like the site: the source itself opens the original; Read result and Copy draft (when there is a draft or file) sit at its end.
     const calOnly=smart.length&&smart.every(a=>a.kind==='calendar')&&!s.result_files?.length;
-    const results=(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<span class="foot-links"><button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}</span>`
+    const links=html`${(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}`
      // a to-do from meeting notes (a recording's, a meeting app's): Read notes opens them whole, as its source line does
-     :notesTodo(s)?html`<span class="foot-links"><button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button></span>`:'';
+     :notesTodo(s)?html`<button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button>`:''}${!toRead(s)&&practice||''}`,results=String(links)?html`<span class="foot-links">${links}</span>`:'';
     const readLabel=isEmail(s)?'Read email':'Read message',src=s.source_line?sourceHtml(s.source_line):'';
     // an open to-do shows where it came from on the to-do itself, a closed one under Details
     const srcOut=!closed(s)&&section!=='Chat';

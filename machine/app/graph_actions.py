@@ -1432,6 +1432,8 @@ class GraphActionsApp:
         if args.get('kind') == 'skill':  # notes about one kind of task: offered as a skill on a card, never made by itself
             return self.propose_skill_from_notes(args.get('name'), args.get('description'), args.get('text'), args.get('replaces'), args.get('skill'),
                                                  args.get('related'), args.get('relation'), args.get('new') is True, args.get('base'))
+        if not_kept := self.one_time_wish(args):  # their words ask it for this to-do only (machine/app/lasting.py)
+            return not_kept
         if args.get('kind') == 'voice':  # how the owner writes on one channel: the whole line, from their note or edit
             return self.store.save_voice(args.get('channel'), args.get('text'), 'assistant', args.get('decision_id'), args.get('edit_id'), args.get('replaces'))
         if args.get('id') is not None and args.get('ended') is True:  # a newer message says it no longer holds

@@ -118,7 +118,8 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
 - One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
   the weekly missed-work audit) run through
   Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved
-  session, and a one-line system prompt. `openclaw infer model run` never takes the Claude Code route. `"claude":
+  session, and a one-line system prompt. Nothing asks further after such a turn, so it is not kept in Anthropic's prompt cache
+  (`DISABLE_PROMPT_CACHING`): a plan would keep it for an hour, at twice the input price. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
 - WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
   (`openclaw infer audio transcribe`, no model named; without OpenClaw: [voice.md](voice.md#without-openclaw)), so whatever audio provider the Machine has answers: an OpenAI
@@ -257,7 +258,10 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 
 **In our engine once it passed a trial on your Machine**
 - OpenAI with an API key
-- Your Claude plan, through Anthropic's own `claude` program as you signed in to it; one trial counts for all its models
+- Your Claude plan, through Anthropic's own `claude` program as you signed in to it; one trial counts for all its models. A chat
+  message within an hour of a to-do's last run goes on in the program's own session, so your plan pays little for what the model read before.
+  That session is only held in the app's memory (the program's own file of it goes when the run ends), and never used once something in
+  it was deleted, or a password or code was taken out of The Machine's record of it: then, and after an hour or a restart, the run is told what went before
 - Every other Gemini or OpenRouter model, and Mistral
 - Ollama, and any other address of your own (vLLM, llama.cpp, LM Studio, LiteLLM)
 

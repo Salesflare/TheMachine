@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // An open to-do's blocks under its title row (the status line, the summary, Show more, Based on, the source line, the
 // Preparing line, a job, draft or send box, the Details row, the buttons) sit one even gap apart, whichever of them are
-// there (2026-11-06: the Preparing line sat flush under the source line and under a short summary, the rest had gaps).
+// there; Show more counts with its text (2026-11-06: the Preparing line sat flush under the source line and under a short summary, the rest had gaps).
 // Every state (preparing with and without a source line or Show more, ready with a draft, sending, needs a decision,
 // stuck, a coding agent at work) at 390 and 1440px, light and dark. SHOTS=<folder> saves each to-do at each size.
 const dashboard=await dashboardPage();
@@ -26,6 +26,8 @@ const cards=[
  {id:'decide',title:'Reply to Priya about the pricing for forty seats',body:long,status:'pending',scope:'work',created_at:now,event_ids:[4],
   based_on:{event_id:4,who:'Priya',where:null,kind:'email',at:'2026-11-04T11:37:44+00:00',url:null},source_line:'Source: email from Priya · Wed 4 Nov'},
  {id:'decide-bare',title:'Pick up the parcel at the post office',body:'It waits there until Friday.',status:'pending',scope:'personal',origin:'owner',created_at:now},
+ {id:'practice',title:'Decide the pilot terms with Sam',body:'The terms are still open.',status:'prepared',scope:'work',created_at:now,event_ids:[7],preparation_status:'done',
+  practice:Date.now()+864e5,source_line:'Source: email from Sam · Thu 5 Nov'},
  {id:'stuck',title:'Book the train for Saturday',body:'Find a train to the city on Saturday morning.',status:'accepted',scope:'personal',created_at:now,event_ids:[5],
   source_line:'Source: email from Sam · Tue 3 Nov',preparation_status:'blocked',preparation_reason:'The booking site asked for a sign-in.',preparation_details:'login required'},
  {id:'job',title:'Fix the export button',body:'The export button does nothing on a phone.',status:'prepared',scope:'work',created_at:now,event_ids:[6],preparation_status:'done',
@@ -45,10 +47,12 @@ const gaps=id=>document.querySelector('#task-'+id)&&(()=>{const card=document.qu
  const kids=[...card.children].filter(x=>{const c=getComputedStyle(x);return c.display!=='none'&&c.position!=='absolute'&&x.getBoundingClientRect().height>0});
  const boxes=[];for(const x of kids){const r=x.getBoundingClientRect();
   if(x.matches('.send-progress')&&boxes.length){boxes.at(-1).bottom=r.bottom;continue}  // a send's bar hugs its line: one block with it
+  // Show more is one block with the text it opens, close under it; the room its tint has on hover is not part of the gap
+  if(x.matches('.body+.more')&&boxes.length){const b=boxes.at(-1),pad=parseFloat(getComputedStyle(x).paddingBottom);b.under=Math.round(r.top-b.bottom);b.bottom=r.bottom-pad;continue}
   boxes.push({x,top:r.top,bottom:r.bottom})}
  const from=boxes.findIndex(b=>b.x.classList.contains('meta'));
  return boxes.slice(from).map((b,i,a)=>({name:b.x.tagName.toLowerCase()+(b.x.className?'.'+String(b.x.className).trim().split(/\s+/)[0]:''),
-  gap:i?Math.round(b.top-a[i-1].bottom):null}))})();
+  gap:i?Math.round(b.top-a[i-1].bottom):null,under:b.under??null}))})();
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const scheme of ['dark','light'])for(const width of [390,1440]){
@@ -63,6 +67,7 @@ try{
    const say=blocks.map(b=>(b.gap==null?'':`[${b.gap}] `)+b.name).join(' ');report.push(`${at}: ${say}`);
    const seen=[...new Set(blocks.slice(1).map(b=>b.gap))];
    assert.ok(seen.length===1&&seen[0]>=8,`${at}: the gaps between its blocks are not even: ${say}`);
+   for(const b of blocks)assert.ok(b.under==null||b.under>=0&&b.under<=4,`${at}: Show more is ${b.under}px from its text`);
    if(shots)for(let i=0;i<5;i++)try{await page.locator(`#task-${id}`).screenshot({path:`${shots}/${id}-${width}-${scheme}.png`,timeout:3000});break}catch(e){if(i===4)throw e}  // a refresh may redraw it mid-shot
   }
   // One gap for every to-do at a size

@@ -29,6 +29,7 @@ from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
+from machine.app.lasting import LastingApp
 from machine.app.words_only import WordsOnlyApp
 from machine.app.draft_language import DraftLanguageApp
 from machine.app.card_chat import CardChatApp, save_hours
@@ -195,7 +196,7 @@ APP_MIXINS += (ActionRunsApp, SendLaterApp)
 APP_MIXINS += (WorkersApp,)
 APP_MIXINS += (StatusApp,)
 APP_MIXINS += (DocsApp, LiveReadsApp)
-APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp, DraftLanguageApp)
+APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp, DraftLanguageApp, LastingApp)
 APP_MIXINS += (FeedbackApp,)
 APP_MIXINS += (HandledCheckApp,)
 APP_MIXINS += (DoneElsewhereApp,)

@@ -137,6 +137,8 @@ Ask about the meeting in its chat, or add what you know: The Machine answers, or
 
 With it on, when a Work briefing has history and something to settle, choose **Practice this meeting**. Add a goal if you like. Type or use the mic, check the words, then tap **Answer**. A simulation asks up to three questions based on the briefing and your answers. It doesn't know what anyone thinks. With a local voice available, it can read questions aloud after you use the mic.
 
+A meeting you just mailed about often has a to-do already, and then gets no briefing. **Practice this meeting** is on that to-do instead, until the meeting starts, and uses what the to-do and its messages say.
+
 When [Talk live](talk-live.md) is set up, choose **Practice by voice** to rehearse out loud instead. The simulated side speaks first and reacts to what you say, for up to 10 minutes. Its lines show as **Simulation**. Nothing said is kept in the to-do's chat.
 
 Choose **Get feedback** after an answer for one missed opportunity and a stronger reply when the briefing supports it. Practice uses your model and voice input settings. It can't approve anything, send messages, make promises or teach The Machine. Close to discard it. Use the regular chat for changes you want to keep.

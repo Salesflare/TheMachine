@@ -21,7 +21,7 @@
 .manage-fleet .fp-wrap{flex-wrap:wrap}
 .manage-go{margin:10px 0 0}
 /*@eager*/
-#fleet-view .manage-invite-link,#fleet-view button.link[data-manage-open]{min-height:0;box-shadow:none;background:none;border:0;padding:0;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#fleet-view button.link[data-manage-open]{min-height:0;box-shadow:none;background:none;border:0;padding:0;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /*@lazy*/
 @media (max-width:640px){.manage-fleet .fp-row>.actions{justify-content:flex-start}}
 .manage-fleet .actions>button,.manage-fleet .actions>select{flex:0 0 auto;width:auto;min-width:0}
