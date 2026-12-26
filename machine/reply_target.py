@@ -142,17 +142,15 @@ def fields(found):
 
 
 def left_out(ready, given):
-    """(the ready steps a new result leaves out, its own steps that are new): each step given stands for one ready step at most, the
+    """The ready steps a new result leaves out: each step given stands for one ready step at most, the
     one with its subject or place (step_target) first, else one to the same person. Other kinds than messages go by their kind."""
-    left, new = list(ready), []
+    left = list(ready)
     who = lambda a: {str(t).lower() for t in a.get('to') or ()}
     subject = lambda a: bare_subject(a.get('subject')).lower()
     alike = (lambda a, b: a['kind'] == b['kind'] and (next_actions.step_target(a) == next_actions.step_target(b) or a['kind'] not in next_actions.SEND_KINDS)
              and subject(a) == subject(b), lambda a, b: bool(subject(a)) and subject(a) == subject(b) or bool(who(a) & who(b)))
     for step in given:
         same = next((r for test in alike for r in left if test(step, r)), None)
-        if same is None:
-            new.append(step)
-        else:
+        if same is not None:
             left.remove(same)
-    return left, new
+    return left

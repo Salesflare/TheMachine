@@ -37,7 +37,7 @@ Before you write, the chat may offer up to three taps made from this to-do, like
 
 A question gets an answer and leaves the draft alone. You get it in the language you write in, also when your dashboard is in another one. After only a few words, it can be in the dashboard's language.
 
-Snoozing the to-do, renaming it or making it a routine leaves the draft alone too. It stays until you send it, say you don't want it, or the to-do is done. With two drafts ready, changing one keeps the other.
+Snoozing the to-do, renaming it or making it a routine leaves the draft alone too. It stays until you send it, say you don't want it, or the to-do is done. With two drafts ready, changing one keeps the other, unless you ask to skip it.
 
 Sending stays on the to-do's buttons: the chat never sends a draft in the same reply that wrote it. A change you ask for that reaches nobody else, like a cleanup in a doc, happens right away, with no extra Confirm. Anything beyond what you asked waits for your OK. A to-do with more than one step stays open until every step is done.
 

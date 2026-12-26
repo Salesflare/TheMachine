@@ -52,7 +52,7 @@ class DraftStays(ChatSaves):
         self.save(self.turn('Shorter', 'chat-1'), next_actions=[{**DRAFT, 'body': 'Hi Sam, the receipt.\n\nAlex'}], needs='check the draft and send it')
         self.assertEqual(self.drafts(), ['Hi Sam, the receipt.\n\nAlex'])
 
-    def test_one_of_two_rewritten_leaves_the_other(self):
+    def test_one_of_two_rewritten_asks_about_the_other_and_never_loses_it(self):
         kim = {**DRAFT, 'label': 'Send to Kim', 'to': ['kim@example.com'], 'subject': 'The receipt', 'body': 'Hi Kim,\n\nCan you check it?\n\nAlex'}
         same = {**kim, 'label': 'Send the second', 'to': ['sam@example.com']}  # the same person, another subject
         for n, (other, change) in enumerate(((kim, {'body': 'Hi Sam, shorter.\n\nAlex'}), (same, {'body': 'Hi Sam, shorter.\n\nAlex'}),
@@ -61,8 +61,27 @@ class DraftStays(ChatSaves):
             with self.subTest(n):
                 self.save(self.turn('Write both', f'write-{n}'), next_actions=[DRAFT, other], needs='check the drafts and send them', drop_draft=True)
                 self.assertEqual(len(self.drafts()), 2)
-                self.save(self.turn('Shorter for Sam', f'chat-{n}'), next_actions=[{**DRAFT, **change}], needs='check the drafts and send them')
+                job, both = self.turn('Shorter for Sam', f'chat-{n}'), {'next_actions': [{**DRAFT, **change}], 'needs': 'check the drafts and send them'}
+                with self.assertRaisesRegex(ValueError, other['to'][0] + '.*drop_draft:false'):
+                    self.save(job, **both)
+                self.assertEqual(len(self.drafts()), 2)
+                self.save(job, drop_draft=False, **both)
                 self.assertEqual(sorted(self.drafts()), sorted([other['body'], change['body']]))
+                self.save(self.turn('Skip the other one', f'skip-{n}'), drop_draft=True, **both)
+                self.assertEqual(self.drafts(), [change['body']])
+
+    def test_dropping_without_saying_which_never_takes_both(self):
+        kim = {**DRAFT, 'label': 'Send to Kim', 'to': ['kim@example.com'], 'subject': 'The receipt', 'body': 'Hi Kim,\n\nCan you check it?\n\nAlex'}
+        self.save(self.turn('Also write Kim', 'chat-1'), next_actions=[DRAFT, kim], needs='check the drafts and send them')
+        job = self.turn('Skip the one to Kim', 'chat-2')
+        with self.assertRaisesRegex(ValueError, 'next_actions holding those that stay'):
+            self.save(job, outcome='answered', drop_draft=True)
+        self.assertEqual(len(self.drafts()), 2)
+        self.save(job, outcome='answered', drop_draft=True, next_actions=[DRAFT])
+        self.assertEqual(self.drafts(), [DRAFT['body']])
+        self.save(self.turn('Write both again', 'chat-3'), next_actions=[DRAFT, kim], needs='check the drafts and send them')
+        self.save(self.turn('Skip both', 'chat-4'), outcome='answered', drop_draft=True, next_actions=[])
+        self.assertEqual(self.drafts(), [])
 
     def test_a_draft_for_someone_else_only_is_asked_about(self):
         job = self.turn('Also write Kim', 'chat-1')
