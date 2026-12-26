@@ -35,8 +35,16 @@ class Steered(test_unread_words.UnreadWords):
         return app
 
     def todo(self, *steps):
+        """The model's first answer waits until the app has the run down as working: before that a message starts a new one, as today."""
         self.sent = []
-        return super().todo(*steps)
+
+        def first(handler, body):
+            for _ in range(500):
+                if self.now(self.on)[0] == 'running':
+                    break
+                time.sleep(0.02)
+            return steps[0](handler, body) if callable(steps[0]) else steps[0]
+        return super().todo(*([first, *steps[1:]] if steps else ()))
 
     def look(self, n, *said, press=True):
         """A step that looks something up, while which the owner writes; press: the worker hears of it before the answer is in."""
