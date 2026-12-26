@@ -1,120 +1,120 @@
 ---
 title: Proyectos
 area: graph
-summary: Lo que pasa con tus proyectos, detectado en tus mensajes o añadido a mano, en tableros con etapas como los de un CRM.
+summary: Lo que pasa con los proyectos, detectado en tus mensajes o añadido a mano, en tableros con etapas como las de un CRM.
 code: machine/graph/core.py, machine/people/crm.py, dashboard.html
 order: 4
-translated: c7aba56e6076f28e
+translated: 896b0887ab069929
 ---
-La Machine pone nombre a los proyectos según el tema de tus mensajes. Los mensajes que parecen relacionados aparecen como «probablemente forma parte». Si cambias el nombre de un proyecto por el de otro en su página, se unen; en cambio, **Editar** te avisa de que ese nombre ya está en uso. También puedes gestionarlos a mano, como los tratos de un CRM.
+Tu Machine pone nombre a los proyectos según el tema de tus mensajes. Los mensajes que parecen estar relacionados aparecen como «probablemente forma parte del proyecto». Si cambias el nombre de un proyecto por el de otro en su página, los dos se unen; **Editar** te avisa de que ese nombre ya está en uso. También puedes gestionarlos a mano, como los tratos en un CRM.
 
 ## Añadir un proyecto
 
 **Nuevo proyecto** en la parte superior de un tablero, **+ Añadir** debajo de una etapa, **Nuevo proyecto** en la parte superior de la lista, **+** en la barra superior del móvil o desde la página de una persona o una organización.
 
-Ponle un nombre, elige un tablero y una etapa (o **+ Nuevo tablero**: ponle un nombre, revisa las etapas que sugiere The Machine, quita alguna o añade las tuyas. Al guardar, el proyecto pasa a la primera etapa), una organización (busca en tu Graph o **Añadir** una nueva), un valor, una fecha de cierre prevista, personas y notas. Los proyectos que ya estén en tu Graph y tengan un nombre parecido aparecen primero.
+Ponle un nombre y elige un tablero y una etapa (o **+ Nuevo tablero**: ponle un nombre, revisa las etapas que te sugiere The Machine, quita alguna o añade las tuyas. Al guardar, el proyecto se coloca en la primera etapa), una organización (búscala en Graph o **Añadir** una nueva), un valor, una fecha prevista de cierre, personas y notas. Los proyectos de Graph con nombres parecidos aparecen primero.
 
 ## Editar, ganar o perder un proyecto
 
-- **Editar** en la página de un proyecto o en su **⋯** en el tablero (o pulsa E) permite cambiar todo lo anterior. **Guardar** se activa cuando haces algún cambio. Si un proyecto no está en ningún tablero, aparece **Ponerlo en un tablero** en su página; si aún no tienes tableros, se crea uno.
-- **Ganado** o **Perdido**, con el motivo, para un trato: un proyecto con un valor o una fecha de cierre prevista, o que esté en un tablero donde haya uno. Ganado lo mueve a la última etapa del tablero; Perdido, a Estancado o rechazado. Los demás proyectos terminan con **Hecho**. **Reabrir** deshace el cambio.
+- **Editar** en la página de un proyecto, o **Editar** en su menú **⋯** del tablero (o pulsa E), permite cambiar todo lo anterior. **Guardar** se activa cuando haces algún cambio. Si el proyecto no está en ningún tablero, en su página aparece **Ponerlo en un tablero**; si todavía no tienes tableros, se crea uno nuevo.
+- **Ganado** o **Perdido**, con el motivo, para un trato: un proyecto con un valor o una fecha prevista de cierre, o que esté en un tablero que tenga uno. Al ganar un proyecto, pasa a la última etapa del tablero; al perderlo, pasa a «Estancado» o «rechazado». Los demás proyectos se marcan como **Hecho**. **Reabrir** deshace el cambio.
 - **Archivar** lo quita del tablero y de las listas; un mensaje nuevo sobre el proyecto lo recupera.
-- **Eliminar** lo borra definitivamente; sus mensajes y personas se conservan.
+- **Eliminar** lo borra definitivamente, pero sus mensajes y personas se conservan.
 
 ## Descripción
 
-Una o dos frases debajo del nombre del proyecto que explican de qué va y en qué estado está. La Machine la redacta a partir de los mensajes, las tareas, las promesas, los datos y la etapa del proyecto, y la actualiza cuando algo cambia, por ejemplo, cuando llega un mensaje nuevo, cambia de etapa o se gana o se pierde. Si aún no hay nada concreto que decir, no muestra ninguna.
+Una o dos frases bajo el nombre del proyecto que explican qué es y en qué punto está. Tu Machine la redacta a partir de los mensajes, las tareas, las promesas, los datos y la etapa del proyecto, y la actualiza cuando algo cambia, por ejemplo, cuando llega un mensaje nuevo, cambia de etapa o se gana o se pierde. Si todavía no hay nada concreto que decir, no muestra ninguna descripción.
 
-Puedes cambiarla en **Descripción**, dentro de **Editar** en el proyecto. A partir de ahí, es tuya: aparece «Editada por ti» y la Machine no la modifica. **Mantenerla al día**, debajo de la descripción o en **Editar**, vuelve a dejarla en manos de la Machine. Si la guardas vacía, no se muestra ninguna.
+Puedes cambiarla en **Descripción**, dentro de **Editar** en el proyecto. A partir de entonces, es tuya: aparece «Editada por ti» y tu Machine no la modifica. Con **Mantenerla al día**, debajo de la descripción o en **Editar**, vuelves a dejar que se encargue tu Machine. Si la guardas vacía, no se muestra ninguna descripción.
 
-En un proyecto de trabajo compartido, tu equipo solo ve la descripción si también se ha compartido todo lo que se ha usado para redactarla. Los cambios que hagas tú solo los ves tú.
+En un proyecto de trabajo compartido, el equipo solo ve la descripción si también se ha compartido todo lo que se usó para redactarla. Lo que edites tú solo lo ves tú.
 
 ## Mover un proyecto
 
-Arrástralo a cualquier otra columna para cambiarlo de etapa, incluso si está muy abajo en una lista larga. Si lo acercas al borde de un tablero que se desplaza en horizontal, el tablero se desplazará. En el móvil o con el teclado, usa **⋯** y **Mover a**. El proyecto se queda donde lo muevas hasta que un mensaje más reciente lo cambie de sitio.
+Arrástralo a cualquier otra columna de etapa, incluso más abajo en una columna larga. Si lo acercas al borde de un tablero con desplazamiento horizontal, el tablero se desplaza. En el móvil o con el teclado, usa **⋯** y **Mover a**. El proyecto se queda donde lo pongas hasta que un mensaje más reciente lo mueva.
 
 **Etapas**, en la parte superior de un tablero, muestra solo las etapas que elijas para ese tablero. **Borrar** vuelve a mostrarlas todas.
 
-Debajo de una etapa, «4 sin respuesta en más de 10 días»: tócalo para mostrar solo esos proyectos, tanto en el tablero como en la lista. Tócalo de nuevo para mostrarlos todos.
+«4 sin respuesta en más de 10 días» debajo de una etapa: tócalo para ver solo esos proyectos en el tablero y en la lista. Tócalo otra vez para verlos todos.
 
-Cada tarjeta muestra el siguiente paso, el motivo y la fecha del cambio de etapa, y en una esquina cuánto tiempo ha pasado desde tu último contacto, como «3d» o «hoy». Si varios nombres empiezan igual, como «Venta: Acme», y Acme es la organización, se muestra «Acme».
+Cada tarjeta muestra el siguiente paso, el motivo del cambio de etapa con la fecha y, en una esquina, cuánto hace que no tienes contacto, por ejemplo, «3d» o «hoy». Si un nombre empieza igual que muchos otros, como «Venta: Acme», y Acme es su organización, se muestra como «Acme».
 
-Cuando se programa una llamada para el proyecto, su fecha sustituye al siguiente paso anterior. Después de la llamada, la Machine revisa sus notas y los mensajes más recientes para buscar el siguiente paso. El anterior deja de mostrarse mientras lo comprueba. Si mueves el proyecto tú, se mantiene la etapa que elegiste, y la comprobación aún puede actualizar el siguiente paso.
+Cuando se reserva una llamada para este proyecto, su fecha sustituye al siguiente paso anterior. Después de la llamada, tu Machine revisa las notas y los mensajes más recientes para buscar el siguiente paso. El paso anterior no se muestra mientras lo revisa. Si mueves el proyecto tú, se queda en la etapa que has elegido, y la revisión aún puede actualizar el siguiente paso.
 
 El recuento de mensajes sin respuesta empieza con el último mensaje que enviaste sobre el proyecto. Una respuesta más reciente lo reinicia.
 
 ## Dividir un proyecto
 
-Si un proyecto reúne varias cosas, **Dividir…** en su **⋯** le pide a la Machine que cree de dos a cuatro proyectos, cada uno con un nombre, una frase que explique de qué va y una indicación de dónde van las conversaciones, las tareas y las personas. Todavía no cambia nada: puedes cambiarles el nombre, mover cualquier elemento a otra parte, dejarlo en el proyecto o quitarlo, y después confirmar.
+Si un proyecto incluye varias cosas, **Dividir…** en el menú **⋯** le pide a tu Machine que cree entre dos y cuatro proyectos nuevos, cada uno con un nombre, una descripción y una indicación de dónde van los hilos, las tareas y las personas. Todavía no cambia nada: cambia los nombres si quieres, mueve elementos a otras partes, déjalos en el proyecto o quítalos y, después, confirma.
 
-Los proyectos nuevos se quedan en el mismo tablero y etapa, y se comparten con las mismas personas que el original, nunca con más. Después, la página indica en qué proyectos se ha dividido, con **Deshacer**, que lo restaura todo.
+Los proyectos nuevos se crean en el mismo tablero y etapa, y se comparten con las mismas personas que el original, nunca con más. Después, la página indica en qué proyectos se ha dividido, con la opción **Deshacer**, que lo restaura todo. Los dos se muestran de inmediato. Mientras tu Machine busca otros mensajes relacionados, el proyecto indica «todavía se está incorporando a Graph»; el aviso desaparece por sí solo.
 
 ## Un proyecto por cada trabajo
 
-Un proyecto representa un trabajo con las mismas personas o un mismo objetivo, como un trato con su socio y cliente, o una fiesta. Los mensajes del mismo tipo enviados a muchas personas distintas, como invitaciones, propuestas o candidaturas, no forman un solo proyecto: cada persona que responde tiene su propio proyecto, y los mensajes sin respuesta no se incluyen en ninguno.
+Un proyecto corresponde a un trabajo con las mismas personas o al mismo objetivo, como un trato con su socio y cliente, o una fiesta. Un mismo tipo de mensaje dirigido a muchas personas distintas, como invitaciones, propuestas o candidaturas, no constituye un único proyecto: cada persona que responde tiene su propio proyecto, y los mensajes sin respuesta no se incluyen en ninguno.
 
-La Machine no añade una conversación nueva a un proyecto que ya reúne varios contactos distintos que no tienen a nadie en común. Y cuando una comprobación asigna una conversación de correo o Slack a un proyecto nuevo, pero esa conversación ya está en un proyecto del tablero, se queda en ese proyecto: una conversación, una tarjeta. Las decisiones que tomes tú siempre prevalecen.
+Tu Machine no añade una conversación nueva a un proyecto que ya reúne varios contactos distintos que no tienen a nadie en común. Además, cuando una revisión propone crear un proyecto para un correo o hilo de Slack que ya está en un proyecto del tablero, el hilo se queda en ese proyecto: una conversación, una tarjeta. Tus decisiones siempre prevalecen.
 
-Si dos proyectos de un tablero parecen iguales, elige **Fusionar** o **Mantener ambos**. Al fusionarlos, se reúnen sus mensajes, personas, tareas y cambios de etapa. Se conserva la etapa que hayas elegido, si la hay, y el siguiente paso más reciente. **Deshacer** restaura los dos proyectos.
+Si dos proyectos de un tablero parecen ser el mismo, elige **Fusionar** o **Mantener ambos**. Al fusionarlos, se combinan sus mensajes, personas, tareas y cambios de etapa. Se conserva la etapa que hayas elegido, si la hay, y el siguiente paso más reciente. **Deshacer** restaura los dos proyectos.
 
-Si un proyecto ya reúne muchos contactos distintos, su página lo indica, por ejemplo: «Reúne 40 contactos distintos, 35 no han respondido». **Dividir…** propone crear un proyecto por cada contacto que haya respondido, añadirlo a su propio proyecto si ya tiene uno y quitar los mensajes sin respuesta. No se borra nada y **Deshacer** lo restaura. **Mantener como uno solo** lo deja tal como está.
+Cuando un proyecto ya incluye muchos contactos distintos, su página lo indica, por ejemplo: «Incluye 40 contactos distintos; 35 no han respondido». **Dividir…** propone crear un proyecto por cada contacto que haya respondido, añadirlo a su propio proyecto si ya tiene uno y quitar los mensajes sin respuesta. No se borra nada y **Deshacer** lo restaura. **Mantener como uno solo** lo deja como está.
 
 ## Tareas de un proyecto
 
-Una tarea puede pertenecer a un solo proyecto. La Machine la asigna cuando su conversación o las personas relacionadas están en un único proyecto abierto, y el nombre del proyecto aparece debajo del título de la tarea. **Proyecto**, en **Detalles** de la tarea, o **Asignar a un proyecto** en el menú de comandos (Ctrl K), permite cambiar el proyecto o quitarlo. La elección se mantiene.
+Una tarea puede pertenecer a un proyecto. Tu Machine la asigna cuando su hilo o las personas relacionadas solo aparecen en un proyecto abierto, y el nombre del proyecto se muestra debajo del título de la tarea. **Proyecto**, en **Detalles** de la tarea, o **Asignar a un proyecto** en el menú de comandos (Ctrl K), permite cambiar el proyecto o quitarlo. Tu elección se conserva.
 
-La página de un proyecto muestra sus tareas en **Tareas**, primero las que siguen abiertas, y el tablero indica cuántas hay abiertas. En **Documentos** aparecen los archivos y enlaces de sus mensajes, además de los documentos y notas que llevan su nombre o tratan sobre el proyecto ([Documentos](docs.md#on-people-and-projects)). Vincular una tarea a un proyecto compartido no comparte nada más: tu equipo solo ve lo que procede de mensajes compartidos.
+La página de un proyecto muestra sus tareas en **Tareas**, primero las abiertas, y el tablero indica cuántas hay abiertas. En **Documentos** aparecen los archivos y enlaces de sus mensajes, además de los documentos y notas que llevan su nombre o tratan sobre el proyecto ([Documentos](docs.md#on-people-and-projects)). Vincular una tarea a un proyecto compartido no comparte nada más: el equipo sigue viendo solo lo que proviene de mensajes compartidos.
 
-Una vez a la semana, la Machine busca proyectos que llevan un tiempo inactivos: no hay novedades desde hace 10 días o más, no tienen tareas abiertas ni promesas pendientes. En un máximo de tres, añade una tarea con un siguiente paso concreto, como «Enviar a Sam el formulario de pedido firmado», vinculada al mensaje del que parte. Si no encuentra un paso claro, no añade ninguna. Si descartas una, no volverá a sugerir ese proyecto durante cuatro semanas.
+Una vez a la semana, tu Machine busca proyectos que se hayan quedado parados: sin nada nuevo desde hace 10 días o más, sin tareas abiertas y sin nada prometido. Para un máximo de tres proyectos, añade una tarea con un siguiente paso concreto, como «Enviar a Sam el formulario de pedido firmado», con un enlace al mensaje del que lo ha sacado. Si no encuentra un paso claro, no añade nada. Si descartas una sugerencia, ese proyecto no vuelve a aparecer durante cuatro semanas.
 
-Si el paso consiste en algo que te han pedido por escrito, como un plan o unas respuestas, aparece como **Preparada**; no se envía nada hasta que lo apruebes. El resto, como tomar una decisión o hacer algo en persona, depende de ti.
+Si el paso consiste en algo que te han pedido por escrito, como un plan o unas respuestas, aparece como **Preparada**; no se envía nada hasta que lo apruebes. Todo lo demás, como una decisión o algo que haces en persona, sigue siendo cosa tuya.
 
 ## Organización de un proyecto
 
-Cada proyecto puede estar vinculado a una organización. La organización aparece en la página del proyecto, en la lista y en el tablero, con un enlace.
+Cada proyecto puede estar vinculado a una organización. La página, la lista y el tablero la muestran con un enlace.
 
-Si nadie ha elegido una organización, la Machine la asigna a partir de las personas del proyecto y sus mensajes, sin incluir a tus compañeros. Solo lo hace si está claro cuál es la otra parte: una dirección de correo personal, como Gmail, nunca cuenta, y los proyectos con varias empresas se quedan sin organización. El formulario del proyecto muestra entonces «Según las personas».
+Si nadie ha elegido una, tu Machine la asigna a partir de las personas y los mensajes del proyecto, sin contar a tus compañeros. Solo lo hace cuando está claro que una organización es la otra parte. Una dirección de correo personal, como Gmail, nunca cuenta, y los proyectos con varias empresas no se asignan a ninguna. El formulario del proyecto indica «A partir de sus personas».
 
-También espera a que hayas escrito a alguien de esa organización o te hayas reunido con esa persona, para que un correo de un desconocido nunca asigne su organización a un proyecto.
+También espera a que hayas escrito a alguien de esa organización o te hayas reunido con esa persona, para que un correo de alguien desconocido nunca asigne su organización a un proyecto.
 
-Después, una revisión comprueba si la organización encaja con el tema del proyecto: si solo es el lugar donde trabaja una de las personas, como la empresa de un amigo que participa en un concierto, se quita.
+Después, una revisión comprueba si la organización encaja con el tema del proyecto: si solo es el lugar donde trabaja una de las personas (la empresa de un amigo en un concierto, por ejemplo), se quita.
 
-La organización que elijas en **Editar** siempre se mantiene, también cuando la quitas. **Misma organización que…** agrupa los proyectos de una organización, y **Separar** los vuelve a separar.
+Lo que elijas en **Editar** siempre se conserva, incluso si quitas la organización. **Misma organización que…** mueve los proyectos de una organización con ella, y **Separar** los desvincula.
 
 ## Tableros
 
-Proyectos del mismo tipo organizados por etapas, como un pipeline de ventas. **⋯** en un tablero: **Editar tablero** (nombre, etapas y proyectos que incluye), **Abrir en este tablero** y **Nuevo tablero**.
+Proyectos del mismo tipo organizados por etapas, como un pipeline de evaluación. En el menú **⋯** de un tablero: **Editar tablero** (nombre, etapas y proyectos incluidos), **Abrir en este tablero** y **Nuevo tablero**.
 
-Las comprobaciones siguen añadiendo los proyectos que encajan y los colocan en una etapa. Si no están seguras, el tablero muestra «2 proyectos podrían encajar aquí»: **Añadir** u **Omitir**. Marca algunos o **Seleccionar todo** para gestionarlos de una vez. Si cambias de opinión, puedes **Deshacer** justo después. Si añades un proyecto que reúne a varias contrapartes, se convierte en un proyecto por cada una.
+Las revisiones siguen añadiendo los proyectos que encajan y los colocan en una etapa. Cuando no hay certeza, el tablero muestra «2 proyectos podrían encajar aquí»: **Añadir** u **Omitir**. Marca algunos o **Seleccionar todo** para gestionarlos de una vez. Si cambias de opinión, puedes **Deshacer** justo después. Si un proyecto reúne a varias personas de la otra parte, al añadirlo se crea un proyecto por cada una.
 
-Un tablero nuevo, o uno sugerido que guardes, revisa todo tu historial una vez. Crea un proyecto por cada organización que encaje y lo coloca en una etapa. Mientras trabaja, el encabezado muestra «Revisando tu historial…»; después indica cuántos proyectos ha añadido y cuántos esperan a que los revises. En un tablero Solo para ti, solo tú ves lo que encuentra.
+Un tablero nuevo, o uno sugerido que guardes, revisa todo tu historial una vez. Crea un proyecto por cada organización que encaje y coloca cada uno en una etapa. Mientras trabaja, el encabezado muestra «Revisando tu historial…»; después indica cuántos proyectos ha añadido y cuántos esperan que los revises. En un tablero solo para ti, los resultados solo se muestran a ti.
 
-**Seguimientos…** en el **⋯** de un tablero hace seguimientos automáticamente cuando alguien no responde. Consulta [Seguimientos](follow-ups.md).
+**Seguimientos…** en el menú **⋯** de un tablero permite hacer seguimientos automáticamente cuando alguien no responde. Consulta [Seguimientos](follow-ups.md).
 
 ## Hecho cuando
 
-**Hecho cuando**, en **Editar** de cualquier proyecto, esté o no en un tablero, indica con palabras sencillas qué lo completa y qué prueba lo demuestra: **Una página publicada** (The Machine abre el enlace del mensaje y comprueba que te mencione) o **Su mensaje**. Las comprobaciones sugieren una opción para los directorios de socios.
+**Hecho cuando**, en **Editar** de cualquier proyecto, esté o no en un tablero, indica con palabras sencillas qué lo da por terminado y qué prueba lo demuestra: **Una página publicada** (The Machine abre el enlace de su mensaje y comprueba que la página enlaza contigo) o **Su mensaje**. Las revisiones sugieren una opción para los anuncios de socios.
 
-Una comprobación solo mueve un proyecto a la última etapa cuando encuentra esa prueba, que queda enlazada en su página. Si el proyecto no está en ningún tablero, se marca como hecho y aparece **Deshacer** en su **⋯**, dentro de Cambios recientes.
+Una revisión solo mueve un proyecto a la última etapa si encuentra esa prueba, enlazada en su página. Si el proyecto no está en ningún tablero, se marca como hecho. Puedes usar **Deshacer** en su menú **⋯**, en Cambios recientes.
 
-Si más adelante cambias **Hecho cuando** y un proyecto marcado como hecho ya no cumple la condición, se vuelve a abrir y su tarea se actualiza para reflejar la nueva condición. También puedes marcarlo como **Hecho** o **Ganado** a mano. La página también muestra qué lo frena (sin respuesta en más de 10 días o una promesa vencida) y añade una tarea para resolverlo si no tiene ninguna. La comprobación se hace cada día laborable, aunque no hayan llegado mensajes nuevos. No se envía nada sin tu aprobación.
+Si más adelante cambias **Hecho cuando** y un proyecto terminado ya no cumple la nueva prueba, vuelve a abrirse; su tarea también se actualiza. También puedes marcarlo manualmente como **Hecho** o **Ganado**. La página muestra además qué lo está retrasando (ninguna respuesta en más de 10 días o una promesa vencida) y añade una tarea si no tiene ninguna. Tu Machine lo revisa cada día laborable, aunque no hayan llegado mensajes nuevos. No se envía nada sin que tú lo apruebes.
 
 ## Pipeline
 
-**Pipeline**, en la parte superior de un tablero, suma el valor de los proyectos abiertos por etapa y muestra cuánto se espera cerrar cada mes según las fechas de cierre. Los proyectos ganados, perdidos o estancados no se consideran abiertos; los que has ganado este mes se muestran aparte.
+**Pipeline**, en la parte superior de un tablero, suma el valor de los proyectos abiertos de cada etapa y muestra cuánto se espera cerrar cada mes, según sus fechas de cierre. Los proyectos ganados, perdidos y estancados no cuentan como abiertos; el valor ganado este mes se muestra aparte.
 
-Los valores se expresan en euros, a menos que la Machine esté configurada con otra moneda. Si filtras por **Propietario**, solo cuenta los proyectos tuyos.
+Los valores se expresan en euros, salvo que hayas configurado otra moneda en tu Machine. Si filtras por **Propietario**, solo cuenta los proyectos tuyos.
 
 ## Tablero de un compañero
 
-En **Equipo**, los tableros que comparten tus compañeros aparecen junto a los tuyos, primero los que tienen más proyectos tuyos. El encabezado indica de quién es el tablero y con quién lo comparte: con todo el equipo («Tablero de Ada, compartido con el equipo») o solo con los compañeros que haya elegido («Ada ha compartido este tablero contigo»).
+En **Equipo**, los tableros que comparten tus compañeros aparecen junto a los tuyos. Primero se muestran los que tienen más proyectos tuyos. El encabezado indica de quién es el tablero y con quién lo comparte: con todo el equipo («Tablero de Ada, compartido con el equipo») o solo con los compañeros que haya elegido («Ada ha compartido este tablero contigo»).
 
-Cada proyecto indica lo último que ha pasado y su fecha: la línea más reciente compartida con el equipo o, si ocurrió después, el último cambio de etapa. En un tablero con proyectos de varios compañeros, la línea termina con el nombre de su responsable («por Ada»).
+Cada proyecto indica qué pasó más recientemente y en qué fecha: la última línea compartida con el equipo o, si es más reciente, el último cambio de etapa. En un tablero con proyectos de más de un compañero, la línea termina con el nombre de quien hizo el cambio («por Ada»).
 
-Un tablero de un compañero puede mostrar menos proyectos de los que ve esa persona: los proyectos que haya mantenido privados o que incluyan una conversación personal nunca salen de su Machine. Las personas que sean personales para ese compañero tampoco aparecen en los proyectos que comparte. En tu propio tablero, el encabezado indica «Compartido con el equipo» y cuántos proyectos siguen siendo privados; esos proyectos tienen un candado.
+El tablero de un compañero puede mostrar menos proyectos de los que esa persona ve: los proyectos que mantiene en privado o que incluyen una conversación personal nunca salen de su Machine. Las personas que son Personal para esa persona no aparecen en los proyectos que se comparten. En tu propio tablero, el encabezado indica «Compartido con el equipo» y cuántos proyectos solo ves tú. Esos proyectos llevan un candado.
 
-**Míos**, **Me toca** y **Todo** permiten elegir qué muestra un tablero compartido y qué proyectos aparecen con él en la lista de Equipo. Míos muestra los proyectos en los que participas: porque estás en una conversación, eres responsable del proyecto o tienes una tarea relacionada. Me toca muestra los que esperan algo de ti: una tarea abierta relacionada con el proyecto o una conversación cuyo mensaje más reciente te hayan enviado a ti.
+**Míos**, **Me toca** y **Todo** permiten elegir qué muestra un tablero compartido y qué proyectos aparecen en la lista de Equipo. Míos muestra los proyectos en los que participas: un hilo, un proyecto del que eres responsable o una tarea tuya relacionada. Me toca muestra los que dependen de ti: un proyecto con una tarea abierta relacionada o un hilo cuyo mensaje más reciente te hayan enviado.
 
-Cada proyecto aparece como en el tablero de su propietario y en el mismo orden: su organización, cuánto tiempo ha pasado desde la última línea compartida, el siguiente paso y «Sin respuesta en N días». No se muestra el siguiente paso ni el motivo si procede de un mensaje que solo ve esa persona. El resto de una etapa se oculta en **Mostrar N más**. Nada de esto cambia lo que se comparte.
+Cada proyecto aparece como en el tablero de quien lo tiene, en el mismo orden: organización, tiempo desde la última línea compartida, siguiente paso y «Sin respuesta en N días». No se muestra un siguiente paso ni un motivo que proceda de un mensaje que esa persona mantiene en privado. El resto de una etapa se pliega bajo **Mostrar N más**. Nada de esto cambia lo que se comparte.
 
-En cualquier tablero, si un proyecto lleva el nombre del tablero, no se muestra el nombre del tablero («Anuncios: Acme» aparece como «Acme» en Anuncios).
+En cualquier tablero, si un proyecto lleva el nombre del tablero, el nombre del tablero no se muestra («Anuncios: Acme» aparece como «Acme» en Anuncios).

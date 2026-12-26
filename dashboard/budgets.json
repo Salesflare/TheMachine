@@ -1,5 +1,5 @@
 {
-  "first_load": 295650,
+  "first_load": 295500,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -30,6 +30,7 @@
     "filewrite": 1200,
     "aiedit": 1450,
     "acctbill": 1230,
+    "modelacts": 900,
     "aitools": 1000,
     "atwork": 2050,
     "during": 950,

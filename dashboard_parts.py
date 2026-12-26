@@ -153,6 +153,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'support': ('settings-support.js',),  # Support access: Settings, Security and Report a bug, loaded with either (lazyPeer)
+    'modelacts': ('settings-model-actions.js',),  # Use a reset and the training line's Done, on their press
     'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'acctsec': ('settings-account-security.css', 'settings-account-security.js'),  # Settings, Account's address, friends, sign-in and data rows; not in 'settings', which is at its budget
     'hostexport': ('settings-export-hosted.js',),  # Export everything on a hosted Machine, through its owner's server (loadExport)
