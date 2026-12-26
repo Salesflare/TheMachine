@@ -45,7 +45,8 @@ try{
   await context.addInitScript(()=>{try{sessionStorage.setItem('device-session',String(Date.now()-120000))}catch{}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(`${width}: ${e.message}`));
   const sheet=page.locator('#ai-sheet'),press=k=>sheet.getByRole('button',{name:T(k),exact:true}),says=(k,...a)=>sheet.getByText(T(k,...a),{exact:true}).waitFor({timeout:15000});
-  const shot=async n=>{const r=await page.evaluate(()=>{const d=document.querySelector('#ai-sheet'),b=d.getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth,left:b.left,right:innerWidth-b.right,bottom:innerHeight-b.bottom,
+  const shot=async n=>{await page.mouse.move(2,2);  // no button under the pointer, in its darker green
+   const r=await page.evaluate(()=>{const d=document.querySelector('#ai-sheet'),b=d.getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth,left:b.left,right:innerWidth-b.right,bottom:innerHeight-b.bottom,
     main:d.querySelectorAll('.primary').length,out:[...d.querySelectorAll('button,a,p,input,.as-code')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<b.left||r.right>b.right+.5)}).map(e=>e.textContent)}});
    assert.ok(!r.wide&&r.left>=0&&r.right>=0&&r.bottom>=0&&!r.out.length,`${n} ${width} ${JSON.stringify(r)}`);assert.ok(r.main<=1,n+': one main button');
    if(shots&&width>320){if(n!=='1-starting')await quiet(page,undefined,{frames:3});await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
@@ -72,7 +73,7 @@ try{
   needs=[need('chatgpt')];test=testing=null;state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};await page.evaluate(()=>refresh());await line.click();await open.waitFor();
   state={state:'expired'};await page.goto('about:blank');await page.goto(base+'/');await says('This code ran out. Get a new one to go on.');assert.equal(await sheet.locator('[role=alert],.alert').count(),0);await shot('8-expired');
   next={state:'code',code:'RR22-88888',url:DEVICE};await press('Get a new code').click();await sheet.getByText('RR22-88888').waitFor();
-  state={state:'kept'};await says('The new sign-in didn’t answer, so your Machine keeps the one it had.');await shot('9-kept');
+  state={state:'failed'};await says('The sign-in didn’t finish. Try again.');await shot('9-failed');
   // Not now stops it
   next={state:'code',code:'RR22-88888',url:DEVICE};await press('Try again').click();await sheet.getByText('RR22-88888').waitFor();await press('Not now').click();await sheet.waitFor({state:'hidden'});
   for(let i=0;i<50&&posts.at(-1).do!=='stop';i++)await page.waitForTimeout(50);assert.equal(posts.at(-1).do,'stop');
@@ -88,10 +89,13 @@ try{
   state={state:'link',url:CLAUDE};next={state:'checking'};await field.fill('one-time-7391#stand-in');await press('Sign in').click();await says('Checking the code…');assert.deepEqual(posts.at(-1),{provider:'claude',do:'code',code:'one-time-7391#stand-in'});
   assert.ok(!await page.evaluate(()=>(document.documentElement.outerHTML+JSON.stringify(localStorage)).includes('one-time-7391')));
   state={state:'expired'};await says('This sign-in ran out. Start a new one to go on.');await press('Close').click();
+  // signed in, but no answer: says just that, and Try again asks once more, without a new sign-in; a plan at its limit does work
+  test={state:'failed',why:'timeout'};state={state:'none'};next={state:'done',at:new Date(Date.now()+2).toISOString()};await line.click();await says('Signed in, but {} didn’t answer.','Claude');await shot('12-no-answer');
+  const starts=posts.length;test={state:'limit'};await press('Try again').click();await says('Your sign-in works. Only its limit is reached.');assert.equal(tests.at(-1).again,true);assert.equal(posts.length,starts);await press('Done').click();test=testing=null;
   // a link from an email or Telegram, and a tapped notification, open the sheet; an old one with nothing to do says so
   needs=[need('chatgpt')];next={state:'code',code:'QX7K-M42TD',url:DEVICE};state={state:'none'};
-  await page.goto('about:blank');await page.goto(base+'/#signin-ai=chatgpt');await sheet.getByText('QX7K-M42TD').waitFor({timeout:15000});await press('Close').click();
-  await page.evaluate(()=>{location.hash='chat=ai-signin-chatgpt'});await sheet.getByText('QX7K-M42TD').waitFor();await press('Close').click();
+  await page.goto('about:blank');await page.goto(base+'/#signin-ai=chatgpt');await sheet.getByText('QX7K-M42TD').waitFor({timeout:15000});
+  await page.evaluate(()=>{document.querySelector('#ai-sheet .snooze-heading button').click();location.hash='chat=ai-signin-chatgpt';dispatchEvent(new HashChangeEvent('hashchange'))});  // in the very moment it closesawait sheet.getByText('QX7K-M42TD').waitFor();await press('Close').click();
   needs=[];await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='signin-ai=claude'});await page.getByText(T('You’re signed in to {} already.','Claude')).waitFor();assert.ok(await sheet.isHidden());
   // too many codes, and an account without this: its own page, as before
   needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();

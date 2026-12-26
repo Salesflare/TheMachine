@@ -7414,6 +7414,7 @@
  "Signed in with ChatGPT": "Вход выполнен через ChatGPT",
  "Signed in {}": "Вход: {}",
  "Signed in. Asking your AI a short question…": "Вход выполнен. Задаём вашему ИИ короткий вопрос…",
+ "Signed in, but {} didn’t answer.": "Вход выполнен, но {} не отвечает.",
  "Signed in. Asking {} a short question. This can take a minute.": "Вход выполнен. Задаём {} короткий вопрос. Это может занять минуту.",
  "Signed in. Carrying on with it.": "Вход выполнен. Продолжаю.",
  "Signed in. Connecting it now.": "Вход выполнен. Подключаю.",

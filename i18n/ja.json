@@ -7153,6 +7153,7 @@
  "Signed in with ChatGPT": "ChatGPTでログインしました",
  "Signed in {}": "ログイン {}",
  "Signed in. Asking your AI a short question…": "ログインしました。AIに短い質問をしています…",
+ "Signed in, but {} didn’t answer.": "ログインしましたが、{}から応答がありませんでした。",
  "Signed in. Asking {} a short question. This can take a minute.": "ログインしました。{}に短い質問をしています。1分ほどかかることがあります。",
  "Signed in. Carrying on with it.": "ログインしました。続けます。",
  "Signed in. Connecting it now.": "ログインしました。接続しています。",

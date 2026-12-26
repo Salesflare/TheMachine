@@ -7240,6 +7240,7 @@
  "Signed in with ChatGPT": "Conectado com o ChatGPT",
  "Signed in {}": "Login {}",
  "Signed in. Asking your AI a short question…": "Login concluído. Fazendo uma pergunta rápida à sua IA…",
+ "Signed in, but {} didn’t answer.": "Login concluído, mas o {} não respondeu.",
  "Signed in. Asking {} a short question. This can take a minute.": "Login concluído. Fazendo uma pergunta rápida ao {}. Isso pode levar um minuto.",
  "Signed in. Carrying on with it.": "Conectado. Vou continuar.",
  "Signed in. Connecting it now.": "Pronto, você entrou. Conectando agora.",

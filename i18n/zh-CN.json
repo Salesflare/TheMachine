@@ -7153,6 +7153,7 @@
  "Signed in with ChatGPT": "已通过ChatGPT登录",
  "Signed in {}": "登录于 {}",
  "Signed in. Asking your AI a short question…": "已登录。正在向你的AI提一个简短的问题…",
+ "Signed in, but {} didn’t answer.": "已登录，但{}没有响应。",
  "Signed in. Asking {} a short question. This can take a minute.": "已登录。正在向{}提一个简短的问题，可能需要一分钟。",
  "Signed in. Carrying on with it.": "已登录。继续处理。",
  "Signed in. Connecting it now.": "已登录。正在连接。",

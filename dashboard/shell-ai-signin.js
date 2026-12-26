@@ -33,7 +33,8 @@ const asAway=()=>{const f=make('form',{method:'post',action:'/_machine/account-h
 const asKept=v=>{try{if(v===undefined){const k=JSON.parse(localStorage.getItem(AS_KEY)||'null');return k&&Date.now()-k.at<12e5&&AS_NAME[k.p]?k:null}v?localStorage.setItem(AS_KEY,JSON.stringify(v)):localStorage.removeItem(AS_KEY)}catch{return null}};
 const asKeep=()=>asKept({p:aiSi.p,at:aiSi.since,opened:aiSi.opened});
 // #signin-ai=<which> (emails, Telegram, a tapped notification), or the sheet this page had before it loaded again
-function aiSheetLink(){if(aiSi)return;const m=/^#signin-ai=(chatgpt|claude|codex)$/.exec(location.hash),k=asKept(),p=m?m[1]:k?.p;if(!p)return;
+function aiSheetLink(){if(aiSi){if(!$('#ai-sheet')?.open)setTimeout(aiSheetLink,60);return}  // one just closing: right after it
+ const m=/^#signin-ai=(chatgpt|claude|codex)$/.exec(location.hash),k=asKept(),p=m?m[1]:k?.p;if(!p)return;
  const own=state.chatgpt_own,back=k?.p===p;if(m)history.replaceState(history.state,'',location.pathname+location.search);
  // the ChatGPT this Machine works with is its own sign-in: that one's sheet
  if(p==='own'||p==='chatgpt'&&(own?.dead||own?.waiting)){if(own&&(m||own.waiting))aiSheet('own');else asKept(null);return}
@@ -52,7 +53,7 @@ async function aiSheet(p,{have,from}={}){if(p==='chatgpt'&&state.chatgpt_own?.de
 // One that is going, or that got done since the sheet was opened, is followed; anything else starts anew. One that ran out
 // while the app was away says so, with one button for a new one
 async function asFirst(s){const v=await asAsk(s,null,true);if(aiSi!==s||s.gone)return;
- if(s.v.error&&v===s.v)return;if(v&&(v.state==='none'||!s.back&&['expired','kept','failed','missing'].includes(v.state)||v.state==='done'&&!asFresh(s,v)))return asStart(s);
+ if(s.v.error&&v===s.v)return;if(v&&(v.state==='none'||!s.back&&['expired','failed','missing'].includes(v.state)||v.state==='done'&&!asFresh(s,v)))return asStart(s);
  if(v?.state==='done')asDone(s);s.first=!v;asDraw();asPoll(s)}
 const asFresh=(s,v)=>v.at&&Date.parse(v.at)>s.since-12e4;  // two minutes: this device's clock and the account's
 async function asCall(s,body){
@@ -105,7 +106,7 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
   if(s.p==='codex')return html`<p role="status">${t('Codex is signed in. Hand a coding to-do to Codex to use it.')}</p>${asGo('close',t('Done'))}`;
   const say={works:t('It works. Your {} is doing the work.',n),limit:t('Your sign-in works. Only its limit is reached.'),included:t('Signed in. Your {} takes over from Included AI by itself.',n)}[s.say];
   if(say)return html`<p role="status">${say}</p>${asGo('close',t('Done'))}`;
-  if(s.say)return html`<p role="status">${s.say==='auth'?t('Your sign-in didn’t work.'):s.say==='billing'?t('Your AI is at its usage limit.'):t('Your AI didn’t answer in time.')}</p>${s.say==='auth'?asGo('start',t('Sign in again')):asGo('test',t('Try again'))}`;
+  if(s.say)return html`<p role="status">${s.say==='auth'?t('Your sign-in didn’t work.'):s.say==='billing'?t('Your AI is at its usage limit.'):t('Signed in, but {} didn’t answer.',n)}</p>${s.say==='auth'?asGo('start',t('Sign in again')):asGo('test',t('Try again'))}`;
   return asWait(t('Signed in. Asking {} a short question. This can take a minute.',n))}
  if(v.state==='code'&&AS_PAGE.code.test(v.url||''))return html`<p>${t('Enter this code at OpenAI. The button copies it.')}</p><div class="as-code" translate="no">${v.code}</div><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Copy code and open OpenAI')}</a>${s.opened&&!s.off?asWait(t('Waiting for OpenAI. This goes on by itself.')):''}${asRefused()}${later}`;
  if(v.state==='link'&&AS_PAGE.claude.test(v.url||'')){if(!s.opened)return html`<p>${t('Sign in on Claude’s page, copy the code it shows and paste it here.')}</p><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Open Claude')}</a>${later}`;
@@ -115,7 +116,7 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(v.state==='expired')return html`<p role="status">${s.p==='claude'?t('This sign-in ran out. Start a new one to go on.'):t('This code ran out. Get a new one to go on.')}</p>${asGo('start',s.p==='claude'?t('Start again'):t('Get a new code'))}${s.p==='claude'?'':asRefused()}${later}`;
  if(v.state==='wait')return html`<p role="status">${t('That was a lot of new codes. Try again in an hour.')}</p>${asGo('close',t('Close'))}`;
  if(v.state==='missing')return html`<p>${t('Codex isn’t on this computer yet. Install it in a terminal, then try again.')}</p><pre class="signin-command">npm install -g @openai/codex</pre><div class="as-more"><button type="button" class="link" data-copy-command="npm install -g @openai/codex">${t('Copy command')}</button></div>${asGo('start',t('Try again'))}`;
- if(['kept','failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='kept'?t('The new sign-in didn’t answer, so your Machine keeps the one it had.'):v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}${later}`;
+ if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}${later}`;
  return s.off?later:html`${asWait(s.p==='claude'?t('Getting your sign-in from Claude…'):t('Getting a sign-in code from OpenAI…'))}${later}`}
 // The Machine's own ChatGPT sign-in: ChatGPT's page comes back by itself where The Machine's app or the Machine's own computer hears it, else its address is pasted here
 function asOwn(){const c=state.chatgpt_own||{};

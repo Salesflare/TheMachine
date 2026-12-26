@@ -380,7 +380,7 @@ cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored
 not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was (only which
 sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets the AI step
 as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says what came of
-it. A sign-in that works stays until the new one is approved.
+it. One that is cut off or turned down leaves the sign-in before as it was.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
