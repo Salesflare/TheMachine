@@ -145,7 +145,11 @@ try{
   await page.evaluate(()=>{window.practiceDc=null});await d.locator('[data-ok]').click();await page.waitForFunction(()=>window.practiceDc?.onmessage);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
   assert.equal(talks.find(([a,x])=>a==='talk_start'&&x.agreed)?.[1].practice,true);
   // The month runs out after something was said: feedback stays open, and no word about typing
-  await tell({type:'session.output_transcript.delta',delta:'What about the list?'});await tell({type:'session.input_transcript.delta',delta:'It is ready.'});
+  // Both at once for a moment, as they do: each one's sentence stays whole, so the feedback is on the whole answer
+  const line=(who,delta,start_ms,end_ms)=>tell({type:`session.${who}put_transcript.delta`,delta,start_ms,end_ms});
+  await line('out','What about the list?',0,1500);await line('in','It is',2000,2400);await line('out','Fine,',2300,2600);await line('in',' ready.',2500,2900);await line('out',' go on.',2900,3300);
+  await line('in','Now?',9000,9400);
+  assert.deepEqual(await d.locator('p[translate=no]').allInnerTexts(),['Simulation: What about the list?','You: It is ready.','Simulation: Fine, go on.','You: Now?']);
   await tell({type:'session.closed'});await d.getByText(USED_UP_HERE,{exact:true}).waitFor();assert.ok(await d.locator('[data-next]').isEnabled());assert.equal(await d.locator('[data-type]').count(),0);
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   live='gone';await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Agree on a date');await d.locator('[data-live]').click();await d.getByText(`${USED_UP_HERE} ${TYPE}`,{exact:true}).waitFor();

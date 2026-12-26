@@ -54,7 +54,7 @@ function practiceMeeting(id){
    dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
     if(v.gpt){if(live!==v)return;const said=/^session\.(in|out)put_transcript\.delta$/.exec(m.type);
      if(m.type==='session.started'){clearTimeout(v.late);send({type:'session.instructions.append',delegation_id:null,content:r.begin});v.state='live';paintLive(v)}
-     else if(said&&m.delta){const you=said[1]==='in',last=v.lines.at(-1),l=last?.you===you?last:{you,raw:''};l.raw+=m.delta;l.text=gptClean(l.raw);if(l!==last&&l.text)v.lines.push(l);paintLive(v)}
+     else if(said&&m.delta){const you=said[1]==='in',own=v.lines.findLast(x=>x.you===you),l=v.lines.at(-1)?.you===you||m.start_ms-own?.to<500?own:{you,raw:''};l.raw+=m.delta;l.to=m.end_ms;l.text=gptClean(l.raw);if(l!==own&&l.text)v.lines.push(l);paintLive(v)}
      else if(m.type==='session.closed'||m.type==='error')back();
      return}
     const text=String(m.transcript||'').trim();
