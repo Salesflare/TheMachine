@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import claude_print
+from machine.models import claude_print
 from machine import model_reply, signin_search
 
 PERSON = {'about': 'person', 'name': 'Sam Rivera', 'organization': 'Globex Labs', 'domain': 'globex.example', 'query': '"Sam Rivera" "Globex Labs"'}

@@ -14,7 +14,7 @@ and at most MAX_SLOTS. Two kinds of caller:
 All raise SlotBusy, a subprocess.TimeoutExpired, when they get no slot: the child never ran, so nothing failed.
 Callers treat it as "not checked yet, try again soon", never as a failure, a provider down or a sign-in that ended.
 
-Claude Code's own print mode (claude_print.py) is not an `openclaw` command and never takes a slot: ungated() hands it
+Claude Code's own print mode (machine/models/claude_print.py) is not an `openclaw` command and never takes a slot: ungated() hands it
 plain subprocess.run. tests/test_architecture.py checks that app code uses the gate."""
 import contextlib
 import logging

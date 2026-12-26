@@ -6,7 +6,7 @@ What OpenClaw really sends, per model and level, was recorded in tests/fixtures/
 tests/test_engine_thinking.py holds the two to each other."""
 from __future__ import annotations
 
-import model_direct
+from machine.models import direct as model_direct
 
 ELSEWHERE = 'elsewhere'  # a level only OpenClaw can place (`ultra`), or an entry with a list of its own: the run stays there
 LEVELS = {'off': 'none', 'minimal': 'minimal', 'low': 'low', 'medium': 'medium', 'high': 'high', 'xhigh': 'xhigh', 'max': 'max'}

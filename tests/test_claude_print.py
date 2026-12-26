@@ -1,4 +1,4 @@
-"""One-shot turns on a Claude sign-in (claude_print.py): Help and the other one-shot features failed there with "No API
+"""One-shot turns on a Claude sign-in (machine/models/claude_print.py): Help and the other one-shot features failed there with "No API
 key found", since `infer model run` never takes the Claude CLI route. A stand-in Claude Code only: nothing is sent."""
 import json
 import os
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_service
 from machine import openclaw_cli

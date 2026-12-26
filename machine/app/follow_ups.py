@@ -23,7 +23,7 @@ from machine.store import cards as waiting_cards, decision_rows
 from machine.store.newer_messages import activity_who, newer_activity, NEWER_KINDS, OWNER_WHO, WINDOW_ROWS  # noqa: F401 (handed out here too)
 from machine.store.review import own_message
 from machine.learning import memory_use
-import model_budget
+from machine.models import budget as model_budget
 import models
 import next_actions
 from machine import own_addresses

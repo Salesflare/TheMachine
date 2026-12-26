@@ -213,13 +213,13 @@ class Building(Site):
         self.app.config['accounts'] = [*self.app.config['accounts'], {'id': 'github', 'service': 'github', 'boundary': 'work'}]
         found, job = {'change': PAGES, 'steps': ['start']}, {'choice': {'repo': 'acme/site'}}
         code = {'repo': 'acme/site', 'repo_id': '7', 'into': 'main', 'base': self.base, 'patch': 'x'}
-        with mock.patch.object(build, 'build', return_value=(code, 9)) as built, mock.patch('claude_print.ref', return_value='anthropic/claude-x'):
+        with mock.patch.object(build, 'build', return_value=(code, 9)) as built, mock.patch('machine.models.claude_print.ref', return_value='anthropic/claude-x'):
             self.assertTrue(self.app.goals_view()['builds'])
             self.assertEqual(self.app.experiment_code(job, found), ({**found, 'code': code, 'steps': ['merge', 'start']}, 9))
             self.assertEqual(self.app.experiment_code({'choice': {}}, found), (found, 0))
             built.return_value = (None, 9)
             self.assertEqual(self.app.experiment_code(job, found), (found, 9))
-        with mock.patch('claude_print.ref', return_value=None):
+        with mock.patch('machine.models.claude_print.ref', return_value=None):
             self.assertFalse(self.app.goals_view()['builds'])
             self.assertEqual(self.app.experiment_code(job, found), (found, 0))
 

@@ -34,7 +34,7 @@ Also a command, read-only against a database (never written), next to the knowle
 It prints counts, rates and patterns only, never a message's text."""
 from __future__ import annotations
 
-import claude_print
+from machine.models import claude_print
 import collections
 import datetime as dt
 import json
@@ -474,7 +474,7 @@ SIGNED_OUT = 'signed_out'  # an audit's error when Claude Code was signed out: d
 def model_run(config, prompt, model=None, run=None):
     """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None. It goes through
     the kept-alive helper like every other one-shot (model_service); a stand-in `run` (tests) keeps the CLI call. On
-    a Claude sign-in, Claude Code's own print mode instead (claude_print.py), as Help's turns: `infer model run` never
+    a Claude sign-in, Claude Code's own print mode instead (machine/models/claude_print.py), as Help's turns: `infer model run` never
     takes that route. Raises SignedOut when Claude Code says its sign-in can't be used (noted: claude_print.refused)."""
     claude = claude_print.ref(config, model)
     if claude:

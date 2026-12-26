@@ -3,7 +3,7 @@ while `own_loop` is on and `own_loop_kinds` names `once`, before its other ways,
 is raised only while nothing of an answer had begun; after that the turn is never sent again: it would be paid twice.
 It can have pictures with it, or a look on the web by the provider itself: Down where this model or provider can't.
 
-What it shares with the direct calls of model_key.py: the check that the turn goes nowhere but where the owner's setup
+What it shares with the direct calls of machine/models/key.py: the check that the turn goes nowhere but where the owner's setup
 sends it (same_route), how many go at once, and the rest after a provider's "too many"."""
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ import time
 import uuid
 
 from machine.help import chat as help_chat
-import model_direct
-import model_key
+from machine.models import direct as model_direct
+from machine.models import key as model_key
 import models
 from machine import feature_flags, openclaw_off
 from machine.config import LOG
@@ -44,7 +44,7 @@ def way(config, model, thinking, images=(), search=False):
     if found is None:
         raise model_direct.Down('route')
     if found.api in ('chatgpt', 'claude'):
-        raise model_direct.Down('sign_in')  # a plan has its own way for these (machine/chatgpt_plan.py, claude_print.py)
+        raise model_direct.Down('sign_in')  # a plan has its own way for these (machine/chatgpt_plan.py, machine/models/claude_print.py)
     if images and not reads_pictures(config, found):
         raise model_direct.Down('images')
     if search and not found.searches():

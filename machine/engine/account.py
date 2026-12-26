@@ -17,11 +17,11 @@ import urllib.error
 import urllib.request
 
 import chat_model
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
-import model_direct
+from machine.models import direct as model_direct
 import model_fallback
-import model_key
+from machine.models import key as model_key
 from machine.engine import route as routes
 from machine.engine import trial
 

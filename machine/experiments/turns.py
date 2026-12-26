@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import subprocess
 
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_service
 

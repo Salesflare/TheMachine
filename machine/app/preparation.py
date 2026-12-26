@@ -68,7 +68,7 @@ from machine.runs import note_history
 from machine.search import result_search
 from machine.runs import run_record
 from machine.runs import run_stamp
-import model_budget
+from machine.models import budget as model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
 from machine.setup import parked_fixes

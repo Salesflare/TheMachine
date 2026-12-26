@@ -27,7 +27,7 @@ import zlib
 from pathlib import Path
 
 import chat_model
-import model_key
+from machine.models import key as model_key
 import timeutil
 from machine import openclaw_off
 from machine.credentials.vault import write_private
