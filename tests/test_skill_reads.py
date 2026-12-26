@@ -242,6 +242,19 @@ class SkillReads(unittest.TestCase):
         later = self.act('events', account_ids=['w'], event_ids=rest[:2], _prep_run='job-more')
         self.assertEqual((later.get('already_read'), len(later['events'])), (None, 2))  # not marked read
 
+    def test_matches_beyond_the_ones_shown_are_named(self):
+        for org in ORGS[:3]:
+            sid = self.todo(org)
+            self.doit(sid, 'job-' + org, {'action': 'events', 'args': {'account_ids': ['w'], 'query': f'{org} contract', 'kinds': ['gmail.message'], 'limit': 5, 'semantic': True}})
+            self.done(sid)
+        for n in range(9):
+            self.message('w', f'Tailspin contract note {n}', 'Tailspin contract clause.', 'legal@tailspin.example')
+        got = self.doit(self.todo('Tailspin'), 'job-named', {'action': 'events', 'args': {'skill_reads': self.slug}})[-1]
+        named = [int(x.split(',')[0]) for x in got['reads'][0]['also_match']]
+        self.assertEqual((len(got['events']), len(named)), (5, 5))  # the 9 notes and the terms
+        self.assertFalse(set(named) & {e['id'] for e in got['events']})
+        self.assertIn('event_ids', got['reads'][0]['also_match_note'])
+
     def test_off_unknown_or_unfit_says_so_and_the_run_reads_as_usual(self):
         self.worked()
         sid = self.todo('Proseware')

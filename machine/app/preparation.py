@@ -1002,6 +1002,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 else:chat_model.fast_cleared(db,request['session_job_id'])
             if request['fast']:LOG.info('chat turn fast requested job=%s speed=%s',job['job_id'],result.get('fast','unknown'))
         with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')  # a Stop that lands between this look and what is written below would be written over
             current=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(job['suggestion_id'],)).fetchone()
             status=result.get('status','unavailable')
             if status in preparation_state.TERMINAL:

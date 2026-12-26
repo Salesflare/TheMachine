@@ -46,7 +46,7 @@ The no-reply count starts at the latest message you sent about the project. A ne
 
 When a project holds more than one thing, **Split up…** in its **⋯** asks your Machine for two to four new projects, each with a name, a line on what it is, and which threads, to-dos and people go where. Nothing changes yet: rename them, move any item to another part, leave it on the project or take it off, then confirm.
 
-The new projects sit on the same board and stage and are shared with the same people as the original, never more. The page then says what it was split into, with **Undo**, which puts everything back.
+The new projects sit on the same board and stage and are shared with the same people as the original, never more. The page then says what it was split into, with **Undo**, which puts everything back. Both show right away. While your Machine still looks for other messages that belong to them, the project says "still being worked into your Graph"; that goes away by itself.
 
 ## One project per piece of work
 

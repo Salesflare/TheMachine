@@ -34,7 +34,12 @@ def _quoting(db, found, tied):
     return experience.quoting(db, {i: {**f, 'since': f['since'] and dt.datetime.fromisoformat(f['since'])} for i, f in found.items()}, tied)
 
 
-READS = {'routine patterns': _patterns, 'quoting': _quoting}  # each: (db, *plain values) to plain values, never None
+def _documents_about(db, *given):
+    from machine.graph import doc_about
+    return doc_about.look(db, *given)
+
+
+READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about}  # each: (db, *plain values) to plain values, never None
 
 
 def run(store, step, *args):
@@ -60,6 +65,35 @@ def routine_patterns(store, today, tz, owner_ids):
 
 
 QUOTING_WAIT = 60  # seconds a deletion waits for a free slot (a Graph build, another step) before it is matched in-process
+PATIENT = 3  # rounds in a row without a free slot, after which a round waits for one (as long as a deletion does)
+_missed = {}  # {database: rounds in a row the documents had no free slot}
+
+
+def documents_about(store, *given):
+    """doc_about.look's answer from a child; None, nothing this time, when there is no free slot or the child was stopped:
+    the documents wait for the next round. After PATIENT such rounds in a row one keeps trying for a minute, so that short
+    commands that happen to run each time don't keep them waiting. Where no child can run it is worked out here."""
+    key, until = str(store.path), time.monotonic()
+    if _missed.get(key, 0) >= PATIENT:
+        until += QUOTING_WAIT
+    while True:
+        try:
+            found = run(store, 'documents about', *given)
+            break
+        except Busy:
+            if time.monotonic() < until:
+                time.sleep(1)
+                continue
+            _missed[key] = _missed.get(key, 0) + 1
+            LOG.info('documents about wait reason=no_slot rounds=%d', _missed[key])
+            return None
+        except Stopped:
+            return None
+    _missed.pop(key, None)
+    if found is None:
+        from machine.graph import doc_about
+        return doc_about.look_here(store, *given)
+    return found
 
 
 def quoting(store, found, tied):

@@ -161,6 +161,7 @@ OWNER_ACTIONS = {
     'web_chat_said',
     'whats_new_seen',
     'whatsapp_photos',
+    'whatsapp_same_photo',
 }
 # By email to someone outside the Fleet (machine/fleet/handoff_mail.py), and the page they can open (machine/fleet/task_pages.py)
 HANDOFF_MAIL_ACTIONS = (
@@ -773,6 +774,7 @@ DASHBOARD_ACTIONS = frozenset({
     'unmerge_fact',
     'whats_new_seen',
     'whatsapp_photos',
+    'whatsapp_same_photo',
 })
 UPLOAD_ACTIONS = {
     'bug_fixed',  # Still not right on a fix notice: its optional screenshot

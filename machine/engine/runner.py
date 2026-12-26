@@ -263,7 +263,7 @@ class Runner:
         engine = self.engine_of(run)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
-        run.hears = run.hears or kind.name == 'preparation' and steering.on(self.app.config)  # also asked once more after it was switched off
+        run.hears = run.hears or kind.name == 'preparation' and (steering.on(self.app.config) or self.left_waiting(run))  # also asked once more after it was switched off
         if run.hears:
             told['hears'] = True
         with run.telling:
@@ -271,6 +271,11 @@ class Runner:
             told['message'] = '\n\n'.join([told['message'], *self.not_told(run)])
             engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
+
+    def left_waiting(self, run):
+        """Whether a message went into it before the app started again: it hears that one also when steering is off by now."""
+        with self.app.store.connect() as db:
+            return bool(steering.waiting(db, run.job))
 
     def tell_runs(self):
         for run in list(self.runs.values()):
@@ -315,9 +320,13 @@ class Runner:
     def has_read(self, run, read):
         run.held = None  # a save held back from before is not what they asked for any more
         with self.app.store.connect() as db:
-            for ident in read:
-                steering.read(db, run.job, ident, self.now().isoformat())
-                run.told_now.pop(ident, None)
+            db.execute('BEGIN IMMEDIATE')
+            taken = all([steering.read(db, run.job, ident, self.now().isoformat()) for ident in read])
+        for ident in read:
+            run.told_now.pop(ident, None)
+        if not taken:
+            self.halt(run.job)
+            return
         LOG.info('engine run read %d new message(s) of the owner', len(read))
 
     def unheard(self, run):
@@ -430,7 +439,7 @@ class Runner:
     def stopped_early(self, run, said):
         """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, a time or two
         (Kind.told), in the same run and within its time and rounds. After that, or with nothing left, it is over (unfinished)."""
-        if said['status'] != 'ok' or run.stopped or not (words := self.left_open(run)):
+        if said['status'] != 'ok' or self.stopped_by_owner(run) or not (words := self.left_open(run)):
             return said
         seconds, rounds = int(run.kind.seconds - (time.monotonic() - run.times['request'])), run.kind.rounds - len(run.asked)
         if seconds > 30 and rounds > 0 and self.told_open(run) < run.kind.told:
@@ -601,6 +610,8 @@ class Runner:
         end = run.handed or finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
+        if self.stopped_by_owner(run):
+            return  # an answer would be one more question to the model
         if steering.READ_FIRST in output:
             self.steer(run)  # so it is there before this answer
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
@@ -660,9 +671,20 @@ class Runner:
                 **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
 
     def halt(self, job):
-        """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""
-        if run := self.runs.get(job):
+        """The owner's Stop, at once: its steps do nothing more from here on, and its model is asked nothing more. stop() then settles it."""
+        if (run := self.runs.get(job)) and run.done is None:
             run.stopped = True
+            self.engine_of(run).send({'type': 'stop', 'run': job})
+
+    def stopped_by_owner(self, run):
+        """Whether Stop is down for this run, also when nobody told it yet: it ends here then."""
+        if run.kind.name != 'preparation' or run.stopped:
+            return run.stopped
+        with self.app.store.connect() as db:
+            stopped = steering.stopped(db, run.job)
+        if stopped:
+            self.halt(run.job)
+        return stopped
 
     def stop(self, request):
         run = self.runs.get(request['job_id'])

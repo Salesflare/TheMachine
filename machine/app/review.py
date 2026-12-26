@@ -70,7 +70,7 @@ from machine import feature_flags
 from machine import night_pause
 from machine import speed_days
 from machine import todo_states
-from machine.app import review_loop, review_status
+from machine.app import review_loop, review_status, words_rest
 from timeutil import now
 from machine.owner_error import OwnerError
 from machine.timing import StepCpu, round_connections
@@ -330,7 +330,8 @@ def ai_connecting(config, current=None):
     return None
 
 
-WORDS_MOST, WORDS_CHARS = 12, 24_000  # messages a search by words alone brings when none has every word, and how much of them
+# A search by words alone when no message has every word: messages it shows, how much of them, and how many it finds (words_rest names the others)
+WORDS_MOST, WORDS_CHARS, WORDS_FOUND = 12, 24_000, 40
 
 
 def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
@@ -348,11 +349,12 @@ def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
     return views
 
 
-def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS):
+def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS, beside=0):
     """An explicit continuation, never a silently incomplete list of evidence. piece: how much of its text each message
     gets at least (or all that is left of it); what then doesn't fit is on the next page. Without it, 48 long messages asked
-    for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23)."""
-    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)), min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000))
+    for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23).
+    beside: how much of the page something else in the answer takes."""
+    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)) - beside, min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000)) - beside
     if offset < 0 or row_offset < 0 or row_offset > len(rows):
         raise ValueError('Use a valid body_offset and row_offset')
     remaining = rows[row_offset:]
@@ -1506,6 +1508,7 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
+        held, most_rows = None, None  # all that a search by words found, and how many of them are shown
         starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
         asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
@@ -1527,32 +1530,36 @@ class ReviewApp:
         elif name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None:
             # No search by meaning on this Machine. Messages with every word come as they always did; when there is none (a
             # question rarely is one message's words), the ones with most of the words, each shown where they are.
-            query, limit = ' '.join(embeddings.search_words(str(args['query']))), min(int(args.get('limit') or 40), WORDS_MOST)
-            whole = self.store.events(selected, query, limit, kinds=args.get('kinds'))
+            # held: all that is found, for the ones not shown to be named (words_rest). most_rows: how many are shown
+            query, most_rows = ' '.join(embeddings.search_words(str(args['query']))), max(int(args.get('limit') or 40), 1)
+            held = self.store.events(selected, query, most_rows + words_rest.LISTED, kinds=args.get('kinds'))
+            starts = {event_id: at for event_id, at in embeddings.word_passages(held, query) if at}
             # The only message with every word can be the question itself, read already: then the ones with most of them too
-            read = whole and not read_once(self.run_reads, args, whole, dict(embeddings.word_passages(whole, query)))[0]
-            if not whole or read:
+            if not held or not read_once(self.run_reads, args, held, starts)[0]:
                 with self.store.connect() as db:
-                    order = embeddings.fts_ids(db, selected, query, 40, kinds=args.get('kinds'))
+                    order = embeddings.fts_ids(db, selected, query, WORDS_FOUND, kinds=args.get('kinds'))
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
-                found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
-                starts = {event_id: at for event_id, at in found if at}
-                args, most = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
-            else:
-                starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
-                args = {**args, 'query': query}
+                found = embeddings.word_passages([there[i] for i in order if i in there], query)
+                starts, held = {event_id: at for event_id, at in found if at}, [there[event_id] for event_id, _ in found]
+                args, most, most_rows = {**args, 'event_ids': [r['id'] for r in held]}, WORDS_CHARS, min(most_rows, WORDS_MOST)
+            args = {**args, 'query': ''}
         if name == 'events':
             kinds = args.get('kinds')
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
-            rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
-            rows = self.meetings_for_run(rows, args)
-            rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
+            plain = held is None and bool(asked.strip()) and args.get('event_ids') is None and not args.get('full')  # one more than asked: whether more match
+            rows = held if held is not None else self.store.events(selected, args.get('query', ''), int(args.get('limit', 40)) + plain, event_ids=args.get('event_ids'), kinds=kinds)
+
+            def readable(rows):
+                rows = self.meetings_for_run(marked(rows, args.get('_prep_run'), owner=owner_dashboard), args)
+                return coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
+            rows = readable(rows)
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
+                rows = rows[:most_rows]
                 if args.get('weigh') and asked.strip():  # the owner's own search: which of them hardly have to do with it
                     with self.store.connect() as db:
                         far = embeddings.weak(db, asked, rows, close)
@@ -1562,9 +1569,29 @@ class ReviewApp:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
+            more = plain and len(rows) > max(int(args.get('limit', 40)), 1)
+            rows = rows[:max(int(args.get('limit', 40)), 1)] if more else rows
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
+            left, rest, first = [], {}, not (int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0))
+            if held is not None:  # what the run read already takes no place among the ones shown
+                total, shown, left = len(shown), shown[:most_rows], shown[most_rows:]
+            words = query if held is not None else asked if plain and not more else ''  # a plain search that found more than asked says so instead
+            if rows and words and first:
+                near = []
+                if args.get('event_ids') is None and len(left) < words_rest.LISTED:  # every word was found: the nearest without them all
+                    with self.store.connect() as db:
+                        ids = words_rest.weaker(db, selected, words, rows, kinds)
+                        near = self.store.events(selected, event_ids=ids, search_db=db) if ids else []
+                    near = read_once(self.run_reads, args, readable(near), starts)[0] if near else []
+                out = {r['id'] for r in left}
+                rest = words_rest.named(left, [r for r in rows if r['id'] not in out], self.store.owner_user_ids, min(most, answer_size.room(REVIEW_PAGE_CHARS)), near)
             result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
-                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most)
+                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most, beside=answer_size.size(rest) if rest else 0)
+            if held is not None:
+                result['total'] = total  # what the run read already is under already_read
+            result |= rest
+            if more:
+                result['more_match'] = words_rest.MORE
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if by_id_only:

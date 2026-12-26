@@ -1425,6 +1425,8 @@ def detail(db, node_id, events=12):
         view['todos'] = project_todos(db, node_id)  # its own To-dos section, so not again under Open between you
         from machine.projects import about as project_about, split as project_split  # its description (machine/projects/about.py); a split while Undo holds (machine/projects/split.py)
         view['about'], view['split'] = project_about.view(db, pid := int(node_id.split(':', 1)[1])), project_split.page_line(db, pid)
+        if project_split.settling(db, pid):
+            view['settling'] = True
         if view['todos']:
             view['open'].pop('cards', None)
     from machine.people import crm

@@ -29,6 +29,7 @@ from pathlib import Path
 from machine.export import moving
 import portable
 from machine import peak_work
+from machine.backup import apart
 from machine.export import staged as staged_import
 from machine.owner_error import OwnerError
 
@@ -155,8 +156,10 @@ class ExportApp:
     def _export_run(self, passphrase, keys, job):
         out = self._export_root() / 'out'
         try:
-            path, manifest = moving.export(self.config_path, out, passphrase=passphrase, keys=keys,
-                                           source='hosted' if self._hosted() else 'local', **self.export_paths)
+            # every file is searched for keys, packed and sealed: here, every page would wait for it (machine/backup/apart.py)
+            path, manifest = apart.run('export', str(self.config_path), str(out), passphrase, keys, 'hosted' if self._hosted() else 'local',
+                                       {name: str(folder) for name, folder in self.export_paths.items() if folder})
+            path = Path(path)
             summary = {'name': path.name, 'id': job['id'], 'created_at': manifest.get('created_at'), 'bytes': path.stat().st_size,
                        'includes_keys': bool(manifest.get('includes_keys')), 'parts': manifest.get('parts') or {},
                        'not_exported': manifest.get('not_exported') or [], 'code': bool(manifest.get('code'))}
@@ -172,7 +175,7 @@ class ExportApp:
         except moving.MoveError as error:
             job.update(state='failed', error=str(error))
         except Exception as error:  # noqa: BLE001 - a failed export says so in Settings, never stops the service
-            LOG.error('export failed error=%s', type(error).__name__)
+            LOG.error('export failed error=%s', error if isinstance(error, apart.Failed) else type(error).__name__)
             job.update(state='failed', error='The export didn’t finish. Try again.')
 
     def _export_expire(self, export_id):

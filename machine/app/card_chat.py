@@ -66,7 +66,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import INCLUDED, background_swap, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, steering, todo_context
+from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, runtime_items, send_later, steering, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
 from machine.todos import recurring
 from machine.runs import run_record
@@ -92,6 +92,9 @@ def save_hours(path, values, by='owner'):
             handle.write(content)
         os.replace(temp, target)
     grant_history.config_saved(text, config, by, 'save_hours')  # a record only (machine/grant_history.py)
+
+
+OWN_RUN = 'own:'  # a chat's cursor while a run is read from our own record: this and the run
 
 
 class CardChatApp:
@@ -159,7 +162,13 @@ class CardChatApp:
                 step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_THINKING, 'at': None}
             elif writes:
                 step = {'title': PREPARING_DRAFT, 'at': None}
-        found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
+        own_run = self.chat_own_run(suggestion_id, job, gateway_cursor, digest) if active and run_record.reads(self.config) else {}
+        if 'cursor' in own_run:
+            items = {'items': chat_items(own_run['messages'], owner, results), 'more': own_run['more']} if 'messages' in own_run else {'unchanged': True}
+            return {**result, 'live': None, 'step': step, 'cursor': own_run['cursor'], **items}
+        if (gateway_cursor or '').startswith(OWN_RUN):
+            gateway_cursor = None  # a mark of ours means nothing to the Gateway
+        found = own_run.get('failed') or self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):
             if own_record:
@@ -185,7 +194,33 @@ class CardChatApp:
             return {**result, 'unchanged': True}
         with self.store.connect() as db:  # the replies of ended runs, kept by The Machine itself the first time they are read
             run_record.heard(db, self.config, suggestion_id, found.get('messages'), not found.get('hasMore'), now())
-        return {**result, 'items': chat_items(found.get('messages'), owner, results), 'more': bool(found.get('hasMore'))}
+            messages = run_record.with_ours(db, suggestion_id, found.get('messages')) if run_record.reads(self.config) else found.get('messages')
+        return {**result, 'items': chat_items(messages, owner, results), 'more': bool(found.get('hasMore'))}
+
+    def chat_own_run(self, suggestion_id, job, cursor, digest):
+        """A running chat from The Machine's own record: {'cursor', 'messages', 'more'}, without messages when none came since that cursor.
+        For a run of our own engine, whether OpenClaw is there or not, and for any run where it is off; {} for one OpenClaw does. What only
+        OpenClaw has, runs from before our record, is asked of it once per run (they don't change while ours works); {'failed'}: its error."""
+        mark, off = OWN_RUN + job['job_id'], openclaw_off.on(self.config)
+        with self.store.connect() as db:
+            if not off and not runtime_items.known(db, job['job_id']):
+                return {}
+            if cursor == mark:
+                return {'cursor': mark + '|' + digest}
+            whole = off or run_record.covered(db, suggestion_id, job['job_id'])
+        kept = self.__dict__.setdefault('_chat_older', {})
+        older = ([], False) if whole else kept.get(job['job_id'])
+        if older is None:
+            found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
+                                            'cursor': None, 'limit': CHAT_HISTORY_LIMIT})
+            if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):
+                return {'failed': found if isinstance(found, dict) and found.get('error') else {'error': 'unavailable'}}
+            older = found.get('messages') or [], bool(found.get('hasMore'))
+            for old in list(kept)[:-7]:
+                kept.pop(old, None)
+            kept[job['job_id']] = older
+        with self.store.connect() as db:
+            return {'cursor': mark + '|' + digest, 'messages': run_record.with_ours(db, suggestion_id, older[0]), 'more': older[1]}
 
     def chat_models(self, read=True, owner=False):
         """The models a chat can pick (chat_model.Catalog), read again when old; read=False: the last reading only.

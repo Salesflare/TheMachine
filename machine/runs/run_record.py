@@ -582,10 +582,18 @@ def _ms(at):
         return 0
 
 
-def covered(db, suggestion_id):
-    """Whether every run of this to-do has its steps here (ran): a run from before reads the session for them."""
-    return not db.execute('SELECT 1 FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE p.suggestion_id=? AND r.steps IS NULL LIMIT 1',
-                          (suggestion_id,)).fetchone()
+def covered(db, suggestion_id, going=''):
+    """Whether every run of this to-do has its steps here (ran), but for the one going on: a run from before reads the session for them."""
+    return not db.execute('SELECT 1 FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE p.suggestion_id=? AND p.job_id!=? AND r.steps IS NULL LIMIT 1',
+                          (suggestion_id, going)).fetchone()
+
+
+def with_ours(db, suggestion_id, messages):
+    """What OpenClaw has of a to-do's session, and after it the runs it has nothing of: those in our own engine. Each run once."""
+    from machine.chat import chat_run_keys  # machine.chat reads this module's scrubber
+    rows = [m for m in messages or () if isinstance(m, dict)]
+    there = set(chat_run_keys(rows))
+    return rows + [m for m in chat_messages(db, suggestion_id) if m['__openclaw']['runId'] not in there]
 
 
 def inputs(db, run_id):

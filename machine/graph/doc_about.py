@@ -8,7 +8,8 @@ text, a Notion page, an Obsidian note.
 - Read in the background (step, every ten minutes from machine/app/workers.py): new and changed documents first, newest
   first, then those read against other names than the Graph has now, at most once in AGAIN_HOURS each: of these only
   the ones with the words of a name that changed are read again, the others keep their answer. STEP documents a
-  step, so at most HOUR an hour, PART in one write and a pause between, and none while a Do it or a review runs: nothing waits for it. A large vault takes
+  step, so at most HOUR an hour, PART in one write and a pause between, and none while a Do it or a review runs: nothing waits for it.
+  Reading them is seconds of Python, so the service has it done in a process of its own (machine/steps_apart.py) and only writes. A large vault takes
   a few hours the first time (evals/doc-about/README.md has the numbers).
 - Names: everyone in the Graph but the owner's own records and what The Machine's own tools are called (fact_links).
   Two records of one name at one organization are taken for one: the document is on both.
@@ -103,8 +104,41 @@ LOOK_AGAIN = 3600  # seconds: the owner's own addresses and accounts, which reco
 _nothing = {}  # {database: (the counters, the names' mark, when)} at the last look that found no document to read again
 
 
-def step(store, config, limit=STEP, pause=PAUSE):
-    """One background step. Returns how many documents were read, or keep their answer."""
+def look(db, config, todo, before, limit):
+    """What a step finds, only reading: the waiting documents (todo) and, up to limit, those last read before `before` against
+    other names, held against the names the Graph has now. In plain values, as it can come from another process
+    (machine/steps_apart.py): the names' mark and the rows of them to write, {'about': [(document, version, record ids)],
+    'same': [(document, version)] that keep their answer}. It ends early when a Do it or a review starts."""
+    found, stands = records(db, config)
+    names = about_rules.Names(found)
+    change, rows = doc_names.changed(db, doc_names.looks(names, stands))
+    mark, about, same = f'{RULES}.{change}', [], []
+    if len(todo) < limit:
+        todo = todo + [r[0] for r in db.execute(OLDEST, (before, mark, limit - len(todo)))]
+    since = [read_at_change(r[0]) for r in db.execute('SELECT names_hash FROM doc_about_state WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(todo),))]
+    since = [n for n in since if n is not None]
+    changes = doc_names.Changes(db, min(since), rows) if since else None
+    for n in range(0, len(todo), PART):
+        if n and apart.running(db, config):
+            break
+        for r in db.execute('SELECT e.id,e.version,e.title,e.body,e.metadata,s.version was,s.names_hash FROM events e LEFT JOIN doc_about_state s ON s.event_id=e.id '
+                            'WHERE e.deleted=0 AND e.id IN (SELECT value FROM json_each(?))', (json.dumps(todo[n:n + PART]),)).fetchall():
+            at = read_at_change(r['names_hash']) if r['was'] == r['version'] else None
+            if at is not None and changes and not changes.touch(at, *words_in(r)):
+                same.append((r['id'], r['version']))
+            else:
+                about.append((r['id'], r['version'], [i for record in read(names, r) for i in stands[record]]))
+    return {'mark': mark, 'names': rows, 'about': about, 'same': same, 'none': not todo}
+
+
+def look_here(store, *given):
+    with store.connect() as db:
+        return look(db, *given)
+
+
+def step(store, config, limit=STEP, pause=PAUSE, look=look_here):
+    """One background step. Returns how many documents were read, or keep their answer. look: who does the looking, None
+    from it is nothing this time (the service's is steps_apart.documents_about: seconds of Python, so in a process of its own)."""
     before = (timeutil.clock() - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
     with store.connect() as db:
         todo = [r[0] for r in db.execute(WAITING, (limit,))]
@@ -114,45 +148,30 @@ def step(store, config, limit=STEP, pause=PAUSE):
         counters, (last, mark, at) = stamps.stamp(db, GRAPH_READ), _nothing.get(str(store.path), (None, '', 0.0))
         if not todo and counters and counters == last and time.monotonic() - at < LOOK_AGAIN and not db.execute(OLDEST, (before, mark, 1)).fetchone():
             return 0  # the same names, and every document due was read against them: working them out took a second each time
-        found, stands = records(db, config)
-    names = about_rules.Names(found)
-    mark = f'{RULES}.{doc_names.keep(store.connect, doc_names.looks(names, stands))}'
-    with store.connect() as db:
-        if len(todo) < limit and due:
-            todo += [r[0] for r in db.execute(OLDEST, (before, mark, limit - len(todo)))]
-        if not todo:
-            doc_names.tidy(db, RULES + '.')
-            _nothing[str(store.path)] = counters, mark, time.monotonic()
-            return 0
-        since = [read_at_change(r[0]) for r in db.execute('SELECT names_hash FROM doc_about_state WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(todo),))]
-        since = [n for n in since if n is not None]
-        changes = doc_names.Changes(db, min(since)) if since else None
-    for n in range(0, len(todo), PART):
+    found = look(store, config, todo, before, limit)
+    if found is None:
+        return 0
+    mark, about, same = found['mark'], found['about'], found['same']
+    doc_names.keep(store.connect, found['names'])  # first: an answer is only worth something beside the names it was read against
+    if found['none']:
         with store.connect() as db:
-            if n and apart.running(db, config):
-                return n
-            rows = db.execute('SELECT e.id,e.version,e.title,e.body,e.metadata,s.version was,s.names_hash FROM events e LEFT JOIN doc_about_state s ON s.event_id=e.id '
-                              'WHERE e.deleted=0 AND e.id IN (SELECT value FROM json_each(?))', (json.dumps(todo[n:n + PART]),)).fetchall()
-        about, same = [], []
-        for r in rows:
-            at = read_at_change(r['names_hash']) if r['was'] == r['version'] else None
-            if at is not None and changes and not changes.touch(at, *words_in(r)):
-                same.append((r['id'], r['version']))
-            else:
-                about.append((r['id'], r['version'], [i for record in read(names, r) for i in stands[record]]))
+            doc_names.tidy(db, RULES + '.')
+        _nothing[str(store.path)] = counters, mark, time.monotonic()
+        return 0
+    for n in range(0, max(len(about), len(same)), PART):
         with store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             now = timeutil.stamp()
             # one that changed meanwhile waits to be read again: its version there is 0 (the triggers above)
-            db.executemany("UPDATE doc_about_state SET names_hash=?,read_at=? WHERE event_id=? AND version=? AND read_at>''", [(mark, now, i, version) for i, version in same])
-            for event_id, version, nodes in about:
+            db.executemany("UPDATE doc_about_state SET names_hash=?,read_at=? WHERE event_id=? AND version=? AND read_at>''", [(mark, now, i, version) for i, version in same[n:n + PART]])
+            for event_id, version, nodes in about[n:n + PART]:
                 if not db.execute('SELECT 1 FROM events WHERE id=? AND version=? AND deleted=0', (event_id, version)).fetchone():
                     continue  # deleted while it was read, or changed: it waits to be read again
                 db.execute('DELETE FROM doc_about WHERE event_id=?', (event_id,))
                 db.executemany('INSERT OR IGNORE INTO doc_about(node_id,event_id) VALUES(?,?)', [(i, event_id) for i in nodes])
                 db.execute('INSERT OR REPLACE INTO doc_about_state(event_id,version,names_hash,read_at) VALUES(?,?,?,?)', (event_id, version, mark, now))
         time.sleep(pause)
-    return len(todo)
+    return len(about) + len(same)
 
 
 def words_in(row):

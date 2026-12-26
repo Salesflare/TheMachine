@@ -87,6 +87,7 @@ from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
+from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 import timeutil
@@ -667,6 +668,7 @@ class StoreCore:
             retention.initialize(db)
             chat_files.initialize(db)
             whatsapp_images.ensure(db)
+            whatsapp_hd.ensure(db)
             whatsapp_voice.ensure(db)
             chat_model.initialize(db)
             voice_prefs.initialize(db)

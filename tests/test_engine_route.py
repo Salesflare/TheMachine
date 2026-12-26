@@ -419,6 +419,7 @@ class Whole(Open):
         connect = lambda: sqlite3.connect(self.folder / 'x.sqlite', check_same_thread=False)  # noqa: E731
         with connect() as db:
             runtime_items.ensure(db)
+            db.execute('CREATE TABLE chat_stops(job_id)')
         said = []
         app = types.SimpleNamespace(config={'own_loop': True, 'openclaw_workspace': str(self.folder), **self.config}, store=types.SimpleNamespace(connect=connect, slack_named_out=lambda r: r),
                                     action=lambda name, args: said.append((name, args)) or {})

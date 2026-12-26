@@ -17,6 +17,7 @@ import machine.main as machine_main
 import machine.model_usage as machine_model_usage
 import subprocess
 import threading
+from machine.runs import run_record
 import timeutil
 
 
@@ -509,6 +510,72 @@ class CardChat(unittest.TestCase):
         self.assertTrue(down['unavailable'])
         self.assertEqual(down['items'][1]['text'], 'Make it shorter')
         self.assertEqual(logged.output, [f'WARNING:personal-assistant:card chat history unavailable suggestion={self.sid} active=True reason=timeout'])
+
+    def test_a_running_chat_without_openclaw_and_after_it_is_on_again(self):
+        self.store.decide(self.sid, 'other', 'Make it shorter', 'chat-1', 'dashboard')
+        self.app.config['openclaw_off'] = True
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running'")
+        with self.gateway({}), patch.object(self.app, 'live_draft', return_value=('Hi Sam, so far', True)):
+            chat = self.app.card_chat(self.sid)
+            again = self.app.card_chat(self.sid, chat['cursor'])
+        self.assertEqual(self.calls, [])  # nothing is started for it
+        self.assertEqual([(i['kind'], i['text']) for i in chat['items']], [('source', 'Actual evidence'), ('you', 'Make it shorter')])
+        self.assertEqual((chat['active'], 'unavailable' in chat, again['unchanged'], again['draft'], bool(again['step']['title'])), (True, False, True, 'Hi Sam, so far', True))
+        self.app.config['openclaw_off'] = False
+        with self.gateway({'messages': [], 'deltaCursor': 'cur1'}):
+            self.assertIn('items', self.app.card_chat(self.sid, again['cursor']))
+        self.assertIsNone(self.calls[0]['cursor'])  # our own mark means nothing to the Gateway
+
+    def test_a_chat_that_began_in_openclaw_and_goes_on_in_our_engine(self):
+        """What only OpenClaw has is asked once per run, joined with ours, while the run works and after it: nothing lost, nothing twice."""
+        def run(n, status, steps=None, reply=None):
+            job, at = str(n) * 32, f'2026-01-0{n}T10:00:00+00:00'
+            db.execute('INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,?,?)', (job, self.sid, '1' * 32, status, at))
+            db.execute("INSERT INTO runs(id,kind,suggestion_id,started_at,finished_at,status,steps,heard_at) VALUES(?,'preparation',?,?,?,?,?,?)",
+                       (job, self.sid, at, at if steps else None, status, json.dumps(steps) if steps else None, at))
+            if n > 1:
+                db.execute("INSERT INTO runtime_runs(id,session,kind,provider,model,at) VALUES(?,?,'preparation','openai','m',?)", (job, '1' * 32, at))
+            if reply:
+                run_record.add_turn(db, job, 'reply', reply, at, 'history:0', 'history', suggestion_id=self.sid)
+            return job
+        self.store.decide(self.sid, 'other', 'Make it shorter', 'chat-1', 'dashboard')
+        with self.store.connect() as db:
+            db.execute('DELETE FROM preparation_runs')
+            first = run(1, 'ok')  # from before our record: no steps kept
+            run(2, 'ok', {'count': 1, 'steps': [{'title': 'Reading the messages', 'count': 1}]}, 'Second, by us.')
+            now_ = run(3, 'running')
+            db.execute("UPDATE preparations SET job_id=?,session_job_id=?,status='running'", (now_, first))
+        old = {'messages': [row('assistant', [{'type': 'text', 'text': 'First, by OpenClaw.'}], first, machine_chat.chat_ms('2026-01-01T10:00:00+00:00'))], 'hasMore': False}
+        said = lambda chat: [i['text'] for i in chat['items'] if i['kind'] == 'reply']  # noqa: E731
+        with self.gateway({'error': 'unavailable', 'reason': 'timeout'}), self.assertLogs('personal-assistant', 'WARNING'):
+            self.assertTrue(self.app.card_chat(self.sid)['unavailable'])
+        self.assertEqual(len(self.calls), 1)
+        self.calls.clear()
+        with self.gateway(old):
+            chat = self.app.card_chat(self.sid)
+            again = self.app.card_chat(self.sid, chat['cursor'])
+            with self.store.connect() as db:
+                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('chat-2',?,'other','And in Dutch','dashboard',?)", (self.sid, timeutil.now()))
+            more = self.app.card_chat(self.sid, again['cursor'])
+        self.assertEqual((said(chat), again['unchanged'], said(more), len(self.calls)), (['First, by OpenClaw.', 'Second, by us.'], True, ['First, by OpenClaw.', 'Second, by us.'], 1))
+        self.assertIn('And in Dutch', [i['text'] for i in more['items'] if i['kind'] == 'you'])
+        self.assertEqual(len([i for i in more['items'] if i['kind'] == 'steps']), 1)
+        with self.store.connect() as db:  # and once it ended
+            db.execute("UPDATE preparations SET status='done'")
+            db.execute("UPDATE runs SET steps='{\"count\":0,\"steps\":[]}',finished_at=started_at,status='ok' WHERE id=?", (now_,))
+            run_record.add_turn(db, now_, 'reply', 'Third, by us.', '2026-01-03T10:00:00+00:00', 'history:0', 'history', suggestion_id=self.sid)
+        with self.gateway(old):
+            self.assertEqual(said(self.app.card_chat(self.sid)), ['First, by OpenClaw.', 'Second, by us.', 'Third, by us.'])
+
+    def test_a_run_of_our_engine_never_asks_openclaw_for_what_we_have(self):
+        self.store.decide(self.sid, 'other', 'Make it shorter', 'chat-1', 'dashboard')
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute("INSERT INTO runtime_runs(id,session,kind,provider,model,at) SELECT job_id,job_id,'preparation','openai','m','2026-01-01' FROM preparations")
+        with self.gateway({'error': 'unavailable', 'reason': 'timeout'}):
+            chat = self.app.card_chat(self.sid)
+        self.assertEqual((self.calls, 'unavailable' in chat, chat['items'][-1]['text']), ([], False, 'Make it shorter'))
 
     def test_the_live_step_shows_only_for_a_run_whose_own_steps_do_not_reach_the_chat(self):
         self.store.decide(self.sid, 'other', 'Make it shorter', 'chat-1', 'dashboard')

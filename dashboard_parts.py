@@ -103,6 +103,7 @@ LAZY = {
     'mailhtml': ('events-mail-html.js',),  # a text body that is HTML
     'mailfit': ('events-mail-fit.js',),  # fold quotes and fit wide tables without holding up the email frame
     'photozoom': ('events-photo-zoom.js',),
+    'samephoto': ('events-photos-same.js',),  # two WhatsApp messages that are one HD photo, from before wacli said so
     'voice': ('todos-chat-voice-rec.js',),
     'practice': ('todos-practice.js',),
     'ask': ('todos-ask.js',),

@@ -3,6 +3,8 @@ build writes it: so the answer needs no whole build first (on a big Graph that i
 follows in the graph worker's next build (App.graph_later)."""
 from __future__ import annotations
 
+import collections
+import datetime as dt
 import json
 
 from machine.sources import enrichment
@@ -190,3 +192,79 @@ def show_project_save(db, done, args):
     if 'people' in args:
         for person in [str(x) for x in args.get('people') or [] if str(x).strip()]:
             db.execute("INSERT OR IGNORE INTO graph_links(a,b,kind,strength,last_at) VALUES(?,?,'project',?,NULL)", (person, node, graph.FLOOR))
+
+
+class _Shown:
+    """The messages of some projects, as weigh_projects and over_threads ask about them (machine/graph/messages.py), from what is in the Graph."""
+
+    def __init__(self, db, events, horizon):
+        self.at, threads, self.on = {}, collections.defaultdict(list), collections.defaultdict(list)
+        asked = json.dumps(sorted(events))
+        for r in db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM json_each(?) j CROSS JOIN events e ON e.id=j.value '
+                            'WHERE e.deleted=0 AND e.history=0 AND e.occurred_at>=?', (asked, horizon)):
+            if r['kind'] in graph.BROWSING:
+                continue
+            self.at[r['id']] = at = graph.parse_time(r['occurred_at'])
+            key, exact = graph.thread_key(r['kind'], json.loads(r['metadata'] or '{}'))
+            if key:
+                threads[(r['account_id'], key)].append((at, r['id'], exact))
+        self.threads = list(threads.values())
+        for r in db.execute("SELECT g.event_id,g.node_id FROM json_each(?) j CROSS JOIN graph_events g ON g.event_id=j.value "
+                            "WHERE NOT (g.node_id>='project:' AND g.node_id<'project;')", (asked,)):
+            self.on[r['event_id']].append(r['node_id'])
+
+    def talks(self, labelled):
+        return [members for members in self.threads if any(e in labelled for _, e, _ in members)]
+
+    def times(self, events):
+        return {e: self.at[e] for e in events if e in self.at}
+
+    def people(self, event_id):
+        return self.on.get(event_id, ())
+
+
+def project_signals(db, pids):
+    """The messages on these projects in the Graph: {project id: {message: probable}}."""
+    return {pid: dict(db.execute('SELECT event_id,probable FROM graph_events WHERE node_id=?', (f'project:{pid}',)).fetchall()) for pid in pids}
+
+
+def show_projects(db, before, pids, now, config=None):
+    """These projects, whose messages, people or existence changed: on their pages, the boards and the lists at once, with
+    their messages, their people and how active they are, by the same sums as a build (machine/graph/projects.py), so the
+    answer needs no whole build first. before: project_signals of every one a message can have come from. The next build
+    adds what only a whole build finds: more messages that are probably part of one."""
+    from machine.graph import org_nodes, projects as graph_projects, publish, units
+    from machine.people import crm
+    pids, asked = set(pids), json.dumps(sorted(pids))
+    projects = {r['id']: dict(r) for r in db.execute('SELECT id,name,created_at,closed_at,board_id,stage,made_by FROM projects '
+                                                     'WHERE merged_into IS NULL AND id IN (SELECT value FROM json_each(?))', (asked,))}
+    labelled = collections.defaultdict(set)
+    for event_id, pid in db.execute('SELECT event_id,project_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(?))', (asked,)):
+        if pid in projects:
+            labelled[event_id].add(pid)
+    current, tz = graph.parse_time(now), graph.owner_tz(config or {})
+    messages = _Shown(db, set(labelled).union(*before.values()), (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat())
+    spread = graph_projects.over_threads(messages, labelled)
+    probable = collections.defaultdict(set)
+    for pid, signals in before.items():
+        for event_id, guess in signals.items():
+            if guess and pid in projects and not projects[pid]['closed_at'] and event_id not in spread:
+                probable[event_id].add(pid)
+    today = units.fade_day(current, tz)
+    age = lambda day: units.day_age(today, day)
+    heat, signals, people, last = graph_projects.weigh_projects(db, messages, projects, spread, probable, current, age)
+    people = {key: value for key, value in people.items() if key[1] in pids}
+    on = json.dumps(sorted({node for node, _ in people}))
+    kept = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (on,))}
+    nodes, links = [], []
+    org_nodes.org_and_project_nodes(heat, {}, {}, {}, {}, [], nodes, {}, {}, {}, links, {}, {}, {}, {}, None, (), (), current, projects, signals, tz, age,
+                                    kept, people, last)
+    nodes, links = crm.decorate(db, nodes, links)
+    made = {n[0] for n in nodes}
+    rows = [(f'project:{pid}', e, at.isoformat(), guess, 0) for pid, items in signals.items() if f'project:{pid}' in made for at, e, guess in sorted(items)]
+    theirs = json.dumps([f'project:{pid}' for pid in sorted(pids)])
+    for table, select, new in (
+            ('graph_nodes', 'SELECT id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', nodes),
+            ('graph_links', "SELECT a,b,kind,strength,last_at FROM graph_links WHERE kind='project' AND b IN (SELECT value FROM json_each(?))", links),
+            ('graph_events', 'SELECT node_id,event_id,at,probable,direct FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))', rows)):
+        publish.write(db, table, publish.changes(table, new, db.execute(select, (theirs,))))

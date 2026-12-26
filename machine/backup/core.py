@@ -57,6 +57,7 @@ import subprocess
 import tempfile
 import threading
 
+from machine.backup import apart
 from machine.export import chat_mirrors
 import message_seal
 import portable
@@ -1036,8 +1037,19 @@ def _gb(size):
 
 
 def _clear(place):
+    """_clear_here in a program of its own (machine/backup/apart.py); here when that one fails: no copy may stay."""
+    if not place.is_dir():
+        return
+    try:
+        apart.run('clear', str(place))
+    except apart.Failed:
+        _clear_here(place)
+
+
+def _clear_here(place):
     """The folder a snapshot is put together in, emptied: the links only unlinked (shredding one would overwrite the
     live file), the copies shredded."""
+    place = Path(place)
     with contextlib.suppress(FileNotFoundError):
         shutil.rmtree(place / 'export')
     for name in ('copies', 'meta'):
@@ -1121,15 +1133,38 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     one that can't be read is named in backup.json's `unreadable`. NoRoom, before anything is copied, when it doesn't fit
     on the disk. Returns backup.json's content."""
     from machine.export import moving  # noqa: PLC0415
-    from machine.export import home as elsewhere  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
     config_path = Path(config_path).expanduser()
     config = json.loads(config_path.read_text())
     database = Path(config['database']).expanduser()
-    _clear(place)
+    given = [str(p) if p else None for p in (workspace, openclaw_home, home)]
+    laid = apart.run('lay_out', str(config_path), str(place), *given)
+    store = Store(database)
+    with store.connect() as db:
+        found = journal(db, now, config)
+    (place / 'meta' / 'journal.json').write_text(json.dumps(found))
+    if message_seal.recovery_path(database).is_file():
+        shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
+    meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent), 'unreadable': laid['unreadable'],
+            'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': laid['entries'], 'cut': laid['cut'],
+            'telegram': moving.telegram(openclaw_home), 'reconnect': moving.reconnect(config, True),
+            'protected': message_seal.state(database)[0] is True, 'journal': journal_digest(found)}
+    (place / 'meta' / 'backup.json').write_text(json.dumps(meta, indent=1))
+    return meta
+
+
+def _lay_out(config_path, place, workspace=None, openclaw_home=None, home=None):
+    """stage()'s export/ and copies/, all of its work that grows with the files there are; meta/ made, empty. Returns how
+    many entries, which files were unreadable and which databases were cut, with their size."""
+    from machine.export import moving  # noqa: PLC0415
+    from machine.export import home as elsewhere  # noqa: PLC0415
+    place = Path(place)
+    config = json.loads(Path(config_path).read_text())
+    database = Path(config['database']).expanduser()
+    _clear_here(place)
     for name in ('export', 'copies', 'meta'):
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
-    entries, unreadable, cut = [], [], {}
+    entries, unreadable, cut = 0, [], {}
     items = moving.plan(config_path, workspace, openclaw_home, home=home, unreadable=unreadable)
     needs, keep = _room(config, database, items, place)
     for kind, path, entry in items:
@@ -1158,19 +1193,18 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
         copy = place / 'copies' / entry
         if kind != 'file' and copy.is_file() and copy.stat().st_size >= CUT_FROM:
             cut[entry] = _cut(copy)
-        entries.append(entry)
-    store = Store(database)
-    with store.connect() as db:
-        found = journal(db, now, config)
-    (place / 'meta' / 'journal.json').write_text(json.dumps(found))
-    if message_seal.recovery_path(database).is_file():
-        shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
-    meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent), 'unreadable': unreadable,
-            'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': len(entries), 'cut': cut,
-            'telegram': moving.telegram(openclaw_home), 'reconnect': moving.reconnect(config, True),
-            'protected': message_seal.state(database)[0] is True, 'journal': journal_digest(found)}
-    (place / 'meta' / 'backup.json').write_text(json.dumps(meta, indent=1))
-    return meta
+        entries += 1
+    return {'entries': entries, 'unreadable': unreadable, 'cut': cut}
+
+
+def _export(config_path, out, passphrase, keys, source, paths):
+    """moving.export, as the service has it done: (where the export is, its manifest)."""
+    from machine.export import moving  # noqa: PLC0415
+    path, manifest = moving.export(config_path, out, passphrase=passphrase, keys=keys, source=source, **paths)
+    return str(path), manifest
+
+
+APART = {'lay_out': _lay_out, 'clear': _clear_here, 'export': _export}  # what machine/backup/apart.py runs in a program of its own
 
 
 def before_change_copies(database, live=()):
@@ -1236,7 +1270,7 @@ def _nightly(config_path, database, now, restic, workspace, openclaw_home, home)
         if (load_state(database).get(JOURNAL) or {}).get('digest') != meta['journal']:  # the snapshot carries the newest journal: no separate push needed for it
             _note(database, JOURNAL, True, now, digest=meta['journal'], snapshot=(made['id'] or '')[:12])
     except Exception as error:  # noqa: BLE001 - whatever it was: noted, so the next try waits
-        run = _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error),
+        run = _note(database, NIGHTLY, False, now, error=str(error) if isinstance(error, (BackupError, apart.Failed)) else type(error).__name__,
                     **({'needs': error.needs} if isinstance(error, NoRoom) else {}))
     finally:
         _clear(place / 'snapshot')

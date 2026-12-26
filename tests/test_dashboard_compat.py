@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = dashboard_parts.assemble()
 SCRIPTS = re.findall(r'<script\b[^>]*>(.*?)</script>', PAGE, re.S)
 # the polyfill: in the first script, from its comment to the theme's
-POLYFILL = re.search(r'// Older browsers.*?\n(?=// Theme:)', SCRIPTS[0], re.S).group()
+POLYFILL = re.search(r'// For older browsers.*?\n(?=// Theme:)', SCRIPTS[0], re.S).group()
 CODE = '\n'.join(SCRIPTS).replace(POLYFILL, '')
 
 # Built-ins newer than such a browser that the page doesn't fill in: use something older instead (or add it to the

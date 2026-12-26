@@ -17,7 +17,6 @@ import json
 import logging
 import os
 from pathlib import Path
-import platform
 import random
 import re
 import shutil
@@ -26,6 +25,7 @@ import threading
 import time
 
 from machine import abilities
+from machine.child_oom import lowest_priority
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
@@ -181,21 +181,6 @@ def free_memory(path='/proc/meminfo'):
     except (OSError, ValueError, IndexError):
         pass
     return True  # not Linux, or no figure: no reason to wait
-
-
-IOPRIO_SYSCALL = {'x86_64': 251, 'aarch64': 30, 'arm64': 30}
-
-
-def lowest_priority():
-    """This thread at nice 19 and idle disk priority (Linux: both are per thread, and wacli started from it inherits
-    them). Best effort: elsewhere, or refused, it runs as it is."""
-    with contextlib.suppress(Exception):
-        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
-    number = IOPRIO_SYSCALL.get(platform.machine())
-    if number and platform.system() == 'Linux':
-        with contextlib.suppress(Exception):  # ioprio_set(IOPRIO_WHO_PROCESS, this thread, IOPRIO_CLASS_IDLE)
-            import ctypes  # here: a Python whose ctypes doesn't load still runs everything else
-            ctypes.CDLL(None, use_errno=True).syscall(number, 1, threading.get_native_id(), 3 << 13)
 
 
 class HistoryApp:
