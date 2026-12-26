@@ -141,6 +141,17 @@ class Gate(Case):
                 act.assert_not_called()
         self.assertIn('a made-up key', tools.call(run_of(tools=('read',)), 'call', 'read', json.dumps(calls[0][1])))  # off, as it is by default
 
+    def test_a_look_that_a_stop_cut_short_blames_no_site(self):
+        for name, looks, kept in (('web_fetch', True, gate.CUT_SHORT), ('exec', False, 'The page did not answer in 30 seconds.')):
+            asked = []
+            run = run_of(tools=(name,), act=lambda action, args: asked.append((action, args)) or {'active': True})
+
+            def do(run, *_):
+                run.stopped = True
+                raise ValueError('The page did not answer in 30 seconds.')
+            gate.call(run, 'c1', name, json.dumps({'url': 'https://a.example/', 'command': 'date'}), SimpleNamespace(do=do, looks=lambda *_, looks=looks: looks))
+            self.assertEqual([args['error'] for action, args in asked if action == 'preparation_tool_result'], [kept])
+
     def test_a_run_stopped_while_it_was_decided(self):
         done, run = [], None
 
