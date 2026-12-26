@@ -136,7 +136,7 @@
   .fu-row input[type=number],.fu-stages input[type=number]{width:3.2em}.fu-stages .fu-chk{flex-basis:9rem}
   #fu-review[open]{height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:14px 16px 16px}#fu-review .ed-actions{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   .fr-list{margin:0 -16px;padding:12px 16px 16px}#fu-review .snooze-heading{margin-bottom:10px}
-  .ed-row{grid-template-columns:1fr}.proj-new{display:block}
+  .ed-row{grid-template-columns:1fr}
 /*@lazy*/
   .board-suggest{padding:12px 14px}.board-suggest-actions{width:100%}.board-suggest-actions button{flex:1}
 /*@eager*/

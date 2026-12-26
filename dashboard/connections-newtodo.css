@@ -80,9 +80,8 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
 }
 /* New to-do: a row under Search on a computer, a "+" in the top bar on a phone, a composer like the chat's. */
 .side-new{display:none}
-.new-card-link svg,.side-new svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.side-new svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @media(min-width:1024px){
-  .app-side .head-side>.new-card-link{display:none}
   .side-new{order:1;flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:34px;margin:0 0 6px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--side-ink);font:var(--fw-medium) var(--fs-sm)/1.2 var(--sans);text-align:left;cursor:pointer;white-space:nowrap}
   .side-new.hit{background:var(--c-hover);color:var(--text)}@media(hover:hover) and (pointer:fine){.side-new:hover{background:var(--c-hover);color:var(--text)}}
   .side-new kbd{margin-left:auto;padding:1px 6px;border:1px solid var(--c-line);border-radius:5px;background:none;color:var(--side-quiet);font:500 11px/1.4 var(--sans)}
