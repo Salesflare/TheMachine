@@ -1,7 +1,9 @@
 """Stands in for Anthropic's `claude` program where it isn't installed: the same steps, lines and tool server calls, as version
-2.1.357 did them. Point CLAUDE_PROGRAM at the real one to run tests/test_engine_claude.py on that (made-up API and sign-in)."""
+2.1.358 did them, a session kept and gone on with too (its text is the program's own: here only what it asked). Point CLAUDE_PROGRAM at the real one to run tests/test_engine_claude.py on that (made-up API and sign-in)."""
 import json
 import os
+import re
+import signal
 import sys
 import threading
 import urllib.error
@@ -45,7 +47,27 @@ def main():
     line = sys.stdin.readline()
     if not line:
         return 0
-    messages = [json.loads(line)['message']]
+    messages, kept = [], None
+    if '--resume' in sys.argv:
+        kept = option('--resume')
+        try:
+            messages = json.load(open(kept))
+        except (OSError, ValueError):
+            say('result', subtype='error_during_execution', is_error=True, errors=['No conversation found with session ID: x'])
+            return 1
+        if messages[-1]['role'] == 'assistant' and (open_ := [b for b in messages[-1]['content'] if b['type'] == 'tool_use']):
+            messages += [{'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': b['id'], 'is_error': True, 'content': '[Tool call interrupted]'} for b in open_]}]
+    elif '--session-id' in sys.argv:
+        kept = os.path.expanduser('~/.claude/projects/' + re.sub('[^A-Za-z0-9]', '-', os.getcwd()) + '/' + option('--session-id') + '.jsonl')
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+
+    def keep(*_):
+        if kept:
+            json.dump(messages, open(kept, 'w'))
+        if _:
+            os._exit(143)
+    signal.signal(signal.SIGTERM, keep)
+    messages.append(json.loads(line)['message'])
     say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none')
     tries = 0
     while True:
@@ -77,7 +99,9 @@ def main():
             why = (event.get('delta') or {}).get('stop_reason') or why
             say('stream_event', event=event)
         asked = [b for b in blocks if b['type'] == 'tool_use'] if why == 'tool_use' else []
+        messages.append({'role': 'assistant', 'content': blocks})
         if not asked:
+            keep()
             say('result', subtype='success', is_error=False, terminal_reason='completed', result='')
             return 0
         results = {}
@@ -93,8 +117,9 @@ def main():
         for wait in waits:
             wait.start()
         for wait in waits:
-            wait.join()
-        messages += [{'role': 'assistant', 'content': blocks}, {'role': 'user', 'content': [results[b['id']] for b in asked]}]
+            while wait.is_alive():  # in steps: a signal is heard in between
+                wait.join(0.02)
+        messages.append({'role': 'user', 'content': [results[b['id']] for b in asked]})
 
 
 if __name__ == '__main__':

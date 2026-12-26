@@ -114,6 +114,11 @@ def results(body):
     return [c for m in body['messages'] if m['role'] == 'user' and isinstance(m['content'], list) for c in m['content'] if c['type'] == 'tool_result']
 
 
+def without_marks(messages):
+    """Without where the provider keeps it, and a text as the one block it is: neither is part of what it compares."""
+    return [{'role': m['role'], 'content': [{k: v for k, v in b.items() if k != 'cache_control'} for b in ([{'type': 'text', 'text': m['content']}] if isinstance(m['content'], str) else m['content'])]} for m in messages]
+
+
 def start_text(body):
     given = body['messages'][0]['content']
     return given if isinstance(given, str) else given[0]['text']
@@ -127,6 +132,12 @@ class ClaudeTest(test_own_loop.Base):
     @classmethod
     def tearDownClass(cls):
         pass
+
+    def setUp(self):
+        super().setUp()
+        # Whoever runs this may have the program's folder set: never theirs, neither for the program nor for what is cleaned up
+        self.enterContext(mock.patch.dict(os.environ))
+        os.environ.pop('CLAUDE_CONFIG_DIR', None)
 
     def runs(self, fake, **env):
         self.addCleanup(fake.close)
@@ -146,7 +157,8 @@ class ClaudeTest(test_own_loop.Base):
         on = mock.patch.dict(routes.CHECKED, claude='in this test')
         on.start()
         self.addCleanup(on.stop)
-        return runner.Runner(app, self.engine, claude=self.host)
+        self.runner = runner.Runner(app, self.engine, claude=self.host)
+        return self.runner
 
     def go(self, fake, text='Do it', job=None, **more):
         runs, job = self.runs(fake), job or self.job
@@ -251,9 +263,118 @@ class ClaudeTest(test_own_loop.Base):
         self.assertEqual(self.go(fake).status, 'ok')
         self.assertEqual(self.ran(), [])
 
+    def next(self, fake, script=(), text='Make it shorter'):
+        """The next run of this to-do in the same app; what it asked first."""
+        asked, job = len(fake.asked), uuid.uuid4().hex
+        fake.script = script or [['Shorter then.']]
+        runs = self.runner
+        self.assertEqual(runs.handle({'action': 'start', 'job_id': job, 'session_job_id': self.job, 'message': text})['status'], 'admitted')
+        self.assertEqual(self.wait(runs, job)['status'], 'ok')
+        self.assertGreater(len(fake.asked), asked)
+        return fake.asked[asked]
+
+    def left(self):
+        for _ in range(200):
+            if not self.host.leaving:
+                break
+            time.sleep(0.05)
+        self.assertEqual(self.host.leaving, {})
+
+    def files(self):
+        return [p for p in (self.folder / 'home/.claude/projects').rglob('*') if p.is_file()] + list(Path(tempfile.gettempdir()).glob(f'{claude_program.FOLDER}{os.getpid()}-*'))
+
+    def test_the_next_run_goes_on_in_the_same_session(self):
+        """What the model was asked before comes again word for word and first: its provider has that in its cache."""
+        self.answers['prepare'] = {'status': 'prepared', 'title': 'x'}
+        fake = FakeClaude(['I look.', asks()], [asks(2, 'prepare', body='x')])
+        self.assertEqual(self.go(fake).status, 'ok')
+        self.assertEqual(len(fake.asked), 2)  # the save ended it: nothing asked after that, while the program put its session away too
+        before = [m for m in fake.asked[1]['messages'] if m['role'] != 'system']
+        second = self.next(fake)
+        plain = [m for m in second['messages'] if m['role'] != 'system']
+        self.assertEqual(json.dumps(without_marks(plain[:len(before)])), json.dumps(without_marks(before)))
+        self.assertEqual((second['system'][-1]['text'], second['tools']), (fake.asked[1]['system'][-1]['text'], fake.asked[1]['tools']))
+        said = json.dumps(plain[-1], ensure_ascii=False)
+        self.assertTrue(said.count('Make it shorter') == 1 and 'What came of your last step' in said and 'prepared' in said, said)
+        self.assertNotIn('I look.', said)  # nothing of before is told again
+        third = json.dumps(self.next(fake, text='And friendlier')['messages'])
+        self.assertTrue('Shorter then.' in third and third.count('What came of your last step') == 1 and 'What went before' not in third)
+        self.left()
+        self.assertEqual(self.files(), [])
+        self.assertEqual([i['type'] for i in self.kept()], ['message', 'message', 'call', 'result', 'call', 'result', 'message', 'message', 'message', 'message'])
+
+    def test_a_session_is_only_gone_on_with_as_it_is_in_the_record(self):
+        def deleted():
+            with self.connect() as db:
+                runtime_items.forget(db, [self.job])
+
+        def rules():
+            (self.folder / 'USER.md').write_text('Robin likes long mails.')
+
+        def old():
+            self.host.sessions[self.job].until = 0
+
+        def broken():
+            self.host.sessions[self.job].text = b'nonsense'
+
+        class Refuses(list):  # that session, however often the program itself asks once more
+            def pop(self, _):
+                return ['Shorter then.'] if 'What went before' in start_text(fake.asked[-1]) else (400, 'not this one')
+
+        def refused():
+            fake.script = Refuses([1])
+
+        def restarted():
+            self.host.sessions.clear()
+        for change in (deleted, rules, old, broken, refused, restarted):
+            with self.subTest(change.__name__):
+                self.job = uuid.uuid4().hex
+                fake = FakeClaude(['I look.', asks()], ['It is Friday.'])
+                self.go(fake)
+                self.left()
+                change()
+                self.next(fake, script=fake.script or [['Shorter then.']])
+                last = fake.asked[-1]
+                said, whole = start_text(last), json.dumps(last['messages'])
+                self.assertTrue(said.endswith('Make it shorter'))
+                self.assertEqual('It is Friday.' in whole, change is not deleted)
+                self.assertFalse(results(last))
+                self.assertTrue(len(fake.asked) == 3 or change is refused)
+                self.assertEqual(self.ran(), ['events'])
+                self.done.clear()
+
+    def test_a_secret_taken_out_of_the_record_is_not_in_the_next_run(self):
+        self.answers['events'] = {'text': 'password: Zx81-secret-word'}
+        fake = FakeClaude([asks()], ['Found it.'])
+        self.go(fake)
+        self.assertIn('Zx81-secret-word', json.dumps(fake.asked[1]['messages']))
+        self.assertNotIn('Zx81-secret-word', json.dumps(self.next(fake)['messages']))
+
+    def test_no_session_is_kept_of_a_stopped_run_or_another_kind(self):
+        fake = FakeClaude(['word ' * 300], slow=0.05)
+        runs = self.runs(fake)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        for _ in range(200):
+            if fake.asked:
+                break
+            time.sleep(0.05)
+        turn = self.host.runs[self.job]
+        runs.handle({'action': 'stop', 'job_id': self.job})
+        turn.proc.wait(5)
+        for _ in range(100):
+            if not turn.folder.exists():
+                break
+            time.sleep(0.05)
+        self.assertEqual((self.host.sessions, self.host.leaving, self.files()), ({}, {}, []))
+        turn = claude_program.Turn('r', {'route': {'model': 'x'}, 'tools': [], 'rounds': 5, 'instructions': '', 'seconds': 5, 'message': ''}, print)
+        with mock.patch.object(claude_program.subprocess, 'Popen', side_effect=OSError) as began, self.assertRaises(OSError):
+            turn.begin(['claude'], {}, 'x', lambda: True)
+        self.assertIn('--no-session-persistence', began.call_args[0][0])
+        self.assertEqual(began.call_args[1]['env']['CLAUDE_CODE_PROMPT_CACHE_TTL'], '5m')
+
     def test_the_next_run_knows_what_went_before(self):
         self.go(FakeClaude(['I look.', asks()], ['It is Friday.']))
-        fake = FakeClaude(['Shorter then.'])
+        fake = FakeClaude(['Shorter then.'])  # and another app: it has no session of the program's
         self.assertEqual(self.go(fake, 'Make it shorter', uuid.uuid4().hex).text, 'Shorter then.')
         said = start_text(fake.asked[0])
         self.assertTrue(said.endswith('Make it shorter'))
@@ -413,13 +534,18 @@ class ClaudeTest(test_own_loop.Base):
 
     @unittest.skipUnless(os.name == 'posix', 'as the leash')
     def test_what_a_killed_app_left(self):
-        dead = subprocess.Popen(['true'])
-        dead.wait()
-        for name in (f'{dead.pid}-a', f'{os.getpid()}-b', 'c-d'):
+        gone = subprocess.Popen(['true'])
+        gone.wait()
+        before = self.folder / '.claude/projects'
+        ours, theirs = f'{gone.pid}-a1b2c3_d', (f'{os.getpid()}-a1b2c3_d', 'c-d', f'{gone.pid}-notes-of-theirs')
+        for name in (ours, *theirs):
             (self.folder / (claude_program.FOLDER + name)).mkdir()
+            (before / f'-tmp-{claude_program.FOLDER}{name.replace("_", "-")}').mkdir(parents=True)
+        (before / '-home-robin-work').mkdir()
         with mock.patch.object(claude_program.tempfile, 'gettempdir', lambda: str(self.folder)):
-            claude_program.swept()
-        self.assertEqual(sorted(p.name for p in self.folder.glob(claude_program.FOLDER + '*')), sorted(claude_program.FOLDER + n for n in (f'{os.getpid()}-b', 'c-d')))
+            claude_program.swept({'HOME': str(self.folder)})
+        self.assertEqual({p.name for p in self.folder.glob(claude_program.FOLDER + '*')}, {claude_program.FOLDER + n for n in theirs})
+        self.assertEqual({p.name for p in before.iterdir()}, {'-home-robin-work', *(f'-tmp-{claude_program.FOLDER}{n.replace("_", "-")}' for n in theirs)})
 
     def test_the_app_stops(self):
         """Its programs end with it, on a Stop of the app and when it is killed; the run isn't marked as stopped by the owner."""
@@ -531,8 +657,10 @@ class ClaudeTest(test_own_loop.Base):
         shown.image = base64.b64decode(png)
         with mock.patch.object(runner.tools, 'call', return_value=shown):
             self.assertEqual(self.go(fake).text, 'A dot.')
-        self.assertEqual([c['type'] for c in results(fake.asked[1])[0]['content']], ['text', 'image'])
+        self.assertEqual([c['type'] for c in results(fake.asked[1])[0]['content']][:2], ['text', 'image'])  # then where the program put it, a file that goes with the run
         self.assertEqual(self.kept()[2]['images'], 1)
+        self.left()
+        self.assertEqual(self.files(), [])
 
     def test_a_picture_with_the_start(self):
         fake, heard = FakeClaude(['A dot.']), []
