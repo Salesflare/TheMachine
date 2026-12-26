@@ -41,7 +41,7 @@ Fino ad allora, **Automatico** usa il riconoscimento vocale del browser, se disp
 - **Lingua**: **Rileva** funziona con tutte le lingue dell’app. Selezionare la tua lingua è un po’ più veloce.
 - **La tua voce** (solo se è attivo l’esperimento con le etichette vocali per [Ascolta tutto il giorno](wear-os.md#listen-all-day)): mostra cosa ha imparato la tua Machine dalle tue registrazioni, così i suoi appunti possono indicare cosa hai detto. **Elimina** la fa dimenticare.
 
-Per parlare ad alta voce con The Machine, vedi [Parla dal vivo](talk-live.md).
+Per parlare ad alta voce con The Machine, vedi [Conversazione dal vivo](talk-live.md).
 
 ## Se non funziona
 

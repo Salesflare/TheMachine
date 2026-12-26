@@ -1,101 +1,108 @@
 ---
 title: Live praten
 area: cards
-summary: Een gesproken gesprek met The Machine over een to-do, met de stem van OpenAI. Dit werkt in de chat van de to-do. Een concept wordt pas verstuurd nadat je het hebt goedgekeurd.
+summary: Een gesproken gesprek met The Machine over een to-do, met de stem van OpenAI. Het werkt in de chat van de to-do en verstuurt een concept pas nadat je daar ja op zegt.
 covers: talk-live
 code: machine/talk_live.py, machine/gpt_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: 8338f471c129780a
+translated: f6249e74b461e3b2
 ---
 ## Een gesprek starten
 
-Tik in de chat van een to-do op de golf naast de microfoon. Geef toestemming voor de microfoon als daarom wordt gevraagd. Praat zodra de balk **Live** aangeeft, net als tijdens een telefoongesprek. The Machine antwoordt hardop. Praat erdoorheen om hem te onderbreken.
+Tik in de chat van een to-do op de golf naast de microfoon en geef toegang tot de microfoon als daarom wordt gevraagd. Zodra de balk **Live** aangeeft, kun je praten alsof je aan het bellen bent. The Machine antwoordt hardop. Praat erdoorheen om hem te onderbreken.
 
-The Machine kent deze to-do: de berichten, het concept en de chat. Hij kan ook je andere to-do's opzoeken. Zeg bijvoorbeeld ‘markeer dit als gedaan’, ‘snooze dit tot morgen om 9 uur’ of ‘niet nodig’. Dan voert hij het uit. Zeg meteen daarna ‘nee, niet dat’ om het ongedaan te maken. Tijden volgen de tijdzone van je [Werkuren](work-hours.md).
+Hij kent deze to-do: de berichten, het concept en de chat. Ook kan hij je andere to-do's opzoeken. Zeg bijvoorbeeld ‘markeer deze als gedaan’, ‘snooze tot morgen om 9 uur’ of ‘niet nodig’, en hij doet het. Zeg meteen daarna ‘nee, niet die’ om het ongedaan te maken. Tijden volgen de tijdzone van je [Werkuren](work-hours.md).
 
-The Machine luistert in de taal van de app en de talen die je browser vermeldt. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld voor Spraakinvoer, of anders die van de app. Vraag om een andere taal en hij schakelt over. Op hoesten, lawaai en andere talen reageert hij niet. Die komen ook niet in het transcript.
+Hij luistert in de taal van de app en in de talen die je browser vermeldt. Op een gehoste Machine met de nieuwere stem spreekt hij één taal: de taal die is ingesteld bij Spraakinvoer, of anders de taal van de app. Vraag om een andere taal en hij schakelt over. Hoesten, lawaai en andere talen krijgen geen antwoord en komen niet in het transcript.
 
-In de balk staan **Dempen** en **Beëindigen**. Zeg gedag en het gesprek eindigt vanzelf. Een gesprek duurt maximaal 10 minuten. In de laatste minuut zie je een aftelling. Start opnieuw om verder te gaan.
+De balk bevat **Dempen** en **Beëindigen**. Zeg gedag en het gesprek eindigt vanzelf. Een gesprek duurt maximaal 10 minuten, met een aftelling in de laatste minuut. Start opnieuw om verder te gaan.
 
-## Praten over al je to-do's
+## Praat over al je to-do's
 
-Tik op **Praten** in de zijbalk (op een telefoon staat dit in het menu). The Machine vertelt hoeveel to-do's er klaarstaan en behandelt de to-do's onder **Voor jou** één voor één, in de volgorde van je lijst. Hij laat weten wanneer een to-do met de status **Aan het voorbereiden…** klaar is.
+Tik op **Praten** in de zijbalk (op een telefoon vind je dit in het menu). The Machine vertelt hoeveel to-do's er klaarstaan en neemt de to-do's onder **Voor jou** een voor een door, in de volgorde van je lijst. Hij laat weten wanneer een to-do met de status **Aan het voorbereiden…** klaar is.
 
-Praten heeft een eigen pagina. De to-do waar hij mee bezig is, staat bovenaan, samen met het concept en **Chat openen**. Terwijl je Machine aan die to-do werkt, staat de robot onderaan. Daaronder zie je wat hij doet, bijvoorbeeld ‘Het concept schrijven’.
+Praten heeft een eigen pagina: de to-do waar hij mee bezig is staat bovenaan, met het concept en **Chat openen**. Terwijl je Machine aan die to-do werkt, zie je de robot onderaan, met daaronder wat hij doet, zoals ‘Het concept schrijven’.
 
-Vraag hem een concept voor te lezen, te wijzigen, te snoozen, als gedaan te markeren of naar de volgende to-do te gaan. Wat je over een to-do zegt, komt in de chat ervan terecht. Tijdens een pauze noemt hij nieuwe to-do's. Zeg ‘voeg een to-do toe om...’ om er een toe te voegen zonder je plek te verliezen.
+Vraag hem een concept voor te lezen, aan te passen, te snoozen, als gedaan te markeren of naar de volgende te gaan. Wat je over een to-do zegt, komt in de chat ervan terecht. Tijdens een pauze vertelt hij over nieuwe to-do's. Zeg ‘voeg een to-do toe om...’ om er een toe te voegen zonder je plek kwijt te raken.
 
-Bij het opruimen van spam of nieuwsbrieven noemt hij elke e-mail in een paar woorden en vraagt hij wat hij ermee moet doen. Antwoord zoals je tegen iemand zou antwoorden: ‘allemaal spam’, ‘bewaar de tweede’ of ‘overslaan’ om die te laten staan. Hij herhaalt je keuzes en slaat ze pas op nadat je duidelijk ja hebt gezegd, bijvoorbeeld met **Keuzes bewaren**. Tot dat moment verandert er niets.
+Bij het opruimen van spam of nieuwsbrieven noemt hij elke e-mail in een paar woorden en vraagt hij wat hij ermee moet doen. Antwoord zoals je tegen iemand zou antwoorden: ‘allemaal spam’, ‘bewaar de tweede’ of ‘overslaan’ om die te laten staan. Hij leest je keuzes voor en slaat ze pas op nadat je duidelijk ja hebt gezegd, bijvoorbeeld met **Keuzes bewaren**. Tot die tijd verandert er niets.
 
-Een stap die hij niet met je stem kan uitvoeren, zoals Behouden of Annuleren bij abonnementen, inloggen of een concept dat je moet kopiëren, noemt hij iets waarvoor je het scherm nodig hebt. Daarna gaat hij verder. Als gedaan markeren en snoozen werken wel.
+Een stap die hij niet met je stem kan uitvoeren, zoals **Behouden** of **Annuleren** bij abonnementen, inloggen of een concept dat je moet kopiëren, laat hij op het scherm uitvoeren en daarna gaat hij verder. Als gedaan markeren en snoozen werken wel.
 
-Vraag naar een persoon, organisatie, project, meeting of belofte. The Machine zoekt het op en laat het zien. Hij kan het bericht ervoor en erna voorlezen, of berichten op een rij zetten met de afzender en het tijdstip. Hij kan ook to-do's afwijzen, hernoemen of opnieuw openen, ook to-do's onder **Gedaan / afgewezen**. Voor andere vragen stuurt hij die naar de chat van een nieuwe to-do en vertelt hij je het antwoord.
+Vraag naar een persoon, organisatie, project, meeting of belofte en hij zoekt die op en laat die zien. Hij kan voorlezen wat er vlak voor of na een bericht kwam, of berichten opsommen op afzender en tijdstip. Hij kan ook to-do's afwijzen, hernoemen of opnieuw openen, ook to-do's onder **Gedaan / afgewezen**. Voor al het andere geeft hij je vraag door aan de chat van een nieuwe to-do en vertelt hij je het antwoord.
 
-Hij onthoudt eerdere gesprekken met je. Vraag ‘wat had ik besloten over de offsite?’ en hij vertelt het je, inclusief wanneer je dat zei. Alleen Praten in de zijbalk kan dit.
+Hij onthoudt eerdere gesprekken met je. Vraag ‘wat heb ik over de offsite besloten?’ en hij vertelt het je, met wanneer je dat zei. Alleen Praten in de zijbalk kan dit.
 
-Je kunt ondertussen andere pagina's bekijken. De balk blijft onderaan staan en met **Praten** ga je terug. Dit gesprek duurt maximaal 30 minuten. Op computers en Android gaat het op de achtergrond door. Op iPhone stopt het zodra de app niet meer op het scherm staat.
+Ondertussen kun je andere pagina's gebruiken: de balk blijft onderaan staan en **Praten** brengt je terug. Dit gesprek duurt maximaal 30 minuten. Op computers en Android gaat het op de achtergrond door. Op een iPhone stopt het zodra de app niet meer op het scherm staat.
 
-Als je de pagina herlaadt of sluit, eindigt Praten. Staat het gesprek nog open op een ander apparaat, kies dan **Daar stoppen en hier starten**.
+Als je de pagina opnieuw laadt of sluit, eindigt Praten. Staat het nog open op een ander apparaat, kies dan **Daar stoppen en hier starten**.
 
 ## Op je horloge
 
-Op een gekoppeld Wear OS-horloge start je de volledige versie van Praten in de zijbalk via **Praten** op het hoofdscherm, de tegel **Praten** of de assistentknop van het horloge (na de [directe antwoorden](wear-os.md#instant-answers)). Hij behandelt de to-do's onder **Voor jou** één voor één en kan concepten en eerdere gesprekken verwerken, dingen opzoeken, iets uitvoeren en een bug melden. Als je een to-do op het horloge opent, kun je ook **Praten** kiezen om alleen die to-do te bespreken.
+Op een gekoppeld Wear OS-horloge start je het volledige Praten vanuit de zijbalk met **Praten** op het hoofdscherm, de tegel **Praten** of de assistentknop van het horloge (na de [directe antwoorden](wear-os.md#instant-answers)). Hij neemt de to-do's onder **Voor jou** een voor een door, behandelt concepten en zoekopdrachten, onthoudt eerdere gesprekken en voert opdrachten als ‘doe het’ en ‘een bug melden’ uit. Als je een to-do op het horloge opent, kun je ook **Praten** kiezen om alleen die to-do te bespreken.
 
-De audio gaat via de microfoon en luidspreker van het horloge, of via verbonden Bluetooth-oordopjes als die er zijn. De livesessie draait in de gekoppelde telefoonapp. Als de telefoon niet is verbonden, meldt het horloge **Telefoon niet verbonden** en start het gesprek niet.
+Het geluid gaat via de microfoon en luidspreker van het horloge, of via verbonden Bluetooth-oordopjes als die zijn aangesloten. De livesessie draait in de app op de gekoppelde telefoon. Is de telefoon niet verbonden, dan zegt het horloge **Telefoon niet verbonden** en start het gesprek niet.
 
-Praten op het horloge telt niet als een concept op het scherm bekijken. Open het op je telefoon of computer om het zelf te lezen.
+Praten op het horloge telt niet als een concept op het scherm bekijken. Wil je er zelf een lezen, open het dan op je telefoon of computer.
 
-Versturen werkt precies volgens dezelfde regels: concepten worden volledig voorgelezen, inclusief elke Cc, Bcc, het onderwerp, bestanden en tekst. Je moet duidelijk ja zeggen. **Ongedaan maken** telt af op het horlogescherm en via je stem. Concepten die te lang zijn, blijven op het scherm staan. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. Praten gaat door als het scherm uitstaat en eindigt als je gedag zegt. Bekijk de [Wear OS-app voor horloges](wear-os.md).
+Versturen werkt precies hetzelfde: concepten worden volledig voorgelezen, met alle Cc's, Bcc's, het onderwerp, bestanden en tekst. Je moet duidelijk ja zeggen. **Ongedaan maken** telt af op het horlogescherm en met je stem. Te lange concepten blijven op het scherm staan. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. Het gesprek gaat door als het scherm uitstaat en eindigt als je gedag zegt. Bekijk de [Wear OS-app voor horloges](wear-os.md).
 
-## Dingen vragen en versturen na een ja
+## Vraag iets en verstuur na een ja
 
-Vraag bijvoorbeeld ‘schrijf een antwoord waarin je zegt dat donderdag goed uitkomt’. The Machine stuurt dit naar de chat van de to-do, alsof je het zelf had getypt. De chat volgt de gebruikelijke regels.
+Vraag om iets te doen, bijvoorbeeld ‘schrijf een antwoord waarin je zegt dat donderdag uitkomt’, en The Machine geeft het door aan de chat van de to-do alsof je het zelf hebt getypt. De chat volgt de gebruikelijke regels.
 
 De chat kan ook dingen opzoeken, zoals de openingstijden van een winkel. Je ziet dat hij bezig is en kunt ondertussen blijven praten. Zodra het antwoord klaar is, vertelt The Machine je het antwoord en waar hij het heeft gevonden.
 
-Zeg dat je een concept wilt versturen. The Machine leest het voor (de ontvangers, inclusief elke Cc en Bcc, het onderwerp, eventuele bestanden en de tekst) en vraagt bijvoorbeeld: ‘Deze reactie per e-mail naar Sam versturen?’ Je kunt je telefoon gewoon in je zak laten. Zeg duidelijk ja, bijvoorbeeld ‘ja, verstuur maar’, en het concept wordt verstuurd.
+Zeg dat je een concept wilt versturen. The Machine leest het voor (de ontvangers, alle Cc's en Bcc's, het onderwerp, eventuele bestanden en de tekst) en vraagt bijvoorbeeld: ‘Dit antwoord per e-mail naar Sam versturen?’ Je telefoon kan gewoon in je zak blijven. Zeg duidelijk ja, bijvoorbeeld ‘ja, verstuur het’, en het concept wordt verstuurd.
 
-- The Machine verstuurt precies het concept dat hij heeft voorgelezen. Als hij een persoon, Cc of Bcc, bestand, bedrag, ‘niet’ of de bestemming van een link heeft overgeslagen, wordt er niets verstuurd. Hij vertelt je wat hij heeft gemist. Gebeurt dat twee keer, dan blijft het concept op het scherm staan. Als het concept verandert, leest hij het opnieuw voor en vraagt hij opnieuw om toestemming.
-- Een concept dat te lang is om hardop voor te lezen (meer dan 4,000 tekens of meer dan 20 personen), blijft op het scherm staan. Een vraag die je niet binnen 3 minuten beantwoordt, verloopt.
+- Hij verstuurt precies het concept dat hij heeft voorgelezen. Als hij een persoon, Cc of Bcc, bestand, bedrag, ‘niet’ of de bestemming van een link heeft overgeslagen, wordt er niets verstuurd en vertelt hij wat hij heeft gemist. Mist hij iets twee keer, dan blijft het concept op het scherm staan. Verandert het concept, dan leest hij het opnieuw voor en vraagt hij opnieuw om bevestiging.
+- Een concept dat te lang is om hardop voor te lezen (meer dan 4.000 tekens of meer dan 20 personen), blijft op het scherm staan. Een vraag waarop je niet binnen 3 minuten antwoordt, vervalt.
 - Zonder duidelijk ja wordt er niets verstuurd.
-- Een concept dat je al hebt gezien of gehoord, wordt niet opnieuw voorgelezen. The Machine vraagt alleen bijvoorbeeld: ‘Versturen naar Pat?’
-- Dit werkt ook voor andere stappen van een to-do, zoals afspraken toevoegen, mensen uitnodigen of een Linear-issue wijzigen. Praten vertelt wat er gaat gebeuren. Met één keer ja kun je meerdere acties goedkeuren.
-- Vraag ‘wat heb ik verstuurd?’ om het verstuurde bericht te laten voorlezen.
-- Voor sommige dingen heb je nog steeds het scherm nodig, zoals inloggen, een formulier indienen of iets overdragen aan een teamgenoot. Praten vertelt dit vooraf. De knop staat op de kaart.
-- Zeg ‘verstuur alle klaargezette’ en The Machine noemt iedereen in één vraag. Met één keer ja verstuurt hij ze allemaal.
+- Een concept dat je al hebt gezien of gehoord, wordt niet opnieuw voorgelezen. Hij vraagt alleen bijvoorbeeld: ‘Naar Pat versturen?’.
+- Hetzelfde geldt voor andere stappen van een to-do, zoals afspraken toevoegen, mensen uitnodigen of een Linear-issue aanpassen. Praten vertelt wat er gaat gebeuren; met één keer ja zeggen kun je meerdere stappen goedkeuren.
+- ‘Wat heb ik verstuurd?’ laat het verstuurde bericht voorlezen.
+- Voor sommige dingen heb je nog steeds het scherm nodig, zoals inloggen, een formulier indienen of iets overdragen aan een teamgenoot. Praten laat dit eerst weten en de knop staat op de bijbehorende kaart.
+- Zeg ‘verstuur alle klaargezette items’ en hij noemt iedereen in één vraag. Met één keer ja zeggen verstuurt hij ze allemaal.
 - Na je akkoord toont Praten **Ongedaan maken** met een aftelling. Tik erop of zeg ‘ongedaan maken’ of ‘wacht’.
-- Na het versturen zegt Praten ‘Verstuurd.’ De to-do toont **Verstuurd naar** die persoon en het tijdstip. Als het versturen niet is gelukt, vertelt Praten waarom. Vraag op elk moment ‘is het verstuurd?’: The Machine controleert het en raadt niet.
+- Na het versturen zegt Praten ‘Verstuurd.’ en toont de to-do **Verstuurd naar** die persoon, met het tijdstip. Ging er iets mis, dan vertelt Praten waarom. Vraag op elk moment ‘is het verstuurd?’: hij controleert het en gokt niet.
 
-Je kunt ook op **Goedkeuren** tikken.
+Tik op **Goedkeuren** kan ook.
 
-Zeg ‘doe het’ om The Machine aan de to-do te laten beginnen, net als met **Doe het**. Zeg ‘meld een bug’ om een bugrapport te versturen, net als met **Een bug melden** in Help.
+Zeg ‘doe het’ om The Machine aan de to-do te laten beginnen, net als met **Doe het**. Zeg ‘een bug melden’ om een bugrapport te versturen, net als met **Een bug melden** in Help.
 
 ## Een stem kiezen
 
-Kies onder **Instellingen**, **Algemeen** en **Spraakinvoer** een **Stem**. Tik op afspelen om hem te horen. Standaard is dit **Cedar**. De stem Cove van ChatGPT is niet beschikbaar.
+Kies in **Instellingen**, onder **Algemeen** en **Spraakinvoer**, een **Stem** en tik op afspelen om hem te horen. **Cedar** is de standaardstem. De stem Cove van ChatGPT is niet beschikbaar.
 
 ## Een verslag in de chat
 
-Alles wat je zegt, komt in de chat van de to-do te staan, onder de regel **Live gepraat**, zodat je het later kunt teruglezen.
+Alles wat je zegt, komt onder de regel **Live gepraat** in de chat van de to-do te staan, zodat je het later kunt teruglezen.
 
-**Oefenen met je stem** bij een meetingbriefing (een vroege preview die standaard uitstaat) is de uitzondering. Je oefent met een nagebootste gesprekspartner. Er wordt niets bewaard en er kan niets worden opgezocht of verstuurd ([Agenda](calendar.md)).
+**Oefenen met je stem** bij een meetingbriefing (een vroege preview die standaard uitstaat) is een uitzondering: je oefent met een gesimuleerde andere persoon. Er wordt niets opgeslagen en er kan niets worden opgezocht of verstuurd ([Agenda](calendar.md)).
 
 ## Wat je nodig hebt
 
-Voor live praten wordt de stem van OpenAI gebruikt. Je Machine heeft daarom een van deze dingen nodig:
+Op een Machine die we hosten, werkt Live praten met elke AI. Je krijgt 60 minuten per maand.
 
-- Een login bij ChatGPT: inbegrepen bij abonnementen waarbij dit beschikbaar is.
-- Een OpenAI API-sleutel: OpenAI rekent per minuut en de balk vermeldt dat. Als je beide hebt, gebruikt je Machine de sleutel.
+- De eerste keer vraagt hij of je stem naar Microsoft Azure mag worden gestuurd.
+- Bij **Instellingen**, **Algemeen**, **Spraakinvoer** zie je hoeveel minuten je nog hebt. Praten waarschuwt je als er nog 10 minuten over zijn.
+- Op de 1e krijg je nieuwe minuten. Tot die tijd kun je de microfoon in een chat blijven gebruiken.
+- Met je eigen OpenAI API-sleutel gaat Praten door zodra de minuten op zijn. OpenAI rekent per minuut af en de balk laat dat weten.
 
-Onder **Instellingen**, **Algemeen** en **Spraakinvoer** zie je of Praten klaar is voor gebruik. Zonder OpenAI verschijnt de golf niet. Na een herstart of een nieuwe login kan het een minuut of twee duren voordat die terugkomt. Je audio gaat rechtstreeks vanuit je browser naar OpenAI.
+Op je eigen computer heeft je Machine een van deze dingen nodig:
+
+- Een ChatGPT-login: inbegrepen bij abonnementen die dit aanbieden.
+- Een OpenAI API-sleutel: OpenAI rekent per minuut af en de balk laat dat weten. Als je beide hebt, gebruikt je Machine de sleutel.
+
+Bij **Instellingen**, **Algemeen**, **Spraakinvoer** zie je of Live praten klaar is. Zonder OpenAI wordt de golf niet weergegeven. Na een herstart of een nieuwe login kan het een minuut of twee duren voordat die terugkomt. Je audio gaat vanuit je browser rechtstreeks naar OpenAI, of naar Microsoft Azure voor de inbegrepen minuten.
 
 ## Als het niet werkt
 
-- **De microfoon is geblokkeerd**: geef deze site toestemming voor de microfoon in de instellingen van je browser.
+- **De microfoon is geblokkeerd**: geef deze site toegang tot de microfoon via de instellingen van je browser.
 - **De microfoon staat uit voor The Machine**: zet hem in de desktopapp aan via de instellingen van je computer. Op een Mac: Systeeminstellingen, Privacy en beveiliging, Microfoon.
-- **De microfoon kon niet worden gestart**: misschien gebruikt een andere app hem. Sluit die app en probeer het opnieuw.
-- **Praten kon niet worden gestart**: controleer je login bij ChatGPT of je OpenAI-sleutel en probeer het opnieuw.
-- **Het duurde te lang om Praten te starten** of de AI op je Machine **antwoordt niet**: probeer het over een minuut opnieuw.
-- **Praten heeft de verbinding verloren**: start opnieuw. Wat je hebt gezegd, blijft in de chat staan.
-- The Machine zegt dat hij je niet kan verstaan: controleer je microfoon of typ in de chat.
+- **De microfoon kon niet starten**: een andere app gebruikt hem misschien. Sluit die app en probeer het opnieuw.
+- **Live praten kon niet starten**: controleer je ChatGPT-login of OpenAI-sleutel en probeer het opnieuw.
+- **Praten duurde te lang om te starten** of de AI op je Machine **antwoordt niet**: probeer het over een minuut opnieuw.
+- **Live praten heeft de verbinding verloren**: start opnieuw. Wat je hebt gezegd, blijft in de chat staan.
+- Hij zegt dat hij je niet kan verstaan: controleer je microfoon of typ in de chat.
