@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import unittest.mock
 
-import help_chat
+from machine.help import chat as help_chat
 from machine import chatgpt_plan
 from machine.runs import run_stamp
 from seams import flag_off, patch_everywhere

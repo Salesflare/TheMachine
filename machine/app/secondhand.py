@@ -32,7 +32,7 @@ import urllib.request
 
 import browser_login
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import i18n
 import model_check

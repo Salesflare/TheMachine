@@ -36,7 +36,7 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     """What a model says about one picture, on this app's own ChatGPT sign-in or by The Machine's own engine (`own_loop`). None: not
     taken, or not reached, so the caller's other way may ask. '' when an answer had begun and broke off, or the plan is at its
     limit: it may have been paid for, so nobody asks again now. model None: the first image model the owner chose in OpenClaw, if any."""
-    import help_chat
+    from machine.help import chat as help_chat
     import model_direct
     import models
     ref = model or next(iter(models.image_route(config)), None)

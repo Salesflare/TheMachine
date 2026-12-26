@@ -19,7 +19,7 @@ from machine.people import fact_ties
 from machine.sources import google_api
 from machine.learning import history_untie
 from machine.skills import learned_renames
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import help_topics
 from machine.sources import imap_mail

@@ -47,7 +47,7 @@ class ResultChecksApp:
 
     def result_check_run(self, job):
         """One turn for one check; its answer kept. None when the turn failed (asked again by a later step, then back)."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'result_check_model', None)
 

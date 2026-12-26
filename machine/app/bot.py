@@ -205,7 +205,7 @@ class BotApp:
         """One short model turn's reply, or {'message'} with why there is none. main: on the owner's main model, not the
         lighter one background work uses."""
         import chat_model
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests, as Search's
         if stand_in:

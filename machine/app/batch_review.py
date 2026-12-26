@@ -55,7 +55,7 @@ import time
 
 import error_feed
 from machine.graph import core as graph
-import help_chat
+from machine.help import chat as help_chat
 from machine.learning import memory_use
 import model_service
 from machine.runs import note_history

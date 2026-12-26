@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-import help_chat
+from machine.help import chat as help_chat
 import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
 import machine.app.preparation as machine_app_preparation  # noqa: E402  (on the path once test_ux loaded the app)

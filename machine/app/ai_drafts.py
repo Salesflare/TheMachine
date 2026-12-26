@@ -132,7 +132,7 @@ def outcomes(db, drafts, accounts):
 
 def rewrite(app, change, action, description, started):
     """One turn on the lighter model used by Draft it for me. A reply keeps its subject."""
-    import help_chat
+    from machine.help import chat as help_chat
     import model_service
     from machine import model_reply
     from machine.prompts import bias, draft_change

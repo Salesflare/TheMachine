@@ -12,7 +12,7 @@ from unittest import mock
 import test_graph as tg
 
 graph = tg.graph
-import help_chat  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 import model_service  # noqa: E402
 from machine.search import ask as search_ask  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402

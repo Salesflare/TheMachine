@@ -18,7 +18,7 @@ import json
 import logging
 
 from machine.graph import core as graph
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import i18n
 from machine.routines import templates as routine_templates
