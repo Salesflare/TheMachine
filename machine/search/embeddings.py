@@ -610,7 +610,7 @@ def stored(db, settings, vector):
 
 def reseal(db, sealer):
     """The small vectors kept so far sealed, or with no sealer plain again (this connection's rows open them): when messages
-    become sealed, and back (message_seal.protect)."""
+    become sealed, and back (machine/store/seal_all.py)."""
     for table, small, put in (
             ('event_vectors', 'SELECT rowid,vector FROM event_vectors WHERE length(vector)%4<>0', 'UPDATE event_vectors SET vector=? WHERE rowid=?'),
             ('event_passages', 'SELECT rowid,vector FROM event_passages WHERE length(vector)%4<>0', 'UPDATE event_passages SET vector=? WHERE rowid=?')):
