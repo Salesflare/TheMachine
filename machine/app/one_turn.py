@@ -81,6 +81,8 @@ class OneTurnApp:
             return 'session'
         if request.get('attachments'):
             return 'owner_files'
+        if self.unread_before(job):
+            return 'feedback'  # they said more than the one message this turn reads
         again = self.one_turn_again(job) if more else ()
         if special := next((k for k in (*SPECIAL, *(() if more else ('done_when', 'chase'))) if job.get(k) and not (k == 'next_step' and again)), ''):
             return STEPS.get(str(job.get('decision_id') or '').partition(':')[0], special) if special == 'next_step' else special

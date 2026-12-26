@@ -274,6 +274,22 @@ def _owner_turns(db, run_id, suggestion_id, at):
                      suggestion_id, row[0])
 
 
+def unread(db, suggestion_id):
+    """The owner's messages on this to-do that no run was given yet, oldest first: (id, their words, when). One a run had saved after
+    counts as dealt with: it is from before this record was kept."""
+    kept = {r[0] for r in db.execute("SELECT ref FROM run_turns WHERE suggestion_id=? AND role='owner'", (suggestion_id,))}
+    return [tuple(r) for r in db.execute("""SELECT id,feedback,created_at FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram')
+        AND trim(feedback)<>'' AND created_at>coalesce((SELECT max(saved_at) FROM preparation_runs WHERE suggestion_id=?),'') ORDER BY created_at,rowid""",
+                                         (suggestion_id, suggestion_id)) if 'decision:' + r[0] not in kept]
+
+
+def unread_before(db, suggestion_id):
+    """Those of them from before the owner's newest words on it, which every start has as latest_feedback."""
+    newest = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND trim(feedback)<>'' AND source IN ('telegram','dashboard') "
+                        'AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
+    return [row for row in unread(db, suggestion_id) if not newest or row[0] != newest[0]]
+
+
 def _started(db, request, code_version, at):
     run_id, kind = str(request['job_id']), request.get('kind') or 'preparation'
     suggestion_id, decision_id = _todo(db, run_id) if kind == 'preparation' else ('', '')
