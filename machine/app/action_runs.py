@@ -23,7 +23,7 @@ from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_W
 from machine.app import ai_send, ai_signin
 from machine.config import LOG
 from machine.delivery.deliver import deliver
-from machine.delivery.push import app_clear_step, app_wake
+from machine.delivery.push import app_clear_step
 from machine.faults import loop_failed, restart_with_mirrors
 from machine.kinds import SEND
 from machine.sources import whatsapp_delivery
@@ -38,7 +38,6 @@ import next_actions
 from machine.setup import parked_fixes
 import preparation_state
 from machine.sending import imessage_send
-from machine.sending import phone_reply
 from machine.sending import intercom_send
 from machine.sending import signal_send
 from machine.sources.reading import credential, gog_read, mailbox_name
@@ -243,7 +242,7 @@ class ActionRunsApp:
                 job=found;break
             if not job:return 'waiting' if replies and waiting else None
             job=dict(job);action=json.loads(job['payload'])
-        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config),imessage_send.ImessageTransport(self.config),phone_reply.PhoneReplyTransport(self.config,self.store,lambda:app_wake(self.store,self.config,'sync','')),drive_transport(self.config))
+        transport=transport or next_actions.ActionTransport(next_actions.EmailTransport(self.config,credential,gog_read),next_actions.LinkedInTransport(self.config),next_actions.SlackTransport(self.config,credential),next_actions.XTransport(self.config),next_actions.MergeTransport(self.config,restart_with_mirrors),self.whatsapp_transport(),intercom_transport(self.config),calendar_writes.CalendarTransport(self.config,credential,gog_read),docs_transport(self.config),next_actions.TelegramTransport(self.config),docs_write_transport(self.config),signal_send.SignalTransport(self.config),linear_transport(self.config),teams_transport(self.config),imessage_send.ImessageTransport(self.config),drive_transport(self.config))
         if job['status'] in ('sending','uncertain'):
             # Read outside a transaction. Positive Sent-mail identity recovers an
             # interrupted send; no-match/ambiguity never permits resending.
@@ -352,7 +351,7 @@ class ActionRunsApp:
             if scheduled and not isinstance(error,ValueError):
                 with self.store.connect() as db:send_later.wait_unread(db,scheduled,now())
                 return 'waiting'
-            reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else drive_writes.UNREACHED if action['kind']=='drive' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','imessage':'Messages','messenger':'Messenger','instagram':'Instagram','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
+            reason=str(error) if isinstance(error,ValueError) else 'The fix could not be checked. Nothing was merged.' if action['kind']=='merge' else 'The doc could not be checked. Nothing was changed.' if action['kind']=='doc_write' else 'Linear could not be checked. Nothing was changed.' if action['kind']=='linear' else drive_writes.UNREACHED if action['kind']=='drive' else 'The calendar could not be checked. Nothing was changed.' if action['kind']=='calendar' else ({'linkedin':'LinkedIn','slack':'Slack','x':'X','whatsapp':'WhatsApp','telegram':'Telegram','signal':'Signal','imessage':'Messages','intercom':'Intercom','teams':'Teams','doc_reply':'The doc'}.get(action['kind'],mailbox_name(self.config,action))+' could not be checked. Nothing was sent.')
             if approved:
                 reason += ' ' + ai_send.REVIEW
             with self.store.connect() as db:
@@ -423,8 +422,6 @@ class ActionRunsApp:
                 recovery_delay=signal_send.SignalTransport.WAIT+30
             elif action['kind']=='imessage':
                 recovery_delay=imessage_send.ImessageTransport.WAIT+30
-            elif action['kind'] in phone_reply.SENDS:
-                recovery_delay=phone_reply.PhoneReplyTransport.WAIT+30
             elif action['kind']=='telegram':
                 recovery_delay=next_actions.TelegramTransport.WAIT+30
             elif action['kind']=='drive':
@@ -470,15 +467,13 @@ class ActionRunsApp:
             db.execute('BEGIN IMMEDIATE')
             timing['lock_wait_ms'] += elapsed_ms(lock_wait)
             status='sent' if result.get('message_id') else 'failed' if result.get('rejected') else 'uncertain'
-            what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'imessage':('this iMessage','Messages'),'messenger':('this Messenger message','Messenger'),'instagram':('this Instagram message','Instagram'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
+            what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'imessage':('this iMessage','Messages'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
             error={'sent':None,'failed':f"Last attempt failed: {where} refused {what} (error {result.get('rejected')}). Nothing was sent; change it or try again.",
                    'uncertain':f'I couldn’t confirm whether {what} was sent. I won’t resend it.'}[status]
             if result.get('refused'):  # the addresses an Other email mailbox's server turned down (smtp_mail.deliver)
                 error=i18n.t('Last attempt failed: your mail server refused {}. Nothing was sent; change the recipients or try again.',', '.join(result['refused']))
             if action['kind']=='imessage' and status=='failed':
                 error=imessage_send.said(result.get('rejected'))
-            if action['kind'] in phone_reply.SENDS and status=='failed':
-                error=phone_reply.said(action['kind'],result.get('rejected'))
             if action['kind']=='intercom' and status!='sent':  # a file it refused, or a reply there without it
                 error=result.get('reason') or result.get('unclear') or error
             if action['kind']=='doc_write':

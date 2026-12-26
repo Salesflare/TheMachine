@@ -59,9 +59,6 @@ KINDS = {
     'signal.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'replace', 'via': 'Signal', 'service': 'signal', 'name': 'Signal', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'signal', 'mark': 'signal', 'media': True, 'messenger': True, 'receipts': True},
     # Messages on a Mac (machine/sources/imessage.py): tapbacks come in, none go out (Messages can't send one)
     'imessage.message': {**_NO, 'conversation_key': 'chat_id', 'reactions': 'stored', 'react': 'none', 'via': 'iMessage', 'service': 'imessage', 'name': 'iMessage', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'imessage', 'mark': 'imessage', 'media': True, 'messenger': True, 'receipts': True},
-    # chats from the phone's notifications (machine/sources/phone_threads.py), on the phone's account; answered there too
-    'messenger.message': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Messenger', 'service': 'android', 'name': 'Messenger', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'messenger', 'mark': 'messenger', 'messenger': True},
-    'instagram.message': {**_NO, 'reactions': 'skipped', 'react': 'none', 'via': 'Instagram', 'service': 'android', 'name': 'Instagram', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'instagram', 'mark': 'instagram', 'messenger': True},
     'linkedin.message': {**_NO, 'conversation_key': 'conversation_id', 'apart': ('attachments', 'attachment_fallback'), 'reactions': 'on_message', 'react': 'multiple', 'via': 'LinkedIn', 'service': 'linkedin', 'name': 'LinkedIn', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'linkedin', 'mark': 'linkedin', 'messenger': True, 'receipts': True},
     'x.dm': {**_NO, 'conversation_key': 'conversation_id', 'reactions': 'on_message', 'react': 'none', 'via': 'X', 'service': 'x', 'name': 'X message', 'view': 'chat', 'family': CHAT, 'timeline': 'chats', 'send': 'x', 'mark': 'x', 'messenger': True},
     'x.mention': {**_NO, 'conversation_key': 'conversation_id', 'via': 'X', 'service': 'x', 'name': 'X', 'view': 'card', 'family': CARD, 'timeline': 'chats', 'send': 'x', 'mark': 'x'},
@@ -175,9 +172,6 @@ SENDS = {
     'telegram': {'name': 'Telegram', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
     'signal': {'name': 'Signal', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
     'imessage': {'name': 'iMessage', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
-    # through the chat's notification on the phone, so only while it still shows there: never later (sending/phone_reply.py)
-    'messenger': {'name': 'Messenger', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': False, 'files': 0},
-    'instagram': {'name': 'Instagram', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': False, 'files': 0},
     'intercom': {'name': 'Intercom', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 5},
     'teams': {'name': 'Teams', 'text_only': True, 'to_person': True, 'send_now': False, 'send_later': True, 'files': 0},
     'doc_reply': {'name': 'Docs', 'text_only': True, 'to_person': False, 'send_now': False, 'send_later': False, 'files': 0},
@@ -194,8 +188,6 @@ SENT_IDS = {
     'telegram': ('telegram:{chat_id}:{message_id}',),
     'signal': ('signal:{chat_id}:{sent_at}',),
     'imessage': ('imessage:{message_id}',),
-    'messenger': ('messenger:{message_id}',),  # the phone gives no id: matched on chat, words and time (sent_echo)
-    'instagram': ('instagram:{message_id}',),
     'intercom': ('intercom:{conversation_id}',),  # the conversation's own row: a reply is its newest part
     'teams': ('teams:{chat_id}:{message_id}',),
     'doc_reply': ('doc:{comment_id}:{reply_id}',),

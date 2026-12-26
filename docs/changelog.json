@@ -3,21 +3,13 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Ask me to repeat it turns chat requests into routines. Work chats under Work sorts Inbox conversations by what they’re about.",
+   "summary": "Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.",
    "highlights": [
     {
      "title": "Ask me to repeat it",
      "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
      "refs": [
       "o3844"
-     ]
-    },
-    {
-     "title": "Work chats under Work",
-     "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
-     "refs": [
-      "o3422",
-      "o3415"
      ]
     },
     {
@@ -33,9 +25,45 @@
      "refs": [
       "o3874"
      ]
+    },
+    {
+     "title": "Drafts that know your calendar",
+     "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+     "refs": [
+      "o3699",
+      "o3685"
+     ]
     }
    ],
    "added": [
+    {
+     "text": "Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages",
+     "day": "2026-12-25",
+     "refs": [
+      "o3905"
+     ]
+    },
+    {
+     "text": "Sign in to ChatGPT for The Machine on your own computer with a paid plan",
+     "day": "2026-12-25",
+     "refs": [
+      "o3903"
+     ]
+    },
+    {
+     "text": "Move, rename, or share Drive files and manage calendar events with one approval",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "Without OpenClaw, voice messages can use your speech model, Included AI, or this computer",
+     "day": "2026-12-25",
+     "refs": [
+      "o3909"
+     ]
+    },
     {
      "text": "Machines can run without OpenClaw when that option is enabled",
      "day": "2026-12-24",
@@ -233,6 +261,75 @@
     }
    ],
    "improved": [
+    {
+     "text": "Do it runs faster",
+     "day": "2026-12-25",
+     "refs": [
+      "o3915"
+     ]
+    },
+    {
+     "text": "AI settings make sign-in and usage limits clearer, and keep selected tabs visible",
+     "day": "2026-12-25",
+     "refs": [
+      "o3913",
+      "o3911",
+      "o3909"
+     ]
+    },
+    {
+     "text": "To-do status answers and conversation reviews get answers faster",
+     "day": "2026-12-25",
+     "refs": [
+      "o3911",
+      "o3909",
+      "o3893"
+     ]
+    },
+    {
+     "text": "Routines start sooner, run on time during reviews, and respond to failed GitHub checks",
+     "day": "2026-12-25",
+     "refs": [
+      "o3905",
+      "o3903"
+     ]
+    },
+    {
+     "text": "Google sign-in reconnects automatically across your computer, phone, and desktop app",
+     "day": "2026-12-25",
+     "refs": [
+      "o3895"
+     ]
+    },
+    {
+     "text": "Google access recovery gives one clear reconnect request and retries automatically",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "Results use your language, even with smaller AI models or messages in another language",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "The Team view loads faster",
+     "day": "2026-12-25",
+     "refs": [
+      "o3893"
+     ]
+    },
+    {
+     "text": "Deleting or excluding messages and permanently deleted mail no longer slows the app",
+     "day": "2026-12-25",
+     "refs": [
+      "o3895",
+      "o3893"
+     ]
+    },
     {
      "text": "People, Projects, and Team pages open faster with lots of information",
      "day": "2026-12-24",
@@ -456,6 +553,42 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Talk replies stay in order and Talk remains available after restarts",
+     "day": "2026-12-25",
+     "refs": [
+      "o3915",
+      "o3909"
+     ]
+    },
+    {
+     "text": "Clicks no longer get lost while the to-do list refreshes",
+     "day": "2026-12-25",
+     "refs": [
+      "o3911"
+     ]
+    },
+    {
+     "text": "To-dos paused by an Included AI limit resume automatically when access returns",
+     "day": "2026-12-25",
+     "refs": [
+      "o3913"
+     ]
+    },
+    {
+     "text": "To-dos no longer close too early when a message only appears handled",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "Watch audio is transcribed once; phone upload fix is coming in a future version",
+     "day": "2026-12-25",
+     "refs": [
+      "o3913"
+     ]
+    },
     {
      "text": "A to-do marked done while still open is returned to the open list",
      "day": "2026-12-24",

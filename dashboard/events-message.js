@@ -98,7 +98,7 @@ p.querySelector('button').onclick=()=>{delete box.dataset.filled;setHTML(box,htm
 // under an In thread line (plain: those came in another thread above). Each sender has their avatar as the Inbox and their page show it (personPic): the Graph's photo (pic),
 // else their initials.
 // One link opens the whole thread where it lives. Slack's :emoji: codes read as emoji (chatEmoji).
-const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',iMessage:'imessage',Messenger:'messenger',Instagram:'instagram',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
+const THREAD_VIA={Slack:'slack',WhatsApp:'whatsapp',Telegram:'telegram',Signal:'signal',iMessage:'imessage',Intercom:'intercom',LinkedIn:'linkedin','X message':'x',Teams:'teams'};
 // Messenger chats (convo-im, events-message.css) read like their app: the other side's bubbles on the left under their
 // name and avatar, the owner's on the right in the accent, each bubble with its own time. Slack and Intercom keep a
 // run's time on its name line.

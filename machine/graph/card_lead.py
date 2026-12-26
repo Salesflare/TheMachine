@@ -25,7 +25,7 @@ from machine import folding, kinds, stamps
 from machine.graph.core import MESSAGE_KINDS, PERSON_ID, addresses, relayed, resolve, thread_key
 from machine.mail_senders import automated, bulk
 from machine.people_names import address_shown, handle_shown
-from machine.sources import phone_chats, phone_threads
+from machine.sources import phone_chats
 from machine.timing import counted, phase
 
 MEETINGS = kinds.of(family=kinds.MEETING)
@@ -40,8 +40,6 @@ def lead_identifiers(kind, m):
         c = m.get(phone_chats.KEY) or {}
         names = [c['maybe'], c['chat']] if c.get('maybe') else [c.get('name') or '']  # one message can't tell which: the one the Graph has
         return [who for n in names if (who := phone_chats.identifier({**c, 'name': n}))]
-    if kind in phone_threads.KINDS:
-        return [who] if (who := phone_threads.person(kind, m)[0]) else []
     if kind == 'gmail.message' or (m.get('from') and '@' in str(m.get('from'))):
         own = 'SENT' in (m.get('labels') or ()) or m.get('from_me') is True
         return ['email:' + a for _, a in addresses(m.get('to'))] if own else ['email:' + a for _, a in addresses(m.get('from'))[:1]]

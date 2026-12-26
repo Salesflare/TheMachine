@@ -74,6 +74,23 @@ class Starts(unittest.TestCase):
         self.press(1)
         self.assertTrue(started.wait(10))
 
+    def test_a_run_that_ended_is_settled_without_the_workers_round(self):
+        """After its save the app had looked while it still wound up, and looks again in 10 seconds: the to-do's next run waited for that."""
+        self.app.preparation_gateway = lambda request: {'status': 'admitted' if request['action'] == 'start' else 'ok'}
+        self.app.run_timed = lambda *args: None
+        sid = self.press(1)
+        self.app.preparation_step()
+        self.until(lambda: self.statuses() == ['running'])
+        job = self.q('SELECT job_id FROM preparations')[0][0]
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='done'")
+            db.execute("UPDATE preparation_runs SET saved_at=?,retry_at='2999-01-01T00:00:00+00:00'", (timeutil.now(),))
+        self.app.stop_stale_runs(self.app.preparation_gateway)
+        self.assertEqual(self.q('SELECT finished_at FROM preparation_runs WHERE suggestion_id=?', sid), [(None,)])
+        threading.Thread(target=self.app.preparation_press_worker, name='preparation-press', daemon=True).start()
+        self.app.preparation_ended(job)
+        self.until(lambda: self.q('SELECT status FROM preparation_runs WHERE finished_at IS NOT NULL') == [('ok',)])
+
     def test_a_queued_run_wakes_only_once_it_is_in(self):
         sid = self.card(1)
         self.store.preparation_wake.clear()

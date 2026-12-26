@@ -1,28 +1,23 @@
 {
  "2026-12-21": {
-  "stamp": "8cef18a66bd4be5aac8f70a8a4f82929d2baac9a838676ee4cc4b5c6502e867c",
+  "stamp": "db1566949d5cd7c3da05d10def7d6e521639723b824639be579d920e14288b01",
   "days": [
+   "2026-12-25",
    "2026-12-24",
    "2026-12-23",
    "2026-12-22",
    "2026-12-21"
   ],
-  "unreleased": [],
-  "summary": "Ask me to repeat it turns chat requests into routines. Work chats under Work sorts Inbox conversations by what they’re about.",
+  "unreleased": [
+   "2026-12-25"
+  ],
+  "summary": "Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.",
   "highlights": [
    {
     "title": "Ask me to repeat it",
     "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
     "refs": [
      "o3844"
-    ]
-   },
-   {
-    "title": "Work chats under Work",
-    "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
-    "refs": [
-     "o3422",
-     "o3415"
     ]
    },
    {
@@ -37,6 +32,14 @@
     "text": "A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs.",
     "refs": [
      "o3874"
+    ]
+   },
+   {
+    "title": "Drafts that know your calendar",
+    "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+    "refs": [
+     "o3699",
+     "o3685"
     ]
    }
   ],

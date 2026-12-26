@@ -69,6 +69,48 @@ class Context(unittest.TestCase):
         self.assertIn('FILE LINES', sent[0]['message'])
         self.assertNotIn(prep_context.FILES_LATE.strip(), sent[0]['message'])
 
+    def late_files(self):
+        go, sent = threading.Event(), []
+        self.addCleanup(go.set)
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and '\n\nFILE LINES'):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        run = sent[0]['job_id']
+
+        def there():
+            go.set()
+            self.app._parts_late[run]['parts']['files'].result(20)
+        return run, there
+
+    def test_late_email_files_come_once_with_the_runs_next_read(self):
+        run, there = self.late_files()
+        read = lambda: self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run})
+        self.assertNotIn('email_files', read())
+        there()
+        self.assertEqual(read()['email_files'], 'FILE LINES')
+        self.assertNotIn('email_files', read())
+        self.assertNotIn(run, self.app._parts_late)
+
+    def test_late_email_files_from_the_side_it_left_are_never_given(self):
+        run, there = self.late_files()
+        there()
+        with patch.object(self.app, 'lookup_area', lambda db, sid: 'elsewhere'):
+            self.assertNotIn('email_files', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
+        self.assertNotIn('email_files', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
+
+    def test_a_turn_without_reads_gives_the_files_a_little_longer(self):
+        from machine.app import start_message
+        run, there = self.late_files()
+        start = start_message.StartMessage(60000)
+        start.add('files_late', prep_context.FILES_LATE, start_message.RELATED)
+        with patch.object(prep_context, 'FILES_ONE_TURN', 0.1):
+            self.assertFalse(self.app.files_now({'job_id': run}, start))
+        self.assertEqual([b[0] for b in start.blocks], ['files_late'])
+        there()
+        self.assertTrue(self.app.files_now({'job_id': run}, start))
+        self.assertEqual([b[0] for b in start.blocks], ['files'])
+        self.assertFalse(self.app.files_now({'job_id': run}, start))
+
     def late_start(self):
         """A press whose related list isn't there in time: (its request, what lets the list come, the wait for it)."""
         go, sent = threading.Event(), []
@@ -81,7 +123,7 @@ class Context(unittest.TestCase):
 
         def there():
             go.set()
-            self.app._related_late[run]['part'].result(20)
+            self.app._parts_late[run]['parts']['related'].result(20)
         return sent[0], run, there
 
     def test_a_late_related_list_comes_once_with_the_runs_next_read(self):

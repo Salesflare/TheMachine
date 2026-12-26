@@ -291,12 +291,16 @@ class History(unittest.TestCase):
             db.execute.side_effect = lambda sql, args=(): Mock(fetchone=lambda: {'suggestion_id': 's'}) if 'SELECT suggestion_id' in sql else [{'text': text}]
             whole = json.dumps([{'text': text}])
             for cut in (16_000, 32_000, 64_000):
-                bound, got, offset = answer_size._cut.set(cut), '', 0
+                bound, got, offset, starts = answer_size._cut.set(cut), '', 0, []
                 try:
                     while offset is not None:
                         page = preparation_state.history(db, 'job', offset, mark=False)
                         self.assertLessEqual(answer_size.size(page) + answer_size.WRAPPED, cut)
+                        starts += [offset]
+                        others = page.get('other_pages', []) if not offset else others
+                        self.assertEqual('other_pages' in page, not offset and len(others) > 1)
                         got, offset = got + page['history'], page['next_offset']
+                    self.assertEqual(others or starts[1:], starts[1:])  # the first page says where all the others start
                 finally:
                     answer_size._cut.reset(bound)
                 self.assertEqual(got, whole)

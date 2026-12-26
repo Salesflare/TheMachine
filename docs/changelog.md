@@ -4,14 +4,43 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 21, 2026
 
-Ask me to repeat it turns chat requests into routines. Work chats under Work sorts Inbox conversations by what they’re about.
+Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.
 
 **Highlights**
 
 - **Ask me to repeat it.** Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
-- **Work chats under Work.** The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
 - **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
 - **The documents between you.** A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs. ([#3874](https://github.com/Salesflare/TheMachine/pull/3874))
+- **Drafts that know your calendar.** When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685))
+
+### December 25, 2026
+
+**Added**
+
+- Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages ([#3905](https://github.com/Salesflare/TheMachine/pull/3905))
+- Sign in to ChatGPT for The Machine on your own computer with a paid plan ([#3903](https://github.com/Salesflare/TheMachine/pull/3903))
+- Move, rename, or share Drive files and manage calendar events with one approval ([#3901](https://github.com/Salesflare/TheMachine/pull/3901))
+- Without OpenClaw, voice messages can use your speech model, Included AI, or this computer ([#3909](https://github.com/Salesflare/TheMachine/pull/3909))
+
+**Improved**
+
+- Do it runs faster ([#3915](https://github.com/Salesflare/TheMachine/pull/3915))
+- AI settings make sign-in and usage limits clearer, and keep selected tabs visible ([#3913](https://github.com/Salesflare/TheMachine/pull/3913), [#3911](https://github.com/Salesflare/TheMachine/pull/3911), [#3909](https://github.com/Salesflare/TheMachine/pull/3909))
+- To-do status answers and conversation reviews get answers faster ([#3911](https://github.com/Salesflare/TheMachine/pull/3911), [#3909](https://github.com/Salesflare/TheMachine/pull/3909), [#3893](https://github.com/Salesflare/TheMachine/pull/3893))
+- Routines start sooner, run on time during reviews, and respond to failed GitHub checks ([#3905](https://github.com/Salesflare/TheMachine/pull/3905), [#3903](https://github.com/Salesflare/TheMachine/pull/3903))
+- Google sign-in reconnects automatically across your computer, phone, and desktop app ([#3895](https://github.com/Salesflare/TheMachine/pull/3895))
+- Google access recovery gives one clear reconnect request and retries automatically ([#3901](https://github.com/Salesflare/TheMachine/pull/3901))
+- Results use your language, even with smaller AI models or messages in another language ([#3901](https://github.com/Salesflare/TheMachine/pull/3901))
+- The Team view loads faster ([#3893](https://github.com/Salesflare/TheMachine/pull/3893))
+- Deleting or excluding messages and permanently deleted mail no longer slows the app ([#3895](https://github.com/Salesflare/TheMachine/pull/3895), [#3893](https://github.com/Salesflare/TheMachine/pull/3893))
+
+**Fixed**
+
+- Talk replies stay in order and Talk remains available after restarts ([#3915](https://github.com/Salesflare/TheMachine/pull/3915), [#3909](https://github.com/Salesflare/TheMachine/pull/3909))
+- Clicks no longer get lost while the to-do list refreshes ([#3911](https://github.com/Salesflare/TheMachine/pull/3911))
+- To-dos paused by an Included AI limit resume automatically when access returns ([#3913](https://github.com/Salesflare/TheMachine/pull/3913))
+- To-dos no longer close too early when a message only appears handled ([#3901](https://github.com/Salesflare/TheMachine/pull/3901))
+- Watch audio is transcribed once; phone upload fix is coming in a future version ([#3913](https://github.com/Salesflare/TheMachine/pull/3913))
 
 ### December 24, 2026
 

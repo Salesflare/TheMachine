@@ -36,10 +36,13 @@ function gptState(v){const now=Date.now();v.speaking=now-(v.heardAt||0)<GPT_REST
 function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=e.end_ms|0;if(!text)return;v.words=true;
  v.clock=Math.max(v.clock||0,to);const open=v.open||={};
  if(open[role]&&from-open[role].to>GPT_LINE)gptLine(v,role);
+ // Talked over: a new sentence once those words are done answers them, so it stands below them. "Okay" isn't talking over
+ const mine=v.turns?.assistant,said=open.user||v.turns?.user,below=role==='assistant'&&!!mine&&!!said&&(said.began??said.from)>mine.from&&from>=said.to&&/[.!?…。！？]\s*$/.test(mine.text)&&/^\s*[^\s\p{Ll}\p{P}]/u.test(text)&&talkWords(said.text).some(w=>!GPT_HMS.has(w));
+ if(below)gptLine(v,role);
  const other=role==='user'?'assistant':'user';if(!open[role]&&open[other]&&from>=open[other].to)gptLine(v,other);  // the other side is done
  if(role==='assistant'&&v.next&&/^\s*\p{Lu}/u.test(text)){const l=open[role];v.next=false;  // it goes on after a tool with a new sentence: the one before ends
   if(l){if(from-l.to>150&&/[\p{L}\p{N}]\s*$/u.test(l.text))l.text+='.'}else if(from-(v.turns?.assistant?.to||0)<GPT_TURN)v.stop=true}
- const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
+ const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
@@ -72,7 +75,7 @@ const gptJoin=(a,b)=>a&&b?a+(/[\u3040-\u30ff\u4e00-\u9fff。、？！]$/.test(a)
 function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
   const turns=v.turns||={},mine=turns[role],other=turns[role==='user'?'assistant':'user'];
   const asked=role==='user'?0:Math.max(other?.from||0,v.open?.user?.began||0);  // the voice stopped, the owner spoke: what it says next is its answer, however fast
-  l.turn=mine&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(l.turn===mine&&/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
+  l.turn=mine&&!l.below&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(l.turn===mine&&/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
   if(l.turn!==mine&&v.main){let n=talkLog.length;while(n&&talkLog[n-1].from>l.began)n--;talkLog.splice(n,0,l.turn)}}
  l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't

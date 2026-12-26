@@ -6,6 +6,7 @@ the caller's thread, as before."""
 import os
 import threading
 
+import preparation_state
 from machine.config import LOG
 from machine.faults import loop_failed
 from machine.timing import round_connections
@@ -78,6 +79,26 @@ class PrepStartsApp:
             result = runner(request)
         return result
 
+    def preparation_ended(self, job_id):
+        """Our own engine says a run is over: settled now, not when the worker looks at it again (after a save, 10 seconds
+        later), as the owner's next message on that to-do waits for it."""
+        self._prep('_prep_ended', set).add(job_id)
+        self.store.preparation_wake.set()
+
+    def settle_ended(self):
+        ended = self._prep('_prep_ended', set)
+        while ended:
+            job_id = ended.pop()
+            with self.store.connect() as db:
+                job = db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
+                                 "WHERE p.job_id=? AND p.status='running'", (job_id,)).fetchone()
+                if not job:  # it saved: only its run is still open
+                    preparation_state.look_now(db, job_id)
+            if job:
+                self.run_preparations([dict(job)], self.preparation_gateway)
+            else:
+                self.stop_stale_runs(self.preparation_gateway)
+
     def preparation_press_worker(self):
         """A run queued by a press starts now, whatever the worker's round is busy with. Queued ones are noticed once
         their transaction is in (Store.connect)."""
@@ -87,6 +108,7 @@ class PrepStartsApp:
                 continue
             wake.clear()
             try:
+                self.settle_ended()
                 self.preparation_step(pressed=True)
             except Exception as error:  # noqa: BLE001 - the worker's next round tries again
                 loop_failed(LOG, 'preparation', error)

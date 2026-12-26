@@ -1263,7 +1263,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
         except Exception as error:LOG.error('notes error=%s',type(error).__name__)
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
-        except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
+        except prep_context.FilesLate as late:self.files_later(job,start,late)
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
         try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (machine/search/result_search.py)
             start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))

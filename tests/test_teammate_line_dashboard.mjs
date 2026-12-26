@@ -76,7 +76,8 @@ try{
   state.fleet.stamp='2-'+width;await answered(again);assert.equal(asked.length,n0+1);assert.equal(await mate.count(),1);
   state.fleet.stamp='3-'+width;answer=()=>({});await answered(again);assert.equal(await mate.count(),0);
   // The answer that was out when sharing stopped never shows
-  await close();hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});const sent=page.waitForRequest(r=>(r.postData()||'').includes('teammate_line'));await compose();await sent;
+  await close();hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});const sent=page.waitForRequest(r=>(r.postData()||'').includes('teammate_line'));const n2=asked.length;await compose();await sent;
+  while(asked.length===n2)await new Promise(setImmediate);  // the server has it and holds it
   hold=null;answer=()=>({});state.fleet.stamp='4-'+width;await answered(again);await answered(free);assert.equal(await mate.count(),0);
   // No Fleet any more: gone without asking
   await close();answer=()=>({line:EMAIL});await compose();await mate.waitFor();const n1=asked.length;
