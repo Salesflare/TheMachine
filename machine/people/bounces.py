@@ -34,7 +34,7 @@ from machine.bounce_reports import (ADDRESS, address_of, addresses_in, from_even
                                     system_rule_senders, system_sender)  # (handed out as bounces.<name> too)
 from machine.store import event_pages
 from machine.text import same_text
-from timeutil import now
+from machine.timeutil import now
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS email_bounce_events(event_id INTEGER NOT NULL,address TEXT NOT NULL,kind TEXT NOT NULL,status TEXT,

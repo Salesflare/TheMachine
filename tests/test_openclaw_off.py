@@ -23,7 +23,7 @@ import model_fallback  # noqa: E402
 import model_service  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine import talk_live  # noqa: E402
 from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, signin_search, telegram_cache, waiting_work  # noqa: E402
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402

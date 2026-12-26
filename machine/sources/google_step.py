@@ -24,7 +24,7 @@ import threading
 import urllib.parse
 from pathlib import Path
 
-import i18n
+from machine import i18n
 
 PROMPT = 'The address Google sent you to'
 LASTS = 610  # seconds one link is offered: gog keeps it for 600, so the next one is new

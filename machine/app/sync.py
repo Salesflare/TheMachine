@@ -37,7 +37,7 @@ from machine.sources.signal_chats import sync_signal
 from machine.sources.telegram import sync_telegram
 from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from machine.sources.reading import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, signin_ended, SourceError, transient, upstream_busy
-from timeutil import now
+from machine.timeutil import now
 import preparation_state
 from machine.todos import task_sync
 from machine.sources import whatsapp_images

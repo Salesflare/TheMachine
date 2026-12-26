@@ -34,7 +34,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import portable  # noqa: E402
+from machine import portable  # noqa: E402
 
 STATE = Path(os.environ.get('OPENCLAW_WORKSPACE') or Path.home() / '.openclaw/workspace').expanduser() / 'data/browser-lease/lease.json'
 LOCK = STATE.with_suffix('.lock')
@@ -42,7 +42,7 @@ MAX_MINUTES = 120
 
 
 def now():
-    import timeutil
+    from machine import timeutil
     return timeutil.clock()
 
 

@@ -11,7 +11,7 @@ import ai_access
 from machine import notify
 from machine.routines import offers as routine_offers
 from machine.routines import core as routines
-import timeutil
+from machine import timeutil
 from machine.app import ai_propose
 from test_ai_access import Base
 

@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 from machine.fleet import ml_kem
-import portable
+from machine import portable
 
 LEGACY_VERSION, VERSION = 1, 2
 ALG = 'x25519-hkdf-sha256-hmacctr-ed25519'

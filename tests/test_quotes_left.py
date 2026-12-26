@@ -15,7 +15,7 @@ from unittest import mock
 import experience_fixtures as fx
 import machine.main as machine_main
 import test_experience as tx
-import timeutil
+from machine import timeutil
 from machine import steps_apart
 from machine.runs import experience, quotes_left
 

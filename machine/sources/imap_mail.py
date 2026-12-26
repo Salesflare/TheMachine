@@ -531,7 +531,7 @@ def _headers(mime):
 
 
 def get_message(session, account, message_id, form='full'):
-    import timeutil
+    from machine import timeutil
     match = MESSAGE_ID.match(str(message_id or ''))
     if not match:
         raise ImapError('imap_message_gone', 404)
@@ -784,7 +784,7 @@ def by_date_alone(query):
 
 def thread(session, account, thread_id):
     """The messages of one conversation from the last THREAD_DAYS days, in both folders, with who sent each and when."""
-    import timeutil
+    from machine import timeutil
     since = imap_date(timeutil.clock() - dt.timedelta(days=THREAD_DAYS))
     out = []
     for key in ('i', 's'):

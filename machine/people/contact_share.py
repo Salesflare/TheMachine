@@ -20,7 +20,7 @@ import re
 import secrets
 
 from machine import change_log
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 KIND = 'contact'

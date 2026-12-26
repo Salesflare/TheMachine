@@ -7,7 +7,7 @@ import sqlite3
 import subprocess
 
 from machine.todos import clear_pace
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
@@ -23,11 +23,11 @@ from machine import notify
 from machine import security_levels
 from machine.todos import still_needed
 from machine import todo_areas
-from timeutil import hour_minute, in_hours, is_work_day, local_tz, next_work_day, now, WORK_HOURS
+from machine.timeutil import hour_minute, in_hours, is_work_day, local_tz, next_work_day, now, WORK_HOURS
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
-import timeutil
+from machine import timeutil
 from machine import todo_kinds
 
 

@@ -52,7 +52,7 @@ from machine.store import action_outcomes, judged_words
 from machine.store.voices import PROFILE_SKIP
 from machine.text import unquoted
 from models import background_model, openclaw_model
-from timeutil import now
+from machine.timeutil import now
 
 TURNS = 3             # turns for one Mark done in its window, at most; its final turn after the window is kept aside
 CANDIDATES = 8        # messages and meetings judged per to-do in a turn, the nearest to the tap first

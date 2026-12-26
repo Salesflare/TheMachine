@@ -166,7 +166,7 @@ from machine.skills import core as skills
 from machine.app.skills import SkillsApp
 from machine.sources.reading import credential, owner_credential
 from machine.app.support import SupportApp
-from timeutil import now, set_timezone, set_work_hours, zone_name
+from machine.timeutil import now, set_timezone, set_work_hours, zone_name
 from machine.app.whatsapp_images import WhatsAppImagesApp
 
 LAYER = 4

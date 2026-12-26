@@ -20,8 +20,8 @@ from machine.projects import about as project_about
 from machine.projects import stall as project_stall
 from machine.routines import templates as routine_templates
 from machine.runs import run_stamp
-import timeutil
-from timeutil import now
+from machine import timeutil
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 

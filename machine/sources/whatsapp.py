@@ -20,7 +20,7 @@ from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.text import encoded
 from machine.sources.reading import NO_PROGRAM, SourceError
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError

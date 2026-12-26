@@ -164,7 +164,7 @@ class RoundTrip(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        portable_tree = __import__('portable').shred_tree
+        portable_tree = __import__('machine.portable', fromlist=['x']).shred_tree
         portable_tree(cls.tmp)
 
     # --- the manifest --------------------------------------------------------------------------------------------

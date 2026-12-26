@@ -19,7 +19,7 @@ from machine.app.action_runs import LOG
 from machine.main import App, Store
 from machine.sources import whatsapp
 import served
-from timeutil import now
+from machine.timeutil import now
 from machine.sending.whatsapp_send import AUTH_MAX_AGE, WhatsAppTransport
 
 

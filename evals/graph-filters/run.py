@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent.parent))
 
 from machine.graph import core as graph  # noqa: E402
 import machine.main as machine_main  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 
 def ask(args, used):

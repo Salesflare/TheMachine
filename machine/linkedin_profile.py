@@ -2,7 +2,7 @@
 import re
 from urllib.parse import unquote
 
-import i18n
+from machine import i18n
 from machine.step_labels import to_shown
 
 LAYER = 0  # a LinkedIn recipient's label and address (a leaf)

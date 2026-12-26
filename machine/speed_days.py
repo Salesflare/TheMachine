@@ -26,7 +26,7 @@ import json
 import threading
 
 from machine import load_speed
-from timeutil import clock
+from machine.timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8

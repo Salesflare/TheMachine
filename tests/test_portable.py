@@ -4,7 +4,7 @@ import errno, filecmp, json, os, plistlib, subprocess, sys, tarfile, tempfile, u
 from pathlib import Path
 from unittest import mock
 
-import portable
+from machine import portable
 from machine.setup import service
 from machine.setup import support
 
@@ -29,7 +29,7 @@ class LockTest(unittest.TestCase):
     def test_a_held_lock_refuses_a_second_holder_until_released(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'x.lock'
-            child = ('import sys, portable\n'
+            child = ('import sys\nfrom machine import portable\n'
                      'h = open(sys.argv[1], "a")\n'
                      'try:\n    portable.lock(h, blocking=False)\nexcept BlockingIOError:\n    sys.exit(3)\n')
             with path.open('a') as held:
@@ -42,9 +42,9 @@ class LockTest(unittest.TestCase):
 
     def test_the_app_imports_without_posix_only_modules(self):
         # Windows has no fcntl, termios, pwd, grp or resource: a top-level import of one broke every test module that
-        # reaches the sign-in service's vault there. Blocked here on any OS once portable.py, the one place that may
+        # reaches the sign-in service's vault there. Blocked here on any OS once machine/portable.py, the one place that may
         # use them, has loaded.
-        child = ('import sys, portable\n'
+        child = ('import sys\nfrom machine import portable\n'
                  'for name in ("fcntl", "termios", "pwd", "grp", "resource"):\n    sys.modules[name] = None\n'
                  'import machine.credentials.vault, machine.main, machine.models.direct, connectors.todoist\n')
         ran = subprocess.run([sys.executable, '-c', child], cwd=Path(__file__).parent.parent, capture_output=True,
@@ -289,7 +289,7 @@ class ShredTest(unittest.TestCase):
         def look_then_unlink(name):  # what the file holds as it goes: Windows can't unlink a file the test holds open
             seen.append(Path(name).read_bytes())
             unlink(name)
-        with mock.patch('portable.os.unlink', look_then_unlink):
+        with mock.patch('machine.portable.os.unlink', look_then_unlink):
             portable.shred(path)
         self.assertEqual(seen, [b'\0' * len(b'private bytes')])
         self.assertFalse(path.exists())
@@ -305,7 +305,7 @@ class ShredTest(unittest.TestCase):
                 handle.seek(GAP)
                 seen.append(handle.read(len(b'private bytes')))
             unlink(name)
-        with mock.patch('portable.os.unlink', look_then_unlink):
+        with mock.patch('machine.portable.os.unlink', look_then_unlink):
             portable.shred(path)
         self.assertEqual((seen[0].st_size, seen[1]), (2 * GAP, b'\0' * len(b'private bytes')))
         self.assertLess(seen[0].st_blocks * 512, 4 << 20)

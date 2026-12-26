@@ -34,7 +34,7 @@ from pathlib import Path
 
 from machine.sources.android import ONE_TIME_CODE
 from machine.sources.reading import SourceError
-from timeutil import now
+from machine.timeutil import now
 
 SERVICE, KIND = 'imessage', 'imessage.message'
 LOCAL, DESKTOP = 'imessage-mac', 'imessage-desktop'

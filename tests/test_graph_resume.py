@@ -12,7 +12,7 @@ from unittest.mock import patch
 import machine.app.graph_actions as graph_actions
 import machine.main as machine_main
 import test_graph as tg
-import timeutil
+from machine import timeutil
 from machine.graph import core as graph, resume
 from test_graph import CONFIG, NOW, mail
 

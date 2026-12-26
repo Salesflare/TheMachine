@@ -30,7 +30,7 @@ import json
 import re
 import sqlite3
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes

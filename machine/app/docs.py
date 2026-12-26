@@ -10,7 +10,7 @@ from machine.sending import doc_writes
 from machine.sending import file_writes
 from machine.sources import google_files, google_lookup
 from machine import google_links
-import timeutil
+from machine import timeutil
 from machine import todo_areas
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_texts, doc_write_files, docs_files_offered, load_connector
 from machine.sources.reading import SourceError

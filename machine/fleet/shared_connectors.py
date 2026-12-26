@@ -34,9 +34,9 @@ import time
 from pathlib import Path
 
 from machine.fleet import trust as ft
-import i18n
+from machine import i18n
 from machine.fleet import network_crypto as nc
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 from machine.shared_accounts import intercom_signin, received  # noqa: F401 (this module hands them out too)
 

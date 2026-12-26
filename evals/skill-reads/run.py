@@ -25,7 +25,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
-import timeutil  # noqa: E402 - from the repository root, above
+from machine import timeutil  # noqa: E402 - from the repository root, above
 
 
 def module(name, path):

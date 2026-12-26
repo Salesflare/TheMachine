@@ -15,7 +15,7 @@ from machine.learning import loop as learning_loop  # noqa: E402
 from machine.app import ask_memory  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 11, 10, 7, tzinfo=dt.timezone.utc)
 MOVED = 'You moved to Ghent last spring.'

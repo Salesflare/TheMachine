@@ -15,7 +15,7 @@ from machine.fleet import core as fleet
 from machine.people import follow_ups
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 GMAIL = {'id': 'work', 'service': 'gmail', 'email': 'sam@acme.example'}
 

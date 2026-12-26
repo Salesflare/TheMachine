@@ -18,7 +18,7 @@ import random
 import secrets
 
 from machine import todo_states
-from timeutil import clock, local_tz, now
+from machine.timeutil import clock, local_tz, now
 
 THRESHOLDS = (4, 8)          # the day's celebration comes at a random count between these, both included
 CHANCE = 0.6                 # that a day celebrates once its threshold is reached

@@ -17,7 +17,7 @@ from machine.people import linkedin_connections as lc
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'transport': 'linkedin-inbox', 'boundary': 'work'}
 NOW = '2026-11-09T10:00:00+00:00'  # 11:00 in Amsterdam: waking hours

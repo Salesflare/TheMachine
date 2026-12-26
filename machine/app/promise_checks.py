@@ -12,7 +12,7 @@ import uuid
 from machine.people import bounces
 from machine import change_log, table_names
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 import next_actions
 from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WINDOW_ROWS
 from machine.config import LOG
@@ -29,7 +29,7 @@ from models import background_model, openclaw_model
 from machine.store import action_outcomes, judged_words, outcomes
 from machine import locale_prefs
 from machine import todo_areas
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import owner_name
 from machine import model_reply, todo_states
 from machine.owner_error import OwnerError

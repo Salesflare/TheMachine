@@ -28,7 +28,7 @@ from machine.app.mail import SEARCHABLE
 from machine.config import LOG
 from machine.sources import browser_history
 from machine.text import encoded
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 CONFIG = 'one_turn_lookups'
 MAILBOX, IDS, SKILLS = 2, 4, 2  # searches in the mailbox itself; listed messages read whole; skills

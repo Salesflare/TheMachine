@@ -20,7 +20,7 @@ import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import next_actions
 from machine import notify
-import timeutil
+from machine import timeutil
 
 fleet_requests = fleet.fleet_requests
 WORK = {**tf.WORK, 'transport': 'gog'}

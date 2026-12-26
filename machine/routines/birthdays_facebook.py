@@ -48,7 +48,7 @@ from machine.sources import enrichment  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 from machine.graph import show as graph_show  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
-import timeutil
+from machine import timeutil
 
 PAGE = 'https://www.facebook.com/events/birthdays/'
 SOURCE = 'facebook'

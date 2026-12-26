@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 from machine.fleet import core as fleet
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from seams import patch_everywhere  # noqa: E402
 import machine.delivery.telegram as machine_delivery_telegram
@@ -64,7 +64,7 @@ class EveryLanguage(unittest.TestCase):
 
     def test_the_app_starts_without_a_catalog_in_memory(self):
         # the buttons' names in every language kept all eleven, 24 MB, from the start on
-        said = subprocess.run([sys.executable, '-c', 'import machine.main, i18n; print(i18n.catalog.cache_info().currsize)'],
+        said = subprocess.run([sys.executable, '-c', 'import machine.main; from machine import i18n; print(i18n.catalog.cache_info().currsize)'],
                               cwd=ROOT, capture_output=True, text=True, timeout=120, check=True).stdout
         self.assertEqual(said.strip(), '0')
 

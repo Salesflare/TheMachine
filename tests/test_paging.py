@@ -12,7 +12,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.store.views import DONE_FIRST  # noqa: E402
 import machine.cards as machine_cards
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class DonePages(unittest.TestCase):

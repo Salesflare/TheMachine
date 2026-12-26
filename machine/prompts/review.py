@@ -4,7 +4,7 @@ assistant.py as is."""
 import json
 import re
 
-import i18n
+from machine import i18n
 from machine.config import SOURCE_NOTES, SOURCE_NOTE_ALIASES
 from machine.prompts.profile import ORG_STEP, ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
 

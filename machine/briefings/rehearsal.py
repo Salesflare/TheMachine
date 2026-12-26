@@ -4,8 +4,8 @@ import datetime as dt
 import json
 import re
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine.briefings import prep as meeting_prep
 from machine import mail_senders, talk_live, todo_states
 from machine import model_reply

@@ -45,7 +45,7 @@ from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 from machine.runs import activity, going
 from machine.web import local_sign_in, passkey
-import timeutil
+from machine import timeutil
 
 _spec = importlib.util.spec_from_file_location('machine.export.moving', Path(__file__).resolve().parent / 'machine/export/moving.py')
 moving = importlib.util.module_from_spec(_spec)

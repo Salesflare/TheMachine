@@ -36,7 +36,7 @@ import next_actions
 from machine import notify
 import retention
 from machine.runs import run_record
-import timeutil
+from machine import timeutil
 from machine import change_log
 from machine import todo_states
 from machine.export import experience_records, inventory

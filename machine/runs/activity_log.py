@@ -52,8 +52,8 @@ import json
 import logging
 import re
 
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import action_basis, names
 import preparation_state
 from machine.kinds import SENDS

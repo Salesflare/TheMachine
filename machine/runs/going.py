@@ -6,7 +6,7 @@ app down, a row that nothing moved for LEFT minutes is no run any more, so it ne
 import datetime as dt
 import sqlite3
 
-import timeutil
+from machine import timeutil
 
 LEFT = 45     # longer than any of these may take, its stop included (a review 35 minutes, the others 20 to 30)
 SILENT = 15   # a run of our engine keeps each step it takes; one model call or tool never takes this long

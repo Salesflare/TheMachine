@@ -27,7 +27,7 @@ import urllib.parse
 from pathlib import Path
 
 from machine.export import moving
-import portable
+from machine import portable
 from machine import peak_work
 from machine.export import staged as staged_import
 from machine.owner_error import OwnerError

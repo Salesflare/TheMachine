@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import timeutil
+from machine import timeutil
 from test_action_outcomes import Case, DRAFT, named
 import machine.main as machine_main
 from machine.store import action_effects

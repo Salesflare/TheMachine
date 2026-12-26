@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import test_ux as ux
-import timeutil
+from machine import timeutil
 from test_promises import GMAIL, SLACK, MONDAY, email
 from seams import patch_everywhere  # noqa: E402
 import machine.cards as machine_cards

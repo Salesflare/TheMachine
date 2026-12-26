@@ -14,7 +14,7 @@ from machine.knowledge import core as knowledge
 import machine.main as machine_main
 from machine.app import one_turn_lookup
 from machine.prompts import one_turn as prompts
-from timeutil import now
+from machine.timeutil import now
 
 ACCOUNTS = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'},
             {'id': 'work-cal', 'service': 'calendar', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'},

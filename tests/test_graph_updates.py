@@ -19,7 +19,7 @@ class GraphUpdates(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
-        zone = patch('timeutil.local_tz', lambda: dt.timezone.utc); zone.start(); self.addCleanup(zone.stop)
+        zone = patch('machine.timeutil.local_tz', lambda: dt.timezone.utc); zone.start(); self.addCleanup(zone.stop)
         with self.store.connect() as db:
             for node, kind, name in ((SAM, 'person', 'Sam Lee'), (KIM, 'person', 'Kim Park'), (LEE, 'person', 'Lee Ray'),
                                      ('org:client.example', 'org', 'Client Co'), ('project:1', 'project', 'Client renewal')):

@@ -67,7 +67,7 @@ def install(config):
 
 
 def step_signal(config, account, ui):
-    import timeutil
+    from machine import timeutil
     ob = _ob()
     from machine.chat_stores import signal_store
     account['store'] = str(Path(account.get('store') or base(config) / 'signal' / ob.slug(account['id'])).expanduser())

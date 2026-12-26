@@ -45,7 +45,7 @@ from machine import kinds
 from machine.url_keys import ORIGIN_ROUTES, RULES, SENSITIVE_PATHS, decoded, key_like, token_like, words as _words  # noqa: F401 (extension/sanitize.js: the same tests)
 from machine.sources import phone_app
 from machine.sources.android import ONE_TIME_CODE
-from timeutil import now
+from machine.timeutil import now
 
 
 SERVICE, TRANSPORT = 'browser', 'extension'

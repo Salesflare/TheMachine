@@ -30,7 +30,7 @@ spec.loader.exec_module(pi)
 rb = pi.rb
 pi.PREP_TOOLS = (*pi.PREP_TOOLS, 'meeting_notes')  # how a run reads the calendar's days
 POST = rb.post
-import timeutil  # noqa: E402 - the line above puts the app on the path
+from machine import timeutil  # noqa: E402 - the line above puts the app on the path
 from machine import reply_target  # noqa: E402
 from machine.kinds import KINDS  # noqa: E402
 from machine.store import decision_rows  # noqa: E402

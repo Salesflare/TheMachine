@@ -28,7 +28,7 @@ from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.setup import login_import
 from machine import busy_threads, own_addresses, speed_days
@@ -85,7 +85,7 @@ from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
 from machine.sources.reading import SourceError
-from timeutil import now
+from machine.timeutil import now
 from machine.voice import voice_input
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
@@ -577,7 +577,7 @@ def make_handler(app):
             self.output(200, comments.cleaned('sw.js', (ROOT / 'sw.js').read_text(encoding='utf-8')), 'text/javascript')
 
         def get_i18n(self, path):
-            self.output(200, (ROOT / 'i18n' / path.path[6:]).read_bytes(), 'application/json')  # the catalogs (i18n.py)
+            self.output(200, (ROOT / 'i18n' / path.path[6:]).read_bytes(), 'application/json')  # the catalogs (machine/i18n.py)
 
         def get_api_push_key(self, path):
             self.output(200, {'key': push_key(app.config)})

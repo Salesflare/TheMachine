@@ -21,7 +21,7 @@ from pathlib import Path
 
 from machine.backup import core as backup
 from machine.backup import review as backup_review
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

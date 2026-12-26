@@ -27,7 +27,7 @@ import sqlite3
 from machine import timing
 from machine.graph import core as graph, labels
 from machine.shared_graph import core as shared_graph
-import timeutil
+from machine import timeutil
 from machine.kinds import CODING_SESSIONS, conversation_key
 from machine.store import row_sides
 

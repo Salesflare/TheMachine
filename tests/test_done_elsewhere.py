@@ -14,7 +14,7 @@ import onboarding
 import machine.main as machine_main
 import model_service
 from machine.shared_graph import core as shared_graph
-import timeutil
+from machine import timeutil
 from machine.export import knowledge
 from machine.sources import slack as slack_source
 from machine.app import done_elsewhere, handled_check, promise_checks

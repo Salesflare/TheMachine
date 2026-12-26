@@ -8,7 +8,7 @@ split up. Static checks of the source only; nothing is imported or run.
   OTHER_WRITERS as they are today;
 - modules in machine/ import only from their own layer or the ones below it (each area's LAYER), never `*`;
 - to-do statuses are named from machine/todo_states.py, never spelled out as a list in code or SQL;
-- only timeutil.py reads the real clock (datetime.now, date.today), so tests can pin it;
+- only machine/timeutil.py reads the real clock (datetime.now, date.today), so tests can pin it;
 - config.json is read through google_api.upgrade, so every account has its service named (RAW_CONFIG_READERS aside);
 - Python files stay under PY_LINE_BUDGET lines and PY_BYTE_BUDGET bytes, apart from today's bigger ones in
   PY_OVER_BUDGET, whose ceilings only come down;
@@ -318,7 +318,7 @@ SPELLED_LANGUAGE = re.compile(r"""['"](?:nl|de|fr|es|it|ja|ko|ru|pt(?:-BR)?|zh(?
 # else, datetime.now(), datetime.utcnow(), datetime.today() and date.today() read the real clock past the pin: use
 # timeutil.clock() (aware, UTC by default; clock(None) is naive local time) and timeutil.today(). Tests, scripts/ and
 # sandbox/ (tools run beside the app; the sandbox can drive an older installed app) may read it.
-CLOCK_FILE = 'timeutil.py'
+CLOCK_FILE = 'machine/timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
@@ -1063,13 +1063,14 @@ class Architecture(unittest.TestCase):
                 continue
             tree = ast.parse((ROOT / name).read_text(encoding='utf-8'))
             local = [node.lineno for node in ast.walk(tree) if node not in tree.body
-                     and (isinstance(node, ast.Import) and any(alias.name == 'timeutil' for alias in node.names)
-                          or isinstance(node, ast.ImportFrom) and node.module == 'timeutil')]
+                     and (isinstance(node, ast.Import) and any(alias.name == 'timeutil' for alias in node.names)  # its old name, kept for what is outside the app
+                          or isinstance(node, ast.ImportFrom) and (node.module == 'machine.timeutil'
+                              or node.module == 'machine' and any(alias.name == 'timeutil' for alias in node.names)))]
             with self.subTest(module=name):
                 if name in LOCAL_TIMEUTIL:
                     self.assertTrue(local, 'imports timeutil at the top now: take it out of LOCAL_TIMEUTIL')
                 else:
-                    self.assertEqual(local, [], 'import timeutil at the top of the module')
+                    self.assertEqual(local, [], 'import machine.timeutil at the top of the module')
 
     def test_the_clock_check_finds_direct_reads(self):
         source = ('import datetime as dt\nfrom datetime import date, datetime\nimport timeutil\n'

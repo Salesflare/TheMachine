@@ -43,7 +43,7 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
         self.config = {'accounts': [{'id': n + s, 'service': service, 'transport': 'gog', 'email': n + '@example.com', 'client': 'c', 'boundary': b}
                                     for n, b in (('work', 'work'), ('home', 'personal')) for s, service in (('', 'gmail'), ('-cal', 'calendar'))]}
         self.area, self.mails, self.meetings, self.asked = 'work', {}, {}, []
-        self.enterContext(mock.patch('timeutil.clock', lambda: NOW))
+        self.enterContext(mock.patch('machine.timeutil.clock', lambda: NOW))
         for place in ('gmail', 'calendar'):
             self.enterContext(mock.patch(f'machine.sources.{place}.gog_read', self.read))
 

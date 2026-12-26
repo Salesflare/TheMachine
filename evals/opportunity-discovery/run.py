@@ -257,7 +257,7 @@ def main():
     sys.path.insert(0, str(HERE))
     from machine import locale_prefs
     import machine.main as main_module
-    timeutil = sys.modules['timeutil']  # the checkout's, loaded by machine.main (as evals/ask-questions/run.py)
+    timeutil = sys.modules['machine.timeutil']  # the checkout's, loaded by machine.main (as evals/ask-questions/run.py)
     local = timeutil.clock(timeutil.local_tz())
     if 1.5 <= local.hour + local.minute / 60 < 3.5:  # the nightly setup runs then
         raise SystemExit('not between 01:30 and 03:30')

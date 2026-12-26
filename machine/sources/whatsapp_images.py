@@ -47,11 +47,11 @@ from pathlib import Path
 from machine.sources import enrichment
 from machine import file_text
 from machine import run_call, work_or_personal
-import i18n
+from machine import i18n
 from machine.sources import mail_attachments
 import message_seal
-import portable
-import timeutil
+from machine import portable
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)

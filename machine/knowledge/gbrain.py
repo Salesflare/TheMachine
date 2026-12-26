@@ -34,7 +34,7 @@ import os
 import re
 import shutil
 import subprocess
-import timeutil
+from machine import timeutil
 import unicodedata
 import uuid
 from pathlib import Path

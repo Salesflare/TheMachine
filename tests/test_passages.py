@@ -10,7 +10,7 @@ from pathlib import Path
 from machine.sources import doc_pages
 import machine.main as machine_main
 from machine.search import passages
-import timeutil
+from machine import timeutil
 
 LONG = 40_000  # characters before the part asked about: past what a document's event body keeps (doc_pages.TEXT_KEEP)
 

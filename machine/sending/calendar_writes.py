@@ -26,7 +26,7 @@ import time
 from machine import locale_prefs
 from machine import kept_answer
 from machine.owner_error import OwnerError
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 WRITE_SCOPES = {'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/calendar.events'}
 SCOPE = 'https://www.googleapis.com/auth/calendar.events'

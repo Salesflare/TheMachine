@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from machine.graph import core as graph
-import timeutil
+from machine import timeutil
 from seams import flag_off, patch_everywhere
 
 from machine.app import inbox, inbox_timeline

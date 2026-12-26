@@ -34,7 +34,7 @@ from pathlib import Path
 from machine import file_text
 from machine.sources import mail_attachments
 import message_seal
-import portable
+from machine import portable
 from machine.owner_error import OwnerError
 
 LAYER = 1  # files the owner adds to a message, kept until they go

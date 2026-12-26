@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 from machine import run_status
-import timeutil
+from machine import timeutil
 
 NODE = shutil.which('node')
 JOB, OTHER = 'a' * 32, 'b' * 32

@@ -5,7 +5,7 @@ import json
 import re
 
 from machine.store import browsing_refs
-from timeutil import now
+from machine.timeutil import now
 
 
 # A failed save older than this no longer holds its messages back: the review that hit it is long over.

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from machine.shared_graph import core as shared_graph, private as shared_graph_private
 import test_one_turn_lookup as lookup
-import timeutil
+from machine import timeutil
 from machine.app import days_ahead
 from machine.knowledge import core as knowledge
 from test_one_turn_lookup import meeting

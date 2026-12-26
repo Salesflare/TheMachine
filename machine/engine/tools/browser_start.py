@@ -20,7 +20,7 @@ import urllib.parse
 from pathlib import Path
 
 import agent_jobs
-import portable
+from machine import portable
 from browser_login import browser_cdp
 from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side

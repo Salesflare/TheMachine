@@ -10,7 +10,7 @@ from unittest.mock import patch
 from machine.learning import corrections
 from machine.app import prep_starts
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 TIMEOUT = {'status': 'unavailable', 'reason': 'timeout'}
 

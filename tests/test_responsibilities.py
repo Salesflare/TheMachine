@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.people import responsibilities as care
-import timeutil
+from machine import timeutil
 import test_goals
 from machine.owner_error import OwnerError
 

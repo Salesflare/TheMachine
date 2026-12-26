@@ -22,7 +22,7 @@ from machine.text import without_tags
 from machine.sources import ms_graph
 from machine import own_addresses
 from machine.sources.reading import SourceError, gog_read
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 
 class Calendar:

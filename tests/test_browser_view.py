@@ -14,7 +14,7 @@ import preparation_state
 import machine.cards as machine_cards
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 TAB = 'A0F20ED451EA2A1247613CAB889F3BCB'

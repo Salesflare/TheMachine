@@ -41,7 +41,7 @@ from pathlib import Path
 from xml.parsers import expat
 
 from machine.search import passages
-import timeutil
+from machine import timeutil
 from machine import ai_text, kinds
 
 LOG = logging.getLogger('personal-assistant')

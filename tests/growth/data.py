@@ -57,7 +57,7 @@ def clock():
     """The app's clock at NOW, for every process that makes or opens this data."""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    import timeutil
+    from machine import timeutil
     timeutil.pin(NOW)
 
 

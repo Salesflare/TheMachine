@@ -20,7 +20,7 @@ from unittest.mock import patch
 import ai_access
 from machine import ai_events
 from machine.briefings import prep as meeting_prep
-import timeutil
+from machine import timeutil
 from test_ai_access import Base
 
 try:

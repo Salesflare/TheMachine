@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import message_seal
-import timeutil
+from machine import timeutil
 from machine.main import Store
 from machine.search import newest
 from machine.sources import browser_history

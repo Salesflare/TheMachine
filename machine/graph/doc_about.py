@@ -21,7 +21,7 @@ import time
 
 from machine import apart, kinds, stamps
 from machine.graph import about_rules, doc_names
-import timeutil
+from machine import timeutil
 
 KINDS = kinds.of(flag='notes')  # written out in the SQL below (a test holds them equal)
 STEP = 500

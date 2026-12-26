@@ -9,7 +9,7 @@ import datetime as dt
 import json
 import re
 
-import timeutil
+from machine import timeutil
 
 from machine.meetings.video_links import VIDEO_LINKS, join_link, video_call
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from

@@ -50,7 +50,7 @@ from machine.meetings import meeting_notes
 import message_seal
 from machine.search import newest, passages
 from machine.sources.reading import NOT_SET_UP, OWNER_STOPS, signin_ended, transient
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.sources import verified_sender
 from machine.owner_error import OwnerError
 

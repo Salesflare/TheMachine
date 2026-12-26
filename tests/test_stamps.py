@@ -6,7 +6,7 @@ from pathlib import Path
 
 from machine import stamps
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class Stamps(unittest.TestCase):

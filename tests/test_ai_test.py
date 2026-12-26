@@ -8,7 +8,7 @@ from unittest import mock
 from machine import actions
 from machine.app import ai_test
 from machine.owner_error import OwnerError
-from timeutil import now
+from machine.timeutil import now
 
 MODEL = 'openai/gpt-6.2-sol'
 

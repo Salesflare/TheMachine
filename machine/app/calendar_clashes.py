@@ -5,11 +5,11 @@ import time
 
 from machine.meetings import calendar_clashes
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.config import LOG
 from machine.sources.calendar import calendar_owned
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 CLASH_CHECK_SECONDS = 900
 

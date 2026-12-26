@@ -24,7 +24,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 import machine.config as machine_config
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 11, 10, 7, tzinfo=dt.timezone.utc)  # a Tuesday, 08:00 in Brussels
 TODAY = '2026-11-10'

@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 from machine.store import ai_asks
-import timeutil
+from machine import timeutil
 from test_ai_access import ISSUER, LISTED, Base
 
 SLACK = {'id': 's', 'boundary': 'work:acme.example', 'service': 'slack', 'transport': 'api', 'workspace_name': 'Acme'}

@@ -12,7 +12,7 @@ from machine.app import corrections as corrections_app
 import machine.actions as machine_actions
 import machine.app.preparation as machine_app_preparation
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 from machine.learning import corrections
 from machine.graph import core as graph

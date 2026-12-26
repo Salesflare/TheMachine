@@ -27,12 +27,12 @@ import urllib.request
 from machine.routines import birthdays_facebook
 import browser_login
 from machine.sources import enrichment
-import i18n
+from machine import i18n
 from machine import todo_areas
 from machine.browser import browser_lease_script
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 OFFERED = 'birthdays_facebook:offered'  # enrich_prefs: the to-do was offered once (also when the owner said Not needed)

@@ -11,7 +11,7 @@ import datetime as dt
 import json
 
 from machine.store.first_look import note_review_pause
-from timeutil import now
+from machine.timeutil import now
 
 NAME, ROUTINES = 'review_pause', 'routine_pause'
 KEEP_SECONDS = 600   # an unchanged answer is written again this often, so a worker that stopped looking shows

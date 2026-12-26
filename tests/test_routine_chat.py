@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 from machine.todos import recurring
-import timeutil
+from machine import timeutil
 from machine.engine.tools import openclaw_jobs, policy
 from machine.owner_error import OwnerError
 from machine.routines import asked as routine_asks

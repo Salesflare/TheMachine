@@ -7,7 +7,7 @@ Only the latest level passed shows, once: a Machine already past several gets th
 and a lower level never shows after a higher one was seen."""
 import json
 
-from timeutil import now
+from machine.timeutil import now
 
 # Round numbers that feel worth a moment: often at first (a new owner's first 10 and 50 come within days), then further
 # apart as the habit sets in (a busy owner passes 100s every few weeks), so it stays a treat and never a chore.

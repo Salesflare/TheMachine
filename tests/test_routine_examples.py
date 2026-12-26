@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import i18n
+from machine import i18n
 import machine.main as machine_main
 import test_github_stripe as gs
 from machine import kinds

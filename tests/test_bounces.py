@@ -16,7 +16,7 @@ from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.sources import ms_graph
 import test_ux as ux
-import timeutil
+from machine import timeutil
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from machine.people import bounce_backfill

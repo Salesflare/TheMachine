@@ -13,7 +13,7 @@ import sqlite3
 
 from machine.store import history
 
-from timeutil import local_tz
+from machine.timeutil import local_tz
 from machine.sources.calendar import (
     CALENDAR_BACK_DAYS,
 )

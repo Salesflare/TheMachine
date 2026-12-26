@@ -10,7 +10,7 @@ import datetime as dt
 import hashlib
 import json
 
-import i18n
+from machine import i18n
 import model_check
 from machine import notify
 from machine import claude_signin
@@ -22,8 +22,8 @@ from machine.delivery.telegram import fleet_telegram
 from machine.model_usage import telegram_on
 from machine.store.first_look import note_ai_signin_reminder, note_ai_signin_told
 from models import claude_plan_route, oauth_configured, openclaw_model, signin_provider
-import timeutil
-from timeutil import in_hours, local_tz
+from machine import timeutil
+from machine.timeutil import in_hours, local_tz
 
 TEXT = 'Claude is signed out, so nothing new gets checked or prepared.'
 CHATGPT_TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'

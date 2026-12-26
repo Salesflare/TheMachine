@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import test_ux as ux
 from machine.runs import activity
 from machine.todos import still_needed
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 import machine.app.recap as machine_app_recap
 import machine.delivery.push as machine_delivery_push

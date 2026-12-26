@@ -59,7 +59,7 @@ class Selection(unittest.TestCase):
         # every 8th module (each one is a full selection, a few seconds on a busy runner), plus ones loaded in odd ways
         modules = [path for path in REPO.paths if path.endswith('.py') and not path.startswith(('tests/', 'scripts/'))][::8]
         # Browser tests run `from machine.web.serving import ...`, which also loads machine.web.
-        modules += ['machine/qr.py', 'i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py',
+        modules += ['machine/qr.py', 'machine/i18n.py', 'connectors/trello.py', 'integrations/browser_cdp.py',
                     'machine/store/conversation.py', 'machine/web/__init__.py', 'onboarding.py']
         for path in dict.fromkeys(modules):
             mod = select.module_name(path)
@@ -208,7 +208,7 @@ class WithTheMap(unittest.TestCase):
         self.assertIsNone(scopes.at(line['"""doc"""']))
 
     def test_a_changed_function_runs_the_tests_that_ran_it(self):
-        path = 'i18n.py'
+        path = 'machine/i18n.py'
         scopes = select.Scopes((ROOT / path).read_text(encoding='utf-8'))
         start, end, qualname = next(f for f in scopes.funcs if '.' not in f[2] and f[1] - f[0] > 1)
         self.change(path, [start + 1])
@@ -221,7 +221,7 @@ class WithTheMap(unittest.TestCase):
         self.assertEqual(sorted(set(got) - select.ALWAYS - {'test_moving.py'}), [])
 
     def test_a_function_nearly_every_test_runs_takes_a_few_on_a_pull_request(self):
-        path = 'i18n.py'
+        path = 'machine/i18n.py'
         scopes = select.Scopes((ROOT / path).read_text(encoding='utf-8'))
         start, end, qualname = next(f for f in scopes.funcs if '.' not in f[2] and f[1] - f[0] > 1)
         self.change(path, [start + 1])
@@ -239,7 +239,7 @@ class WithTheMap(unittest.TestCase):
     def test_enough_picked_runs_them_all_without_looking_at_the_rest(self):
         # a batch of 531 changed files had 1314 of 1407 tests picked by its 98th file, went on, and ran out of the plan
         # job's 3 minutes (which also runs them all, 3 minutes later)
-        path, after = 'i18n.py', 'timeutil.py'
+        path, after = 'machine/i18n.py', 'machine/timeutil.py'
         scopes = select.Scopes((ROOT / path).read_text(encoding='utf-8'))
         start, end, qualname = next(f for f in scopes.funcs if '.' not in f[2] and f[1] - f[0] > 1)
         self.change(path, [start + 1])

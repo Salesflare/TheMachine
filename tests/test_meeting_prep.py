@@ -16,7 +16,7 @@ from machine.briefings import prep as meeting_prep
 from machine import talk_live
 from machine.runs import run_record
 from machine.store import own_cards, steering, views
-import timeutil
+from machine import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
 import machine.app.workers as workers

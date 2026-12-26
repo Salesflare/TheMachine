@@ -12,7 +12,7 @@ from machine.learning import ai_learnings
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine.app.recall import recall
 
 ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'email': 'owner@acme.example', 'boundary': 'work:acme.example'},

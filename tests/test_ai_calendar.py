@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import ai_access
 from machine.briefings import titles as meeting_titles
 from machine.shared_graph import private as shared_graph_private
-import timeutil
+from machine import timeutil
 from pinned import pinned
 from seams import patch_everywhere
 from test_ai_access import LISTED, Base, a

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import timeutil
+from machine import timeutil
 from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('blockers_daily_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))

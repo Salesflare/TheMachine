@@ -33,7 +33,7 @@ import datetime as dt
 import json
 import logging
 
-from timeutil import now
+from machine.timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 

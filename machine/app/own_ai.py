@@ -4,7 +4,7 @@ or an API key. A try takes up to some minutes, so it runs beside the request and
 request that brings it, never in an answer, an error or the log."""
 import threading
 
-import i18n
+from machine import i18n
 from machine import openclaw_off
 from machine.config import LOG
 from machine.engine import claude_program, own_ai

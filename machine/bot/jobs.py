@@ -7,7 +7,7 @@ import datetime as dt
 import json
 import re
 
-import timeutil
+from machine import timeutil
 
 KEPT_DAYS = 7           # a conversation goes on from its earlier questions, a Stop finds its work
 ASKED_DAYS = 60         # only where a message was, as the Slack collector reads a thread's first message again for 30 days

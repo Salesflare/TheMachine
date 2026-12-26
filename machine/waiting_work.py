@@ -8,7 +8,7 @@ import datetime as dt
 import sqlite3
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 
 LAYER = 4  # knows the review worker's own pace
 DAY = dt.timedelta(days=1)

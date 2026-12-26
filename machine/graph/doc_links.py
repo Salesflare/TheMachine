@@ -35,7 +35,7 @@ from machine import apart, mail_senders
 from machine.graph import core as graph
 from machine.kinds import of
 from machine.sources import doc_shared
-import timeutil
+from machine import timeutil
 
 KIND = 'docs.page'
 DOC_LINK, DOC_TITLE = 'doc_link', 'doc_title'  # event_projects.source of a document linked in a project's message, or named like it

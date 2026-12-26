@@ -24,7 +24,7 @@ import hmac
 import json
 import os
 import re
-import timeutil
+from machine import timeutil
 import urllib.error
 import urllib.parse
 import urllib.request

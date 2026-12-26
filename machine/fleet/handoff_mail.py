@@ -36,12 +36,12 @@ from machine import mail_senders
 import next_actions
 from machine.fleet import task_invites
 from machine.fleet.requests import card_reason
-from i18n import t
+from machine.i18n import t
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.actions import HANDOFF_MAIL_ACTIONS as ACTIONS  # noqa: F401
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 NO_MAILBOX = 'No Gmail or Outlook account to send it from. Connect one in Connections.'

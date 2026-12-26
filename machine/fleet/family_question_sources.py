@@ -29,7 +29,7 @@ from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.shared_graph import private as shared_graph_private
 from machine.sources import browser_history
-import timeutil
+from machine import timeutil
 from machine import kinds, services
 
 # The mail and chats people have at home, with their labels and threads: Gmail, Outlook, WhatsApp, Telegram and Signal

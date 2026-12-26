@@ -16,7 +16,7 @@ from machine.main import App, Store
 import next_actions
 from integrations import linkedin_inbox as reader
 from test_browser_cdp import FakeBrowser
-from timeutil import now
+from machine.timeutil import now
 
 ACCOUNT = {'id': 'li', 'service': 'linkedin', 'boundary': 'work', 'transport': 'linkedin-inbox'}
 CONVERSATION = 'urn:li:msg_conversation:(urn:li:fsd_profile:SELF,2-THREAD==)'

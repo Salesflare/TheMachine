@@ -4,10 +4,10 @@ import json
 import logging
 
 import ai_access
-import i18n
+from machine import i18n
 import next_actions
 from machine import talk_live
-import timeutil
+from machine import timeutil
 from machine.action_basis import ai_send, can_undo_send
 from machine.store.decisions import delivery_rows, delivery_state
 

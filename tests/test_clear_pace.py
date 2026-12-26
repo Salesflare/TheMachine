@@ -5,7 +5,7 @@ import sqlite3
 import unittest
 
 from machine.todos import clear_pace
-import i18n
+from machine import i18n
 
 UTC = dt.timezone.utc
 NOW = dt.datetime(2026, 11, 7, 10, 0, tzinfo=UTC)

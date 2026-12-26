@@ -3,7 +3,7 @@ on it. A mixin of assistant.App (APP_MIXINS)."""
 import json
 
 import ai_access
-import timeutil
+from machine import timeutil
 from machine import feature_flags
 from machine.app import offers
 from machine.owner_error import OwnerError

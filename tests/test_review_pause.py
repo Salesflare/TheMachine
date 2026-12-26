@@ -16,7 +16,7 @@ from machine.store import review_pause
 from machine.upkeep import memory_rebuild
 import model_fallback
 from seams import patch_everywhere
-import timeutil
+from machine import timeutil
 
 HOUR, DAY = 3600, 86400
 NOW = int(time.time())

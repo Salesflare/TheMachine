@@ -22,7 +22,7 @@ from machine.routines import asked as routine_asks
 from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
 from machine import grant_history
-import i18n
+from machine import i18n
 from machine.briefings import prep as meeting_prep
 from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
@@ -72,7 +72,7 @@ from machine.todos import recurring
 from machine.runs import run_record
 from machine import talk_live
 from machine.todos import task_sync
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
 

@@ -2,7 +2,7 @@
 got to their computer could have added it. A notification on their phones and computers and a Telegram message, by
 their choices for Results and questions (kind 'result'), the way a model sign-in that ended is told (ai_signin.py).
 The dashboard always says it: Settings, Apps, under the address (machine.app.ai_access.ai_reach's `passkey`)."""
-import i18n
+from machine import i18n
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 from machine.delivery.push import push_reach, push_send, quick_web

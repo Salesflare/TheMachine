@@ -15,7 +15,7 @@ from unittest.mock import patch
 import dashboard_parts
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.routines import mail_cleanup
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 
 ROOT = Path(__file__).parent.parent

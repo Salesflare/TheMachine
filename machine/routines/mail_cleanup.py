@@ -38,14 +38,14 @@ import re
 import urllib.parse
 
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.cards import group_sender
 from machine.sources.gmail import gmail_link
 from machine.store import events as event_store, first_pass
 from machine.store.review_wait import People, mail_wait
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 KINDS = ('newsletters', 'spam')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')

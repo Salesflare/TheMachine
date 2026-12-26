@@ -8,9 +8,9 @@ import datetime as dt
 
 import ai_access
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine import own_addresses
-import timeutil
+from machine import timeutil
 from machine import names, services
 from machine import connection_state
 

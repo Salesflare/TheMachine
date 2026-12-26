@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 
-import timeutil
+from machine import timeutil
 from machine.runs import experience
 
 LOG = logging.getLogger('personal-assistant')

@@ -6,7 +6,7 @@ only tells the owner something or ends in a draft that waits for their Send.
 
 A row's words are in the owner's language, and are only shown when they read as this very trigger (triggers.read): a
 language "whenever" isn't read in yet has no row, never one that wouldn't work."""
-import i18n
+from machine import i18n
 from machine import abilities, kinds
 from machine.owner_error import OwnerError
 from machine.routines import triggers

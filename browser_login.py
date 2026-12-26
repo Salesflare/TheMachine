@@ -29,8 +29,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrations'))
 import browser_cdp  # noqa: E402
 import message_seal  # noqa: E402
-import portable  # noqa: E402
-import timeutil
+from machine import portable  # noqa: E402
+from machine import timeutil
 from machine.config import LOG
 from machine.owner_error import OwnerError
 

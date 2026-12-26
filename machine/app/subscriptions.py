@@ -25,7 +25,7 @@ import logging
 from machine.graph import core as graph
 from machine.help import chat as help_chat
 import model_service
-import i18n
+from machine import i18n
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.routines import subscriptions
@@ -35,7 +35,7 @@ from machine import todo_states
 from machine.store import outcomes
 from models import background_model
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 SUBS_TIMEOUT = 120  # seconds the model call may take

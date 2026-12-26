@@ -14,7 +14,7 @@ from unittest.mock import patch
 from machine import abilities
 from machine.sources import reading as sources
 from machine.todos import task_sync
-import timeutil
+from machine import timeutil
 from connectors import ticktick
 from machine import main
 from machine.app.sync import read_has_more

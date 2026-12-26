@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
-import timeutil
+from machine import timeutil
 
 from machine.graph import core as graph
 from machine.people import person_summary
@@ -350,7 +350,7 @@ class PersonSummary(unittest.TestCase):
 
     def all_day_party(self, zone):
         """A made-up all-day party on Dec 5 next year, stored as the calendar connector does with the owner in `zone`."""
-        import timeutil
+        from machine import timeutil
         timeutil.set_timezone(zone)
         year = self.now.year + 1
         raw = {'id': f'party-{zone}', 'summary': 'Birthday party', 'start': {'date': f'{year}-12-05'}, 'end': {'date': f'{year}-12-06'},
@@ -364,7 +364,7 @@ class PersonSummary(unittest.TestCase):
 
     def test_an_all_day_event_reaches_the_summary_on_its_own_date_east_and_west(self):
         """Brussels: the party's midnight is Dec 4 23:00 UTC. Los Angeles: Dec 5 08:00 UTC. The turn gets Dec 5 both times."""
-        import timeutil
+        from machine import timeutil
         zone = timeutil.LOCAL_TZ
         self.addCleanup(setattr, timeutil, 'LOCAL_TZ', zone)
         for owner in ('Europe/Brussels', 'America/Los_Angeles'):

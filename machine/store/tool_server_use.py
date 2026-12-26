@@ -6,7 +6,7 @@ carried. The table `tool_servers` is this module's own, names and times only: wh
 'todo:' and its id)."""
 import re
 
-from timeutil import now
+from machine.timeutil import now
 
 
 def ensure(db):

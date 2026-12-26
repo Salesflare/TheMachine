@@ -20,7 +20,7 @@ from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
-from timeutil import now
+from machine.timeutil import now
 from machine import todo_areas
 from machine.owner_error import OwnerError
 

@@ -40,11 +40,11 @@ import next_actions
 from machine import readback
 from machine import security_levels
 from machine import talk_live, voice_prefs
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.voice import voice_input
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 
 def known_addresses(db, addresses):

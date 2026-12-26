@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine import notify, openclaw_off, telegram_cache
 from machine.dashboard_link import dashboard_link
 from machine.model_usage import telegram_account, telegram_on

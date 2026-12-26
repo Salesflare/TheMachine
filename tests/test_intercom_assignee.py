@@ -17,7 +17,7 @@ import machine.store.review as machine_store_review
 from machine.store import action_outcomes
 from machine.sources import reading as sources
 from test_shared_connectors import shared_as
-import timeutil
+from machine import timeutil
 
 ROOT = Path(__file__).parent.parent
 

@@ -21,7 +21,7 @@ from machine.sending import doc_writes
 from machine.people import follow_ups
 from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
-import i18n
+from machine import i18n
 from machine.people import lookalike
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
@@ -94,7 +94,7 @@ from machine.fleet import shared_connectors
 from machine.skills import core as skills
 from machine.sources.reading import CALENDAR_SERVICES, short_outage
 from machine.todos import still_needed
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine.todos import task_sync
 from machine import todo_areas
 from machine.todos import org as todo_org
@@ -102,7 +102,7 @@ from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine import todo_kinds, todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 # What card_views adds to the to-dos, kept between status polls (each 30 s) while none of the tables it reads changed (on
 # a quiet Machine, between polls only Connections' sync tables do), the to-dos' own rows, the accounts and the config are the same and within

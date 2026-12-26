@@ -16,7 +16,7 @@ import json
 import re
 
 from machine.meetings import calendar_busy
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 
 KIND = 'friends'

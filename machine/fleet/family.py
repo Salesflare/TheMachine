@@ -32,8 +32,8 @@ import urllib.parse
 
 from machine.fleet import family_invites
 from machine import locale_prefs
-import timeutil
-from i18n import t
+from machine import timeutil
+from machine.i18n import t
 from machine import todo_states
 from machine.owner_error import OwnerError
 

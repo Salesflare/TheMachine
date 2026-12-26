@@ -19,7 +19,7 @@ from machine.fleet import family_question_links as links
 from machine.fleet import family_question_sources as fqs
 from machine.fleet import core as fleet
 from machine import notify
-import timeutil
+from machine import timeutil
 from machine import bridge_wait
 from machine.owner_error import OwnerError
 

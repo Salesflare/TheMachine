@@ -14,7 +14,7 @@ from machine.services import TELEGRAM_APPS
 from machine.sources.rows import Skips
 from machine.text import encoded
 from machine.sources.reading import NO_PROGRAM, SourceError
-from timeutil import now
+from machine.timeutil import now
 
 MESSAGE_SEARCH_COVERAGE = 'Phone notifications are not searched: neither forwarded app alerts nor calls.'
 

@@ -9,7 +9,7 @@ import machine.app.preparation as machine_app_preparation
 import machine.prompts.review as machine_prompts_review
 import machine.store.review as machine_store_review
 
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 
 def mail(at):

@@ -1,5 +1,5 @@
 """Disposable data only: concurrent edits, export boundaries and attributable WhatsApp receipts."""
-import portable
+from machine import portable
 import json
 import sqlite3
 import subprocess

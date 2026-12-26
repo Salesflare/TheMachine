@@ -43,7 +43,7 @@ import json
 import re
 import uuid
 
-import timeutil
+from machine import timeutil
 from machine.store import row_sides
 from machine.store.facts import suggestion_scope, terms, word_scores
 from machine.text import quoted_in

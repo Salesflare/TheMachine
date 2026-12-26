@@ -4,7 +4,7 @@ It comes back to 127.0.0.1 of the device with that browser: to the Machine itsel
 import threading
 import urllib.parse
 
-import i18n
+from machine import i18n
 from machine import openclaw_off
 from machine.app import tool_servers
 from machine.config import LOG

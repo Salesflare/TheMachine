@@ -16,7 +16,7 @@ from machine.search import passages
 from machine.runs import experience, run_record
 from machine.store import runtime_items
 from machine.text import encoded
-import timeutil
+from machine import timeutil
 from machine.app import ask_memory
 from machine.sources.reading import SourceError
 import office_fixtures

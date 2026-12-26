@@ -154,7 +154,7 @@ class ObsidianApp:
         return ({**out, 'results': found, 'results_note': result_search.AI_NOTE} if found else out), line
 
     def ai_tool_get_note(self, connection, args):
-        import i18n
+        from machine import i18n
         if args.get('result') is not None:  # an earlier result search_notes gave (machine/search/result_search.py)
             from machine.search import result_search
             return {'result': result_search.ai_whole(self, connection, args.get('result'), NOTE_CHARS), 'about': result_search.AI_NOTE}, i18n.t('{} notes read', 1)
@@ -172,7 +172,7 @@ class ObsidianApp:
         each with where it is (a page, a section, a sheet's cells), at most two a document. Without: the notes changed
         last."""
         import ai_access
-        import i18n
+        from machine import i18n
         from machine.search import passages
         query = ' '.join(str(args.get('query') or '').split())[:120]
         limit = min(max(int(args.get('limit') or 10), 1), 20)

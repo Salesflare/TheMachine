@@ -313,7 +313,7 @@ def load_experiments(store, config, base):
     that told something, and a goal with too few topics to test, with the questions to track first."""
     import datetime as dt
     from machine.routines import goals
-    import timeutil
+    from machine import timeutil
     from machine.experiments import judge, ledger
     config['goal_experiments'] = True
     config_goals = (('Get named when people ask AI for a planning tool', 'Named in 30% of the answers'), ('Be the tool AI names for small teams', ''),
@@ -1060,7 +1060,7 @@ def load_skills(db, states, fixture, base):
 
 def load_briefing(db, base):
     """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (machine/briefings/prep.py)."""
-    import i18n
+    from machine import i18n
     from machine.briefings import prep as meeting_prep
     ids = insert_events(db, [{'key': 'briefing:call', 'account_id': 'work-calendar', 'kind': 'calendar.event', 'minutes_ago': -1500, 'title': 'Intro call with Aldermoss',
                               'body': 'Video call with Thea Marchetti.',

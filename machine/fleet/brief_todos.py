@@ -32,12 +32,12 @@ import statistics
 from machine.fleet import company_mail
 from machine.fleet.brief import brief_items
 from machine.graph import core as graph
-from i18n import t
+from machine.i18n import t
 from machine.shared_graph import kept as shared_graph_kept
 from machine.todos import org as todo_org
 from machine import todo_states
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 META = 'brief_todos'

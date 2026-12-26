@@ -9,11 +9,11 @@ from machine.search import attachment_passages
 from machine.search import embeddings
 from machine.people import follow_ups
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 import message_seal
 from machine.search import passages
 from machine.shared_graph import core as shared_graph
-import timeutil
+from machine import timeutil
 from machine import names
 from machine.app import ai_connections, ai_gaps, ai_suggest
 from machine.app.message_reads import day_start

@@ -19,8 +19,8 @@ from machine.sources import read_gaps
 from machine.text import QUOTED_HISTORY_KEPT, _address, mail_people, message_body, mime_parts, trim_quoted_history
 from machine.sources import ms_graph
 from machine.sources.reading import MICROSOFT_SERVICES, SourceError, gog_read, transient
-import timeutil
-from timeutil import now
+from machine import timeutil
+from machine.timeutil import now
 from machine.sources import verified_sender
 
 

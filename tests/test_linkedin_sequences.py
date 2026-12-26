@@ -17,7 +17,7 @@ from machine.people import follow_ups
 import linkedin_sequences as seq
 from machine.people import linkedin_welcome as lw
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 from test_ai_access import Base
 from test_linkedin_welcome import ACCOUNT, TEXTS, TUESDAY, FakeReader

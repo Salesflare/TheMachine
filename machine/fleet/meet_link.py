@@ -27,7 +27,7 @@ import logging
 import uuid
 
 from machine.fleet import task_invites
-from i18n import t
+from machine.i18n import t
 from machine.fleet import meet as m
 from machine import owner_name
 from machine.owner_error import OwnerError

@@ -21,7 +21,7 @@ import tarfile
 from pathlib import Path
 
 from machine.setup import service
-import timeutil
+from machine import timeutil
 from machine import openclaw_cli
 from machine.scrub import HOME, PATTERNS, scrub  # noqa: F401 (handed out as support.<name> too)
 

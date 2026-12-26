@@ -47,7 +47,7 @@ import unicodedata
 from machine import change_log
 from machine import locale_prefs
 from machine.runs import run_stamp
-import timeutil
+from machine import timeutil
 
 import deletion_reach
 from machine.sources import enrichment

@@ -13,7 +13,7 @@ from seams import patch_everywhere  # noqa: E402
 import machine.app.preparation as machine_app_preparation  # noqa: E402  (on the path once test_ux loaded the app)
 import machine.main as machine_main
 import next_actions
-import timeutil
+from machine import timeutil
 
 GMAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}
 OWED = {'what': 'send Ash the Q4 statements and invoice PDFs', 'due': '2026-10-20'}

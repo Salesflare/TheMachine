@@ -6,7 +6,7 @@ import unittest
 from machine.main import App, Store
 from machine.store import proposals
 import next_actions
-from timeutil import now
+from machine.timeutil import now
 
 
 class ResponseOptions(unittest.TestCase):

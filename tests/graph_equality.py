@@ -464,7 +464,7 @@ if __name__ == '__main__':
     os.chdir(ROOT)
     # The store's own clock is NOW too, as the rows' dates are: a signal kept today but dated weeks before NOW would be
     # mail that came in late, which a store opened again (scratch) keeps as history (machine/store/core.py)
-    import timeutil
+    from machine import timeutil
     timeutil.pin(NOW)
     with tempfile.TemporaryDirectory(dir=os.environ.get('GRAPH_EQUALITY_DIR')) as folder:
         os.environ['HOME'] = folder

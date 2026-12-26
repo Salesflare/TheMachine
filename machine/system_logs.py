@@ -38,10 +38,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-import i18n
+from machine import i18n
 from machine import locale_prefs
-from timeutil import local_tz
-import timeutil
+from machine.timeutil import local_tz
+from machine import timeutil
 
 LAYER = 0  # the computer's own logs: journald and crash dumps, read only
 

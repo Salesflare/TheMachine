@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.people import bounces
-import timeutil
+from machine import timeutil
 from seams import patch_everywhere  # noqa: E402
 from test_follow_ups import FakeOutbox, GMAIL
 import machine.main as machine_main

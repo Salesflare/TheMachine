@@ -36,7 +36,7 @@ from machine.graph import core as graph
 from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.projects import success as project_success
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS project_stall_runs(id TEXT PRIMARY KEY,started_at TEXT NOT NULL,finished_at TEXT,status TEXT NOT NULL,
@@ -236,7 +236,7 @@ def parse(db, answer, found):
 
 
 def body(step):
-    import i18n
+    from machine import i18n
     item = step['item']
     return (step['why'] + '\n\n' + i18n.t('Nothing has moved on {} for {} days.', item['name'], item['days']))[:690]
 

@@ -155,7 +155,7 @@ class Harness(unittest.TestCase):
         code = """import random, sys
 from pathlib import Path
 import graph_equality as g
-import timeutil
+from machine import timeutil
 timeutil.pin(g.NOW)
 kind, n = sys.argv[2], int(sys.argv[3])
 store, rows = g.make(Path(sys.argv[1]), kind, n)
@@ -213,7 +213,7 @@ for seed in range(4):
 
     def test_a_day_goes_by_whole_days(self):
         """A score fades once a day, at FADE_HOUR in the owner's time: later that day the same rows give the same rows."""
-        code = ("import datetime as dt, sys\nfrom pathlib import Path\nimport timeutil\nimport graph_equality as g\n"
+        code = ("import datetime as dt, sys\nfrom pathlib import Path\nfrom machine import timeutil\nimport graph_equality as g\n"
                 "timeutil.pin(g.NOW)\nstore, _ = g.make(Path(sys.argv[1]), 'h', 300)\n"
                 "def rows(at):\n    g.build(store, at)\n    return {t: g.outputs(store)[t] for t in ('graph_nodes', 'graph_links', 'graph_same', 'mail_hidden')}\n"
                 "first = rows(g.NOW)\nassert first['graph_nodes'] and first['graph_links'] and first['mail_hidden']\n"

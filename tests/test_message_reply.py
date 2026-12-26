@@ -983,7 +983,7 @@ OWN_CHANNEL_SAID = [('U09RAEFENN', 'Did anyone find the partner pricing?'), (Non
 def send_reply(app, account, words, when, message_id=None):
     """Reply to `account`'s newest message as the reply window does (message_reply_send, confirm_action), and the outbox
     sends it at `when` through a stand-in transport that answers as the channel's does: nothing goes out."""
-    import timeutil
+    from machine import timeutil
 
     class Sent:
         def preflight(self, action): return None

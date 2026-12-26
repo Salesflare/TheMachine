@@ -63,7 +63,7 @@ from machine.runs import run_stamp
 from machine import todo_states
 from machine.export import inventory
 from machine.store import runtime_items
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 

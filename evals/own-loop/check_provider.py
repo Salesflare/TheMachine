@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT)]
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine.engine import hearing, host  # noqa: E402
 from machine.engine.tools import documents  # noqa: E402
 from machine.config import DEFAULT_CONFIG  # noqa: E402

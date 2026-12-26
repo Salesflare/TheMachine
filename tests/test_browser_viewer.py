@@ -16,7 +16,7 @@ import preparation_state
 import machine.browser as machine_browser
 import machine.cards as machine_cards
 import machine.web.handler as machine_web_handler
-import timeutil
+from machine import timeutil
 
 
 def journal(*calls):

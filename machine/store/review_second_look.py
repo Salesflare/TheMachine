@@ -4,7 +4,7 @@ are judged and no model is called. It only asks: "nothing to do" is as good an a
 import datetime as dt
 import json
 
-import timeutil
+from machine import timeutil
 from machine import said_values, todo_states
 from machine.sources.gmail import MAIL_KINDS
 from machine.store import review_saves, review_wait

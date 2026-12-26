@@ -8,7 +8,7 @@ from machine import error_feed
 from machine.faults import FAULT_STEPS
 from machine import todo_states
 from machine.store import decision_rows, todo_moves
-from timeutil import now
+from machine.timeutil import now
 
 
 def faults_reported(db, rows):

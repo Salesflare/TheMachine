@@ -32,7 +32,7 @@ import threading
 import time
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 from machine import openclaw_cli, peak_work
 from machine.openclaw_cli import SlotBusy as Busy  # noqa: F401 (for callers)
 

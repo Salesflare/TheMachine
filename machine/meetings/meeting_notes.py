@@ -23,7 +23,7 @@ import datetime as dt
 import hashlib
 import json
 import re
-import i18n
+from machine import i18n
 from machine import kinds as kind_rows, table_names
 from machine.meetings.calendar_busy import LONGEST
 from machine.owner_error import OwnerError

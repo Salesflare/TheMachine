@@ -10,7 +10,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import next_actions  # noqa: E402
 import test_intercom_replies as replies  # noqa: E402
 import test_start_fits as fits  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 
 MAIL = {'id': 'work', 'service': 'gmail', 'transport': 'gog', 'email': 'alex@example.com', 'boundary': 'work:Example Support'}
 

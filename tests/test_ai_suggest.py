@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 from machine.shared_graph import core as shared_graph
-import timeutil
+from machine import timeutil
 from machine.app import ai_suggest
 from test_ai_access import Base
 

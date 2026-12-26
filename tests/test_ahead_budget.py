@@ -13,7 +13,7 @@ import machine.app.ahead_hold as app_hold
 import machine.config as machine_config
 import machine.main as machine_main
 from machine.store import ahead_budget
-import timeutil
+from machine import timeutil
 
 
 class Cap(unittest.TestCase):

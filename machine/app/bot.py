@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 
-import i18n
+from machine import i18n
 from machine import bot
 from machine.bot import jobs, run
 from machine.sources import slack_bot
@@ -19,7 +19,7 @@ from machine.store import proposals
 from models import has_model
 from machine.fleet import network
 from machine import talk_live
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 INFO = b'themachine-bot-job-v1'

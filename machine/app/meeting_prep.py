@@ -11,7 +11,7 @@ import time
 
 from machine.sources import enrichment
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
@@ -26,7 +26,7 @@ from machine.sources.calendar import calendar_owned
 from machine.store.review import CARD_OPEN
 from machine.todo_states import OPEN_NOT_SNOOZED
 from models import background_model, openclaw_model
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 MEETING_PREP_TURN_SECONDS = 180
 MEETING_PREP_SEARCH_SECONDS = 30

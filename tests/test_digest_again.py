@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from machine import notify
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 from machine.app import notifications
 from machine.delivery.telegram import DeliveryNotSent
 from machine.main import App, Store

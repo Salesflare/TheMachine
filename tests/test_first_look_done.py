@@ -8,7 +8,7 @@ import machine.app.first_look as machine_app_first_look
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import machine.store.review as machine_store_review
-import timeutil
+from machine import timeutil
 from seams import flag_off  # noqa: E402
 
 

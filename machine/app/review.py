@@ -20,7 +20,7 @@ from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
-import i18n
+from machine import i18n
 from machine.briefings import prep as meeting_prep
 from machine.briefings import titles as meeting_titles
 from machine.learning import memory_use
@@ -71,10 +71,10 @@ from machine import night_pause
 from machine import speed_days
 from machine import todo_states
 from machine.app import review_loop, review_status
-from timeutil import now
+from machine.timeutil import now
 from machine.owner_error import OwnerError
 from machine.timing import StepCpu, round_connections
-import timeutil
+from machine import timeutil
 
 
 # The review worker looks at its run every REVIEW_TICK_SECONDS, and every FIRST_LOOK_TICK_SECONDS while the first look

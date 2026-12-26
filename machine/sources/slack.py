@@ -23,7 +23,7 @@ from machine import graph_lookups, slack_names, stamps
 from machine.sources import doc_shared
 from machine.sources.slack_text import slack_body
 from machine.sources.reading import SourceError, credential, rate_limited, transient
-from timeutil import now
+from machine.timeutil import now
 
 
 # Slack's read limit, per transport: The Machine's own Slack app (Sign in with Slack, `broker`) and Maton's. Slack allows

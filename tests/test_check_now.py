@@ -17,7 +17,7 @@ import datetime as dt
 import machine.actions as machine_actions
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 ROOT = Path(__file__).parent.parent
 

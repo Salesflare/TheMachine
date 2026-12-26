@@ -17,7 +17,7 @@ import logging
 
 from machine.sources import ms_graph
 from machine.sources.reading import credential
-import timeutil
+from machine import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 KEY = 'mail_wakes'  # {account id: {route, state, url, subscription, expires, renew, retry_at}}

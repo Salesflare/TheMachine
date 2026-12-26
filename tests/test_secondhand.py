@@ -24,7 +24,7 @@ from machine.routines import templates as routine_templates  # noqa: E402
 from machine.routines import core as routines  # noqa: E402
 from machine.routines import secondhand as sh  # noqa: E402
 from machine.app.secondhand import SecondhandTemplate  # noqa: E402
-import timeutil  # noqa: E402
+from machine import timeutil  # noqa: E402
 from machine import openclaw_cli, todo_kinds, todo_states  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 from machine.cards import controls  # noqa: E402

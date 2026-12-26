@@ -40,7 +40,7 @@ class Missed(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        clock = patch('timeutil.clock', lambda: NOW)
+        clock = patch('machine.timeutil.clock', lambda: NOW)
         clock.start()
         self.addCleanup(clock.stop)
         self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')

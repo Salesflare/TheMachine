@@ -28,7 +28,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 import machine.main as machine_main
 import machine.store.facts as machine_store_facts
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 11, 10, 9, tzinfo=dt.timezone.utc)
 SETTINGS = {'url': 'http://embed.invalid', 'model': 'm', 'dims': 3}

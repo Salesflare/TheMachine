@@ -14,7 +14,7 @@ from unittest.mock import patch
 import next_actions
 import test_calendar_writes as cal
 import test_preparation as p
-import timeutil
+from machine import timeutil
 from machine.engine.kinds import rules
 from machine.owner_error import OwnerError
 from machine.sending import calendar_writes, drive_writes as dw

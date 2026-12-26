@@ -29,10 +29,10 @@ from pathlib import Path
 
 from machine.models import claude_print
 from machine.help import search as help_search
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.help.search import STOP, WORD, stem, words  # help_topics.py reads them here
-from i18n import t
+from machine.i18n import t
 from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.owner_error import OwnerError
 

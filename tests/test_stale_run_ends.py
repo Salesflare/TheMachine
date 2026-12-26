@@ -8,7 +8,7 @@ from machine.app import action_runs
 import machine.chat as machine_chat
 import machine.main as machine_main
 from seams import patch_everywhere
-import timeutil
+from machine import timeutil
 
 
 class StaleRuns(unittest.TestCase):

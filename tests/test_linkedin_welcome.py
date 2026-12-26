@@ -15,7 +15,7 @@ import linkedin_sequences
 from machine.people import linkedin_welcome as lw
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import timeutil
+from machine import timeutil
 
 li = machine_sources_connectors.load_connector('linkedin')
 H = machine_sources_connectors.CONNECTOR_HELPERS

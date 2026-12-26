@@ -16,7 +16,7 @@ import machine.prompts.review as review_prompts
 from machine.store import review_whys
 import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review
-import timeutil
+from machine import timeutil
 
 from machine.learning import loop as learning_loop
 from machine.learning import missed_work as mw

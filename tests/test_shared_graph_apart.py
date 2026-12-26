@@ -16,7 +16,7 @@ from machine.fleet import network_crypto as nc
 from machine.shared_graph import core as sg
 from machine.shared_graph import apart
 from machine.shared_graph import since
-import timeutil
+from machine import timeutil
 from machine import openclaw_cli
 
 KEYS, SECRET = [b'k' * 32, b'o' * 32], b's' * 32

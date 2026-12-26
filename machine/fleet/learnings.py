@@ -48,7 +48,7 @@ from machine import security_levels
 from machine.learning import team_learnings as tl
 from machine import folding
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS fleet_learnings(fleet TEXT NOT NULL,fp TEXT NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,confidence REAL NOT NULL,

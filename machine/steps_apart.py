@@ -14,7 +14,7 @@ import pickle
 import sys
 import time
 
-import timeutil
+from machine import timeutil
 from machine import apart, child_oom
 from machine.apart import Busy, Killed, Stopped, _dumps, _loads, _set_state, _state  # noqa: F401 (Busy, Killed, Stopped: for callers)
 

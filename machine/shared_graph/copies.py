@@ -3,7 +3,7 @@ import collections
 import json
 import re
 
-import timeutil
+from machine import timeutil
 from machine.store import message_view
 from machine.shared_graph.lines import event_key
 

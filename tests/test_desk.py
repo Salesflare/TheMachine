@@ -136,7 +136,7 @@ class Desk(unittest.TestCase):
     def test_not_fetched_in_time_the_browser_gets_it_once(self):
         self.browser(HERE); self.link(ONE, HERE)
         clock = [1000.0]
-        with patch.object(notify, 'wall', lambda: clock[0]), patch('timeutil.in_hours', lambda *x: True):
+        with patch.object(notify, 'wall', lambda: clock[0]), patch('machine.timeutil.in_hours', lambda *x: True):
             at = lambda: clock[0]
             self.look(clock=at)
             with self.store.connect() as db:

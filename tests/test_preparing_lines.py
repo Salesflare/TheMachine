@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 import datetime as dt
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))

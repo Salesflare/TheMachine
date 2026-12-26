@@ -27,7 +27,7 @@ import machine.store.profile as machine_store_profile
 import machine.store.promises as machine_store_promises
 import machine.web.handler as machine_web_handler
 from machine.people import person_summary
-import timeutil
+from machine import timeutil
 
 __getattr__ = assistant_on_use.handed_out('a', 'graph_assistant')  # `a` for the tests that still read it from here
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)

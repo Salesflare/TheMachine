@@ -20,7 +20,7 @@ from machine.search import embeddings
 from machine import error_feed
 from machine.people import follow_ups
 from machine.sending import github_route
-import i18n
+from machine import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
@@ -77,7 +77,7 @@ from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
 from machine import talk_live
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 from machine import todo_areas
 from machine import owner_name
 from machine import todo_states

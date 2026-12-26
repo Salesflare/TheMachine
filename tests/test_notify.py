@@ -6,7 +6,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import assistant as a
 from machine import notify
-import timeutil
+from machine import timeutil
 from pinned import pinned  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 

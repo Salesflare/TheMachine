@@ -14,7 +14,7 @@ import machine.main as machine_main
 
 from machine.graph import core as graph
 from machine.projects import stall as project_stall
-import timeutil
+from machine import timeutil
 
 OWNER = 'owner@example.com'
 

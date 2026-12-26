@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 from machine import reply_target
 from machine.kinds import SENDS, SENT_IDS
 from machine.store import review, sent_echo

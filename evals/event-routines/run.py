@@ -98,7 +98,7 @@ def main():
     store = main.Store(Path(folder.name) / 'e.sqlite')
     store.accounts = ACCOUNTS
     store.owner_user_ids = {'UOWNER'}
-    now = sys.modules['timeutil'].clock()  # loaded by machine.main from --root
+    now = sys.modules['machine.timeutil'].clock()  # loaded by machine.main from --root
     by_source = {}
     with store.connect() as db:  # connections whose first import is in before these: every message here comes in live
         for a in ACCOUNTS:

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import test_chat_finish as cf
 from machine.sending import github_route
-import i18n
+from machine import i18n
 import machine.cards as machine_cards
 import next_actions
 

@@ -26,7 +26,7 @@ from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError
-import timeutil
+from machine import timeutil
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS record_owners(node_id TEXT PRIMARY KEY,owner TEXT NOT NULL,name TEXT,set_at TEXT NOT NULL);

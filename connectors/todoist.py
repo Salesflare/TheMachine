@@ -66,9 +66,9 @@ from machine import abilities
 from machine import kinds as kind_rows
 from machine.dashboard_link import dashboard_link
 from machine.credentials import vault
-import portable
+from machine import portable
 from machine.todos import task_sync
-from timeutil import local_tz
+from machine.timeutil import local_tz
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'todoist'}  # machine/kinds.py says
 VIEWS = {kind: 'card' for kind in KINDS}

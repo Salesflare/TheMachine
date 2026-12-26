@@ -45,7 +45,7 @@ No table: the catalog is here, and a template is added when a live routine has i
 
 A template's code is a Template (below), not an App mixin: machine/main.py lists them (ROUTINE_TEMPLATES), and the
 routines worker and App.action load them from that list."""
-import i18n
+from machine import i18n
 
 AT = '07:30'  # before the morning summary, so the to-do waits there; an hourly one runs at :30
 DAILY = 'daily'  # recurring.PRESETS

@@ -34,7 +34,7 @@ from pathlib import Path
 
 from machine import message_keyring
 import message_seal
-import portable
+from machine import portable
 
 VAULT, PREVIOUS, KEY, KEYRING_MARK = 'vault.sealed', 'vault.sealed.prev', 'vault.key', 'vault.keyring'
 PLACE = '.local/state/the-machine/credentials'  # in the home folder

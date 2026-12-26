@@ -490,7 +490,7 @@ def ask_until(prompt, default, valid, problem):
 
 
 def valid_timezone(name):
-    import timeutil  # an old name (America/Buenos_Aires) loads by the zone it links to
+    from machine import timeutil  # an old name (America/Buenos_Aires) loads by the zone it links to
     return bool(timeutil.zone_name(name))
 
 
@@ -561,7 +561,7 @@ def answers(interactive, facts):
         raise SystemExit('Unknown sources: ' + ', '.join(unknown(values['connectors'])))
     if not valid_timezone(values['timezone']):
         raise SystemExit('Unknown time zone ' + repr(values['timezone']) + ' (set ASSISTANT_TIMEZONE, e.g. Europe/Brussels)')
-    import timeutil  # kept under the name it loads by: an old name (America/Buenos_Aires) as the zone it links to
+    from machine import timeutil  # kept under the name it loads by: an old name (America/Buenos_Aires) as the zone it links to
     values['timezone'] = timeutil.zone_name(values['timezone'])
     return values
 

@@ -11,7 +11,7 @@ import datetime as dt
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import machine.store.profile as machine_store_profile
-import timeutil
+from machine import timeutil
 
 from machine.learning import loop as learning_loop
 

@@ -20,7 +20,7 @@ from machine import qr
 from machine import security_levels
 import served  # noqa: E402
 from machine.sources import reading as sources
-import timeutil
+from machine import timeutil
 
 SUB = {'endpoint': 'https://fcm.googleapis.com/fcm/send/abc', 'keys': {'p256dh': 'B' + 'x' * 86, 'auth': 'y' * 22}}
 TOKEN = 'fcm-token:' + 'A' * 140

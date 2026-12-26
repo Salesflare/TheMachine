@@ -17,7 +17,7 @@ from machine.skills import core as skills
 from test_voices import mail
 import machine.cards as machine_cards
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 
 class SkillsFromNotes(unittest.TestCase):

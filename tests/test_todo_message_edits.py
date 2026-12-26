@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import timeutil
+from machine import timeutil
 import machine.main as machine_main
 
 ACCOUNTS = [{'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal'}]

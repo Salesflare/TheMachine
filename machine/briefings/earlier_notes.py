@@ -27,7 +27,7 @@ import re
 
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
-import timeutil
+from machine import timeutil
 from machine import todo_states
 from machine.store import graph_history, graph_promises
 

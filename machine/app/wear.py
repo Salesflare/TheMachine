@@ -46,7 +46,7 @@ import wave
 from concurrent.futures import Future
 
 import agent_jobs
-import i18n
+from machine import i18n
 from machine import locale_prefs
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
@@ -69,7 +69,7 @@ from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
 from models import has_model
 from machine.sources.reading import CALENDAR_SERVICES
-from timeutil import local_tz, now
+from machine.timeutil import local_tz, now
 
 LOG = logging.getLogger('personal-assistant')
 

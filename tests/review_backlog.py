@@ -128,7 +128,7 @@ def digest(name):
 
 def replay(spec, seed):
     """The catch-up. {'runs': [...], 'seen': {source_id: (came in, reviewed at, run number, direct, ask)}, 'backlog': n, 'left': n}"""
-    import timeutil
+    from machine import timeutil
     from machine.main import Store
     from machine.store import review as review_store
     found, kept = signals(spec, seed), timeutil.PINNED

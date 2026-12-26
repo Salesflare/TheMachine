@@ -21,7 +21,7 @@ from machine.shared_graph import core as shared_graph
 import machine.main as machine_main
 from machine.export import experience_records
 from machine.store import events as event_store
-import timeutil
+from machine import timeutil
 from machine.export import experience_inspector as experience
 from pinned import pinned
 

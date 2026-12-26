@@ -12,7 +12,7 @@ import threading
 
 from machine.sending import calendar_writes
 from machine.graph import core as graph
-import i18n
+from machine import i18n
 from machine.fleet import meet
 from machine.fleet import meet_link
 import next_actions

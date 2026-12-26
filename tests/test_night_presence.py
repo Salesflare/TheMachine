@@ -18,7 +18,7 @@ from machine.web.serving import dashboard_csrf
 from machine import notify
 from seams import patch_everywhere
 import served
-import timeutil
+from machine import timeutil
 
 SUB = {'endpoint': 'https://fcm.googleapis.com/fcm/send/abc', 'keys': {'p256dh': 'B' + 'x' * 86, 'auth': 'y' * 22}}
 CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'

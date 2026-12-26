@@ -13,7 +13,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 from machine.people import fact_ties  # noqa: E402
 import machine.main as machine_main
-import timeutil
+from machine import timeutil
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'boundary': 'work:acme'}], 'owner_name': 'Sam Owner'}

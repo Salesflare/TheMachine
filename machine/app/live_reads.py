@@ -7,7 +7,7 @@ import datetime as dt
 import re
 
 from machine import journal_scrub
-import timeutil
+from machine import timeutil
 from machine import mail_quotes
 from machine.meetings import calendar_busy
 from machine.site_names import own_site, registrable

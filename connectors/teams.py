@@ -46,7 +46,7 @@ from html.parser import HTMLParser
 import hashlib
 import re
 from machine import google_links
-import timeutil
+from machine import timeutil
 import urllib.parse
 
 from machine.sources import doc_shared

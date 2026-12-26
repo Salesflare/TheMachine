@@ -27,8 +27,8 @@ from machine.config import BROWSER_LEASE, LOG
 from machine.sources import mail_attachments
 import next_actions
 from machine import security_levels
-import timeutil
-from timeutil import now
+from machine import timeutil
+from machine.timeutil import now
 import preparation_state
 import datetime as dt
 from machine import todo_states

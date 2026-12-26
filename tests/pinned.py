@@ -11,7 +11,7 @@ clock is put back as it was (a pinned block inside another one returns to the ou
 import contextlib
 import datetime as dt
 
-import timeutil
+from machine import timeutil
 
 
 class Pin:

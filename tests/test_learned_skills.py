@@ -22,7 +22,7 @@ from machine.skills import learned as p
 from machine.learning import memory_use
 import retention
 from machine.skills import core as skills
-import timeutil
+from machine import timeutil
 from machine import work_removal
 from machine.app import retained_facts
 

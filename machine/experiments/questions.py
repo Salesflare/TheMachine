@@ -13,7 +13,7 @@ import json
 import sqlite3
 
 import message_seal
-import timeutil
+from machine import timeutil
 from machine import feature_flags
 
 FLAG = 'goal_experiments'

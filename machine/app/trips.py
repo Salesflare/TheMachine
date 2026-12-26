@@ -6,11 +6,11 @@ import threading
 import time
 
 from machine.meetings import bookings
-import portable
+from machine import portable
 from machine.knowledge import trip_notes
 from machine.config import LOG
 from models import background_model
-from timeutil import now
+from machine.timeutil import now
 
 EXTRACT_SECONDS = 600  # how often it looks for booking mail waiting
 EXTRACT_MAILS = 6  # mails per call: one call reads a few confirmations, a few thousand tokens in all

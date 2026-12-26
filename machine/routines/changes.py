@@ -10,7 +10,7 @@ import json
 import re
 
 from machine.routines import core as routines
-from timeutil import now
+from machine.timeutil import now
 from machine.owner_error import OwnerError
 
 PART_MAX = 280  # characters of the old or the new part a to-do shows

@@ -10,7 +10,7 @@ import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import machine.store.review as machine_store_review
-import timeutil
+from machine import timeutil
 
 def load(name, file):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).parent.parent.joinpath(file))

@@ -11,8 +11,8 @@ import queue
 import threading
 
 import ai_access
-import i18n
-import timeutil
+from machine import i18n
+from machine import timeutil
 from machine import chat_files, file_text, openclaw_cli, owner_tools, todo_states
 from machine.ai import photo_reading
 from machine.bot import run

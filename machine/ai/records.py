@@ -25,7 +25,7 @@ from machine import forgotten_people
 from machine.graph import core as graph
 from machine.graph import show as graph_show
 from machine.learning import history_untie
-import i18n
+from machine import i18n
 from machine.knowledge import core as knowledge
 from machine.people import person_summary
 from machine.projects import about as project_about
@@ -33,7 +33,7 @@ from machine import todo_states
 from machine.store import action_outcomes, decision_rows, graph_promises
 from machine.store import facts as fact_store
 from machine.store import promises as promise_store
-from timeutil import now
+from machine.timeutil import now
 
 # What a connected AI may change in a record's details: never Work or Personal (side), the name, merges or sharing
 DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS), 'project': ('about',)}

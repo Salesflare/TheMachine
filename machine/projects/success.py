@@ -30,7 +30,7 @@ import sqlite3
 
 from machine import change_log
 from machine.graph import core as graph
-import timeutil
+from machine import timeutil
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs
 
@@ -472,7 +472,7 @@ def blocker(db, row, board, now):
 
 def action(row, found, condition):
     """The one to-do a blocker with a clear next step asks for, or None (follow-ups already chase a quiet one)."""
-    import i18n
+    from machine import i18n
     kind = found['kind']
     if kind == 'no_reply' and found.get('follow_ups'):
         return None
