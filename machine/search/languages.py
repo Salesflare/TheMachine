@@ -93,6 +93,13 @@ def strayed(text, right):
     return max(len(words & small) for small in SMALL.values()) >= 2
 
 
+def written(text):
+    """The language someone writes in, what they quote aside; None when it can't be told or their lines are in two."""
+    text = QUOTED.sub(' ', str(text or '')[:CHARS])
+    lines = set(map(told, text.splitlines())) - {None}
+    return told(text) if not lines else lines.pop() if len(lines) == 1 else None
+
+
 def told_newest(texts):
     """The language of the first of these that can be told; None when none can."""
     return next(filter(None, map(told, texts)), None)

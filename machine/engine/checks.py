@@ -279,12 +279,13 @@ def other_language(args, theirs, home, asked=''):
     """Text for the owner that is not in their language (home, a dashboard's: 'nl'), or a draft that is not in one the messages of its to-do are
     in (theirs: the texts of those with the person it goes to). Only what is told for sure (machine/search/languages.py): not a few words, nor two languages at once."""
     own = locale_prefs.ENGLISH_NAMES.get(home, '').rpartition(' ')[2]  # 'Portuguese' for a Brazilian one
-    right = {own, languages.told(asked)}  # what they wrote themselves may be answered in its own language
+    writes = languages.written(asked)  # the chat answers in the language they write in, the rest of the to-do stays in the dashboard's
     for part in ('title', 'body', 'reply', 'needs', 'waiting_on', 'step', 'reason'):
         text = args.get(part) if own and isinstance(args.get(part), str) else ''
-        there = languages.told(text) or ('English' if len(text) <= SHORT and languages.slipped(text, own) else None)
-        if there and there not in right:
-            return f'what the owner reads ({part}) is in {there}, and it has to be in {own}, all of it (right only when they asked for that text in {there})'
+        right = writes if part == 'reply' and writes else own
+        there = languages.told(text) or ('English' if len(text) <= SHORT and languages.slipped(text, right) else None)
+        if there and there != right:
+            return f'what the owner reads ({part}) is in {there}, and it has to be in {right}, all of it (right only when they asked for that text in {there})'
     for action, body in drafts(args):
         known = {languages.told(t) for t in theirs(action)} - {None}
         there = languages.told(body) or ('another language' if known and languages.strayed(body, known) else None)

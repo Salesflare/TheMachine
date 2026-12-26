@@ -171,7 +171,7 @@ class Languages(unittest.TestCase):
     ENGLISH, DUTCH = 'Hi Robin, you can come with us on Thursday. What is the best day for you?', 'Dag Robin, je kan donderdag met ons mee. Welke dag is het best voor jullie, en met hoeveel zijn jullie?'
 
     def look(self, args, theirs=(ENGLISH,), home='nl', asked=''):
-        return checks.other_language({**args, 'needs': 'Bekijk het en verstuur het'}, lambda action: theirs, home, asked)
+        return checks.other_language({**args, **({'needs': 'Bekijk het en verstuur het'} if home == 'nl' else {})}, lambda action: theirs, home, asked)
 
     def test_the_owners_text_in_theirs_and_the_draft_in_that_of_the_message(self):
         good = save('Hi Mark, Thursday is good for us and we will be there with eight.', note='Je antwoord staat klaar en er is nog plaats voor een ander.')
@@ -181,6 +181,10 @@ class Languages(unittest.TestCase):
         self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), (self.ENGLISH, self.DUTCH)), 'they wrote in both')
         self.assertIsNone(self.look(save('Dag Mark, donderdag is goed voor ons en we zijn er met acht.', note='Klaar.'), ()), 'someone new: nothing to go by')
         self.assertIsNone(self.look({**good, 'reply': 'It is on the to-do and you can send it.'}, asked='Can you do this for me and send it to them?'), 'they wrote in English themselves')
+        dutch = 'Kan je haar vragen of vrijdag ook goed is voor ons?'
+        self.assertIn('(reply) is in English, and it has to be in Dutch', self.look({'reply': 'It is on the to-do and you can send it.', 'needs': 'Send it to them'}, home='en', asked=dutch))
+        self.assertIsNone(self.look({'reply': 'Ik heb het haar gevraagd en het staat klaar voor jou.', 'body': 'Your reply to Mark is ready and it is on the to-do.', 'needs': 'Send it to them'}, home='en', asked=dutch))
+        self.assertIn('(body) is in Dutch, and it has to be in English', self.look({'body': 'Je antwoord aan haar staat klaar en je kan het versturen.', 'needs': 'Send it to them'}, home='en', asked=dutch))
         self.assertIsNone(self.look({'body': 'Klaar.', 'needs': 'Send'}))
         short = 'Oi Mark, a quinta-feira, 14 de janeiro, funciona melhor para nós. Seremos oito pessoas.'
         self.assertIn('the draft is in another language, and their message is in English', self.look(save(short, note='Klaar.')))

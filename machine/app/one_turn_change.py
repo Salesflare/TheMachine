@@ -199,7 +199,7 @@ class OneTurnChangeApp:
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
         text = prompts.prompt(owner_name.full_name(self.config), todo['title'], todo['body'], note, draft['body'], channel, who, [earlier, skills, messages],
                               facts='\n\n'.join(filter(None, (facts, retained))), rules=rules, style=self.store.style_text(sid),
-                              plain=bias.plain_writing(model or openclaw_model(self.config)), languages=i18n.prompt_rule(), clock=owner_time_line(),
+                              plain=bias.plain_writing(model or openclaw_model(self.config)), languages=i18n.prompt_rule(reply=self.owner_writes(sid)), clock=owner_time_line(),
                               profile=profile[:PROFILE_CHARS])
         if len(text) > PROMPT_CHARS:
             raise ChangeNotWhole('too_long')

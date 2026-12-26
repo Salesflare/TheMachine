@@ -47,6 +47,21 @@ class Named(unittest.TestCase):
     def named(self):
         return self.app.draft_language(self.sid)
 
+    def test_the_language_the_owner_writes_in_is_that_of_their_newest_message_that_tells(self):
+        def say(words, key, choice='other', source='dashboard'):
+            self.app.store.decide(self.sid, choice, words, key, source)
+        self.assertIsNone(self.app.owner_writes(self.sid))
+        say('Kan je haar vragen of vrijdag ook goed is voor ons?', 'chat-1')
+        self.assertEqual(self.app.owner_writes(self.sid), 'Dutch')
+        say('Ok, top', 'chat-2')
+        self.assertEqual(self.app.owner_writes(self.sid), 'Dutch')
+        say('Can you make it shorter and send it to the other address?', 'chat-3')
+        self.assertEqual(self.app.owner_writes(self.sid), 'English')
+        for n in range(3):
+            say('Ok', f'chat-ok-{n}')
+        self.assertIsNone(self.app.owner_writes(self.sid))  # three back at most
+        self.assertEqual(self.asked, [])
+
     def test_without_notes_nobody_is_asked(self):
         self.assertEqual((self.named(), self.asked), ('French', []))
 
