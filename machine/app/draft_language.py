@@ -33,6 +33,13 @@ class DraftLanguageApp:
                               '(SELECT event_ids FROM suggestions WHERE id=?))) ORDER BY occurred_at DESC LIMIT 20', (suggestion_id,)).fetchall()
         return [{'body': r['body'], 'who': ' '.join(str(json.loads(r['metadata'] or '{}').get(k) or '') for k in ('from', 'to', 'cc', 'reply-to')).lower()} for r in rows]
 
+    def owner_writes(self, suggestion_id):
+        """The language the owner writes to the assistant in on this to-do ('Dutch'), by the newest of their last messages there that tells; else None."""
+        with self.store.connect() as db:
+            rows = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('telegram','dashboard') AND feedback!='' "
+                              'ORDER BY created_at DESC,rowid DESC LIMIT 3', (suggestion_id,)).fetchall()
+        return next(filter(None, (languages.written(r[0]) for r in rows)), None)
+
     def draft_language(self, suggestion_id):
         """'English' when a draft of this to-do is to be in it; None when that can't be told, or the owner's notes set one."""
         try:

@@ -135,6 +135,21 @@ class Start(unittest.TestCase):
         self.assertTrue(message.startswith('The owner wrote to you in the chat'))
         self.assertTrue(message.endswith(preparation.SAME_SESSION + i18n.last_line(True)), message[-300:])
 
+    def test_it_ends_on_the_language_the_owner_writes_in(self):
+        # 2026-12: with an English dashboard, a small model answered 23 of 154 Dutch or German messages in that language
+        self.continues()
+        self.do("UPDATE preparations SET decision_id='chat-one' WHERE suggestion_id=?", self.sid)
+        with patch.object(type(self.app), 'owner_writes', lambda app, sid: 'Dutch'):
+            message = self.step()['message']
+        self.assertTrue(message.endswith(i18n.ONLY_REPLY['Dutch']), message[-300:])
+        self.assertIn('your answer to them in the chat (reply, questions) in Dutch', message)
+        self.assertNotIn('unless the owner writes to you in another language', message)
+        self.assertEqual({lang.rpartition(' ')[2] for lang in locale_prefs.ENGLISH_NAMES.values()}, set(i18n.ONLY_REPLY))
+        for lang, reply in (('nl', 'Dutch'), ('en', None), ('en', 'English')):  # nothing else to say: today's line
+            self.assertEqual(i18n.last_line(True, None, lang, reply), i18n.last_line(True, None, lang))
+            self.assertEqual(i18n.prompt_rule(lang, reply), i18n.prompt_rule(lang))
+        self.assertIn('in Polish', i18n.last_line(True, None, 'en', 'Polish'))
+
     def test_it_ends_on_the_languages(self):
         # 2026-12: said once, in English and far above, a small model wrote 6 of 10 results in the message's language instead of the owner's
         self.do('UPDATE events SET body=?', 'Bonjour, vous pouvez venir le jeudi avec les documents que nous avons préparés pour vous.')
@@ -149,6 +164,8 @@ class Start(unittest.TestCase):
                 self.assertIn('\n\nThe messages of this to-do are in French, so a draft that answers them is in French too', message[-900:])
                 self.assertNotIn('{', i18n.last_line(True))
                 self.assertLess(len(i18n.last_line(True, 'French')), 700)  # it goes with every run
+                for reply in i18n.ONLY_REPLY:
+                    self.assertLess(len(i18n.last_line(True, 'French', reply=reply)), 700)
         self.do('UPDATE events SET body=?', 'ok')  # too short to tell
         self.do("UPDATE preparations SET status='queued',retry_at=NULL,started_at=NULL")
         self.assertNotIn('The messages of this to-do are in', self.step()['message'])

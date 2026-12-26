@@ -1449,8 +1449,10 @@ What the owner reads is in the dashboard's language, and a draft is in the langu
 and far above, the smallest models followed what they had read last instead. So a run's start message ends on it, in a few lines
 (`i18n.last_line`, in every language of the dashboard, in that language itself):
 
-- **The owner's text:** result, title, steps, questions and the answer in the chat in their language. Where they wrote something themselves,
-  their own message may change that.
+- **The owner's text:** result, title, steps, questions and the answer in the chat in their language. When they write to it in another language
+  than the dashboard's, told from their own words (`languages.written`), only the answer and its questions are in that one, and a last
+  line in it says so. The title and status stay in the dashboard's, so the list stays in one language. A few words that don't tell: the
+  message before counts, else the model goes by their message.
 - **A draft:** the language of the to-do's messages is named ("so a draft that answers them is in French too"), when it can be told for sure
   (`machine/search/languages.py`). Otherwise notes that describe someone's "short English emails" had a small model answer a French mail
   in English.

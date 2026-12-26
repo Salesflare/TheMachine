@@ -35,7 +35,7 @@ Before you write, the chat may offer up to three taps made from this to-do, like
 - About the thread, the people or the background: "What did they ask last time?"
 - To change the draft: "Make it shorter" or "Mention the new date".
 
-A question gets an answer and leaves the draft alone.
+A question gets an answer and leaves the draft alone. You get it in the language you write in, also when your dashboard is in another one. After only a few words, it can be in the dashboard's language.
 
 Snoozing the to-do, renaming it or making it a routine leaves the draft alone too. It stays until you send it, say you don't want it, or the to-do is done. With two drafts ready, changing one keeps the other.
 
