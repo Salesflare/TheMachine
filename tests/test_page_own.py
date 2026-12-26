@@ -38,8 +38,9 @@ class Own(unittest.TestCase):
     def made(self, db, name, moves):
         graph.save_board(db, {'name': name, 'stages': STAGES, 'about': 'Who tries it before launch'}, self.ago(90))
         for project, steps in moves.items():
+            node = f"project:{graph.project_id(db, project, self.ago(steps[0][0]))}"
             for back, stage in steps:
-                graph.set_stage(db, project, stage, 'owner', self.ago(back), board=name)
+                graph.set_stage(db, node, stage, 'owner', self.ago(back), board=name)
         return f"board/{db.execute('SELECT id FROM boards WHERE name=?', (name,)).fetchone()[0]}"
 
     def ago(self, days):
@@ -81,7 +82,7 @@ class Own(unittest.TestCase):
     def test_live_and_a_longer_period_than_was_kept(self):
         node, _ = self.page(*self.whole(self.board))
         with self.app.store.connect() as db:
-            graph.set_stage(db, 'Birch 365', 'Testing', 'owner', self.ago(0), board='Alpha testers')
+            graph.set_stage(db, f"project:{graph.project_id(db, 'Birch 365', self.ago(0))}", 'Testing', 'owner', self.ago(0), board='Alpha testers')
         numbers = self.act('read', id=node)['page']['blocks'][0]['tiles']
         self.assertEqual((numbers[1]['value'], numbers[4]['value']), (4, 1))
         page = self.act('shape', id=node, ops=[dict(op='period', days=60)])['page']
