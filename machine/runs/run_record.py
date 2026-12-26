@@ -12,7 +12,8 @@ reply comes in, so they outlive a change of runtime:
 - `run_inputs`: what the prompt was given, one row per reference with (kind, ref, version) columns: the to-do, the
   turn that started it, the to-do's messages at their version, and each part of the start message by name and hash.
   What it read of memory is in `memory_use` under the same run id, not repeated here: inputs() folds the two into
-  one list, so "what did this run have" has one answer. After 90 days an ended run's rows are packed into one row
+  one list, so "what did this run have" has one answer (without kind `said_in`: a message that went into it while it worked,
+  which it may not have read). After 90 days an ended run's rows are packed into one row
   (pack, from retention.compact), losslessly; input_rows reads both forms;
 - `run_turns`: the conversation in order: the start message as sent, the owner's chat messages, the replies, what
   the run asked, and a Stop. `text` passes journal_scrub as it is written and is sealed at rest. A turn without its text says why in
@@ -55,6 +56,7 @@ READS = 'own_transcript_reads'
 KEEP_DAYS = 60    # with keep_experience off: as memory_use, whose lines link a start to what it read
 SETTLE_DAYS = 2   # a run with no ending receipt after this long reads `unknown`, not `running`
 KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'summary', 'photo', 'voice')  # the last three: direct model calls (run_stamp.direct)
+SAID_IN = 'said_in'  # in run_inputs, not something the run was given: a message of the owner's that went into it while it worked (said_into), read or not
 ROLES = ('start', 'owner', 'reply', 'asked', 'stopped')
 # Why a turn has no text: the installed plugin doesn't report it; its days passed; a delete took it; nobody knows;
 # there is none for this kind of turn; a later release will keep it.
@@ -283,6 +285,19 @@ def unread(db, suggestion_id):
         AND trim(feedback)<>'' AND id NOT IN (SELECT decision_id FROM decision_annotations)
         AND created_at>coalesce((SELECT max(saved_at) FROM preparation_runs WHERE suggestion_id=?),'') ORDER BY created_at,rowid""",
                                          (suggestion_id, suggestion_id)) if 'decision:' + r[0] not in kept]
+
+
+def said_into(db, run_id, decision_id, suggestion_id, at):
+    """In the transaction of the message itself: it goes into this run (machine/store/steering.py takes)."""
+    add_input(db, run_id, SAID_IN, 'decision:' + str(decision_id), at, suggestion_id=suggestion_id)
+
+
+def unheard(db, run_id):
+    """The messages that went into this run and that no run was given yet, oldest first: (id, their words). None that did not go in."""
+    if not _has(db):
+        return []
+    into = dict(db.execute('SELECT ref,suggestion_id FROM run_inputs WHERE run_id=? AND kind=?', (str(run_id), SAID_IN)).fetchall())
+    return [row[:2] for row in unread(db, next(iter(into.values()))) if 'decision:' + row[0] in into] if into else []
 
 
 def unread_before(db, suggestion_id):
@@ -578,7 +593,7 @@ def inputs(db, run_id):
     promise, a record, a message...). memory_use stays the one log of memory reads, which every reader of "was this
     ever read" uses; this is the one answer to "what did this run have". [{'kind', 'ref', 'version', 'how', 'chars',
     'at', 'score'}]."""
-    out = [{**{k: r[k] for k in ('kind', 'ref', 'version', 'how', 'chars', 'at')}, 'score': None} for r in input_rows(db, run_id)]
+    out = [{**{k: r[k] for k in ('kind', 'ref', 'version', 'how', 'chars', 'at')}, 'score': None} for r in input_rows(db, run_id) if r['kind'] != SAID_IN]
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_use'").fetchone():
         out += [{'kind': 'memory.' + r[0], 'ref': r[1], 'version': '', 'how': r[2], 'chars': r[3], 'at': r[4], 'score': r[5]}
                 for r in db.execute("SELECT kind,row_id,how,chars,at,score FROM memory_use WHERE run_id=? AND run_id!='' ORDER BY id", (str(run_id),))]
