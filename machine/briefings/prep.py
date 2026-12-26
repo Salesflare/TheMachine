@@ -1166,6 +1166,20 @@ def body_text(fields, t, links=None, called=None):
     return body
 
 
+def with_news(body, news, t):
+    """A briefing its meeting got new messages on: the review's words about them come first, as what changed since, and the
+    briefing stays below (without it who they are, what was promised and Practice were gone). The last news replaces the news
+    before it: the review writes it knowing that. Text that is a briefing itself is taken as it is."""
+    heads, label = tuple(_label_heads(LABELS_1 + NEW_LABELS, t)), '**Changed since:** {}'
+    news = ' '.join(str(news or '').split())
+    if not news or news.startswith(heads):
+        return news or body
+    kept = str(body or '').split('\n\n')
+    if kept[0].startswith(tuple(_label_heads([label], t))):
+        kept = kept[1:]
+    return '\n\n'.join([t(label, news), *kept])[:BODY_CHARS]
+
+
 def moved(db, open_states, current):
     """Open briefing to-dos whose meeting moved or was canceled: [(suggestion_id, new start or None, key)]. A canceled
     or deleted meeting's to-do gets None (it closes)."""

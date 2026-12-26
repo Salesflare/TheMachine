@@ -261,8 +261,13 @@ class MeetingPrep(unittest.TestCase):
                 self.answer = dict(quote='Who signs the order form', answer='Yes, send it', missed='No signer yet.',
                                    stronger='Who should receive the order form?')
                 self.assertEqual(practice(), self.answer)
-                self.answer['quote'] = 'An invented deadline'
-                self.assertEqual(practice(), {})
+                # A capital, a period or an evened out space is still their words, shown as they stand; another word isn't
+                self.answer.update(quote='who signs the order form.', answer='yes send it.', missed='No signer yet. ' * 25)
+                self.assertEqual(practice(), {**self.answer, 'quote': 'Who signs the order form', 'answer': 'Yes, send it',
+                                              'missed': self.answer['missed'].strip()})
+                for wrong in ('An invented deadline', 'Who signs the form', 'Who signs the order forms', 'signs'):
+                    self.answer['quote'] = wrong
+                    self.assertEqual(practice(), {}, wrong)
                 # By voice: Talk live with the briefing's role-play and no tools; it only connects and ends, keeps no line
                 self.app._talk = talk_live.Talk({}, holder=lambda env: Held())
                 live = self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
@@ -289,7 +294,7 @@ class MeetingPrep(unittest.TestCase):
                 self.assertEqual(practice(), {})
                 with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
                     self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
-                self.assertEqual(len(self.prompts), 6)
+                self.assertEqual(len(self.prompts), 10)
 
     def test_a_meeting_passed_over_says_why_once_in_the_log_without_its_contents(self):
         self.add(meeting('g1', '10:00'))
@@ -371,6 +376,34 @@ class MeetingPrep(unittest.TestCase):
                 self.assertFalse(self.app.briefing_waits())
             self.app.meeting_prep_step()
             self.assertTrue(self.app.briefing_waits())
+
+    def test_new_messages_on_a_briefing_come_first_and_the_briefing_and_its_practice_stay(self):
+        asked = self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        self.answer['sources'] = [f'E{asked}']
+        self.add(meeting('g1', '10:00'))
+        self.app.config['meeting_practice'] = True
+        sid = self.run_pass()
+        made = next(c for c in self.cards() if c['id'] == sid)['body']
+
+        def news(key, words, ago):
+            new = self.mail('wmail', 'Sam Rivera <sam@globex.example>', words, ago)
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+                self.assertEqual(self.store.suggest(key, 'Prepare the price for Globex', words, [new], work=True, match=True, card_id=sid)['id'], sid)
+            card = next(c for c in self.cards() if c['id'] == sid)
+            self.assertIn(new, json.loads(card['event_ids']))
+            self.assertEqual(set(self.practices()), {sid})
+            return card['body']
+        self.assertEqual(news('n1', 'Sam finds the price too high.', 0.2), '**Changed since:** Sam finds the price too high.\n\n' + made)
+        self.assertEqual(news('n2', 'Sam wants 380 and a delivery date.', 0.1), '**Changed since:** Sam wants 380 and a delivery date.\n\n' + made)
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            self.assertIn('wants 380', self.app.meeting_practice_body(sid))  # practiced with it
+
+    def test_every_language_marks_only_the_label_of_a_briefings_part(self):
+        for path in sorted((ROOT / 'i18n').glob('*.json')):
+            strings = json.loads(path.read_text())
+            for key, words in strings.items() if isinstance(strings, dict) else ():
+                if key.startswith('**') and key.endswith(':** {}'):
+                    self.assertTrue(words.endswith('{}'), f'{path.name}: {key}')
 
     def test_a_to_do_that_covers_the_meeting_has_its_practice(self):
         """Made-up mails about a meeting: the review's to-do holds the meeting, so it gets no briefing. Practice is on that to-do."""

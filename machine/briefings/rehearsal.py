@@ -111,6 +111,17 @@ def line(value, limit):
     return value.strip() if isinstance(value, str) and len(value) <= limit else ''
 
 
+def passage(quoted, text):
+    """The passage of `text` that a reply quotes, in the text's own words, or ''. A small model often starts it with a capital,
+    ends it with a period or evens out a space; another word, or one left out, is no quote."""
+    if quoted and quoted in text:
+        return quoted
+    words = re.findall(r'\w+', quoted)
+    found = re.search(r'(?<!\w)' + r'\W+'.join(map(re.escape, words)) + r'(?!\w)', text, re.I) if len(words) > 1 else None
+    return found[0] if found else ''
+
+
+SHOWN = 500   # characters of a coaching field: asked for in fewer, but a longer one is no reason to show nothing
 TYPED = 3     # typed practice: three questions, then feedback
 SPOKEN = 8    # a spoken one (Talk) sends its last exchanges for feedback
 
@@ -159,13 +170,14 @@ Return {{}} if nothing specific is supported. {i18n.prompt_rule(language)}
 {talk_live.hearing(talk_live.spoken(language, args.get('languages')))[0] if args.get('voice') else ''}
 {json.dumps(data, ensure_ascii=False)}"""
     reply = model_reply.read(model(prompt))
-    quote = line(reply.get('quote'), 250)
-    if len(quote) < 10 or quote not in brief:
+    quote = passage(line(reply.get('quote'), SHOWN), brief)
+    if len(quote) < 10:
         return {}
     if finish:
-        answer = line(reply.get('answer'), 250)
-        missed, stronger = (line(reply.get(k), 300) for k in ('missed', 'stronger'))
-        if answer and any(answer in p['answer'] for p in pairs) and missed and stronger:
+        excerpt = line(reply.get('answer'), SHOWN)
+        answer = next(filter(None, (passage(excerpt, p['answer']) for p in pairs)), '')
+        missed, stronger = (line(reply.get(k), SHOWN) for k in ('missed', 'stronger'))
+        if answer and missed and stronger:
             return dict(quote=quote, answer=answer, missed=missed, stronger=stronger)
     else:
         question = line(reply.get('question'), 350)

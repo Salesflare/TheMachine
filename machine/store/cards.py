@@ -990,6 +990,8 @@ class CardsStore:
         closed, or a promise on it came due (reopen='due'); otherwise the signal is kept on it as evidence. With
         waiting_on an open card waits on someone else instead (wait_on_others)."""
         stamp, sid = now(), card['id']
+        if meeting_prep.is_briefing(card['dedupe_key']):
+            body = meeting_prep.with_news(card['body'], body, i18n.t)
         # The review's title; while the owner's own title holds (a rename) it waits in title_suggested for Reset.
         suggested, title = title, current_title(card, title)
         old_ids = browsing_refs.kept(db, json.loads(card['event_ids'] or '[]'))  # one kept before the rule goes; a new one is refused
