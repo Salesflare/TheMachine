@@ -15,3 +15,8 @@ async function askAct(b){const id=b.dataset.id,s=state.suggestions.find(x=>x.id=
 function chatFixed(i){const sep=html`<span class="learned-sep" aria-hidden="true">·</span>`,what=Array.isArray(i.line)?window.t(...i.line):String(i.text||''),
  line=i.from?window.t('Fixed: {}, from {}',what,i.from):window.t('Fixed: {}',what);
  return html`<div class="chat-event chat-learned chat-fixed${i.undone?html` gone`:''}"><span class="learned-acts"><span>${line}</span><span class="fixed-act">${sep}${i.undone?html`<span>${window.t('Undone')}</span>`:html`<button type="button" class="link" data-fixed-undo="${i.id}" aria-label="${window.t('Undo: {}',line)}">${window.t('Undo')}</button>`}</span></span></div>`}
+// Undo under what the chat fixed or learned
+async function chatUndo(b){const fixed=b.dataset.fixedUndo;b.disabled=true;
+ try{if(fixed)await sharePost('learning_undo',{id:Number(fixed)});else await sharePost('forget_fact',{id:Number(b.dataset.learnedUndo),undo:true});
+  toast(fixed?window.t('Undone.'):'Removed from what I’ve learned.');if(chat)chat.cursor=null;await chatPoll();refresh()}
+ catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}

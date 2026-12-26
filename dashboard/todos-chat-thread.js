@@ -200,7 +200,8 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  // A coding agent's job that is still going or waits on you: its live block from the card, with its buttons
  const live=s?.agent_job&&p.agent?s.agent_job:null;if(live)items.push({kind:'agentlive',at:Date.parse(live.updated_at||live.started_at)||Date.now()});
  if(live)for(let n=items.length-1;n>=0;n--)if(items[n].kind==='agent'&&items[n].id===live.id){items.splice(n,1);break}  // its latest answer
- items.sort((a,b)=>(a.at||0)-(b.at||0));
+ // What was said during a run stands where the run read it (read_at); one it hasn't read yet waits at the end (todos-chat-during.js)
+ const unread=self.chatUnread?.(items);items.sort((a,b)=>(a.read_at||a.at||0)-(b.read_at||b.at||0));
  // Repeated taps and runs of task-app snoozes share a line; open it for the original times and apps.
  const rows=[];for(const i of items){const l=rows.at(-1);if(i.kind==='event'&&l?.kind==='event'&&!!l.mine===!!i.mine&&(l.text===i.text||l.task_snooze&&i.task_snooze))l.taps.push(i),l.at=i.at;else rows.push(i.kind==='event'?{...i,taps:[i]}:i)}
  if(s?.routine_change)lazyIn('routinetodos')?routineChangeRow(s,rows):lazyRun('routinetodos',paintChat);  // todos-routine-change.js
@@ -273,7 +274,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   else if(i.kind==='routine')lazyIn('routines')?lazyIn('routinetodos')?push(i,chatRoutine(i)):lazyRun('routinetodos',paintChat):lazyRun('routines',paintChat);
   else if(i.kind==='rc')push(i,i.html);
   else if(i.kind==='you'){const to=i.to||'',via=i.private_context,label=via||(to&&to!==lastTo?'to '+to:'');lastTo=to;
-   push(i,html`<div class="chat-msg you">${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${via&&i.files?.length?html`<button type="button" class="link" data-private-remove="${i.files[0].id}">Remove file</button>`:''}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}
+   push(i,html`<div class="chat-msg you"${i.read_at?html` aria-live="off"`:''}>${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${via&&i.files?.length?html`<button type="button" class="link" data-private-remove="${i.files[0].id}">Remove file</button>`:''}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}
   else if(i.kind==='reply'){const ds=i.drafts||[],h=headline(i.text);
    const tab=n===tabAt?html`<a class="agent-file via-browser" href="${safeHref(state.browser_link||'#')}" target="_blank" rel="noopener" data-browser-show="${s.id}">View in Machine browser</a>`:'';
    // Stopped, and what the run learned, right under the reply's text: at its foot a bare note read as a label on
@@ -321,6 +322,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   const dots=raw(`<div class="bubble typing" ${note?'aria-hidden="true"':'role="status" aria-label="Working"'}><i></i><i></i><i></i></div>`);
   const aside=note||since?html`<span class="chat-live-note">${note?html`<span class="chat-live-say" title="${note}">${note}</span>`:''}${note&&since?html`<span aria-hidden="true"> · </span>`:''}${since?html`<span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</span>`:'';
   out.push(html`<div class="chat-msg machine chat-live">${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:html`<div class="chat-live-wait">${dots}${aside}</div>`}${chat.draft?html`<div class="chat-result current only-draft chat-writing" aria-live="off"><div class="chat-draft"><div class="chat-draft-head"><span>Draft</span></div><div translate="no">${chat.draft}</div></div></div>`:''}</div>`)}
+ if(unread)out.push(unread);
  // The run's side of the chat couldn't be read (the Gateway was slow or away) and nothing of it was loaded before:
  // said once the run is over, never as an aside under the typing dots; the next ask (a few seconds) tries again.
  if(chat.unavailable&&!chat.active)out.push(html`<p class="chat-note">I couldn’t load my replies just now. Trying again…</p>`);
@@ -356,12 +358,13 @@ function chatView(s,groups){const p=chatParts(s);
  <article id="task-${s.id}" class="chat-panel">${p.panel}</article><div class="chat-log" id="chat-log" aria-live="polite">${chatLog(s)}</div>
  <div class="chat-compose"><div class="notice-card offline-bar chat-offline" id="chat-offline" role="status"${netShown()?'':html` hidden`}>${netShown()?netHtml():''}</div><div class="chat-sheet" id="chat-sheet">${p.sheet}</div><div class="chat-status" id="chat-status">${chatStatus(s,p)}</div><div class="chat-picks" id="chat-picks"${chatPicksShown()?'':html` hidden`}>${chatPicks(s)}</div><p class="chat-drop-hint">Drop to add to your message</p><p class="chat-file-error" id="chat-file-error" role="alert" hidden></p><div class="chat-tray" id="chat-tray"${chatPending.length?'':html` hidden`}>${chatTrayHTML()}</div><div class="chat-box"><button type="button" class="chat-attach" data-chat-attach aria-label="Add files" title="Add files">${CLIP}</button><input type="file" id="chat-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="chat-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="Message" placeholder="${window.t('Ask or change something')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}${talkBtn()}<button type="button" class="chat-send chat-stop" data-chat-stop aria-label="Stop" title="Stop"${chat?.active?'':html` hidden`}>${STOP}</button><button type="button" class="chat-send" data-chat-send aria-label="Send" title="Send"${chat?.active?html` hidden`:''} disabled>${SEND}</button></div></div><div class="chat-model" id="chat-model">${cmPill('chat')}</div></div></div></div>`}
 function chatGrow(t){if(!t)return;t.style.height='34px';t.style.height=Math.min(160,Math.max(34,t.scrollHeight))+'px';chatSendState()}
-// While a reply runs, Stop takes the place of Send until something is typed or added (sending then replaces the run).
+// While a reply runs, Stop takes the place of Send until something is typed or added (sending then replaces the run); where
+// a message goes into the run instead (chat.steering), both are there (chatDuring, todos-chat-during.js).
 function chatSendState(){const t=$('#chat-input'),b=$('[data-chat-send]'),x=$('[data-chat-stop]');if(!t||!b)return;
  const has=!!t.value.trim()||chatPending.length>0,ready=chatPending.every(f=>f.state==='ok'),stop=!!chat?.active&&!has;
  // With Talk live here, an empty box shows the wave where Send goes (as Send has nothing to send then)
  const w=$('.chat-compose [data-talk]'),talkHere=!!w&&talkOk();if(w)w.hidden=!talkHere||has||stop;
- b.disabled=!has||!ready;b.hidden=stop||talkHere&&!has;if(x){x.hidden=!stop;if(!stop)x.disabled=false}}
+ b.disabled=!has||!ready;b.hidden=stop||talkHere&&!has;if(x){x.hidden=!stop;if(!stop)x.disabled=false}self.chatDuring?.(b,x,w)}
 // Files the owner added (machine/chat_files.py), on their message or on the to-do they made: images as pictures that open full
 // size (events-photos.js), the rest as chips; each by fileLabel, as on the to-do
 function chatAttHTML(fs){fs=fs||[];if(!fs.length)return '';const docs=fs.filter(f=>!/^image\//.test(f.type)),url=f=>'api/chat-file?id='+encodeURIComponent(f.id);

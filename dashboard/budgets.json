@@ -32,6 +32,7 @@
     "acctbill": 1230,
     "aitools": 1000,
     "atwork": 2050,
+    "during": 900,
     "aioffer": 1100,
     "aisource": 3550,
     "chatgptask": 3050,
@@ -168,7 +169,7 @@
     "talk": 21200,
     "voice": 5700,
     "practice": 4050,
-    "whatsnew": 7130,
+    "whatsnew": 7250,
     "trynext": 2150
   },
   "apps": {
