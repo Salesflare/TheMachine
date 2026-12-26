@@ -61,6 +61,7 @@ class ClaudePrint(unittest.TestCase):
         self.assertNotIn('Reply with OK.', args)
         self.assertEqual(seen['input'], 'Reply with OK.')
         self.assertFalse({'ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL'} & set(seen['env']))
+        self.assertEqual(seen['env']['DISABLE_PROMPT_CACHING'], '1')  # nobody asks anything after it: a plan would pay twice to keep it
         self.assertFalse(os.path.exists(seen['cwd']))  # an empty folder, gone afterwards
 
     def test_a_setup_token_sign_in_in_its_user_settings_is_handed_on_and_nothing_else(self):
