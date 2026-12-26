@@ -68,6 +68,7 @@ from machine.runs import note_history
 from machine.runs import result_files
 from machine.search import result_search
 import message_seal
+from machine.store import seal_all
 from machine.briefings import prep as meeting_prep
 from machine.knowledge import note_pages
 from machine.search import passages
@@ -890,7 +891,7 @@ class StoreCore:
         try:
             with self.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                changed = message_seal.protect(db) if protect else message_seal.unprotect(db) or {}
+                changed = seal_all.protect(db) if protect else seal_all.unprotect(db) or {}
                 if protect and message_seal.leftovers(db):
                     raise message_seal.SealError('Some message contents could not be sealed; nothing was changed')
             self.protected = bool(protect)

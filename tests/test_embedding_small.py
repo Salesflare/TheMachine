@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import message_seal
+from machine.store import seal_all
 from machine.graph import core as graph
 from machine.search import embeddings as emb, recall_index
 from machine.store import core, events
@@ -143,10 +144,10 @@ class Stored(unittest.TestCase):
             self.assertEqual({len(b) for b in before.values()}, {DIMS + 5})  # its own rows open them
             self.assertEqual({i: tuple(v) for i, v in graph.load_vectors(db, set(ids), SMALL).items()},
                              {i: tuple(emb.array.array('f', emb.unpack(b))) for i, b in before.items()})
-            message_seal.unprotect(db)
+            seal_all.unprotect(db)
         self.assertEqual(self.lengths(), {DIMS + 5})
         with store.connect() as db:
-            message_seal.protect(db)
+            seal_all.protect(db)
         self.assertEqual(self.lengths(), {DIMS + 5 + 38})
         with store.connect() as db:
             self.assertEqual({r[0]: r[1] for r in db.execute('SELECT event_id,vector FROM event_vectors')}, before)
