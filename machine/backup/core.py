@@ -1197,7 +1197,14 @@ def _lay_out(config_path, place, workspace=None, openclaw_home=None, home=None):
     return {'entries': entries, 'unreadable': unreadable, 'cut': cut}
 
 
-APART = {'lay_out': _lay_out, 'clear': _clear_here}  # what machine/backup/apart.py runs in a program of its own
+def _export(config_path, out, passphrase, keys, source, paths):
+    """moving.export, as the service has it done: (where the export is, its manifest)."""
+    from machine.export import moving  # noqa: PLC0415
+    path, manifest = moving.export(config_path, out, passphrase=passphrase, keys=keys, source=source, **paths)
+    return str(path), manifest
+
+
+APART = {'lay_out': _lay_out, 'clear': _clear_here, 'export': _export}  # what machine/backup/apart.py runs in a program of its own
 
 
 def before_change_copies(database, live=()):
