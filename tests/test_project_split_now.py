@@ -33,12 +33,12 @@ class SplitNow(Part):
             db.execute('INSERT INTO project_people(project_id,node_id,created_at) VALUES(1,?,?)', (person, NOW))
         self.build()
 
-    def split(self, rnd, pid=1, people=True):
+    def split(self, rnd, pid=1):
         """A split as the owner confirms it: two parts, some of it stays and some is taken off. Its id."""
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             _, found = project_split.items(db, f'project:{pid}')
-            keys = sorted(k for k in found if people or found[k]['kind'] != 'person')
+            keys = sorted(found)
             rnd.shuffle(keys)
             a, b, c = sorted(rnd.sample(range(1, len(keys)), 3)) if len(keys) > 3 else (1, 2, len(keys))
             names = [f'Part {rnd.randrange(10 ** 9)}' for _ in range(2)]
@@ -90,7 +90,7 @@ class SplitNow(Part):
 
     def test_undo_before_any_build(self):
         before = g.outputs(self.store)
-        split_id, _ = self.split(random.Random(2), people=False)  # Undo leaves a person moved by hand on the project by hand
+        split_id, _ = self.split(random.Random(2))
         self.undo(split_id)
         after = g.outputs(self.store)
         self.assertEqual([d for d in g.differences(after, before) if d[0] in ('graph_nodes', 'graph_links', 'graph_events')], [])

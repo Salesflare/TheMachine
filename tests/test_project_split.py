@@ -197,6 +197,26 @@ class ProjectSplit(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.act({'op': 'undo', 'split_id': done['split_id']})
 
+    def test_undo_leaves_who_was_there_by_hand_and_nobody_else(self):
+        hand = lambda pid=1: dict(db.execute('SELECT node_id,created_at FROM project_people WHERE project_id=?', (pid,)).fetchall())
+        with self.store.connect() as db:
+            before = hand()
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('person:ivo',?,?,0,1)", (self.routes, self.ago(2)))
+        self.assertEqual(set(before), {'person:mara'})  # Ivo is on it through his messages
+        for since in (False, True):  # and with someone the owner put on a new project since
+            found = self.propose()
+            parts = found['parts']
+            parts[1]['items'].append('p:person:ivo')
+            done = self.act({'op': 'apply', 'node_id': NODE, 'parts': [{**p, 'name': f"{p['name']} {since}"} for p in parts]})
+            new = int(done['projects'][0]['node_id'][8:])
+            with self.store.connect() as db:
+                self.assertEqual((set(hand(new)), set(hand(new + 1))), ({'person:mara'}, {'person:ivo'}))
+                if since:
+                    db.execute("INSERT INTO project_people(project_id,node_id,created_at) VALUES(?,'person:zoe',?)", (new, self.ago(0)))
+            self.act({'op': 'undo', 'split_id': done['split_id']})
+            with self.store.connect() as db:
+                self.assertEqual(hand(), {**before, **({'person:zoe': self.ago(0)} if since else {})})
+
 
 if __name__ == '__main__':
     unittest.main()

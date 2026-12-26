@@ -420,7 +420,11 @@ def _undo(db, row, original, steps, now):
                    'WHERE project_id=? AND event_id NOT IN (SELECT value FROM json_each(?))', (pid, new, json.dumps(steps.get('added') or [])))
         for card in db.execute('SELECT id,project_by FROM suggestions WHERE project=? COLLATE NOCASE', (p['name'],)).fetchall():
             graph.put_back_card_project(db, card['id'], original['name'], card['project_by'])
-        db.execute('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) SELECT ?,node_id,created_at FROM project_people WHERE project_id=?', (pid, new))
+        # not whom the split itself put there: one on the original by hand comes back below as they were, the others were on it
+        # only through their messages. One the owner put there since goes along
+        db.execute('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) SELECT ?,node_id,created_at FROM project_people WHERE project_id=? '
+                   'AND NOT (created_at=? AND node_id IN (SELECT value FROM json_each(?)))',
+                   (pid, new, row['created_at'], json.dumps([p for p, _ in steps.get('people') or ()])))
         graph.delete_project(db, 'project:' + str(new))
     db.executemany('DELETE FROM event_projects WHERE event_id=? AND project_id=?', [tuple(r) for r in steps.get('joined') or ()])
     db.executemany('INSERT OR REPLACE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', [tuple(r) for r in steps.get('labels') or ()])
