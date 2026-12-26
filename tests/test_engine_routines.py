@@ -121,13 +121,13 @@ class Routines(test_own_loop.Base):
                     self.doCleanups()
 
     def killed(self, at, kills):
-        left, thinking = [kills], threading.Event()
+        left, thinking, gone = [kills], threading.Event(), threading.Event()
 
         def answer(handler, body):
             had = [json.loads(i['arguments'])['action'] for i in body['input'] if i['type'] == 'function_call']
             if at == str(len(had)) and left[0]:
                 thinking.set()
-                time.sleep(3)  # longer than a busy computer takes to kill the app: an answer that got through first loses nothing
+                gone.wait(30)  # an answer that got through before the kill would lose nothing
             return [calls('events', 1, query='deals', limit=5)] if not had else [calls('events', 2, query='chairs', limit=5)] if len(had) == 1 else \
                 [calls('routine_result', 3, text=f'Two deals, answer {len(fake.asked)}', name='Open deals')]
         fake = FakeModel(*[answer] * 40)
@@ -137,14 +137,23 @@ class Routines(test_own_loop.Base):
         marks, results = self.folder / 'marks', []
         while True:
             thinking.clear()
+            gone.clear()
             marks.unlink(missing_ok=True)
             program = subprocess.Popen([sys.executable, '-W', 'ignore', __file__, 'app', str(self.folder)], env={**os.environ, 'ASSISTANT_CONFIG': str(self.folder / 'app.json')})
             until = time.monotonic() + 30
             while time.monotonic() < until and program.poll() is None:
                 if left[0] and (thinking.is_set() or marks.exists() and at in marks.read_text().split()):
+                    # A kill before the run's first item is on disk finds nothing begun: the run starts afresh and no try is counted.
+                    # Nothing a routine does can come before that item. So the first kill waits for it, the second for "went on once".
+                    if at.isdigit() and not self.rows(app, 'SELECT 1 FROM runtime_runs r JOIN runtime_items i ON i.run_id=r.id WHERE r.status IS NULL AND r.resumed=%d' % (kills - left[0])):
+                        time.sleep(0.005)
+                        continue
                     left[0] -= 1
-                    time.sleep(0.05)
+                    if not at.isdigit():
+                        time.sleep(0.05)  # somewhere in the lookup or the save
                     program.send_signal(signal.SIGKILL)
+                    program.wait(30)
+                    gone.set()
                     break
                 time.sleep(0.005)
             program.wait(30)
