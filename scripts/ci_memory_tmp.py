@@ -8,6 +8,7 @@ disk while half its processors were free. Six slots share that server's memory, 
 - while it runs: programs and files together within SPARE_MB of the slot's own limit (5 GB) stop it too, with the biggest
   programs and their test files. At the limit itself the kernel kills one and systemd ends the slot: GitHub then only says
   that the runner lost communication, and the log is gone. scripts/test.py starts no new file long before that."""
+import math
 import os
 import shutil
 import signal
@@ -129,7 +130,7 @@ def main(command, place=PLACE, limit=LIMIT_MB, free=free_mb, pause=2.0, slot=slo
               'word (scripts/ci_memory_tmp.py).', flush=True)
         return 1
     if over:
-        print(f"::error::The tests' temporary files took {peak:.0f} MB of memory, more than the {limit} MB limit "
+        print(f"::error::The tests' temporary files took {math.ceil(peak)} MB of memory, more than the {limit} MB limit "
               '(scripts/ci_memory_tmp.py), so the tests were stopped. The last files started are in the log above: one of '
               'them writes far more than the others.', flush=True)
         return 1
