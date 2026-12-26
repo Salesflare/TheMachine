@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText,readCatalog} from './i18n-catalog.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Connections, Code, Codex (codex_signin.py): Codex signs in with its own device code, shown right in the form with
+// Connections, Code, Codex (machine/agents/codex_signin.py): Codex signs in with its own device code, shown right in the form with
 // OpenAI's page, never a command to type. A hosted Machine's control plane runs that sign-in on its server (POST
 // /_machine/connect, followed by /_machine/connect-state, like GitHub); a self-hosted Machine runs it itself
 // (codex_signin, codex_signin_state). The tile says whether Codex is signed in. In Dutch every line reads Dutch.

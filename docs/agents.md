@@ -77,7 +77,7 @@ Codex and Claude Code**.
 - **Codex, On your Machine** (the default): press **Connect Codex** on the setup page, or **Get a code** under
   Connections, **Code**, **Codex** on the dashboard. Your server runs `codex login --device-auth` and the page shows
   the code to enter on OpenAI's page. Nobody types a command. Jobs then run on your hosted Machine as ordinary local
-  Codex jobs. A self-hosted Machine runs the same sign-in itself from Connections (`codex_signin.py`).
+  Codex jobs. A self-hosted Machine runs the same sign-in itself from Connections (`machine/agents/codex_signin.py`).
 - **Codex, On my computer** (under **Other ways**): the job runs on your own computer, which needs The Machine installed
   and paired with your account (Account page, Fleet, pair a Machine) and `codex login` done there.
   - Your hosted Machine hands the brief to the Network with only a ticket's sha256 (`dispatch`). The brief is end to end:

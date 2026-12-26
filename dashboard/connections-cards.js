@@ -189,7 +189,7 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  connCatsSig=sig;if(newExtra){connExtraSig=sx;connExtra=extra;drawConnectors()}if(newCats||newExtra)renderHealthTabs()
  const tiles=connTiles.get(connShown)||[],have=(state.connectors||[]).some(c=>healthGroup(c)===connShown)||extra.some(e=>e.g===connShown);
  connectDraw(box,'grid',html`${connectList.saveable||connectList.manage_url?'':html`<p class="sub-note">Pick a source to connect.${html` This service can’t save its settings: use <code>assistant connect</code> in a terminal.`}</p>`}${tiles.length?list(have?t('Add another'):'',tiles):''}`)}
-// Codex (codex_signin.py): its own tile. It signs in with Codex's own device code, shown here: a hosted Machine's control
+// Codex (machine/agents/codex_signin.py): its own tile. It signs in with Codex's own device code, shown here: a hosted Machine's control
 // plane runs that sign-in on its server (POST /_machine/connect, like GitHub), a self-hosted Machine runs it itself.
 const CODEX_DEVICE=/^https:\/\/auth\.openai\.com\/codex\/device[\w/.-]*$/;
 const codexSource=()=>({name:'codex',service:'codex',label:'Codex',broker:true,connected:connectList?.codex?.status==='connected'?1:0,...(connectList?.manage_url?{hosted_signin:'codex'}:{signin:'codex'})});
