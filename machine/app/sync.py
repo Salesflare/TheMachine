@@ -1158,7 +1158,8 @@ class SyncApp:
                         more = more and empty_rounds < OWN_EMPTY_LIMIT
                     if more:
                         fast = True
-                        delay = account.get('poll_seconds', 3600) if service == 'x' else 30 if service == 'linkedin' else 0 if source else 5
+                        delay = account.get('poll_seconds', 3600) if service == 'x' else 30 if service == 'linkedin' else \
+                            self.slack_lane_turn(account, source, state) if source else 5
                     elif service == ticktick.SERVICE:
                         if not completion_only:
                             full_due = time.monotonic() + delay

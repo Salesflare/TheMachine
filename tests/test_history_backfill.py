@@ -22,6 +22,7 @@ from machine.sources import ms_graph  # noqa: E402
 from machine.store import graph_history  # noqa: E402
 from machine.app import history as app_history  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
+from machine.sources import read_gaps  # noqa: E402
 from machine.store import history  # noqa: E402
 
 FREE_DISK = app_history.free_disk  # the real one: the tests below patch it out
@@ -682,7 +683,7 @@ class FakeSlackClient:
         return self.pages[(method, params['channel'], params.get('ts'), params.get('cursor'))]
 
 
-class SlackHistory(Base):
+class SlackSetUp(Base):
     """Slack's year of history: the collector's own conversations only, newest first, a page at a time in a slow lane
     that never takes a minute the collector wants, resting on a 429 and going on from its saved cursor."""
     accounts = [SLACK]
@@ -709,6 +710,8 @@ class SlackHistory(Base):
         self.app.collector_rest_until = {'slack': app_history.time.monotonic() + 300}
         gap = mock.patch.object(app_history, 'SLACK_GAP_SECONDS', 0); gap.start(); self.addCleanup(gap.stop)
 
+
+class SlackHistory(SlackSetUp):
     def test_a_year_of_its_own_conversations_newest_first_then_thread_replies(self):
         self.first_look_over()
         for _ in range(5):
@@ -804,6 +807,89 @@ class SlackHistory(Base):
         with mock.patch.object(client, 'slot_wait', return_value=0):
             self.assertEqual(client.limited_wait(), 0)
         self.assertTrue(client.limited_lock.acquire(blocking=False)); client.limited_lock.release()
+
+
+class SlackBusyWorkspace(SlackSetUp):
+    """A workspace where something is always due: the collector reads again at once each time. Its real client and the real
+    import steps on one clock, as the service runs them: the collector rests as told, and a step comes every 20 seconds."""
+
+    def run_for(self, hours, round=180, turn=True, asked=False):
+        start = dt.datetime.fromisoformat(NOW)
+        clock = [start.timestamp()]
+        reads = {'live': [], 'history': []}
+        client = a.Slack({}, SLACK)
+        client.round, client.slots, client.slot = round, round // 60, 1
+        who = ['live']
+        def page(method, params):
+            client.pace(method)
+            reads[who[0]].append(clock[0] - start.timestamp())
+            return {'messages': [], 'response_metadata': {'next_cursor': 'more'}}
+        state = {'mode': 'incremental', 'channels': [{'id': 'D0SAM00001'}], 'scan': {}}
+        self.app.slack_sources, self.app.slack_turns = {'slack': client}, {}
+        with mock.patch('time.time', lambda: clock[0]), mock.patch('time.monotonic', lambda: clock[0]), \
+                mock.patch('time.sleep', lambda s: clock.__setitem__(0, clock[0] + s)), mock.patch.object(client, 'get', page), \
+                mock.patch.object(app_history, 'now', lambda: dt.datetime.fromtimestamp(clock[0], dt.timezone.utc).isoformat()), \
+                mock.patch.object(app_history, 'SLACK_GAP_SECONDS', 180), \
+                mock.patch.object(app_history, 'slack_read_asked', return_value=clock[0] if asked else None):
+            client.last_limited = client.last_call = clock[0] - 500
+            self.app.history_step()  # the list of conversations: no Slack call
+            while clock[0] < start.timestamp() + hours * 3600:
+                who[0], self.app.collector_resting = 'live', set()
+                page('conversations.history', {})
+                clock[0] += 1
+                rest = self.app.slack_lane_turn(SLACK, client, state) if turn else 0
+                end = clock[0] + rest
+                who[0], self.app.collector_resting, self.app.collector_rest_until = 'history', {'slack'}, {'slack': end}
+                while clock[0] + 20 < end:
+                    clock[0] += 20
+                    self.app.history_step()
+                clock[0] = max(clock[0], end)
+        return reads
+
+    def test_the_import_stood_still_and_now_gets_a_turn_now_and_then(self):
+        self.first_look_over()
+        before = self.run_for(2, turn=False)
+        self.assertEqual((len(before['history']), len(before['live'])), (0, 41))  # what happened: not one page in hours
+        after = self.run_for(4)
+        self.assertGreaterEqual(len(after['history']), 6)  # about one each half hour
+        self.assertGreaterEqual(len(after['live']), 70)  # the live reads keep the rest
+        both = sorted(after['live'] + after['history'])
+        self.assertGreaterEqual(min(b - a for a, b in zip(both, both[1:])), 65)  # and never two in Slack's minute
+
+    def test_a_long_round_in_a_shared_workspace_gives_one_turn_in_ten(self):
+        self.first_look_over()
+        reads = self.run_for(12, round=720)
+        self.assertGreaterEqual(len(reads['history']), 4)
+        self.assertGreaterEqual(len(reads['live']), 9 * len(reads['history']))
+
+    def test_no_turn_while_a_run_waits_on_a_read_or_nothing_is_left_to_import(self):
+        self.first_look_over()
+        self.assertEqual(self.run_for(2, asked=True)['history'], [])
+        client = mock.Mock(round=180, limited_wait=lambda: 100, limited_gap=lambda: 65)
+        state = {'mode': 'incremental', 'channels': []}
+        with self.store.connect() as db:
+            old = '2026-11-01T09:00:00+00:00'
+            history.save(db, 'slack', {'chats': []}, old, 5, old, True, 365)
+            self.app.slack_turns = {}
+            self.assertEqual(self.app.slack_lane_turn(SLACK, client, state), 0)  # all in
+            read_gaps.note(db, 'slack', old, NOW, old)
+        self.assertEqual(self.app.slack_lane_turn(SLACK, client, {**state, 'mode': 'bootstrap'}), 0)
+        with mock.patch.object(self.app, 'history_hold', return_value='review'):
+            self.assertEqual(self.app.slack_lane_turn(SLACK, client, state), 0)  # it could not use the turn
+        self.assertEqual(self.app.slack_lane_turn(SLACK, client, state), 185)  # a stretch an outage left out waits for the same lane
+        self.assertEqual(self.app.slack_lane_turn(SLACK, client, state), 0)  # one, then not again for a while
+
+    def test_the_collector_rests_as_long_as_the_turn_takes(self):
+        rests = []
+        class Stop:
+            def is_set(self): return bool(rests)
+            def wait(self, seconds): return self.is_set()
+        self.app.stop = Stop()
+        self.app.collector_rest = lambda account_id, seconds: rests.append(seconds)
+        with mock.patch.object(a.App, 'resume_wait', return_value=0), mock.patch.object(a.App, 'slack_lane_turn', return_value=265), \
+                mock.patch.object(a.App, 'sync_retrying', return_value={'mode': 'incremental', 'events': 0, 'more': True}):
+            self.app.collector(SLACK)
+        self.assertEqual(rests, [265])
 
 
 class TeamsHistory(Base):

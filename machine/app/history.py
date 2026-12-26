@@ -48,6 +48,7 @@ from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
+from machine.sources.slack import slack_read_asked
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -98,6 +99,7 @@ PASSAGE_GAP_SECONDS, PASSAGE_REST, PASSAGE_LOOK_GAP_SECONDS = 20, 10, 5
 # own page size for the connection, slack_limits) every SLACK_GAP_SECONDS, never in a minute the collector wants.
 SLACK_GAP_SECONDS = 180
 SLACK_WAIT_MAX = 60  # seconds a step may wait for the connection's minute of the round; longer: another step tries
+SLACK_TURN_SECONDS, SLACK_TURN_ROUNDS = 1800, 10  # a collector that never rests leaves the lane one read this often, and at most one in ten
 SLACK_THREADS_KEEP = 5000  # threads with replies queued for the walk's second pass
 MAIL, CALENDAR, WHATSAPP, CONNECTOR_HISTORY, kind = history.MAIL, history.CALENDAR, history.WHATSAPP, history.CONNECTOR_HISTORY, history.kind
 CALENDAR_WINDOW_DAYS = history.OLD_CAP_DAYS  # one calendar read spans at most this, as the deepest walk before "all" did
@@ -1078,6 +1080,25 @@ class HistoryApp:
         if not state['cursor']:
             state.update(**({'threads': state['threads'][1:]} if thread else {'chats': state['chats'][1:]}))
         return kept, found_oldest, not state['chats'] and not state['threads']
+
+    def slack_lane_turn(self, account, source, state):
+        """Seconds the collector rests before its next read although more is due, or 0. The slow lane (history_slack) only
+        reads while the collector rests, and in a busy workspace something is always due: its reads followed each other
+        for hours and older messages stood still (2026-12-26). Once in SLACK_TURN_SECONDS (SLACK_TURN_ROUNDS rounds in a
+        shared workspace) the lane gets the next minute. Never during a first import, or while a run waits on a read."""
+        every, turns, aid = max(SLACK_TURN_SECONDS, SLACK_TURN_ROUNDS * source.round), self.__dict__.setdefault('slack_turns', {}), account['id']
+        if state.get('mode') != 'incremental' or time.monotonic() - turns.get(aid, float('-inf')) < every \
+                or any(slack_read_asked(aid, c) is not None for c in state.get('channels') or ()):
+            return 0
+        days = self.history_depths().get(aid)
+        with self.store.connect() as db:
+            found = history.get(db, aid)
+            gaps = [r[0] for r in db.execute('SELECT updated_at FROM read_gaps WHERE done_at IS NULL AND account_id=?', (aid,))]
+        waits = gaps or days and not (found and found['done_at'] and (found['depth_days'] or 0) >= days)
+        if not waits or max([found['updated_at'] if found else '', *gaps]) > history.before(now(), every / 86400) or self.history_hold():
+            return 0
+        turns[aid] = time.monotonic()
+        return source.limited_wait() + source.limited_gap() + STEP_GAP_SECONDS
 
     def mail_page(self, source, params, state):
         """The page of the mailbox's list the walk is at, or None when its page token is refused (an IMAP folder the
