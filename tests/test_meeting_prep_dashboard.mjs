@@ -69,7 +69,7 @@ try{
   // Talk live without a microphone or OpenAI: a silent stream, and a connection whose data channel the test speaks through
   await context.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>new AudioContext().createMediaStreamDestination().stream;
    window.RTCPeerConnection=class{addTrack(){}createDataChannel(){const dc={sent:[],readyState:'open',send:m=>dc.sent.push(JSON.parse(m)),close(){}};return window.practiceDc=dc}
-    async createOffer(){return{sdp:'v=0 offer'}}async setLocalDescription(){}async setRemoteDescription(){setTimeout(()=>window.practiceDc.onopen())}iceGatheringState='complete';close(){}}});
+    async createOffer(){return{sdp:'v=0 offer'}}async setLocalDescription(){}async setRemoteDescription(){window.practiceDc.up=true;setTimeout(()=>window.practiceDc.onopen())}iceGatheringState='complete';close(){}}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto(base);const todo=page.locator('#task-'+ID);await todo.locator('.body').waitFor();
   assert.equal(await todo.locator('h3').innerText(),TITLE);
@@ -107,12 +107,16 @@ try{
   await d.locator('[data-finish]').click();await d.getByText(/The list still/).waitFor();
   assert.deepEqual(practice.at(-1).pairs,[{question,answer:'Yes, send it.'}]);
   if(shots)await page.screenshot({path:`${shots}/feedback-${width}x${height}-${scheme}.png`});
+  assert.equal(await d.getByText('Sam Rivera').count(),0,'no loose quote under the advice');
+  // Once more, from the same goal, with nothing of the first round in it
+  await d.getByRole('button',{name:'Practice again'}).click();assert.equal(await d.locator('textarea').inputValue(),'Get a launch date');
+  await d.locator('[data-next]').click();await d.getByText(question).waitFor();assert.deepEqual(practice.at(-1).pairs,[]);
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   // By voice: Talk live plays the other side; its lines stay in this dialog, labeled, and only feedback goes back
   talks.length=0;await todo.locator('[data-practice]').click();
   await d.locator('textarea').fill('Get a launch date');
   if(shots)await page.screenshot({path:`${shots}/start-${width}x${height}-${scheme}.png`});
-  await d.locator('[data-live]').click();await d.getByText('Listening…').waitFor();
+  await d.locator('[data-live]').click();await d.getByText('Live',{exact:true}).waitFor();
   const {client,...began}=talks[0][1];assert.match(client,/^[a-f0-9]{32}$/);assert.deepEqual([talks[0][0],began],['talk_start',{suggestion_id:ID,practice:true,goal:'Get a launch date',languages:['en-US']}]);
   assert.deepEqual((await page.evaluate(()=>practiceDc.sent)).map(m=>m.type),['session.update','response.create']);
   assert.deepEqual(await page.evaluate(()=>practiceDc.sent[0].session.tools),[]);
@@ -128,10 +132,10 @@ try{
   assert.deepEqual(talks.map(([a])=>a),['talk_start','talk_offer','talk_end'],'never talk_line: nothing is kept');
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   // On GPT-Live: the session is the service's, the voice is told to begin, and pieces of speech make the lines
-  const voice=async()=>{talks.length=0;await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Get a launch date');await d.locator('[data-live]').click();await d.getByText('Connecting…').or(d.getByText('Listening…')).waitFor()};
+  const voice=async()=>{talks.length=0;await todo.locator('[data-practice]').click();await d.locator('textarea').fill('Get a launch date');await d.locator('[data-live]').click();await d.getByText('Connecting…').or(d.getByText('Live',{exact:true})).waitFor()};
   live='up';await voice();await page.waitForFunction(()=>window.practiceDc?.onmessage&&!practiceDc.sent.length);
   const tell=e=>page.evaluate(m=>practiceDc.onmessage({data:JSON.stringify(m)}),e),piece=(who,delta)=>tell({type:`session.${who}_transcript.delta`,delta});
-  await page.waitForFunction(()=>true);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
+  await page.waitForFunction(()=>true);await tell({type:'session.started'});await d.getByText('Live',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>practiceDc.sent),[{type:'session.instructions.append',delegation_id:null,content:'Begin now, in English'}]);
   for(const [who,...said] of [['output','When do ','you ','open?'],['input','In ','May.'],['output','Why ','then?']])for(const x of said)await piece(who,x);
   for(const line of ['Simulation: When do you open?','You: In May.','Simulation: Why then?'])await d.getByText(line,{exact:true}).waitFor();
@@ -141,13 +145,21 @@ try{
   assert.equal(await page.evaluate(()=>practiceDc.sent.at(-1).type),'session.close');
   assert.deepEqual(talks.map(([a])=>a),['talk_start','talk_offer','talk_end']);
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
-  live='down';await voice();await d.getByText('Listening…').waitFor();  // it couldn't start: the other voice, without a word about it
+  // A start that stays silent, also after a "hello?", is said within seconds, with a way to start over
+  live='up';await page.evaluate(()=>{window.practiceDc=null});await voice();await page.waitForFunction(()=>window.practiceDc?.up);await tell({type:'session.started'});await d.getByText('Live',{exact:true}).waitFor();
+  await page.clock.fastForward(4000);await piece('input','Hello?');await page.clock.fastForward(4000);assert.equal(await d.getByText('The simulation stayed silent.').count(),0);
+  await page.clock.fastForward(2500);await d.getByText('The simulation stayed silent.').waitFor();assert.ok(await fits(page));assert.equal(await d.locator('button.primary').count(),1);
+  if(shots)await page.screenshot({path:`${shots}/silent-${width}x${height}-${scheme}.png`});
+  await page.evaluate(()=>{window.practiceDc=null});await d.getByRole('button',{name:'Try again'}).click();await page.waitForFunction(()=>window.practiceDc?.up);await tell({type:'session.started'});await piece('output','When do you open?');
+  await page.clock.fastForward(20000);assert.equal(await d.getByText('Live',{exact:true}).count(),1,'once it spoke, a pause is the person thinking');
+  const over=talks.length;await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});while(talks.length===over)await new Promise(r=>setTimeout(r,20));
+  live='down';await voice();await d.getByText('Live',{exact:true}).waitFor();  // it couldn't start: the other voice, without a word about it
   assert.deepEqual(talks.map(([a,x])=>a+(x.old?' old':'')),['talk_start','talk_offer','talk_end','talk_start old','talk_offer']);
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   // On a hosted Machine: the question about Azure first, and nothing starts before the answer. Ended from there, it says why
   live='ask';talks.length=0;await todo.locator('[data-practice]').click();await d.locator('[data-live]').click();await d.getByText(ASK).waitFor();
   assert.ok(!talks.some(([a])=>a==='talk_offer'));assert.ok(await fits(page));assert.equal(await d.locator('[data-next]').count(),0);if(shots)await page.screenshot({path:`${shots}/ask-${width}x${height}-${scheme}.png`});
-  await page.evaluate(()=>{window.practiceDc=null});await d.locator('[data-ok]').click();await page.waitForFunction(()=>window.practiceDc?.onmessage);await tell({type:'session.started'});await d.getByText('Listening…').waitFor();
+  await page.evaluate(()=>{window.practiceDc=null});await d.locator('[data-ok]').click();await page.waitForFunction(()=>window.practiceDc?.onmessage);await tell({type:'session.started'});await d.getByText('Live',{exact:true}).waitFor();
   assert.equal(talks.find(([a,x])=>a==='talk_start'&&x.agreed)?.[1].practice,true);
   // The month runs out after something was said: feedback stays open, and no word about typing
   // Both at once for a moment, as they do: each one's sentence stays whole, so the feedback is on the whole answer
@@ -191,7 +203,7 @@ try{
   await todo.locator('[data-practice]').click();const d=page.locator('#practice[open]');await d.locator('[data-next]').click();
   await d.locator('textarea').fill('Yes, send it.');await d.locator('[data-next]').click();await d.getByText('of 3').waitFor();
   await d.locator('textarea').fill('We train them.');await d.locator('[data-finish]').click();
-  await d.getByText('“Sam Rivera to send the list of store managers”',{exact:true}).waitFor();
+  await d.getByRole('button',{name:'Practice again'}).waitFor();assert.equal(await d.getByText('Sam Rivera').count(),0);
   if(shots)await page.screenshot({path:`${shots}/cover-feedback-${width}-${scheme}.png`});
   assert.equal(practice.at(-1).suggestion_id,COVER.id);await context.close()}
  // In every language the row's links stay whole, clear of Chat, and one that doesn't fit goes on a line of its own under Details

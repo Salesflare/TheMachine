@@ -763,6 +763,31 @@ class MeetingPrep(unittest.TestCase):
         self.assertEqual([p['what'] for p in found['people'][0].get('open_promises', [])], ['the pilot plan'])
         self.assertNotIn(home, found['promises'])
 
+    def photos(self):
+        """A pilot mail, and one the review made a Personal to-do from, with a promise it placed nowhere."""
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        asked = self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Do you have two photos of the street party for the flyer?', 3)
+        self.promise(asked, 'photos for the flyer')
+        self.todo('photos', 'Send Sam the street-party photos', asked, personal=True)
+        return asked
+
+    def todo(self, key, title, event_id, **area):
+        with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            self.store.suggest(key, title, 'Sam asked.', [event_id], **area)
+
+    def test_a_personal_matter_on_the_work_mailbox_stays_out_of_a_work_briefing(self):
+        self.photos()
+        found = self.found()
+        sam = found['people'][0]
+        self.assertEqual((sam.get('open_todos'), sam.get('open_promises'), found['promises']), (None, None, {}))
+        self.assertEqual([m['text'] for m in self.said(found)], ['Can the pilot start in December?'])
+
+    def test_a_mail_about_work_too_stays_in_a_work_briefing(self):
+        self.todo('order', 'Send Sam the order form', self.photos(), work=True)
+        found = self.found()
+        self.assertEqual(found['people'][0]['open_todos'], ['Send Sam the order form'], 'never the Personal to-do itself')
+        self.assertEqual(len(self.said(found)), 2)
+
     def test_a_chats_source_is_its_newest_message_and_an_older_one_is_none(self):
         ids = self.chat(('2026-11-08T09:00', 'Sam R', 'Can we start in December?'), ('2026-11-08T09:01', None, 'Let me check'))
         old = self.chat(('2026-09-08T09:00', 'Sam R', 'Who signs?'), ('2026-09-08T09:01', None, 'I do'), table=meeting_prep.HISTORY)
