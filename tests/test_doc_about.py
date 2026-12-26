@@ -406,6 +406,21 @@ class Changed(unittest.TestCase):
             self.assertEqual(doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about), 1)
         self.assertEqual((self.do(waiting), self.kept()), ([(0,)], self.full()))
 
+    def test_without_a_slot_round_after_round_one_waits_for_it_and_the_line_counts(self):
+        self.start()
+        self.notes(('Ann Marsh', 'Second call.', ''))
+        look = lambda: doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about)
+        busy = steps_apart.Busy('openclaw', 0)
+        with mock.patch.object(steps_apart, 'run', side_effect=busy), mock.patch.object(steps_apart.time, 'sleep') as slept, \
+                self.assertLogs('personal-assistant', 'INFO') as log:
+            self.assertEqual([look() for _ in range(steps_apart.PATIENT)], [0] * steps_apart.PATIENT)
+            slept.assert_not_called()
+        self.assertEqual([line.rsplit('=', 1)[1] for line in log.output], ['1', '2', '3'])
+        with mock.patch.object(steps_apart, 'run', side_effect=[busy, busy, None]), mock.patch.object(steps_apart.time, 'sleep') as slept:
+            self.assertEqual(look(), 1)
+        self.assertEqual(slept.call_args_list.count(mock.call(1)), 2)
+        self.assertEqual((steps_apart._missed, self.kept()), ({}, self.full()))
+
     def test_it_makes_way_for_a_do_it_and_goes_on_later(self):
         self.start()
         self.notes(*((f'Ann Marsh {n}', '', '') for n in range(5)))

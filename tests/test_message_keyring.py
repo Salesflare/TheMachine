@@ -25,6 +25,7 @@ import browser_login
 from machine.sources import mail_grants
 import message_keyring
 import message_seal
+from machine.backup import apart
 from machine.export import moving
 import machine.main as machine_main
 import machine.web.waiting as machine_web_waiting
@@ -129,6 +130,31 @@ class Keyring(unittest.TestCase):
         self.assertEqual(browser_login.LoginStore(self.data).get('example.invalid')['password'], 'throwaway-password')
 
     # ------------------------------------------------------------ moving there
+
+    @unittest.skipUnless(sys.platform == 'linux' and shutil.which('openssl'), 'Linux, with openssl for an export')
+    def test_an_export_by_the_program_apart_finds_the_key_in_the_keyring(self):
+        """Its own process (machine/backup/apart.py), with an empty runtime folder that is not the usual one and a session bus
+        of another name: stand-ins for secret-tool and busctl answer only there."""
+        self.moved()
+        self.reboot()
+        tools, bus = Path(self.temp.name) / 'tools', 'unix:path=/somewhere/else'
+        tools.mkdir()
+        where = f'[ "$DBUS_SESSION_BUS_ADDRESS" = "{bus}" ] && [ "$XDG_RUNTIME_DIR" = "{os.environ["XDG_RUNTIME_DIR"]}" ] || exit 1\n'
+        for name, answer in (('busctl', 'echo \'{"data": [["/item"], []]}\''), ('secret-tool', 'echo ' + base64.b64encode(self.key).decode())):
+            (tools / name).write_text('#!/bin/sh\n' + where + answer + '\n')
+            (tools / name).chmod(0o700)
+        os.environ.update(PATH=f'{tools}{os.pathsep}{os.environ["PATH"]}', DBUS_SESSION_BUS_ADDRESS=bus)
+        config, home = self.data / 'config.json', Path(self.temp.name) / 'home'
+        home.mkdir()
+        config.write_text(json.dumps({'database': str(self.path), 'accounts': [{'id': 'acct', 'service': 'gmail'}]}))
+        given = str(config), str(home / 'out'), 'four quiet otters swim', False, 'local', {n: str(home) for n in ('workspace', 'openclaw_home', 'home')}
+        path, manifest = apart.run('export', *given)
+        self.assertTrue(Path(path).is_file())
+        self.assertGreater(manifest['parts']['messages']['rows'], 0)
+        self.reboot()
+        os.environ['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nobody/there'
+        with self.assertRaises((apart.Failed, moving.MoveError)):  # the stand-ins do decide: no key there, no export
+            apart.run('export', *given)
 
     def test_the_move_checks_each_step_and_the_file_goes_last(self):
         mark = self.moved()
