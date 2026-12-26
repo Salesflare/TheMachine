@@ -141,6 +141,12 @@ def fields(found):
     return {k: v for k, v in found.items() if k not in ('name', 'from', 'people')}
 
 
+def named(step):
+    """A ready step in a few words for the model: "email to sam@example.com", 'finish "Confirm document cleanup"'."""
+    who = step.get('to_name') or ', '.join(step.get('to') or ())
+    return (f"{step['kind']} to {who}" if who else f"{step['kind']} \"{next_actions.label(step)}\"")[:120]
+
+
 def left_out(ready, given):
     """The ready steps a new result leaves out: each step given stands for one ready step at most, the
     one with its subject or place (step_target) first, else one to the same person. Other kinds than messages go by their kind."""

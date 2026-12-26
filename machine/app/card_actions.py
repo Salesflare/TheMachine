@@ -125,12 +125,12 @@ def draft_stays(ready, args, outcome, action):
     if drop is not None and not isinstance(drop, bool):
         raise ValueError('drop_draft is true or false')
     if drop and 'next_actions' not in args and 'next_action' not in args and len(ready) > 1:
-        raise ValueError(f'This to-do has {len(ready)} drafts or steps, and drop_draft:true without next_actions takes them all off. Save again with next_actions '
+        raise ValueError(f'This to-do has: {"; ".join(map(reply_target.named, ready))}, and drop_draft:true without next_actions takes them all off. Save again with next_actions '
                          'holding those that stay, as they are now, or next_actions:[] when none does.')
     if drop is None and (given or state == 'waiting' or state not in ('answered', 'snoozed') and 'next_actions' in args):
-        what = ' and '.join(f"{a['kind']} step ({a.get('to_name') or ', '.join(a.get('to') or ()) or next_actions.label(a)})"[:120] for a in ready)
-        raise ValueError(f'This to-do still has its {what}, and this save leaves it out. Save again with drop_draft:false to leave it there, or with '
-                         'drop_draft:true when they no longer want it or did it themselves. reply and body say what is true after that.')
+        what = ' and '.join(map(reply_target.named, ready))
+        raise ValueError(f'This to-do still has: {what}. This save leaves that out. Save again with drop_draft:false to keep it, right when their message isn\'t about it, or '
+                         'with drop_draft:true when they said to skip it or did it themselves. reply and body say what is true after that.')
     return action if drop else {'kind': 'menu', 'actions': next_actions.actions(action) + ready}
 
 

@@ -48,6 +48,7 @@ from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
 from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, openclaw_use, run_status, staged_files
+from machine import reply_target
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1144,11 +1145,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def ready_line(self, job):
         """What the to-do has ready now, so the answer never speaks of a draft that isn't there."""
         try:
-            with self.store.connect() as db:kinds=[a['kind'] for a in action_effects.ready_steps(db,job['suggestion_id'])]
+            with self.store.connect() as db:ready=[reply_target.named(a) for a in action_effects.ready_steps(db,job['suggestion_id'])]
         except (sqlite3.Error, ValueError) as error:
             LOG.error('ready line error=%s',type(error).__name__)
             return ''
-        return '\n\nReady on this to-do now: '+(', '.join(kinds) or 'no draft or step')+'.'
+        return '\n\nReady on this to-do now: '+('; '.join(ready) or 'no draft or step')+'.'
 
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what

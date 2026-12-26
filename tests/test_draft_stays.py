@@ -126,7 +126,7 @@ class DraftStays(ChatSaves):
     def test_the_chat_message_says_what_is_ready(self):
         job = {'job_id': 'j', 'suggestion_id': self.sid}
         self.assertIn('leaves next_actions out keeps the drafts', preparation.chat_prompt(job))
-        self.assertIn(self.app.ready_line(job), '\n\nReady on this to-do now: email.')
+        self.assertIn(self.app.ready_line(job), '\n\nReady on this to-do now: email to sam@example.com.')
         self.save(self.turn('I called', 'chat-1'), outcome='answered', reply='Fine.', drop_draft=True)
         self.assertEqual(self.app.ready_line(job), '\n\nReady on this to-do now: no draft or step.')
 
