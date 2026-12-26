@@ -158,13 +158,18 @@ class Pages(unittest.TestCase):
     def test_a_frame_of_another_site_is_pressed_only_once_it_feels_the_mouse(self):
         # a busy computer brings the mouse to such a frame seconds late: a press before that arrived when nobody looked anymore,
         # and "no click was seen to arrive" then asked for a second one
-        self.open('/slow')
-        self.assertIn('+ pressed in time;', self.act('click', ref=self.ref('Slow button')))
-        never = re.search(r'\[(e\d+) button "Slow button"', self.open('/never'))[1]
-        with mock.patch.object(browser_chrome, 'LOAD', 0.6), mock.patch.object(self.b.chrome, 'mouse') as pressed:
-            said = self.act('click', ref=never)
-        self.assertIn('does not take the mouse yet. Nothing was pressed.', said)
-        pressed.assert_not_called()
+        def acts(path):  # each of them on a page of its own: the button by its reference, by its place, and dragged onto itself
+            for kind in ('click', 'clickCoords', 'drag'):
+                ref = re.search(r'\[(e\d+) button "Slow button"', self.open(path))[1]
+                x, y, *_ = self.b.chrome.point(self.b.tab, int(ref[1:]))
+                yield kind, {'click': {'ref': ref}, 'clickCoords': {'x': x, 'y': y}, 'drag': {'startRef': ref, 'endRef': ref}}[kind]
+        for kind, args in acts('/slow'):
+            with self.subTest(kind):
+                self.assertIn('+ pressed in time;', self.act(kind, **args))
+        for kind, args in acts('/never'):
+            with self.subTest(kind), mock.patch.object(browser_chrome, 'LOAD', 0.6), mock.patch.object(self.b.chrome, '_mouse') as pressed:
+                self.assertIn('does not take the mouse yet. Nothing was pressed.', self.act(kind, **args))
+                pressed.assert_not_called()
 
     def test_shadow_dom(self):
         said = self.open('/shadow')
