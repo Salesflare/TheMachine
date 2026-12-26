@@ -40,6 +40,7 @@ from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 from machine.engine import sessions as own_sessions
@@ -107,6 +108,23 @@ def owner_turn(db, suggestion_id, job_id):
     turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
+
+
+def draft_stays(ready, args, outcome, action):
+    """The next actions of a chat turn's save on a to-do with steps that wait for the owner (ready_steps): one that brings
+    none leaves them there, so an answer, a snooze or a routine never loses a draft. Gone when the to-do is finished or
+    the run says they no longer want it (drop_draft). Where leaving them out can mean either, the run is asked."""
+    state = (outcome or {}).get('state')
+    if not ready or state in ('done', 'already_done') or any(a['kind'] in next_actions.WAITING_KINDS for a in next_actions.actions(action)):
+        return action
+    drop = args.get('drop_draft')
+    if drop is not None and not isinstance(drop, bool):
+        raise ValueError('drop_draft is true or false')
+    if drop is None and (state == 'waiting' or state not in ('answered', 'snoozed') and 'next_actions' in args):
+        what = ' and '.join(f"{a['kind']} step “{' '.join(str(a.get('label') or a['kind']).split())[:60]}”" for a in ready)
+        raise ValueError(f'This to-do still has its {what}, and this save has none. Save again with drop_draft:false to leave it there, or with '
+                         'drop_draft:true when they no longer want it or did it themselves. reply and body say what is true after that.')
+    return action if drop else {'kind': 'menu', 'actions': next_actions.actions(action) + ready}
 
 
 def confirmed_step(db, suggestion_id, job_id):
@@ -407,7 +425,9 @@ class CardActionsApp:
             before={a.get('revision') for a in next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0] or 'null')}
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
             finishing=confirmed_step(db,args['suggestion_id'],args.get('job_id'))
+            ready=ready_steps(db,args['suggestion_id']) if turn and not early and not finishing and not args.get('send_now') and not args.get('do_now') else []
         wait_fields(args, outcome, turn)
+        action = draft_stays(ready, args, outcome, action)
         if not held:  # it says something was made, and nothing is there (machine/app/words_only.py): back to the run, once
             why=self.words_only(args,outcome,next_actions.actions(action),turn)
             if why:raise ValueError(why)

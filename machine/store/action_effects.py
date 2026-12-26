@@ -259,3 +259,16 @@ def forget_events(db, event_ids):
         part = ids[i:i + 500]
         gone += db.execute(f"UPDATE action_effects SET anchor_id=NULL WHERE anchor_kind='event' AND anchor_id IN ({','.join('?' * len(part))})", part).rowcount
     return gone
+
+
+NOT_TAKEN = "('failed','blocked','undone','needs_input','not_sent','retryable')"  # an action job that didn't take its step
+
+
+def ready_steps(db, suggestion_id):
+    """The to-do's own drafts and steps that still wait for the owner: not sent, done or refused by them. One waiting to
+    be sent counts: a new result cancels that send (prepare) and leaves the draft."""
+    row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    left = {r[0] for r in db.execute("SELECT revision FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','cancelled','paused')", (suggestion_id,))}
+    taken = {r[0] for r in db.execute(f"SELECT revision FROM action_jobs WHERE suggestion_id=? AND status NOT IN {NOT_TAKEN}", (suggestion_id,))} - left
+    return [a for a in next_actions.actions(row['next_action'] if row else None)
+            if a['kind'] in next_actions.WAITING_KINDS and a.get('revision') not in taken]
