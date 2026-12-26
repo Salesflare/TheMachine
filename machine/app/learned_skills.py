@@ -15,6 +15,7 @@ from machine.skills import learned as learned_skills
 import preparation_state
 from machine.skills import reads as skill_reads
 from machine import answer_size, cards
+from machine.app import words_rest
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
 from machine.learning import memory_use
@@ -204,7 +205,7 @@ class LearnedSkillsApp:
         reads = self.skill_reads_of(slug) if run and on else []
         if not reads:
             return fallback('this skill has none ready')
-        done, views, left, size = [], {}, [], 0
+        done, views, left, size, rest = [], {}, [], 0, []
         for r in reads:
             filled = skill_reads.fill(r['read'], inputs, r['limit'])
             if not filled:  # its input isn't on this to-do
@@ -216,16 +217,24 @@ class LearnedSkillsApp:
                 left.append(skill_reads.describe(r['read']))
                 continue
             new = [v for v in got.get('events') or () if v['id'] not in views]
-            if size + answer_size.size(new) > answer_size.room(REVIEW_PAGE_CHARS):  # too long: not shown, so not read
+            also = {k: got[k] for k in ('also_match', 'some_words') if got.get(k)}
+            if size + answer_size.size([new, also]) > answer_size.room(REVIEW_PAGE_CHARS):  # too long: not shown, so not read
                 self.run_reads.unmark(job, new)
                 left.append(skill_reads.describe(r['read']))
                 continue
-            size += answer_size.size(new)
+            size += answer_size.size([new, also])
             views.update((v['id'], v) for v in new)
+            rest.append((len(done), also, got))
             done.append({'read': skill_reads.describe(r['read']), 'event_ids': [v['id'] for v in got.get('events') or ()],
                          **({'already_read': got['already_read']} if got.get('already_read') else {}),
                          # more matched than one page holds: the rest, never dropped (event_page's continuation)
                          **({'remaining_event_ids': got['remaining_event_ids'], 'account_ids': filled['account_ids']} if got.get('remaining_event_ids') else {})})
+        named = set(views)  # what matched but isn't shown: each once, and none that another read shows
+        for n, also, got in rest:
+            for key, lines in also.items():
+                lines = [x for x in lines if words_rest.id_of(x) not in named]
+                named |= {words_rest.id_of(x) for x in lines}
+                done[n] |= {key: lines, key + '_note': got[key + '_note']} if lines else {}
         if not done:
             return fallback('none of its reads fit this to-do')
         memory_use.record(self.store, 'run', [['skill', slug, 'ran', None, size, 0]], job, run['suggestion_id'])

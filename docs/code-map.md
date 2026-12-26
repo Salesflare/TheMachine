@@ -364,6 +364,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     `history_text`), the owner's newest message in a chat turn (`said_text`), and marking the history read once that start is admitted (`start_history_read`).
   - `machine/app/tool_servers.py` (`ToolServersApp`): which tool servers a to-do's run starts without (`servers_left_out`)
     and how it gets one back (`tool_server_back`); `machine/store/tool_server_use.py` holds what was used and left out.
+  - `machine/app/words_rest.py`: what a search by words found beyond the messages it shows, one line each.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review
     found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` (with the newer messages in its conversations when they fit) adds what
     `events` returns for the messages it came from when they come whole within

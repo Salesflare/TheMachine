@@ -1052,7 +1052,13 @@ differently, the same topic in another source, an answer that already came in.
   in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)), and
   [Which order is better](#which-order-is-better) compares both on real use. Without embeddings
   it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
-  each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
+  each shown where they are (`embeddings.word_passages`). What matches beyond those (it finds up to 40) comes as one line
+  each under `also_match`, id, time, sender and subject: first the ones in a conversation of a message it shows, as a
+  correction usually is a reply, then the others, the newest first (`machine/app/words_rest.py`). A message the run read
+  already takes no place among the 12; `total` counts what is left without it. Where messages with every word are found, up
+  to 8 more lines come under `some_words`: from the same mail thread or with some of the words in their title, never older
+  than the oldest one found, the nearest titles first. They come from two quick lookups, not from ranking every match. A
+  search without `semantic` that reaches its limit says `more_match`. `account_ids:["all"]` searches
   every account (for `events` and `related` only).
 - **Around a message, and by structure.** `assistant_signals read_around` (`account_ids`, `event_id`, `before` and
   `after` up to 10) gives the messages just before and after one in its conversation (a mail thread, a chat, a Slack
