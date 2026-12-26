@@ -283,9 +283,9 @@ def round_(signin, state, now=None):
             if cleared and cursor.get('start') and cursor['start'] <= cleared:  # cleared there while it waited: not reopened
                 files[key] = {'cursor': reader.skip('erased'), 'at': now}
                 continue
-            nxt, record, _, error = reader.read_file(
+            nxt, record, _, error = reader.read_on(
                 tool, path, st, sid, cursor, cutoff, reader.PASS_BYTES, policy.get('leave_out') or (), (),
-                set((policy.get('jobs') or {}).get(tool) or ()), current=now, resume=entry.get('resume', 0) if not cursor else 0,
+                set((policy.get('jobs') or {}).get(tool) or ()), current=now, rest=0.25, resume=entry.get('resume', 0) if not cursor else 0,
                 cleared_at=(policy.get('cleared_at') or {}).get(tool) or '')
             if record is None:
                 waiting = waiting or bool(nxt.get('inflight'))
@@ -296,8 +296,7 @@ def round_(signin, state, now=None):
                 return True  # unreachable or signed out: every cursor stays where the Machine has it
             outcome, position = answer.get('outcome'), answer.get('position')
             if outcome in ACKED and isinstance(position, int) and position >= record['position']:
-                kept = {k: v for k, v in nxt.items() if k not in ('pending_since', 'last', 'turn_lines', 'shortened', 'read_pos')}
-                files[key] = {'cursor': {**kept, 'wire_pos': record['position'], 'pos': record['position']}, 'at': now}
+                files[key] = {'cursor': reader.settled(nxt, record['position']), 'at': now}
             elif outcome == 'out_of_order' and isinstance(position, int):
                 files[key] = {'resume': position, 'at': now}  # read again from where the Machine is
             elif outcome in ('erased', 'format'):

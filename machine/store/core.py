@@ -104,6 +104,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
     source_ids = set(source_ids)
     if source_ids and account in ('coding-claude', 'coding-codex'):
+        from machine.sources.coding_chats import parts  # a session's id stands for all its notes
+        source_ids |= {r['source_id'] for sid in source_ids if ':' not in sid for r in parts(db, account, sid)}
         _forget_coding_cursors(db, account, source_ids)
     removed = set()
     for source_id in source_ids:
@@ -150,6 +152,7 @@ def _forget_coding_cursors(db, account, source_ids, *, clear_at=None):
     from machine.sources.coding_chats import checkpoint_state, session_key
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
+    source_ids = {sid.partition(':')[0] for sid in source_ids}
     state = checkpoint_state(checkpoint(db, account))
     erased = state.setdefault('erased', {})
     if clear_at is not None:

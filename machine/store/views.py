@@ -57,7 +57,7 @@ from machine.chat import chat_result_files
 from machine.config import LOG, WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import browser_history, coding_chats, groups
+from machine.sources import browser_history, groups
 from machine.store import event_counts, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
@@ -1313,7 +1313,7 @@ class ViewsStore(ConversationStore):
             part('connections')
             result['connectors'] = self.connector_views(db, accounts) if connectors else []
             part('reviews')
-            counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
+            counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts))
             result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)
                 result['review_health']['set_aside_list'] = review_last_look.listing(self, db)

@@ -166,9 +166,10 @@ def can_wait(row, people=None):
 CONNECTED = 'account_id IN (SELECT value FROM json_each(?))'
 
 
-def connected(accounts, coding=()):
-    """CONNECTED's parameter: the ids of the connections that bring in signals, with the coding chats' own."""
-    return json.dumps([a['id'] for a in accounts or () if abilities.signals_on(a)] + list(coding))
+def connected(accounts):
+    """CONNECTED's parameter: the ids of the connections that bring in signals. Never the coding chats: their notes
+    go along with a review that runs anyway."""
+    return json.dumps([a['id'] for a in accounts or () if abilities.signals_on(a)])
 
 
 def oldest(db, limit, accounts):
