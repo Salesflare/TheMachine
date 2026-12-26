@@ -109,6 +109,8 @@ class OneTurnChangeApp:
         sid = job['suggestion_id']
         if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', 'ahead')):
             return NO_CHANGE
+        if self.unread_before(job):
+            return 'more_words'  # said just before this one: this turn reads one message
         with self.store.connect() as db:
             note = db.execute(f"SELECT id,feedback FROM decisions WHERE id=? AND choice='other' AND source IN ({','.join('?' * len(OWNER_SOURCES))})",
                               (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
