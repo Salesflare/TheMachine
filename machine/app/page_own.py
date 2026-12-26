@@ -20,8 +20,7 @@ from machine.routines import goals
 from machine.store import done_tally
 
 BOARD, OWN = 'board', 'own'  # how their ids start: board/3/stages, own/todos/weeks
-BOARDS = 12  # the model gets the names of the boards changed last
-ROWS = 30    # in a table; how many more there are is said below it
+MOST = 12  # the model picks from the boards changed last, and the ones on the page (page_shape.outline)
 KEPT_DAYS = 730
 
 
@@ -31,8 +30,8 @@ def connected(app, db, wanted=None):
     for row in db.execute("SELECT b.*,(SELECT max(coalesce(p.stage_at,p.created_at)) FROM projects p WHERE p.board_id=b.id) lately FROM boards b "
                           'ORDER BY coalesce(lately,b.created_at) DESC').fetchall():
         sid = f'{BOARD}/{row["id"]}'
-        if (wanted is None and len(out) < BOARDS) or (wanted is not None and sid in wanted):
-            out[sid] = board(db, row)
+        if wanted is None or sid in wanted:
+            out[sid] = dict(board(db, row), quiet=len(out) >= MOST)
     for sid, make in {f'{OWN}/projects': projects, f'{OWN}/todos': todos, f'{OWN}/goals': goal_list, f'{OWN}/routines': routine_list, f'{OWN}/calendar': calendar}.items():
         found = make(app, db, sid + '/') if wanted is None or sid in wanted else None
         if found:
@@ -158,8 +157,8 @@ def projects(app, db, prefix):
 
     def rows(db, days):
         return [[link(f'project:{r["id"]}', r['name']), r['board'] or '', r['stage'] if r['board'] else '', day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
-            'SELECT p.id,p.name,b.name board,p.stage,(SELECT max(e.occurred_at) FROM event_projects x JOIN events e ON e.id=x.event_id WHERE x.project_id=p.id AND e.deleted=0) last_at '
-            'FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.closed_at IS NULL AND p.merged_into IS NULL ORDER BY last_at DESC')]
+            'SELECT p.id,p.name,b.name board,p.stage,(SELECT max(e.occurred_at) FROM event_projects x JOIN events e ON e.id=x.event_id WHERE x.project_id=p.id AND e.deleted=0 AND e.occurred_at<=?) last_at '
+            'FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.closed_at IS NULL AND p.merged_into IS NULL ORDER BY last_at DESC', (timeutil.now(),))]
     return dict(name=t('Projects'), own='', metrics={}, tables={prefix + 'open': dict(
         name=t('Open projects'), columns=[t('Project'), t('Board'), t('Stage'), t('Last message')], rows=later(app, rows), fixed=True)})
 

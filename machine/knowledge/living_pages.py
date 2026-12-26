@@ -147,7 +147,7 @@ def starts(data):
     """Sentences an empty page offers, each one that works with what is connected."""
     out = []
     for s in data['services'].values():
-        if s['service'] == 'board':
+        if s['service'] == 'board' and not out:  # the one that changed last
             out.append(t('Who is moving through {}', s['name']))
         metric = next((m for m in s['metrics'].values() if m['series']), None)
         if not metric:
@@ -184,7 +184,10 @@ def why(cannot, data, page, request):
 
 def comparing(what, data, page):
     """Why there is no period before next to what they named, and which tables do have it."""
-    tables = shape.names(data)[1]
+    metrics, tables = shape.names(data)
+    if what in metrics and metrics[what]['metrics'][what].get('count'):  # shows it by itself
+        block = next((b for b in page['blocks'] if what in (b.get('metrics') or ())), None)
+        return dict(why='same', what=shape.name(block, data)) if block else dict(why='unsaid')
     if what in tables and tables[what]['tables'][what].get('compares'):
         there = any(b.get('table') == what for b in page['blocks'])
         return dict(why='same', what=tables[what]['tables'][what]['name']) if there else dict(why='unsaid')

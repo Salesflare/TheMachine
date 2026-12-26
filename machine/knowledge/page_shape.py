@@ -61,7 +61,7 @@ What can't be done: leave it out of ops and say so in cannot, why is one of "bra
 not_connected, or ask for numbers only it has; what is its id. Customers, deals and invoices without its name are in messages too:
 look there instead),
 "same" (a block of PAGE shows exactly this already; what is its key. Never for something that isn't in PAGE),
-"compare" (they want the period before next to a chart, to numbers, or to a table whose DATA has no "compares"; what is the id of that metric or table),
+"compare" (they want the period before next to a chart, or to numbers or a table whose DATA has no "compares"; what is the id of that metric or table),
 "page" (no block can show it or do it, such as a pie chart, a color, hours of the day, a forecast, a file or sharing the page; what is that, in two or
 three of their own words),
 "data" (neither services nor messages can have it; what is missing, in a few of their own words),
@@ -379,10 +379,10 @@ def tiles(block, metrics, days):
 
 def view(page, data, there=lambda ids: {}):
     """The page with its numbers, as the dashboard draws it. A block whose source is gone isn't shown and comes back with
-    it: `gone` names the services to connect again. there: {event ID: its message} of the ones still there."""
+    it: `gone` names the services to connect again, `lost` is a board that was removed. there: {event ID: its message} of the ones still there."""
     metrics, tables = names(data)
     out, used, gone, messages = [], {}, {}, {}
-    timed = False
+    timed, lost = False, ''
     for block in page['blocks']:
         b, days = dict(block), block.get('days') or page['days']
         if block['type'] == 'table' and 'columns' in block:
@@ -398,6 +398,7 @@ def view(page, data, there=lambda ids: {}):
             known = tables if block['type'] == 'table' else metrics
             missing = [i.partition('/')[0] for i in ids if i not in known]
             if len(missing) == len(ids):
+                lost = lost or next((i.rpartition('/')[0] for i in ids if i.startswith('board/') and i.rpartition('/')[0] not in data['services']), '')
                 gone.update({s: data['not_connected'][s]['name'] for s in missing if s in data['not_connected']})
                 continue
             service = known[next(i for i in ids if i in known)]
@@ -415,7 +416,7 @@ def view(page, data, there=lambda ids: {}):
                 b.update(columns=table['columns'], rows=rows[:ROWS], own=service['own'], more=len(rows[ROWS:]), pipeline=table.get('pipeline'))
         out.append(b)
     services = [{k: s.get(k) for k in ('id', 'service', 'name', 'state', 'updated', 'since', 'first', 'last')} for s in used.values()]
-    return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), gone=[dict(id=k, name=v) for k, v in gone.items()],
+    return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
                 messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find')], default=None),
                 timed=timed, undo=bool(page.get('past')), wants=page.get('wants'))
 
@@ -425,10 +426,10 @@ def outline(page, data):
     skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
-    services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days'])) for k, m in s['metrics'].items()},
+    services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},
                      tables={k: dict(name=v['name'], **({'compares': True} if v.get('compares') else {}),
                                    **({'top': [' '.join(map(said, r)) for r in v['rows'](page['days'])[:v['top']]]} if v.get('top') else {})) for k, v in s['tables'].items()})
-                for s in data['services'].values()]
+                for s in data['services'].values() if not s.get('quiet') or any(str(i).startswith(s['id'] + '/') for b in page['blocks'] for i in (b.get('table'), *(b.get('metrics') or ())))]
     return ('PAGE ' + json.dumps(dict(title=page['title'], days=page['days'], blocks=blocks), ensure_ascii=False) + '\nDATA ' + json.dumps(dict(
         services=services, records=data['records'], messages=data.get('messages', {}), not_connected={k: f'{v["name"]}: {v["what"]}' for k, v in data['not_connected'].items()}), ensure_ascii=False))
 

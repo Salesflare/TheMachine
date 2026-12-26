@@ -2,14 +2,15 @@
 // Where it all comes from and how fresh it is: once for the whole page, the rest on a tap
 const pgLink=to=>to.startsWith('card:')?'#chat='+to.slice(5):graphHash(to);
 // A page about one board says which, and can be about another
-const pgBoard=n=>{const [s,...more]=n.services.filter(s=>s.service==='board');return s&&!more.length&&n.boards.length>1?html`<select class="pg-days pg-board" data-pg-board="${s.id}" aria-label="${t('Board')}">${n.boards.map(b=>html`<option value="${b.id}"${b.id===s.id?html` selected`:''}>${b.name}</option>`)}</select>`:''};
+const pgPicks=n=>{const [s,...more]=n.services;return s?.service==='board'&&!more.length&&n.boards.length>1&&s},pgBoard=n=>{const s=n.lost?n.boards.length&&{id:n.lost}:pgPicks(n);return s?html`<select class="pg-days pg-board" data-pg-board="${s.id}" aria-label="${t('Board')}">${n.lost?html`<option value="" selected disabled>${t('Pick a board')}</option>`:''}${n.boards.map(b=>html`<option value="${b.id}"${b.id===s.id?html` selected`:''}>${b.name}</option>`)}</select>`:''};
 function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone[0];
+ if(n.lost)return html`<p class="page-sub pg-off">${t('The board this page was about is gone.')}</p>`;
  if(off)return html`<p class="page-sub pg-off">${t('{} can’t be read since {}. These are its last numbers.',off.name,closeDay(off.since.slice(0,10)))} <a href="#connections">${t('Reconnect')}</a></p>`;
  if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect')}</a></p>`;
- const from=[...n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
+ const picked=pgPicks(n),from=[...picked?[picked.first?t('Moves since {}',closeDay(picked.first)):t('No moves are kept yet')]:n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
  const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
- <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='board'?html`${s.first?t('Moves are kept since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
+ <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='board'?html`${s.first?t('Moves since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
  ${n.messages.length?html`<dt>${t('Your messages')}</dt><dd>${n.messages.map(m=>html`<button type="button" class="link" data-pg="source" data-id="${m.id}">${m.title}</button>`)}</dd>`:''}</dl></details>`}
 const pgBody=n=>html`<div class="pg-body">${n.wants?pgWants(n.wants):''}${n.blocks.map(pgCard)}
  <textarea class="pg-write" rows="1" data-pg-write placeholder="${n.blocks.length||n.wants?t('Write something'):t('Write here, or say below what this page should show')}" aria-label="${t('Write something')}"></textarea></div>`;

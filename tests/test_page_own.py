@@ -113,6 +113,33 @@ class Own(unittest.TestCase):
         with self.assertRaises(OwnerError):
             self.act('shape', id=node, ops=[dict(op='source', **{'from': self.board, 'to': 'board/99'})])
 
+    def test_a_removed_board_is_said_and_another_takes_its_place(self):
+        node, _ = self.page(*self.whole(self.board))
+        with self.app.store.connect() as db:
+            db.execute('UPDATE projects SET board_id=NULL WHERE board_id=?', (self.board.split('/')[1],))
+            db.execute('DELETE FROM boards WHERE id=?', (self.board.split('/')[1],))
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['blocks'], page['lost']), ([], self.board))
+        page = self.act('shape', id=node, ops=[dict(op='source', **{'from': page['lost'], 'to': self.other})])['page']
+        self.assertEqual((len(page['blocks']), page['lost'], page['services'][0]['name']), (5, '', 'Office move'))
+
+    def test_many_boards_are_a_short_list_for_the_model_and_all_can_be_picked(self):
+        with self.app.store.connect() as db:
+            for n in range(14):
+                self.made(db, f'Board {n}', {f'Project {n}': [(1, 'Asked')]})
+        node, page = self.page(*self.whole(self.board))  # the one that changed least lately
+        self.assertEqual((len(page['blocks']), len(page['boards'])), (5, 16))
+        self.reply = dict(ops=[dict(op='period', days=7)])
+        self.act('shape', id=node, say='last week')
+        found = [s['name'] for s in json.loads(self.asked[0].split('\nDATA ')[-1].split('\nREQUEST ')[0])['services']]
+        self.assertIn('Alpha testers', found)
+        self.assertLess(sum(n.startswith('Board ') for n in found), 13)
+
+    def test_numbers_that_have_the_period_before_say_so(self):
+        node, _ = self.page(*self.whole(self.board))
+        self.reply = dict(cannot=dict(why='compare', what=self.board + '/moved'))
+        self.assertEqual(self.act('shape', id=node, say='compare with the period before')['cannot'], dict(why='same', what='Latest numbers'))
+
     def test_a_count_is_no_chart_and_a_value_is_drawn_by_the_pipeline_box(self):
         with self.assertRaises(OwnerError):
             self.page(dict(op='add', type='chart', metric=self.board + '/moved'))
