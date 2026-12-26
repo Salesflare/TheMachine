@@ -11,7 +11,7 @@ from unittest import mock
 from pathlib import Path
 
 import machine.main as machine_main
-from machine import kinds, stamps
+from machine import kinds, stamps, steps_apart
 from machine.graph import about_rules, core as graph, doc_about, doc_links, doc_names
 
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -381,6 +381,38 @@ class Changed(unittest.TestCase):
         self.person('mia@quist.example', 'Mia Quist', also=('email:desk@client.example',))
         self.assertEqual(self.step(), ['Website'])
         self.assertEqual((self.kept(), self.full()), ([], []))
+
+    def test_in_a_process_of_its_own_the_same_and_never_here(self):
+        self.start()
+        self.person(ANN, 'Mia Quist')
+        self.person('jose@client.example', 'Jos\u00e9 Ortega')
+        self.notes(*((t, 'Mia Quist called. ' * 3, '') for t in ('Ann Marsh', 'Tom Baker', 'Mia Quist', 'Bread', 'Garden', 'Jos\u00e9 Ortega')))
+        with mock.patch.object(doc_about, 'look', side_effect=AssertionError('in the service itself')):
+            self.do("UPDATE doc_about_state SET read_at='2020-01-01' WHERE read_at>''")
+            self.assertEqual(doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about), 6)
+            self.assertEqual(doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about), 0)
+        self.assertEqual(self.kept(), self.full())
+        self.assertGreater(len(self.kept()), 3)
+
+    def test_without_a_free_slot_or_stopped_the_documents_wait(self):
+        self.start()
+        self.notes(('Ann Marsh', 'Second call.', ''))
+        waiting = "SELECT count(*) FROM doc_about_state WHERE read_at=''"
+        for stop in (steps_apart.Busy('openclaw', 0), steps_apart.Killed(9)):
+            with mock.patch.object(steps_apart, 'run', side_effect=stop), mock.patch.object(doc_about, 'look', side_effect=AssertionError):
+                self.assertEqual(doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about), 0)
+            self.assertEqual(self.do(waiting), [(1,)])
+        with mock.patch.object(steps_apart, 'run', return_value=None):  # no child can run: here
+            self.assertEqual(doc_about.step(self.store, CONFIG, pause=0, look=steps_apart.documents_about), 1)
+        self.assertEqual((self.do(waiting), self.kept()), ([(0,)], self.full()))
+
+    def test_it_makes_way_for_a_do_it_and_goes_on_later(self):
+        self.start()
+        self.notes(*((f'Ann Marsh {n}', '', '') for n in range(5)))
+        with mock.patch.object(doc_about, 'PART', 2), mock.patch.object(doc_about.apart, 'running', side_effect=[False, False, True]):
+            self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 4)
+        self.assertEqual(len(self.step()), 1)
+        self.assertEqual(self.kept(), self.full())
 
     def test_cut_short_while_the_names_are_written(self):
         self.start()

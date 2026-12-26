@@ -34,7 +34,12 @@ def _quoting(db, found, tied):
     return experience.quoting(db, {i: {**f, 'since': f['since'] and dt.datetime.fromisoformat(f['since'])} for i, f in found.items()}, tied)
 
 
-READS = {'routine patterns': _patterns, 'quoting': _quoting}  # each: (db, *plain values) to plain values, never None
+def _documents_about(db, *given):
+    from machine.graph import doc_about
+    return doc_about.look(db, *given)
+
+
+READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about}  # each: (db, *plain values) to plain values, never None
 
 
 def run(store, step, *args):
@@ -57,6 +62,19 @@ def routine_patterns(store, today, tz, owner_ids):
     """patterns.find's answer from a child, as run()."""
     found = run(store, 'routine patterns', today.isoformat(), str(tz), sorted(owner_ids))
     return found and [{**one, 'anchor': dt.date.fromisoformat(one['anchor'])} for one in found]
+
+
+def documents_about(store, config, *given):
+    """doc_about.look's answer from a child; None, nothing this time, when there is no free slot or the child was stopped:
+    the documents wait for the next round. Where no child can run it is worked out here."""
+    try:
+        found = run(store, 'documents about', config, *given)
+    except (Busy, Stopped):
+        return None
+    if found is None:
+        from machine.graph import doc_about
+        return doc_about.look_here(store, config, *given)
+    return found
 
 
 QUOTING_WAIT = 60  # seconds a deletion waits for a free slot (a Graph build, another step) before it is matched in-process

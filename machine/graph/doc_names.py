@@ -48,18 +48,21 @@ def looks(names, stands):
     return {words: hashlib.sha256('\n'.join(sorted(found)).encode()).hexdigest()[:16] for words, found in held.items()}
 
 
-def keep(connect, found):
-    """Keep these looks (emptied here); returns the number of the last change, this one when something changed."""
-    with connect() as db:
-        last = db.execute('SELECT coalesce(max(at),0) FROM doc_about_names').fetchone()[0]
-        rows = [(words, new, last + 1) for words, look in db.execute('SELECT words,look FROM doc_about_names') if (new := found.pop(words, '')) != look]
+def changed(db, found):
+    """(the number of the last change, the rows to keep for it) of these looks (emptied here): this change when something did."""
+    last = db.execute('SELECT coalesce(max(at),0) FROM doc_about_names').fetchone()[0]
+    rows = [(words, new, last + 1) for words, look in db.execute('SELECT words,look FROM doc_about_names') if (new := found.pop(words, '')) != look]
     rows += [(words, look, last + 1) for words, look in found.items()]
+    return last + bool(rows), rows
+
+
+def keep(connect, rows):
+    """Write what changed."""
     # Cut short between two writes: the next step finds the rest changed, and no document was read at this change yet
     for n in range(0, len(rows), WRITE):
         with connect() as db:
             db.execute('BEGIN IMMEDIATE')
             db.executemany('INSERT OR REPLACE INTO doc_about_names(words,look,at) VALUES(?,?,?)', rows[n:n + WRITE])
-    return last + bool(rows)
 
 
 def tidy(db, prefix):
@@ -69,11 +72,12 @@ def tidy(db, prefix):
 
 
 class Changes:
-    """What changed after change `since`, to hold documents against."""
+    """What changed after change `since`, to hold documents against; rows: the change not written yet (changed)."""
 
-    def __init__(self, db, since):
+    def __init__(self, db, since, rows=()):
         self.found = collections.defaultdict(list)
-        for words, at in db.execute(SINCE, (since,)):
+        fresh = {words: at for words, _, at in rows}
+        for words, at in {**dict(db.execute(SINCE, (since,)).fetchall()), **fresh}.items():
             numbers = [int(n) for n in words.split()[1:]]
             self.found[numbers[0] if numbers else None].append((at, numbers))
 
