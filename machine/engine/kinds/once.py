@@ -60,9 +60,12 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         found = way(config, model, thinking, images, search)
         if model_key.resting(found.base_url):
             raise model_direct.Down('resting')
-        if not model_key.FREE.acquire(blocking=False):
+        began = time.monotonic()
+        # full: OpenClaw takes it at once; where that is off nobody does, so it waits for a place, in its own time
+        if not model_key.FREE.acquire(timeout=max(0, float(timeout) / 2) if openclaw_off.on(config) else 0):
             raise model_direct.Down('busy')
         try:
+            timeout = float(timeout) - (time.monotonic() - began)
             return _asked(engine or host.of(config), found.for_work(work), text, timeout, usage, purpose, on_text, images, search)
         finally:
             model_key.FREE.release()
