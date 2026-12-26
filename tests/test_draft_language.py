@@ -1,6 +1,7 @@
 """Which language a run's draft is named to be in (machine/app/draft_language.py): that of the to-do's messages, unless the owner's
 notes set one. No live calls."""
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -28,18 +29,20 @@ class Named(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        self.addCleanup(self.kept)  # its last write is in before the folder goes
         self.app = object.__new__(machine_main.App)
         self.app.store, self.app.config = machine_main.Store(Path(folder.name) / 'events.sqlite'), {'accounts': []}
         self.app.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': timeutil.now(),
                                                  'title': 'Jeudi', 'body': FRENCH, 'metadata': {'from': 'Lea <lea@example.com>'}, 'deleted': False}])
         self.sid = self.app.store.suggest('task', 'Answer Lea', 'I can draft this.', [1])['id']
-        self.asked, self.say = [], ['no', 'no']
+        self.asked, self.say, self.counting = [], ['no', 'no'], threading.Lock()
         self.enterContext(mock.patch.object(draft_language, 'small_model', lambda config: ('included/gpt-6-luna', 'off')))
         self.enterContext(mock.patch.object(draft_language.model_service, 'run', self.run_model))
 
     def run_model(self, config, prompt, *_, **kw):
-        self.asked.append((prompt, kw['purpose']))
-        said = self.say[(len(self.asked) - 1) % 2]
+        with self.counting:
+            self.asked.append((prompt, kw['purpose']))
+            said = self.say[(len(self.asked) - 1) % 2]
         if isinstance(said, Exception):
             raise said
         return said
@@ -81,13 +84,82 @@ class Named(unittest.TestCase):
         self.say = ['yes', 'yes']
         self.assertEqual((self.named(), len(self.asked)), (None, 8))
 
-    def test_no_answer_names_nothing_and_is_asked_again(self):
-        self.app.store.save_voice('Email', 'Short.', 'owner')
-        for say in (['no', ValueError('x')], ['maybe', 'no'], ['', '']):
-            self.say = say
-            self.assertIsNone(self.named())
+    def rule(self, n, text=None):
+        self.app.store.remember_fact(text or f'For invoices of kind {n}, keep it short.', f'notes:x:{n}', kind='draft', source='notes:x')
+
+    def test_a_rule_that_goes_does_not_ask_about_the_others_again(self):
+        for n in range(20):
+            self.rule(n)
+        self.assertEqual((self.named(), len(self.asked)), ('French', 6))
+        self.kept()
+        with self.app.store.connect() as db:
+            db.execute("UPDATE facts SET removed_at='2026-12-26' WHERE id=(SELECT min(id) FROM facts)")
+        self.assertEqual((self.named(), len(self.asked)), ('French', 6))
+        self.kept()
+        self.assertEqual(len(self.app.languages_kept()), 19)  # and what was said about it is gone
+
+    def test_a_rule_that_set_a_language_and_goes_no_longer_counts(self):
+        for n in range(3):
+            self.rule(n)
+        self.say = ['yes', 'yes']
+        self.assertEqual((self.named(), self.named(), len(self.asked)), (None, None, 2))
         self.say = ['no', 'no']
+        with self.app.store.connect() as db:
+            db.execute("UPDATE facts SET removed_at='2026-12-26' WHERE id=(SELECT max(id) FROM facts)")
+        self.assertEqual((self.named(), len(self.asked)), ('French', 4))
+        self.kept()
+        self.assertEqual(list(self.app.languages_kept().values()), [False, False])
+
+    def test_a_changed_note_lets_go_what_was_said_about_the_old_one(self):
+        self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
+        self.named()
+        self.kept()
+        before = set(self.app.languages_kept())
+        self.app.store.save_voice('Email', 'Always write in English.', 'owner')
+        self.say = ['yes', 'yes']
+        self.assertIsNone(self.named())
+        self.kept()
+        after = self.app.languages_kept()
+        self.assertEqual((list(after.values()), before & set(after)), ([True], set()))
+        self.app.store.save_voice('Email', '', 'owner')
         self.assertEqual(self.named(), 'French')
+        self.kept()
+        self.assertEqual(self.app.languages_kept(), {})
+
+    def test_no_answer_names_nothing_and_only_what_is_missing_is_asked_again(self):
+        self.app.store.save_voice('Email', 'Short.', 'owner')
+        for say, asked in ((['', ''], 2), ([ValueError('x'), 'maybe'], 4), (['no', ''], 6)):
+            self.say = say
+            self.assertEqual((self.named(), len(self.asked)), (None, asked))
+        self.say = ['no', 'no']  # one clear no is in already
+        self.assertEqual((self.named(), len(self.asked)), ('French', 7))
+
+    def test_a_late_answer_counts_for_the_next_start_and_nobody_asks_twice_meanwhile(self):
+        self.app.store.save_voice('Email', 'Short.', 'owner')
+        answers = threading.Event()
+        self.addCleanup(answers.set)
+        with mock.patch.object(draft_language, 'SECONDS', 0.05), \
+             mock.patch.object(draft_language.model_service, 'run', lambda *a, **kw: (answers.wait(10), self.run_model(*a, **kw))[1]):
+            self.assertEqual((self.named(), self.named()), (None, None))
+            answers.set()
+            self.kept()
+        self.assertEqual((self.named(), len(self.asked)), ('French', 2))
+
+    def test_what_was_said_is_kept_over_a_restart_without_a_text(self):
+        self.app.store.save_voice('Email', 'Short, clear English emails.', 'owner')
+        self.named()
+        self.kept()
+        self.assertEqual(list(self.app.languages_kept().values()), [False])
+        with self.app.store.connect() as db:
+            self.assertNotIn('Short', db.execute('SELECT detail FROM milestones WHERE name=?', (draft_language.KEPT,)).fetchone()[0])
+        again = object.__new__(machine_main.App)
+        again.store, again.config = self.app.store, self.app.config
+        self.assertEqual((again.draft_language(self.sid), len(self.asked)), ('French', 2))
+
+    def kept(self):
+        for thread in threading.enumerate():
+            if thread.name == 'draft-language-kept':
+                thread.join(10)
 
     def test_a_model_nobody_measured_is_not_asked(self):
         self.app.store.save_voice('Email', 'Short.', 'owner')
