@@ -183,7 +183,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     and Settings, Account's address and Sign-in change through `/_machine/username` and `/_machine/security`
     (`dashboard/settings-account-security.js`, `acctsec`).
   - `machine/app/backup_settings.py` (`BackupApp`): Settings, Export, Backup: the built-in backup of a self-hosted
-    Machine turned on, its recovery key shown once, a new key, a snapshot now (`BACKUP_ACTIONS`, `machine/backup/core.py`). The
+    Machine turned on, its recovery key shown once, a new key, a snapshot now (`BACKUP_ACTIONS`, `machine/backup/core.py`). A
+    snapshot is put together and cleared away in a program of its own (`machine/backup/apart.py`). The
     Backup row is `dashboard/settings-backup.js`, a part of its own (`backup`). After a restore, `machine/backup/review.py`
     lists what it kept or restricted, each kept or put back (`backup_review`), drawn by `dashboard/settings-backup-review.js`
     (`restored`), loaded only when there is something to confirm.

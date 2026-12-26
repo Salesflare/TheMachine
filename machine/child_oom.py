@@ -5,9 +5,24 @@ import sys
 from pathlib import Path
 
 LAYER = 0
+IOPRIO_SYSCALL = {'x86_64': 251, 'aarch64': 30, 'arm64': 30}
 # Node gives new objects up to 48 MB in every thread, and an `openclaw` command starts several. At 2 MB a piece the same
 # command peaked at 370 MB instead of 522 (models status, 2026.11.33), as fast and for the same CPU time.
 SMALL_YOUNG = '--max-semi-space-size=2'
+
+
+def lowest_priority():
+    """This thread at nice 19 and idle disk priority (Linux: both are per thread, and wacli started from it inherits
+    them). Best effort: elsewhere, or refused, it runs as it is."""
+    import platform  # noqa: PLC0415 - here: every openclaw command starts through this file
+    import threading  # noqa: PLC0415
+    with contextlib.suppress(Exception):
+        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
+    number = IOPRIO_SYSCALL.get(platform.machine())
+    if number and platform.system() == 'Linux':
+        with contextlib.suppress(Exception):  # ioprio_set(IOPRIO_WHO_PROCESS, this thread, IOPRIO_CLASS_IDLE)
+            import ctypes  # here: a Python whose ctypes doesn't load still runs everything else
+            ctypes.CDLL(None, use_errno=True).syscall(number, 1, threading.get_native_id(), 3 << 13)
 
 
 def raise_score():
