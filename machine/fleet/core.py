@@ -3470,7 +3470,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
 
     def support_round(self):
         """The team's reads waiting for this Machine: each answered from support_read while the owner allows it here,
-        refused otherwise. Only the reads in SUPPORT_READS; what goes back is scrubbed (support.py) and the control
+        refused otherwise. Only the reads in SUPPORT_READS; what goes back is scrubbed (machine/setup/support.py) and the control
         plane scrubs it again."""
         import time
         # the inbox says one waits; while the owner allows it, it also looks every SUPPORT_POLL seconds (a Machine in no

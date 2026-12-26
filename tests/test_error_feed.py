@@ -1,4 +1,4 @@
-"""Error reports for The Machine team (error_feed.py): each error becomes a signature (type, normalized message, place
+"""Error reports for The Machine team (machine/error_feed.py): each error becomes a signature (type, normalized message, place
 in The Machine's own code, version, count), deduplicated and rate-limited here, sent in batches over the Network, and
 nothing at all once the owner turns it off. The Network is a stand-in here: nothing is sent anywhere."""
 import datetime as dt
@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 
 import agent_jobs
-import error_feed as ef
+from machine import error_feed as ef
 import machine.faults as machine_faults
 import machine.main as machine_main
 import machine.store.events as machine_store_events
@@ -154,7 +154,7 @@ class Scrub(Base):
         self.assertEqual(ef.normalize('salesflare: deal for riverbrook maple', names=['riverbrook']), 'salesflare: <word> for <name> <word>')
 
     def test_every_connector_is_a_service_the_feed_keeps(self):
-        root = Path(ef.__file__).resolve().parent / 'connectors'
+        root = Path(ef.__file__).resolve().parents[1] / 'connectors'
         stems = [p.stem for p in root.glob('*.py') if not p.stem.startswith('_')]
         self.assertGreater(len(stems), 5, 'the connectors')
         self.assertFalse(ef.safe_word('zanzibarquill'))
@@ -164,7 +164,7 @@ class Scrub(Base):
     def test_the_word_lists_import_only_re(self):
         """The control plane runs a byte-for-byte copy of error_words.py, without the rest of the app."""
         import ast
-        tree = ast.parse((Path(ef.__file__).resolve().parent / 'error_words.py').read_text(encoding='utf-8'))
+        tree = ast.parse((Path(ef.__file__).resolve().parents[1] / 'error_words.py').read_text(encoding='utf-8'))
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
                     for alias in node.names} | {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         self.assertEqual(imported, {'re'})

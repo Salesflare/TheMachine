@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location('notes_people_assistant', ROOT / '
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.routines import birthdays  # noqa: E402
 from machine.people import notes_people  # noqa: E402
-import team_learnings  # noqa: E402
+from machine.learning import team_learnings  # noqa: E402
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'boundary': 'work:acme'}], 'owner_name': 'Sam Owner'}

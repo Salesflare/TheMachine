@@ -38,7 +38,7 @@ let state={};
 // Selectors an older browser rejects with a SyntaxError (:modal, :focus-visible): asked here, with a fallback.
 const modalOpen=()=>{try{return!!document.querySelector('dialog[open]:modal')}catch{return!!document.querySelector('dialog[open]')}};
 const focusVisible=el=>{try{return el.matches(':focus-visible')}catch{return el.matches(':focus')}};
-// Error reports (error_feed.py): an error in this page's own code goes to the service as its type, message and place
+// Error reports (machine/error_feed.py): an error in this page's own code goes to the service as its type, message and place
 // (function and line); the service normalizes it again and keeps only a signature. Never what the page shows. A repeat
 // within a minute only counts once, at most 20 a page, and nothing when the owner turned reports off in Settings.
 // Three ways in: what reaches window.onerror or goes unhandled; a bug in this page's code that a try caught and showed

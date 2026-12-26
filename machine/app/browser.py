@@ -14,7 +14,7 @@ import time
 import urllib.parse
 
 import browser_login
-import error_feed
+from machine import error_feed
 import browser_viewer
 from machine.sources import login_export_mail
 from machine.setup import login_import

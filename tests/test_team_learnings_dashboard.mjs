@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Feedback, Share learnings with The Machine team (team_learnings.py): a quiet card; Review shows exactly what would be
+// Feedback, Share learnings with The Machine team (machine/learning/team_learnings.py): a quiet card; Review shows exactly what would be
 // sent, item by item, to edit or remove; an error log only when ticked; Send posts only the kept items as they read;
 // Not now and Never ask; the Settings switches (offer, and voting on other Machines' tips: On, Ask first, Off, with Ask
 // first's votes waiting in one box on Feedback). All mocked, nothing leaves the test. SHOTS=dir saves screenshots.

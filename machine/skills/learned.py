@@ -45,7 +45,7 @@ import urllib.parse
 
 from machine import mail_senders
 from machine.skills import core as skills
-import team_learnings as tl
+from machine.learning import team_learnings as tl
 import timeutil
 
 SUCCESS = ('done', 'your_step', 'needs_you', 'waiting')  # outcomes of a run that got its task done (or ready for the owner)

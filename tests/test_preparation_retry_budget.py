@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import error_feed
+from machine import error_feed
 import machine.main as machine_main
 from machine.cards import card
 import model_fallback

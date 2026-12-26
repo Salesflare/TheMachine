@@ -40,7 +40,7 @@ from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
 from machine.sources.reading import credential, SourceError
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 from machine import work_removal
 from machine.learning import kept_lessons
@@ -817,7 +817,7 @@ class FleetApp:
 
     def team_votes_due(self):
         """Once a day, with voting on: fetch other Machines' learnings, send votes judged earlier, and start one small
-        judging turn when some wait (team_learnings.py). The turn waits for the usage budget like every background turn."""
+        judging turn when some wait (machine/learning/team_learnings.py). The turn waits for the usage budget like every background turn."""
         try:
             call = self.fleet.relay.call
             with self.store.connect() as db:

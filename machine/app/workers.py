@@ -14,7 +14,7 @@ from machine.backup import core as backup
 from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.people import fact_ties
 from machine.sources import google_api
 from machine.learning import history_untie
@@ -53,7 +53,7 @@ import retention
 from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
 from machine.timing import StepCpu
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import local_tz, now
 import timeutil
 
@@ -738,7 +738,7 @@ class WorkersApp:
             return 0
 
     def error_reports_step(self):
-        """Every ten minutes, over the Network: the errors counted since the last batch, as signatures (error_feed.py).
+        """Every ten minutes, over the Network: the errors counted since the last batch, as signatures (machine/error_feed.py).
         The names this Machine knows are taken out once more first."""
         def names():
             with self.store.connect() as db:

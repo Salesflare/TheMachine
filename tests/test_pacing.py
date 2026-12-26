@@ -9,7 +9,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
-import error_feed
+from machine import error_feed
 from machine.models import budget as model_budget
 from machine.upkeep import pacing
 

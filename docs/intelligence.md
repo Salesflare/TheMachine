@@ -2335,7 +2335,7 @@ just the old value, like a rule's "Q3 template".
 ## Sharing learnings
 
 Now and then your Machine offers to share a few general learnings with The Machine team, so the product gets better for
-everyone (`team_learnings.py`). They go by themselves (Send automatically, on by default) unless you turned that off;
+everyone (`machine/learning/team_learnings.py`). They go by themselves (Send automatically, on by default) unless you turned that off;
 learnings from Personal to-dos wait for your Send, unless you had turned Send automatically on yourself before. For learnings
 shared within a Work Fleet, see [Team learnings](fleet.md#team-learnings).
 
@@ -2460,7 +2460,7 @@ Once a day the finished days go to the control plane as counts per topic, withou
 ## Error reports
 
 Separate from learnings and on by default: when The Machine's own code fails, the Machine sends the team a signature of
-the error, never what caused it (`error_feed.py`). See also [Error reports](help/error-reports.md).
+the error, never what caused it (`machine/error_feed.py`). See also [Error reports](help/error-reports.md).
 
 **Sources:**
 

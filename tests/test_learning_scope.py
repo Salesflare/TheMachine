@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop
 import machine.main as machine_main

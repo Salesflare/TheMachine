@@ -36,7 +36,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.people import crm_fields
 from machine.knowledge import gbrain
 from machine.graph import core as graph

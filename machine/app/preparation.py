@@ -17,7 +17,7 @@ from machine import chat_files
 import chat_model
 from machine.learning import corrections
 from machine.search import embeddings
-import error_feed
+from machine import error_feed
 from machine.people import follow_ups
 from machine.sending import github_route
 import i18n
@@ -284,7 +284,7 @@ PREPARATION_DEADLINE_SECONDS = 2100
 
 
 def note_failed(db, job, receipt, error, version=None, after=None):
-    """One failed preparation, for the service log and the error reports (error_feed.py), as a failed review is: the
+    """One failed preparation, for the service log and the error reports (machine/error_feed.py), as a failed review is: the
     runner's failure class, from fixed lists (its error code, phase and reason), and whether it is tried again by itself
     or stopped. Never the text, the to-do or its ids. `error`: the code when the runner named none. A run somebody ended is
     not one: the owner's own Stop, Dismiss or change never gets here (its preparation is already over or another run's),

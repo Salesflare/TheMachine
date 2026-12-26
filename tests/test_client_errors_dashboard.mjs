@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Error reports from the dashboard, the whole way (error_feed.py, docs/help/error-reports.md): a bug in the page's own
+// Error reports from the dashboard, the whole way (machine/error_feed.py, docs/help/error-reports.md): a bug in the page's own
 // code that a try caught and showed (most of the page runs inside one: before this, only what reached window.onerror
 // was reported, and that was close to nothing), a window error, an unhandled rejection, the service worker's errors
 // and failed shell updates, and failed API calls (5xx and timeouts, never 4xx, restarts or the query) go from the page
@@ -86,7 +86,7 @@ import importlib.util, json, sys, tempfile, sqlite3
 from pathlib import Path
 sys.path.insert(0, '.')
 spec = importlib.util.spec_from_file_location('client_errors_assistant', 'assistant.py'); a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import error_feed
+from machine import error_feed
 app = object.__new__(a.App); app.store = a.Store(Path(tempfile.mkdtemp()) / 'e.sqlite'); app.fleet = None; app.config = {'accounts': []}
 print(json.dumps(app.action('client_error', {'errors': json.load(sys.stdin)})))
 with app.store.connect() as db:

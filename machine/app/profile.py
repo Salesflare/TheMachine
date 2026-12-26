@@ -19,7 +19,7 @@ from machine.prompts.profile import (import_prompt, orgs_prompt, profile_prompt,
 from machine.prompts.review import roles_backlog_prompt
 from machine.store.profile import PROFILE_SESSION_PREFIX, SHARE_HISTORY_BATCH, SHARE_HISTORY_PAGE
 from machine.store.review import REVIEW_TERMINAL, ROLE_BACKLOG
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 import timeutil

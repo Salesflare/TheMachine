@@ -10,7 +10,7 @@ from machine.runs import activity
 from machine.runs import activity_log
 import agent_jobs
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.fleet import core as fleet
 import help_topics
 from machine import load_speed
@@ -26,7 +26,7 @@ from machine.model_usage import telegram_on, usage_status, use_model_reset
 from machine import notify
 from machine import own_addresses
 from machine import security_levels
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
 
@@ -339,10 +339,10 @@ class SettingsActionsApp:
             return None
 
     def learnings_view(self):
-        """Feedback, Share learnings with The Machine team, and its Settings switch (team_learnings.py)."""
+        """Feedback, Share learnings with The Machine team, and its Settings switch (machine/learning/team_learnings.py)."""
         try:
             with self.store.connect() as db:
-                # and Share what Help is asked (help_topics.py) and Send error reports (error_feed.py), on the same Settings card
+                # and Share what Help is asked (help_topics.py) and Send error reports (machine/error_feed.py), on the same Settings card
                 return {**team_learnings.view(db, network=bool(getattr(self, 'fleet', None))), 'help_topics': help_topics.on(db), 'errors': error_feed.on(db)}
         except sqlite3.Error:
             return None

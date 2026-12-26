@@ -13,7 +13,7 @@ import agent_jobs
 import browser_login
 import dashboard_parts
 from machine.search import embeddings, newest
-import error_feed
+from machine import error_feed
 from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
@@ -281,6 +281,6 @@ class ServeApp:
             pass
 
     def client_error_action(self, name, args, owner_dashboard=False):
-        # the dashboard's own errors, as signatures for the error reports (error_feed.py)
+        # the dashboard's own errors, as signatures for the error reports (machine/error_feed.py)
         with self.store.connect() as db:
             return {'ok': True, 'counted': error_feed.record_client(db, args.get('errors'), self.store.code_version, DASHBOARD_ACTIONS)}

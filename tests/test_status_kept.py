@@ -179,7 +179,7 @@ class StatusKept(unittest.TestCase):
         self.assertIs(self.app.status_kept(25), kept, 'at once, not after that build')
 
     def test_an_error_or_speed_report_keeps_it(self):
-        import error_feed
+        from machine import error_feed
         from machine import load_speed
 
         def report():
