@@ -73,7 +73,7 @@ async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)
 // began. A pause doesn't end one; the other's whole answer in between does, and for the voice
 // the owner speaking once it stopped. (What is kept to judge a yes stays in the short
 // lines of gptLine.) The owner's first words wait for a third one or a pause: a noise is dropped then (state: 'keep' or 'drop').
-const GPT_TURN=5000,gptClean=s=>String(s||'').replace(/\s+/g,' ').replace(/^[\s.,;:!?…]+/,'').replace(/ +([.,])(?=\s|\p{Lu}|$)/gu,'$1').replace(/(\p{Ll}[.!?…])(?=\p{Lu})/gu,'$1 ').trim();
+const GPT_TURN=5000,gptClean=s=>String(s||'').replace(/\s+/g,' ').replace(/^[\s.,;:!?…]+/,'').replace(/ +([.,])(?=\s|\p{Lu}|$)/gu,'$1').replace(/ +,(?=\p{L})/gu,', ').replace(/(\p{Ll}[.!?…])(?=\p{Lu})/gu,'$1 ').trim();
 const gptJoin=(a,b)=>a&&b?a+(/[\u3040-\u30ff\u4e00-\u9fff。、？！]$/.test(a)?'':' ')+b:a||b;
 function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
   const turns=v.turns||={},mine=turns[role],other=turns[role==='user'?'assistant':'user'];

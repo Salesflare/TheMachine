@@ -129,6 +129,8 @@ Before a meeting with people from outside your company, The Machine makes one to
 - **Open questions:** what is still unanswered.
 - **Decide or bring:** what to settle or bring along, and what they'll likely care about.
 
+When new messages about the meeting come in later, what they say goes on top as **Changed since:** and the rest of the briefing stays.
+
 It comes on the morning of a work day: the meeting's own day when it's in the afternoon, else the work day before. It is there to read: **Done** when you have read it. A promise or question in it that needs doing has its own to-do.
 
 Ask about the meeting in its chat, or add what you know: The Machine answers, or works your note into the briefing, like **Decide or bring**, and learns from it. Nothing is sent from a briefing.
