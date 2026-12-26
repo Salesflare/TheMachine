@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import urllib.parse
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 

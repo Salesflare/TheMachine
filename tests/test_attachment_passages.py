@@ -20,7 +20,7 @@ from machine import timeutil
 from machine.app import ask_memory
 from machine.sources.reading import SourceError
 import office_fixtures
-import preparation_state
+from machine.runs import preparation_state
 from test_file_text import two_pages
 
 DECK = office_fixtures.deck([['Pricing plan', 'The Pro tier costs 49 per seat for the zanzibar rollout'], ['Timeline', 'Ship in March']])

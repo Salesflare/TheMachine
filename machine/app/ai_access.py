@@ -57,7 +57,7 @@ from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, todo_state
-from preparation_state import provider_wait_note
+from machine.runs.preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link

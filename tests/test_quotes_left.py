@@ -167,7 +167,7 @@ class QuotesLeft(tx.Case):
 
     def saves(self, world, call, result, before):
         """A tool call that began, `before` ran, and only then its result came."""
-        import preparation_state
+        from machine.runs import preparation_state
         with world.store.connect() as db:
             db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES('late',?,'read','{\"query\":\"pilot\"}',?)", (call, timeutil.stamp()))
         before()

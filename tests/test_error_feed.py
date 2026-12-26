@@ -10,7 +10,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine import error_feed as ef
 import machine.faults as machine_faults
 import machine.main as machine_main
@@ -545,7 +545,7 @@ class Sources(Base):
         jobs.finish('j', 'failed', error='Sam said no', error_kind='auth')
         with store.connect() as db:
             row = db.execute('SELECT source,kind,message,location FROM error_feed').fetchone()
-        self.assertEqual(tuple(row), ('job', 'auth', '', 'agent_jobs.py:claude'))
+        self.assertEqual(tuple(row), ('job', 'auth', '', 'machine/agents/jobs.py:claude'))
 
     def test_a_failed_reviews_phase_is_kept_as_it_is(self):
         """A failed review's message is its phase, from a fixed list: each one is a word the feed keeps ("model" arrived

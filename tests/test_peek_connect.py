@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import assistant
 import onboarding
-import preparation_state
+from machine.runs import preparation_state
 from seams import patch_everywhere  # noqa: E402
 
 TAB = 'A0F20ED451EA2A1247613CAB889F3BCB'

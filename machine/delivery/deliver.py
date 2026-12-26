@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 import uuid
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.fleet import core as fleet
 from machine import i18n
 import next_actions

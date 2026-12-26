@@ -7,7 +7,7 @@ import json
 import sqlite3
 import uuid
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine import chat_files
 from machine.graph import core as graph
 from machine import i18n

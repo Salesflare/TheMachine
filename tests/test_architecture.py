@@ -482,7 +482,7 @@ OTHER_WRITERS = {
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
-                     'preparation_state.py'},
+                     'machine/runs/preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'machine/learning/team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},

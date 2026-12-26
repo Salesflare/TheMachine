@@ -32,7 +32,7 @@ from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nud
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_write_files, load_connector
 from machine.sources.signal_chats import owner_signal_chats
-import preparation_state
+from machine.runs import preparation_state
 from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots

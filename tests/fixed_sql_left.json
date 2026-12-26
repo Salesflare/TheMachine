@@ -1,5 +1,5 @@
 {
- "agent_jobs.py": {
+ "machine/agents/jobs.py": {
   "latest": 1,
   "result": 2,
   "shown_sql": 6,

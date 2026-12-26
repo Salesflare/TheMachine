@@ -49,7 +49,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 from machine import change_log
-import preparation_state
+from machine.runs import preparation_state
 from machine.runs import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError

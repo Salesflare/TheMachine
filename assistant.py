@@ -77,7 +77,7 @@ from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.shared_graph import core as shared_graph
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.agents import codex_signin
 import chat_model
 from machine.runs import activity
@@ -120,7 +120,7 @@ from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT
                      rate_limited, transient, upstream_busy)  # reading the owner's sources: errors, credentials, Google and Microsoft
 from machine.setup import browser_login
 import browser_viewer
-import preparation_state
+from machine.runs import preparation_state
 from machine.models import budget as model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)

@@ -21,7 +21,7 @@ import threading
 import ai_access
 from machine.meetings import calendar_busy
 from machine.briefings import titles as meeting_titles
-import preparation_state
+from machine.runs import preparation_state
 from machine import todo_areas
 from machine.app import message_reads, one_turn_start
 from machine.app.mail import SEARCHABLE

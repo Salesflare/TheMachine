@@ -196,7 +196,7 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
      model in that session. Remote Control sessions run on the owner's computer and are covered.
 2. **The paired computer.** Pair a Machine on the computer with the hosted owner's account, verify the key pairing,
    and enable an upload-only grant on both. Reuse the paired device identity, pinned keys and signed, sealed
-   envelopes in `agent_jobs.py` and `machine/fleet/network_crypto.py`, with the hosted Machine as recipient. Add a dedicated
+   envelopes in `machine/agents/jobs.py` and `machine/fleet/network_crypto.py`, with the hosted Machine as recipient. Add a dedicated
    relay operation and acknowledgments in that direction; the current tickets are for jobs and results. It only
    reads files on an awake paired computer; it cannot reach Claude or Codex cloud transcripts.
 3. **The desktop app, only if needed.** Sign in to The Machine's desktop app on each computer, grant local folder

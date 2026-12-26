@@ -1,4 +1,4 @@
-"""Claude Code and Codex job folders (agent_jobs.py: <database folder>/agent-jobs/<job>/work) give their room back
+"""Claude Code and Codex job folders (machine/agents/jobs.py: <database folder>/agent-jobs/<job>/work) give their room back
 once nothing needs them. A job can fill its folder with gigabytes (a cloned site, an npm cache), and every handoff
 makes a new one.
 
@@ -25,7 +25,7 @@ import re
 import shutil
 import sqlite3
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine import timeutil
 from machine import todo_states
 

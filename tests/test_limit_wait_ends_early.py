@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import machine.main as machine_main  # noqa: E402
 from machine.models import budget as model_budget  # noqa: E402
 import model_fallback  # noqa: E402
-import preparation_state  # noqa: E402
+from machine.runs import preparation_state  # noqa: E402
 from machine import timeutil  # noqa: E402
 
 DAY = 86400

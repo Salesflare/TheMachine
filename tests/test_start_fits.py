@@ -14,7 +14,7 @@ from machine import locale_prefs
 from machine.app import start_message
 import machine.app.preparation as preparation
 import machine.main as machine_main
-import preparation_state
+from machine.runs import preparation_state
 from machine import timeutil
 
 LIMIT = preparation.PROMPT_LIMIT

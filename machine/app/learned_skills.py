@@ -12,7 +12,7 @@ import json
 from machine.help import chat as help_chat
 import model_service
 from machine.skills import learned as learned_skills
-import preparation_state
+from machine.runs import preparation_state
 from machine.skills import reads as skill_reads
 from machine import answer_size, cards
 from machine.app.prep_reads import ALREADY_READ

@@ -6,7 +6,7 @@ the caller's thread, as before."""
 import os
 import threading
 
-import preparation_state
+from machine.runs import preparation_state
 from machine.config import LOG
 from machine.faults import loop_failed
 from machine.timing import round_connections

@@ -39,7 +39,7 @@ def begin(ol):
     seed, left = ol.ot.seed, ol.ot.left
 
     def ready(A, case, folder):
-        import preparation_state
+        from machine.runs import preparation_state
         app, sid = seed(A, case, folder)
         workspace = Path(sys.argv[sys.argv.index('--home') + 1]) / 'workspace'
         (workspace / 'service-state.json').unlink(missing_ok=True)

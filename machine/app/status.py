@@ -12,7 +12,7 @@ import time
 import urllib.parse
 
 from machine import abilities, openclaw_off
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine import i18n

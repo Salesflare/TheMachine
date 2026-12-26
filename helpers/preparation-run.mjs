@@ -79,7 +79,7 @@ function failure(result,status){
 const FAILOVER={auth:'auth_failed',auth_permanent:'auth_failed',session_expired:'auth_failed',billing:'billing',
   overloaded:'provider_overloaded',server_error:'provider_error',route_unavailable:'provider_error',
   context_overflow:'context_overflow',model_not_found:'model_unavailable'};
-// Kept in sync with REVIEW_REASONS in preparation_state.py.
+// Kept in sync with REVIEW_REASONS in machine/runs/preparation_state.py.
 const REASONS=[
   [/live runtime limit|runtime limit \(\d+\) reached/i,'mcp_runtime_limit'],
   [/context (?:window|length|overflow)|maximum context|too many tokens|prompt is too long/i,'context_overflow'],

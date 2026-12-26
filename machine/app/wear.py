@@ -45,7 +45,7 @@ import time
 import wave
 from concurrent.futures import Future
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine import i18n
 from machine import locale_prefs
 from machine.meetings import meeting_mail

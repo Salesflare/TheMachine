@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from machine.help import chat as help_chat
 import machine.main as machine_main
-import preparation_state
+from machine.runs import preparation_state
 from connectors import shop
 from machine.app import shop_todos
 from machine.owner_error import OwnerError

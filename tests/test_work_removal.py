@@ -330,7 +330,7 @@ class Removal(unittest.TestCase):
         self.assertEqual((jobs / 'job-home/invoice.pdf').read_bytes(), b'bytes of home')
 
     def test_agent_job_folders_and_prompt_receipts_of_what_goes_leave_the_disk(self):
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         from machine.app import feedback
         self.config['prompt_receipts'] = str(self.dir / 'prompt-receipts')
         self.path.write_text(json.dumps(self.config))

@@ -57,7 +57,7 @@ from machine.runs import experience
 from machine.skills import learned as learned_skills
 from machine.learning import memory_use
 from machine import message_seal
-import preparation_state
+from machine.runs import preparation_state
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine import todo_states

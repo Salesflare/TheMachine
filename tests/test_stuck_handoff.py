@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 import unittest
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.delivery import deliver
 import test_preparation as p
 import machine.cards as machine_cards

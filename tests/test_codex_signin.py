@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.agents import remote as agent_remote
 from machine.agents import codex_signin
 import machine.actions as machine_actions

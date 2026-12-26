@@ -10,7 +10,7 @@ import sqlite3
 import time
 import urllib.request
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.people import bounces
 from machine.setup import browser_login
 from machine.meetings import calendar_clashes
@@ -26,7 +26,7 @@ from machine.people import lookalike
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine import mail_senders
-import preparation_state
+from machine.runs import preparation_state
 from machine.browser import (
     browser_link,
     browser_view_link,

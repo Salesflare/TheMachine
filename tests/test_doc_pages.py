@@ -1155,7 +1155,7 @@ class Preparation(Base):
             return db.execute("SELECT deleted FROM events WHERE account_id=? AND source_id='page:doc1'", (account_id,)).fetchone()[0]
 
     def test_an_earlier_calls_receipt_never_brings_back_a_notes_or_docs_text(self):
-        import preparation_state
+        from machine.runs import preparation_state
         note = self.app.note_run_action('note_read', {'job_id': 'job-work1', 'id': self.rows()[0]['id']})
         said = json.dumps({'note': note, 'mail': ai_access.untrusted('Hi there', 'gmail')})
         call = {'tool': 'exec', 'result': json.dumps({'stdout': said})}
