@@ -278,6 +278,9 @@ class RequestsCloseTheirConnections(unittest.TestCase):
                              headers={'Content-Type': 'application/json', 'Authorization': 'Bearer test-token'})
                 response = conn.getresponse(); response.read(); conn.close()
                 self.assertEqual(response.status, 200)
+                back = time.monotonic() + 5  # the answer is out before the request puts its connection back
+                while used[-1] not in self.app.store._ready and time.monotonic() < back:
+                    time.sleep(0.01)
             deadline = time.monotonic() + 5
             while len([l for l in logged.output if 'slow request' in l]) < 2 and time.monotonic() < deadline:
                 time.sleep(0.01)
