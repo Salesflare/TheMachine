@@ -98,7 +98,7 @@ class Own(unittest.TestCase):
                 got = self.act('shape', id=node, say=say)
                 self.assertEqual((len(self.asked), got['cannot'], len(got['page']['blocks'])), (1, None, 5))
                 self.assertEqual([s['name'] for s in got['page']['services']], ['Alpha testers'])
-                data = json.loads(self.asked[0].split('\nDATA ')[1].split('\nREQUEST ')[0])
+                data = json.loads(self.asked[0].split('\nDATA ')[-1].split('\nREQUEST ')[0])
                 found = data['services'][0]
                 self.assertEqual((found['name'], found['about']), ('Alpha testers', 'Who tries it before launch · Asked > Invited > Testing > Paying'))
                 self.assertEqual(found['metrics'][self.board + '/moved']['latest'], '3 (3 in the period before)')
@@ -125,8 +125,12 @@ class Own(unittest.TestCase):
         self.assertEqual(([s['name'] for s in box['stages']][:4], sum(p['value'] or 0 for p in box['projects'])), (STAGES, 1200))
 
     def test_to_dos_projects_and_the_rest(self):
+        self.app.store.commit_page('work', {}, [dict(account_id='work', source_id='m1', kind='gmail.message', occurred_at=self.ago(1), title='Call me', body='Please call', deleted=False,
+                                                     metadata={'from': 'Robin <robin@oak.example>', 'thread_id': 't1', 'labels': ['INBOX']})])
+        with self.app.store.connect() as db:
+            event = db.execute('SELECT id FROM events').fetchone()[0]
         for n in range(3):
-            self.app.store.suggest('task', f'Call {n}', 'I can call.', [])
+            self.app.store.suggest(f'task-{n}', f'Call {n}', 'I can call.', [event])
         with self.app.store.connect() as db:
             data, _ = living_pages.sources(self.app, db)
             todos, projects = data['services']['own/todos'], data['services']['own/projects']

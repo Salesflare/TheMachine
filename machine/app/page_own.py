@@ -104,13 +104,14 @@ def board(db, row):
     known = steps[0]['day'] if steps else None
     came = {s['id']: s['day'] for s in reversed(steps) if s['was'] is None}
     ended = [s for s in steps if s['to'] == last]
+    was_stalled = any(s['to'] == graph.STALLED for s in steps) or any(p['stage'] == graph.STALLED for p in here)
     counted = lambda found: counting([(s['day'], s['id']) for s in found], known)  # noqa: E731
     still = lambda days: sorted((p for p in here if p['days'] >= days and p['stage'] not in (last, graph.STALLED)), key=lambda p: -p['days'])  # noqa: E731
     node = lambda p: link(f'project:{p["id"]}', p['name'])  # noqa: E731
 
     def stages(days):
         return [[name, str(sum(p['stage'] == name for p in here)), average([p['days'] for p in here if p['stage'] == name]),
-                 str(len({s['id'] for s in steps if s['to'] == name and within(s['day'], days)}))] for name in names]
+                 str(len({s['id'] for s in steps if s['to'] == name and within(s['day'], days)}))] for name in names if name != graph.STALLED or was_stalled]
 
     metrics = {
         'now': tile(t('On the board now'), standing(len(here))),
