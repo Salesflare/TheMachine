@@ -32,6 +32,8 @@ OPEN = {
     ('connectors/x.py', 'code'): BROWSER,  # machine/browser.py browser_read_failure
     ('connectors/linkedin.py', 'code'): BROWSER,
     ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['machine/sources/google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
+    ('machine/sources/gog_docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['machine/sources/google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
+    ('machine/sources/gog_docs.py', "'docs' + error.category.removeprefix('drive')"): ('docs:not_set_up', 'docs:not_installed'),
     ('connectors/rss.py', 'READ_ERRORS.get(error.category, error.category)'): ('rss_address', 'rss_redirects', 'network:read:rss_read'),
     ('machine/sources/google_api.py', "method.split('.')[0]"): API,
     ('machine/sources/reading.py', 'api'): ('gmail', 'calendar'),  # what gog_read is asked for as a source
