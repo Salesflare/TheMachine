@@ -229,6 +229,13 @@ class CatalogTest(unittest.TestCase):
         self.assertTrue(reads)
         self.assertEqual([w for w in reads if 'past tense' not in means.get(w, '').lower()], [])
 
+    def test_every_language_marks_only_the_label_of_a_briefings_part(self):
+        for path in sorted(i18n_extract.CATALOG.glob('*.json')):
+            strings = json.loads(path.read_text(encoding='utf-8'))
+            for key, words in strings.items() if isinstance(strings, dict) else ():
+                if key.startswith('**') and key.endswith(':** {}'):
+                    self.assertTrue(words.endswith('{}'), f'{path.name}: {key}')
+
 
 class ServerTextTest(unittest.TestCase):
     def tearDown(self):

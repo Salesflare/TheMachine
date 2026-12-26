@@ -398,13 +398,6 @@ class MeetingPrep(unittest.TestCase):
         with patch_everywhere(timeutil, 'now', lambda: MONDAY):
             self.assertIn('wants 380', self.app.meeting_practice_body(sid))  # practiced with it
 
-    def test_every_language_marks_only_the_label_of_a_briefings_part(self):
-        for path in sorted((ROOT / 'i18n').glob('*.json')):
-            strings = json.loads(path.read_text())
-            for key, words in strings.items() if isinstance(strings, dict) else ():
-                if key.startswith('**') and key.endswith(':** {}'):
-                    self.assertTrue(words.endswith('{}'), f'{path.name}: {key}')
-
     def test_a_to_do_that_covers_the_meeting_has_its_practice(self):
         """Made-up mails about a meeting: the review's to-do holds the meeting, so it gets no briefing. Practice is on that to-do."""
         first = self.mail('wmail', 'Mark Loper <sam@globex.example>', 'Before we start the pilot in the two stores we want to know who trains the store managers.', 3)
