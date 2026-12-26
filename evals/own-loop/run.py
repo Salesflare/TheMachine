@@ -244,7 +244,9 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 last = list(app._own_loop.runs.values())[-1]
                 given = sorted(tool['name'] for tool in tools_for(last.kind, last.switched))
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
-            results.append({**ot.left(app, sid), 'title': app.store.connect().execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]})
+            with app.store.connect() as db:
+                title = db.execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]
+            results.append({**ot.left(app, sid), 'title': title})
         stop.set()
         with app.store.connect() as db:
             facts = [r[0] for r in db.execute("SELECT text FROM facts WHERE source NOT LIKE 'notes:%'")]
