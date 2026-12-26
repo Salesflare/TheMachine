@@ -1030,7 +1030,7 @@ ENSURED['machine/run_call.py'] = 'machine.runs.run_stamp'  # its columns(), on t
 
 def source_modules():
     return [p for p in sorted(ROOT.rglob('*.py'))
-            if not {'tests', 'node_modules', '.git', '.venv', 'sandbox', 'scripts'} & set(p.relative_to(ROOT).parts[:-1])
+            if not {'tests', 'node_modules', '.git', '.venv', 'sandbox', 'scripts', 'target'} & set(p.relative_to(ROOT).parts[:-1])
             and not p.name.startswith('test_') and p.relative_to(ROOT).as_posix() not in OTHER_DATABASES]
 
 
