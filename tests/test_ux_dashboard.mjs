@@ -282,7 +282,7 @@ await page.locator('#review-run-history > summary').click();
 const runs=page.locator('#review-runs');
 assert.match(await runs.textContent(),/40 signal versions saved/);
 assert.match(await runs.textContent(),/3 messages still to check\. Nothing is lost\./);
-assert.match(await runs.textContent(),/original explanation was not retained/);
+assert.match(await runs.textContent(),/The run failed without a reason/);
 assert.match(await runs.textContent(),/AI stopped responding/);
 assert.match(await runs.textContent(),/Briefly interrupted/);
 assert.match(await runs.textContent(),/Duration 2m 1s/);

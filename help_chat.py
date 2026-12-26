@@ -33,7 +33,7 @@ import i18n
 import locale_prefs
 from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
-from machine import openclaw_cli, openclaw_gateway, openclaw_off
+from machine import claude_signin, openclaw_cli, openclaw_gateway, openclaw_off
 from machine.owner_error import OwnerError
 
 ROOT = Path(__file__).resolve().parent
@@ -61,7 +61,7 @@ class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
     when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
     `openclaw` command held the slot all along (busy), 'refused' when the Gateway refused the turn's thinking level for
-    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, else None: other places that ask a model say which one the
+    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, 'signed_out' when Claude Code said its sign-in ended, else None: other places that ask a model say which one the
     owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):
@@ -353,8 +353,8 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
             return claude_print.run(config, text, claude, thinking, timeout)
         except subprocess.TimeoutExpired:
             raise too_long() from None
-        except claude_print.Failed:
-            raise Unavailable(t('Help can’t reach your model right now.')) from None
+        except claude_print.Failed as error:  # its own words stay here; that its sign-in ended is what a caller can act on
+            raise Unavailable(t('Help can’t reach your model right now.'), reason='signed_out' if claude_signin.said_signed_out(error) else None) from None
     if openclaw_off.on(config):  # no way through OpenClaw is left
         raise Unavailable(t('Help can’t reach your model right now.'))
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', text]

@@ -174,6 +174,12 @@ def note_model_check(db, found):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', ('model_check', found['at'], json.dumps(found, sort_keys=True)))
 
 
+def note_review_signed_out(db):
+    """The last review ended on a bare runtime_error and the AI's check said why: its sign-in ended."""
+    db.execute("UPDATE review_runs SET error='auth_failed',last_error='auth_failed' WHERE error='runtime_error' AND run_id="
+               '(SELECT run_id FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1)')
+
+
 def note_review_pause(db, name, at, detail):
     """Whether reviews of new signals, or routines that are due, wait by design, as their worker last saw it (review_pause.py)."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail, sort_keys=True)))

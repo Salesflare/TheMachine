@@ -23,12 +23,15 @@ REVIEW_FAILURE_PHASES = {'runtime','model','bridge','connection','queue','provid
 
 # Why a generic runtime_error happened, from a fixed list (REASONS in preparation-run.mjs): logged, never the raw text.
 REVIEW_REASONS = {'mcp_runtime_limit','context_overflow','model_unavailable','auth_failed','auth_missing','billing',
-                  'provider_overloaded','provider_error','repeated_tool_error','unclassified'}
+                  'provider_overloaded','provider_error','repeated_tool_error','not_eligible','unclassified'}
 
 # Reasons that are the AI's or the Gateway's, never one batch's: the same for every signal, so a review that failed for
 # one is never split up or blamed on a signal (machine/store/review_split.py).
 PROVIDER_REASONS = {'provider_overloaded', 'provider_error'}
-ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing'} | PROVIDER_REASONS
+ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing','not_eligible'} | PROVIDER_REASONS
+# What a review keeps as its error in place of a bare runtime_error, when the runner knew why (Settings, the CLI and a
+# hosted Machine's health report read it there)
+NAMED_REASONS = ACCOUNT_REASONS - {'mcp_runtime_limit'}
 # Seconds before a run the AI service failed goes again: an overload is often over in seconds, so one the owner waits for
 # goes again soon at first; work nobody asked for yet gives a busy service its minute.
 PROVIDER_BACKOFF = (60, 120, 300, 900)

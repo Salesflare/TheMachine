@@ -20,7 +20,7 @@ from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
 from machine.store import review_wait
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
-from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_check
+from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_check, note_review_signed_out
 from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
 from machine.text import encoded
 import model_check
@@ -339,6 +339,12 @@ class FirstLookApp:
         primary, fallbacks = model_fallback.configured(self.config)
         return not model_fallback.separate(primary or model, fallbacks, self.config) and not model_check.fallback(db, model)
 
+    def review_signed_out(self):
+        """The AI's check just said its sign-in ended: the review that failed last without a reason failed for that, so its
+        row says so too (Settings, a hosted Machine's health report)."""
+        with self.store.connect() as db:
+            note_review_signed_out(db)
+
     def model_check_run(self, model, main=True, run=None):
         """The check itself (model_check_kick's thread): the main model's when `main`, then, when it failed or the first
         look's last pass did, the other AIs the owner signed in, the first that answers kept as the fallback."""
@@ -355,8 +361,10 @@ class FirstLookApp:
                     # (as a usage limit isn't). Needs you says it and the owner is told once (machine/app/ai_signin.py),
                     # also when `claude auth status` still says signed in (claude_signin.refused).
                     claude_signin.refused()
+                    self.review_signed_out()
                     LOG.info('model check signed out')
                 elif model_check.oauth_signed_out(self.config, found, model):
+                    self.review_signed_out()
                     LOG.info('model check signed out')  # the delivery worker tells the owner once per lapse
                 elif not found['ok'] and model_check.limit(found.get('error')) == 'limit':
                     # the owner's plan resting, not a bug: it lifts by itself. Only for a limit in the provider's own words:

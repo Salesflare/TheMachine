@@ -33,6 +33,8 @@ BLIND = ("(You can't be shown the pictures that came with this: {}. The model in
          "message. Say so in the first sentence of your answer, and ask the owner to type what matters in them. Don't open or search for them, or for what may be "
          "in them, and don't guess. Of the rest, do what the owner's own words are enough for.)")
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
+# Why a run failed, in the words OpenClaw's receipts use too (preparation_state.REVIEW_REASONS)
+WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
@@ -667,7 +669,7 @@ class Runner:
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
                 # as OpenClaw's receipt: the owner's sign-in or the AI service, not a bug and none of the to-do's own tries
-                **({'reason': failed} if failed in ('auth_failed', 'provider_error') else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
+                **({'reason': WHY[failed]} if failed in WHY else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
                 **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
 
     def halt(self, job):

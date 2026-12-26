@@ -659,6 +659,8 @@ class StatusApp:
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets
             result['model_pause'] = self.model_pause()
+            if silent := self.silent_item(result['needs_you'], (result.get('review_health') or {}).get('last_completed'), result['model_pause']):
+                result['needs_you'].append(silent)
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('model pause error=%s', type(error).__name__); result['model_pause'] = None
         result['review_pause'] = self.review_pause()

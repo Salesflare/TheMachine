@@ -115,6 +115,12 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
   again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is
   yours to fix, not a bug: the failed test, reviews and preparations it stops are not sent as error reports.
+  A review that fails without a reason asks for that short test once; when the test finds the sign-in ended, the
+  review's own error becomes `auth_failed` too, in place of `runtime_error`. A usage limit, an outage or a network
+  fault never counts as signed out.
+- No finished review for three days while messages wait shows one line in Needs you, whatever the cause, unless a
+  sign-in or limit line there says it already (`machine/app/ai_silent.py`). The error reports get one line a day
+  (`ReviewsSilent.<last error>`), never for an ended sign-in or a plan at its limit.
 - One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
   the weekly missed-work audit) run through
   Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved

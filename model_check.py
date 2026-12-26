@@ -37,7 +37,7 @@ from machine import ai_training, claude_signin
 from machine import openclaw_cli, openclaw_off, ours_first
 from machine.credentials.refresh import REVOKED
 from machine.credentials.vault import VAULT, folder
-from models import key_configured, oauth_configured, signin_provider
+from models import claude_plan_route, key_configured, oauth_configured, signin_provider
 
 NAME = 'model_check'
 PROMPT = model_fallback.PROMPT  # fixed: nothing of the owner's goes out
@@ -410,6 +410,8 @@ def check(found, config, model, now_text, run=None, status=None):
             out['oauth_epoch'] = oauth_epoch(found, provider)
         if ended := oauth_signed_out(config, out, model):
             out['signed_out'] = ended  # the hosting control plane reads it (cloud/included_lapse.py)
+        elif claude_plan_route(config) and signed_out(out, model):
+            out['signed_out'] = 'claude'  # Claude Code's own words: its agent reports the AI as signed out by it
         else:
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
             if free_tier(out, model):

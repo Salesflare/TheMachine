@@ -47,7 +47,7 @@ _cache = {'at': float('-inf'), 'found': None, 'stamp': None, 'reading': False, '
 # refreshed"), a token that expired or was revoked. The review runner names the same words auth_failed (REASONS in
 # preparation-run.mjs; tests/test_claude_signin.py holds both to the same texts).
 SIGNED_OUT = re.compile(r'(?i)not logged in|run /login|failed to authenticate|oauth (?:token|session) (?:has )?(?:expired|been revoked)'
-                        r'|expired and could not be refreshed')
+                        r'|expired and could not be refreshed|login (?:has )?expired|login reached its time limit')
 
 
 def binary(config):
