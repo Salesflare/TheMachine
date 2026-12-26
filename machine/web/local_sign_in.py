@@ -22,7 +22,7 @@ from pathlib import Path
 
 import ai_access
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.setup import service
 from machine.config import LOCAL_SESSIONS_NAME
 from machine.credentials import vault

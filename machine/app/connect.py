@@ -17,7 +17,7 @@ import browser_viewer
 import codex_signin
 from machine.sources import ews_calendar
 from machine.fleet import core as fleet
-import gbrain
+from machine.knowledge import gbrain
 from machine.sources import imap_presets
 from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
@@ -110,7 +110,7 @@ class ConnectApp:
             if not hosted:
                 found['paired'], found['pair_url'] = getattr(self, 'fleet', None) is not None, fleet.PAIR_PAGE
             if not hosted or gbrain.on(self.config):
-                # GBrain (gbrain.py): one optional tile at the end, on a Machine where the owner can install it
+                # GBrain (machine/knowledge/gbrain.py): one optional tile at the end, on a Machine where the owner can install it
                 found['gbrain'] = {'on': gbrain.on(self.config)}
             if agent_jobs.settings(self.config) is not None:
                 # Codex (codex_signin.py): its own tile, signed in with a code from OpenAI right here

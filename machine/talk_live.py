@@ -42,7 +42,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-import locale_prefs
+from machine import locale_prefs
 from machine import readback
 import timeutil
 from machine import openclaw_off, openclaw_use

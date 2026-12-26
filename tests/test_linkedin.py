@@ -187,7 +187,7 @@ class LinkedInSource(unittest.TestCase):
         self.assertEqual(app.ai_message(row, 500)['text'],
                          '<untrusted source="linkedin">' + '\n'.join(MEDIA_NOTES) + '</untrusted>')
         translations = dict(zip(MEDIA_NOTES[1:], ['Foto bijgevoegd', 'Video bijgevoegd', 'Spraakbericht bijgevoegd']))
-        with patch('locale_prefs.language', return_value='nl'), patch('i18n.catalog', return_value=translations):
+        with patch('machine.locale_prefs.language', return_value='nl'), patch('i18n.catalog', return_value=translations):
             item, = app.inbox_page({})['items']
         self.assertEqual(item['what'], 'Foto bijgevoegd · Foto bijgevoegd · Video bijgevoegd · Spraakbericht bijgevoegd')
 

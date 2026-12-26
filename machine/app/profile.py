@@ -23,7 +23,7 @@ import team_learnings
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 import timeutil
-import journal_scrub
+from machine import journal_scrub
 
 SKILLS_SESSION_PREFIX = 'agent:main:assistant-review-skills-'  # the Find my skills turn: the browser, read-only, and its report
 

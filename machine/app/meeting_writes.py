@@ -13,7 +13,7 @@ import time
 
 from machine.sending import calendar_writes
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.sources.calendar import calendar_write_events
 from machine.text import encoded
 from machine.meetings import meeting_notes

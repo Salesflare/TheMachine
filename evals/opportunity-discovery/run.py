@@ -255,7 +255,7 @@ def main():
         raise SystemExit('held-out files differ from FROZEN')
     sys.path.insert(0, a.root)
     sys.path.insert(0, str(HERE))
-    import locale_prefs
+    from machine import locale_prefs
     import machine.main as main_module
     timeutil = sys.modules['timeutil']  # the checkout's, loaded by machine.main (as evals/ask-questions/run.py)
     local = timeutil.clock(timeutil.local_tz())

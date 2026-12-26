@@ -11,7 +11,7 @@ import time
 from machine import openclaw_cli, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.upkeep import memory_rebuild
-import model_family
+from machine import model_family
 from models import INCLUDED, openclaw_version, uncached_chatgpt_sol
 import onboarding
 

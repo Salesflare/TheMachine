@@ -1,4 +1,4 @@
-// Languages (i18n/, glossary.md, locale_prefs.py): the owner's language from Settings, General, else the browser's on
+// Languages (i18n/, glossary.md, machine/locale_prefs.py): the owner's language from Settings, General, else the browser's on
 // the first load. English is the source and the fallback. The catalog is keyed by the English text, so markup and code
 // stay as they are: any text, placeholder, aria-label, title or alt equal to a key reads translated, here at start and
 // for whatever renders later (a MutationObserver). A key with {} matches text around the filled-in parts ("Due {}"),

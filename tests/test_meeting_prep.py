@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.sources import enrichment
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import talk_live
 from machine.runs import run_record

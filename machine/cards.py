@@ -6,7 +6,7 @@ import re
 import sqlite3
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown

@@ -17,7 +17,7 @@ import datetime as dt
 from machine.search import embeddings
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards
 import machine.main as machine_main

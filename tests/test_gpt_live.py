@@ -7,7 +7,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-import locale_prefs
+from machine import locale_prefs
 import model_key
 from machine.voice import voice_input
 from machine import gpt_live
@@ -114,7 +114,7 @@ class Live(unittest.TestCase):
             return self.act('talk_start', {'suggestion_id': SID, 'practice': True, 'goal': 'Get a date', 'languages': ['en-US'], **more})
 
     def test_practicing_a_meeting_is_the_voice_alone(self):
-        with patch('locale_prefs.language', return_value='nl'):
+        with patch('machine.locale_prefs.language', return_value='nl'):
             started = self.practice()
         self.assertEqual((started['gpt'], 'in Dutch' in started['begin']), (True, True))
         self.assertNotIn('two stores', json.dumps(started))
@@ -457,7 +457,7 @@ class Hosted(unittest.TestCase):
             self.assertNotIn('gpt', self.act('talk_start', {'main': True}))
 
     def test_it_keeps_to_the_language_of_the_machine(self):
-        with patch('locale_prefs.language', return_value='nl'):
+        with patch('machine.locale_prefs.language', return_value='nl'):
             self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US', 'fr']})['id'], 'sdp': OFFER})
         session = self.asked[-1]['session']
         self.assertIn('Speak Dutch, always', session['instructions'])

@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from timeutil import local_tz
 import timeutil
 

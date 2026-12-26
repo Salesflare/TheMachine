@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 
 import error_feed
-import locale_prefs
+from machine import locale_prefs
 from machine.config import LOG
 import next_actions
 from machine.setup import service

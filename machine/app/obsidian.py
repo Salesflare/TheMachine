@@ -315,7 +315,7 @@ class ObsidianApp:
         have written down, judged by the run (never by words). Its area's notes (note_scope) through note-find, where a
         notes connection is in its area or some of its notes were listed, which also searches its notes connections that
         search live (note_pages); and their GBrain when it is on. '' with none."""
-        import gbrain
+        from machine.knowledge import gbrain
         where = []
         if scope[0] and (scope[2] or listed):
             where.append(f"assistant note-find '<what you need, in a few words>' --job <job id> searches their {notes_name(self.config, scope[0])}"

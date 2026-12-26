@@ -25,7 +25,7 @@ from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
 from machine.text import encoded
 import model_check
 import model_fallback
-import model_family
+from machine import model_family
 from models import claude_plan_route, has_model, included, key_configured, main_model, model_ready
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now

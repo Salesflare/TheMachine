@@ -38,7 +38,7 @@ from pathlib import Path
 
 import ai_learnings
 from machine.people import crm_fields
-import gbrain
+from machine.knowledge import gbrain
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.export import moving

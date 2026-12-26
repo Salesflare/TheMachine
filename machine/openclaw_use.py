@@ -74,8 +74,8 @@ CALLERS = {
     # its own things, when somebody works on them
     'machine/app/routines.py:openclaw_job_off': (THEIRS, 'a job of theirs that became a routine'),
     'browser_viewer.py:install': (THEIRS, 'setup'),
-    'gbrain.py:server': (THEIRS, 'GBrain in OpenClaw'), 'gbrain.py:plugin': (THEIRS, 'GBrain in OpenClaw'),
-    'gbrain.py:link': (THEIRS, 'GBrain in OpenClaw'), 'gbrain.py:unlink': (THEIRS, 'GBrain in OpenClaw'),
+    'machine/knowledge/gbrain.py:server': (THEIRS, 'GBrain in OpenClaw'), 'machine/knowledge/gbrain.py:plugin': (THEIRS, 'GBrain in OpenClaw'),
+    'machine/knowledge/gbrain.py:link': (THEIRS, 'GBrain in OpenClaw'), 'machine/knowledge/gbrain.py:unlink': (THEIRS, 'GBrain in OpenClaw'),
     **{f'installer.py:{name}': (THEIRS, 'the installer') for name in ('set_up_on_claude', 'offer_openclaw', 'bridge_in_openclaw', 'restore_model_runtime', 'install_plugin',
        'staged_swap', 'quiet_openclaw', 'start_thinking', 'gateway_health', 'uninstall')},
     **{f'onboarding.py:{name}': (THEIRS, 'setup and the doctor') for name in ('pairing_requests', 'telegram_from_pairing', 'android_nodes', 'set_telegram', 'doctor')},

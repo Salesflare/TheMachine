@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import next_actions
 from machine.web import comments
 

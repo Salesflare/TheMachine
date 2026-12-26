@@ -27,7 +27,7 @@ from machine.store.review import CARD_OPEN, own_message
 from machine.text import encoded
 from models import background_model, openclaw_model
 from machine.store import action_outcomes, judged_words, outcomes
-import locale_prefs
+from machine import locale_prefs
 from machine import todo_areas
 from timeutil import local_tz, now
 from machine import owner_name

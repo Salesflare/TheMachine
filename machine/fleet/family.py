@@ -31,7 +31,7 @@ import secrets
 import urllib.parse
 
 from machine.fleet import family_invites
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 from i18n import t
 from machine import todo_states

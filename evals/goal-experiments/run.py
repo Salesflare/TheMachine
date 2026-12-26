@@ -164,7 +164,7 @@ def main():
     p.add_argument('--root', default=str(HERE.parent.parent))
     args = p.parse_args()
     sys.path.insert(0, args.root)
-    import locale_prefs
+    from machine import locale_prefs
     import machine.main as main_module
     timeutil = sys.modules['timeutil']
     timeutil.LOCAL_TZ = dt.timezone.utc

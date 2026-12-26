@@ -28,7 +28,7 @@ import urllib.parse
 import urllib.request
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.text import without_tags
 
 KINDS = {'shortcut.move': 'Shortcut'}

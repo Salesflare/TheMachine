@@ -25,7 +25,7 @@ import datetime as dt
 import json
 import threading
 
-import load_speed
+from machine import load_speed
 from timeutil import clock
 
 LAYER = 0

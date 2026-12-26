@@ -65,13 +65,13 @@ class KeyWaitingPage:
 
 
 def message_key_keeper(config, every=60):
-    """A key in the keyring (message_keyring.py): "message_key_store": "keyring" moves a key file there once the
+    """A key in the keyring (machine/message_keyring.py): "message_key_store": "keyring" moves a key file there once the
     keyring checks out; while the service runs, the runtime file the Gateway's plugin reads is put back from memory
     if it goes (the keyring itself is not asked again)."""
     database = Path(config['database']).expanduser() if config.get('database') else None
     if not database:
         return
-    import message_keyring
+    from machine import message_keyring
     if config.get('message_key_store') == 'keyring' and not message_seal.in_keyring(database) \
             and message_seal.key_path(database).is_file() and not message_seal.held_elsewhere(database):
         try:

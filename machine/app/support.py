@@ -9,7 +9,7 @@ import re
 import sqlite3
 import threading
 
-import bug_queue
+from machine.fleet import bug_queue
 import chat_model
 from machine.fleet import core as fleet
 import help_topics
@@ -33,7 +33,7 @@ class SupportApp:
         return self.support_action(name, args)
 
     def bug_queue_worker(self):
-        """Report a bug: the reports the control plane couldn't take yet go out when they are due (bug_queue.py),
+        """Report a bug: the reports the control plane couldn't take yet go out when they are due (machine/fleet/bug_queue.py),
         looked at every 30 seconds."""
         self.bug_queue_wake = getattr(self, 'bug_queue_wake', None) or threading.Event()
         while not self.stop.is_set():
@@ -144,7 +144,7 @@ class SupportApp:
             except (fleet.Off, fleet.Unavailable, OSError, ValueError) as error:
                 LOG.info('fixed reports not read error=%s', type(error).__name__)
                 return {'fixed': [], 'error': True}
-        if name == 'bug_queued':  # the reports still waiting to go out (bug_queue.py)
+        if name == 'bug_queued':  # the reports still waiting to go out (machine/fleet/bug_queue.py)
             return {'queued': bug_queue.view(self.config)}
         if name == 'bug_offer_open':  # a report written up in chat (bug_offer), to fill Report a bug; sent marks it sent
             found = bug_queue.offered(self.config, str(args.get('id') or '') or None, args.get('sent') is True)
@@ -164,7 +164,7 @@ class SupportApp:
         # What the owner saw, scrubbed once more here: whatever the page sent, nothing else leaves
         body = {'description': text, 'screenshot': shot,
                 'report': support.scrub_value(report) if report is not None else None}
-        # Sent now, or kept here and sent by itself later when the control plane can't take it now (bug_queue.py):
+        # Sent now, or kept here and sent by itself later when the control plane can't take it now (machine/fleet/bug_queue.py):
         # bug_later is a hosted dashboard's report its control plane refused for now, kept the same way
         # Include a support report ticked, on a self-hosted Machine: kept here at once (it is never lost) and sent by the
         # worker right away, with the report built there; the dashboard doesn't wait for the checks and logs.

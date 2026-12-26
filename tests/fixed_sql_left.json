@@ -38,14 +38,14 @@
   "_columns": 1,
   "gone": 29
  },
- "gbrain.py": {
+ "machine/knowledge/gbrain.py": {
   "_record_allowed": 1,
   "learnings": 1
  },
  "installer.py": {
   "uninstall": 1
  },
- "journal_scrub.py": {
+ "machine/journal_scrub.py": {
   "scan": 3
  },
  "learnings.py": {

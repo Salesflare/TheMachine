@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-import journal_scrub
+from machine import journal_scrub
 from machine.knowledge import core as knowledge
 from machine.meetings import meeting_notes
 from machine.learning import missed_work

@@ -3,7 +3,7 @@ sign-in link (has_code), a meeting's passcode out of it (readable). Plain functi
 out too."""
 import re
 
-import journal_scrub
+from machine import journal_scrub
 
 LAYER = 0  # text rules: a leaf
 

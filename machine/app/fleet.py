@@ -20,7 +20,7 @@ from machine.sources import google_api
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.fleet import mail_wake
 import next_actions
 from machine.actions import CONTACT_ACTIONS
@@ -48,7 +48,7 @@ from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
-import journal_scrub
+from machine import journal_scrub
 
 
 # The sign-ins a connection signed in from this Machine's dashboard keeps here (onboarding.connect_grant), which a

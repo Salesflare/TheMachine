@@ -7,7 +7,7 @@ from pathlib import Path, PureWindowsPath
 import re
 import stat
 
-import journal_scrub
+from machine import journal_scrub
 
 VERSION = 1
 READER_VERSION = 3

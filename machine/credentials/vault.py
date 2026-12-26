@@ -32,7 +32,7 @@ import sys
 import time
 from pathlib import Path
 
-import message_keyring
+from machine import message_keyring
 import message_seal
 import portable
 

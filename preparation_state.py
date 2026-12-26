@@ -5,7 +5,7 @@ import hashlib
 import re
 import uuid
 import i18n
-import journal_scrub
+from machine import journal_scrub
 import message_seal
 from machine import action_basis, answer_size, todo_states
 

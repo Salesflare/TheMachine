@@ -1542,7 +1542,7 @@ nothing, and a log write that fails never fails the prompt.
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
 - Rows stay for good while `keep_experience` is on (the default; `machine/runs/experience.py`), at every security level. With it
   off, they go after 60 days in the nightly retention pass.
-- Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
+- Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`machine/journal_scrub.py`,
   `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
   address or next to its name, an `Authorization` or `Cookie` header, a one-time code next to its name in several
   languages, and the signature or token parameter of a signed link. Only that part becomes `[redacted:secret]`,
@@ -1640,7 +1640,7 @@ them (`App.preparation_gateway`); other AI writers will call the same two.
 
 - **Never stored:** hidden model reasoning, tool results, working notes. Only text the chat shows is kept as a reply,
   and no table has a column for reasoning.
-- **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`journal_scrub.py`,
+- **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`machine/journal_scrub.py`,
   with `journal_scrub`), so secrets, one-time codes and link signatures become `[redacted:secret]`, `[redacted:code]`
   or `[redacted:signature]`. Rows written before are not rewritten.
 - **Unknown stays unknown.** What ran is filled only from what the runtime reports, on the session's messages or to the plugin. A second
@@ -2772,7 +2772,7 @@ elsewhere after Mark done (below).
   retry, as before.
 
 No outcome row means unknown, never "not replied" or "not done". Nothing reads outcomes yet but their own module and
-your full export. A note on an outcome passes the same scrubber as kept run detail (`journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
+your full export. A note on an outcome passes the same scrubber as kept run detail (`machine/journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
 leaves with a Work Fleet, or a person you delete permanently takes the outcome's link to that message and its note;
 the rest of the row stays as a dated marker. Such a message also clears an effect key's anchor that names it; the key
 stays, a hash. A to-do removed with a Work Fleet takes its outcomes and effects. A sent action keeps about 1.2 KB

@@ -1,7 +1,7 @@
 """Explicit, revision-bound next actions. No model or arbitrary command execution."""
 from machine import abilities
 import base64
-import bug_gate
+from machine.todos import bug_gate
 from machine import reader_browser
 from machine.sending import calendar_writes
 from machine.sending import github_route
@@ -26,7 +26,7 @@ from machine.sending.slack_send import SLACK_BROADCAST, SlackTransport, names_ag
 from machine.sending import signatures
 import html
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from html.parser import HTMLParser
 import json
 import mimetypes

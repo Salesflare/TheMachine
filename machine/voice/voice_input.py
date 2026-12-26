@@ -48,7 +48,7 @@ import urllib.request
 import wave
 from pathlib import Path
 
-import locale_prefs
+from machine import locale_prefs
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli, openclaw_off, openclaw_use
 from machine.credentials import openclaw_side

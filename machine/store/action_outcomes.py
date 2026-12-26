@@ -46,7 +46,7 @@ import hashlib
 import json
 
 import i18n
-import journal_scrub
+from machine import journal_scrub
 from machine import kinds
 from machine.store import event_pages, proposals
 import next_actions

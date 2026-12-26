@@ -13,8 +13,8 @@ from machine.sources import enrichment
 import error_feed
 from machine.fleet import core as fleet
 import help_topics
-import load_speed
-import locale_prefs
+from machine import load_speed
+from machine import locale_prefs
 from machine import ai_training, openclaw_cli, run_counts, speed_days, work_report
 from machine.app.card_chat import save_hours
 from machine.config import LOG
@@ -60,7 +60,7 @@ def activity_report(db, timezone=None, current=None):
     to-dos closed or left open after the owner wrote there themselves), for the hosted health report next to
     first_cards_report, and `owner`: the hours the owner last used it and last handled a to-do. Counts and those two
     dates only, never content (machine/runs/activity.py). With them, `load`: how fast the dashboard opened per
-    day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
+    day and kind, as count, median and p90 (machine/load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
     with them, in whole numbers per engine (machine/run_counts.py). `speed`: how fast its own work went per day, and a rough
     size class (machine/speed_days.py). `review_missed`: one set of whole numbers, how many messages reviews missed while long
@@ -153,7 +153,7 @@ class SettingsActionsApp:
         return self.store.whats_new_seen(config=self.config)
 
     def load_speed_action(self, name, args, owner_dashboard=False):
-        """How fast the owner's dashboard opened, a few loads at a time (load_speed.py). Only the owner's own dashboard
+        """How fast the owner's dashboard opened, a few loads at a time (machine/load_speed.py). Only the owner's own dashboard
         counts; anything else is dropped without a word, as a measure never costs a page."""
         if not owner_dashboard:
             return {'kept': 0}

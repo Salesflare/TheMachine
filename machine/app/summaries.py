@@ -11,7 +11,7 @@ import time
 
 from machine.routines import goals
 from machine.graph import core as graph
-import locale_prefs
+from machine import locale_prefs
 from machine import model_reply
 from models import background_model, openclaw_model
 from machine.routines import opportunities

@@ -51,10 +51,10 @@ if __name__ == '__main__':
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 from machine import abilities
-import bug_queue
+from machine.fleet import bug_queue
 from machine.todos import check_now
 from machine.search import embeddings
-import gbrain
+from machine.knowledge import gbrain
 from machine.todos import gap_note
 from machine.sending import github_route
 from machine.graph import core as graph
@@ -67,7 +67,7 @@ from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import notify
 from machine.todos import clear_pace
 from machine import todo_areas

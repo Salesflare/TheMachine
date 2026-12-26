@@ -29,7 +29,7 @@ from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.setup import login_import
 from machine import busy_threads, own_addresses, speed_days
 from machine.runs import run_stamp

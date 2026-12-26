@@ -14,7 +14,7 @@ const TODO=new Proxy(SOURCE_KINDS.todo||{},{get:(groups,name)=>groups[name]||[]}
 // gmail is Email here), its name in Sharing, what its card counts, its + Add group. Maps ask it instead of listing services.
 const SERVICE_ROWS=SOURCE_KINDS.services||{},serviceField=f=>Object.fromEntries(Object.entries(SERVICE_ROWS).filter(([,r])=>r[f]).map(([k,r])=>[k,r[f]])),
   SERVICE_NAMES=serviceField('short'),CALENDAR_SERVICES=Object.keys(SERVICE_ROWS).filter(k=>SERVICE_ROWS[k].group==='calendar');
-// Dates and times follow Settings, General (locale_prefs.py): DL is the date locale (Sat, Oct 24 or Sat 24 Oct), H12 the
+// Dates and times follow Settings, General (machine/locale_prefs.py): DL is the date locale (Sat, Oct 24 or Sat 24 Oct), H12 the
 // clock (2:05 PM or 14:05). A Machine without a region keeps US dates and 24-hour times.
 let DL='en-US',H12=false;
 // localeIn(): resolves once they are known (the first status, or the device's copy of it); what draws before waits for it

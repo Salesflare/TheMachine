@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-import journal_scrub
+from machine import journal_scrub
 from machine.app import ai_access as ai_app
 from machine.search import embeddings
 from seams import patch_everywhere  # noqa: E402

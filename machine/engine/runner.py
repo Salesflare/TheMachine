@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-import locale_prefs
+from machine import locale_prefs
 import model_fallback
 from machine.runs import run_record
 import timeutil

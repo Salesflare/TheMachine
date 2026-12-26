@@ -6,6 +6,7 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import re
 import os
 from pathlib import Path
 import sys
@@ -102,9 +103,11 @@ class Upload(Base):
         return [t['name'] for t in self.call(bearer or self.bearer, 'tools/list')[2]['result']['tools']]
 
     def test_the_uploader_reads_with_the_machines_own_reader(self):
-        for name in ('coding_chat_reader.py', 'journal_scrub.py'):
-            source = ROOT / 'machine' / 'sources' / name if name.startswith('coding') else ROOT / name
-            self.assertEqual((UPLOADER / name).read_bytes(), source.read_bytes(), f'copy {source} to {UPLOADER}')
+        # the two stand side by side on the owner's computer, without the package: only its import and its LAYER differ
+        for source in ('machine/sources/coding_chat_reader.py', 'machine/journal_scrub.py'):
+            text = (ROOT / source).read_text(encoding='utf-8').replace('from machine import journal_scrub\n', 'import journal_scrub\n')
+            text = re.sub(r'^LAYER = .*\n\n', '', text, flags=re.M)
+            self.assertEqual((UPLOADER / Path(source).name).read_text(encoding='utf-8'), text, f'copy {source} to {UPLOADER}')
 
     def test_its_sign_in_only_uploads_and_asks_for_nothing_else(self):
         status, page = self.app.ai_consent_page(urllib.parse.urlencode({

@@ -31,7 +31,7 @@ HELPERS = {'android-notifications', 'chat-history-run', 'memory-recall-run', 'mo
            'preparation-status-service', 'talk-live-run', 'telegram-message', 'change-prompt-run', 'voice-openai-run'}  # they talk to the Gateway
 ASKS = re.compile(r"(?:%s)\.mjs|gateway_ask\.line\(|AUTH_HELPER\)" % '|'.join(sorted(HELPERS)))
 OTHER = {  # the same form, another program
-    'gbrain.py:call': 'gbrain', 'installer.py:resolve_tool': 'which', 'installer.py:tailscale_identity': 'tailscale',
+    'machine/knowledge/gbrain.py:call': 'gbrain', 'installer.py:resolve_tool': 'which', 'installer.py:tailscale_identity': 'tailscale',
     'machine/backup/core.py:run': 'restic',
     'onboarding.py:telegram_command': 'a helper for its callers',
     'machine/app/voice.py:dictation_openai': 'only names the program: voice_input.py starts it and asks it',

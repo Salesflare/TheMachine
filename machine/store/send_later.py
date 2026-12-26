@@ -28,7 +28,7 @@ from machine.people import follow_ups
 from machine import grant_history
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine import kinds, notify_again, todo_states
 from machine.cards import snooze_time

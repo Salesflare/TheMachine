@@ -17,7 +17,7 @@ from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.sources import google_api
 from machine.app.gbrain import GBrainApp
-import locale_prefs
+from machine import locale_prefs
 from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp

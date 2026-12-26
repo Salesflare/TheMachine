@@ -45,7 +45,7 @@ import sqlite3
 import unicodedata
 
 from machine import change_log
-import locale_prefs
+from machine import locale_prefs
 from machine.runs import run_stamp
 import timeutil
 
