@@ -206,6 +206,12 @@ def ready(db, config, now):
     return lists.state(db).get('with') == known[1] and known
 
 
+def readable(db):
+    """Whether what the lists say of one message can be read now, a build or not: it holds for every message in graph_message
+    that isn't in graph_touched."""
+    return graph._table(db, 'graph_lists') and graph._table(db, 'graph_touched') and _own_key(db)
+
+
 def due(db, now):
     """Time went by: the meetings that began and the messages too old now are to be read again, and those whose sender the
     Graph may know by now. In the caller's transaction, before the pieces of a build."""

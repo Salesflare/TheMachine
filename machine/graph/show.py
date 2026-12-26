@@ -194,24 +194,45 @@ def show_project_save(db, done, args):
             db.execute("INSERT OR IGNORE INTO graph_links(a,b,kind,strength,last_at) VALUES(?,?,'project',?,NULL)", (person, node, graph.FLOOR))
 
 
+def _plain(db):
+    """For ids, times, kinds and numbers, of which none is sealed: thousands of rows in half the time."""
+    cursor = db.cursor()
+    cursor.row_factory = None
+    return cursor
+
+
 class _Shown:
     """The messages of some projects, as weigh_projects and over_threads ask about them (machine/graph/messages.py), from what is in the Graph."""
 
-    def __init__(self, db, events, horizon):
+    def __init__(self, db, events, now):
+        from machine.graph import fill, lists
         self.at, threads, self.on = {}, collections.defaultdict(list), collections.defaultdict(list)
-        asked = json.dumps(sorted(events))
-        for r in db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM json_each(?) j CROSS JOIN events e ON e.id=j.value '
-                            'WHERE e.deleted=0 AND e.history=0 AND e.occurred_at>=?', (asked, horizon)):
-            if r['kind'] in graph.BROWSING:
-                continue
-            self.at[r['id']] = at = graph.parse_time(r['occurred_at'])
-            key, exact = graph.thread_key(r['kind'], json.loads(r['metadata'] or '{}'))
-            if key:
-                threads[(r['account_id'], key)].append((at, r['id'], exact))
+        asked, plain = json.dumps(sorted(events)), _plain(db)
+        # their conversation is in the lists builds read from (machine/graph/fill.py): opening thousands of messages to find it takes
+        # a second. Not for one that came or changed since: that one is opened
+        listed = {e: (talk, exact) for e, talk, exact in plain.execute(
+            'SELECT m.event_id,m.talk,m.exact FROM json_each(?) j CROSS JOIN graph_message m ON m.event_id=j.value '
+            'WHERE NOT EXISTS (SELECT 1 FROM graph_touched t WHERE t.event_id=m.event_id)', (asked,))} if fill.readable(db) else {}
+        mark, seen = lists.Who(db).mark, []
+        horizon = (graph.parse_time(now) - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
+        for event_id, account, kind, at in plain.execute(
+                'SELECT e.id,e.account_id,e.kind,e.occurred_at FROM json_each(?) j CROSS JOIN events e ON e.id=j.value '
+                'WHERE e.deleted=0 AND e.history=0 AND e.occurred_at>=?', (asked, horizon)):
+            if kind not in graph.BROWSING:
+                self.at[event_id] = graph.parse_time(at)
+                seen.append((event_id, account, kind))
+        for event_id, account, kind in seen:
+            if event_id in listed:
+                talk, exact = listed[event_id]
+            else:
+                metadata = db.execute('SELECT metadata FROM events WHERE id=?', (event_id,)).fetchone()[0]
+                key, exact = graph.thread_key(kind, json.loads(metadata or '{}'))
+                talk = mark(key or f'ev:{event_id}')  # as the lists have it (lists.py)
+            threads[(account, talk)].append((self.at[event_id], event_id, bool(exact)))
         self.threads = list(threads.values())
-        for r in db.execute("SELECT g.event_id,g.node_id FROM json_each(?) j CROSS JOIN graph_events g ON g.event_id=j.value "
-                            "WHERE NOT (g.node_id>='project:' AND g.node_id<'project;')", (asked,)):
-            self.on[r['event_id']].append(r['node_id'])
+        for event_id, node in plain.execute("SELECT g.event_id,g.node_id FROM json_each(?) j CROSS JOIN graph_events g ON g.event_id=j.value "
+                                            "WHERE NOT (g.node_id>='project:' AND g.node_id<'project;')", (asked,)):
+            self.on[event_id].append(node)
 
     def talks(self, labelled):
         return [members for members in self.threads if any(e in labelled for _, e, _ in members)]
@@ -225,7 +246,7 @@ class _Shown:
 
 def project_signals(db, pids):
     """The messages on these projects in the Graph: {project id: {message: probable}}."""
-    return {pid: dict(db.execute('SELECT event_id,probable FROM graph_events WHERE node_id=?', (f'project:{pid}',)).fetchall()) for pid in pids}
+    return {pid: dict(_plain(db).execute('SELECT event_id,probable FROM graph_events WHERE node_id=?', (f'project:{pid}',))) for pid in pids}
 
 
 def show_projects(db, before, pids, now, config=None):
@@ -243,7 +264,7 @@ def show_projects(db, before, pids, now, config=None):
         if pid in projects:
             labelled[event_id].add(pid)
     current, tz = graph.parse_time(now), graph.owner_tz(config or {})
-    messages = _Shown(db, set(labelled).union(*before.values()), (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat())
+    messages = _Shown(db, set(labelled).union(*before.values()), now)
     spread = graph_projects.over_threads(messages, labelled)
     probable = collections.defaultdict(set)
     for pid, signals in before.items():
@@ -267,4 +288,4 @@ def show_projects(db, before, pids, now, config=None):
             ('graph_nodes', 'SELECT id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', nodes),
             ('graph_links', "SELECT a,b,kind,strength,last_at FROM graph_links WHERE kind='project' AND b IN (SELECT value FROM json_each(?))", links),
             ('graph_events', 'SELECT node_id,event_id,at,probable,direct FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))', rows)):
-        publish.write(db, table, publish.changes(table, new, db.execute(select, (theirs,))))
+        publish.write(db, table, publish.changes(table, new, (db if table == 'graph_nodes' else _plain(db)).execute(select, (theirs,))))
