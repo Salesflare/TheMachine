@@ -1979,7 +1979,7 @@ Learning, and saves only the ones the owner ticks.
 
 ## OpenClaw skills and jobs as records
 
-On a Machine next to OpenClaw, what the owner built there is kept once as a record (`openclaw_records.py`), so it
+On a Machine next to OpenClaw, what the owner built there is kept once as a record (`machine/routines/openclaw_records.py`), so it
 outlives OpenClaw and a later step can learn from it. At most once a day, from the background worker, and only reading:
 
 - Skills: each skill folder in the workspace outside `skills/the-machine/`, and each workshop skill, becomes one
@@ -1988,7 +1988,7 @@ outlives OpenClaw and a later step can learn from it. At most once a day, from t
   or exported as knowledge or learnings; skills work exactly as before. Only a changed hash brings it in again,
   through kept changes, and one that went is marked gone, not removed. The walk is bounded (three folders down, 5,000
   entries, 200 files, no links, no file over 256 KB opened).
-- Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
+- Jobs: each cron job Routines don't bring in (`machine/routines/routine_imports.py`, or one already sorted or offered) is kept in
   `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version. A job
   is marked gone only when two whole reads in a row miss it. A job Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
   job is run, changed or made a routine. A command job keeps its line only when no argument looks like a key, and

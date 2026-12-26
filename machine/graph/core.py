@@ -58,7 +58,7 @@ from machine.graph import publish as graph_publish, resume as graph_resume
 from machine.help import search as help_search
 from machine.people import lookalike
 from machine import mail_senders, table_names
-import openclaw_records
+from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states

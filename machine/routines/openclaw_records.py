@@ -22,7 +22,7 @@ skills.sync writes only 'on' ones to skills/the-machine/, runs, reviews and rout
 ones, Learning > Skills does not list it or act on it, the knowledge export keeps to 'on' and 'off' and the learnings
 export leaves it out. OpenClaw goes on offering its own skills to its runs exactly as before, from its own files.
 
-Jobs: each scheduled job that routine_imports.py does not take (and that no routine or recurring to-do was sorted from),
+Jobs: each scheduled job that machine/routines/routine_imports.py does not take (and that no routine or recurring to-do was sorted from),
 in `openclaw_jobs`: its id, name, description, schedule, what it says (an agent turn's message, a script, a command
 line; never a command's environment), whether it is on and its agent. One row per version: a job whose text changes in
 OpenClaw gets a new row, the first and the newest VERSIONS kept; a job that went keeps its rows, marked gone once two
@@ -50,7 +50,7 @@ import stat
 from pathlib import Path
 
 from machine import journal_scrub
-import routine_imports
+from machine.routines import routine_imports
 from machine.skills import core as skills
 import timeutil
 

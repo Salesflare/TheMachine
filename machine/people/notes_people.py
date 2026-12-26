@@ -36,7 +36,7 @@ from machine.people import fact_ties
 from machine.learning import loop as learning_loop
 from machine.sources import enrichment
 from machine.store.facts import link_fact, reword_fact
-from routine_imports import TOKEN
+from machine.routines.routine_imports import TOKEN
 
 RUN = 'notes_people'   # learning_state (what the pass read) and learning_changes.run_id of its change
 BY = 'notes'           # fact_about.by and person_facts.source for what this pass set

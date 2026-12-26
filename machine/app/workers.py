@@ -48,7 +48,7 @@ import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions
-import openclaw_records
+from machine.routines import openclaw_records
 import retention
 from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
@@ -816,7 +816,7 @@ class WorkersApp:
 
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
-        day (openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
+        day (machine/routines/openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
         found = getattr(self, 'skills', None)
         if found is None:
             return None
@@ -856,7 +856,7 @@ class WorkersApp:
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
-        self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
+        self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (machine/routines/openclaw_records.py)
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:

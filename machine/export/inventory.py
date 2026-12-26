@@ -545,7 +545,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     notify_prefs: settings
     obsidian_notes: hashes of the Obsidian notes the desktop app sent, of their paths and texts, and their times
     imessage_receipts: whether the owner's own iMessages were delivered or read
-    openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
+    openclaw_import_state: when OpenClaw's skills and jobs were last read (machine/routines/openclaw_records.py)
     offers: what the owner said to a suggestion: its key, a count and which AI
     offers_shown: which suggestion an AI was given when, by its key, a count and a hash of the conversation
     review_missed_counts: how many messages reviews missed while long answers were cut: whole numbers and two times
