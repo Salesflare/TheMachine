@@ -30,6 +30,8 @@
  "test_offline_dashboard.mjs": 880,
  "test_openclaw_compat.mjs": 925,
  "test_own_loop_eval_openclaw.py": 1861,
+ "test_own_loop_eval_openclaw_direct.py": 1861,
+ "test_own_loop_eval_openclaw_full.py": 1861,
  "test_phone_app_card_dashboard.mjs": 754,
  "test_send_later_kept_dashboard.mjs": 720,
  "test_settings_ai_source.mjs": 999,
