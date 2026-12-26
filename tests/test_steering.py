@@ -64,7 +64,7 @@ class Steered(test_unread_words.UnreadWords):
             return [found['steer'] for _, found in sorted(steering.states(db, self.on.config, self.sid).items())]
 
     def to_the_end(self, app):
-        self.steps(app, lambda: self.now(app)[0] == 'done' and not {'running', 'starting'} & set(self.runs()))
+        self.steps(app, lambda: app.settle_ended() or self.now(app)[0] == 'done' and not {'running', 'starting'} & set(self.runs()))
 
 
 class IntoTheRun(Steered):
@@ -143,7 +143,7 @@ class IntoTheRun(Steered):
     def test_told_too_late_for_the_engine_the_session_goes_on(self):
         """The worker doesn't tell the engine at all: the run ends, and the to-do goes on with the message in its session."""
         app = self.todo(self.look(1), self.look(2, FIRST, press=False), [says('Nothing to save.')], [says('Still nothing.')], self.notes_it)
-        with mock.patch.object(type(app.own_loop()), 'steer', lambda *a: None):
+        with mock.patch.object(type(app.own_loop()), 'not_told', lambda *a: []):
             self.steps(app, lambda: len(self.runs()) == 2)
         self.to_the_end(app)
         self.assertEqual(self.runs(), ['ok', 'ok'])
@@ -160,8 +160,8 @@ class IntoTheRun(Steered):
         self.assertEqual([last.count(w) for w in words], [1] * 5)
         self.assertEqual((self.runs(), self.steers()), (['ok'], ['read'] * 5))
 
-    def test_a_restart_with_one_waiting(self):
-        """The app goes down before the engine asked again: the run that goes on after it reads the message, once."""
+    def goes_down(self, whole):
+        """While the model thinks and a message waits, the engine is killed, or the whole app: then nothing of the old one goes on."""
         said, over = threading.Event(), threading.Event()
         self.addCleanup(over.set)
 
@@ -172,13 +172,22 @@ class IntoTheRun(Steered):
             return [says('Nobody hears this.')]
         app = self.todo(self.look(1), down, *[self.notes_it] * 3)
         self.steps(app, said.is_set)
-        app.own_loop().engine.close()
-        self.on = app = self.started(app.store)
+        old = app.own_loop()
+        if whole:
+            old.hear = lambda *_: None
+            self.on = app = self.started(app.store)
+        old.engine.proc.kill()
         over.set()
         self.to_the_end(app)
-        self.assertEqual(self.heard().count([FIRST]), 1)  # the old app's own thread may still ask here, in this process
-        self.assertEqual(sum(self.count_saves()), 1)
-        self.assertEqual(run_record_unread(app, self.sid), [])
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read']))  # the same run, which went on
+        self.assertEqual([json.dumps(asked['input']).count(FIRST) for asked in self.fake.asked], [0, 0, 1])
+        self.assertEqual((sum(self.count_saves()), run_record_unread(app, self.sid)), (1, []))
+
+    def test_the_engine_dies_with_one_waiting(self):
+        self.goes_down(whole=False)
+
+    def test_the_app_restarts_with_one_waiting(self):
+        self.goes_down(whole=True)
 
     def test_stop_keeps_it_for_the_next_run(self):
         def stopped(handler, body):

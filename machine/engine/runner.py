@@ -266,9 +266,9 @@ class Runner:
         if run.hears:
             told['hears'] = True
         with run.telling:
-            run.told_now.clear()  # what the one before it was told and didn't read, this one hears
+            run.told_now.clear()  # what the one before it was told and didn't read, this one hears: it is in its first question
+            told['message'] = '\n\n'.join([told['message'], *self.not_told(run)])
             engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
-            self.steer(run)
         run.times.setdefault('handed', time.monotonic())
 
     def tell_runs(self):
@@ -281,16 +281,22 @@ class Runner:
         if not run.hears or run.stopped or run.done:
             return
         with run.telling:
-            with self.app.store.connect() as db:
-                left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
-                out = steering.gone_out(db, run.job) if left else ()
-            for ident, text in left:
-                run.told_now[ident] = codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out))
-                self.engine_of(run).send({'type': 'tell', 'run': run.job, 'text': run.told_now[ident]})
+            for text in self.not_told(run):
+                self.engine_of(run).send({'type': 'tell', 'run': run.job, 'text': text})
+
+    def not_told(self, run):
+        if not run.hears:
+            return []
+        with self.app.store.connect() as db:
+            left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
+            out = steering.gone_out(db, run.job) if left else ()
+        new = {ident: codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out)) for ident, text in left}
+        run.told_now.update(new)
+        return list(new.values())
 
     def read_now(self, run, items):
         """The engine hands over what goes into a question to the model right before it asks: these words of the owner's are read."""
-        texts = [i.get('text') for i in items if i.get('type') == 'message' and i.get('role') == 'user']
+        texts = '\n\n'.join(i.get('text') or '' for i in items if i.get('type') == 'message' and i.get('role') == 'user')
         with run.telling:
             read = [ident for ident, text in run.told_now.items() if text in texts]
             if read:
