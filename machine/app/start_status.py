@@ -14,6 +14,7 @@ import sqlite3
 
 import ai_access
 import preparation_state
+from machine import chat_files
 from machine.app import message_reads
 from machine.app.prep_reads import history_once
 from machine.runs import run_record
@@ -102,6 +103,15 @@ class StartStatusApp:
             return []
         with self.store.connect() as db:
             return [r[0] for r in run_record.unread_before(db, job['suggestion_id'])]
+
+    def message_files(self, decision_id, job_id):
+        """The lines about the files of a message said into a run that works, each by its path ('' for one without)."""
+        try:
+            with self.store.connect() as db:
+                return chat_files.for_run(db, self.config, decision_id, job_id, inline=False)[1]
+        except OSError as error:
+            LOG.error('chat files error=%s', type(error).__name__)
+            return ''
 
     def said_before(self, job):
         if not run_record.on(self.config):

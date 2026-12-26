@@ -11,6 +11,7 @@ from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noq
 JOURNAL = 22_000  # bytes of one call kept in the to-do's steps
 RESULT = 60_000   # characters of one result the model gets
 OVER = 'This task is no longer running. End this turn.'
+CUT_SHORT = 'Not finished: the run was stopped while it was looking. That says nothing about the page or the source itself. Do it again if you still need it.'
 
 
 class Refused(Exception):
@@ -90,6 +91,7 @@ def call(run, call_id, name, arguments, tool):
         if writes:
             action = params.get('action')
             admitted = run.act('preparation_tool_intent', {**step, 'tool': policy.plain_name(name), 'tool_action': action if isinstance(action, str) else None,
+                                                           **({'hears': True, 'looks': bool(tool.looks(name, params))} if getattr(run, 'hears', False) else {}),
                                                            'params': journal(codes.clean(run, getattr(tool, 'kept_call', lambda _, given: given)(run, params))), **said.marks})
             if not admitted.get('active') or admitted.get('refused'):
                 raise Refused(str(admitted.get('refused') or admitted.get('reason') or OVER))
@@ -111,7 +113,8 @@ def call(run, call_id, name, arguments, tool):
                 text.image = said_so.image
         run.seen.result(name, params, opened(text))
     except Exception as problem:  # noqa: BLE001 - a failed step is the model's to work with, never the end of the run
-        error = words(problem)
+        # what a stop cut short is no slow page or dead site: the run after this one reads it, and believed that
+        error = CUT_SHORT if getattr(run, 'stopped', False) and tool.looks(name, params) else words(problem)
         text = json.dumps({'error': error}, ensure_ascii=False)
     if writes:
         text_kept, error = (codes.clean(run, getattr(tool, 'kept_text', lambda _, words: words)(run, words)) for words in (text, error))

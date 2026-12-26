@@ -622,6 +622,8 @@ def tool_intent(db, args, stamp, *, once=False):
         WHERE r.job_id=?''', (args['job_id'],)).fetchone()
     if not run or run['current_job'] != args['job_id'] or run['current_status'] not in ('starting','running') or run['owner_status'] not in todo_states.PREPARING:
         return {'active': False, 'reason': 'The owner changed or stopped this task. End this run.'}
+    if args.get('steering') is not None and (said := args['steering'](db, args['job_id'], args.get('hears') is True, args.get('looks') is True)):
+        return {'active': args.get('hears') is True, 'refused': said, 'reason': said}
     earlier = db.execute('SELECT 1 FROM preparation_calls c JOIN preparation_runs r USING(job_id) WHERE r.suggestion_id=? AND c.job_id!=? LIMIT 1',
                          (run['suggestion_id'], args['job_id'])).fetchone()
     if earlier and not run['history_read'] and not args.get('read_only') and not finishing(args):

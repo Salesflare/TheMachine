@@ -301,7 +301,7 @@ def read(db, config, file_id):
     return _open(db, (folder(config) / row['id']).read_bytes()), row['mime'], row['name']
 
 
-def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, before=()):
+def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, before=(), inline=True):
     """What a run gets of its message's files and of its to-do's own (a New to-do's): (Gateway attachments for the
     images, the prompt's lines about all of them). Each file gets a readable copy by its own name in the run's private
     folder, removed once the run has ended. The to-do's images go as images when the session is new (`fresh`; a
@@ -322,7 +322,7 @@ def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, bef
     target.mkdir(exist_ok=True, mode=0o700)
     images, names, notes = [], set(), []
     room = IMAGES_BYTES - sum(r['size'] for r in rows if r['mime'].startswith('image/'))  # the to-do's images fit next to the message's
-    theirs = IMAGES_BYTES
+    theirs = IMAGES_BYTES if inline else 0  # not inline: said into a run that works, by path
     for group, card in ((own, True), (rows, False), (private, False)):
         lines = []
         for r in group:
@@ -360,8 +360,8 @@ def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, bef
                          'before you start (an image not in this message: read it by its path; read documents with your tools). '
                          'You can attach them to a draft from these paths.\n' + '\n'.join(lines))
         elif lines:
-            notes.append('\n\nThe owner attached these files to their message. They are part of what they ask: read each one before you '
-                         'answer (images are in this message; read documents with your tools). You can attach them to a draft from these paths.\n' + '\n'.join(lines))
+            notes.append('\n\nThe owner attached these files to their message. They are part of what they ask: read each one before you answer ('
+                         + ('images are in this message; read documents with your tools' if inline else 'by its path, with your tools') + '). You can attach them to a draft from these paths.\n' + '\n'.join(lines))
     return images, ''.join(notes)
 
 

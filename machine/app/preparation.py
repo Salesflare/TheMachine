@@ -55,7 +55,7 @@ from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items
+from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items, steering
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -649,6 +649,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """One round: settle what ended, check what runs, start what waits. pressed: only start what waits, right after a
         press (preparation_press_worker); the worker's own round does the rest."""
         runner=runner or self.preparation_gateway
+        if steering.on(self.config) and (loop:=self.own_loop()):loop.tell_runs()
         if self.owner_preparation_waiting():
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -1029,6 +1030,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 # It began on the AI before a switch: it goes on in its session on the new one, no retry used
                 note_failed(db,current,result,'runtime_error',self.store.code_version,after='retry')
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status in preparation_state.TERMINAL and steering.carry_on(db,self.config,job['suggestion_id'],job['job_id'],self.store.queue_preparation,now()):
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
@@ -1582,7 +1585,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if busy:
                 return {'active': True, 'refused': busy}
         with self.store.connect() as db:
-            if name == 'preparation_tool_intent': return preparation_state.tool_intent(db,args,now())
+            if name == 'preparation_tool_intent': return preparation_state.tool_intent(db,{**args,'steering':steering.refusal if steering.on(self.config) else None},now())
             if name == 'preparation_tool_result':
                 saved=preparation_state.tool_result(db,args,now())
                 run_record.journaled(db,self.config,args,now())  # a saved result is the run's reply

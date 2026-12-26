@@ -741,7 +741,7 @@ class Browser:
         elif kind == 'drag':
             chrome.drag(tab, need(number(step.get('startRef'))), need(number(step.get('endRef'))))
         elif kind == 'clickCoords':
-            chrome.mouse(tab, *place(step, 'x', 'y', 0), bool(step.get('doubleClick')), str(step.get('button') or 'left'), step.get('modifiers') or ())
+            chrome.click_at(tab, *place(step, 'x', 'y', 0), bool(step.get('doubleClick')), str(step.get('button') or 'left'), step.get('modifiers') or ())
             if not last:
                 chrome.settle(tab)
         elif kind == 'resize':

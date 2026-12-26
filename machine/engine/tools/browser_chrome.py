@@ -532,13 +532,7 @@ class Chrome:
         """Whether the page's click event was seen on the element; None: none was seen (some menus act on the press already)."""
         x, y, element, frame, session = self.point(tab, ref)
         loads, tab.went = tab.loads, None
-        self.run(tab, frame, session, '(e) => machine.arm(e)', element)
-        if session != tab.session:  # another process draws this frame, and hears of a scroll a moment later: press once it feels the mouse there
-            until, step = time.monotonic() + FIND, 0
-            while not self.run(tab, frame, session, '() => machine.near()') and time.monotonic() < until:
-                step = 1 - step
-                self._glide(tab, x + step, y)
-                self.pause(0.05)
+        self._felt(tab, f'at e{ref}', x, y, element, frame, session)
         self.mouse(tab, x, y, double, button, modifiers)
         if button != 'left' or double or tab.loads != loads or tab.dialog:
             return True
@@ -549,6 +543,31 @@ class Chrome:
         if landed is False:
             raise Trouble(f'The click did not reach e{ref}: the page moved while it was made. Look at the page again.')
         return landed
+
+    def _felt(self, tab, part, x, y, element, frame, session):
+        """Before a press: waits until this element's frame feels the mouse there. One that another process draws can hear of it seconds later
+        on a busy computer: a press before that could still arrive when nobody looks anymore, and be made twice."""
+        self.run(tab, frame, session, '(e) => machine.arm(e)', element)
+        until, step = time.monotonic() + LOAD, 0
+        while session != tab.session and not self.run(tab, frame, session, '() => machine.near()'):
+            if time.monotonic() > until:
+                raise Trouble(f'Not done: the part of the page {part} does not take the mouse yet. Nothing was pressed.')
+            step = 1 - step
+            self._glide(tab, x + step, y)
+            self.pause(0.05)
+
+    def click_at(self, tab, x, y, *how):
+        """A click on a spot of the picture, whatever is there."""
+        frame, session, at = tab.main, tab.session, (x, y)
+        while 'objectId' in (hit := self.run(tab, frame, session, '(x, y) => machine.under(x, y)', *at, by_value=False)):
+            inside = self.call('DOM.describeNode', {'objectId': hit['objectId']}, session)['node'].get('frameId')
+            there = inside and next((f for f in self.frames(tab) if f[0] == inside), None)
+            if not there:  # no frame, or another site's in the owner's own Chrome, which can't be asked
+                self._felt(tab, f'at {x},{y}', x, y, hit, frame, session)
+                break
+            at = self.run(tab, frame, session, '(e, x, y) => machine.within(e, x, y)', hit, *at)
+            frame, session = there
+        self.mouse(tab, x, y, *how)
 
     def followed(self, tab, ref, to):
         """Whether the last click, on this link, did nothing but follow it. A page that acts on the click itself keeps the browser from
@@ -585,7 +604,8 @@ class Chrome:
         self._mouse(tab, 'mouseMoved', x, y)
 
     def drag(self, tab, start, end):
-        x, y, *_ = self.point(tab, start)
+        x, y, *where = self.point(tab, start)
+        self._felt(tab, f'at e{start}', x, y, *where)
         self._mouse(tab, 'mouseMoved', x, y)
         self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
         try:

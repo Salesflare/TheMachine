@@ -215,13 +215,18 @@
     return found.length === 1 ? found[0] : null;
   }
 
+  function under(x, y) {
+    let hit = document.elementFromPoint(x, y);
+    while (hit?.shadowRoot) { const inner = hit.shadowRoot.elementFromPoint(x, y); if (!inner || inner === hit) break; hit = inner; }
+    return hit;
+  }
+
   // Whether a click in the middle of the element lands on it: '' or what is in its way
   function covered(el) {
     const box = [...el.getClientRects()].find(b => b.width > 1 && b.height > 1);
     if (!box) return 'nothing there';
     const x = box.left + box.width / 2, y = box.top + box.height / 2;
-    let hit = document.elementFromPoint(x, y);
-    while (hit?.shadowRoot) { const inner = hit.shadowRoot.elementFromPoint(x, y); if (!inner || inner === hit) break; hit = inner; }
+    const hit = under(x, y);
     if (!hit) return 'nothing there';
     const up = (a, b) => { for (let n = a; n; n = n.parentNode || n.host) if (n === b) return true; return false; };
     if (up(hit, el) || el.labels && [...el.labels].some(l => up(hit, l))) return '';
@@ -270,14 +275,16 @@
   }
 
   // Whether the next click reached this element: true, false, or null while none came
-  let landed = null, near = false, heard = null;  // heard: that click, which says later whether the page kept the browser from following a link
+  let landed = null, near = false, heard = null, arming = null;  // heard: that click, which says later whether the page kept the browser from following a link
   function arm(el) {
     landed = null; near = false; heard = null;
+    arming?.abort();
+    const mine = arming = new AbortController(), signal = mine.signal;
     const moved = e => { if (e.composedPath().includes(el) || el.labels?.length) near = true; };
-    addEventListener('mousemove', moved, true);
+    addEventListener('mousemove', moved, {capture: true, signal});
     const came = e => { heard = e; const path = e.composedPath(); landed = path.includes(el) || !!el.labels && [...el.labels].some(l => path.includes(l)); };
-    addEventListener('click', came, {capture: true, once: true});
-    setTimeout(() => { removeEventListener('click', came, {capture: true}); removeEventListener('mousemove', moved, true); }, 2500);
+    addEventListener('click', came, {capture: true, once: true, signal});
+    setTimeout(() => mine.abort(), 15000);  // longer than click() in browser_chrome.py waits for a frame
   }
 
   function choose(el, values) {
@@ -319,7 +326,8 @@
     called: el => shown(name(el, said.get(ids.get(el))?.[0] || role(el))),
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
     state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),
-    framed: (x, y) => { let hit = document.elementFromPoint(x, y); while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y);
+    under, within: (el, x, y) => { const box = el.getBoundingClientRect(); return [x - box.left - el.clientLeft, y - box.top - el.clientTop]; },
+    framed: (x, y) => { const hit = under(x, y);
       return /^I?FRAME$/.test(hit?.tagName || '') ? '' : hit ? `<${hit.tagName.toLowerCase()}> ${quoted(textOf(hit), 60)}` : 'nothing there'; },
     frame: i => refs.get('frame' + i)?.deref() || null,
     has: text => (document.body?.innerText || '').toLowerCase().includes(String(text).toLowerCase()),

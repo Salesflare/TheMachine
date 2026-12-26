@@ -225,6 +225,43 @@ class ClaudeTest(test_own_loop.Base):
         if REAL:
             self.assertEqual(fake.heads[0]['authorization'], 'Bearer made-up-sign-in')
 
+    def hearing(self, *script, says):
+        """A run that hears words while it works: `says` {number of the request: words} before that one is answered, 'events' while that step is done."""
+        told = lambda words: [self.host.send({'type': 'tell', 'run': self.job, 'text': w}) for w in words]  # noqa: E731
+        act, start = self.act, claude_program.Host.start
+
+        def acts(name, args):
+            if name in says:
+                told(says.pop(name))
+            return act(name, args)
+
+        class Fake(FakeClaude):
+            @property
+            def script(self):
+                told(says.pop(len(self.asked), ()))
+                return self.steps
+
+            @script.setter
+            def script(self, steps):
+                self.steps = steps
+        with mock.patch.object(self, 'act', acts), mock.patch.object(claude_program.Host, 'start', lambda host, run, given, *more, **by: start(host, run, {**given, 'hears': True}, *more, **by)):
+            fake = Fake(*script)
+            return fake, self.go(fake)
+
+    def test_words_during_a_step_are_in_the_next_question(self):
+        fake, done = self.hearing([asks()], ['All done.'], says={'events': ['Only before March.', 'Not Steven.']})
+        self.assertEqual((done.status, done.text, len(fake.asked)), ('ok', 'All done.', 2))
+        last = json.dumps(fake.asked[1]['messages'][-1])
+        self.assertLess(last.index('Only before March.'), last.index('Not Steven.'))
+        self.assertEqual([i.get('text') or i['type'] for i in self.kept()], ['Do it', 'call', 'result', 'Only before March.', 'Not Steven.', 'All done.'])
+
+    def test_words_during_an_answer_and_as_the_last_one_ends(self):
+        fake, done = self.hearing([asks()], ['All done.'], ['Now for March.'], says={1: ['Only before March.'], 2: ['Not Steven.']})
+        self.assertEqual((done.status, done.text, len(fake.asked)), ('ok', 'Now for March.', 3))
+        self.assertIn('Only before March.', json.dumps(fake.asked[1]['messages']))
+        self.assertIn('Not Steven.', json.dumps(fake.asked[2]['messages'][-1]))
+        self.assertEqual([i['text'] for i in self.kept() if i['type'] == 'message'], ['Do it', 'Only before March.', 'All done.', 'Not Steven.', 'Now for March.'])
+
     def test_a_clean_save_ends_the_run_and_is_done_once(self):
         self.answers['prepare'] = {'status': 'prepared'}
         fake = FakeClaude([asks(1, 'prepare', body='x')], ['Too much.'])

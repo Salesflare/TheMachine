@@ -204,6 +204,7 @@
  "Not allowed",
  "Not done: e{} {}.",
  "Not done: the code is for {}, and this field is on another site.",
+ "Not done: the part of the page {} does not take the mouse yet. Nothing was pressed.",
  "Not done: {}.",
  "Not enough free disk to keep a copy of OpenClaw ({} MB) and room to put it back before updating it. It stays on the version it runs.",
  "Not enough free disk to put OpenClaw's data from before back ({} MB). Nothing changed.",

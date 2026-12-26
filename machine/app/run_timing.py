@@ -78,7 +78,7 @@ class RunTimingApp:
                 attempt = db.execute('SELECT count(*) tries,max(provider) provider,max(model) model,max(asked_effort) asked,max(effort) effort,'
                                      'sum(tokens_in) tokens_in,sum(tokens_out) tokens_out FROM run_attempts WHERE run_id=?', (job_id,)).fetchone()
             begun, saved, ended = _at(run['started_at']), _at(run['saved_at']), _at(run['finished_at']) or time.time()
-            owner = decision and decision['source'] in ('dashboard', 'telegram')
+            owner = decision and decision['source'] in ('dashboard', 'telegram') and decision['created_at'] <= run['started_at']  # not one said while it worked
             effort = attempt['effort'] if attempt['effort'] not in (None, 'unknown') else attempt['asked'] if attempt['asked'] not in (None, 'default') else \
                 chat_model.main(self.config)[1]
             tools = sum(max(0.0, _at(c['finished_at']) - _at(c['started_at'])) for c in calls if c['finished_at'])

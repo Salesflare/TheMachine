@@ -23,12 +23,12 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/u
  });
  assert.deepEqual(ordered,{text:'new'},'a slow older encryption cannot replace the newer saved copy');
  const queued=await page.evaluate(async()=>{
-  await outboxLoaded;clearTimeout(outbox.timer);netDown=true;csrfLive=false;
+  await outboxLoaded;clearTimeout(outbox.timer);const net=netSet;netSet=()=>{};netDown=true;csrfLive=false;  // the page's own round would find the Machine back and send it
   const encrypt=crypto.subtle.encrypt.bind(crypto.subtle);let n=0;
   crypto.subtle.encrypt=async(...args)=>{if(++n===1)await new Promise(r=>setTimeout(r,180));return encrypt(...args)};
   const start=Date.now(),result=await decideOrWait('fixture',[{choice:'complete'}],'complete');
   const elapsed=Date.now()-start;crypto.subtle.encrypt=encrypt;clearTimeout(outbox.timer);
-  const saved=await localCache.read('outbox');return {result,elapsed,saved:saved?.value?.[0]?.sid};
+  const saved=await localCache.read('outbox');netDown=false;netSet=net;return {result,elapsed,saved:saved?.value?.[0]?.sid};
  });
  assert.equal(queued.result.waiting,true);assert.ok(queued.elapsed>=150,'waiting is acknowledged only after durable storage');
  assert.equal(queued.saved,'fixture');
