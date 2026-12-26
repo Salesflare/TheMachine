@@ -243,7 +243,7 @@ class TalkApp(TalkSteps):
                     'tools': talk_live.MAIN_TOOLS if main else talk_live.TOOLS, 'ask_note': talk_live.ASK_NOTE,
                     'notes': {'queued': talk_live.QUEUED_NOTE, 'done': talk_live.DONE_NOTE, 'stopped': talk_live.STOPPED_NOTE, 'new': talk_live.NEW_NOTE,
                               'ready': talk_live.READY_NOTE, 'again': talk_live.AGAIN_NOTE,
-                              'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'did': talk_live.SENT_NOTE.replace('sent', 'done'), 'not_sent': talk_live.NOT_SENT_NOTE},
+                              'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'did': talk_live.SENT_NOTE.replace('sent', 'done'), 'not_sent': talk_live.NOT_SENT_NOTE, **talk_live.STEP_NOTES},
                     'instructions': talk_live.main_instructions(language, now, spoken, zone) if main else talk_live.instructions(card['title'], language, now, spoken, zone),
                     'time_zone': zone,
                     'main': main, 'ready': view.get('ready')}
@@ -383,6 +383,8 @@ class TalkApp(TalkSteps):
         this exact text, so a send by voice needn't read it out again. What the page showed must be the draft as it is."""
         sid, revision = str(args.get('suggestion_id') or ''), str(args.get('revision') or '')
         action = self.talk_draft(sid, revision) if re.fullmatch(r'[a-f0-9]{16}', sid) and revision else None
+        if action and action['kind'] == 'finish':
+            return {'ok': False}   # a last step is always read out: the page doesn't prove all of it was on screen
         rows = lambda source, key: [str(x) for x in source.get(key) or []] if isinstance(source.get(key) or [], list) else []  # noqa: E731
         shown = {**{k: rows(args, k) for k in ('to', 'cc', 'bcc', 'files')}, 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
         if not action or shown != {**{k: rows(action, k) for k in ('to', 'cc', 'bcc')},
@@ -531,12 +533,14 @@ class TalkApp(TalkSteps):
         if facts or not read:
             return {'question': asked, 'revision': revision, **does, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
                     'say': ('' if facts else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
-        return {'question': asked, 'revision': revision, **does, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
+        return {'question': asked, 'revision': revision, **does, 'draft': draft, 'say': talk_live.SAY['read_step' if action['kind'] == 'finish' else 'read'] + talk_live.SAY['ask'] + asked}
 
     def talk_ask_steps(self, talk_id, sid, steps):
         """All of one to-do's steps under one question that names them; texts the owner hasn't seen or heard come first."""
-        blocked = [{'what': self.talk_phrase(s['action']), 'why': s['why'] or 'they still have to choose who gets it'} for s in steps if s['why'] or s['action'].get('to_options')]
-        mine = [s['action'] for s in steps if not s['why'] and not s['action'].get('to_options')]
+        alone = lambda s: s['action']['kind'] == 'finish'  # noqa: E731 - a last step always has a question of its own
+        blocked = [{'what': self.talk_phrase(s['action']), 'why': s['why'] or ('it needs a yes of its own: ask_to_send with draft %d, once the others are through' % s['step'] if alone(s)
+                                                                               else 'they still have to choose who gets it')} for s in steps if s['why'] or s['action'].get('to_options') or alone(s)]
+        mine = [s['action'] for s in steps if not s['why'] and not s['action'].get('to_options') and not alone(s)]
         at, items, drafts, names, kept = int(time.time() * 1000), [], [], [], []
         group = self.talk_group_facts(mine)
         among = [f for f in group if f is not None]
@@ -656,7 +660,7 @@ class TalkApp(TalkSteps):
         """Whether a to-do's send went out, from its outbox row (action_jobs): the one approval_id names, else the latest.
         For the voice (send_status) and the dashboard, which follows a send by voice until it settles. Never a guess."""
         with self.store.connect() as db:
-            row = db.execute('SELECT status,retry_at,updated_at,error,payload FROM action_jobs WHERE suggestion_id=? AND (?=\'\' OR approval_id=?) '
+            row = db.execute('SELECT id,suggestion_id,status,retry_at,updated_at,error,payload FROM action_jobs WHERE suggestion_id=? AND (?=\'\' OR approval_id=?) '
                              'ORDER BY created_at DESC LIMIT 1', (suggestion_id, approval_id, approval_id)).fetchone()
         if not row:
             return {'state': 'none', 'say': talk_live.STATUS_SAY['none']}
@@ -665,13 +669,16 @@ class TalkApp(TalkSteps):
         except ValueError:
             action = {}
         to = self.talk_who(action)[1] if isinstance(action, dict) else ''
-        status, out = row['status'], {}
-        if status == 'queued' and row['retry_at'] and row['retry_at'] > now():
+        status, out, step = row['status'], {}, isinstance(action, dict) and action.get('kind') == 'finish'
+        if status in ('queued', 'local_preparation') and row['retry_at'] and row['retry_at'] > now():
             left = int((dt.datetime.fromisoformat(row['retry_at']) - dt.datetime.fromisoformat(now())).total_seconds())
             out = {'state': 'waiting', 'seconds_left': left, 'undo_ms': left * 1000}
         elif status in ('sent', 'done'):
             moment = dt.datetime.fromisoformat(row['updated_at']).astimezone(local_tz())
             out = {'state': 'sent', 'at': row['updated_at'], 'time': moment.strftime('%H:%M')}
+        elif step and status != 'cancelled':
+            with self.store.connect() as db:
+                out = self.talk_step_status(db, row, action)
         elif status in ('failed', 'blocked', 'cancelled'):
             out = {'state': {'cancelled': 'canceled'}.get(status, status), 'why': clamp(str(row['error'] or ''), 300)}
         elif status in ('uncertain', 'finish_uncertain'):
@@ -679,7 +686,7 @@ class TalkApp(TalkSteps):
         else:   # queued for the outbox, sending, a final step being prepared
             out = {'state': 'sending'}
         did = out['state'] == 'sent' and isinstance(action, dict) and action.get('kind') not in talk_live.SEND_KINDS
-        say = talk_live.STATUS_SAY['did' if did else out['state']].replace('{to}', to or 'them').replace('{n}', str(out.get('seconds_left', ''))) \
+        say = talk_live.STATUS_SAY['did' if did else ('step_' if step else '') + out['state']].replace('{to}', to or 'them').replace('{n}', str(out.get('seconds_left', ''))) \
             .replace('{at}', out.get('time', '')).replace('{why}', out.get('why') or 'no reason was given.')
         return {**out, 'to': to, 'kind': str(action.get('kind') or '') if isinstance(action, dict) else '', 'say': say}
 
@@ -713,7 +720,7 @@ class TalkApp(TalkSteps):
             # The draft's text isn't here: read_draft reads it out (and keeps that it was), so it is never told twice
             return {'title': card['title'] if card else '', 'state': state, **({'about': clamp(' '.join(card['body'].split()), 500)} if card and card['body'] else {}), 'messages': said[-25:],
                     **({'kind': cleanup['kind'], 'items': items, 'items_note': talk_live.ITEMS_NOTE} if items else {}),
-                    **({'screen': screen, 'screen_note': talk_live.SCREEN_NOTE.replace('{what}', screen)} if screen else {}),
+                    **({'screen': screen, 'screen_why': talk_live.screen_why(screen), 'screen_note': talk_live.SCREEN_NOTE.replace('{what}', screen).replace('{why}', talk_live.screen_why(screen))} if screen else {}),
                     'drafts': [{k: d.get(k) for k in ('kind', 'to', 'subject')} for d in drafts[:3]],
                     **({'draft_note': 'To hear a draft, call read_draft.'} if drafts else {}),
                     **({'steps': steps, 'steps_note': talk_live.STEPS_NOTE} if steps else {}),

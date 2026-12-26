@@ -49,7 +49,7 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
- if(talkWords(l.text).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(v.wear&&Date.now()-(v.soundAt||0)<GPT_LAG&&!l.cut){l.cut=true;v.wear.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
+ if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(v.wear&&Date.now()-(v.soundAt||0)<GPT_LAG&&!l.cut){l.cut=true;v.wear.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
 // When to speak, stop and wait is the model's: it hears the owner while it talks. The page never touches its sound. It only
 // counts what sounded, for a yes: what the owner starts to say while the voice still sounds was said over it, whatever the
 // session's clock says (v.overAt; its text comes about a second later), and is never a yes to its question.
@@ -74,8 +74,10 @@ async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)
 // the owner speaking once it stopped. (What is kept to judge a yes stays in the short
 // lines of gptLine.) The owner's first words wait for a third one or a pause: a noise is dropped then (state: 'keep' or 'drop').
 const GPT_TURN=5000,gptClean=s=>String(s||'').replace(/\s+/g,' ').replace(/^[\s.,;:!?…]+/,'').replace(/ +([.,])(?=\s|\p{Lu}|$)/gu,'$1').replace(/ +,(?=\p{L})/gu,', ').replace(/(\p{Ll}[.!?…])(?=\p{Lu})/gu,'$1 ').trim();
+// The owner's words without sound marks; while they still come in, a mark that isn't whole yet waits
+const gptSaid=(role,text,whole)=>gptClean(role==='user'?talkSounds(whole?text:String(text).replace(/\[\s*\p{L}*$/u,'')):text);
 const gptJoin=(a,b)=>a&&b?a+(/[\u3040-\u30ff\u4e00-\u9fff。、？！]$/.test(a)?'':' ')+b:a||b;
-function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
+function gptShow(v,role,l,state){const text=gptSaid(role,l.text,state==='keep');if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
   const turns=v.turns||={},mine=turns[role],other=turns[role==='user'?'assistant':'user'];
   const asked=role==='user'?0:Math.max(other?.from||0,v.open?.user?.began||0);  // the voice stopped, the owner spoke: what it says next is its answer, however fast
   l.turn=mine&&!l.below&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(l.turn===mine&&/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
@@ -83,7 +85,7 @@ function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(stat
  l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't
 // kept, and nothing is changed on it (talkUnclear).
-function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptClean(l.text);
+function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptSaid(role,l.text,true);
  if(role==='user'){const short=talkShort(text);if(!short&&(talkNoise(text,null,'',v.languages)||talkForeign(text,v.languages))){v.odd=true;gptShow(v,role,l,'drop');return}
   v.odd=false;v.lastUser=text}
  // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered

@@ -118,7 +118,7 @@ function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=
 function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim(),named=['2h','tomorrow','3d','1w'].includes(args.snooze);
  if(until)return {snoozed_until:until};
  if(m>(named?1:0))return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};  // a model that fills in every field puts 1 next to "tomorrow"
- return {snooze_option:named?args.snooze:'tomorrow'}}
+ return named?{snooze_option:args.snooze,snooze_said:true}:{snooze_option:'tomorrow'}}  // said: that day, on a weekend too; no time at all: as the button, on a work day
 const talkZone=()=>state?.hours?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 function talkLocal(v){const tz=talkZone(),d=new Date(v);try{return d.toLocaleString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return d.toLocaleString('en-US')}}
 async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(args.action||''),s=state.suggestions?.find(x=>x.id===id);
@@ -139,7 +139,7 @@ async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(arg
   if(act==='mark_done'){await go('complete');return say('Marked done. Say so in a few words.')}
   if(act==='dismiss'){await go('reject',{},String(args.why||'').trim().slice(0,1000));return say('Marked not needed. Say so in a few words.')}
   if(act==='snooze'){const r=await go('snooze',talkSnoozeWhen(args));
-   return r?.snoozed_until?say('Snoozed until {until}, the owner’s local time. Say so in a few words.'.replace('{until}',talkLocal(r.snoozed_until)),{until:talkLocal(r.snoozed_until),time_zone:talkZone()}):say('Snoozed. Say so in a few words.')}
+   return r?.snoozed_until?say('It comes back {until}, the owner’s local time. Say that weekday and time in a few words, never only "tomorrow" or "next week".'.replace('{until}',talkLocal(r.snoozed_until)),{until:talkLocal(r.snoozed_until),time_zone:talkZone()}):say('Snoozed. Say so in a few words.')}
   if(act==='unsnooze'){if(s.status!=='snoozed')return {error:'It isn’t snoozed.'};await go('accept');return say('Back on the list. Say so in a few words.')}
   if(act==='try_again'){if(s.preparation_status!=='blocked')return {error:'Nothing is stuck there.'};await go('retry');return say('Trying again. Say so in a few words.')}
   if(act==='not_done'){if(!looksDone(s))return {error:'It doesn’t look done.'};await go('not_done');return say('Back on the list. Say so in a few words.')}
@@ -175,7 +175,7 @@ async function talkUndoLast(v){const l=v.last;if(!l||Date.now()-l.at>600000)retu
 async function talkUndoSend(v){const x=v.sent;if(!x||x.undone||Date.now()>x.until)return {error:'Nothing is waiting to send any more.'};x.undone=true;talkPaint();let n=0;
  for(const item of x.items)try{await micPost('talk_undo',{suggestion_id:item.suggestion_id,approval_id:item.approval_id});n++}catch{}
  refresh().catch(()=>{});if(chatOpen())chatPoll();
- return n?{ok:true,canceled:n,note:'Canceled. Nothing was sent. Say so in a few words.'}:{error:'It was already on its way.'}}
+ return n?{ok:true,canceled:n,note:`Canceled. Nothing was ${talkDoes(x)?'done':'sent'}. Say so in a few words.`}:{error:'It was already on its way.'}}
 // Report a bug, by voice (report_bug): the same report Help's Report a bug sends, with what the owner agreed to add
 async function talkBug(v,args={}){const summary=String(args.summary||'').trim().slice(0,3000);if(!summary)return {error:'Say what went wrong first.'};
  await lazyPart('help').catch(()=>{});  // the bug report's sending is in Help (help-panel.js), which loads when first needed
@@ -238,7 +238,7 @@ async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)
 // What the owner said, once written down. A noise, a sound or a few words in a script the owner's languages don't use
 // (gpt-realtime heard "음력?" or "แก" in a rustle) isn't kept, and the voice's reply to it is stopped and dropped too.
 // transcript null: the transcript never came (a reply waiting on it is kept).
-function talkHeard(v,e){const item=e.item_id;if(!v.pending.has(item)&&e.transcript==null)return;v.pending.delete(item);
+function talkHeard(v,e){const item=e.item_id;if(e.transcript)e={...e,transcript:talkSounds(e.transcript)};if(!v.pending.has(item)&&e.transcript==null)return;v.pending.delete(item);
  const heardIn=Array.isArray(e.languages)?e.languages.map(talkLang).filter(Boolean):[],mine=(v.languages||['en']).map(talkLang);
  const noise=e.transcript!=null&&talkNoise(e.transcript,e.logprobs,v.transcription?.prompt,v.languages),foreign=!noise&&e.transcript!=null&&!talkShort(e.transcript)&&(talkForeign(e.transcript,v.languages)||heardIn.length>0&&!heardIn.some(l=>mine.includes(l)));  // gpt-transcribe says which language it heard
  if(noise||foreign){v.dropped.add(item);if(v.dc?.readyState==='open'){
@@ -265,6 +265,11 @@ const talkLang=x=>{const c=String((x&&typeof x==='object'?x.code??x.language:x)?
 const TALK_SHORT=new Set(`yes yeah yep yup ok okay sure send it go ahead no nope nah stop undo wait cancel next previous back skip done dismiss snooze again please now do them all both ja jawel jep oke okee nee neen niet doe maar verstuur stuur hoor prima goed klopt wacht volgende vorige terug klaar nein jawohl klar genau gut bitte oui non daccord si vale claro sim nao certo bye goodbye thanks thank cheers doei dag bedankt tschuss danke merci ciao grazie adios gracias tchau obrigado да нет ок хорошо стоп отмена дальше спасибо はい いいえ うん 送って 待って ありがとう 네 예 아니요 아니 보내 잠깐 고마워요 감사합니다 好 好的 是的 不 不要 发吧 等等 谢谢`.normalize('NFKD').replace(/\p{M}/gu,'').split(' '));  // as talkWords reads them (Hangul in its letters)
 const talkWords=text=>String(text||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[’']/g,'').match(/[\p{L}\p{N}]+/gu)||[];
 const talkShort=text=>{const w=talkWords(text);return w.length>0&&w.length<=3&&w.every(x=>TALK_SHORT.has(x))};
+// A transcript can write a sound down as [cough], or only the first half of it. That is taken out, and a bracket left over
+// loses only its mark: nobody says one, and the words after it are the owner's.
+const TALK_SOUND='(?:cough|throat|sneez|sniff|laugh|chuckl|giggl|sigh|breath|inhal|exhal|gasp|yawn|groan|inaudible|unintelligible|crosstalk|hoest|kuch|zucht)\\p{L}*';
+const TALK_MARKS=[[/\[[\p{Ll}\p{Lm}\p{Lo}][^\[\]]{0,29}\]/gu,' '],[new RegExp(`\\[\\s*(?:(?:clears|clearing|background|loud|soft)\\s+)?${TALK_SOUND}`,'giu'),' '],[/[\[\]]/g,' ']];
+const talkSounds=text=>/[\[\]]/.test(text||'')?TALK_MARKS.reduce((s,[mark,to])=>s.replace(mark,to),String(text)).replace(/\s+/g,' ').replace(/ (?=[.,!?])/g,'').replace(/^[\s.,]+/,'').trim():String(text||'');
 // Whether a transcript is noise rather than words: nothing but marks, mostly letters of another script than the owner's
 // (Latin, and Cyrillic, Chinese, Japanese or Korean for those languages), the transcription prompt itself, or a short line the model was unsure of (its
 // average logprob, when OpenAI sends them). A short answer or command ("yes", "ja", "send it", "undo") is never noise.

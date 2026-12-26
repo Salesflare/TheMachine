@@ -5,6 +5,7 @@ import json
 import re
 
 from machine.sending import doc_writes
+import i18n
 import next_actions
 from machine import readback
 from machine import talk_live
@@ -12,16 +13,23 @@ from machine import todo_states
 from machine.cards import todo_state
 from machine.chat import chat_name, chat_person
 from machine.sending import calendar_writes, linear_writes
+from machine.store import action_effects
 from machine.text import _address, clamp
 
-# A clear yes does these. Not here, and why (SCREEN_ONLY): merge (a code change to look through), handoff (a form: what
-# the teammate gets to see), finish (docs/talk-live.md has what it takes), open (a link). prepare is the to-do's Do it
-# (do_it), equal to its button: it starts what the label says.
-VOICE_KINDS = (*talk_live.SEND_KINDS, 'calendar', 'linear')
-SCREEN_ONLY = {'merge': 'a code change to look through first', 'handoff': 'choosing what the teammate gets to see',
-               'finish': 'the last step, which they review and press on the screen',
-               'email_demo': 'an example that goes nowhere'}
-WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
+# A clear yes does these. Not here, and why (SCREEN_ONLY, SCREEN_BINDING): merge, handoff (a form), a last step that pays
+# or accepts terms, open (a link). prepare is the to-do's Do it (do_it), equal to its button: it starts what the label says.
+# Each reason is a whole one: it answers "why can't you do this by voice?" as it stands.
+VOICE_KINDS = (*talk_live.SEND_KINDS, 'calendar', 'linear', 'finish')
+SCREEN_ONLY = {'merge': 'it changes The Machine’s own code, and they look through that change on the screen first',
+               'handoff': 'they pick on the screen what the teammate gets to see',
+               'email_demo': 'it is only an example, and it goes nowhere'}
+# A last step (finish) by its binding, as the run that prepared it stated it; None: prepared before that was asked
+SCREEN_BINDING = {'payment': 'it costs money, and paying is only approved on the screen',
+                  'terms': 'it accepts terms or signs something, and that is only approved on the screen',
+                  None: 'it was prepared before The Machine could do a step like this by voice, so this one is pressed on the screen'}
+WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain')
+# Read out before anything else of a last step whose earlier try may have gone through: a yes counts only once it was said
+EARLIER = 'An earlier try may have gone through already.'
 NAMED = 6   # guests and events said by name; more are counted
 
 
@@ -46,17 +54,25 @@ class TalkSteps:
             row = db.execute('SELECT s.*,p.status preparation_status FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id WHERE s.id=?', (sid,)).fetchone()
             jobs = {r['revision']: r['status'] for r in db.execute('SELECT revision,status FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (sid,))}
             state = todo_state(dict(row), db) if row else ''
+            actions = next_actions.visible_actions(row['next_action'], for_todo=True) if row and row['next_action'] else []
+            # An earlier try of a last step that may have gone through, here or on another to-do for the same thing
+            unsure = {a['revision'] for a in actions if a.get('kind') == 'finish' and a.get('revision') and (
+                jobs.get(a['revision']) == 'finish_uncertain' or action_effects.unsure(db, sid, a))}
         out = []
-        for a in next_actions.visible_actions(row['next_action'], for_todo=True) if row and row['next_action'] else []:
+        for a in actions:
             if a.get('kind') == 'open' or not a.get('revision'):
                 continue
             job = jobs.get(a['revision'])
-            why = SCREEN_ONLY.get(a['kind'], '')
+            why = SCREEN_BINDING.get(self.talk_binding(a), '') if a['kind'] == 'finish' else SCREEN_ONLY.get(a['kind'], '')
+            if a['revision'] in unsure:
+                a = {**a, 'unsure': True}   # part of what the question is about (talk_live.digest)
             if not why and row['status'] != 'prepared':
                 why = ('it is closed, so it has to be reopened first (todo_action reopen)' if row['status'] in todo_states.CLOSED
                        else 'it is snoozed, so it has to come back first (todo_action unsnooze)' if row['status'] == 'snoozed'
                        else 'The Machine is still working on this to-do' if state == 'preparing'
                        else 'the to-do is back on the list, so its work has to be started again first (do_it)')
+            if not why and a['kind'] == 'finish' and any(st in GOING for r, st in jobs.items() if r != a['revision']):
+                why = 'another step of this to-do is still going out, so this one waits until that is through'
             why = why or self.talk_turned(a) or self.talk_unsaid(a)
             out.append({'step': len(out) + 1, 'action': a, 'state': 'sent' if job in WENT else 'going' if job in GOING else 'ready', 'why': why})
         return out
@@ -93,7 +109,7 @@ class TalkSteps:
                 action = json.loads(r['payload'])
             except ValueError:
                 continue
-            if isinstance(action, dict) and action.get('kind') in (*VOICE_KINDS, 'finish'):
+            if isinstance(action, dict) and action.get('kind') in VOICE_KINDS:
                 out.append({'action': action, 'at': r['updated_at']})
         return out[:3]
 
@@ -168,8 +184,10 @@ class TalkSteps:
             made = action['op'] == 'create'
             about = 'Team: %s.%s' % (action['team'], ' Assignee: %s.' % action['assignee'] if action.get('assignee') else '') if made else ''
             return {'to': [], 'how': '', 'text': '\n\n'.join(x for x in ((action['title'], about, action.get('description') or '') if made else (action.get('body') or '',)) if x)}
-        if action['kind'] == 'finish':   # one that went out, to hear again
-            return {'to': [], 'how': '', 'text': '\n\n'.join(x for x in (str(action.get('preview') or ''), str(action.get('message') or '')) if x)}
+        if action['kind'] == 'finish':   # its preview and the message it posts, with who gets it and its files; an unknown earlier try comes first
+            files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
+            return {'to': [str(action['to_name'])] if action.get('to_name') else [], 'how': '', **({'files': files} if files else {}), 'text': '\n\n'.join(x for x in (
+                i18n.t(EARLIER) if action.get('unsure') else '', str(action.get('preview') or ''), str(action.get('message') or '')) if x)}
         return self.talk_spoken(action, everyone)
 
     def talk_step_view(self, sid):
@@ -180,6 +198,7 @@ class TalkSteps:
             other = (a.get('response_options') or {}).get('alternative') or {}
             out.append({'step': s['step'], 'what': self.talk_phrase({**a, 'to': []} if a.get('to_options') else a), 'by_voice': not s['why'],
                         **({'why_not': s['why']} if s['why'] else {}),
+                        **({'earlier_try': talk_live.EARLIER_TRY} if a.get('unsure') else {}),
                         **({'choose_who': [self.talk_name(x) for x in a['to_options']]} if a.get('to_options') else {}),
                         **({'other_version': clamp(str(other.get('label') or 'another version'), 80)} if other.get('revision') else {})})
         return out
@@ -231,8 +250,36 @@ class TalkSteps:
             return {'text': clamp(text, 6000), 'note': 'Too long to read aloud. Say in two or three sentences what it says. The whole text is on the to-do. ' + then}
         return {'draft': draft, 'then': then, 'say': 'Read this out in full, word for word. Then say: ' + then}
 
+    @staticmethod
+    def talk_binding(action):
+        """Whether a last step costs money or accepts terms: as its run stated it, and a button that says Pay, Buy or Sign does."""
+        verb = (str(action.get('label') or '').split() or [''])[0]
+        return 'payment' if verb in ('Pay', 'Buy', 'Transfer') else 'terms' if verb == 'Sign' else action.get('binding')
+
+    def talk_last_step(self, action):
+        """The question for a last step: what its button does, and for whom, by name or how many. One that may have gone
+        through before says that first: the yes is for checking what is there, and trying again only if it isn't."""
+        mine = {_address(str(x)).lower() for x in self.owner_emails()}
+        found = dict.fromkeys(x.lower() for x in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(action.get('preview') or '')))
+        who = [str(action['to_name'])] if action.get('to_name') else [bare(x) for x in self.talk_people([x for x in found if x not in mine])]
+        does = self.talk_phrase(action) + (', for ' + (many(who) if len(who) <= NAMED else '%d people' % len(who)) if who else '')
+        return talk_live.TRY_AGAIN % does if action.get('unsure') else does + '?'
+
+    def talk_step_status(self, db, job, action):
+        """How a last step approved by voice is going, from its approval and the run that carries it out: never "done" before
+        that run saved it as done."""
+        run = db.execute('SELECT status,reason FROM preparations WHERE suggestion_id=? AND action_id=?', (job['suggestion_id'], job['id'])).fetchone()
+        ended = (action.get('finish_result') or {}).get('body')
+        if job['status'] == 'finish_uncertain':
+            return {'state': 'unsure', 'settled': True, 'why': clamp(str(ended or ''), 300)}
+        if job['status'] in ('needs_input', 'paused', 'failed', 'blocked'):
+            return {'state': 'failed', 'why': clamp(str((run['reason'] if run and job['status'] == 'paused' else ended) or job['error'] or ''), 300)}
+        return {'state': 'sending'}
+
     def talk_words(self, steps):
-        """Words of the question a yes may repeat: adding events, and who is invited."""
+        """Words of the question a yes may repeat: a last step's own button, adding events, and who is invited."""
+        if len(steps) == 1 and steps[0]['kind'] == 'finish':
+            return tuple(w for w in talk_live.answer_words(self.talk_phrase(steps[0])) if w not in talk_live.NO_START)
         if not all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps):
             return ()
         return (*talk_live.ADD_WORDS, *(bare(x).split()[0] for a in steps for x in self.talk_people(a.get('guests') or ())))
@@ -242,6 +289,8 @@ class TalkSteps:
         the first and the last, and everyone invited."""
         if len(steps) == 1:
             a = steps[0]
+            if a['kind'] == 'finish':
+                return self.talk_last_step(a)
             return talk_live.question(a, names[0]) if a['kind'] in talk_live.SEND_KINDS else self.talk_phrase(a) + '?'
         if len(steps) > NAMED and all(a['kind'] == 'calendar' and a['op'] == steps[0]['op'] for a in steps):
             rows = sorted(steps, key=lambda a: str(a.get('start') or ''))

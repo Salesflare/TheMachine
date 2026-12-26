@@ -10,7 +10,7 @@ def post_step(label, url='<the page where it is written>'):
     confirms, done in this Machine's browser (PREPARATION.md, The last step)."""
     return ('offer it as the last step, which the owner confirms and this Machine’s browser then does (no browser or sign-in needed to save it): '
             f'{{kind:finish,label:{label},url:{url},message:<exactly the text to post>,to_name:<the account it goes out from>,'
-            'preview:<what goes out, from which account>,instructions:<switch to that account, enter exactly the text, post once>}')
+            'preview:<what goes out, from which account>,instructions:<switch to that account, enter exactly the text, post once>,binding:none}')
 
 
 def undelivered(kinds, outcome, needs, act, waiting):

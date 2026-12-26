@@ -4,14 +4,19 @@ function talkDraftHtml(s,went){const a=s.status==='prepared'?(s.next_actions||[]
  if(a.kind==='doc_write')return html`<div class="chat-draft current"><span hidden data-smart="${a.revision}"></span><div class="chat-draft-head"><span>${docHead(a)}</span></div><div class="chat-clamp dw">${docWriteHtml(a)}</div></div>`;
  const to=a.to_name||(Array.isArray(a.to)?a.to.join(', '):a.to||''),mail=a.kind==='email',rest=[...['cc','bcc'].filter(k=>a[k]?.length).map(k=>t(k==='cc'?'Cc':'Bcc')+': '+a[k].join(', ')),...(a.attachments||[]).map(f=>f.name)];  // all of what goes out, or it doesn't count as seen
  return html`<div class="chat-draft current"><span hidden data-smart="${a.revision}"></span>${to?html`<div class="chat-draft-head"><span>${t('To: {}',to)}</span></div>`:''}${a.subject&&!a.reply&&!/^re:/i.test(a.subject)?html`<div class="chat-draft-subject">${a.subject}</div>`:''}${rest.length?html`<div class="talk-about-rest" translate="no">${rest.map(x=>html`<div>${x}</div>`)}</div>`:''}<div class="chat-clamp${mail?html` mail-text`:''}">${mail?mailHtml(a.body):chatMarkdown(a.body)}</div></div>`}
+const talkBad=out=>out.some(o=>o?.state==='unsure')?t('Not sure it went through'):t(out.some(o=>o?.kind==='finish')?'That didn’t go through.':'Didn’t go out.');
 // Once its send went out (or didn't), Talk's card says so instead of showing the draft: "Sent to Sam · 11:42"
 function talkSentHtml(v,s){const sent=(s.next_actions||[]).find(a=>a.state?.status==='sent'),d=v?.done?.[s.id]||(sent?{state:'sent',at:sent.state.sent_at,to:sent.to_name||(Array.isArray(sent.to)?sent.to.join(', '):sent.to||''),kind:sent.kind}:null);if(!d)return '';
  if(d.state==='sent'){const time=d.at?fmtHM(d.at):'';if(d.kind&&!SENDS.includes(d.kind))return html`<p class="talk-about-sent" role="status">${t('Done')}${time?' · '+time:''}</p>`;return html`<p class="talk-about-sent" role="status">${d.to&&time?t('Sent to {} · {}',d.to,time):time?t('Sent at {}',time):d.to?t('Sent to {}',d.to):t('Sent')}</p>`}
- return html`<p class="talk-about-sent failed" role="alert">${t('Didn’t go out.')}${d.why?' '+d.why:''}</p>`}
+ return html`<p class="talk-about-sent failed" role="alert">${talkBad([d])}${d.why?' '+d.why:''}</p>`}
 const talkCanDo=a=>!!a.revision&&!sendBusy(a.state)&&!['done','sent'].includes(a.state?.status);
+// A result's text in a line or two: its words without the marks a longer view draws (**bold**, headings, lists, links). An
+// underscore or star inside a name, an address or a number stays.
+const talkPlain=text=>codeText(text).replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g,'$1').replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm,'').replace(/^\s*[-*•]\s+/gm,'')
+ .replace(/\*\*(?=\S)([^*\n]+?)\*\*/g,'$1').replace(/(^|[^\p{L}\p{N}_*])([*_]{1,2})(?=\S)([^*_\n]+?)\2(?![\p{L}\p{N}_*])/gu,'$1$3').replace(/\*\*/g,'');
 // What the to-do is about, in two lines, and what its next steps do when there is no draft to show
-function talkWhatHtml(s){const steps=s.status==='prepared'?taskActions(s).filter(a=>a.revision&&['calendar','linear','finish'].includes(a.kind)&&talkCanDo(a)):[],body=bodyAfterTitle(s.title,s.body||'').replace(/\s+/g,' ').trim();
- return html`${body?html`<p class="talk-about-what" translate="no">${body}</p>`:''}${steps.length&&!talkDraftHtml(s)?html`<ul class="talk-about-steps" translate="no">${steps.slice(0,3).map(a=>html`<li>${draftText(a).split('\n').filter(Boolean).slice(0,2).join(' · ')}</li>`)}${steps.length>3?html`<li>${t('+{} more',steps.length-3)}</li>`:''}</ul>`:''}`}
+function talkWhatHtml(s){const steps=s.status==='prepared'?taskActions(s).filter(a=>a.revision&&['calendar','linear','finish'].includes(a.kind)&&talkCanDo(a)):[],body=talkPlain(bodyAfterTitle(s.title,s.body||'')).replace(/\s+/g,' ').trim();
+ return html`${body?html`<p class="talk-about-what" translate="no">${body}</p>`:''}${steps.length&&!talkDraftHtml(s)?html`<ul class="talk-about-steps" translate="no">${steps.slice(0,3).map(a=>html`<li>${(a.kind==='finish'?talkPlain(draftText(a)):draftText(a)).split('\n').filter(Boolean).slice(0,2).join(' · ')}</li>`)}${steps.length>3?html`<li>${t('+{} more',steps.length-3)}</li>`:''}</ul>`:''}`}
 // The to-do's own button for its next step, as on the to-do: what the voice can't do is one tap away
 function talkStepHtml(s){const a=s.status==='prepared'?taskActions(s).find(a=>talkCanDo(a)&&a.kind!=='open'&&(a.kind!=='handoff'||canHandoff(s))):null;if(!a)return '';
  return html`<div class="talk-about-step">${a.kind==='handoff'?html`<button type="button" class="primary" data-fleet-handoff="${s.id}">${a.label||t('Hand off')}</button>`:html`<button type="button" class="primary" data-id="${s.id}" data-smart="${a.revision}">${sendLabel(a)||t(a.kind==='prepare'?'Prepare next step':'Review and send')}</button>`}</div>`}
@@ -37,19 +42,21 @@ function talkSendingText(x,wait){const items=x.items||[],n=items.length;if(talkD
   return n>1?t(mail?'Sent {} emails':'Sent {} messages',n):to&&time?t('Sent to {} · {}',to,time):to?t('Sent to {}',to):time?t('Sent at {}',time):t('Sent')}
  return (n>1?t(mail?'Sending {} emails in {} s':'Sending {} messages in {} s',n,wait):to?t('Sending to {} in {} s',to,wait):t('Sending in {} s',wait)).replace(/(\S+) (\d+) s\b/,'$1\u00a0$2\u00a0s')}
 // A send by voice after its Undo window: followed in the Machine's outbox (send_status) until it went out or didn't,
-// then the bar and Talk's card say so, and the voice is told once ("Sent."). Never a guess from the clock.
+// then the bar and Talk's card say so, and the voice is told once ("Sent."). Never a guess from the clock. A last step takes as
+// long as its run does, so it is followed for as long as Talk is open.
 const TALK_SETTLED=['sent','failed','blocked','canceled','none'];
 async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
- for(let n=0;n<80&&talk===v&&!x.undone;n++){
+ const last=x.items.some(i=>i.kind==='finish');
+ for(let n=0;(last||n<80)&&talk===v&&!x.undone;n++){
   const out=await Promise.all(x.items.map(i=>micPost('talk_tool',{id:v.id,name:'send_status',args:{id:i.suggestion_id,approval_id:i.approval_id}}).then(r=>r.output||{}).catch(()=>({}))));
   if(talk!==v||x.undone)return;
-  if(out.every(o=>TALK_SETTLED.includes(o.state))){x.results=out;x.settledAt=Date.now();
+  if(out.every(o=>o.settled||TALK_SETTLED.includes(o.state))){x.results=out;x.settledAt=Date.now();
    for(const [k,i] of x.items.entries())(v.done||={})[i.suggestion_id]={...out[k],title:String(state.suggestions?.find(s=>s.id===i.suggestion_id)?.title||v.done?.[i.suggestion_id]?.title||'')};
    const bad=out.filter(o=>o.state!=='sent'),what=x.items.map(i=>i.to).filter(Boolean).join(', ')||'the draft';
-   const note=(bad.length?v.notes.not_sent:x.items.every(i=>SENDS.includes(i.kind))&&v.notes.sent||v.notes.did||v.notes.sent)||'';   // the voice's words come from machine/talk_live.py
-   if(note)talkTell(v,note.replace('{what}',what).replace('{at}',out[0].time||'').replace('{why}',bad.map(o=>o.why||o.say||'').join(' ').trim()),bad.length?'not_sent':'sent',x.items[0]?.suggestion_id);
+   const how=!bad.length?'sent':!last?'not_sent':bad.some(o=>o.state==='unsure')?'not_sure':'not_done',note=(bad.length?v.notes[how]:x.items.every(i=>SENDS.includes(i.kind))&&v.notes.sent||v.notes.did||v.notes.sent)||'';   // the voice's words come from machine/talk_live.py
+   if(note)talkTell(v,note.replace('{what}',what).replace('{at}',out[0].time||'').replace('{why}',bad.map(o=>o.why||o.say||'').join(' ').trim()),how,x.items[0]?.suggestion_id);
    talkPaint();talkViewPaint();refresh().catch(()=>{});if(chatOpen())chatPoll();return}
-  await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}
+  await new Promise(ok=>setTimeout(ok,n<10?1000:n<80?3000:10000))}
  x.watching=false}
 function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$('#talk-view .talk-foot'):document.querySelector('.chat-compose');
  if(!box&&!v.main&&!v.wear){talkEnd();return}
@@ -74,7 +81,7 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
  if(u.dataset.kind!==kind){u.dataset.kind=kind;  // the button stays the same element while the count goes down, so a tap never misses
   setHTML(u,kind==='undo'?html`<span class="talk-sending" role="status"></span><button type="button" class="talk-undo-btn" data-talk-undo>${t('Undo')}</button>`
    :kind==='sent'?html`<span class="talk-sending sent" role="status">${talkSendingText(x)}</span>`:kind==='going'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Working on it…'):t('Sending…')}</span>`
-   :kind==='failed'?html`<span class="talk-sending failed" role="alert">${t('Didn’t go out.')}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Canceled'):t('Canceled. It won’t be sent.')}</span>`:'')}
+   :kind==='failed'?html`<span class="talk-sending failed" role="alert">${talkBad(x.results)}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Canceled'):t('Canceled. It won’t be sent.')}</span>`:'')}
  if(kind==='undo'){const c=u.querySelector('.talk-sending'),text=talkSendingText(x,wait);if(c.textContent!==text)c.textContent=text}
  u.hidden=!kind;
  bar.querySelector('.talk-live').classList.toggle('near',near);v.wear?.sync?.(v,kind,wait)}

@@ -56,7 +56,7 @@ from machine import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
-from machine.cards import looks_done, outcome_state, todo_state
+from machine.cards import looks_done, outcome_state, said_day, todo_state
 from preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
@@ -1248,10 +1248,11 @@ class AiApp:
         if option not in (None, '2h', 'tomorrow', '3d', '1w'):
             raise ValueError('option is 2h, tomorrow, 3d or 1w')
         decision = {'suggestion_id': str(args.get('id') or ''), 'choice': 'snooze', 'feedback': ''}
-        decision.update({'snoozed_until': until} if until else {'snooze_option': option or 'tomorrow'})
+        # An option the owner said is that day; the card's own buttons, and no time at all, wait for a work day as Snooze does
+        decision.update({'snoozed_until': until} if until else {'snooze_option': option or 'tomorrow', 'snooze_said': bool(option) and not args.get('_pressed')})
         r, write = self.ai_decide(connection, 'snooze_todo', decision, args)
-        return {'id': r['id'], 'status': 'snoozed', 'until': r['until'], 'link': self.ai_link(r['id']),
-                'note': 'Snoozed. It comes back on the list then, and the owner can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+        return {'id': r['id'], 'status': 'snoozed', 'until': r['until'], 'comes_back': said_day(r['until']), 'link': self.ai_link(r['id']),
+                'note': 'Snoozed. It is back on the list at comes_back: tell the owner that day. The owner can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
     def ai_tool_dismiss_todo(self, connection, args):
         """The owner's own Not needed, asked through a connected AI: as ai_tool_mark_done, choice reject. A reason that

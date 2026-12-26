@@ -489,9 +489,10 @@ for a ready one why a yes can't do it.
 | Linear: status, assignee | yes | the question says it; Undo |
 | Linear: comment, new issue | yes | read out in full, a new issue with its team and assignee; Undo |
 | More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; the same as its button |
-| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action` |
+| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action`. "Tomorrow" is tomorrow, on a weekend or a holiday too (`snooze_said`), and the voice says the weekday and time it comes back. Buttons still wait for a work day, which they show |
 | Spam and newsletter picks | yes | read back in one question |
-| A last step The Machine takes (submit, pay, book) | screen | see below |
+| A last step The Machine takes (submit, book, send invites) | yes | read out in full, then a yes of its own; Undo; see below |
+| A last step that pays, or accepts terms or signs | screen | the binding its run stated |
 | A fix to merge | screen | code changes to look through |
 | Hand off to a teammate | screen | a form: what the teammate gets to see |
 | A sign-in, a step in the browser, a link, a file to look at | screen | nothing a yes could do |
@@ -505,9 +506,18 @@ for a ready one why a yes can't do it.
 - **Several at once.** `all` puts a to-do's steps under one question that names each. What differs between them has to be
   said in their order, so two events can't be mixed up. More than six events are summed up: how many, the first and the
   last with their dates, and everyone invited. "Just that one" is a new choice (`NARROWED`), with a question of its own.
-- **A last step needs the screen.** To do it by voice, three things are needed first: the approved job has to leave the
-  prepared-ahead queue in the same transaction (else it runs with the rule not to submit), it has to run apart from other
-  steps under one yes and be followed until it is done, and snoozing or closing the to-do has to drop the approval.
+- **A last step** (kind `finish`). The run that prepares it states its `binding`: `none`, `payment` or `terms`. Only `none`
+  goes by voice; a step prepared before that was asked stays on the screen, and a Pay, Buy, Transfer or Sign button does
+  too. An amount in its text decides nothing. Its whole text is read out (`readback.missing`), and having it on screen
+  doesn't count as read. The question says its button and for whom, or how many. It always has a yes of its own, never one
+  of `all`, and waits while another step of the to-do is still going out. The yes (`machine/store/voice_steps.py`) takes the
+  to-do out of the prepared-ahead queue in the same transaction, and its run starts only when Undo is over. It is told to stop
+  at a payment or terms the owner didn't hear about. Snoozing or closing the to-do drops the yes: not started, nothing
+  happened; started, its outcome is unknown. Talk follows it until its run saved how it ended (`talk_step_status`), and never
+  says "done" before that.
+- **An earlier try that may have gone through** (`finish_uncertain`, on this to-do or another with the same `ref`). The text
+  to read starts with it, and the question asks to check first and only otherwise try again. A yes without it heard counts for nothing.
+- **Why not?** `why_not` and `screen_why` are whole reasons, so the voice can answer "why can't you do that by voice?".
 - **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
   with `sent` reads it out. It is never called ready.
 - **Can't be sent by voice** (the to-do is snoozed or back on the list, the text is too long): `read_draft` still reads it,

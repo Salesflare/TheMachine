@@ -193,6 +193,7 @@ FINISH_VERBS = ('Submit', 'Pay', 'Book', 'Confirm', 'Order', 'Buy', 'Publish', '
                 'Approve', 'Create', 'Delete', 'Cancel', 'Register', 'Renew', 'File', 'Upload', 'Schedule', 'Reserve',
                 'Apply', 'Transfer', 'Deploy', 'Send', 'Request', 'Unsubscribe', 'Close', 'Archive', 'Invite',
                 'Share', 'Update', 'Save', 'Claim', 'Return', 'Refund', 'Reply')
+FINISH_BINDING = ('none', 'payment', 'terms')
 # Steps that still wait for the owner (a send, a merge, a calendar change, a final click, a handoff): a result that
 # has one is ready, not done. The prepare save refuses outcome:'done' with one, and the to-do says so.
 WAITING_KINDS = APPROVE_KINDS + FINISH_KINDS + ('handoff',)
@@ -702,7 +703,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     elif value.get('kind') == 'finish':
         # Everything up to the final click is done; the owner confirms that click. Its run
         # repeats the step from these instructions, since a tab or session may have expired.
-        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login','ref'}, 'final step')
+        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login','ref','binding'}, 'final step')
         if not value.get('label'):
             raise OwnerError('A final step needs a label, the exact instructions and a preview of what goes out')
         if value['label'].split()[0] not in FINISH_VERBS:
@@ -727,6 +728,10 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if 'ref' in value and (not isinstance(value['ref'],dict) or set(value['ref'])!={'by','id'} or not all(
                 isinstance(v,str) and 1<=len(v.strip())<=100 and '\n' not in v for v in value['ref'].values())):
             raise ValueError('ref has by (who issued it) and id (their number), each on one line')
+        # Whether it pays money or accepts terms, as the run that prepared it says: those are pressed on the screen, never
+        # approved by voice (machine/app/talk_steps.py). Left out on steps from before December 2026.
+        if value.get('binding', 'none') not in FINISH_BINDING:
+            raise ValueError('binding is none, payment (it pays or orders something for money) or terms (it accepts terms or signs)')
         result=dict(value)
         if 'message' in result:result['message']=result['message'].strip()
         # Files the step uploads (a receipt with a reply, a document a form asks for): only files this

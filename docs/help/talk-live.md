@@ -11,7 +11,7 @@ keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt
 
 In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the bar says **Live**, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
 
-It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. Times follow your [Work hours](work-hours.md) time zone.
+It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. "Tomorrow" is tomorrow, on a weekend too, and it says the day the to-do comes back. Times follow your [Work hours](work-hours.md) time zone.
 
 It listens in the app's language and the languages your browser lists. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
@@ -61,7 +61,9 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
 - The same works for a to-do's other steps: adding events, inviting people, changing a Linear issue. Talk says what will happen, and one yes can cover several.
 - "What did I send?" reads out the message that went out.
-- A few things still need the screen, like a sign-in, submitting a form or handing off to a teammate. Talk says so first, and the button is on its card.
+- It can also take a last step it prepared, like submitting a form or sending invites. It reads out what will happen and for whom, and that step always gets its own yes. Talk tells you when it's done, or that it didn't work. If you snooze or close the to-do first, your yes no longer counts.
+- If an earlier try may have gone through, it says so first. Your yes then has it check, and try again only if needed.
+- A few things still need the screen: paying, accepting terms, a sign-in or handing off to a teammate. Talk says so first, and the button is on its card. Ask why, and it tells you.
 - Say "send all the ready ones" and it names everyone in one question. One yes sends them all.
 - After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo" or "wait".
 - Once sent, Talk says "Sent." and the to-do shows **Sent to** that person with the time. If it failed, Talk says why. Ask "is it sent?" any time: it checks, never guesses.

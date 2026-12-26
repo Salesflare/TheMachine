@@ -133,14 +133,14 @@ A small fix to a recorded error merges by itself: at most 3 Python files of the 
 
 ### The last step: Submit, Pay, Book…
 
-When a task ends in a click that commits something (submitting a form, paying, booking, ordering, publishing, posting, signing, accepting), do everything before it and offer the click as `{kind:finish,label:Submit expense claim,instructions:<the exact step>,preview:<what goes out>,url:<the page>}`:
+When a task ends in a click that commits something (submitting a form, paying, booking, ordering, publishing, posting, signing, accepting), do everything before it and offer the click as `{kind:finish,label:Submit expense claim,instructions:<the exact step>,preview:<what goes out>,url:<the page>,binding:none}`:
 
 - `label` starts with what the click does: Submit, Pay, Book, Order, Sign…
 - `ref`: `{by,id}` when it acts on one thing the other side numbered (an invoice, order, booking, contract): its issuer and that number, as written. Never for a recurring payment.
-- `instructions`: the exact step with every value it needs (where to go, what to fill in or pick, which button), so the confirmed run can redo it from the start when the tab or session has expired.
+- `instructions`: the exact step with every value it needs (where to go, what to fill in, which button), so the run can redo it from the start if the session expired.
 - `preview`: what goes out, as the owner should check it: amounts, dates, names, the text, the account it comes from.
-- `url`: the page where it happens, when there is one.
-- When the step posts a message (a reply in a support inbox, a chat or DM in a web app, a help desk…), also `message`: its exact text, and `to_name`: who gets it. Type it into the page as the draft, but don't submit. The card shows it like an email draft the owner can edit; Confirm types exactly the confirmed text, replacing what was typed.
+- `url`: its page, if any. `binding`: payment (it costs money), terms (it accepts terms or signs), else none.
+- When the step posts a message (a reply in a support inbox, a chat or DM in a web app…), also `message`: its exact text, and `to_name`: who gets it. Type it into the page as the draft, but don't submit. The card shows it like an email draft the owner can edit; Confirm types exactly the confirmed text, replacing what was typed.
 
 The owner reviews the preview and taps Confirm; that runs a Do it turn for only this step, which stops with a blocker if anything differs from the preview. Text the owner edited wins over the instructions and anything typed on the page earlier. `finish_state:completed` closes the card once no other step waits and nothing else its messages asked is left. Messages keep their own send actions (email, LinkedIn, Slack, X, WhatsApp, Teams) and fixes to The Machine `kind:merge`.
 

@@ -184,10 +184,12 @@ def backend(title, language, now, zone, fixed=False):
         '- Something to draft, change or look up on the web for this to-do: ask_chat, with a clear instruction. It answers later by itself: say in a few '
         'words that it is being done, and don’t check on it.',
         '- Something new to remember or do: create_todo right away. "No, not that": undo_last_action.',
-        '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow. Say when it comes back.',
+        '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow, on a weekend too. Say the weekday and time it returns, as the answer gives it.',
         '- What todo_details gives is how things are. sent: it went out, so say to whom and when, before anything else. steps or drafts: what is ready.',
         '- Offer only what a yes can do: a draft, or a step with by_voice true. For one with by_voice false, or with screen, your first sentence about the to-do says '
         'why, and that its button is on the screen when on_screen is true, else in the to-do. Never offer something and then say it can’t be done.',
+        '- "Why can’t you do that by voice?": why_not or screen_why is the reason. Say it in one plain sentence, never that you can’t tell.',
+        '- A step with earlier_try: say first that an earlier try may have gone through and nobody knows. A yes then has it checked, and tried again only if it didn’t happen.',
         '- Opening a to-do: one sentence with what it is and what it needs from them, in plain words, from about and the messages. Never its state.',
         '- When a tool says no, tell them what is true, from what it returned, and what they can do next. Never only that you can’t help.',
         '',
@@ -302,12 +304,14 @@ def answered(out):
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed. Each goes once, at a
 # pause (talkTellNext), so the voice's own instructions say nothing about news: told to mention what came in, it once made some up.
-SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'tell', 'text', 'question', 'close', 'failed')
+SENT_KINDS = ('new', 'ready', 'done', 'stopped', 'again', 'sent', 'not_sent', 'not_done', 'not_sure', 'tell', 'text', 'question', 'close', 'failed')
 NOTES = {'queued': talk_live.QUEUED_NOTE, 'failed': 'That didn’t work just now. Please ask again in a minute.', 'again': 'Ask them to say that again, in a few words.', 'done': 'About "{title}": {answer}',
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
          'sent': 'It was sent, at {at}.', 'did': 'It went through, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
+         'not_done': 'What they approved ({what}) didn’t go through: {why} The to-do shows it.',
+         'not_sure': 'It isn’t clear whether what they approved ({what}) went through: {why} It can be checked and tried again.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
 

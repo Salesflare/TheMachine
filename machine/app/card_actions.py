@@ -23,7 +23,7 @@ import i18n
 from machine.people import lookalike
 from machine import mail_senders
 from machine.browser import FINAL_STEPS
-from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
+from machine.cards import asked_snooze_time, owner_snooze_until, said_day, undated_card
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
 from machine.config import LOG, WORKSPACE
 from machine.delivery.deliver import refuse_unseen
@@ -785,10 +785,15 @@ class CardActionsApp:
             seen = self.fresh_signin(args['suggestion_id'])
             if seen and seen['state'] == 'waiting':
                 raise OwnerError(signin_still(seen['kind'], seen['site']))
+        # In words, "tomorrow" is tomorrow, on a weekend or a holiday too: only a button, which shows the day it lands on,
+        # moves a work to-do to a work day. Said to Siri or the Android assistant, whose snooze is "until tomorrow".
+        said = args.get('snooze_said') is True or str(args['decision_id']).startswith(('siri-', 'android-'))
         result=self.store.decide(args['suggestion_id'], args['choice'], feedback,
                                  args['decision_id'], source, args.get('snooze_hours', 24),
-                                 owner_snooze_until(args.get('snoozed_until')), args.get('snooze_option'),terminal_job,self.is_work_suggestion(args['suggestion_id']),
+                                 owner_snooze_until(args.get('snoozed_until')), args.get('snooze_option'),terminal_job,not said and self.is_work_suggestion(args['suggestion_id']),
                                  reviewed=str(args.get('reviewed') or '')[:64] or None, files=files, check=check, then=then)
+        if args['choice'] == 'snooze' and said and result.get('snoozed_until'):
+            result['say'] = i18n.t('Snoozed until {}.', said_day(result['snoozed_until']))
         return self.after_decision(args, result)
 
     def after_decision(self, args, result):

@@ -2257,6 +2257,8 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
         return _tool_error(ident, wrong)
     if press and isinstance(seen, str):
         args['_seen'] = seen[:40]
+    if press and name == 'snooze_todo':
+        args['_pressed'] = True
     if press and name == 'undo_change' and send_undo is True:
         args['_send_undo'] = True
     if send_press:

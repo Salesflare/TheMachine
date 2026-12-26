@@ -7,6 +7,8 @@ from unittest.mock import patch
 
 from machine.runs import activity_log
 import ai_access
+import timeutil
+from seams import patch_everywhere
 from test_ai_access import Base
 
 SOON = (dt.date.today() + dt.timedelta(days=20)).isoformat()  # snooze_time takes a time within the next year
@@ -73,6 +75,15 @@ class TodoChanges(Base):
         self.assertEqual(self.undo(), {'undone': True})
         self.assertEqual(self.row(self.work_card)['status'], 'pending')
         self.assertEqual(self.last(self.work_card)['source'], 'dashboard')
+
+    def test_a_day_the_owner_said_is_that_day_and_no_time_at_all_is_the_buttons(self):
+        _, tokens = self.signed_in('draft')
+        saturday = '2027-01-09T14:00:00+00:00'
+        for option, day in ({'option': 'tomorrow'}, 'Sun'), ({}, 'Mon'):
+            with self.subTest(option=option), patch_everywhere(timeutil, 'now', return_value=saturday), patch.object(self.app, 'is_work_suggestion', return_value=True):
+                error, out = self.tool(tokens['access_token'], 'snooze_todo', id=self.work_card, **option)
+                self.assertFalse(error, out)
+                self.assertIn(day, out['comes_back'])
 
     def test_undo_of_a_second_snooze_puts_the_first_back(self):
         _, tokens = self.signed_in('draft')

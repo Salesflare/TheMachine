@@ -8,6 +8,7 @@ move: there an expression that reads status (closed_from=status) still reads the
 The history holds the statuses, when, and a short reason in code words (such as 'do_it' or 'wake'), never text from
 the to-do. Removing a source's work removes its rows with the to-do (work_removal: the suggestion_id column)."""
 from machine import todo_kinds, todo_states
+from machine.store import voice_steps
 from timeutil import now
 
 
@@ -42,6 +43,8 @@ def transition(db, suggestion_id, to, reason, *, only=None, at=None):
     if before == to:
         return 1
     todo_kinds.moving(db, suggestion_id, to)
+    if to in todo_states.CLOSED_OR_SNOOZED:
+        voice_steps.drop(db, suggestion_id, at or now())  # whoever closes it: a yes by voice never outlives it
     moved = db.execute('UPDATE suggestions SET status=? WHERE id=? AND status=?', (to, suggestion_id, before)).rowcount
     if moved:
         db.execute('INSERT INTO todo_moves(suggestion_id,at,from_status,to_status,reason) VALUES(?,?,?,?,?)',

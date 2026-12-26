@@ -73,7 +73,8 @@ def ai_send(source, approval):
 def can_undo_send(job, at):
     """Chat approvals can be canceled up to the worker's claim. Card and voice presses keep their timed hold."""
     return job['status'] == 'queued' and (ai_send(job['source'], job['approval_id']) or
-           job['source'] in ('voice', 'ai_card') and bool(job['retry_at'] and job['retry_at'] > at))
+           job['source'] in ('voice', 'ai_card') and bool(job['retry_at'] and job['retry_at'] > at)) or (
+           job['status'] == 'local_preparation' and job['source'] == 'voice' and bool(job['retry_at'] and job['retry_at'] > at))  # a last step's run waits as long (voice_steps.hold)
 
 
 SIRI, ANDROID = 'siri', 'android'

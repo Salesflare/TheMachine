@@ -1,11 +1,13 @@
 """Siri on the iPhone app (machine/app/siri.py): a new to-do as New to-do makes it, reads through the connected AIs'
 tools, Snooze and Mark done as the app's own decide, and a send only for the pinned draft after Siri's confirmation,
 held for Undo and recorded as made with Siri."""
+import datetime as dt
 import importlib.util
 import json
 import tempfile
 import threading
 import unittest
+import zoneinfo
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,6 +21,8 @@ import ai_access  # noqa: E402
 from machine import actions  # noqa: E402
 from machine.store import proposals  # noqa: E402
 from machine import talk_live  # noqa: E402
+import timeutil  # noqa: E402
+from seams import patch_everywhere  # noqa: E402
 
 SID, OTHER = 'a' * 16, 'b' * 16
 PERSON = 'person:dana@client.example'
@@ -157,6 +161,25 @@ class Siri(unittest.TestCase):
         with self.store.connect() as db:
             row = db.execute("SELECT choice,source,actor,surface FROM decisions WHERE id='siri-1'").fetchone()
         self.assertEqual(tuple(row), ('snooze', 'dashboard', 'owner', 'siri'))
+
+    def test_tomorrow_in_words_is_tomorrow_and_the_day_is_said(self):
+        zone = zoneinfo.ZoneInfo('Europe/Brussels')
+        at = lambda day, hour, minute=0: dt.datetime(2027, 1, day, hour, minute, tzinfo=zone).astimezone(dt.timezone.utc).isoformat()  # noqa: E731
+        # Jan 8 2027 is a Friday. Between midnight and 03:00 it is still the evening before for them, so "tomorrow" is that morning
+        for n, (when, said, day, name) in enumerate(((at(8, 21), 'tomorrow', 9, 'Sat'), (at(9, 15), 'tomorrow', 10, 'Sun'), (at(10, 15), 'tomorrow', 11, 'Mon'),
+                                                     (at(9, 1, 30), 'tomorrow', 9, 'Sat'), (at(7, 15), '3d', 10, 'Sun'), (at(9, 15), '1w', 16, 'Sat'))):
+            for words in ({'decision_id': 'siri-w%d' % n}, {'decision_id': 'android-w%d' % n}, {'decision_id': 'talk-w%d' % n, 'snooze_said': True}, {'decision_id': 'tap-w%d' % n}):
+                with self.subTest(when=when, words=words), patch.object(self.app, 'is_work_suggestion', return_value=True), patch_everywhere(timeutil, 'now', return_value=when):
+                    with self.store.connect() as db:
+                        db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (OTHER,))
+                    out = self.act('decide', {'suggestion_id': OTHER, 'choice': 'snooze', 'snooze_option': said, 'feedback': '', **words})
+                    landed = dt.datetime.fromisoformat(out['snoozed_until']).astimezone(zone)
+                    if words['decision_id'].startswith('tap'):   # a button shows its day, and waits for a work day
+                        self.assertLess(landed.weekday(), 5)
+                        self.assertNotIn('say', out)
+                    else:
+                        self.assertEqual(landed.day, day)
+                        self.assertIn(name, out['say'])
 
     def test_the_draft_in_full_then_a_confirmed_send_held_for_undo(self):
         self.ready()

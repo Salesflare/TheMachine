@@ -10,6 +10,9 @@ EVENT = {'kind': 'calendar', 'op': 'create', 'account_id': 'cal', 'calendar_name
          'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00', 'when': 'Tue, Jan 5, 2027, 15:00 to 15:30',
          'guests': ['sam@example.com'], 'revision': 'c1'}
 
+INVITES = {'kind': 'finish', 'label': 'Send the invites', 'instructions': 'Press Send on each of the two events.', 'binding': 'none',
+           'preview': 'Two dinners of 50 euros each, on May 3 and May 10 at 19:00, for sam@example.com and kim@example.com.', 'revision': 'f1'}
+
 
 class Steps(base.Api):
     """On the same made-up Machine, with GPT-Live's spans left out: the rules are the same for both voices."""
@@ -149,18 +152,21 @@ class Yes(Steps):
         self.assertEqual((sent['status'], len(sent['sent']), len(self.jobs())), ('queued', 9, 9))
         self.assertIn('Undo', sent['say'].replace('undo', 'Undo'))
 
-    def test_a_last_step_needs_the_screen(self):
-        self.put({'kind': 'finish', 'label': 'Submit the form', 'instructions': 'Press submit.', 'preview': 'Parking permit for 2027, 120 euros.',
-                  'revision': 'f1'})
-        talk_id = self.talk()
-        step = self.details(talk_id)['steps'][0]
-        self.assertFalse(step['by_voice'])
-        self.assertIn('press on the screen', step['why_not'])
-        asked = self.act('talk_ask_send', {'id': talk_id})
-        self.assertTrue(asked['on_screen'])
-        self.assertNotIn('question', asked)
-        self.assertEqual(self.answer(talk_id, 'Submit the form?')['status'], 'not_asked')
-        self.assertEqual(self.jobs(), [])
+    def test_a_last_step_that_binds_stays_on_the_screen(self):
+        for change, why in (({'binding': 'payment'}, 'it costs money'), ({'binding': 'terms'}, 'accepts terms'), ({'label': 'Pay the invoice'}, 'it costs money'),
+                            ({'label': 'Sign the lease'}, 'signs something'), ({'binding': None}, 'before The Machine could do a step like this by voice')):
+            with self.subTest(change=change):
+                self.put({k: v for k, v in {**INVITES, **change}.items() if v is not None})
+                talk_id = self.talk()
+                step = self.details(talk_id)['steps'][0]
+                self.assertFalse(step['by_voice'])
+                self.assertIn(why, step['why_not'])
+                asked = self.act('talk_ask_send', {'id': talk_id})
+                self.assertTrue(asked['on_screen'])
+                self.assertIn(why, asked['error'])
+                self.assertEqual(self.answer(talk_id, 'Send the invites?')['status'], 'not_asked')
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': talk_id})
 
     def judged(self, said, *actions, owner='Yes.'):
         """The status of a yes after the voice asked about these steps in these words."""
@@ -254,6 +260,132 @@ class Yes(Steps):
 for case in (Steps, Truth, Yes):   # Api's own tests run in test_talk_live.py
     for name in [n for n in dir(base.Api) if n.startswith('test_') and n not in case.__dict__]:
         setattr(case, name, None)
+class LastStep(Steps):
+    """A step The Machine takes itself (Send the invites, Submit…), by a yes in Talk: its own approval and its own run."""
+
+    def ask(self, *actions, **args):
+        self.put(*(actions or (INVITES,)))
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET early=1 WHERE id=?', (SID,))
+        talk_id = self.talk()
+        return talk_id, self.act('talk_ask_send', {'id': talk_id, **args})
+
+    def yes(self):
+        talk_id, asked = self.ask()
+        return talk_id, self.answer(talk_id, INVITES['preview'] + ' ' + asked['question'])
+
+    def jobs(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM action_jobs ORDER BY created_at')]
+
+    def row(self, table, where='suggestion_id'):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT * FROM %s WHERE %s=?' % (table, where), (SID,)).fetchone() or {})
+
+    def early(self):
+        with self.store.connect() as db:
+            return db.execute('SELECT early,status FROM suggestions WHERE id=?', (SID,)).fetchone()
+
+    def finished(self, status, state='', body=''):
+        job = self.jobs()[0]
+        payload = {**json.loads(job['payload']), **({'finish_result': {'state': state, 'body': body}} if state else {})}
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET status=?,payload=?,retry_at=NULL WHERE id=?', (status, json.dumps(payload), job['id']))
+
+    def test_it_says_all_of_it_then_a_clear_yes_starts_its_own_run(self):
+        talk_id, asked = self.ask()
+        self.assertEqual(asked['draft']['text'], INVITES['preview'])
+        for part in ('Send the invites', 'sam', 'kim'):
+            self.assertIn(part, asked['question'])
+        self.assertTrue(asked['does'])
+        done = self.answer(talk_id, INVITES['preview'] + ' ' + asked['question'])
+        self.assertEqual((done['status'], done['does']), ('queued', True))
+        job = self.jobs()[0]
+        self.assertEqual((job['status'], job['source'], json.loads(job['payload'])['revision']), ('local_preparation', 'voice', 'f1'))
+        self.assertGreater(job['retry_at'], a.now())
+        run = self.row('preparations')
+        self.assertEqual((run['action_id'], run['status'], run['retry_at']), (job['id'], 'queued', job['retry_at']))
+        self.assertEqual(tuple(self.early()), (0, 'accepted'))   # out of the prepared-ahead queue with the same yes
+        status = self.act('talk_tool', {'id': talk_id, 'name': 'send_status', 'args': {'id': SID}})['output']
+        self.assertEqual(status['state'], 'waiting')
+        self.assertIn('Not started yet', status['say'])
+
+    def test_only_a_clear_yes_to_all_of_it(self):
+        for voice, owner, status in ((None, 'Yes, but not Kim.', 'unclear'), (None, 'No.', 'no'), (None, 'Hm.', 'unclear'), ('', 'Yes.', 'not_read'),
+                                     ('Two dinners of 50 euros each, on May 3 at 19:00, for sam@example.com and kim@example.com.', 'Yes.', 'not_read')):
+            with self.subTest(voice=voice, owner=owner):
+                talk_id, asked = self.ask()
+                self.assertEqual(self.answer(talk_id, (INVITES['preview'] if voice is None else voice) + ' ' + asked['question'], owner)['status'], status)
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': talk_id})
+
+    def test_a_step_that_changed_after_the_question_is_not_done(self):
+        for change in ({'instructions': 'Press Send, also for the third event.'}, {'binding': 'payment'}, {'url': 'https://other.example/'}):
+            with self.subTest(change=change):
+                talk_id, asked = self.ask()
+                self.put({**INVITES, **change})
+                self.assertEqual(self.answer(talk_id, INVITES['preview'] + ' ' + asked['question'])['status'], 'changed')
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': talk_id})
+
+    def test_undo_takes_it_back_and_a_new_yes_works(self):
+        talk_id, done = self.yes()
+        self.act('talk_undo', {'suggestion_id': SID, 'approval_id': done['approval_id']})
+        self.assertEqual((self.jobs()[0]['status'], self.early()['status']), ('cancelled', 'prepared'))
+        self.assertNotIn(self.row('preparations')['status'], ('queued', 'running'))
+        self.assertIn('canceled', self.act('talk_tool', {'id': talk_id, 'name': 'send_status', 'args': {'id': SID}})['output']['say'])
+        asked = self.act('talk_ask_send', {'id': talk_id})
+        self.assertEqual(self.answer(talk_id, INVITES['preview'] + ' ' + asked['question'])['status'], 'queued')
+        self.assertEqual(self.jobs()[-1]['status'], 'local_preparation')
+
+    def test_snoozing_or_closing_drops_the_yes(self):
+        for choice, more in (('snooze', {'snooze_option': '1w', 'snooze_said': True}), ('complete', {}), ('reject', {})):
+            with self.subTest(choice=choice):
+                with self.store.connect() as db:
+                    for table in ('action_jobs', 'preparations'):
+                        db.execute('DELETE FROM %s WHERE suggestion_id=?' % table, (SID,))
+                talk_id, _ = self.yes()
+                self.act('decide', {'suggestion_id': SID, 'choice': choice, 'feedback': '', 'decision_id': 'd-' + choice, **more})
+                self.assertEqual(self.jobs()[0]['status'], 'cancelled')
+                self.assertNotIn(self.row('preparations')['status'], ('queued', 'running'))
+                self.act('talk_end', {'id': talk_id})
+
+    def test_how_it_went_is_told_as_it_is(self):
+        talk_id, done = self.yes()
+        status = lambda: self.act('talk_tool', {'id': talk_id, 'name': 'send_status', 'args': {'id': SID, 'approval_id': done['approval_id']}})['output']  # noqa: E731
+        for job, state, body, told, words in (('local_preparation', '', '', 'sending', 'isn’t done yet'), ('needs_input', 'not_performed', 'The page was closed.', 'failed', 'The page was closed.'),
+                                              ('finish_uncertain', 'uncertain', 'The page froze.', 'unsure', 'can’t be confirmed'), ('done', 'completed', 'Both sent.', 'sent', 'It went through')):
+            self.finished(job, state, body)
+            out = status()
+            self.assertEqual(out['state'], told)
+            self.assertIn(words, out['say'])
+        self.assertNotIn('Sent to', status()['say'])
+
+    def test_an_earlier_try_that_may_have_gone_through_is_said_first(self):
+        talk_id, _ = self.yes()
+        self.finished('finish_uncertain', 'uncertain', 'The page froze.')
+        self.put(INVITES)
+        self.assertIn('earlier try', self.details(talk_id)['steps'][0]['earlier_try'])
+        asked = self.act('talk_ask_send', {'id': talk_id})
+        self.assertTrue(asked['question'].startswith('An earlier try may have gone through already'))
+        self.assertEqual(self.answer(talk_id, INVITES['preview'] + ' Send the invites?')['status'], 'not_read')   # the doubt left out
+        asked = self.act('talk_ask_send', {'id': talk_id})
+        heard = self.answer(talk_id, asked['draft']['text'] + ' ' + asked['question'])
+        self.assertEqual(heard['status'], 'queued', heard)
+        self.assertEqual(self.jobs()[0]['status'], 'local_preparation')
+        self.assertEqual(json.loads(self.jobs()[0]['payload'])['finish_result']['state'], 'uncertain')   # so its run checks first
+
+    def test_it_never_goes_along_with_others_under_one_yes(self):
+        talk_id, asked = self.ask(MAIL, INVITES, all=True)
+        self.assertNotIn('Send the invites', asked['question'])
+        self.assertIn('a yes of its own', asked['skipped'][0]['why'])
+        self.act('talk_end', {'id': talk_id})
+
+    def test_its_text_on_screen_never_counts_as_read(self):
+        self.ask()
+        self.assertEqual(self.act('draft_seen', {'suggestion_id': SID, 'revision': 'f1', 'body': INVITES['preview']}), {'ok': False})
+
+
 del Steps, case, name
 
 if __name__ == '__main__':

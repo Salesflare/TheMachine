@@ -52,6 +52,12 @@ def snooze_time(option=None, explicit=None, hours=24, work=False, start=None):
     return due.isoformat()
 
 
+def said_day(until):
+    """When a to-do comes back, as it is said: the weekday, the date and the time, never "tomorrow"."""
+    due = dt.datetime.fromisoformat(until).astimezone(local_tz())
+    return locale_prefs.day_text(due) + ' ' + locale_prefs.clock_text(due)
+
+
 def handoff_checkin(urgent=False, due=None, start=None):
     """When a card handed to a teammate comes back to check in if they haven't answered. Only a real deadline brings it
     back sooner than the usual 3 work days, by the card's own `urgent` and `due` fields, never words in its text:

@@ -56,7 +56,7 @@ from machine.todos import task_sync
 from timeutil import local_tz, now
 from machine import todo_areas
 from machine import todo_kinds, todo_states
-from machine.store import inbox_state, send_later, steering, todo_moves
+from machine.store import inbox_state, send_later, steering, todo_moves, voice_steps
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
@@ -206,6 +206,9 @@ def delivery_rows(db, drafts):
         't.status snooze_status,t.account_id snooze_account,t.until snooze_until,t.error snooze_error '
         'FROM json_each(?) d JOIN action_jobs j ON j.suggestion_id=d.key AND (d.value IS NULL OR j.revision=d.value) '
         'LEFT JOIN thread_snoozes t ON t.job_id=j.id', (json.dumps(drafts),))
+
+
+OWNER_YES = ('telegram', 'dashboard', 'voice')  # the owner's own yes to a step (confirm_action's source)
 
 
 def cancel_queued_send(db, job, at):
@@ -400,11 +403,21 @@ def recheck_decision(db, suggestion_id):
     return action_basis.SNOOZE_RECHECK + ((job[0] or '').removeprefix(action_basis.SNOOZE_RECHECK) if job else '')
 
 
+def voice_step_ends(db, row, at, started=True):
+    """The to-do is about to be snoozed, closed or changed: a last step approved by voice ends with it (voice_steps.drop),
+    and the to-do goes from there with its step ready again, never still approved. Returns its row as it is now."""
+    if not voice_steps.drop(db, row['id'], at, started) or row['status'] not in todo_states.PREPARING:
+        return row
+    todo_moves.transition(db, row['id'], todo_states.PREPARED, 'voice_step_ended', at=at)
+    return db.execute('SELECT * FROM suggestions WHERE id=?', (row['id'],)).fetchone()
+
+
 def close_by_itself(db, row, decision_id, feedback, source, stamp, undo_hours, lapsed=False):
     """Close an open to-do without the owner: Done with Undo for undo_hours, its unfinished work stopped and its message
     redrawn. lapsed: it reads Not needed (expired_at), not done by them. Store.expire_passed, close_taken_intercom and
     plan_changed."""
     sid = row['id']
+    row = voice_step_ends(db, row, stamp)
     prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
     resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
     decision_rows.write(db, decision_id, sid, 'complete', feedback, source, stamp, who=decision_rows.AS_NAMED)
@@ -1171,6 +1184,8 @@ class DecisionsStore:
         # The owner may already have handled it without asking for preparation.
         if choice == 'complete' and row['status'] not in todo_states.OPEN:
             raise OwnerError('Mark done only an open item')
+        if choice != 'accept':  # with new instructions, a run that has begun takes them itself (steering)
+            row = voice_step_ends(db, row, now(), started=choice != 'other')
         status = {'accept': 'accepted', 'reject': 'rejected', 'snooze': 'snoozed', 'other': 'instructions', 'complete': 'completed'}[choice]
         until = snooze_time(snooze_option, snoozed_until, snooze_hours, work) if choice == 'snooze' else None
         resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
@@ -2158,7 +2173,8 @@ class DecisionsStore:
 
     def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None,check=None):
         # later: the moment the owner picked for it (Send later, machine/store/send_later.py): the same approval, only no outbox job yet
-        # hold: seconds the send waits before the outbox takes it (a yes by voice: Undo in the chat meanwhile, undo_voice_send)
+        # hold: seconds the send waits before the outbox takes it, or a last step before its run starts (a yes by voice: Undo
+        # in the chat meanwhile, undo_voice_send)
         # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -2211,7 +2227,9 @@ class DecisionsStore:
                 db.execute("UPDATE action_jobs SET status='local_preparation',approval_id=?,source=?,updated_at=?,basis=? WHERE id=?",(approval_id,source,now(),self.based(db,basis,source,approval_id),previous['id']))
                 decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,now(), who=decision_rows.AS_NAMED)
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'step_resumed')
+                if source in OWNER_YES:db.execute('UPDATE suggestions SET early=0 WHERE id=?',(suggestion_id,))
                 self.queue_preparation(db,suggestion_id,approval_id,action_id=previous['id'])
+                if hold and action['kind']=='finish':voice_steps.hold(db,previous['id'],(dt.datetime.fromisoformat(now())+dt.timedelta(seconds=hold)).isoformat())
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
                 return {'status':'queued'}
             if previous and previous['status']=='done' and action['kind']=='prepare' and previous['approval_id']!=approval_id:
@@ -2233,12 +2251,13 @@ class DecisionsStore:
                 self.based(db,basis,source,approval_id),retry_at=(dt.datetime.fromisoformat(stamp)+dt.timedelta(seconds=hold)).isoformat() if hold else None)
             decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,stamp, who=decision_rows.AS_NAMED)
             if action['kind'] not in ('prepare','finish'):follow_ups.queued(db,suggestion_id,job_id,action,stamp)  # an automated follow-up: spaced with its batch
-            if source in ('telegram','dashboard'):db.execute('UPDATE suggestions SET early=0 WHERE id=?',(suggestion_id,))
+            if source in OWNER_YES:db.execute('UPDATE suggestions SET early=0 WHERE id=?',(suggestion_id,))  # no longer prepared ahead: a last step's run must do it
             if action['kind'] in ('prepare','finish'):
                 # A local turn: a next preparation, or the final step the owner just confirmed.
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'next_step', at=stamp)
                 db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')",(stamp,suggestion_id))
                 self.queue_preparation(db,suggestion_id,approval_id,action_id=job_id)
+                if hold and action['kind']=='finish':voice_steps.hold(db,job_id,(dt.datetime.fromisoformat(stamp)+dt.timedelta(seconds=hold)).isoformat())
             db.execute('UPDATE suggestions SET feedback_until=NULL WHERE id=?',(suggestion_id,))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
         return {'status':'queued'}
@@ -2254,9 +2273,13 @@ class DecisionsStore:
                 raise OwnerError('Nothing to undo.')
             if job['status']=='cancelled':
                 return {'status':'cancelled'}
-            if not action_basis.can_undo_send(job, now()):
+            if not action_basis.can_undo_send(job, now()) or job['status']!='queued' and not voice_steps.undo(db, job['id'], now()):
                 raise OwnerError('It’s already on its way.')
-            cancel_queued_send(db, job, now())
+            if job['status']=='queued':
+                cancel_queued_send(db, job, now())
+            else:  # a last step whose run hadn't started: the to-do is ready again, as before the yes
+                todo_moves.transition(db, job['suggestion_id'], todo_states.PREPARED, 'voice_step_undone', only=todo_states.PREPARING)
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (job['suggestion_id'],))
         return {'status':'cancelled'}
 
     def make_new_docs(self, suggestion_id):
