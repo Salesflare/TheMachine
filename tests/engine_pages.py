@@ -24,6 +24,10 @@ PAGES = {
       <label><input type="checkbox" name="news"> Newsletter</label><fieldset><legend>Plan</legend><label><input type="radio" name="plan" value="s" checked> Small</label>
       <label><input type="radio" name="plan" value="l"> Large</label></fieldset><div id="rich" contenteditable="true" aria-label="Message"></div><button>Send</button></form>{SAID}'''),
     '/frames': '',  # below, with the other origin's address
+    '/slow': '', '/never': '',  # below too
+    '/slow-inner': page('Slow inner', '''<button style="margin:30px" onclick="say(feels ? 'pressed in time' : 'pressed too early')">Slow button</button>''' + SAID, '''
+      let feels = false, first = true;  // as a frame on a busy computer: it feels the mouse only seconds after it came
+      addEventListener('mousemove', e => { if (first) { first = false; if (location.hash !== '#never') setTimeout(() => { feels = true; }, 2700); } if (!feels) e.stopImmediatePropagation(); }, true);'''),
     '/inner': page('Inner', f'<h2>Inside</h2><button style="margin:30px" onclick="say(\'inner pressed\')">Inner button</button><label>Card <input name="c"></label>{SAID}'),
     '/shadow': page('Shadow', f'<h1>Shadow</h1><x-box><span>slotted words</span></x-box><x-closed></x-closed>{SAID}', '''
       customElements.define('x-box', class extends HTMLElement { constructor() { super(); this.attachShadow({mode: 'open'}).innerHTML = '<p>Around <slot></slot></p><button>Deep button</button><input aria-label="Deep field">';
@@ -104,6 +108,8 @@ class Site(http.server.BaseHTTPRequestHandler):
             port = self.server.server_address[1]
             text = page('Frames', f'<h1>Outside</h1><iframe src="/inner" title="Same site" width="400" height="200"></iframe><p>Between</p><div style="height:900px"></div>'
                                   f'<iframe src="http://localhost:{port}/inner" title="Other site" width="400" height="200" style="margin-left:50px"></iframe><p>After</p>')
+        elif path.path in ('/slow', '/never'):
+            text = page('Slow', f'<h1>Slow</h1><iframe src="http://localhost:{self.server.server_address[1]}/slow-inner#{path.path[1:]}" title="Slow frame" width="400" height="200"></iframe>')
         elif path.path == '/api':
             time.sleep(0.4)
             kind, text = 'text/plain', 'Ghent,Genk,Geel'

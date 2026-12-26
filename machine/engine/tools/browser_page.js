@@ -270,14 +270,16 @@
   }
 
   // Whether the next click reached this element: true, false, or null while none came
-  let landed = null, near = false, heard = null;  // heard: that click, which says later whether the page kept the browser from following a link
+  let landed = null, near = false, heard = null, arming = null;  // heard: that click, which says later whether the page kept the browser from following a link
   function arm(el) {
     landed = null; near = false; heard = null;
+    arming?.abort();
+    const mine = arming = new AbortController(), signal = mine.signal;
     const moved = e => { if (e.composedPath().includes(el) || el.labels?.length) near = true; };
-    addEventListener('mousemove', moved, true);
+    addEventListener('mousemove', moved, {capture: true, signal});
     const came = e => { heard = e; const path = e.composedPath(); landed = path.includes(el) || !!el.labels && [...el.labels].some(l => path.includes(l)); };
-    addEventListener('click', came, {capture: true, once: true});
-    setTimeout(() => { removeEventListener('click', came, {capture: true}); removeEventListener('mousemove', moved, true); }, 2500);
+    addEventListener('click', came, {capture: true, once: true, signal});
+    setTimeout(() => mine.abort(), 15000);  // longer than click() in browser_chrome.py waits for a frame
   }
 
   function choose(el, values) {

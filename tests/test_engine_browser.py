@@ -155,6 +155,17 @@ class Pages(unittest.TestCase):
         cards = re.findall(r'\[(e\d+) textbox "Card"', said)
         self.assertIn('= "4000"', self.act('type', ref=cards[1], text='4000'))
 
+    def test_a_frame_of_another_site_is_pressed_only_once_it_feels_the_mouse(self):
+        # a busy computer brings the mouse to such a frame seconds late: a press before that arrived when nobody looked anymore,
+        # and "no click was seen to arrive" then asked for a second one
+        self.open('/slow')
+        self.assertIn('+ pressed in time;', self.act('click', ref=self.ref('Slow button')))
+        never = re.search(r'\[(e\d+) button "Slow button"', self.open('/never'))[1]
+        with mock.patch.object(browser_chrome, 'LOAD', 0.6), mock.patch.object(self.b.chrome, 'mouse') as pressed:
+            said = self.act('click', ref=never)
+        self.assertIn('does not take the mouse yet. Nothing was pressed.', said)
+        pressed.assert_not_called()
+
     def test_shadow_dom(self):
         said = self.open('/shadow')
         self.assertIn('Around slotted words', said)

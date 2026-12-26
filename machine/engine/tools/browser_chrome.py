@@ -533,9 +533,11 @@ class Chrome:
         x, y, element, frame, session = self.point(tab, ref)
         loads, tab.went = tab.loads, None
         self.run(tab, frame, session, '(e) => machine.arm(e)', element)
-        if session != tab.session:  # another process draws this frame, and hears of a scroll a moment later: press once it feels the mouse there
-            until, step = time.monotonic() + FIND, 0
-            while not self.run(tab, frame, session, '() => machine.near()') and time.monotonic() < until:
+        if session != tab.session:  # another process draws this frame, and on a busy computer it can hear of the mouse seconds later
+            until, step = time.monotonic() + LOAD, 0
+            while not self.run(tab, frame, session, '() => machine.near()'):
+                if time.monotonic() > until:  # a press now could still arrive when nobody looks anymore, and be made twice
+                    raise Trouble(f'Not done: the part of the page with e{ref} does not take the mouse yet. Nothing was pressed.')
                 step = 1 - step
                 self._glide(tab, x + step, y)
                 self.pause(0.05)
