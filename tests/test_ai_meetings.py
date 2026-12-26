@@ -4,7 +4,7 @@ nothing of them goes out, and never: a transcript (its own kind, or pasted into 
 private, outside the area, on someone else's calendar or gone."""
 import json
 
-import ai_access
+from machine import ai_access
 from machine.meetings import meeting_notes
 from machine.shared_graph import private as shared_graph_private
 from test_ai_calendar import HOME_CAL, SAM, SHARED_CAL, Calendar, a, raw

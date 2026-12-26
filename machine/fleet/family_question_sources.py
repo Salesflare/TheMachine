@@ -23,7 +23,7 @@ import json
 import re
 import sqlite3
 
-import ai_access
+from machine import ai_access
 from machine.fleet import family_done
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge

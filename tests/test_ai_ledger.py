@@ -1,4 +1,4 @@
-"""The connected-AI ledger (ai_access.py, docs/ai-connections.md#the-ledger): one content-free line per call, kept for
+"""The connected-AI ledger (machine/ai_access.py, docs/ai-connections.md#the-ledger): one content-free line per call, kept for
 good, naming the grant in force; Activity's detail keeps its 90 days on the nightly timer and goes with Remove, the
 ledger stays. Also who wrote what (B8): a to-do an AI added keeps its connection id, a Graph change names it as author.
 A temporary store with made-up data, no model call, no send."""
@@ -9,7 +9,7 @@ import unittest
 from pinned import pinned
 import test_ai_access as t
 
-import ai_access
+from machine import ai_access
 import retention
 from machine import work_removal
 

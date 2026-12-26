@@ -3,7 +3,7 @@ import json
 import logging
 import re
 
-import ai_access
+from machine import ai_access
 from machine.ai import meetings as ai_meetings
 from machine.search import attachment_passages
 from machine.search import embeddings

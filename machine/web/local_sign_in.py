@@ -20,7 +20,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-import ai_access
+from machine import ai_access
 from machine import i18n
 from machine import locale_prefs
 from machine.setup import service

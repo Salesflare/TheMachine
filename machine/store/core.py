@@ -17,7 +17,7 @@ import time
 
 from machine.runs import activity
 from machine.runs import activity_log
-import ai_access
+from machine import ai_access
 from machine.people import bounces
 from machine import chat_files
 import chat_model
@@ -581,7 +581,7 @@ class StoreCore:
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (machine/error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
-            ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
+            ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (machine/ai_access.py)
             telegram_said.ensure(db)  # the chat with the Telegram bot (machine/store/telegram_said.py)
             bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
@@ -1262,7 +1262,7 @@ class StoreCore:
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         db.journal_scrub = self.config.get('journal_scrub', True) is not False  # machine/journal_scrub.py
         db.accounts = self.accounts  # the side a row is stamped with when written (machine/store/row_sides.py)
-        db.ai_ledger = self.config.get('ai_ledger', True) is not False  # ai_access.py: a connected AI's calls, content-free, for good
+        db.ai_ledger = self.config.get('ai_ledger', True) is not False  # machine/ai_access.py: a connected AI's calls, content-free, for good
         db.keep_outcomes = action_outcomes.keeps(self.config)  # machine/store/action_outcomes.py
         if db.keep_outcomes is not getattr(self, '_outcome_triggers', True):  # the config came after ensure(): its job-state triggers follow once
             with db:

@@ -118,7 +118,7 @@ def todo_metadata(app, connection, tool, result, *, listing):
     as controls() in machine/cards.py gives them on Telegram, mapped to the tools that do the same (buttons),
     its snooze choices and where Open in The Machine goes. Never what the AI needs: content and structuredContent stay
     whole without it."""
-    import ai_access
+    from machine import ai_access
     from machine.cards import controls, snooze_choices, todo_section
     from machine.delivery.deliver import CARD_ROWS, shown_rows
     if tool not in META_TOOLS or not isinstance(result, dict):

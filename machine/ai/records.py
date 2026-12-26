@@ -17,7 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-import ai_access
+from machine import ai_access
 from machine.learning import ai_learnings
 from machine.people import crm_fields
 from machine.graph import doc_links

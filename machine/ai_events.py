@@ -517,7 +517,7 @@ SOURCES = {'todo.created': todos_created, 'meeting.briefing_ready': briefings_re
 
 def _untrusted(text, source):
     """Text from other people, marked for the AI as the read tools mark it (ai_access.untrusted: the one marker)."""
-    import ai_access  # it imports this module, so only when an event is made
+    from machine import ai_access  # it imports this module, so only when an event is made
     return ai_access.untrusted(text, source)
 
 

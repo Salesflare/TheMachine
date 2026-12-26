@@ -15,7 +15,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import ai_access
+from machine import ai_access
 from machine.app import ai_access as ai_app
 from machine.ai import reach as ai_reach
 from machine.web import passkey, passkey_consent

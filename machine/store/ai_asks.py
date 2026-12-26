@@ -34,7 +34,7 @@ import json
 import re
 import secrets
 
-import ai_access
+from machine import ai_access
 from machine import timeutil
 from machine.owner_error import OwnerError
 

@@ -6,7 +6,7 @@ import urllib.parse
 import re
 
 from machine.agents import jobs as agent_jobs
-import ai_access
+from machine import ai_access
 from machine import chat_files
 from machine import journal_scrub
 from machine import timeutil

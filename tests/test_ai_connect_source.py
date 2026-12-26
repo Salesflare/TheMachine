@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-import ai_access
+from machine import ai_access
 from machine.store import ai_asks
 from machine import timeutil
 from test_ai_access import ISSUER, LISTED, Base

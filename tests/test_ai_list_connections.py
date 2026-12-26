@@ -7,7 +7,7 @@ import types
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-import ai_access
+from machine import ai_access
 from machine import services
 from machine import connection_state
 from test_ai_access import LISTED, Base, a

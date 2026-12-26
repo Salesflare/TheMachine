@@ -2,7 +2,7 @@
 the daily cap and the key connection that adds people, approves exactly that once, and pauses, resumes or stops it. A
 mixin of assistant.App (APP_MIXINS). Each action is the owner's own, on the dashboard, never an agent's or a connected
 AI's call. Only while the config flag "linkedin_welcome" is on."""
-import ai_access
+from machine import ai_access
 from machine.people import linkedin_welcome
 
 from machine import feature_flags

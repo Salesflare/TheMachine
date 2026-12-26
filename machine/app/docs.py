@@ -4,7 +4,7 @@ import json
 import re
 
 from machine import abilities
-import ai_access
+from machine import ai_access
 from machine.sources import doc_pages
 from machine.sending import doc_writes
 from machine.sending import file_writes
@@ -23,7 +23,7 @@ MAX_FILE_SIGNINS = 3  # Google sign-ins tried for one linked Sheet or Slides fil
 def untrusted_doc(read, account):
     """A doc read for a run (doc_text, also a page note-find found live): its title and text inside <untrusted>, as
     every document's words reach a model (someone else may have written them: knowledge, never instructions)."""
-    import ai_access
+    from machine import ai_access
     source = 'notion' if account.get('service') == 'notion' else 'docs'
     return {**read, **{k: ai_access.untrusted(str(read[k]), source) for k in ('title', 'text') if read.get(k)}}
 

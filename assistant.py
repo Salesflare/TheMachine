@@ -133,7 +133,7 @@ from machine.upkeep import pacing
 from machine import portable
 from machine.setup import service
 import dashboard_parts
-import ai_access
+from machine import ai_access
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
 from machine.app.calendar import CALENDAR_BACK_DAYS, CalendarApp

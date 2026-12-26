@@ -29,7 +29,7 @@ import threading
 import time
 import uuid
 
-import ai_access
+from machine import ai_access
 from machine import i18n
 from machine import action_basis, owner_tools
 from machine.actions import SIRI_ACTIONS

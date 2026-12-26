@@ -15,7 +15,7 @@ import check_fixture  # noqa: E402
 
 from machine import abilities  # noqa: E402
 from machine.runs import activity_log  # noqa: E402
-import ai_access  # noqa: E402
+from machine import ai_access  # noqa: E402
 import assistant  # noqa: E402
 from machine.store import send_later  # noqa: E402
 

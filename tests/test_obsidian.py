@@ -10,7 +10,7 @@ import time
 import types
 import unittest
 
-import ai_access
+from machine import ai_access
 from machine.app import ai_access as ai_app
 import machine.main as machine_main
 from machine.owner_error import OwnerError

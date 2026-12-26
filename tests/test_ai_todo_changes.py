@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import ai_access
+from machine import ai_access
 from test_ai_access import Base
 
 SOON = (dt.date.today() + dt.timedelta(days=20)).isoformat()  # snooze_time takes a time within the next year

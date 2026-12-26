@@ -222,7 +222,7 @@ class CatalogTest(unittest.TestCase):
     def test_a_connected_ais_read_lines_say_what_it_did(self):
         # "Read the brief" in Settings, Activity reads as a command too: translated as one ("Brief lezen", 概要を読む)
         # until glossary.md said what each means, which the daily translator sends with it
-        import ai_access
+        from machine import ai_access
         import translate
         means = translate.glossary()['means']
         reads = sorted({w for w in ai_access.TOOL_WORDS.values() if w.startswith('Read ')})

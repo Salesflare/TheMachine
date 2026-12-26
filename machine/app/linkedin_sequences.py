@@ -3,7 +3,7 @@ sequence's editor (steps, limits, send hours, who may add people), Approve, Paus
 people (add a pasted list or a CSV file, write someone's personal line, stop or remove someone). A mixin of assistant.App (APP_MIXINS). Each action is
 the owner's own, on the dashboard, never an agent's or a connected AI's call. Only while the config flag
 "linkedin_sequences" is on; with it off the LinkedIn welcome's own card stays (machine/app/linkedin_welcome.py)."""
-import ai_access
+from machine import ai_access
 from machine import i18n
 import linkedin_sequences as seq
 

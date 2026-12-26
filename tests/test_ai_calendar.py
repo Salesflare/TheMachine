@@ -7,7 +7,7 @@ import datetime as dt
 import json
 from zoneinfo import ZoneInfo
 
-import ai_access
+from machine import ai_access
 from machine.briefings import titles as meeting_titles
 from machine.shared_graph import private as shared_graph_private
 from machine import timeutil

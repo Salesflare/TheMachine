@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import zipfile
 
-import ai_access
+from machine import ai_access
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'microsoft-365-agent' / 'package'

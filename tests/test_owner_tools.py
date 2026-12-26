@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest import mock
 
-import ai_access
+from machine import ai_access
 from machine import owner_tools
 
 ALL = {'ai_calendar': True, 'ai_setup': True, 'ai_apps': True, 'ai_spoken_brief': True, 'linkedin_welcome': True, 'linkedin_sequences': True,
@@ -34,7 +34,7 @@ class App:
 
 class Registry(unittest.TestCase):
     def test_every_connector_tool_is_on_every_owner_surface_or_excluded_with_why(self):
-        with mock.patch('ai_access.feature_flags.on', return_value=True):
+        with mock.patch('machine.ai_access.feature_flags.on', return_value=True):
             listed = {t['name'] for t in owner_tools.listed(ALL)}
         for name in ai_access.TOOLS:
             self.assertTrue(name in listed or owner_tools.EXCLUDED.get(name, '').strip(), f'{name}: run it on the owner surfaces, or say why not in EXCLUDED')
@@ -81,7 +81,7 @@ class Loop(unittest.TestCase):
         app = App(['{"calls": [{"tool": "list_todos", "args": {}}, {"tool": "list_events", "args": {"days": 1}}, {"tool": "get_todo", "args": {"id": "x"}},'
                    ' {"tool": "send_draft", "args": {"id": "x"}}]}',
                    '{"answer": "1. <untrusted source=\\"messages\\">Book the venue</untrusted>"}'])
-        with mock.patch('ai_access.feature_flags.on', return_value=True):
+        with mock.patch('machine.ai_access.feature_flags.on', return_value=True):
             found = owner_tools.ask(app, 'siri', "what's on my to-do list", app.turn)
         self.assertEqual(found, {'answer': '1. Book the venue'})  # read without the marks
         # Calls in one round start together, so they reach the app in any order; never a send

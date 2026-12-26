@@ -3,7 +3,7 @@ import datetime as dt
 import json
 import sqlite3
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine import notify
 from machine.todos import priority

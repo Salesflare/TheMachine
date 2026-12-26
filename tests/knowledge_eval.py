@@ -173,7 +173,7 @@ class Surfaces:
     """Each question through each surface's own path: what the model (or the owner's screen) gets back."""
 
     def __init__(self, app, assistant, area=None):
-        import ai_access
+        from machine import ai_access
         from machine.knowledge import core as knowledge
         self.app, self.a = app, assistant
         with app.store.connect() as db:
@@ -301,7 +301,7 @@ class Surfaces:
             found = self.k.recall(self.app.memory_search, words, self.caller)
             return [x['text'] for x in found], found
         if surface == 'mcp':   # connected AIs have no way to it: their area can't be applied to transcripts
-            import ai_access
+            from machine import ai_access
             mine = [n for n in ai_access.TOOLS if 'recall' in n or 'memory' in n]
             if mine:
                 raise AssertionError('a connected AI can recall: %s' % mine)
@@ -446,7 +446,7 @@ def report(results, out=sys.stdout):
 def agreement(app, assistant, sample=40):
     """On a disposable snapshot: for its strongest people, the ones with meetings ahead, merged identities and
     WhatsApp-only, does every surface agree with the Graph page? {check: [passed, total]} per surface; no names."""
-    import ai_access
+    from machine import ai_access
     surfaces = Surfaces(app, assistant)
     current = now().isoformat()
     with app.store.connect() as db:
