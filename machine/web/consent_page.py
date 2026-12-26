@@ -1,9 +1,9 @@
 """The owner's consent page for a connecting AI (GET /oauth/authorize): on the dashboard behind the owner's sign-in
-(machine.app.ai_access.ai_consent_page) and at the address for AIs with a passkey (passkey_consent.py). Out of ai_access.py, which
+(machine.app.ai_access.ai_consent_page) and at the address for AIs with a passkey (passkey_consent.py). Out of machine/ai_access.py, which
 keeps the request, the grant and the refusal pages."""
 import html
 
-import ai_access
+from machine import ai_access
 import i18n
 
 

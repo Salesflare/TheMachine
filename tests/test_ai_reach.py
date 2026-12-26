@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.app import ai_access as ai_app
 import types
 from machine.ai import reach as ai_reach

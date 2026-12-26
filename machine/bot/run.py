@@ -9,7 +9,7 @@ import json
 import logging
 import re
 
-import ai_access
+from machine import ai_access
 import i18n
 from machine import owner_tools, todo_states
 from machine.bot import jobs

@@ -15,7 +15,7 @@ run), the service:
 - deletes The Machine's own record of runs (machine/runs/run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
   either way a run in it with no ending after two days reads `unknown`;
 - deletes a connected AI's activity detail (`ai_activity`, `ai_writes`) after 90 days; its content-free ledger lines
-  (`ai_ledger`, ai_access.py) stay;
+  (`ai_ledger`, machine/ai_access.py) stay;
 - deletes a to-do session of our own engine (`runtime_items`, a working copy) 30 days after its last turn, once its
   to-do is closed; the working copy of a review a day after it;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
@@ -51,7 +51,7 @@ import sqlite3
 import sys
 import time
 
-import ai_access
+from machine import ai_access
 from machine import change_log
 from machine.runs import experience
 from machine.skills import learned as learned_skills

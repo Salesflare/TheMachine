@@ -6,7 +6,7 @@ import datetime as dt
 import json
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.learning import ai_learnings
 from machine.search import embeddings
 import timeutil

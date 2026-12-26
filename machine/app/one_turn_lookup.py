@@ -18,7 +18,7 @@ import datetime as dt
 import json
 import threading
 
-import ai_access
+from machine import ai_access
 from machine.meetings import calendar_busy
 from machine.briefings import titles as meeting_titles
 from machine.runs import preparation_state

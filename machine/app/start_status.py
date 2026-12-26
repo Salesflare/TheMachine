@@ -12,7 +12,7 @@ import json
 import logging
 import sqlite3
 
-import ai_access
+from machine import ai_access
 from machine.runs import preparation_state
 from machine import chat_files
 from machine.app import message_reads

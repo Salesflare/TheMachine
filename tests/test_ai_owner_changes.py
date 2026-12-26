@@ -7,7 +7,7 @@ import json
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine.routines import core as routines
 from machine.store.promises import owner_dropped

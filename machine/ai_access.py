@@ -49,6 +49,8 @@ from machine.ai_press import press_token, pressed, send_pressed, send_token  # n
 from machine.owner_error import OwnerError
 import timeutil
 
+LAYER = 2  # what a connected AI may ask, over the fleet and the runs
+
 LEVELS = ('off', 'read', 'draft')
 AREAS = ('both', 'work', 'personal')
 EXPIRY_DAYS = {'1d': 1, '7d': 7, '30d': 30, '1y': 365}

@@ -417,7 +417,7 @@ def _narrow_ai(db, ref, setting, grant):
     """A connected AI's access, area or expiry narrowed after the snapshot, through ai_access's own setters: Off as
     the owner's Turn off now (its tokens stop at once). An area that is neither the snapshot's nor wider than it
     (Work then, Personal now) can't be kept narrow: the connection goes Off and _differs lists it."""
-    import ai_access  # noqa: PLC0415
+    from machine import ai_access  # noqa: PLC0415
     row = db.execute('SELECT level,area,expires_at FROM ai_connections WHERE id=?', (ref,)).fetchone()
     if not row or grant['change'] == 'removed':
         return False
@@ -506,10 +506,10 @@ def _revoke(db, config, grant):
         if not db.execute('SELECT 1 FROM ai_connections WHERE id=?', (ref,)).fetchone():
             return False
         if gone:
-            import ai_access  # noqa: PLC0415
+            from machine import ai_access  # noqa: PLC0415
             ai_access.remove(db, ref)
             return True
-        import ai_access  # noqa: PLC0415
+        from machine import ai_access  # noqa: PLC0415
         row = db.execute('SELECT messages,events FROM ai_connections WHERE id=?', (ref,)).fetchone()
         if setting == 'messages' and row[0]:
             ai_access.change(db, ref, messages=False)
@@ -901,7 +901,7 @@ def restrict(store, config_path):
     exception stays, keep=True) and nothing else changes (Do it, its tools, coding agents and self-fix stay as they
     were: never tightened). Returns what it restricted, each with its
     value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (machine/backup/review.py)."""
-    import ai_access  # noqa: PLC0415
+    from machine import ai_access  # noqa: PLC0415
     from machine.backup import review as backup_review  # noqa: PLC0415
     from machine.fleet import core as fleet_module  # noqa: PLC0415
     from machine.people import follow_ups  # noqa: PLC0415

@@ -10,7 +10,7 @@ gates as a run's (prep_reads.inline_events)."""
 import json
 from pathlib import Path
 
-import ai_access
+from machine import ai_access
 import next_actions
 from machine.runs import preparation_state
 from machine.app import message_reads

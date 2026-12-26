@@ -22,7 +22,7 @@ from pathlib import Path
 import re
 import time
 
-import ai_access
+from machine import ai_access
 from machine.learning import ai_learnings
 from machine import locale_prefs
 import timeutil

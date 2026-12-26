@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine import ai_events
 from machine.briefings import prep as meeting_prep
 import timeutil

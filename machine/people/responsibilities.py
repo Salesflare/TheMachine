@@ -10,7 +10,7 @@ from machine.routines import goals
 from machine import message_seal
 import timeutil
 from machine import todo_areas
-from ai_access import untrusted
+from machine.ai_access import untrusted
 from machine import kinds, services, todo_states
 from machine.owner_error import OwnerError
 from machine.sources import browser_history

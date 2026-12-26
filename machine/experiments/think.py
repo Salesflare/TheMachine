@@ -22,7 +22,7 @@ import json
 import re
 import urllib.parse
 
-from ai_access import untrusted
+from machine.ai_access import untrusted
 import i18n
 from machine import model_reply
 from machine.experiments import judge, questions

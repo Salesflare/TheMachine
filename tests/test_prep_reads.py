@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 import machine.main as machine_main
 import next_actions
 from machine.app import prep_reads, start_message

@@ -112,7 +112,7 @@ class ObsidianApp:
         LOG.info('obsidian vault connected made=%s', made)
         return {'account': account['id'], 'connection': account['connection'], 'notes': notes, 'page': obsidian.KNOWN_PAGE}
 
-    # ---------------------------------------------------------------- connected AIs (ai_access.py search_notes, get_note)
+    # ---------------------------------------------------------------- connected AIs (machine/ai_access.py search_notes, get_note)
 
     def ai_note_accounts(self, connection, area=None):
         """({account id: its side}, the area asked) whose notes a connected AI's call may read: Obsidian vaults always,
@@ -171,7 +171,7 @@ class ObsidianApp:
         """With words: the parts of the notes and documents this call may read that answer them best (machine/search/passages.py),
         each with where it is (a page, a section, a sheet's cells), at most two a document. Without: the notes changed
         last."""
-        import ai_access
+        from machine import ai_access
         import i18n
         from machine.search import passages
         query = ' '.join(str(args.get('query') or '').split())[:120]
@@ -233,7 +233,7 @@ class ObsidianApp:
 
     def note_rows(self, scope, event_ids):
         """Notes by id, for a to-do's run: in its area (note_scope), still there, and none with a one-time code in it."""
-        import ai_access
+        from machine import ai_access
         ids, check, _ = scope
         rows = self.store.events(ids, event_ids=event_ids, kinds=list(NOTE_KINDS)) if ids and event_ids else []
         if not rows:
@@ -427,7 +427,7 @@ def note_area(verdict, vault_side):
 
 def mark_where(where, kind):
     """Where a part is, as data: a heading comes from the document's own words."""
-    import ai_access
+    from machine import ai_access
     return ai_access.untrusted(where, NOTE_KINDS.get(kind, 'obsidian'))
 
 
@@ -435,7 +435,7 @@ def note_view(r, size, flat=False):
     """A note as every AI reads it (a connected AI's tools, a to-do's run and its preparation): its name, folder and
     text cut to size, each inside <untrusted> (the owner keeps it, but it may be copied from anyone: never
     instructions), and a one-time code in it never, as for messages. flat: its text on one line."""
-    import ai_access
+    from machine import ai_access
     from machine.ai import experience as ai_experience
     meta = r['metadata'] if isinstance(r['metadata'], dict) else {}
     title, body = str(r.get('title') or ''), str(r.get('body') or '')

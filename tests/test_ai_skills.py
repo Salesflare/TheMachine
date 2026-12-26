@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine.knowledge import core as privacy
 from machine.runs import preparation_state

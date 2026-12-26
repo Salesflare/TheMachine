@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-import ai_access
+from machine import ai_access
 from machine.owner_error import OwnerError
 from machine.store import ai_asks
 import served  # noqa: E402

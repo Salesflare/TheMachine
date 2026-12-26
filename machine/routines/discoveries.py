@@ -39,7 +39,7 @@ from pathlib import Path
 import re
 import urllib.parse
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine import todo_areas
 from machine import model_reply, todo_states

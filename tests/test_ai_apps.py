@@ -9,7 +9,7 @@ import re
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-import ai_access
+from machine import ai_access
 from machine.ai import apps as ai_apps
 from machine.runs import activity_log
 from unittest.mock import Mock, patch
@@ -529,7 +529,7 @@ class Card(Apps):
         other = self.signed_in_as(CHATGPT)
         with patch.object(ai_access, 'DONES_PER_DAY', 0):
             self.assertTrue(self.pressed(other, 'mark_done', self.work_card, work)[0])
-            with patch('ai_access.time.time', return_value=10 ** 11):
+            with patch('machine.ai_access.time.time', return_value=10 ** 11):
                 self.assertTrue(self.pressed(bearer, 'mark_done', self.work_card, work)[0])
         self.assertNotIn('press', json.dumps([t['inputSchema'] for t in self.rpc(bearer, 'tools/list')['result']['tools']]))  # never in a schema
 

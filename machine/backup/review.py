@@ -166,7 +166,7 @@ def put_back(store, config_path, item, fleet=None):
     kind, ref, back = item['kind'], str(item['ref']), item.get('back')
     head, _, rest = str(item['setting']).partition(':')
     if kind == 'ai_connection':
-        import ai_access  # noqa: PLC0415
+        from machine import ai_access  # noqa: PLC0415
         with store.connect() as db:
             if head == 'level' and back == 'off':
                 ai_access.turn_off(db, ref)

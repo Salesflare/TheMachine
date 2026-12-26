@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import ai_access  # noqa: E402
+from machine import ai_access  # noqa: E402
 from machine.config import BRAND_ASSETS  # noqa: E402
 from machine.web.handler import make_handler  # noqa: E402
 from machine.web.serving import SCRIPT_NAME  # noqa: E402

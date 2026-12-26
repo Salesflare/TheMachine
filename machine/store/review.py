@@ -345,7 +345,7 @@ OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kind
 
 def attachment_evidence(kind, metadata):
     if files := message_view.attachment_notes(kind, metadata):
-        import ai_access
+        from machine import ai_access
         return [ai_access.untrusted(line, 'linkedin') for line in files]
     return []
 
@@ -473,7 +473,7 @@ def note_source(kind):
 def untrusted_note(view, compact, source):
     """A note's view with its title, the part of its body shown and every worded metadata value (its doc title, folder)
     each wrapped after it was cut: a continuation (body_offset) opens with the marker too, never mid-text."""
-    import ai_access
+    from machine import ai_access
     mark = lambda text: ai_access.untrusted(text, source) if text else text  # noqa: E731
     meta = {k: (v if k in NOTE_PLAIN or not isinstance(v, str) else mark(v)) for k, v in (compact or {}).items()} if isinstance(compact, dict) else compact
     return {**view, 'title': mark(view['title']), 'body': mark(view['body'])}, meta
