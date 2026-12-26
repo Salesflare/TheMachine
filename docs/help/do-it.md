@@ -16,6 +16,8 @@ The button says what it writes: **Write reply** for a reply to an email or chat 
 
 Work in the browser goes quickly: a fast model searches, clicks, reads pages and fills in forms, and your Machine checks what comes back. That model never types a password or code and stops before a click that sends, pays or deletes.
 
+To add something while it works, write it in the to-do's chat: it goes into the work that is running (see [To-do chat](card-chat.md#add-something-while-it-works)).
+
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
 In that browser, you and your Machine take turns: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it asks you to click where you want to type, do that first.

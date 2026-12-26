@@ -18,7 +18,7 @@ Each email shows only what is new in it. The earlier messages it quotes are fold
 
 ## What it did
 
-While it works, typing dots show in the chat, and **Stop** takes the place of Send. If the reply takes a while, how long it has been shows beside the dots, and why it waits when the AI is busy. When it uses the browser, a small picture of the page shows too.
+While it works, typing dots show in the chat, and **Stop** shows beside Send. If the reply takes a while, how long it has been shows beside the dots, and why it waits when the AI is busy. When it uses the browser, a small picture of the page shows too.
 
 What each run does shows as one quiet line that counts along, like "Checked 12 things". Open it to see each kind of step once, with how many times: "Used the browser on example.com · 7". It names the site, never the address, a command or a file.
 
@@ -65,9 +65,17 @@ Under the message box, the chat shows its model and thinking level, like "GPT-6.
 
 ## Stop a reply
 
-While a reply is being written, the send button turns into **Stop**. Stop ends it at once and keeps what it wrote so far, marked **Stopped**. Write a new message to carry on, or tap **Try again**.
+While a reply is being written, **Stop** is beside the send button. Stop ends it at once and keeps what it wrote so far, marked **Stopped**. A message it hadn't read yet stays, and goes along with the next one. Write a new message to carry on, or tap **Try again**.
 
 If the AI service is overloaded or briefly stops responding, the chat says why and carries on by itself. You can still press **Stop** if you no longer want it to continue.
+
+## Add something while it works
+
+Thought of something while your Machine is on the to-do? Write it in the chat and send it, like "Only people who can start before March". It doesn't start over: it reads your message before its next step and carries on with what it has.
+
+Until then, your message waits at the bottom of the chat with **Not read yet** under it. You can send several: it reads them in order. If it was just finishing, it carries on by itself with your message.
+
+A message is never a yes to sending. A draft that changes because of it waits for your OK again. If something had already gone out, the chat says so.
 
 ## Add files
 
