@@ -334,6 +334,10 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
+  - `machine/app/ask_people.py`: which of someone's messages a question about them reads, in groups too: by words, by meaning,
+    just before the subject was named in one of their chats, and their newest, with what stands right beside the best of them.
+  - `machine/app/ask_joined.py`: one question asked twice at once (the search box and the results page) is made once, and
+    one typed over since stops.
   - `machine/graph/labels.py`: people and organizations by what they are to the owner ("my accountant", "our bank"): the
     labels Ask's first turn picks from by meaning, and the hint the lookups by name give when no one has that name.
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn

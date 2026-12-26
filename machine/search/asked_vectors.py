@@ -29,6 +29,11 @@ class AskedVectors:
             while len(self.kept) > KEPT:
                 self.kept.popitem(last=False)
 
+    def held(self, settings, text):
+        """This text's vector when it is kept, else None: nothing is asked."""
+        with self.lock:
+            return self.kept.get(self.key(settings, text))
+
     def get(self, settings, text, timeout):
         """This text's vector: kept, the answer another start is waiting for already, or asked for now. EmbeddingError as
         embeddings.embed."""

@@ -105,6 +105,7 @@ PICKS = 12                  # connections one question may be about
 SAID_BY = ('person', 'owner', 'both')
 NONE = re.compile(r'^\W*NONE\W*$')
 SHORT = '[0]'               # the answer's mark that what it read doesn't answer the question, or not all of it (parse)
+WORDS = 8                   # words a message about the subject may have, in the languages they get mail in (plan)
 SIGNS = 6                   # words by which messages may show who someone is (plan)
 WHO = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bWHO\b[*_: \t]*((?:[A-J0]\b[*_ ,;.&]*)+)(?:\|[ \t]*([^|\n]*))?(?:\|[ \t]*([^|\n]*))?$', re.M)  # its line before that: who the one asked about may be, the question to ask and the relation
 ABOUT = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDR]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
@@ -166,26 +167,27 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         + (" and their own browser history" if browsing else "") + ". "
         "Read what the words mean (in any language) and reply with one JSON object only:",
         '{"question": true or false, "person": string or null, "said_by": "person" or "owner" or "both", '
-        '"from": "YYYY-MM-DD" or null, "to": "YYYY-MM-DD" or null, "ago": number or null, "about": string, "app": true or false, "where": string or null, "connections": list'
+        '"from": "YYYY-MM-DD" or null, "to": "YYYY-MM-DD" or null, "ago": number or null, "about": string, "words": list, "app": true or false, "where": string or null, "connections": list'
         + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object' if labels else '') + ', "signs": list}',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
-        'only names someone or something, is a few keywords to look up, or asks '
+        'only names someone or something, is a few keywords, or asks '
         'to send, write, book, add or change something.',
-        '- person: the one other person it is about, exactly as written (a name, an address, or who they are to the one asking: "my doctor", '
-        '"our bank", "the plumber"); null when it is about '
-        'no one in particular, or only about the person asking. A mailbox of their own is never a person.',
+        '- person: the one other person it is about, exactly as written (a name, an address, or who they are to them: "my doctor", '
+        '"our bank", "the plumber"); null for '
+        'no one in particular, or only the one asking. A mailbox of their own is never a person.',
         "- said_by: \"person\" when it asks what that person said, wrote, sent or asked; \"owner\" when it asks what "
-        "the person asking said, sent or promised them; \"both\" otherwise.",
+        "the one asking said, sent or promised them; else \"both\".",
         f'- from and to: the first and last day it asks about, both included. Today is {today:%A} {today.isoformat()}. '
         f'"Last week" is {last_week(today)[0]} to {last_week(today)[1]}, "this week" Monday to today, "this month" '
-        'the 1st to today. null for both when it names no time.',
-        '- ago: for what came in or was sent minutes or hours ago, how many minutes ("just now": 30). Else null.',
-        '- about: the subject to look for, in a few words, without the person, the time or question words; "" when '
-        'it asks generally (what they said, what changed, what is new, came in or matters, whether one works or is up to date).',
+        'the 1st to today. null for both without a time.',
+        '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30), or null.',
+        '- about: the subject to look for, in a few words, without person, time or question words; "" when '
+        'it asks generally (what they said, is new, came in or matters, whether one works or is up to date).',
+        "- words: up to 8 words likely in a message about it, in the question's language, English and others here.",
         '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
         'false for everything someone may have written to them: an appointment, a number, a price, a yes or no.',
-        '- where: the words that say which of their own mailboxes or chat accounts to look in or check. '
+        '- where: the words that say which of their own mailboxes or chat accounts to look in. '
         'null when none, or one is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
         '"who has my sam@x.example").',
         f'- connections: where as numbers, [] for null. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
@@ -245,6 +247,7 @@ def parse_plan(text, today=None):
     picks = [int(c) if str(c).strip().isdecimal() else ' '.join(str(c).split())[:80] for c in picks[:PICKS] if isinstance(c, (int, str)) and not isinstance(c, bool)]
     return {'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
             'start': start, 'end': end, 'ago': ago, 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''],
+            'words': list(dict.fromkeys(' '.join(w.split())[:30] for w in got['words'][:WORDS] if isinstance(w, str) and w.strip())) if isinstance(got.get('words'), list) and got.get('about') else [],
             'signs': list(dict.fromkeys(' '.join(s.split())[:30] for s in got['signs'][:SIGNS] if isinstance(s, str) and s.strip())) if isinstance(got.get('signs'), list) else [],
             'web': got.get('web') if got.get('web') in WEB else None, 'older': got.get('app') is not True, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
             'labels': list(dict.fromkeys(n for n in [*(got['labels'] if isinstance(got.get('labels'), (dict, list)) else ()),
@@ -396,7 +399,8 @@ def _scope_lines(scope):
         days = f'since {scope["since"]}'
     name = scope.get('name')
     if scope.get('called') and scope.get('each'):
-        lines.append(f'More than one here is “{_data(scope["called"])}” to them: {_data(name)}. Say for each by name what is theirs, and never as if there were one.')
+        lines.append(f'More than one here is “{_data(scope["called"])}” to them: {_data(name)}. When what one of them wrote answers it, answer for that one by name, '
+                     'the newest first, and leave out the others; else say for each by name what is theirs. Never as if there were one.')
     elif scope.get('called') and name:
         lines.append(f'“{_data(scope["called"])}” is {_data(name)}: that is certain. Give their name once.')
     if scope.get('called') and name and scope.get('labeled'):  # the first turn's pick is read once more, by its meaning
@@ -418,7 +422,15 @@ def _scope_lines(scope):
         lines.append(f'The messages below are all of the ones {"from" if scope.get("said_by") == "person" else "from or with"} '
                      f'{name}{" from " + days if days else ""} (or the best of them), oldest first. They already are '
                      'that person and that time: who and when are not in doubt.')
-        lines.append('Summarize what was said, concretely, with the day for each point.')
+        if 'beside' not in scope:
+            lines.append('Summarize what was said, concretely, with the day for each point.')
+        else:
+            lines.append('People seldom use the words of the question, so read each for what it means, in any language, with its day and the chat it is in. When one says it, answer '
+                         'with it. When none does but one plainly points to it, by what it shows or when it was said, give that as the answer: start with the word for '
+                         'Probably in the language of the question and say what it rests on, who shared what and when. Never more exact than that message: a coast is no town. For how or where '
+                         'someone is now, only their latest that fits counts. When nothing points to it, say you do not know, and guess nothing.')
+        if scope.get('beside'):
+            lines.append('Those marked “beside” are not theirs, or only stand there because of the message next to them in the same chat.')
     elif scope.get('named'):
         senders = ', '.join(dict.fromkeys(_data(n) for n in scope['named'].values()))
         lines.append(f'The messages below from {senders} are from someone with the name they ask about ({_data(scope["unknown"])}), by the name on the '
@@ -511,7 +523,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
     pointed = REFERS.format(_data(refers)) + ' Answer only the question.\n' if refers else ''
     tail = (memory + '\n' if memory else '') + '\n' + earlier + pointed + 'Question: <<<' + _data(question) + '>>>'
     parts, used = [head], len(head) + len(tail)
-    tz, beyond = scope['tz'] if scope else dt.timezone.utc, (scope or {}).get('beyond') or {}
+    tz, beyond, beside = scope['tz'] if scope else dt.timezone.utc, (scope or {}).get('beyond') or {}, set((scope or {}).get('beside') or ())
     lines = []
     for n, s in enumerate(found, 1):
         at = local_at(s['at'], tz) + minutes_ago(s['at'], scope) if scope else s['at'][:16].replace('T', ' ')
@@ -527,10 +539,20 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             line = f"[{n}] numbers from {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         else:
             where = f" (elsewhere: {_data(beyond[s['id']])})" if s['id'] in beyond else ''
+            where += ' beside' if s['id'] in beside else ''
             line = f"[{n}] {s['kind'].split('.')[0]}{where} from {s['from'] or 'unknown'}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         lines.append((s, line))
     # room kept for the pages and searches: the messages fill what they leave, best first, until one doesn't fit
     reserved, full = sum(len(line) for s, line in lines if _browser_label(s['kind'])), False
+    room, rank = PROMPT_CHARS - used - reserved, (scope or {}).get('rank')
+    if rank:  # shown by date, but what doesn't fit is the least of them, not the newest
+        fit = set()
+        for s, line in sorted(((s, line) for s, line in lines if not _browser_label(s['kind'])), key=lambda x: rank.get(x[0]['id'], len(rank))):
+            if len(line) > room:
+                break
+            room -= len(line)
+            fit.add(s['id'])
+        lines = [(s, line) for s, line in lines if s['id'] in fit or _browser_label(s['kind'])]
     for s, line in lines:
         browsing = _browser_label(s['kind'])
         if full and not browsing or used + len(line) + (0 if browsing else reserved) > PROMPT_CHARS:
@@ -605,6 +627,8 @@ def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, coun
     if not counted and limited():
         raise Unavailable('limit')
     if scope:
+        if 'beside' in scope:
+            scope = {**scope, 'rank': {s['id']: n for n, s in enumerate(found)}}
         found.sort(key=lambda s: s['at'], reverse=bool(scope.get('newest')))  # oldest first: what was said, in order; what is new, newest first
         found.sort(key=lambda s: s['id'] not in (scope.get('named') or {}))  # from someone with the name asked about, first
         found.sort(key=lambda s: s['id'] in (scope.get('beyond') or {}))  # what is not from the place they named, last

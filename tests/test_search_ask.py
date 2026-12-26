@@ -645,7 +645,11 @@ class AskMemory(unittest.TestCase):
         with mock.patch.object(embeddings, 'embed', side_effect=lambda settings, texts, timeout=120: [vector(t) for t in texts]) as embed, \
                 mock.patch.object(embeddings, 'related', side_effect=embeddings.EmbeddingError('down')):
             self.ask('how do i book a flight here?', 'work')
-            self.assertEqual(embed.call_count, 1)
+            asked = [t for call in embed.call_args_list for t in call.args[1]]
+            self.assertEqual(len(asked), len(set(asked)))  # nothing twice: the question ahead, with the first turn, then the facts that have no vector yet
+            self.assertEqual(embed.call_count, 2)
+            self.ask('how do i book a flight here?', 'work')
+            self.assertEqual(embed.call_count, 2)  # now they have
         self.assertIn('travel desk', self.memory())
         self.assertNotIn('Initech renews', self.memory())  # far from the question, and it names no Initech
         self.assertNotIn('Tuesdays', self.memory())  # 0.3: under FACT_FLOOR... a fact has to be about the question

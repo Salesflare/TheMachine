@@ -66,12 +66,25 @@ def message(world, n, row):
     at, mine = (NOW - dt.timedelta(days=days)).isoformat(), sender.startswith(world['owner'])
     address, service = next((a['email'], a['service']) for a in world['accounts'] if a['id'] == account)
     if service not in services.of(group=services.MAIL):
-        chat = str(sum(map(ord, title))) + ('@s.whatsapp.net' if service == 'whatsapp' else '')
+        number = lambda name: str(sum(map(ord, name))) + ('@s.whatsapp.net' if service == 'whatsapp' else '')
+        group, media = title in world.get('groups', ()), to[0] if to else ''
+        chat = number(title).replace('s.whatsapp.net', 'g.us') if group else number(title)
+        body = body or f'Sent {media}'
         return {'account_id': account, 'source_id': f'c{n}', 'kind': f'{service}.message', 'occurred_at': at, 'title': title, 'body': body, 'deleted': False,
-                'metadata': {'chat_id': chat, 'chat_name': title, 'chat_kind': 'dm', 'from_me': mine, 'from': sender, 'sender_display': sender, 'sender_id': None if mine else chat}}
+                'metadata': {'chat_id': chat, 'chat_name': title, 'chat_kind': 'group' if group else 'dm', 'media_type': media, 'from_me': mine, 'from': sender, 'sender_display': sender,
+                             'sender_id': None if mine else number(sender)}}
     return {'account_id': account, 'source_id': f'm{n}', 'kind': 'outlook.message' if service == 'outlook' else 'gmail.message', 'occurred_at': at, 'title': title, 'body': body,
             'deleted': False, 'metadata': {'from': sender, 'to': to[0] if to else address, 'labels': ['SENT'] if mine else ['INBOX'],
                                            'message-id': f'<{n}@x.example>', 'thread_id': f't{n}'}}
+
+
+def with_small_talk(world):
+    """The world with the everyday lines of its busy chats written out (`noise`), the same every time."""
+    for part in world.pop('noise', ()):
+        for n in range(part['n']):
+            days = part['from'] - (part['from'] - part['to']) * n / part['n']
+            world['messages'].append([part['account'], round(days + .013, 3), part['who'][n * 7 % len(part['who'])], part['chat'], part['says'][n * 3 % len(part['says'])]])
+    return world
 
 
 def machine(world, folder, lang):
@@ -164,7 +177,7 @@ def main():
     time.tzset()
     got = []
     for file in args.cases or sorted(HERE.glob('cases*.json')):
-        world = json.loads(Path(file).read_text(encoding='utf-8'))
+        world = with_small_talk(json.loads(Path(file).read_text(encoding='utf-8')))
         cases = [c for c in world['cases'] if not args.only or re.search(args.only, c['id'])]
         with tempfile.TemporaryDirectory() as folder:
             for lang in sorted({c['lang'] for c in cases}):

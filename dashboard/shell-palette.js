@@ -147,7 +147,7 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   const area=palArea(),a=pal.ask={q,state:'wait',text:'',sources:[],shown:0,mark:!!now||/[?？¿؟]\s*$/.test(q),asked:!!now,plan:!!plan};
   if(a.mark||a.plan){pal.keep=true;palRender()}
   const post=more=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'search_ask',args:{query:q,area,...more}})}).catch(()=>({error:true}));
-  let r=await post({staged:true,...(plan?{plan}:{})});
+  let r=await post({staged:true,turn:PAL_PAGE+'.'+seq,...(plan?{plan}:{})});
   if(pal.ask!==a)return;
   // In two parts: what the messages here say at once, or that it looks in the mailboxes; then the rest, only when it adds something
   if(r?.more){if(r.looking)a.mailboxes=a.asked=a.mark=true;else{palAnswered(a,r);a.on=true}

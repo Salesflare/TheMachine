@@ -158,9 +158,6 @@
  "machine/app/review_status.py": {
   "here": 1
  },
- "machine/app/search_ask.py": {
-  "search_ask_person_ids": 3
- },
  "machine/app/senders.py": {
   "batch": 1
  },
