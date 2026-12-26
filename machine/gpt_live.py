@@ -145,7 +145,8 @@ def instructions(title, language, now, zone, languages, fixed=False):
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
         '',
         'Delegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting, and never say something is '
-        'sent, saved, done or added before the backend says so.',
+        'sent, saved, done or added before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
+        'for a snooze: the backend says when it comes back.',
         'While you wait, a few words that fit what they asked are fine, or nothing at all. Never the same words twice, and no "one moment", '
         '"let me check" or "I’ll look".',
         'When the app gives you a text to read word for word, read all of it exactly as written: that is the one time you read aloud. When it '

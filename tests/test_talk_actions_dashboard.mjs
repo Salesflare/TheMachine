@@ -27,20 +27,20 @@ const reset=()=>{cards=[
  {id:G,title:'Find the insurance policy number',body:'For the claim.',status:'pending',scope:'personal',created_at:now,event_ids:[7]},
  {id:S,title:'Renew the parking permit',body:'Expires Friday.',status:'pending',scope:'personal',created_at:now,event_ids:[10]}]};
 const state=()=>({talk_ready:true,hours:{days:[1,2,3,4,5],start:'08:00',end:'23:00',morning:'09:00',timezone:'Europe/Brussels',digest_at:'08:30'},suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});
-const actions=[],outbox=[];let focus=null,asked=null,looks=0,statusHits=0;const polls={};
+const actions=[],outbox=[],step=[];let focus=null,asked=null,looks=0,statusHits=0;const polls={};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){statusHits++;res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);const a=r.args||{},card=cards.find(c=>c.id===a.suggestion_id);
   const answer={
    talk_start:()=>({id:'feedfeedfeedfeed',via:'signin',limit:1800,warn:1740,main:!!a.main,tools:[],instructions:'You are The Machine.',languages:['en','nl'],turn:{type:'semantic_vad',eagerness:'low',create_response:true,interrupt_response:true},
-    notes:{queued:'Joins.',done:'The chat of the to-do "{title}" finished what you asked. Its answer: "{answer}"',stopped:'The chat of the to-do "{title}" stopped before it answered "{request}".',again:'AGAIN: Say only: "Sorry, say that again?"',sent:'The Machine’s outbox confirms it went out ({what}, at {at}). Say only: "Sent."',not_sent:'Not sent ({what}): {why}'}}),
+    notes:{queued:'Joins.',done:'The chat of the to-do "{title}" finished what you asked. Its answer: "{answer}"',stopped:'The chat of the to-do "{title}" stopped before it answered "{request}".',again:'AGAIN: Say only: "Sorry, say that again?"',sent:'The Machine’s outbox confirms it went out ({what}, at {at}). Say only: "Sent."',not_sent:'Not sent ({what}): {why}',not_done:'Step not done ({what}): {why}',not_sure:'Step not sure ({what}): {why}'}}),
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_offer:()=>({sdp:'v=0\r\nanswer\r\n'}),
    talk_focus:()=>{focus=a.suggestion_id;asked=null;return {ok:true}},
    talk_line:()=>({ok:true}),
    // send_status: the Machine's outbox, here the send went out at 11:42 UTC (12:42 in Brussels)
-   talk_tool:()=>({output:a.name==='pick_items'?(asked='picks',looks=0,{question:'Mark as spam: Link Deals. Save these picks?',say:'Say exactly this.'}):a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
+   talk_tool:()=>({output:a.name==='pick_items'?(asked='picks',looks=0,{question:'Mark as spam: Link Deals. Save these picks?',say:'Say exactly this.'}):a.name==='send_status'&&a.args.approval_id==='voice:step'?(step.length>1?step.shift():step[0]):a.name==='send_status'?(outbox.push(a.args),{state:'sent',to:'Dana',at:'2026-10-31T11:42:00+00:00',time:'12:42',say:'Sent to Dana at 12:42.'}):{title:cards.find(c=>c.id===focus)?.title||'',drafts:[]}}),
    talk_end:()=>({ok:true}),
    card_new:()=>{const id='c0c0c0c0c0c0c0c0';cards.push({id,title:a.text.split('\n')[0],body:a.text,status:'accepted',origin:'owner',scope:'personal',created_at:now,event_ids:[9]});return {id}},
    decide:()=>{if(!card)return {ok:true};const was=card.status;
@@ -225,6 +225,13 @@ try{
    await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about-sent')?.textContent==='Sent to Dana · 12:42');
    await page.waitForFunction(()=>window.__dc.sent.some(x=>x.item?.type==='message'&&/outbox confirms it went out \(Dana, at 12:42\)\. Say only: "Sent\."/.test(x.item.content[0].text)));
    await shot('a3-talk-sent');
+   // A last step is followed until its run ended, and told as it is: not done and why, or not sure. Never before that
+   for(const [state,note,shown] of [['failed',/Step not done \(.*\): The page was closed\./,'That didn’t go through.'],['unsure',/Step not sure \(.*\): The page was closed\./,'Not sure it went through']]){
+    step.splice(0,9,{state:'sending',kind:'finish'},{state:'sending',kind:'finish'},{state,settled:true,kind:'finish',why:'The page was closed.'});
+    const [early,text]=await page.evaluate(async id=>{const v=talk,said=()=>JSON.stringify(v.tell)+JSON.stringify(window.__dc.sent.slice(n)),n=window.__dc.sent.length;
+     v.sent={items:[{suggestion_id:id,approval_id:'voice:step',kind:'finish',to:''}],until:Date.now()-1};talkPaint();
+     const going=document.querySelector('.talk-undo')?.textContent;while(!v.sent.results)await new Promise(ok=>setTimeout(ok,50));talkPaint();return [going,said()+document.querySelector('.talk-undo').textContent]},A);
+    assert.equal(early,'Working on it…');assert.match(text,note);assert.ok(text.includes(shown),text)}
    assert.match((await call('undo_send')).error,/Nothing is waiting/);
    await page.evaluate(()=>{window.__skew=0});
   }

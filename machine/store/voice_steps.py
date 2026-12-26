@@ -3,10 +3,11 @@ yes never outlives the to-do it was said on (docs/talk-live.md, "A last step").
 
 The approval and its run are the same as a tap's: an action_jobs row in local_preparation and a queued preparation
 (Store.confirm_action). Two things differ, both here, in the caller's transaction:
-- hold(): the run may not start before Undo is over. undo() takes the approval back until then, never after.
+- approved(): the run may not start before Undo is over. undo() takes the approval back until then, never after.
 - drop(): snoozing or closing the to-do ends the yes. Not started: nothing happened, and the step is as it was before.
   Started: its outcome is unknown, so the next yes checks first what already exists. Nobody hears "yes" again later by
   itself: a tapped step carries on after a snooze or a Reopen, one approved by voice doesn't."""
+import datetime as dt
 import json
 
 from machine.text import encoded
@@ -28,10 +29,15 @@ def _begun(db, job, run):
     return not run or run['status'] != 'queued' or bool(db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? LIMIT 1', (run['job_id'],)).fetchone())
 
 
-def hold(db, job_id, until):
-    """The step's queued run starts at `until`, not before; the same moment is the end of Undo (action_basis.can_undo_send)."""
-    db.execute('UPDATE action_jobs SET retry_at=? WHERE id=?', (until, job_id))
-    db.execute("UPDATE preparations SET retry_at=? WHERE action_id=? AND status='queued'", (until, job_id))
+def approved(db, suggestion_id, job_id, action, source, hold, at):
+    """The owner said yes to a step (Store.confirm_action): its to-do is no longer prepared ahead, since a run that is may
+    never do a last step. One approved by voice starts `hold` seconds later: until then Undo works (action_basis.can_undo_send)."""
+    if source in ('telegram', 'dashboard', 'voice'):
+        db.execute('UPDATE suggestions SET early=0 WHERE id=?', (suggestion_id,))
+    if hold and action['kind'] == 'finish':
+        until = (dt.datetime.fromisoformat(at) + dt.timedelta(seconds=hold)).isoformat()
+        db.execute('UPDATE action_jobs SET retry_at=? WHERE id=?', (until, job_id))
+        db.execute("UPDATE preparations SET retry_at=? WHERE action_id=? AND status='queued'", (until, job_id))
 
 
 def _back(db, job, run, at):

@@ -56,3 +56,21 @@ def history(db, suggestion_id):
     """A to-do's moves, oldest first: [{'at', 'from', 'to', 'reason'}]."""
     return [{'at': r[0], 'from': r[1], 'to': r[2], 'reason': r[3]} for r in db.execute(
         'SELECT at,from_status,to_status,reason FROM todo_moves WHERE suggestion_id=? ORDER BY id', (suggestion_id,))]
+
+
+def voice_step_ends(db, row, at, started=True):
+    """The to-do is about to be snoozed, closed or changed: a last step approved by voice ends with it (voice_steps.drop),
+    and the to-do goes from there with its step ready again, never still approved. Returns its row as it is now."""
+    if not voice_steps.drop(db, row['id'], at, started) or row['status'] not in todo_states.PREPARING:
+        return row
+    transition(db, row['id'], todo_states.PREPARED, 'voice_step_ended', at=at)
+    return db.execute('SELECT * FROM suggestions WHERE id=?', (row['id'],)).fetchone()
+
+
+def voice_step_undone(db, job, at):
+    """Undo of a last step approved by voice, when its run hadn't started: the to-do is ready again, as before the yes."""
+    if not voice_steps.undo(db, job['id'], at):
+        return False
+    transition(db, job['suggestion_id'], todo_states.PREPARED, 'voice_step_undone', only=todo_states.PREPARING)
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (job['suggestion_id'],))
+    return True
