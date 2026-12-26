@@ -276,11 +276,12 @@ def _owner_turns(db, run_id, suggestion_id, at):
 
 
 def unread(db, suggestion_id):
-    """The owner's messages on this to-do that no run was given yet, oldest first: (id, their words, when). One a run had saved after
-    counts as dealt with: it is from before this record was kept."""
+    """The owner's messages on this to-do that no run was given yet, oldest first: (id, their words, when). Not one that was taken back
+    or replaced. One a run had saved after counts as dealt with: it is from before this record was kept."""
     kept = {r[0] for r in db.execute("SELECT ref FROM run_turns WHERE suggestion_id=? AND role='owner'", (suggestion_id,))}
     return [tuple(r) for r in db.execute("""SELECT id,feedback,created_at FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram')
-        AND trim(feedback)<>'' AND created_at>coalesce((SELECT max(saved_at) FROM preparation_runs WHERE suggestion_id=?),'') ORDER BY created_at,rowid""",
+        AND trim(feedback)<>'' AND id NOT IN (SELECT decision_id FROM decision_annotations)
+        AND created_at>coalesce((SELECT max(saved_at) FROM preparation_runs WHERE suggestion_id=?),'') ORDER BY created_at,rowid""",
                                          (suggestion_id, suggestion_id)) if 'decision:' + r[0] not in kept]
 
 

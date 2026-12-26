@@ -121,6 +121,14 @@ class UnreadWords(test_engine_told_to_save.ToldToSave):
             db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('chat-old',?,'other','Old words','dashboard','2026-01-01T10:00:00+00:00')", (self.sid,))
         self.assertEqual(self.unread(), [])
 
+    def test_one_that_was_taken_back_is_not_told(self):
+        self.sent = []
+        app = self.todo()
+        self.says_now(FIRST, SECOND)
+        with app.store.connect() as db:
+            db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('chat-0','invalid','taken back')")
+        self.assertEqual((self.unread(), app.unread_before({'suggestion_id': self.sid})), ([SECOND], []))
+
     def test_without_the_record_of_runs_it_is_as_before(self):
         self.sent = []
         app = self.todo()
