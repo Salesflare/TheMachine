@@ -129,13 +129,13 @@ try{
    // Snooze takes any time the owner says: "in one hour" is an hour from now, said back in their local time
    // The backend model fills in every field: the moment, then the minutes, then the preset
    assert.deepEqual(await page.evaluate(()=>[{snooze_minutes:1,snooze_until:'',snooze:'tomorrow'},{snooze_minutes:1,snooze_until:'2026-12-24T09:00',snooze:'tomorrow'},{snooze_minutes:0,snooze_until:'',snooze:'1w'}].map(talkSnoozeWhen)),
-    [{snooze_option:'tomorrow'},{snoozed_until:'2026-12-24T09:00'},{snooze_option:'1w'}]);
+    [{snooze_option:'tomorrow',snooze_said:true},{snoozed_until:'2026-12-24T09:00'},{snooze_option:'1w',snooze_said:true}]);
    const t0=Date.now(),hour=await call('todo_action',{action:'snooze',id:S,snooze_minutes:60});assert.equal(hour.ok,true);
    const snoozed=actions.filter(x=>x.action==='decide'&&x.args.suggestion_id===S).at(-1).args;
    assert.ok(Math.abs(Date.parse(snoozed.snoozed_until)-(t0+3600000))<15000,'an hour from now');
    assert.equal(hour.time_zone,'Europe/Brussels');assert.doesNotMatch(JSON.stringify(hour),/\+00:00|UTC|Z"/);
    assert.equal(hour.until,new Date(Date.parse(snoozed.snoozed_until)).toLocaleString('en-US',{timeZone:'Europe/Brussels',weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}));
-   assert.match(hour.note,/^Snoozed until .+, the owner’s local time\./);
+   assert.match(hour.note,/^It comes back .+, the owner’s local time\. Say that weekday and time/);
    // "At 9": the owner's local time goes to the Machine as said (no offset), and comes back as 9:00 there
    const nine=await call('todo_action',{action:'snooze',id:S,snooze_until:'2026-11-04T09:00'});
    assert.equal(actions.filter(x=>x.action==='decide'&&x.args.suggestion_id===S).at(-1).args.snoozed_until,'2026-11-04T09:00');

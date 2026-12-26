@@ -49,11 +49,15 @@ enum MachineSiri {
     }
 
     /// Snooze (until tomorrow) or Mark done: the notification buttons' own decision, with Siri's decision id.
-    static func decide(_ id: String, _ button: String) async throws {
-        let ok: Bool = await withCheckedContinuation { done in
-            MachineNotice.decide(id, button, by: "siri-") { done.resume(returning: $0) }
+    /// Returns what the Machine says about it: the day a snoozed to-do comes back.
+    @discardableResult
+    static func decide(_ id: String, _ button: String) async throws -> String {
+        let (ok, say): (Bool, String) = await withCheckedContinuation { done in
+            var say = ""
+            MachineNotice.decide(id, button, by: "siri-", done: { done.resume(returning: ($0, say)) }, said: { say = $0 })
         }
         if !ok { throw Failure(words: "That didn't work. Try it in The Machine.") }
+        return say
     }
 }
 
@@ -156,8 +160,8 @@ struct MachineSnooze: AppIntent {
     @Parameter(title: "To-do", requestValueDialog: "Which to-do?") var todo: MachineTodo
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await MachineSiri.decide(todo.id, "snooze")
-        return .result(dialog: "Snoozed until tomorrow.")
+        let say = try await MachineSiri.decide(todo.id, "snooze")
+        return .result(dialog: IntentDialog(stringLiteral: say.isEmpty ? "Snoozed." : say))
     }
 }
 
