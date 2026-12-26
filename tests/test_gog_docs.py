@@ -97,7 +97,7 @@ class Reads(Base):
 
     def test_older_docs_come_in_as_history(self):
         self.sync()
-        events, _, _ = docs.history_page(self.config, DOCS, helpers_for(), {}, '2026-01-01T00:00:00+00:00', '2026-10-27T10:00:00+00:00')
+        events, _ = docs.history_page(self.config, DOCS, helpers_for(), {}, '2026-10-27T10:00:00+00:00', '2026-01-01T00:00:00+00:00', self.store)
         self.assertEqual({e['kind'] for e in events}, {doc_pages.KIND})
         self.assertTrue(events)
 
@@ -121,7 +121,7 @@ class Reads(Base):
         for made in (docs.Writer, docs.Replier):
             with self.subTest(made=made.__name__), self.assertRaises(reading.SourceError):
                 made(self.config, DOCS, helpers)
-        self.assertNotIn(DOCS['id'], [t.get('account') or t.get('account_id') for t in doc_writes.targets({**self.config, 'accounts': [DOCS]}, False)])
+        self.assertNotIn(DOCS['id'], doc_writes.targets(self.config, docs, helpers, check=False))
         self.assertEqual(self.fake.requests, [])
 
 
@@ -164,7 +164,7 @@ class SignIn(Base):
     def test_googles_refusals_by_what_they_mean(self):
         def refuse(status, reason):
             said = json.dumps({'error': {'errors': [{'reason': reason}]}}).encode()
-            return patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('u', status, 'no', {}, io.BytesIO(said)))
+            return patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('https://www.googleapis.com/drive/v3/files/doc1', status, 'no', {}, io.BytesIO(said)))
         for status, reason, label, gone in ((404, 'notFound', 'docs', True), (403, 'accessNotConfigured', 'docs_api_off', False),
                                             (403, 'userRateLimitExceeded', 'docs', False)):
             with self.subTest(reason=reason), refuse(status, reason), self.assertRaises(reading.SourceError) as caught:
@@ -179,8 +179,9 @@ class Connect(Base):
         super().setUp()
         self.config['accounts'] = [MAIL]
         self.path.write_text(json.dumps(self.config))
-        self.me = patch.object(docs.Google, 'me', lambda google: OWNER)
-        self.me.start()
+        respond = self.fake.respond
+        patch('urllib.request.OpenerDirector.open', side_effect=lambda request, *a, **k: base.Response(json.dumps({'user': {'emailAddress': OWNER}}).encode())
+              if '/drive/v3/about' in request.full_url else respond(request, *a, **k)).start()
 
     def connect(self, account='acme-gmail'):
         return gog_docs.connect(onboarding, self.path, account, helpers_for(), docs)
@@ -264,6 +265,7 @@ class InTheGraph(Base):
             ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
             work = graph.label(db, [ids['m1']], 'Harbor', 'review', LATER)
             mine = graph.label(db, [ids['m2']], 'Home move', 'review', LATER)
+        with self.store.connect() as db:
             graph.build(db, self.config, LATER)
         doc_links.step(self.store, self.config, LATER)
         self.assertEqual(doc_about.step(self.store, self.config, pause=0), 1)  # what it is about is read, as for every document

@@ -923,7 +923,7 @@ class HistoryApp:
         with self.account_fence(account) as live:
             if not live:
                 return 0, None
-            size = 1 if any(e.get('passages') for e in events) else HISTORY_WRITE  # a document's parts are many rows: one a write
+            size = 1 if any(e.get('kind') == doc_pages.KIND for e in events) else HISTORY_WRITE  # a document's parts are many rows: one a write
             for start in range(0, len(events), size):
                 if start:
                     time.sleep(HISTORY_YIELD)  # a writer waiting on the lock gets it here

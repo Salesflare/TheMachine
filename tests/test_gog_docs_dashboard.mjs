@@ -15,7 +15,7 @@ const base0=[card('work-gmail','gmail','mail','alex@acme.example','Work · acme.
 const mine=card('work-docs','docs','docs','alex@acme.example','Google Docs',{docs_provider:'google',docs_text_only:true,docs_writes:[],connect_name:'docs',reconnect_account:'work-gmail',signals_24h:0,total:0});
 let connected=false,asked=[];
 const sources=()=>[{name:'gmail',service:'gmail',group:'mail',label:'Gmail',connected:2,what:'Mail.'},{name:'notion',service:'notion',group:'docs',label:'Notion',connected:1,what:'Pages.'},
- {name:'google_docs',service:'google_docs',group:'docs',label:'Google Docs',connected:2,what:'The text of your Google Docs, with your Google sign-in.',
+ {name:'google_docs',service:'google_docs',group:'docs',label:'Google Docs',connected:2,what:connected?'The text of your Google Docs, with your Google sign-in.':'New Google Docs in your Drive, with your Google sign-in.',
   via:connected?['work-docs','home-gmail']:['work-gmail','home-gmail'],offers:connected?['home-gmail']:['work-gmail','home-gmail']}];
 const server=createServer(async(req,res)=>{
  const logo=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/.exec(req.url);
@@ -24,7 +24,7 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url.startsWith('/api/status')){res.end(JSON.stringify({suggestions:[],promises:[],connectors:connected?[...base0,mine]:base0,disconnected:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const {action,...args}=JSON.parse(body);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args={}}=JSON.parse(body);
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:true,codex:{status:'none'},gbrain:{on:false},sources:sources(),suggested:[]}));return}
   if(action==='connect_docs_read'){asked.push(args.account);connected=true;res.end(JSON.stringify({account:'work-docs',live:true,restarting:false}));return}}
  res.end('{}')});

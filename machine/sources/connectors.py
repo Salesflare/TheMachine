@@ -608,7 +608,7 @@ def gog_docs_sources(config, clock=time.monotonic):
     for account in mine:
         read = gog_docs.connected(config, account)
         if read or docs_readable(config, account):
-            reads = True
+            reads = reads or bool(read) or not abilities.actions_on(account)
             via.append((read or account)['id'])
             offers += [] if read else [account['id']]
             continue
