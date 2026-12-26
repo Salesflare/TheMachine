@@ -102,6 +102,18 @@ class Move(unittest.TestCase):
         self.assertIsNone(self.move(never, signed_in=False))
         self.assertEqual([self.move({**never, own.STANDS_IN: True}, **view) for view in ({'signed_in': False}, READY)], ['sign_in', 'switching'])
 
+    def test_without_openclaw_a_sign_in_that_ended_goes_on_in_the_app(self):
+        # the notice opens the dashboard's sheet, which takes this one for ChatGPT there: `dead` says so (shell-ai-signin.js)
+        config = self.app.config = {**HOSTED, 'openclaw_off': 'never'}
+        checked = {'model': 'openai/gpt-6.2-sol', 'ok': False, 'error': 'Sign in to ChatGPT again.'}
+        view = {'offered': True, 'signed_in': False, 'plan': False, 'background': True, 'ended': True, 'signed_in_at': 7}
+        with mock.patch.object(own, 'status', lambda _: view), mock.patch.object(own, 'can_sign_in', lambda _: True), mock.patch.object(chatgpt_own.chatgpt_plan, 'takes', lambda *_: True), \
+                mock.patch.object(chatgpt_own, 'openclaw_model', lambda _: checked['model']), mock.patch.object(chatgpt_own.model_check, 'last', lambda _: checked):
+            shown = self.app.chatgpt_own_view()
+        self.assertEqual((shown['dead'], shown['waiting'], shown['move']), (True, False, None))
+        self.assertEqual(status.oauth_signin_item('chatgpt', HOSTED['manage_url'], config)['sheet'], 'chatgpt')
+        self.assertEqual(self.act({'ended': True, 'background': True}), (True, chatgpt_own.KEPT))  # its one press starts it here
+
     def test_a_model_or_family_that_keeps_it_as_it_is(self):
         moves = {**HOSTED, chatgpt_own.MOVES: True}
         for left, family, step in (({'openai/a': None}, False, 'answer'), ({'openai/a': None, 'openai/b': False}, False, 'model'), ({}, True, 'family'), ({}, False, 'switching')):

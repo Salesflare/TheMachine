@@ -376,7 +376,8 @@ limit of their own then holds work as usual.
 Claude and Codex on a hosted Machine, Codex on a self-hosted one (`codex_signin.py`), and The Machine's own ChatGPT
 sign-in. Needs you, Settings, Connections and `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page
 opens beside it. On a hosted Machine it starts and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the
-cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. It asks by provider,
+cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. Stop and Claude's code name
+the attempt they mean (`mark`). Codex by a link waits for one press, as a start also picks where coding to-dos run. It asks by provider,
 not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was (only which
 sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets the AI step
 as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says what came of
