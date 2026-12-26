@@ -31,7 +31,7 @@ THEIRS = 'on a press'  # the owner, the installer or support works on OpenClaw i
 CALLERS = {
     # what runs in the service
     'model_service.py:_turn': (FIRST, 'a one-shot question no way of ours takes: another person started it, no yes for the Machine’s own work, or a model the account doesn’t list'),
-    'help_chat.py:openclaw_model_run': (FIRST, 'the same through the command, when the Gateway helper is away'),
+    'machine/help/chat.py:openclaw_model_run': (FIRST, 'the same through the command, when the Gateway helper is away'),
     'machine/learning/missed_work.py:model_run': (THEIRS, 'only when a test hands it a command of its own'),
     'model_fallback.py:turn': (FIRST, 'the check of a model that didn’t answer our way, or that only OpenClaw reaches'),
     'models.py:_gateway_has': (FIRST, 'whether a model only OpenClaw reaches is signed in'),

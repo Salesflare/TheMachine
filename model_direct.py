@@ -18,7 +18,7 @@ from pathlib import Path
 
 import models
 from machine import openclaw_off
-from help_chat import Unavailable, too_long
+from machine.help.chat import Unavailable, too_long
 from i18n import t
 
 MAX_ANSWER = 4_000_000  # bytes of streamed answer read at most

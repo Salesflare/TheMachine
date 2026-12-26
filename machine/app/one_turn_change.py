@@ -13,7 +13,7 @@ import sqlite3
 import threading
 import time
 
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 from machine.learning import memory_use
 import model_service

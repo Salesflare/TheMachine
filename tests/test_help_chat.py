@@ -1,4 +1,4 @@
-"""Help in the dashboard (help_chat.py) and Report a bug: answers come from the few help sections that match, with
+"""Help in the dashboard (machine/help/chat.py) and Report a bug: answers come from the few help sections that match, with
 links, on the Machine's own model and with no tools; a bug report is the scrubbed support report the owner sees, sent
 only to the control plane and only on Send. No model, network or control plane: stand-ins."""
 import contextlib
@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import help_chat  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 from machine import openclaw_cli  # noqa: E402
 import support  # noqa: E402
 import machine.actions as machine_actions

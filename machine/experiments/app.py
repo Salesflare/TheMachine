@@ -8,7 +8,7 @@ import threading
 
 from machine.runs import activity_log
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 import timeutil
 from machine import todo_kinds

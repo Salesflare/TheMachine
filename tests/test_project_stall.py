@@ -194,7 +194,7 @@ class ProjectStall(unittest.TestCase):
             self.assertEqual(action_basis.from_decision(db, decision), {'kind': 'ahead'})
 
     def test_anything_but_both_yes_stays_the_owners_step_as_before(self):
-        unavailable = sys.modules['help_chat'].Unavailable  # loaded with the app; importing it would pull this test into every doc change
+        unavailable = sys.modules['machine.help.chat'].Unavailable  # loaded with the app; importing it would pull this test into every doc change
         for n, verdict in enumerate(({'mine': True, 'asked': False}, {'mine': False, 'asked': True}, {'mine': 'yes', 'asked': True},
                                      'no JSON', unavailable('down'))):
             with self.subTest(verdict=verdict):

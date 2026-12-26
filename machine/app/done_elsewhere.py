@@ -238,7 +238,7 @@ class DoneElsewhereApp:
         picks is linked at the version it read, under the write lock, once the to-do is read again and the message is
         checked again: still not The Machine's (action_outcomes.done_elsewhere). With a reply that can't be read
         (asked once more) nothing is judged, and a later turn may read them again. Returns how many were linked."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         row, prompt, shown, turn_no, key = page
         stand_in = getattr(self, 'done_elsewhere_model', None)

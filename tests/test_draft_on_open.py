@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import help_chat
+from machine.help import chat as help_chat
 import machine.main as machine_main
 import timeutil
 from machine.app import draft_on_open

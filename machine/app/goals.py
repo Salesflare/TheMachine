@@ -140,7 +140,7 @@ class GoalsApp:
     def goals_run(self, run_id, current=None, care=None):
         """One run: the owner's own messages per area, the labeling and checking turns, then the proposals kept.
         Returns how many were proposed."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'goals_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
         dropped = getattr(self, 'goals_dropped', None)  # evals keep the reasons over a whole run

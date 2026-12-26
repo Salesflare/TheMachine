@@ -55,7 +55,7 @@ from machine.runs import experience
 from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
-import help_search
+from machine.help import search as help_search
 from machine.people import lookalike
 from machine import mail_senders, table_names
 import openclaw_records

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import help_chat
+from machine.help import chat as help_chat
 import machine.main as machine_main
 import preparation_state
 from connectors import shop

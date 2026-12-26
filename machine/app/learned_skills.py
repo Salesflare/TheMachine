@@ -9,7 +9,7 @@ import threading
 
 import json
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine.skills import learned as learned_skills
 import preparation_state

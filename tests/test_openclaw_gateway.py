@@ -1,5 +1,5 @@
 """machine/openclaw_gateway.py: the Gateway's port (its unit first), whether it is starting, and the app's own
-`openclaw` commands that wait for a starting Gateway instead of ending it (models.py, help_chat.py, model_fallback.py).
+`openclaw` commands that wait for a starting Gateway instead of ending it (models.py, machine/help/chat.py, model_fallback.py).
 No systemd and no OpenClaw: a fake `systemctl`."""
 import json
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import help_chat
+from machine.help import chat as help_chat
 import model_check
 import model_fallback
 import models

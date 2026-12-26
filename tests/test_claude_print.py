@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine import openclaw_cli
 
