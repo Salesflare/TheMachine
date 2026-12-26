@@ -1,13 +1,14 @@
 /*@lazy*/
 /* The robot at work (todos-at-work.js, robot_at_work): beside a running to-do's Preparing line, and big in Talk with the
-   step under him. Each picture is a strip of frames, stepped through; he has the room of any other row. */
+   step under him. Each picture is a strip of frames, stepped through. On a to-do he stands in the source line's icon column: the step starts
+   where the other rows' text does, and the row is as high as without him. */
 @keyframes atwork{to{background-position-x:var(--aw-end)}}
-.aw-on .prep-main{position:relative;padding-left:50px;min-height:38px;margin-top:-2px;align-content:center;box-sizing:border-box}
+.aw-on .prep-main{position:relative;padding-left:20px}
 /* The step, then its clock: the line under the title says Preparing already (without a step yet, this one does) */
 .aw-on .prep .prep-main>.steps{flex:0 1 auto;min-height:0}.aw-on .prep-main>.note{order:1;font-size:.82rem}.aw-on .prep-main .steps li::before{content:none}
 .aw-on .prep-main:has(li) .prep-word{display:none}
 .aw-on .prep-main::before,.aw-robot{--aw-n:12;--aw-t:2.4s;--aw-end:calc(var(--aw-n)*-1*var(--aw-w));background:url(brand/work-think-s.webp) 0 0/calc(var(--aw-n)*var(--aw-w)) 100% no-repeat;animation:atwork var(--aw-t) steps(var(--aw-n)) var(--endless);animation-play-state:paused}
-.aw-on .prep-main::before{--aw-w:40px;content:'';position:absolute;left:0;top:calc(50% - 19px);width:40px;height:38px}
+.aw-on .prep-main::before{--aw-w:18px;content:'';position:absolute;left:-2px;top:calc(50% - 8.5px);width:18px;height:17px}
 .aw-on .prep-main:has([data-look=read])::before{background-image:url(brand/work-read-s.webp)}
 .aw-on .prep-main:has([data-look=type])::before{--aw-n:8;--aw-t:.8s;background-image:url(brand/work-type-s.webp)}
 .aw-on.aw-go .prep-main::before,.aw-go .aw-robot{animation-play-state:running}
