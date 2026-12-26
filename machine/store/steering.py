@@ -1,7 +1,7 @@
 """What the owner says while a to-do's run works goes into that run (`steering`, off). There is no queue of its own: their message is
 a decision like every other, and run_turns says which run was given it (run_record.unread). While one waits, the run changes and
-saves nothing; it is read before the run's next question to the model, or, by a program that can't hear, after its turn, in the
-same session. A run that has not begun, that only waits, that nobody asked for or that carries out a confirmed step is stopped
+saves nothing; it is read before the run's next question to the model, or, in OpenClaw, which can't hear it, after its turn, in
+the same session. A run that has not begun, that only waits, that nobody asked for or that carries out a confirmed step is stopped
 for a new one, as with this off."""
 from __future__ import annotations
 

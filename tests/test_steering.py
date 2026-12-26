@@ -108,6 +108,18 @@ class IntoTheRun(Steered):
             if left:
                 self.assertEqual([steering.refusal(db, job, *how) for how in ((True, True), (True, False), (False, True))], ['', steering.READ_FIRST, steering.END_TURN])
 
+    def test_one_that_was_taken_back_holds_nothing(self):
+        app = self.todo(self.look(1), [says('x')])
+        self.steps(app, lambda: self.runs() == ['running'])
+        self.says_now(FIRST)
+        with app.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute("DELETE FROM run_turns WHERE ref='decision:chat-0'")
+            self.assertEqual(steering.refusal(db, job, True, False), steering.READ_FIRST)
+            db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('chat-0','taken_back','x')")
+            self.assertEqual((steering.waiting(db, job), steering.refusal(db, job, True, False)), ([], ''))
+
     def test_as_the_run_ends_it_goes_on_by_itself(self):
         def last(handler, body):
             self.says_now(FIRST)

@@ -262,7 +262,9 @@ class Runner:
         engine = self.engine_of(run)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
-        run.hears = engine is not self.claude and kind.name == 'preparation' and steering.on(self.app.config)
+        run.hears = kind.name == 'preparation' and steering.on(self.app.config)
+        if run.hears:
+            told['hears'] = True
         with run.telling:
             run.told_now.clear()  # what the one before it was told and didn't read, this one hears
             engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))

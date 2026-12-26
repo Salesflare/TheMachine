@@ -2,6 +2,7 @@
 2.1.358 did them, a session kept and gone on with too (its text is the program's own: here only what it asked). Point CLAUDE_PROGRAM at the real one to run tests/test_engine_claude.py on that (made-up API and sign-in)."""
 import json
 import os
+import queue
 import re
 import signal
 import sys
@@ -68,7 +69,18 @@ def main():
             os._exit(143)
     signal.signal(signal.SIGTERM, keep)
     messages.append(json.loads(line)['message'])
-    say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none')
+    begun, heard = lambda: say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none'), queue.Queue()
+    begun()
+    replays = '--replay-user-messages' in sys.argv
+    if replays:
+        say('user', message=messages[-1], isReplay=True)
+        threading.Thread(target=lambda: [heard.put(json.loads(line)['message']) for line in sys.stdin], daemon=True).start()
+
+    def said_meanwhile():
+        while not heard.empty():
+            message = heard.get()
+            say('user', message=message, isReplay=True)
+            yield message['content']
     tries = 0
     while True:
         body = {'model': option('--model'), 'system': [{'text': open(option('--system-prompt-file')).read()}], 'messages': messages, 'tools': tools, 'stream': True}
@@ -103,7 +115,11 @@ def main():
         if not asked:
             keep()
             say('result', subtype='success', is_error=False, terminal_reason='completed', result='')
-            return 0
+            if heard.empty():
+                return 0
+            begun()
+            messages.append({'role': 'user', 'content': '\n'.join(said_meanwhile())})
+            continue
         results = {}
 
         def call(block):
@@ -119,7 +135,7 @@ def main():
         for wait in waits:
             while wait.is_alive():  # in steps: a signal is heard in between
                 wait.join(0.02)
-        messages.append({'role': 'user', 'content': [results[b['id']] for b in asked]})
+        messages.append({'role': 'user', 'content': [*[results[b['id']] for b in asked], *[{'type': 'text', 'text': 'The user sent a new message while you were working:\n' + words} for words in said_meanwhile()]]})
 
 
 if __name__ == '__main__':

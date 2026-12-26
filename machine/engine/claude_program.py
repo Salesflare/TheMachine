@@ -10,7 +10,9 @@ engine: same border as host.Host (start, send, and the lines of engine/src/run.r
 - Nothing is done before the answer that asks for it is whole and in the record, and never twice for one call.
 - The Machine's record is the only one that lasts. A run that goes on within the hour continues the program's own session
   (`--resume`), so that the model reads what went before from its provider's cache; it is held here, in memory, for as long as
-  that cache is (Kept). Anything else in the record than the session has, and the program starts anew and is told what went before."""
+  that cache is (Kept). Anything else in the record than the session has, and the program starts anew and is told what went before.
+- What the owner says while it works (`steering`) goes to its input: it gives that to the model with the next answer of a tool, and
+  says so on its output (`--replay-user-messages`). Only then is it in the record, and read. With one left it doesn't stop."""
 from __future__ import annotations
 
 import atexit
@@ -226,6 +228,8 @@ class Host:
             turn.end('aborted')
         elif turn and said['type'] == 'result':
             turn.result(said)
+        elif turn and said['type'] == 'tell':
+            turn.hears(said['text'])
 
     def at(self, path):
         with self.lock:
@@ -263,6 +267,7 @@ class Turn:
         self.answer, self.cut = [], set()  # the ids of the last whole answer; and of calls in one that was cut off, which are never done
         self.model = None  # which one gives the answer that is coming in
         self.writes = False  # what comes in is a call whose arguments are told as they are written
+        self.words, self.spoken = [], False  # what it was told while it works and hasn't given to its model; whether it had its start
         self.links = None  # what its search returned; None: it never searched
         self.text, self.rounds, self.tried, self.error, self.tokens = '', 0, 1, None, [0, 0, 0]
 
@@ -286,7 +291,7 @@ class Turn:
             args = [*command, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
                     '--model', way['model'], '--system-prompt-file', str(self.folder / 'instructions.md'), '--tools', only,
                     *(['--max-turns', '2'] if only else ['--mcp-config', str(self.folder / 'tools.json')]), '--strict-mcp-config', '--setting-sources', 'user', '--settings', json.dumps(SETTINGS),
-                    '--disable-slash-commands', *session, '--permission-mode', 'dontAsk', '--permission-prompts', 'none',
+                    '--disable-slash-commands', *(['--replay-user-messages'] if told.get('hears') else []), *session, '--permission-mode', 'dontAsk', '--permission-prompts', 'none',
                     '--allowedTools', only or PREFIX + '*', *(['--effort', effort] if effort else [])]
             env = {**env, **({} if told.get('goes_on') else SHORT), 'MCP_TOOL_TIMEOUT': str(long), 'CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT': str(long)}
             proc = subprocess.Popen(args, env=env, cwd=self.folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', start_new_session=True)
@@ -326,8 +331,28 @@ class Turn:
         with self.lock, contextlib.suppress(OSError, ValueError):  # it ended at once: read() says so
             if self.ended:
                 return
-            self.proc.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': first}}) + '\n')
-            self.proc.stdin.flush()
+            self.spoken = True
+            for content in (first, *self.words):
+                self.write(content)
+
+    def write(self, content):
+        self.proc.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': content}}) + '\n')
+        self.proc.stdin.flush()
+
+    def hears(self, text):
+        with self.lock, contextlib.suppress(OSError, ValueError):  # it is gone: the run is over, and they are told to the next one
+            if not self.ended:
+                self.words.append(text)
+                if self.spoken:
+                    self.write(text)
+
+    def given(self, content):
+        """The program says that this is in what it asks its model next."""
+        text = content if isinstance(content, str) else '\n'.join(b.get('text', '') for b in content if isinstance(b, dict))
+        with self.lock:
+            if text in self.words:
+                self.words.remove(text)
+                self.keep([{'type': 'message', 'role': 'user', 'text': text}])
 
     def tell(self, kind, **line):
         with self.lock:
@@ -349,7 +374,7 @@ class Turn:
         with self.lock:
             if self.ended:
                 return
-            self.ended, self.leaves = True, status == 'ok' and bool(self.told.get('goes_on')) and os.name == 'posix'
+            self.ended, self.leaves = True, status == 'ok' and bool(self.told.get('goes_on')) and not self.words and os.name == 'posix'  # words: it would go on with them
             self.lock.notify_all()
         if self.timer:
             self.timer.cancel()
@@ -461,6 +486,8 @@ class Turn:
             self.tell('asked', tried=self.tried, whole_ms=self.since(), error=self.error)
         elif kind == 'assistant':
             self.blocks += said['message'].get('content') or []
+        elif kind == 'user' and said.get('isReplay'):
+            self.given(said['message'].get('content') or '')
         elif kind == 'user' and self.told.get('search') and isinstance(said.get('tool_use_result'), dict):
             parts = [p.get('content') for p in said['tool_use_result'].get('results') or () if isinstance(p, dict)]
             self.links = (self.links or set()) | {hit['url'] for hits in parts if isinstance(hits, list) for hit in hits if isinstance(hit, dict) and isinstance(hit.get('url'), str)}
@@ -552,7 +579,7 @@ class Turn:
             self.end('error', 'context_overflow' if said.get('terminal_reason') == 'prompt_too_long' else error)
         elif self.usage.get('why') == 'refusal':
             self.end('error', 'refused')
-        else:
+        elif not self.words:  # else it goes on with those by itself
             self.end('ok', text=self.text)
 
     # what its tool calls ask of us
