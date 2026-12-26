@@ -34,8 +34,9 @@ class LiveActivation(unittest.TestCase):
 
     def write(self, **changes):
         saved = {**json.loads(self.path.read_text()), **changes}
+        before = self.path.stat().st_mtime_ns
         self.path.write_text(json.dumps(saved))
-        stamp = self.path.stat().st_mtime_ns + 1_000_000
+        stamp = max(before, self.path.stat().st_mtime_ns) + 1_000_000  # two writes in one tick of the file system's clock differ too
         os.utime(self.path, ns=(stamp, stamp))
 
     def test_reviews_on_apply_while_the_app_runs(self):
