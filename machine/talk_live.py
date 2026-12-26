@@ -1316,7 +1316,7 @@ class Talk:
                         log_word(got.get('reason') or ('no_answer' if not got.get('error') else got.get('error'))), log_number(got.get('status')), log_number(got.get('openai')))
             self.end(talk_id, env)
             if 'spans' in found:   # GPT-Live couldn't start: the page goes on with the Gateway's session, without a word
-                return {'fallback': True, **({'why': got['why']} if got.get('why') else {})}
+                return {'fallback': True, **{k: got[k] for k in ('why', 'again') if got.get(k)}}
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {k: got[k] for k in ('sdp', 'seconds', 'last') if got.get(k)}
 

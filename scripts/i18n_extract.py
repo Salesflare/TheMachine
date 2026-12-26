@@ -462,7 +462,7 @@ SERVER_TEXT = {
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
-    'machine/gpt_live.py': ['CONSENT', 'WHY', 'ENDED'],  # Talk on a hosted Machine: before the first one, and why none starts
+    'machine/gpt_live.py': ['CONSENT', 'WHY', 'ENDED', 'ON_KEY'],  # Talk on a hosted Machine: before the first one, and why none starts
     'machine/talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }

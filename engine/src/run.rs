@@ -70,6 +70,7 @@ struct Run {
     routes: u32,  // how often it may still go on with another model or token: 0 unless the app says it has them
     cut: bool,    // its last answer ran into the length limit
     stream: bool, // the app shows the words as they come
+    writes: Vec<String>, // tools whose arguments are told as the model writes them
     start: Item,  // the message this run began with
     items: Vec<Item>,
     heard: UnboundedReceiver<Told>,
@@ -175,6 +176,7 @@ impl Run {
             routes: if told["routes"] == true { ROUTES } else { 0 },
             cut: false,
             stream: told["stream"] == true,
+            writes: told["writes"].as_array().into_iter().flatten().map(text).collect(),
             start,
             items,
             heard,
@@ -323,10 +325,19 @@ impl Run {
                 max_output: self.max_output,
                 cache_key: &self.cache_key,
             };
+            let (mut writes, mut wrote) = (false, false);
             let mut hear = |event| match event {
                 Event::Item(item) => answered.push(item),
                 Event::Text(text) if self.stream && may_call => self.tell("text", json!({"text": text})),
-                Event::Text(_) => {}
+                Event::Call(name) => {
+                    writes = may_call && self.writes.contains(&name);
+                    if writes {
+                        self.tell("writing", json!({"new": true})); // the next pieces are a call of its own
+                        wrote = true;
+                    }
+                }
+                Event::Arguments(text) if writes => self.tell("writing", json!({"text": text})),
+                Event::Text(_) | Event::Arguments(_) => {}
             };
             self.sent.store(size(request.items) + estimate(&self.instructions), Relaxed);
             let asked = self.provider.ask(request, &mut hear).await;
@@ -343,6 +354,9 @@ impl Run {
             let wait = failed.wait.unwrap_or(1 << tried);
             if !matches!(failed.code, "rate_limited" | "provider_error" | "connection_error") || tried >= self.tries || wait > PATIENCE {
                 return Err(failed);
+            }
+            if wrote {
+                self.tell("writing", json!({"new": true})); // nothing came of what it wrote
             }
             if self.stream && may_call {
                 self.tell("text", json!({"again": true})); // what was shown of this answer goes: it comes anew

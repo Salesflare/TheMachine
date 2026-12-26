@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'draft-as-written', 'date': '2026-12-26', 'weight': 1, 'flag': 'own_loop', 'title': 'See a longer draft being written',
+     'text': 'When I write a longer draft, you see it grow in the to-do and its chat. The Send button comes once it’s done and checked.', 'art': 'writing'},
     {'id': 'robot-at-work', 'date': '2026-12-25', 'weight': 1, 'flag': 'robot_at_work', 'title': 'See me at work',
      'text': 'While I prepare a to-do, you see me read, type or think beside it, with what I’m doing.', 'art': 'aiwork'},
     {'id': 'drive-changes', 'date': '2026-12-25', 'weight': 2, 'service': 'docs', 'title': 'File it in Google Drive',

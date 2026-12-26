@@ -71,6 +71,7 @@ class StartMessage:
         self.last = last  # after everything: what the model must not lose sight of (i18n.last_line)
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
         self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
+        self.own = '-'  # how much of the to-do's own messages it holds (prep_reads.own_held)
         self.spans, self.marked = {}, time.monotonic()
 
     def mark(self, name):

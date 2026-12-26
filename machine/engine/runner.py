@@ -16,7 +16,7 @@ import model_fallback
 from machine.runs import run_record
 import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
-from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log
+from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
@@ -81,6 +81,7 @@ class Run:
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.turns = turn_log.Turns()
+        self.writing = writing.Writing()  # the draft in the save it is writing
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
 
     @property
@@ -97,6 +98,7 @@ class Run:
         """It is over: what its tools hold ends too, once. Not on the engine's reader: a tool may take a moment."""
         with self.closing:
             closed, self.closed = self.closed, True
+        self.writing.over()
         if not closed:
             tools.close(self, self.blocked)
 
@@ -253,7 +255,7 @@ class Runner:
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
-                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True,
+                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True, **({'writes': [tools.signals.NAME]} if kind.name == 'preparation' else {}),
                 'max_output': min(MOST_OUT, way.window // 4)}  # a session is folded at 70% of a context: its answer has to fit too
         run.read = checks.given(told)
         engine = self.engine_of(run)
@@ -263,6 +265,11 @@ class Runner:
     def told(self, run, way):
         """A route as the engine gets it, with what this run is for and whether a tool or a message may show its model a picture."""
         return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way), 'pictures': reads_pictures(self.app.config, way)}
+
+    def draft_of(self, job):
+        """(the draft this run is saving, as far as it is written; whether it is being written now), for the owner's page."""
+        run = self.runs.get(job)
+        return run.writing.draft(run) if run and not run.over.is_set() else ('', False)
 
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
@@ -387,6 +394,8 @@ class Runner:
     @staticmethod
     def hear(run, said):
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
+        if said['type'] == 'writing':
+            return run.writing.hear(said)
         if said['type'] == 'route' and said['error'] == 'usage_limited' and said.get('wait'):
             run.lifts = run.lifts or int(time.time()) + said['wait']  # of more than one: its own model's
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:

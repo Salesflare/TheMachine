@@ -1,17 +1,23 @@
 """scripts/test_shards.py, scripts/test_impact.py merge and scripts/ci_runs.py: a full run splits the test files into
 shards of about equal time and runs every file exactly once, the shards' test-impact maps add up to the map one job
 would make, and a push to main builds on the newest commit under it whose full run passed."""
+import contextlib
+import errno
 import gzip
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -762,6 +768,57 @@ class Memory(unittest.TestCase):
         known = memory.Expected().known
         self.assertEqual([name for name in known if not (ROOT / 'tests' / name).exists()], [])
         self.assertTrue(all(isinstance(mb, int) and mb >= memory.HEAVY for mb in known.values()))
+
+
+class ScratchHome(unittest.TestCase):
+    """scripts/test.py's folder for a run: something a test left running must not fail a run whose tests passed."""
+
+    def run_with(self, seconds, busy):
+        """What is printed when a program a test left keeps its folder for `busy` seconds after the run. While it runs the removal
+        fails as it does when a file comes back in between (a real writer lost that race on a busy server now and then)."""
+        said, remove = io.StringIO(), shutil.rmtree
+
+        def held(home, *args, **kwargs):
+            if left.poll() is None:
+                raise OSError(errno.ENOTEMPTY, 'Directory not empty', home)
+            return remove(home, *args, **kwargs)
+        with tempfile.TemporaryDirectory() as cache, contextlib.redirect_stdout(said):
+            with patch.object(runner.shutil, 'rmtree', held), runner.scratch_home(cache, seconds) as home:
+                os.mkdir(os.path.join(home, 'test_left.py'))
+                left = subprocess.Popen([sys.executable, '-c', 'import sys, time; time.sleep(float(sys.argv[1]))', str(busy)], env={**os.environ, 'HOME': home})
+                self.addCleanup(left.wait)
+                self.addCleanup(left.kill)
+            there = os.path.exists(home)
+            left.kill()
+            left.wait()
+        return said.getvalue(), there
+
+    def test_nothing_left(self):
+        said = io.StringIO()
+        with tempfile.TemporaryDirectory() as cache, contextlib.redirect_stdout(said):
+            with runner.scratch_home(cache) as home:
+                Path(home, 'test_a.py').mkdir()
+            self.assertFalse(os.path.exists(home))
+        self.assertEqual(said.getvalue(), '')
+
+    def test_a_failure_still_comes_through(self):
+        with tempfile.TemporaryDirectory() as cache:
+            with self.assertRaises(KeyError), runner.scratch_home(cache) as home:
+                raise KeyError('x')
+            self.assertFalse(os.path.exists(home))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'reads /proc')
+    def test_a_program_that_keeps_writing_is_named(self):
+        said, _ = self.run_with(1, 60)
+        self.assertIn('test_left.py', said)
+        self.assertIn(sys.executable, said)
+
+    @unittest.skipUnless(sys.platform == 'linux', 'reads /proc')
+    def test_a_program_that_stops_in_time(self):
+        said, there = self.run_with(20, 1)
+        self.assertFalse(there)
+        self.assertNotIn('still there', said)
+
 
 if __name__ == '__main__':
     unittest.main()

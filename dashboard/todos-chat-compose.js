@@ -85,13 +85,13 @@ const chatSaves=new Map();
 const chatWithSaves=(id,items)=>{const add=[...chatSaves].filter(([m,sid])=>sid===id&&!items?.includes(m)).map(([m])=>m);return add.length?[...(items||[]),...add]:items};
 async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
  if(!document.hidden&&!$('#inbox').hidden)try{const r=await sharePost('card_chat',{suggestion_id:id,...(chat?.cursor&&chat.items?{cursor:chat.cursor}:{})});
-  if(id!==chatId)return;chatFails=0;const was=chat?.active,first=!chat;
+  if(id!==chatId)return;chatFails=0;const was=chat?.active,first=!chat;if(chat?.draft&&was&&!r.active)chatWrote=id;
   // A read that failed while the chat was already on screen changes nothing but whether the run still goes: what was
   // shown stays (with the live answer), quietly, and the next ask catches up
-  if(r.unavailable&&chat?.items?.length&&!chat.unavailable)chat={...chat,active:r.active,status:r.status,status_note:r.status_note,live:r.active?chat.live:null,stale:true};
+  if(r.unavailable&&chat?.items?.length&&!chat.unavailable)chat={...chat,active:r.active,status:r.status,status_note:r.status_note,live:r.active?chat.live:null,draft:r.draft,stale:true};
   else{const keep=r.unchanged;chat={...r,items:chatWithSaves(id,keep?chat.items:r.items),cursor:(keep?chat.cursor:r.cursor)||null}}
   // A rename the chat just saved shows in the heading and the sidebar at once, before the list's next read
-  const c=cardOf(id);if(c&&r.title&&c.title!==r.title){c.title=r.title;c.title_suggested=r.title_suggested;localEdits++;render()}paintChat();if(!r.unchanged&&!r.unavailable)localCache.put('chat:'+id,{...chat,items:chat.items?.filter(m=>!chatSaves.has(m)),cursor:null});if(first){requestAnimationFrame(chatScrollStart);setTimeout(chatScrollStart,150)}if(was&&!r.active){refresh();talkTurnDone()}}catch(e){errCaught(e);if(id===chatId)chatFails++;if(id===chatId&&!chat){chat={items:[],unavailable:true};paintChat()}
+  const c=cardOf(id);if(c&&r.title&&c.title!==r.title){c.title=r.title;c.title_suggested=r.title_suggested;localEdits++;render()}paintChat();if(!r.unchanged&&!r.unavailable)localCache.put('chat:'+id,{...chat,draft:undefined,items:chat.items?.filter(m=>!chatSaves.has(m)),cursor:null});if(first){requestAnimationFrame(chatScrollStart);setTimeout(chatScrollStart,150)}if(was&&!r.active){refresh();talkTurnDone()}}catch(e){errCaught(e);if(id===chatId)chatFails++;if(id===chatId&&!chat){chat={items:[],unavailable:true};paintChat()}
   // the to-do is gone from the Machine (a list kept from before): the fresh list closes its chat with the line, at once
   if(id===chatId&&e.status===400&&/^Unknown suggestion/.test(e.message||''))refresh()}
  if(id===chatId)chatTimer=setTimeout(chatPoll,chatWait())}

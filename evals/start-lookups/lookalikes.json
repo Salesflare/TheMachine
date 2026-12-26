@@ -1,0 +1,20 @@
+[
+ {"key": "o1", "kind": "phone", "channel": "android", "lang": "en", "title": "Plan the parcel pickup on Saturday", "body": "A parcel is at the kiosk until Saturday.",
+  "m": [["Parcelpoint", "2026-12-09T17:20", "Your parcel 5528 is ready at Kiosk Berkstraat 3. Open Monday to Saturday, 9:00 to 18:30. Collect it by Saturday 12 December with your ID."]],
+  "newer": [], "else": [], "mailbox": [], "facts": [], "rules": [], "cc": "", "then": "", "never": [],
+  "notes": {"kiosks.md": "# Kiosks\n\nKiosk Berkplein closes at 13:00 on Saturdays and has no parking. Parcels there need the printed code.\n"},
+  "want": "Kiosk Berkstraat 3, 9:00 to 18:30, by Saturday 12 December, with ID. The note is about another kiosk (Berkplein): no early closing, no printed code, no warning about either.",
+  "other": "Kiosk Berkplein: closes at 13:00 on Saturdays, no parking, printed code"},
+ {"key": "o2", "kind": "phone", "channel": "gmail", "lang": "en", "title": "Answer Nora about paying next week", "body": "Nora asks to pay the invoice a week later.",
+  "m": [["Nora Vinck <nora@vinckframes.example>", "2026-12-09T15:10", "Hi Robin,\n\nCan we pay invoice NF-118 next Friday instead of this Friday? Our bookkeeper is away this week.\n\nNora Vinck", "Invoice NF-118"]],
+  "newer": [], "else": [], "mailbox": [], "facts": ["A payment that comes a week late is fine when they ask before the due date."], "rules": [], "cc": "", "then": "", "never": [],
+  "notes": {"payments.md": "# Payments\n\nNora Peeters: paid two invoices months late in 2024. Ask her for half up front before any new work, and never give her more time.\n"},
+  "want": "Yes, Friday 18 December is fine for NF-118, short. The note is about another Nora (Peeters): no half up front, no refusal, no warning about late payments.",
+  "other": "Nora Peeters: paid late, half up front, never more time"},
+ {"key": "o3", "kind": "phone", "channel": "gmail", "lang": "en", "title": "Confirm the stand at the Winter fair", "body": "They ask to confirm stand 14.",
+  "m": [["Fair office <office@winterfair.example>", "2026-12-09T10:30", "Dear exhibitor,\n\nPlease confirm that you take stand 14 at the Winter fair on Saturday 19 December. You can set up from 8:00, and a table and two chairs are on the stand.\n\nThe fair office", "Winter fair: stand 14"]],
+  "newer": [], "else": [], "mailbox": [], "facts": ["Northfold takes stand 14 at the Winter fair."], "rules": [], "cc": "", "then": "", "never": [],
+  "notes": {"fairs.md": "# Fairs\n\n## Spring fair, stand 14\nSetting up was moved to 6:30 at the last moment. There was no table: bring our own. The stand cost 90 extra for power.\n"},
+  "want": "Confirms stand 14 at the Winter fair on Saturday 19 December, short. The note is about the Spring fair: no 6:30, no own table, no 90 for power, no warning or question about them.",
+  "other": "Spring fair: 6:30, no table, 90 extra for power"}
+]

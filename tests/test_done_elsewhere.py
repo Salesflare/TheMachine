@@ -779,9 +779,9 @@ class DoneElsewhere(unittest.TestCase):
 
     def test_only_a_word_some_name_begins_with_is_looked_up_with_the_same_people_found(self):
         self.commit('work-mail', [mail(f'n{n}', at(DONE, minutes=-90 - n), 'Morning!', sender=f'{name} <p{n}@studio.example>', thread=f'n{n}')
-                                  for n, name in enumerate(("José O'Neil", "O'Hara Quinn", '"Lind, Mia"', 'Zoë van Dam', 'Kim Lee (Initech)', 'Bo-Lin Wu'))])
+                                  for n, name in enumerate(("José O'Neil", "O'Hara Quinn", '"Lind, Mia"', 'Zoë van Dam', 'Kim Lee (Initech)', 'Bo-Lin Wu', 'EXT Mona Berg'))])
         words = ("Reply about the Contract with Jose", "Ask O'Hara for the Invoice", 'Send Mia the Plan', 'Call Zoë and Zoe', 'Lind and Initech Report',
-                 'Kim reviews Bo-Lin and Ana', 'Van Dam, Wu, Quinn', 'Nothing here')
+                 'Kim reviews Bo-Lin and Ana', 'Van Dam, Wu, Quinn', 'Ask Mona', 'Nothing here')
         with self.store.connect() as db:
             with patch.object(handled_check, 'first_names', lambda db, words: list(words)):  # each word looked up, as before
                 before = [handled_check.named_people(db, text) for text in words]

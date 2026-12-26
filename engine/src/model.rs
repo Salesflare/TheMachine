@@ -134,6 +134,8 @@ impl Failed {
 /// What comes in while the model answers. Nothing is done with an answer before its `End`.
 pub enum Event {
     Text(String), // the next piece of what it writes, to show; the whole comes as an Item too
+    Call(String), // it begins a call of this tool, and Arguments are the next piece of what it writes there; the whole comes as an Item too
+    Arguments(String),
     Item(Item),   // complete: a message, a tool call or a thought, in order
 }
 

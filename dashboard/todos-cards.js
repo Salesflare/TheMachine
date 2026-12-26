@@ -677,7 +677,7 @@ function heldBy(s,m){const who=m.from||'';
 // Whether a link opens one of the to-do's own source messages (original_urls): the same page, its query aside.
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
-function suggestionCard(s,section){
+function suggestionCard(s,section){writtenHere(s);
 const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
 const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
@@ -821,7 +821,9 @@ const plainDetails=t=>String(t||'').replace(/(?:~|\/home|\/tmp|\/var|\/Users|mem
 // line by line while it works.
 const stepItems=list=>{if(state?.robot_at_work)lazyPart('atwork').catch(()=>{});return html`${(list||[]).slice(-1).map(x=>html`<li title="${x.title}" data-look="${x.look||''}">${x.title}</li>`)}`};
 // A plain reply while it is written (machine/app/one_turn.py), where its draft lands.
-const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db">${liveDrafts.get(id)}</div></div>`:'';
+// The draft as it is written, with no buttons. The saved one takes its place unfolded, so the text under their eyes stays; however its run ended, this one goes
+const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db" translate="no">${liveDrafts.get(id)}</div></div>`:'';
+const writtenHere=s=>{if(['starting','running'].includes(s.preparation_status)||!liveDrafts.delete(s.id))return;for(const k of [s.id,...(s.next_actions||[]).map(a=>'draft-'+s.id+'-'+a.revision)])expandedBodies.add(k)};
 // Why a queued run waits (s.preparation_hold from the dispatcher: why, until): said on its to-do instead of "I'll start
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).

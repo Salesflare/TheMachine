@@ -18,7 +18,7 @@ from pathlib import Path
 from machine import browser_person, site_names
 from machine.browser import task_tabs
 from machine.engine import codes
-from machine.engine.tools import browser_chrome, browser_files, browser_owner, browser_record, browser_start, policy
+from machine.engine.tools import browser_chrome, browser_files, browser_final, browser_owner, browser_record, browser_start, policy
 from machine.engine.tools.browser_chrome import DialogOpen, Gone, Late, Trouble
 
 LAYER = 3
@@ -55,7 +55,7 @@ TOOL = {'name': NAME, 'description': (
     'you can use, by its ref e12. After act you get what changed, so no snapshot is needed then. '
     'open with a link’s ref opens it in a tab beside the page: to compare several, open them all in one answer. '
     'Put all steps you are sure of in one act, kind batch, actions [{kind, ref, …}]: fill in a whole form and click Next. Instead of ref, name takes a control’s words as the page has them '
-    '("Search products"), also on a page still to come: so one batch can search and open the result, or go through several pages. It stops at a step that isn’t clear. '
+    '("Search products"), also on a page still to come: so one batch can search and open the result, or go through several pages. It stops at a step that isn’t clear, and before one that sends, buys, pays or deletes: that one goes first in an act of its own, once you saw the page. '
     'kinds: click, type (text, submit: Enter after it), fill (fields [{ref, text}]), select (values), press (key, like PageDown), hover (opens a menu), scrollIntoView, drag (startRef, endRef), '
     'wait (text, textGone, url or timeMs), evaluate (fn, a JavaScript function), clickCoords (x, y in the picture, for what has no ref), resize (width, height). '
     'query with open, navigate or snapshot gives only the parts of a long page with those words. snapshot reads the page again, from a line on with from. '
@@ -622,11 +622,16 @@ class Browser:
             raise Trouble('batch needs actions: a list of steps, each with its kind.')
         if not self.place.scripts and any(s.get('kind') == 'evaluate' for s in steps):
             raise Trouble('Scripts in pages are switched off by the owner (browser.evaluateEnabled). Nothing was done.')
-        notes, done = [], 0
+        rows = tab.lines or []
+        notes, done, read = [], 0, {ref: one['name'] for ref, one in tab.controls.items()} if tab.refs_of == tab.loads else {}
         for at, step in enumerate(steps[:STEPS]):
             loads = tab.loads
             try:
-                said = self.step(tab, self.placed(tab, step), last=at == len(steps) - 1)
+                step = self.placed(tab, step)
+                if why := self.blind(tab, step, read, rows, at):
+                    notes.append(f'Stopped before step {at + 1} of {len(steps)}: {why}' if len(steps) > 1 else 'Not done: ' + why)
+                    break
+                said = self.step(tab, step, last=at == len(steps) - 1)
             except DialogOpen:
                 said = None  # what the step itself did: it counts as done
             except Trouble as problem:
@@ -646,6 +651,22 @@ class Browser:
             notes.insert(0, 'Done, but for this:' if any(note.startswith(LEFT[:16]) for note in notes) else 'Done.' if done == 1 else f'All {done} steps done.')
         self.chrome.settle(tab, least={'press': 0.7, 'scrollIntoView': 0.7, 'hover': 0.35}.get(steps[-1].get('kind'), 0.08))  # a scroll takes a moment, and what it loads another
         return self.news(tab, notes)
+
+    def blind(self, tab, step, read, rows, at):
+        """Why this step is not done on what the run knows of the page (browser_final.py), or None. read: what its controls were
+        called when the run read it, rows: its lines then; at: how many steps of this batch went before."""
+        ref = number(step.get('ref'))
+        now = self.chrome.called(tab, ref) if ref and step.get('kind') in ('click', 'type') else None
+        if step.get('kind') == 'click' and now is not None and ref in read and browser_final.renamed(read[ref], now):
+            return browser_final.OTHER.format(ref=ref, before=json.dumps(read[ref], ensure_ascii=False), now=json.dumps(now, ensure_ascii=False))
+        if at and step.get('kind') == 'click' and ref in read and (was := browser_final.row(rows, ref)) and was != browser_final.row(self.look(tab), ref):
+            return browser_final.MOVED.format(ref=ref)
+        control = {**tab.controls.get(ref, {}), **({'name': now} if now is not None else {})} if ref else None
+        if at and browser_final.final(step, control, step.get('kind') == 'click' and bool(self.leads(tab, ref))):
+            return browser_final.UNREAD
+        if at and step.get('kind') == 'click' and ref and browser_final.unsaid((control or {}).get('name'), self.chrome.alone(tab, ref)):
+            return browser_final.UNREAD
+        return None
 
     def placed(self, tab, step):
         """A step whose controls are named by their words, with the references they have now."""

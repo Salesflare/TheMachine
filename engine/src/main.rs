@@ -5,7 +5,8 @@
 //!      the run is finished with it, false when the model must go on), tell (run,
 //!      text: words into a run that is going on), route (run, route or null: the answer to ours), stop (run).
 //! Out: ready (protocol), items and fold (what to keep of a run, in order), call (a tool call, for the app to decide on, do
-//!      and answer), text (a piece of what the model writes, for a run started with `stream`), asked (one model call: its
+//!      and answer), text (a piece of what the model writes, for a run started with `stream`), writing (new: a call
+//!      of a tool named in the start's `writes` begins; text: a piece of its arguments, as the model writes them), asked (one model call: its
 //!      times and tokens), route (the model can't be reached: another one or a fresh token, for a start with `routes`), done (how a run ended).
 //! Both begin with the protocol they speak: the app doesn't work with an engine of another one. New lines and new fields
 //! don't change it: either side passes over what it doesn't know.

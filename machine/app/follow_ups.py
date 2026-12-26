@@ -10,6 +10,7 @@ import sqlite3
 import time
 import uuid
 
+from machine.app import start_lookups
 from machine.people import bounces
 from machine.people import follow_ups
 from machine.graph import core as graph
@@ -502,9 +503,13 @@ class FollowUpsApp:
                 for p in db.execute(PREP_PROJECTS_SQL, (json.dumps(ids),)):  # fixed SQL; the ids go in as one bound JSON list
                     names += [p['name'] or '', p['board'] or '']
             on = [dict(r) for r in db.execute("SELECT name,slug,description,body FROM skills WHERE status='on' ORDER BY name")]
+            before = start_lookups.opened_before(db, suggestion_id) if on and start_lookups.on(self.config) else []
         root = Path(getattr(getattr(self, 'skills', None), 'workspace', None) or self.config.get('openclaw_workspace') or WORKSPACE) / 'skills' / skills.FOLDER
         on = [{**k, 'path': str(root / k['slug'] / 'SKILL.md')} for k in on]
         fitting = follow_ups.fitting_skills(on, names, rules, row['title'])
+        picked = {k['slug'] for k in fitting}
+        fitting += [{**k, 'why': 'an earlier run on this to-do opened it'} for slug in before for k in on if k['slug'] == slug and slug not in picked
+                    and len(str(k['body'] or '')) <= start_lookups.SKILL_CHARS][:max(0, follow_ups.SKILL_FITS - len(fitting))]
         picked = {k['slug'] for k in fitting}
         return fitting, [k for k in on if k['slug'] not in picked]
 

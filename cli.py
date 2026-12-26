@@ -9,6 +9,7 @@ done, dismiss, feedback) stay with the dashboard and Telegram (optional); the se
 refuses them from here.
 """
 import argparse
+import contextlib
 import datetime as dt
 import importlib.util
 import json
@@ -42,7 +43,7 @@ import support  # noqa: E402
 from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
-from machine.runs import going
+from machine.runs import activity, going
 from machine.web import local_sign_in, passkey
 import timeutil
 
@@ -1425,6 +1426,22 @@ def cmd_busy(config, args):
         sys.exit(3)
 
 
+def cmd_activity(config, args):
+    """The daily counts a hosted Machine's health report carries (machine/runs/activity.py), for this Machine: numbers per
+    day only. Read straight from the database, read-only and without the message key."""
+    path = Path(config['database']).expanduser()
+    try:
+        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=15)) as db:
+            days = activity.report(db, TZ, timeutil.now())['days']
+    except sqlite3.Error as error:
+        raise CliError(f'Cannot read {path}: {error}') from None
+    if args.json:
+        return out_json({'days': days})
+    print(' ' * 20 + ''.join(f"{day['day'][5:]:>7}" for day in days))
+    for kind in activity.KINDS:
+        print(f"{kind.replace('_', ' '):<20}" + ''.join(f'{day[kind]:>7}' for day in days))
+
+
 def _experience_db(config, as_of):
     """The database for the experience commands: read-only, also while the service is down (machine/export/experience_inspector.py)."""
     from machine.export import experience_inspector as experience
@@ -1560,6 +1577,7 @@ def parser():
                                   '"- " and "1. " lists, **bold**, *italic*, [text](https://link))')
     add('sources', 'Connection health per source', cmd_sources)
     add('busy', 'What is running now (agent jobs, sends, preparations, reviews, routines and other background runs); exit status 3 while something runs, for scripts', cmd_busy)
+    add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')

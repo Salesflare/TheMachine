@@ -13,8 +13,8 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st.';
-const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='';
+const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
+const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='';
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
@@ -25,8 +25,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',again:'Ask again.'}},
-   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.'}},
+   talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
@@ -221,6 +221,15 @@ try{
   assert.equal((await sent())[0].session.instructions,'Old');assert.ok(!await page.locator('.toast.show').count());
   await page.locator('#talk-view [data-talk-end]').click();
 
+  // The owner's own key starts nothing: GPT-Live again, the Machine's next way, never the old session
+  fallback=again=true;await open();await page.waitForFunction(()=>window.__dc?.readyState==='open');await until(()=>actions.filter(a=>a.action==='talk_offer').length===2);
+  assert.deepEqual(actions.filter(a=>a.action==='talk_start').map(a=>!!a.args.old),[false,false]);
+  await page.waitForFunction(()=>talk?.dc===window.__dc&&window.__dc.readyState==='open');await say({type:'session.started',session:{}});await live();
+  // The model behind the voice is at its limit: the voice says so, once, and Talk goes on
+  await say({type:'session.delegation.created',delegation:{id:'d9'}},{type:'response.event',event:{type:'response.created'}},{type:'response.event',event:{type:'response.failed',response:{error:{code:'rate_limit_exceeded'}}}});
+  await page.waitForFunction(()=>window.__dc.sent.filter(x=>x.type==='session.commentary.append'&&x.content==='Ask again in a minute.').length===1);assert.equal(await page.evaluate(()=>talk.state+talk.work),'live0');
+  await page.locator('#talk-view [data-talk-end]').click();
+
   // Reloaded in the middle of it: the page ends it on its way out, and the same browser starts again
   const begun=async()=>{await page.waitForFunction(()=>window.__dc?.readyState==='open');await say({type:'session.started',session:{}});await live()};
   await open();await begun();const starts=()=>actions.filter(a=>a.action==='talk_start').map(a=>a.args),[began]=starts();
@@ -250,6 +259,9 @@ try{
   await page.waitForFunction(()=>!talk.open?.assistant);await until(()=>actions.some(a=>a.action==='talk_line'&&a.args.role==='assistant'&&a.args.text==='?'));
   assert.deepEqual(starts().map(a=>a.agreed),[undefined,true]);await page.waitForFunction(()=>talk.limit===61&&/left/.test(document.querySelector('.talk-time').textContent));
   await page.evaluate(()=>{talk.t0-=61e3});await page.waitForFunction(w=>!talk&&$('#toast').textContent===w,USED_UP);consent=false;few=0;
+  // Ten minutes left of the month: said once, and the talk goes on
+  few=1500;await open();await begun();await page.evaluate(()=>{talk.t0-=890e3});await new Promise(ok=>setTimeout(ok,700));assert.ok(!await page.locator('#toast.show',{hasText:'this month'}).count());
+  await page.evaluate(()=>{talk.t0-=12e3});await page.waitForFunction(()=>talk?.state==='live'&&$('#toast').textContent==='10 min of Talk left this month.');await shot('ten-left');await page.locator('#talk-view [data-talk-end]').click();few=0;
   // None left and no OpenClaw to go on with: said plainly
   fallback=gone=true;await tap();await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,USED_UP);await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('used-up');fallback=gone=false;
   await page.locator('#talk-view [data-talk-close]').click();

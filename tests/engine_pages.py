@@ -52,6 +52,11 @@ PAGES = {
       setTimeout(() => { throw new Error('it fell over') })</script>'''),
     '/tabs': page('Tabs', '<h1>Tabs</h1><a href="/next" target="_blank">In a new tab</a> <button onclick="window.open(\'/plain\')">Pop up</button>'),
     '/files': page('Files', f'<h1>Files</h1><a href="/report.csv" download>Get the report</a><button type="button" onclick="f.click()">Add a file</button><input id="f" type="file" style="display:none" onchange="say(\'got \' + this.files[0].name)">{SAID}'),
+    '/steps': page('Steps', f'<h1>Order</h1><button id="b" onclick="step()">Next</button>{SAID}', '''
+let n = 0; function step() { n++; if (n === 3) return say('ordered'); say('step ' + n); if (n === 2) b.textContent = 'Place order'; }'''),
+    '/rows': page('Rows', f'<h1>Files</h1><table><tr><td id="x">March invoice</td><td><button onclick="say(\'opened \' + x.textContent)">Edit</button></td></tr></table><button onclick="x.textContent = \'June contract\'">Newest first</button>{SAID}'),
+    '/chat': page('Chat', f'<h1>Chat</h1><input id="m" aria-label="Message" onkeydown="if (event.key === \'Enter\') say(\'sent \' + m.value)"><input id="s" aria-label="Search people" onkeydown="if (event.key === \'Enter\') say(\'found \' + s.value)"><button onclick="say(\'emoji\')">Emoji</button>{SAID}'),
+    '/news': page('News', f'<h1>News</h1><button onclick="say(\'ok\')">Go on</button>{SAID}', "fetch('/hang');"),
     '/moving': page('Moving', f'''<h1>Moving</h1><div style="position:relative;height:120px"><button id="b" style="position:absolute;left:0" onclick="say('caught')">Catch me</button></div>
       <button id="late" disabled onclick="say('late')">Late</button><div id="r"></div>{SAID}''', '''
       let x = 0; const go = setInterval(() => { b.style.left = (x += 12) + 'px'; if (x > 400) clearInterval(go); }, 16); setTimeout(() => { late.disabled = false; }, 700);

@@ -70,11 +70,10 @@ def first_names(db, words):
     firsts = {word: folded[0] for word in words if (folded := graph.name_words(word))}
     looked, there = set(firsts.values()), set()
     if looked:
-        for (name,) in db.execute("SELECT name FROM graph_nodes WHERE kind='person'"):
-            plain = str(name or '')
-            # the usual name, letters and spaces only: folding it changes its case and nothing else
-            if plain.isascii() and plain.replace(' ', '').isalpha() and not any(w in plain.lower() for w in looked):
-                continue
+        # the usual name (letters and spaces only: folding it changes its case and nothing else) that begins with none of them is
+        # passed over in the database, where many thousands of names take no turn from the app's other threads
+        for (name,) in db.execute("""SELECT name FROM graph_nodes WHERE kind='person' AND (name GLOB '*[^A-Za-z ]*'
+                                     OR lower(substr(ltrim(name),1,instr(ltrim(name)||' ',' ')-1)) IN (SELECT value FROM json_each(?)))""", (json.dumps(sorted(looked | {'ext', 'external'})),)):  # person_name leaves those two out
             there.update(graph.name_words(name)[:1])
     return [word for word, first in firsts.items() if first in there]
 

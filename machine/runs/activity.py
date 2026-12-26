@@ -16,6 +16,10 @@ Per day:
 - chat: Change and chat messages
 - visits: dashboard page loads
 - active_hours: hours with the dashboard open (distinct)
+- closed_itself: to-dos The Machine closed without the owner (it looked done, it lapsed, its reply came)
+- opened_again: of those, the ones the owner opened again, on the day they did: closed too early
+- done_after_writing, open_after_writing: to-dos the owner closed, or left open, after writing in their conversation
+  themselves: finished ones a review may have missed (machine/runs/after_writing.py)
 
 Counted from what the app keeps anyway (decisions, the outbox) plus a small local table of distinct marks (seen) for
 what it does not: which to-dos were on screen or opened, page loads and active hours. Those marks hold an id only
@@ -35,6 +39,7 @@ import datetime as dt
 import uuid
 from machine import todo_states
 from machine.kinds import SEND
+from machine.runs import after_writing
 from machine.store import decision_rows
 
 DAYS = 7
@@ -45,13 +50,18 @@ CHOICES = {'accept': 'do_it', 'prepare_next': 'do_it', 'send': 'send', 'complete
            'snooze': 'snoozed', 'other': 'chat'}
 OWNER_SOURCES = ('dashboard', 'telegram')
 SEND_KINDS = SEND
-KINDS = ('shown', 'opened', 'do_it', 'send', 'sent', 'done', 'dismissed', 'snoozed', 'chat', 'visits', 'active_hours')
+KINDS = ('shown', 'opened', 'do_it', 'send', 'sent', 'done', 'dismissed', 'snoozed', 'chat', 'visits', 'active_hours', 'closed_itself', 'opened_again',
+         'done_after_writing', 'open_after_writing')
 SHOWN = f"status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND (deliver_after IS NULL OR deliver_after<=?)"
 USED = 'owner_used'  # milestones row: the hour the owner last had the dashboard on screen (Store.note_activity)
 HANDLED = ('accept', 'prepare_next', 'send', 'complete', 'reject', 'snooze')
 # A decision by the owner: a source decision_rows reads as theirs, or one of their connected AIs ('ai:<connection>')
 BY_OWNER = '(source IN (%s) OR source LIKE \'ai:%%\')' % ','.join(
     repr(s) for s, (actor, _) in decision_rows.SOURCES.items() if actor == decision_rows.OWNER)
+
+# What closed a to-do without anyone's word for it: not the owner's own in its chat (surface), nor a teammate or a connected AI
+ITSELF = (decision_rows.RULE, decision_rows.MODEL, decision_rows.MACHINE)
+CLOSES, OPENS = ('complete', 'reject'), ('undo', 'reopen')
 
 
 def ensure(db):
@@ -113,6 +123,22 @@ def owner_dates(db, tables):
     return {'last_used_at': pick(used + handled), 'last_todo_handled_at': pick(handled)}
 
 
+def closed_itself(db, since):
+    """[(when, kind)] of closed_itself and opened_again since then. A to-do's last closing before it was opened again says who closed it."""
+    out, last = [], {}
+    marks = lambda values: ','.join('?' * len(values))  # noqa: E731
+    for todo, choice, actor, surface, at in db.execute(
+            f'SELECT suggestion_id,choice,actor,surface,created_at FROM decisions WHERE choice IN ({marks(CLOSES + OPENS)}) AND suggestion_id IN '
+            f'(SELECT suggestion_id FROM decisions WHERE created_at>=? AND choice IN ({marks(CLOSES + OPENS)})) ORDER BY created_at,rowid', (*CLOSES, *OPENS, since, *CLOSES, *OPENS)):
+        if choice in CLOSES:
+            last[todo] = actor in ITSELF and surface != 'chat'
+            if last[todo]:
+                out.append((at, 'closed_itself'))
+        elif last.pop(todo, False) and actor == decision_rows.OWNER:
+            out.append((at, 'opened_again'))
+    return out
+
+
 def report(db, tz, current):
     """{'days': [{'day': 'YYYY-MM-DD', <kind>: int, ...}, ...], 'owner': owner_dates()}: the last DAYS local days up to
     today, oldest first."""
@@ -133,6 +159,12 @@ def report(db, tz, current):
         for choice, at in db.execute('SELECT choice,created_at FROM decisions WHERE created_at>=? AND source IN (%s) AND choice IN (%s)'
                                      % (','.join('?' * len(OWNER_SOURCES)), ','.join('?' * len(CHOICES))), (since, *OWNER_SOURCES, *CHOICES)):
             add(at, CHOICES[choice])
+        if {'actor', 'surface'} <= {r[1] for r in db.execute('PRAGMA table_info(decisions)')}:
+            for at, kind in closed_itself(db, since):
+                add(at, kind)
+            if {'events', 'ref_suggestion_events', 'action_jobs'} <= tables:
+                for at, kind in after_writing.counted(db, since, current):
+                    add(at, kind)
     if 'action_jobs' in tables:
         for (at,) in db.execute("SELECT updated_at FROM action_jobs WHERE status='sent' AND updated_at>=? AND json_extract(payload,'$.kind') IN (%s)"
                                 % ','.join('?' * len(SEND_KINDS)), (since, *SEND_KINDS)):

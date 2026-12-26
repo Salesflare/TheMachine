@@ -1,6 +1,7 @@
 """How far The Machine's own ChatGPT sign-in is with taking over from OpenClaw, and when the dashboard's card about it comes
 back after Later (machine/app/chatgpt_own.py)."""
 import datetime as dt
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -57,6 +58,33 @@ class Move(unittest.TestCase):
                                  ({'chatgpt': False, 'plan': 'free'}, 'sign_in'), (None, 'sign_in')):
                 self.app.model_status = status
                 self.assertEqual(((self.app.chatgpt_own_view() or {}).get('move'), self.move(moves, **view)), (move, move), status)
+
+    def test_on_included_ai_it_is_asked_as_the_backup(self):
+        """Only where the hosting service says so and OpenClaw has their ChatGPT sign-in; once signed in nothing is switched."""
+        folder = Path(self.app.store.path).parent
+        def config(main='included/gpt-6-luna', mode='oauth', **more):
+            path = folder / 'openclaw.json'
+            path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': main}}}, 'auth': {'profiles': {'openai:a': {'provider': 'openai', 'mode': mode}} if mode else {}}}))
+            return {**HOSTED, chatgpt_own.MOVES: True, 'openclaw_config': str(path), **more}
+        out = {'offered': True, 'signed_in': False, 'plan': False, 'background': False, 'ended': False}
+        def shown(settings, view=out):
+            self.app.config = settings
+            with mock.patch.object(own, 'status', lambda _: {'offered': True, **view}):
+                found = self.app.chatgpt_own_view()
+            return found and (found['move'], found['backup'])
+        with mock.patch.object(own, 'can_sign_in', lambda _: True):
+            self.assertEqual(shown(config()), ('sign_in', True))
+            self.assertIsNone(shown(config(mode=None)))       # no ChatGPT there: nothing to be a backup
+            self.assertIsNone(shown(config(mode='api_key')))
+            self.assertIsNone(shown({**config(), chatgpt_own.MOVES: False}))
+            self.assertIsNone(shown({**config(), 'chatgpt_own_hosted': False}))
+            self.assertEqual(shown(config(main='openai/gpt-6.2-sol')), ('sign_in', False))  # it took over, or was chosen
+            self.family = True
+            for change, move in (({}, None), ({'background': False}, None), ({'answered': False}, 'answer')):
+                self.assertEqual(shown(config(), {**READY, **change}), (move, True))
+            self.assertEqual(shown({**config(mode=None), 'openclaw_off': True}, READY), (None, True))
+        self.app.config = config()
+        self.assertEqual(self.act(out, background=True), (True, chatgpt_own.BACKUP))
 
     def test_turned_down_puts_the_card_away_for_good(self):
         self.app.config = {**HOSTED, chatgpt_own.MOVES: True}
