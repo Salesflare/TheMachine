@@ -645,6 +645,12 @@ class ActionRunsApp:
                 try:
                     with cpu.step('style'):self.style_step()
                 except Exception as error:LOG.error('style learning error=%s',type(error).__name__)
+            elif self.__dict__.get('briefing_first') and self.background_gap():
+                try:
+                    with cpu.step('briefing'):self.meeting_prep_step()  # a briefing waited for the gap between background turns: it is open
+                except Exception as error:
+                    self.briefing_first = False
+                    LOG.warning('meeting prep step error=%s',type(error).__name__)
             if time.monotonic() - followed >= 300:
                 followed = time.monotonic()
                 try:
