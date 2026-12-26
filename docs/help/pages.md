@@ -27,6 +27,10 @@ Say what to change in the same field: "last 90 days", "put the table first", "dr
 - **Tables**: tap a cell in one made from your messages to correct it. Your version stays.
 - **Order**: say "sort by date". Newest comes first, or soonest first when everything is still to come. Say "oldest first" to turn it around.
 
+**Brands in AI answers** and **By AI model** show the average of the period you picked, and whether that went up or down from the period before. With too few days for a fair comparison, the cell says so. A service that gives only its latest number per AI model shows just that.
+
+When nothing changes, the field says why: the page shows it already, a page can't do that (and what it can do), or what it found nothing about.
+
 Every change has **Undo**. If something takes too long or fails, nothing changes and your sentence stays in the field, so you can try again.
 
 ## Where it comes from

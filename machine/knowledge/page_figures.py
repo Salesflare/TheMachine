@@ -11,8 +11,14 @@ from i18n import t
 from machine import kinds, names, services
 from machine import connection_state
 
-ITEM = re.compile(r'(.+?) \(?(-?\d[\d,]*(?:\.\d+)?)(%?)(?: ([^()]*))?\)?')  # "Oak 12.3%", "oak.example (6,246 answers)"
+# A list is read by its label and by how that label's numbers are written, as a name can have digits, commas and brackets of its own:
+# in "Oak 365 45.0%, Rule 1, Inc 9.0%" only a number with one decimal, and the sign the line ends with, is a share.
+SHARES = ('Competitors', 'By AI model')
+COUNTS = ('Most cited sources', 'Top searches', 'Top pages')
+SHARE = r'(.+?) (\d[\d,]*\.\d){}(?:, |$)'
+COUNT = re.compile(r'(.+?) \((\d[\d,]*) ([^()]*)\)(?:, |$)')  # "oak.example (6,246 answers)"
 ONE = re.compile(r'(-?\d[\d,]*(?:\.\d+)?)(%?)(?: .*)?')  # "12.3% (mentioned in 14 of 138 AI answers)", "42.3 of 100"
+WHOLE = 100  # a share or a score above it can't be right: left out
 MOST = 16  # rows in a table of a page
 LOWER = ('average_rank', 'average_position')  # numbers that are better when lower
 
@@ -28,22 +34,40 @@ RECORDS = tuple(s for s in SERVICES if not SUMMARY & set(kinds_of(s)))
 
 def lines(body):
     """[(label, [(name, number, unit)], what the numbers count)] of a row's lines; one number on its own has the name None.
-    Other lines are skipped."""
+    Other lines are skipped, and so is a share above the whole."""
     out = []
     for line in str(body or '').splitlines():
         label, _, rest = line.partition(': ')
-        one, found, part, counted = ONE.fullmatch(rest), [], '', ''
-        if one and ', ' not in rest.split(' (')[0]:
-            found = [(None, float(one[1].replace(',', '')), one[2])]
+        label, counted, shares = label.strip()[:80], '', True
+        if label.startswith(SHARES):
+            unit = '%' if rest.endswith('%') else ''
+            found = [(name, value, unit) for name, value in listed(re.compile(SHARE.format(unit)), rest)]
+        elif label.startswith(COUNTS):
+            items = listed(COUNT, rest)
+            found, shares, counted = [(name, value, '') for name, value, _ in items], False, items[-1][2] if items else ''
         else:
-            for piece in rest.split(', '):
-                part = f'{part}, {piece}' if part else piece  # a name with a comma in it goes on in the next piece
-                item = ITEM.fullmatch(part)
-                if item:
-                    found.append((item[1], float(item[2].replace(',', '')), item[3]))
-                    part, counted = '', item[4] or ''
-        if label and found and not part:
-            out.append((label.strip()[:80], found, counted))
+            one = ONE.fullmatch(rest)
+            found = [(None, number(one[1]), one[2])] if one and ', ' not in rest.split(' (')[0] else []
+            shares = bool(found) and (found[0][2] == '%' or ' of 100' in rest)
+        found = [f for f in found if not shares or f[1] <= WHOLE]
+        if label and found:
+            out.append((label, found, counted))
+    return out
+
+
+def number(text):
+    return float(text.replace(',', ''))
+
+
+def listed(item, rest):
+    """[(name, number, ...)] of a list whose items all look like `item`; none when a part of it doesn't."""
+    out, at = [], 0
+    while at < len(rest):
+        found = item.match(rest, at)
+        if not found:
+            return []
+        out.append((found[1], number(found[2]), *found.groups()[2:]))
+        at = found.end()
     return out
 
 
@@ -81,7 +105,8 @@ def stored(app, db, account, withheld):
 
 def brand_source(service, account, brand, rows, several, asked=None):
     """What one brand of a service has: its numbers by day, next to the competitors', and its tables."""
-    prefix, metrics, first, models, cited = f'{service}/{brand}/', {}, None, None, None
+    prefix, metrics, first, cited = f'{service}/{brand}/', {}, None, None
+    models, latest = {}, None  # per AI model: its numbers by day, and only the last ones of a service that gives no days
     tops = {}  # a site's top searches and pages (connectors/search_console.py)
     for row in rows:
         day = row['occurred_at'][:10]
@@ -90,7 +115,7 @@ def brand_source(service, account, brand, rows, several, asked=None):
             if cited:
                 last = (row['metadata']['from'], row['metadata'].get('to') or day)
             tops = {label: values for label, values, _ in lines(row['body']) if label in ('Top searches', 'Top pages')} or tops
-            models = models or next((v for label, v, _ in lines(row['body']) if label.startswith('By AI model')), None)
+            latest = latest or next((v for label, v, _ in lines(row['body']) if label.startswith('By AI model')), None)
             continue
         for label, values, _ in lines(row['body']):
             if values[0][0] is None:
@@ -102,16 +127,20 @@ def brand_source(service, account, brand, rows, several, asked=None):
                 for name, value, _ in values:
                     metrics[first]['series'].setdefault(name, []).append([day, value])
             elif label.startswith('By AI model'):
-                models = values
+                for name, value, _ in values:
+                    models.setdefault(name, []).append([day, value])
     if not metrics:
         return None
     tables = {}
     main = metrics[first]
     main['series'] = dict(sorted(main['series'].items(), key=lambda s: (s[0] != brand, -s[1][-1][1])))
+    compared = [t('{}, average', main['name']), t('Against the period before')]
     if len(main['series']) > 1:
-        tables[prefix + 'brands'] = dict(name=t('Brands in AI answers'), columns=[t('Brand'), main['name'], t('Change')], rows=lambda days: against(main, brand, days))
+        tables[prefix + 'brands'] = dict(name=t('Brands in AI answers'), columns=[t('Brand'), *compared], rows=lambda days: against(main, main['series'], days, brand), compares=True)
     if models:
-        tables[prefix + 'models'] = dict(name=t('By AI model'), columns=[t('AI model'), main['name']], rows=lambda days: [[n, shown(v, u)] for n, v, u in models[:MOST]], fixed=True, top=8)
+        tables[prefix + 'models'] = dict(name=t('By AI model'), columns=[t('AI model'), *compared], rows=lambda days: against(main, models, days), compares=True, top=8)
+    elif latest:
+        tables[prefix + 'models'] = dict(name=t('By AI model'), columns=[t('AI model'), main['name']], rows=lambda days: [[n, shown(v, u)] for n, v, u in latest[:MOST]], fixed=True, top=8)
     if cited:
         days = (dt.date.fromisoformat(last[1]) - dt.date.fromisoformat(last[0])).days + 1
         count = t('Answers citing it, last {} days', days) if 'answer' in cited[1] else t('Citations, last {} days', days)
@@ -140,12 +169,17 @@ def weakest(listed, readings, days):
     return [[q['text'], shown(share, '%'), ', '.join(q['rivals'][:3])] for share, q in sorted(found, key=lambda f: (f[0], f[1]['text']))][:MOST]
 
 
-def against(metric, own, days):
+def against(metric, series, days, own=None):
+    """[name, its average over the days, how that moved from as many days before], the best first. own: the brand whose moves are good or bad;
+    without one all of them are."""
     from machine.knowledge import page_shape
-    newest = max(s[-1][0] for s in metric['series'].values())
-    rows = [(s[-1][1], n, page_shape.change(s, days)) for n, s in metric['series'].items() if s[-1][0] == newest]
-    return [[n, shown(v, metric['unit']), [*c, metric['unit'], metric['good'] if n == own else ''] if c else ''] for v, n, c in
-            sorted(rows, key=lambda r: r[0], reverse=metric['good'] == 'up')][:MOST]
+    newest, rows = max(s[-1][0] for s in series.values()), []
+    for name, points in series.items():
+        now, before, fair = page_shape.averages(points, newest, days)
+        if now is not None:
+            good = metric['good'] if own in (None, name) else ''
+            rows.append((now, name, [before, now, days, metric['unit'], good] if fair else t('Too few days to compare')))
+    return [[name, shown(now, metric['unit']), moved] for now, name, moved in sorted(rows, key=lambda r: r[0], reverse=metric['good'] == 'up')][:MOST]
 
 
 def connected(app, db, withheld):

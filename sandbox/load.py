@@ -248,7 +248,7 @@ def load_pages(store, config, base):
     config.update(living_pages=True, goal_experiments=True)
     account = dict(rankshift.SETUP['account'], boundary='work:Lumen Labs')
     config['accounts'].append(account)
-    own, brands = 'Lumen Labs', {'Lumen Labs': (24, 9), 'Harbor Desk': (37, 46), 'Finch CRM': (31, 26), 'Tidewell': (11, 17), 'Marlow': (10, 8)}
+    own, brands = 'Lumen Labs', {'Lumen Labs': (24, 9), 'Harbor Desk': (37, 46), 'Finch CRM': (31, 26), 'Tidewell': (11, 17), 'Marlow 365': (10, 8)}
     day = lambda back: (base.date() - dt.timedelta(days=back)).isoformat()
     wave = lambda i, n: 2.6 * math.sin(i / 3.1 + 2 * n) + 1.9 * math.sin(i / 1.3 + 5 * n)
     events = []

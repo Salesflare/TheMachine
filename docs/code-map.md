@@ -224,7 +224,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     on it is edited. `note_pages.sync` keeps them under Trips and Events, with what an owner changed before on top.
     With `living_pages` on, `living_action` answers the Pages tab (`dashboard/pages.js`, `pages-blocks.js`, `pages-change.js`)
     and the routine clock runs `living_tick`: a page that waited for a service, a table whose messages changed. A page
-    keeps what to show, never the numbers; a tap and a sentence both become `page_shape` operations, checked in code, with Undo. The model gets the latest numbers to pick with; the words it writes hold none of them.
+    keeps what to show, never the numbers; a tap and a sentence both become `page_shape` operations, checked in code, with Undo. The model gets the latest numbers to pick with; the words it writes hold none of them. Why a sentence changed nothing (`living_pages.why`) is checked in code before the page says it. `page_figures.lines` reads a list by its label and how that label's numbers are written: a connector that writes a new list adds its label there.
     The Notes feature is gone: its rows stay in the database untouched (other kinds in `note_pages`, and the tables
     `note_pages.KEPT_SCHEMA` still makes), no code reads or writes them, and the full export still has them.
     Trips: the mail source reads a confirmation's schema.org reservations, JSON-LD or microdata (`machine/meetings/bookings.py`), into the message's sealed
