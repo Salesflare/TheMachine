@@ -285,7 +285,7 @@ class Runner:
                 left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
                 out = steering.gone_out(db, run.job) if left else ()
             for ident, text in left:
-                run.told_now[ident] = codes.clean(run, steering.words(text + self.app.message_files(ident, run.job), out))
+                run.told_now[ident] = codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out))
                 self.engine_of(run).send({'type': 'tell', 'run': run.job, 'text': run.told_now[ident]})
 
     def read_now(self, run, items):

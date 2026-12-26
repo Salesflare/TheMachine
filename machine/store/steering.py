@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from machine import feature_flags
+from machine import feature_flags, talk_live
 from machine.chat import chat_draft, chat_ms
 from machine.runs import run_record
 
@@ -83,16 +83,17 @@ def gone_out(db, job_id):
     return found
 
 
-def words(text, out=()):
-    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', '', text)))
+def words(ident, text, out=()):
+    asked = talk_live.RELAY_NOTE if ident.startswith(talk_live.RELAY_PREFIX) else ''  # the voice waits for the answer
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, text)))
 
 
 def states(db, config, suggestion_id):
     """{decision id: {'steer': 'waiting'} or {'steer': 'read', 'read_at'}} of the messages sent while a run worked, for the chat."""
     if not on(config):
         return {}
-    job = db.execute("SELECT decision_id FROM preparations WHERE suggestion_id=? AND status IN ('queued','starting')", (suggestion_id,)).fetchone()
-    found = {r[0]: {'steer': 'waiting'} for r in run_record.unread(db, suggestion_id) if not job or r[0] != job[0]}
+    begins = db.execute("SELECT 1 FROM preparations WHERE suggestion_id=? AND status IN ('queued','starting')", (suggestion_id,)).fetchone()  # with all of them
+    found = {} if begins else {r[0]: {'steer': 'waiting'} for r in run_record.unread(db, suggestion_id)}
     for ident, at in db.execute("SELECT t.decision_id,t.at FROM run_turns t JOIN decisions d ON d.id=t.decision_id JOIN preparation_runs r ON r.job_id=t.run_id "
                                 "WHERE t.suggestion_id=? AND t.role='owner' AND d.created_at>r.started_at", (suggestion_id,)):  # one that began it was there first
         found[ident] = {'steer': 'read', 'read_at': chat_ms(at)}

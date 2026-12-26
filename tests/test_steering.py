@@ -2,15 +2,20 @@
 scripted model: read before its next question, nothing changed or saved while it waits, never lost at the run's end, nothing done twice."""
 import json
 import threading
+import time
 import unittest
 from unittest import mock
 
 import test_unread_words
+from machine import talk_live
+from machine.chat import unseen_draft
 from machine.runs import run_record
 from machine.store import steering
+from timeutil import now
 from test_own_loop import calls, says
 
 FIRST, SECOND = test_unread_words.FIRST, test_unread_words.SECOND
+NOT_SEEN = 'the owner has not seen this draft before their latest message'
 
 
 class Steered(test_unread_words.UnreadWords):
@@ -188,6 +193,14 @@ class IntoTheRun(Steered):
         self.assertEqual(set(self.heard()[-1]), {FIRST, SECOND})
         self.assertEqual(self.steers(), [])  # that run began with them
 
+    def test_two_on_a_to_do_that_rests_wait_for_nothing(self):
+        app = self.todo(self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        self.says_now(FIRST, SECOND)
+        self.assertEqual(self.steers(), [])
+        self.to_the_end(app)
+        self.assertEqual((set(self.heard()[-1]), self.steers()), ({FIRST, SECOND}, []))
+
     def test_the_chat_says_which_it_read_and_where(self):
         seen = []
 
@@ -207,14 +220,41 @@ class IntoTheRun(Steered):
             owner, _ = self.on.card_chat_service(db, self.sid)
         return next(i for i in owner if i.get('text') == FIRST)
 
-    def test_send_it_is_checked_against_the_message_it_read(self):
-        from machine.chat import unseen_draft
-        app = self.todo(self.look(1), self.look(2, 'Send it.'), self.look(3, 'But make it shorter.'), self.notes_it)
+    def test_send_it_goes_by_the_draft_as_it_stood_when_they_wrote_it(self):
+        """The check of a send is today's (chat.unseen_draft): it goes by the newest message the run has read."""
+        why = {}
+
+        def can(at):
+            with self.on.store.connect() as db:
+                why[at] = unseen_draft(db, self.sid, 'r1', db.execute('SELECT job_id FROM preparations').fetchone()[0])
+
+        def drafted(handler, body):
+            with self.on.store.connect() as db:
+                db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({'kind': 'email', 'revision': 'r1', 'to': ['a@example.com'], 'body': 'Hi'}), self.sid))
+                db.execute("INSERT INTO draft_saves(suggestion_id,revision,saved_at) VALUES(?,'r1',?)", (self.sid, now()))
+            can('before a word')
+            self.says_now('Send it.')
+            can('unread')
+            self.on.own_loop().tell_runs()
+            return [calls('events', 1, ids=[1], account_ids=['all'])]
+
+        def read(handler, body):
+            for _ in range(200):  # the engine says what it asks and asks at once; a call of the model's comes after it either way
+                if self.steers() == ['read']:
+                    break
+                time.sleep(0.01)
+            can('read')
+            with self.on.store.connect() as db:
+                db.execute("UPDATE draft_saves SET saved_at=? WHERE revision='r1'", (now(),))
+            can('changed since')
+            return self.notes_it(handler, body)
+        app = self.todo(drafted, read)
         self.to_the_end(app)
-        with app.store.connect() as db:
-            job, now_for = db.execute('SELECT job_id,decision_id FROM preparations').fetchone()
-            self.assertEqual(now_for, 'chat-1')
-            self.assertEqual(unseen_draft(db, self.sid, 'made-up', job), 'this draft is new or changed in this turn')
+        self.assertEqual({at: no or '' for at, no in why.items()}, {'before a word': NOT_SEEN, 'unread': NOT_SEEN, 'read': '', 'changed since': NOT_SEEN})
+
+    def test_one_said_in_talk_is_answered_for_the_voice(self):
+        self.assertIn(talk_live.RELAY_NOTE, steering.words('chat-talk-1', FIRST))
+        self.assertNotIn(talk_live.RELAY_NOTE, steering.words('chat-1', FIRST))
 
     def test_what_went_out_meanwhile_is_said(self):
         app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)
