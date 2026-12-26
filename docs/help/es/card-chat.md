@@ -1,77 +1,81 @@
 ---
 title: Chat de tareas
 area: cards
-summary: Pregunta sobre una tarea o cambia su borrador en un chat vinculado a esa tarea.
+summary: Pregunta sobre una tarea o cambia su borrador en un chat asociado a esa tarea.
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: af7818c7086bc219
+translated: affe3155af9829b0
 ---
-## Abrir
+## Ábrelo
 
-Pulsa **Chat** en la tarea o selecciónala en la lista de la barra lateral. Pulsa o haz clic en el título para editarlo.
+Pulsa **Chat** en la tarea o selecciónala en la lista de la barra lateral. Si pulsas o haces clic en el título, podrás editarlo.
 
-Las tareas que permiten elegir una opción para cada elemento, como **Mantener** o **Cancelar** para cada suscripción, también muestran esas opciones en el chat.
+Si una tarea tiene opciones para cada elemento, como **Mantener** o **Cancelar** en cada suscripción, también aparecerán en su chat.
 
 ## Correos en el chat
 
-Cada correo muestra solo lo nuevo. Los mensajes anteriores que cita se agrupan bajo **Mensajes anteriores**. **Leer el hilo** abre los correos completos.
+Cada correo muestra solo lo nuevo. Los mensajes anteriores que cita se pliegan bajo **Mensajes anteriores**. **Leer el hilo** abre los correos completos.
 
 ## Qué ha hecho
 
-Mientras trabaja, aparecen puntos suspensivos en el chat y el botón Enviar se sustituye por **Detener**. Si la respuesta tarda, junto a los puntos se muestra cuánto tiempo lleva esperando y el motivo de la espera cuando la IA está ocupada. Si usa el navegador, también aparece una pequeña imagen de la página.
+Mientras trabaja, aparecen puntos animados en el chat y **Detener** sustituye a Enviar. Si la respuesta tarda, junto a los puntos se muestra cuánto tiempo lleva y por qué está esperando cuando la IA está ocupada. Cuando usa el navegador, también aparece una pequeña imagen de la página.
 
-Lo que hace en cada ejecución aparece en una sola línea discreta con un recuento, como «Ha comprobado 12 cosas». Ábrela para ver cada tipo de paso una sola vez, con el número de veces que se ha repetido: «Ha usado el navegador en example.com · 7». Indica el sitio, nunca la dirección, un comando o un archivo.
+Lo que hace en cada ejecución se muestra en una sola línea discreta que va sumando acciones, como «Ha comprobado 12 elementos». Ábrela para ver cada tipo de paso una vez y cuántas veces se ha realizado: «Ha usado el navegador en example.com · 7». Indica el sitio, nunca la dirección, un comando o un archivo.
 
-Con Claude Code, los pasos no aparecen en el chat mientras trabaja. En su lugar, junto a los puntos suspensivos aparece el paso más reciente, como «Está leyendo el correo».
+Con Claude Code, los pasos no aparecen en el chat mientras trabaja. En su lugar, el último paso aparece junto a los puntos animados, por ejemplo, «Está leyendo el correo».
 
-Cuando se detiene para preguntarte algo, la pregunta también aparece en una línea discreta, como «Ha preguntado: ¿Lo envío hoy o el lunes?». Debajo, tu mensaje solo muestra tu respuesta.
+Cuando se detiene para preguntarte algo, la pregunta también aparece en una línea discreta, como «Ha preguntado: ¿Lo envío hoy o el lunes?». Debajo, tu mensaje solo muestra la respuesta.
 
-Los aplazamientos seguidos de Todoist, TickTick, Microsoft To Do o Google Tasks aparecen en una sola línea del chat. Ábrela para ver la hora y el origen de cada uno.
+Las posposiciones consecutivas de Todoist, TickTick, Microsoft To Do o Google Tasks aparecen en una sola línea del chat. Ábrela para ver la hora y el origen de cada una.
 
 ## Qué puedes preguntar
 
-Antes de escribir, el chat puede ofrecerte hasta tres sugerencias basadas en esta tarea, como «Propón el martes a las 10:00». Al pulsar una, aparece en el cuadro de mensaje para que la envíes o la cambies. Si no hay ninguna sugerencia concreta que encaje, no aparece ninguna.
+Antes de escribir, el chat puede ofrecer hasta tres sugerencias basadas en esta tarea, como «Propón el martes a las 10:00». Al tocar una, se añade al cuadro de mensaje para que la envíes o la cambies. Si no hay ninguna sugerencia concreta que encaje, no aparecerá ninguna.
 
 - Sobre el hilo, las personas o el contexto: «¿Qué pidieron la última vez?»
 - Para cambiar el borrador: «Hazlo más corto» o «Menciona la nueva fecha».
 
-Una pregunta recibe respuesta y no modifica el borrador. Para enviar, usa los botones de la tarea: el chat nunca envía un borrador en la misma respuesta en que lo ha redactado. Los cambios que pidas y que no lleguen a nadie más, como corregir un documento, se hacen al momento, sin pedirte una confirmación adicional. Cualquier cosa que vaya más allá de lo que has pedido espera tu visto bueno. Una tarea con más de un paso sigue abierta hasta que se completen todos.
+Una pregunta recibe una respuesta y no modifica el borrador. La respuesta se muestra en el idioma en que escribes, aunque el panel esté en otro idioma. Si solo escribes unas pocas palabras, puede responder en el idioma del panel.
 
-Si tu Machine ya ha enviado una respuesta al mismo correo desde la misma cuenta y a las mismas personas, incluidas las de Cc y Cco, se muestra **Ya se respondió** y cuándo. Abre el enlace para consultar la tarea anterior. Aún puedes enviar un seguimiento. Que el asunto coincida, por sí solo, nunca muestra este aviso.
+Posponer o cambiar el nombre de la tarea, o convertirla en una rutina, tampoco modifica el borrador. Se conserva hasta que lo envíes, digas que no lo quieres o se complete la tarea. Si hay dos borradores listos, cambiar uno conserva el otro, a menos que pidas omitirlo.
 
-Pulsa **Cancelar** junto a **Esperando para enviar** para detener un mensaje aprobado. Se queda como borrador en la tarea. Pulsa **Editar** para volver a abrirlo. Cuando el mensaje muestra **Enviando…**, ya no puedes cancelarlo desde aquí.
+Para enviar, usa los botones de la tarea: el chat nunca envía un borrador en la misma respuesta en que lo redacta. Si pides un cambio que no afecta a nadie más, como limpiar un documento, se aplica de inmediato, sin pedirte un visto bueno adicional. Cualquier cosa que exceda lo que pediste espera tu visto bueno. Una tarea con más de un paso sigue abierta hasta que se completen todos.
 
-Al responder y posponer un hilo de Outlook, la tarea muestra **Enviando…** y **Comprobando que se envió…** mientras Outlook confirma la respuesta. No puedes editarla durante la comprobación. Si Outlook no la confirma, el hilo no se pospone. Comprueba Outlook antes de volver a enviar.
+Si tu Machine ya respondió al mismo correo desde la misma cuenta y a las mismas personas, incluidos Cc y Bcc, **Ya respondió** indica cuándo. Abre el enlace para consultar la tarea anterior. Aún puedes enviar un seguimiento. Que solo coincida el asunto nunca hará que aparezca el aviso.
 
-En un ordenador, pulsa Intro o Ctrl+Intro (Cmd+Enter en un Mac) para enviar y Mayús+Intro para empezar una línea nueva. En el móvil, usa el botón de enviar.
+Elige **Cancelar** junto a **Esperando para enviar** para detener un mensaje aprobado. Se conserva como borrador en la tarea. Elige **Editar** para volver a abrirlo. Cuando el mensaje muestre **Enviando…**, ya no podrás cancelarlo desde aquí.
+
+Al responder a un hilo de Outlook y posponerlo, la tarea muestra **Enviando…** y **Comprobando que se envió…** mientras Outlook confirma la respuesta. No puedes editarla durante la comprobación. Si Outlook no puede confirmarla, el hilo no se pospone. Comprueba Outlook antes de volver a enviar.
+
+En un ordenador, pulsa Intro o Ctrl+Intro (Cmd+Intro en un Mac) para enviar y Mayús+Intro para empezar una línea nueva. En un móvil, usa el botón de enviar.
 
 ## Si algo no está bien
 
-Dilo en el chat, por ejemplo: «No es el director general» o «Dejó la empresa». La Machine lo corrige en el origen: un cargo, una empresa, un título, la fase de un proyecto, el proyecto de la tarea o una regla que ha aprendido. El chat muestra qué ha cambiado, como «Corregido: el cargo de Sam es director de ventas, según su firma de correo», junto a **Deshacer**. Deshacer restaura el valor anterior, salvo que haya cambiado desde entonces.
+Dilo en el chat, por ejemplo: «No es el director ejecutivo» o «Ya no trabaja en la empresa». La Machine lo corrige en el origen: un cargo, una empresa, un título, la fase de un proyecto, el proyecto de la tarea o una regla que haya aprendido. El chat muestra qué ha cambiado, como «Corregido: el cargo de Sam es director de ventas, según su firma de correo», junto con **Deshacer**. Al deshacer, se restaura el valor anterior, a menos que haya cambiado desde entonces.
 
-Los otros borradores basados en el valor incorrecto se vuelven a redactar, de uno en uno. En su chat aparece **Rehaciendo el borrador tras una corrección**. Los borradores que hayas editado o aprobado, y los que estén enviándose, no cambian. La respuesta indica cuántos hay de cada tipo.
+Los demás borradores basados en el valor incorrecto se vuelven a redactar, de uno en uno. En sus chats aparece **Volviendo a redactar el borrador tras una corrección**. Los borradores que hayas editado o aprobado, y los que estén a punto de enviarse, no cambian. La respuesta indica cuántos hay de cada tipo.
 
-En una página de GBrain, solo cambia la sección propia de The Machine. Lo que escribiste ahí se mantiene. Si no puede saber de dónde procede algo, lo aprende de tu nota.
+En una página de GBrain, solo cambia la sección de The Machine. Lo que hayas escrito ahí se conserva. Si no puede determinar de dónde procede algo, lo aprende de tu nota en su lugar.
 
 ## Modelo y razonamiento
 
-Debajo del cuadro de mensaje, el chat muestra el modelo y el nivel de razonamiento, como «GPT-6.2 Sol» y «Razonamiento bajo». Pulsa cualquiera para elegir otro solo para este chat. Los chats nuevos usan lo que hayas elegido en **Ajustes**, **Modelo** (consulta [Modelo](model.md)).
+Debajo del cuadro de mensaje, el chat muestra el modelo y el nivel de razonamiento, por ejemplo, «GPT-6.2 Sol» y «Razonamiento bajo». Toca cualquiera de los dos para elegir otro solo para este chat. Los chats nuevos usan lo que hayas configurado en **Ajustes**, **Modelo** (consulta [Modelo](model.md)).
 
-**Rápido**, al final del menú de modelos, hace que los chats de tareas respondan más deprisa, por el doble de coste (o consumiendo el doble de tu plan). Se aplica a los mensajes que envías y a Hazlo, en todos tus chats de tareas, nunca al trabajo en segundo plano. Está desactivado de forma predeterminada y aparece atenuado en los modelos que no lo admiten.
+**Rápido**, al final del menú de modelos, hace que los chats de tareas respondan más deprisa, con un coste aproximado del doble (o el doble de consumo de tu plan). Se aplica a los mensajes que envías y a **Hazlo**, en todos tus chats de tareas, pero nunca al trabajo en segundo plano. Está desactivado de forma predeterminada y aparece atenuado en los modelos que no lo admiten.
 
 ## Detener una respuesta
 
-Mientras se redacta una respuesta, el botón de enviar se convierte en **Detener**. Al pulsarlo, se detiene de inmediato y se conserva lo que haya escrito hasta ese momento, marcado como **Detenida**. Escribe un mensaje nuevo para continuar o pulsa **Reintentar**.
+Mientras se escribe una respuesta, el botón de enviar cambia a **Detener**. Al detenerla, termina al instante y se conserva lo que haya escrito hasta ese momento, marcado como **Detenida**. Escribe un mensaje nuevo para continuar o toca **Reintentar**.
 
-Si el servicio de IA está saturado o deja de responder durante un momento, el chat te explica el motivo y continúa por su cuenta. Puedes pulsar **Detener** si ya no quieres que siga.
+Si el servicio de IA está saturado o deja de responder por un momento, el chat te explica por qué y continúa por su cuenta. Puedes pulsar **Detener** si ya no quieres que siga.
 
 ## Añadir archivos
 
-Pulsa el clip, pega una captura de pantalla o arrastra archivos al chat. Cada archivo aparece sobre el cuadro de mensaje y, al pulsar ×, lo quitas. Puedes enviar un mensaje que solo incluya archivos.
+Toca el clip, pega una captura de pantalla o arrastra archivos al chat. Cada archivo aparece encima del cuadro de mensaje y puedes quitarlo con ×. También puedes enviar un mensaje que solo contenga archivos.
 
 - Las imágenes (PNG, JPEG, GIF, WebP) de hasta 5 MB se envían al modelo como imágenes.
-- The Machine lee los PDF, archivos de texto, hojas de cálculo (CSV) y archivos de Office de hasta 10 MB, y puede adjuntarlos a un borrador.
+- Los PDF, archivos de texto, hojas de cálculo (CSV) y archivos de Office de hasta 10 MB: The Machine los lee y puede adjuntarlos a un borrador.
 - Hasta 5 archivos por mensaje.
 
-Los archivos se quedan en tu Machine, cifrados igual que tus mensajes. Los archivos que añadas pero no envíes se eliminan al cabo de un día. También puedes adjuntar archivos a una tarea nueva desde **Nueva tarea** (consulta [Crear una tarea](cards.md#make-one-yourself)).
+Los archivos se quedan en tu Machine, cifrados igual que tus mensajes. Los archivos que añadas pero nunca envíes se eliminan al cabo de un día. También puedes adjuntar archivos a una tarea nueva desde **Nueva tarea** (consulta [Créala tú](cards.md#make-one-yourself)).
