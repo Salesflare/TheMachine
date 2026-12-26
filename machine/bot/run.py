@@ -16,7 +16,7 @@ from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
-from machine.store import action_effects, decision_rows
+from machine.store import action_effects, decision_rows, steering
 import next_actions
 from machine import talk_live
 import timeutil
@@ -307,8 +307,11 @@ def carry_out(app, entry, card):
 
 
 # ---------------------------------------------------------------- the to-do under way
-def its_run(db, decision_id, entry):
-    """Whether a run is this message's: started by it, or by The Machine itself to carry on what it started."""
+def its_run(db, run, entry):
+    """Whether a run is this message's: started by it, or by The Machine itself to carry on what it started; or it goes into it (steering)."""
+    decision_id = run['decision_id']
+    if decision_of(entry) in [ident for ident, _ in steering.waiting(db, run['job_id'])]:
+        return True
     started = db.execute('SELECT suggestion_id,actor FROM decisions WHERE id=?', (decision_id,)).fetchone()
     if started and started['actor'] == decision_rows.RULE:
         last = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND actor='owner' ORDER BY rowid DESC LIMIT 1", (started['suggestion_id'],)).fetchone()
@@ -323,7 +326,7 @@ def follow(app, entry):
         newest = jobs.about(db, sid)
         card = db.execute('SELECT title,body,status FROM suggestions WHERE id=?', (sid,)).fetchone()
         run = db.execute('SELECT job_id,decision_id,status,reason,questions,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
-        own = run and its_run(db, run['decision_id'], entry)
+        own = run and its_run(db, run, entry)
     if newest and newest['id'] != entry['id']:
         return say(app, entry, i18n.t('Carrying on with your newer message.'), kind='status')
     if not card:
@@ -424,8 +427,8 @@ def press(app, entry):
     with app.store.connect() as db:
         origin = jobs.job(db, str(action.get('ref') or '')) if action.get('name') == 'stop' else None
         sid = origin and same_person(entry, origin) and origin['suggestion_id']
-        run = db.execute('SELECT decision_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone() if sid else None
-        own = run and its_run(db, run['decision_id'], origin)
+        run = db.execute('SELECT job_id,decision_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone() if sid else None
+        own = run and its_run(db, run, origin)
     if sid:
         stopped = own and app.chat_stop(sid).get('stopped')
         # its own job says it stopped (follow)

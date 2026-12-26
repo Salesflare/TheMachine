@@ -1,0 +1,99 @@
+"""What the owner says while a to-do's run works goes into that run (`steering`, off). There is no queue of its own: their message is
+a decision like every other, and run_turns says which run was given it (run_record.unread). While one waits, the run changes and
+saves nothing; it is read before the run's next question to the model, or, by a program that can't hear, after its turn, in the
+same session. A run that has not begun, that only waits, that nobody asked for or that carries out a confirmed step is stopped
+for a new one, as with this off."""
+from __future__ import annotations
+
+import json
+
+from machine import feature_flags
+from machine.chat import chat_draft, chat_ms
+from machine.runs import run_record
+
+FLAG = 'steering'
+READ_FIRST = 'Not done: the owner said something new while you worked. Read it first, it comes right after this, then decide again whether and how to do this.'
+END_TURN = 'The owner said something new. End this turn now, without another step: you go on right after it, with what they said and all you did so far.'
+SAYS = ('The owner says this now, while you work on it. It goes before what they said earlier where the two differ; keep what is still of use of '
+        'what you did. It approves only what it plainly says.')
+GONE_OUT = 'Already out, and not to be taken back; say so where it matters: {}.'
+
+
+def on(config):
+    return feature_flags.on(config, FLAG) and run_record.on(config)
+
+
+def takes(db, config, suggestion_id, decision_id, source, early):
+    """Whether this message goes into the run that works now, which then stays."""
+    return (on(config) and source in ('dashboard', 'telegram') and not early and not str(decision_id).startswith('handoff-checkin')
+            and db.execute("""SELECT 1 FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND p.status='running' AND p.action_id IS NULL
+                AND r.finished_at IS NULL AND r.saved_at IS NULL AND r.held IS NULL AND r.slack_resume_at IS NULL""", (suggestion_id,)).fetchone() is not None)
+
+
+def told(db):
+    """The transaction that wrote it wakes the worker that tells the run (App.tell_runs)."""
+    if hasattr(db, 'queued_run'):
+        db.queued_run = True
+
+
+def waiting(db, job_id):
+    """The messages the run that works on its to-do hasn't read, oldest first: (id, words)."""
+    row = db.execute("SELECT suggestion_id FROM preparations WHERE job_id=? AND status='running'", (job_id,)).fetchone()
+    return [r[:2] for r in run_record.unread(db, row[0])] if row else []
+
+
+def refusal(db, job_id, hears, looks):
+    """Why this step of a run isn't done now, or ''. hears: the program that runs it is told while it works."""
+    if not waiting(db, job_id):
+        return ''
+    return END_TURN if not hears else '' if looks else READ_FIRST
+
+
+def before_save(db, config, job_id):
+    """In the transaction of a save: none goes over the head of a message nobody read."""
+    if job_id and on(config) and waiting(db, job_id):
+        raise ValueError(READ_FIRST)
+
+
+def read(db, job_id, decision_id, stamp):
+    """This run's model has it now. It works for that message from here on, so what rests on the owner's word (a send, a name, a
+    step done now) is checked against it as in a run of its own."""
+    row = db.execute('SELECT suggestion_id,feedback,source FROM decisions WHERE id=?', (decision_id,)).fetchone()
+    if row and run_record.add_turn(db, job_id, 'owner', row[1], stamp, 'decision:' + decision_id, row[2], suggestion_id=row[0], decision_id=decision_id):
+        db.execute('UPDATE preparations SET decision_id=?,updated_at=? WHERE job_id=?', (decision_id, stamp, job_id))
+
+
+def carry_on(db, config, suggestion_id, job_id, queue, stamp):
+    """In the transaction that ends a run: with a message left unread the to-do goes on with it at once, in the same session."""
+    left = waiting(db, job_id) if on(config) else []
+    if left:
+        db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))
+        queue(db, suggestion_id, left[-1][0])
+    return bool(left)
+
+
+def gone_out(db, job_id):
+    """What went out from its to-do since this run began, in a few words each."""
+    found = []
+    for payload, status in db.execute("""SELECT a.payload,a.status FROM action_jobs a JOIN preparation_runs r ON r.suggestion_id=a.suggestion_id
+            WHERE r.job_id=? AND a.status IN ('sending','sent') AND a.updated_at>=r.started_at ORDER BY a.updated_at""", (job_id,)):
+        draft = chat_draft(json.loads(payload))
+        if draft:
+            found.append(f"{draft['kind']} to {', '.join(draft['to'][:3]) or 'them'}" + (' (on its way)' if status == 'sending' else ''))
+    return found
+
+
+def words(text, out=()):
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', '', text)))
+
+
+def states(db, config, suggestion_id):
+    """{decision id: {'steer': 'waiting'} or {'steer': 'read', 'read_at'}} of the messages sent while a run worked, for the chat."""
+    if not on(config):
+        return {}
+    job = db.execute("SELECT decision_id FROM preparations WHERE suggestion_id=? AND status IN ('queued','starting')", (suggestion_id,)).fetchone()
+    found = {r[0]: {'steer': 'waiting'} for r in run_record.unread(db, suggestion_id) if not job or r[0] != job[0]}
+    for ident, at in db.execute("SELECT t.decision_id,t.at FROM run_turns t JOIN decisions d ON d.id=t.decision_id JOIN preparation_runs r ON r.job_id=t.run_id "
+                                "WHERE t.suggestion_id=? AND t.role='owner' AND d.created_at>r.started_at", (suggestion_id,)):  # one that began it was there first
+        found[ident] = {'steer': 'read', 'read_at': chat_ms(at)}
+    return found
