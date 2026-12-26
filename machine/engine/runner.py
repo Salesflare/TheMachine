@@ -248,9 +248,16 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
-        message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
+        fitted = lambda text: rules.start(text, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
+        message, items, said = fitted(message), run.kept.items(), instructions(self.app.config, self.now().astimezone(), kind, run.switched)
+        if kind.name == 'preparation' and hasattr(self.app, 'fixed_rules'):
+            start, chat = map(fitted, self.app.fixed_rules({tool['name'] for tool in tools.tools_for(kind, run.switched)}))
+            if self.app.config.get('chat_rules') == 'inside':
+                first, _, day = said.rpartition('\n\nToday is ')
+                said = f'{first}\n\n## For every to-do\n{start.strip()}\n\nToday is {day}'
+            message = rules.once(message, start + '\n' + chat, said, items)
         told = {'route': self.told(run, way), 'session': session,
-                'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
+                'instructions': said, 'items': items, 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True,

@@ -76,6 +76,15 @@ def start(message, switched, changes=lambda gog: ''):
     return re.sub(r"\n- Files of any kind in the Google Drive of this to-do's area: gog -a [^\n]*", '', message)
 
 
+def once(message, fixed, instructions, items):
+    """The message without the lines of `fixed` that the instructions or an earlier message of this session have, word for word. After a fold or
+    in a new session they aren't there, so they are said again."""
+    said = {*instructions.split('\n'), *(line for item in items if item.get('type') == 'message' and item.get('role') == 'user' and isinstance(item.get('text'), str)
+                                         for line in item['text'].split('\n'))}
+    again = {line for line in fixed.split('\n') if len(line) > 60} & said
+    return '\n'.join(line for line in message.split('\n') if line not in again)
+
+
 def fitting(text, names):
     """The rules without those for tools that are not among names."""
     kept, inside = [], 0  # inside: the level of the heading whose part is left out, 0 for none
