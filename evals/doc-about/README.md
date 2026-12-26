@@ -38,3 +38,32 @@ On `corpus.py`, `tune` and `held` it loses nothing.
 With a model (`ask_model.py`, gpt-6-luna, eight documents a question), on the same 264: alone 154 of 198 right (77.8%); beside the
 rules it adds 46 right and 44 wrong links, so found goes from 71% to 99% and precision from 98.4% to 78.3%. 310,000 tokens in and
 63,000 out for 1,000 documents (about $0.06). Not used in the app.
+
+## By meaning, without a model that costs money
+
+`by_meaning.py`, 2026-12-27: can what a Machine has already (the vectors of search by meaning, and the messages on its projects) find the
+projects a text describes without naming them? A document goes on a project when the rules found no project and nothing in its title or
+folder, somebody of the project is in it by first name, its three nearest messages of the project are at 0.42 or closer on average, and
+that is 0.04 closer than any other project. The model is the free one search by meaning brings, on the computer itself.
+
+The documents had no messages beside them, so `project_messages.py` has some for 32 projects (22 of these sets, 10 others), written by hand.
+The missed documents of `tune` had been read before that, so its score is too good; no text of `held` or `check` had. The rule was fixed on
+`tune` and `work` and committed, and then `held` and `check` were scored, once:
+
+| Set | Right, rules | With meaning | Found, rules | With meaning |
+| --- | --- | --- | --- | --- |
+| tune | 45 of 46, 97.8% | 52 of 53, 98.1% | 80.4% | 92.9% |
+| held | 120 of 121, 99.2% | 133 of 136, 97.8% (at least 93.7%) | 71.4% | 79.2% |
+| check | 99 of 100, 99.0% | the same | 97.1% | the same |
+
+The bar was 95% right and 10 points more found. It found 7.8 points more, so **it is not built**. Of the 15 links it added in `held`, 13
+were right. Both wrong ones put a note about a person on a project of theirs.
+
+Not tested, as the sets have nothing of it: dates, notes in the same folder, notes that link each other, projects much like each other with
+the same people, and projects with hundreds of messages, which have more chances of three near ones.
+
+What it would cost, measured with vectors only (Python, on a desktop): 22 MB and 0.2 s a document for every 20,000 messages on projects.
+With 15,000 notes that is some 50 minutes of computing once, and then 0.2 s for a new or changed one.
+
+In `held`, all 9 documents it still missed name two or three people of the right project. Two people of one project may say more than the
+vectors do; that was seen after the score, and the sets were written with at least two of them in each, so it needs new documents to test.
