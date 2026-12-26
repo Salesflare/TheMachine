@@ -2256,8 +2256,7 @@ def disconnect(config_path, account_id):
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
     elif kind == 'search_console':
         importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
-    gone = {account_id, *(a['id'] for a in gog_docs.with_mail(config, account))}  # Read my Google Docs reads with its sign-in
-    config['accounts'] = [a for a in config['accounts'] if a.get('id') not in gone]
+    config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id and gog_docs.mail_of(config, a) is not account]  # its Google Docs too
     save(config_path, config)
     return account
 
