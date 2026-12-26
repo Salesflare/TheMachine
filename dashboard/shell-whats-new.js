@@ -43,6 +43,8 @@ const WN_ART={
  ontime:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnC('f',318,90,46)+wnTick(318,90),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
+ // What it is doing goes on, and one more message comes in under it
+ addwhile:()=>wnR('c',90,10,260,160,12)+[116,130,144].map(x=>wnC('m',x,40,4)).join('')+wnBar(160,37,96,'s')+wnBar(112,58,150,'s')+wnBar(112,74,118,'s')+wnR('f',204,104,126,42,14)+wnBar(220,116,94)+wnBar(220,129,60)+'<path class="l" stroke-dasharray="2 7" d="M412 125h-42"/><path class="l" d="m370 118-7 7 7 7"/>',
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
  // A question in the search, and the one person with the role it names
