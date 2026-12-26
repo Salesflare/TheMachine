@@ -24,12 +24,12 @@ import urllib.error
 import urllib.request
 
 import i18n
-import model_direct
+from machine.models import direct as model_direct
 from machine.help.chat import Unavailable, too_long
 from machine import openclaw_off
 from machine.config import LOG
 from machine.credentials import own_chatgpt
-from model_direct import Down
+from machine.models.direct import Down
 
 LAYER = 1
 URL = 'https://api.openai.com/v1/responses'

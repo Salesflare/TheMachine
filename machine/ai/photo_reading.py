@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-import claude_print
+from machine.models import claude_print
 from machine import chatgpt_plan, feature_flags, openclaw_cli
 from machine.sources import enrichment
 from machine.sources import whatsapp_images
@@ -37,7 +37,7 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     taken, or not reached, so the caller's other way may ask. '' when an answer had begun and broke off, or the plan is at its
     limit: it may have been paid for, so nobody asks again now. model None: the first image model the owner chose in OpenClaw, if any."""
     from machine.help import chat as help_chat
-    import model_direct
+    from machine.models import direct as model_direct
     import models
     ref = model or next(iter(models.image_route(config)), None)
     if not ref:

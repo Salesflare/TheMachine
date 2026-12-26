@@ -9,7 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
-import model_budget
+from machine.models import budget as model_budget
 import model_fallback as f
 import machine.main as machine_main
 

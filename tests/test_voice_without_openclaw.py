@@ -9,7 +9,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import model_key  # noqa: E402
+from machine.models import key as model_key  # noqa: E402
 import models  # noqa: E402
 from machine.app.voice import VoiceApp  # noqa: E402
 from machine.engine import hearing, trial  # noqa: E402

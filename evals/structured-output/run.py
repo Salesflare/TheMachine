@@ -34,7 +34,7 @@ def main():
     p.add_argument('--claude', default='claude')
     p.add_argument('--out')
     a = p.parse_args()
-    import claude_print
+    from machine.models import claude_print
     from machine import model_reply
     from machine.prompts.result_check import STATES, result_check_prompt, verdict
     schema = {'type': 'object', 'properties': {'state': {'type': 'string', 'enum': list(STATES)},

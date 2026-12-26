@@ -1,4 +1,4 @@
-"""How often background work has to pace (model_budget.py), for The Machine team (docs/help/error-reports.md#pacing).
+"""How often background work has to pace (machine/models/budget.py), for The Machine team (docs/help/error-reports.md#pacing).
 
 Background work waits when the sign-in's 5-hour window is past SHORT_PAUSE (FIRST_PAUSE for the first look) or the
 weekly window is past its share for the day. That keeps room for the owner's own chats, but waiting work is a worse

@@ -61,7 +61,7 @@ def openai_reply(model, prompt):
 
 def claude_reply(model, prompt):
     """(text, 0) from Claude Code's print mode, as the Machine's Claude CLI route asks its small model (no token count)."""
-    import claude_print
+    from machine.models import claude_print
     for attempt in range(3):
         try:
             return claude_print.run({}, prompt, model, 'off', timeout=120), 0
