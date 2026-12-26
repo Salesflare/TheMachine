@@ -51,6 +51,15 @@ class Case(unittest.TestCase):
         photos.PhotoTests.setUp(self)
         self.source = Source(PHOTO_1=NORMAL, SHARP=SHARP)
 
+    def collect(self, *rows):
+        """One read of the real collector, with wacli's answer as given: its lists come newest first."""
+        class Wacli:
+            def profile(self): return {}
+
+            def read(self, args): return {'messages': list(rows)} if args[:2] == ['messages', 'list'] else {}
+        with pinned(NOW):
+            whatsapp.sync_whatsapp(self.store, self.config, WORK, Wacli())
+
     def rows(self, everything=False):
         with self.store.connect() as db:
             return {r['metadata_id']: dict(r) for r in ({**dict(r), 'metadata_id': json.loads(r['metadata'])['message_id'], 'meta': json.loads(r['metadata'])}
@@ -113,6 +122,17 @@ class Linked(Case):
         self.assertEqual([rows[r]['meta'][reactions.KEY]['to'] for r in ('R1', 'R2')], ['PHOTO-1', 'PHOTO-1'])
         shown = {v['event_id']: v for v in self.store.event_views([r['id'] for r in rows.values()])}
         self.assertEqual({shown[rows[t]['id']]['quote']['event_id'] for t in ('T1', 'T2')}, {rows['PHOTO-1']['id']})
+
+    def test_a_page_newest_first_folds_as_well(self):
+        # as wacli lists them: the sharp one's row, and so its id, comes before the normal one's; here also in one second
+        for n, second in enumerate((1, 0)):
+            first, later = raw(f'N{n}'), sharper(f'N{n}-SHARP', f'N{n}', Timestamp=at(second))
+            with self.subTest(second=second):
+                self.collect(text(f'T{n}', 'Nice', 9, quoted_msg_id=f'N{n}-SHARP'), later, first)
+                rows = self.rows(True)
+                self.assertLess(rows[f'N{n}-SHARP']['id'], rows[f'N{n}']['id'])
+                self.assertEqual((rows[f'N{n}']['deleted'], rows[f'N{n}-SHARP']['deleted'], rows[f'N{n}-SHARP']['meta'][hd.COPY]), (0, 1, f'N{n}'))
+                self.assertEqual(self.store.event_views([rows[f'T{n}']['id']])[0]['quote']['event_id'], rows[f'N{n}']['id'])
 
     def test_a_to_do_on_the_second_moves_to_the_first(self):
         self.sync(WORK, raw(), raw('SHARP', Timestamp=at(1)))
@@ -210,6 +230,39 @@ class ByThePictures(Case):
         self.assertEqual((list(self.rows()), self.data(), self.source.calls), (['PHOTO-1'], SHARP, []))
         self.sync(WORK, raw(), raw('SHARP', Timestamp=at(1)))
         self.assertEqual(list(self.rows()), ['PHOTO-1'])
+
+    def collected(self, *rows):
+        """Read by the collector and their photos kept."""
+        self.turn_on(WORK)
+        self.collect(*rows)
+        for _ in rows:
+            self.app().whatsapp_photo_step(answered(READ))
+        return {m: r['id'] for m, r in self.rows().items()}
+
+    def test_in_one_second_the_smaller_file_is_the_first_whatever_the_order(self):
+        for asked in (('PHOTO-1', 'SHARP'), ('SHARP', 'PHOTO-1')):
+            with self.subTest(asked=asked):
+                Case.setUp(self)
+                ids = self.collected(raw('SHARP'), raw())  # newest first, one second
+                self.assertLess(ids['SHARP'], ids['PHOTO-1'])
+                self.assertTrue(self.told(*(ids[m] for m in asked)))
+                self.assertEqual(self.app().whatsapp_opened('', [ids['SHARP']]), {ids['SHARP']: ids['PHOTO-1']})
+                self.assertEqual((list(self.rows()), self.data()), (['PHOTO-1'], SHARP))
+
+    def test_an_album_in_one_second_stays_as_it_is(self):
+        # small and large files mixed: which two would belong together isn't certain, so not even a yes folds them
+        self.source.files.update(A1=NORMAL, A2=SHARP, A3=NORMAL + b'x', A4=SHARP + b'x')
+        ids = self.collected(*(raw(f'A{n}') for n in (3, 2, 4, 1)))
+        self.assertEqual({self.told(a, b) for a in ids.values() for b in ids.values() if a != b}, {None})
+        self.app().whatsapp_opened('', list(ids.values()))
+        self.assertEqual(len(self.rows()), 4)
+
+    def test_something_else_said_in_the_same_second_keeps_them_two(self):
+        for second in (0, 1):  # beside the first, beside the second
+            with self.subTest(second=second):
+                Case.setUp(self)
+                ids = self.collected(raw('SHARP', Timestamp=at(1)), text('T', 'and', second), raw())
+                self.assertIsNone(self.told(ids['PHOTO-1'], ids['SHARP']))
 
     def test_two_shots_stay_two_and_are_compared_once(self):
         a, b = self.old()

@@ -12,7 +12,8 @@ Which two belong together:
   known here; until it is, the second stays a message as before. A photo of an album (MEDIA_ALBUM) is linked too and is
   a photo of its own: it never folds.
 - For photos stored before wacli kept that link: the pictures. Two neighbors of one chat and sender, at most SECONDS
-  apart, the second file at least LARGER times the first, are compared by the page that shows both anyway
+  apart (in one second the smaller file is the first), the second file at least LARGER times the first and nothing
+  else in those seconds, are compared by the page that shows both anyway
   (dashboard/events-photos-same.js); time and size alone never fold anything. `told` checks the rules again and
   remembers the answer, yes or no, so a pair is compared once. Nothing is fetched from WhatsApp for it. A yes folds when
   the conversation is next opened (`pending`), so nothing moves while someone reads. From the first message wacli could
@@ -199,19 +200,21 @@ def told(db, accounts, first, second, same, stamp):
     m, n = _meta(a), _meta(b)
     if any(m.get(k) != n.get(k) for k in ('chat_id', 'from_me', 'sender_id')) or m.get('message_id') == n.get('message_id'):
         return None
-    apart = (dt.datetime.fromisoformat(b['occurred_at']) - dt.datetime.fromisoformat(a['occurred_at'])).total_seconds()
-    since = linked_since(db, a['account_id'])
-    if not 0 <= apart <= SECONDS or since and b['occurred_at'] >= since:
-        return None
     size = {r['message_id']: r['size'] for r in db.execute(
         "SELECT message_id,size FROM whatsapp_photos WHERE account_id=? AND chat_id=? AND message_id IN (?,?) AND status IN ('kept','read','unread')",
         (a['account_id'], m['chat_id'], m['message_id'], n['message_id']))}
-    if len(size) < 2 or not size[m['message_id']] or size[n['message_id']] < LARGER * size[m['message_id']]:
+    if len(size) < 2 or not all(size.values()):
         return None
-    between = [r for r in db.execute("SELECT id,occurred_at,body,metadata FROM events WHERE json_extract(metadata,'$.chat_id')=? AND account_id=? AND kind=? AND deleted=0 "
-                                     'AND occurred_at>=? AND occurred_at<=?', (m['chat_id'], a['account_id'], KIND, a['occurred_at'], b['occurred_at']))
-               if (a['occurred_at'], a['id']) < (r['occurred_at'], r['id']) < (b['occurred_at'], b['id']) and not reactions.of(KIND, _meta(r), r['body'])]
-    if between:
+    if a['occurred_at'] == b['occurred_at'] and size[m['message_id']] > size[n['message_id']]:
+        a, b, m, n = b, a, n, m  # one second, so the order of the rows says nothing (a page comes newest first): the smaller file is the first
+    apart = (dt.datetime.fromisoformat(b['occurred_at']) - dt.datetime.fromisoformat(a['occurred_at'])).total_seconds()
+    since = linked_since(db, a['account_id'])
+    if not 0 <= apart <= SECONDS or since and b['occurred_at'] >= since or size[n['message_id']] < LARGER * size[m['message_id']]:
+        return None
+    beside = any(r['id'] not in (first, second) and not reactions.of(KIND, _meta(r), r['body']) for r in db.execute(
+        "SELECT id,body,metadata FROM events WHERE json_extract(metadata,'$.chat_id')=? AND account_id=? AND kind=? AND deleted=0 "
+        'AND occurred_at>=? AND occurred_at<=?', (m['chat_id'], a['account_id'], KIND, a['occurred_at'], b['occurred_at'])))
+    if beside:  # anything else said from the one's second to the other's, as with an album: which two belong together isn't certain
         return None
     same = same is True and _caption(b['body']) in ('', _caption(a['body']))
     db.execute("INSERT OR IGNORE INTO whatsapp_pairs(account_id,message_id,chat_id,parent_id,same,how,done,at) VALUES(?,?,?,?,?,'picture',0,?)",

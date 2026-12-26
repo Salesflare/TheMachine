@@ -63,10 +63,21 @@ try{
   assert.equal(await page.locator('#email-content .wa-photo').count(),2,name+': nothing moves while it is open');
   await context.close()}
 
+ // Stored newest first, both in one second: the sharp one stands before the normal one, and the smaller file is still the first
+ for(const [width,height,scheme] of [[390,844,'light'],[1440,900,'dark']])for(const one of [true,false]){
+  files[wp(1)]=await jpeg(one?HD:{...HD,shift:8});files[wp(2)]=await jpeg(SMALL);told.length=0;
+  chat=[pic(1,0,files[wp(1)].length),pic(2,0,files[wp(2)].length)];
+  const answered=new Promise(r=>{heard=r}),{context,page}=await open(width,height,scheme);
+  await page.locator('#email-content .wa-photo img').nth(1).scrollIntoViewIfNeeded();await answered;
+  assert.deepEqual(told,[{first:2,second:1,same:one}],'reversed '+width);
+  assert.equal(await page.locator('#email-content .wa-photo').count(),2);
+  await context.close()}
+
  // Never compared: more seconds, another sender, not twice as big, told already, one with a message in between, one the Machine doesn't ask about
- files[wp(1)]=await jpeg(SMALL);files[wp(2)]=await jpeg(HD);
+ files[wp(1)]=files[wp(3)]=await jpeg(SMALL);files[wp(2)]=files[wp(4)]=await jpeg(HD);
  for(const [why,list] of Object.entries({seconds:[pic(1,0,1e5),pic(2,4,1e6)],sender:[pic(1,0,1e5),pic(2,1,1e6,{from:'You'})],size:[pic(1,0,1e5),pic(2,1,19e4)],
-  told:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:{size:1e6,told:true}})],between:[pic(1,0,1e5),say(3,1,{body:'Look'}),pic(2,2,1e6)],link:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:undefined})]})){
+  told:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:{size:1e6,told:true}})],between:[pic(1,0,1e5),say(3,1,{body:'Look'}),pic(2,2,1e6)],beside:[pic(1,0,1e5),pic(2,1,1e6),say(3,1,{body:'Look'})],
+  album:[pic(2,0,1e6),pic(1,0,1e5),pic(4,0,12e5),pic(3,0,11e4)],link:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:undefined})]})){
   chat=list;told.length=0;const {context,page}=await open(1440,900,'light');
   await page.waitForFunction(()=>[...document.querySelectorAll('#email-content .wa-photo img')].every(i=>i.complete&&i.naturalWidth)&&typeof samePhotos==='function');
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.evaluate(()=>sameDone.size),0,why);

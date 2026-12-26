@@ -1,12 +1,16 @@
 // A lazy part (dashboard_parts.LAZY 'samephoto'): two WhatsApp messages that are one HD photo, from before wacli said so
 // (machine/sources/whatsapp_hd.py). chatThreadHTML hands it the messages it draws when some may be compared; a pair is two
-// neighbors of one sender, seconds apart, the second file at least twice the first. Once both pictures are on screen
+// neighbors of one sender, seconds apart, the second file at least twice the first, and nothing else in those seconds
+// (an album). Within one second the order here says nothing: the smaller file is the first. Once both pictures are on screen
 // they are compared here, and the Machine keeps the answer. Nothing moves now: they become one when the conversation
 // is next opened. When in doubt they stay two: a second shot of the same scene is a photo of its own.
 const SAME_GRID=128,SAME_MEAN=2,SAME_MOST=10,SAME_PLAIN=8,sameWait=new Map,sameDone=new Set;
 function samePhotos(msgs){
- msgs.forEach((b,i)=>{const a=msgs[i-1],p=a?.photo?.compare,q=b.photo?.compare,key=a?.event_id+'|'+b.event_id;
-  if(!p||!q||q.told||a.from!==b.from||sameDone.has(key)||q.size<2*p.size||Date.parse(b.occurred_at)-Date.parse(a.occurred_at)>3e3)return;
+ const at=o=>Date.parse(o.occurred_at),size=o=>o.photo?.compare?.size;
+ msgs.forEach((b,i)=>{let a=msgs[i-1];if(!a||!size(a)||!size(b))return;
+  if(at(a)===at(b)&&size(a)>size(b))[a,b]=[b,a];
+  const key=a.event_id+'|'+b.event_id;
+  if(b.photo.compare.told||a.from!==b.from||sameDone.has(key)||size(b)<2*size(a)||at(b)-at(a)>3e3||msgs.some(o=>o!==a&&o!==b&&at(o)>=at(a)&&at(o)<=at(b)))return;
   sameWait.set(key,[a,b])});
  requestAnimationFrame(sameCheck)}
 document.addEventListener('load',e=>{if(sameWait.size&&e.target.closest?.('.wa-photo'))sameCheck()},true);
