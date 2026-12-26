@@ -121,6 +121,7 @@ const WN_ART={
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
  chats:()=>wnChat(),
  // A to-do being picked, and its draft that is there
+ writing:()=>wnR('c',90,20,260,140,12)+wnBar(110,40,96,'s')+[190,214,176].map((w,i)=>wnBar(110,66+i*18,w)).join('')+wnBar(110,120,92,'m')+'<path class="l" d="M210 115v16"/>',
  opened:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,48,112,84,10)+wnStar(306,68,7.5)+[60,88,72].map((w,i)=>wnBar(i?300:320,64+i*20,w,'m')).join(''),
  // An email being written, with the line over its box lit up: a teammate and what they did
  teammate:()=>wnR('c',70,12,300,156,12)+wnBar(90,30,20,'b')+wnBar(118,30,96,'s')+'<path class="e" d="M70 48h300"/>'
