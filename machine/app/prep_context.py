@@ -2,7 +2,7 @@
 
 - side by side: the parts that need nothing of each other (what was learned, related messages, notes, email files, the
   Fleet's lines, the owner's voice) are read at the same time. They mostly wait, for the disk and the embedding server.
-  Two at once on a Machine with up to four cores, four on a larger one: the same reads, never more of them.
+  Two at once on a Machine with up to four cores, four on a larger one, all six from eight: the same reads, never more of them.
 - ready: the slow ones are read when the owner opens a to-do that has a Do it (its chat, a pointer or finger on the
   button; on a larger Machine also the first few on screen), one to-do at a time, after any search someone waits on.
   Reads only: no model call, and nothing at all while nobody has the dashboard open.
@@ -57,7 +57,8 @@ LISTED_CORES = 5       # from this many cores on, also what is only on screen
 
 
 def workers(cores=None):
-    return 2 if (cores or os.cpu_count() or 1) <= 4 else 4
+    cores = cores or os.cpu_count() or 1
+    return 2 if cores <= 4 else 4 if cores < 8 else 6
 
 
 class FilesLate(Exception):
@@ -253,6 +254,7 @@ class PrepContextApp:
         """Read the slow parts of this to-do's start now, one after the other, unless they are ready already."""
         programs = threading.Thread(target=self.programs_ready, name='todo-programs', daemon=True)
         programs.start()  # beside the parts: they mostly wait for a program
+        beside(self.draft_language, suggestion_id)  # asks a small model once about notes and rules nobody asked it of yet (draft_language.py)
         try:
             return self._make_ready(suggestion_id)
         finally:
@@ -376,6 +378,19 @@ class PrepContextApp:
         with self.store.connect() as db:
             row = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
         return row and row[0]
+
+
+def beside(ask, *args):
+    """Asked in a thread of its own while the start is put together; a future."""
+    part = concurrent.futures.Future()
+
+    def run():
+        try:
+            part.set_result(ask(*args))
+        except BaseException as error:  # noqa: BLE001 - raised where it is needed
+            part.set_exception(error)
+    threading.Thread(target=run, name='start-beside', daemon=True).start()
+    return part
 
 
 def side_by_side(build):
