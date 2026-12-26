@@ -271,6 +271,11 @@ def gog_env(config):
     return env
 
 
+# Google's labels in gog's error text that say more than the status: a quota, and a file Google never exports
+GOG_REASONS = re.compile(r'\b(userRateLimitExceeded|rateLimitExceeded|dailyLimitExceeded|quotaExceeded|exportSizeLimitExceeded|cannotExportFile'
+                         r'|fileNotExportable|fileNotDownloadable|cannotDownloadFile)\b')
+
+
 def gog_said(config, account, api, version, method, params, scope):
     """What one `gog api call` answers, as it printed it: a new gog process."""
     try:
@@ -293,7 +298,9 @@ def gog_said(config, account, api, version, method, params, scope):
             # `gog auth add <email> --client <client>` again, so say so and back off for an hour.
             raise SourceError(api + ':google_signin_expired_run_gog_auth_add', retry_after=3600)
         match = re.search(r'\b(400|401|403|404|410|429|5\d\d)\b', result.stderr)
-        raise SourceError(api, int(match[1]) if match else None)
+        failure, reason = SourceError(api, int(match[1]) if match else None), GOG_REASONS.search(result.stderr)
+        failure.reason = reason[1] if reason else None
+        raise failure
     return result.stdout
 
 

@@ -39,7 +39,7 @@ from connectors import shop
 from machine import grant_history, openclaw_cli, openclaw_off, services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
-from machine.sources import calendar_setup, google_api, groups, imap_setup, imessage, phone_words, teams_setup
+from machine.sources import calendar_setup, gog_docs, google_api, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.sources.signin_organization import organization_of  # noqa: F401
 from machine.dashboard_link import dashboard_address
 from machine.sources.reading import NOT_INSTALLED, NOT_SET_UP
@@ -2256,7 +2256,8 @@ def disconnect(config_path, account_id):
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
     elif kind == 'search_console':
         importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
-    config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
+    gone = {account_id, *(a['id'] for a in gog_docs.with_mail(config, account))}  # Read my Google Docs reads with its sign-in
+    config['accounts'] = [a for a in config['accounts'] if a.get('id') not in gone]
     save(config_path, config)
     return account
 

@@ -1945,6 +1945,7 @@
  "Disconnect": "Disconnect",
  "Disconnect the bot you have first.": "Disconnect the bot you have first.",
  "Disconnect this bot? To-dos then come from the bot you had before.": "Disconnect this bot? To-dos then come from the bot you had before.",
+ "Disconnect {}? It stops syncing, its Google Docs too. What it already brought in stays.": "Disconnect {}? It stops syncing, its Google Docs too. What it already brought in stays.",
  "Disconnect {}? It stops syncing. What it already brought in stays.": "Disconnect {}? It stops syncing. What it already brought in stays.",
  "Disconnect ↗": "Disconnect ↗",
  "Disconnected lately": "Disconnected lately",

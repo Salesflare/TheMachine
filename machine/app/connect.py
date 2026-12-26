@@ -318,6 +318,7 @@ class ConnectApp:
             with lock:
                 if any(v['state'] == 'running' for v in sessions.values()):
                     raise OwnerError('A source is being set up; finish or stop that first')
+                gone = [account['id'], *(a['id'] for a in gog_docs.with_mail(self.config, account))]  # its Google Docs stop too
                 try:
                     onboarding.disconnect(self.config_path, account['id'])
                 except onboarding.SetupError as error:
@@ -327,7 +328,7 @@ class ConnectApp:
                 # never sees the file without the account while the running app still reads it. A read under way ends
                 # first, with its sign-in and its phones' tokens still there: they go only after it.
                 try:
-                    live = self.retire_account(account['id'])
+                    live = self.retire_accounts(gone)
                 except Exception as error:  # noqa: BLE001 - a restart stops it, as before
                     LOG.warning('live removal not taken account=%s error=%s', account['id'], type(error).__name__)
                     live = False

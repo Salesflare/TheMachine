@@ -13,7 +13,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from connectors import docs
-from machine import abilities
+from machine import abilities, todo_areas, work_removal
+from machine.fleet import core as fleet
 from machine.graph import core as graph, doc_about, doc_links
 from machine.sending import doc_writes
 from machine.sources import connectors, doc_pages, gog_docs, google_api, google_lookup, reading
@@ -273,6 +274,189 @@ class InTheGraph(Base):
             graph.build(db, self.config, LATER)
             listed = {node: [d['title'] for d in doc_links.for_record(db, node, self.config) if d['title']] for node in ('email:' + ann, f'project:{work}', f'project:{mine}')}
         self.assertEqual(listed, {'email:' + ann: ['Harbor pilot'], f'project:{work}': ['Harbor pilot'], f'project:{mine}': []})
+
+
+class Side(Base):
+    """The Gmail account's Work or Personal, exactly, now and after a change, for every reader."""
+    def setUp(self):
+        super().setUp()
+        self.app = object.__new__(machine_main.App)
+        self.app.store = self.store
+        self.app.config = self.config
+        with self.store.connect() as db:
+            for sid, account in (('work1', 'other'), ('home1', 'home')):
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES(?,?,?,?,?,?,?)',
+                           (sid, sid, 'Order the heater', '', '[]', json.dumps([account]), LATER))
+        self.store.commit_page(DOCS['id'], {}, [doc_pages.page(DOCS, 'google', 'doc1', 'Greenhouse', '2026-10-26T10:00:00+00:00', 'Order the greenhouse heater.', '', True)])
+
+    def placed(self, **mail):
+        self.config['accounts'] = [{**{k: v for k, v in MAIL.items() if k != 'boundary'}, **mail}, dict(DOCS), {'id': 'other', 'service': 'gmail', 'boundary': 'work:acme'},
+                                   {'id': 'home', 'service': 'gmail', 'boundary': 'personal:home'}]
+        google_api.upgrade(self.config)
+        return self.config['accounts'][:2]
+
+    def reads(self, sid):
+        """Whether this to-do's run may look at the kept document (its note filter), and gets it in what it is prepared with."""
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone())
+            _, check, _ = self.app.note_scope({**row, 'account_ids': json.loads(row['account_ids']), 'area': row.get('area')})
+            page = db.execute("SELECT * FROM events WHERE source_id='page:doc1'").fetchone()
+            fits = check(db)(page)
+        from machine.app import recall
+        with self.store.connect() as db:
+            db.execute('INSERT OR IGNORE INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?)', (sid, 1, 'job-' + sid, 'running', LATER, LATER))
+        given = 'greenhouse' in recall.recall(self.app, 'preparation', {'todo': sid}).text('notes').lower()
+        self.assertEqual(fits, given)
+        return fits
+
+    def test_a_work_mailbox_moved_to_personal_takes_its_documents_along_everywhere(self):
+        self.assertEqual((self.placed(boundary='work:acme')[1]['boundary'], self.reads('work1'), self.reads('home1')), ('work:acme', True, False))
+        mail, docs_ = self.placed(boundary='work:acme', scope='personal', boundary_by='owner')
+        self.assertEqual((self.reads('work1'), self.reads('home1')), (False, True))  # note filter and preparation
+        self.assertEqual(graph.account_side(docs_), 'personal')  # the Graph and its records' documents
+        self.assertEqual(doc_links.sides(self.config)[docs_['id']], 'personal')
+        self.assertNotIn(docs_['id'], fleet.work_accounts(self.config))  # team brief, requests, the shared Graph
+        self.assertEqual(todo_areas.area_of_account(docs_), todo_areas.area_of_account(mail))  # learnings and to-dos go by the area
+        back = self.placed(boundary='work:acme')[1]  # and back again
+        self.assertEqual((back['boundary'], back.get('scope'), self.reads('work1'), self.reads('home1')), ('work:acme', None, True, False))
+
+    def test_it_is_the_mailboxs_side_for_each_marking(self):
+        for marks in ({'boundary': 'personal:home'}, {'boundary': 'work:beta', 'boundary_by': 'owner'}, {'boundary': 'personal:home', 'scope': 'work'},
+                      {'boundary': 'work:acme', 'scope': 'work'}, {'boundary': 'work:acme', 'scope': 'personal'}):
+            with self.subTest(marks):
+                mail, docs_ = self.placed(**marks)
+                for side in (graph.account_side, todo_areas.area_of_account):
+                    self.assertEqual(side(docs_), side(mail))
+
+    def test_connecting_it_gives_it_that_side(self):
+        self.config['accounts'] = [{**MAIL, 'scope': 'personal'}]
+        self.path.write_text(json.dumps(self.config))
+        with patch.object(docs, 'check'):
+            made = gog_docs.connect(onboarding, self.path, MAIL['id'], helpers_for(), docs)
+        self.assertEqual((made['boundary'], made['scope']), ('personal:me', 'personal'))
+
+
+class Ids(Base):
+    def connect(self, *accounts):
+        self.config['accounts'] = [*accounts]
+        kept = json.loads(self.path.read_text()).get('left_accounts') if self.path.exists() else None
+        self.path.write_text(json.dumps({**self.config, **({'left_accounts': kept} if kept else {})}))
+        with patch.object(docs, 'check'):
+            return gog_docs.connect(onboarding, self.path, accounts[0]['id'], helpers_for(), docs)
+
+    def keep(self, account):
+        self.store.commit_page(account['id'], {}, [doc_pages.page(account, 'google', 'doc1', 'Old', '2026-10-26T10:00:00+00:00', 'Old text.', '', True)])
+
+    def test_an_id_with_another_mailboxs_documents_is_never_taken_and_its_own_is(self):
+        first = {**MAIL, 'id': 'work-gmail'}
+        made = self.connect(first)
+        self.assertEqual(made['id'], 'work-docs')
+        self.keep(made)
+        onboarding.disconnect(self.path, made['id'])
+        other = self.connect({**MAIL, 'id': 'work-gmail-gmail', 'email': 'other@else.example'})
+        self.assertNotEqual(other['id'], 'work-docs')
+        onboarding.disconnect(self.path, other['id'])
+        self.assertEqual(self.connect(first)['id'], 'work-docs')  # the same mailbox goes on where it was
+
+    def test_documents_nobody_noted_block_the_id_too_and_an_unreadable_store_stops_it(self):
+        self.keep({**DOCS, 'id': 'work-docs'})
+        self.assertNotEqual(self.connect({**MAIL, 'id': 'work-gmail'})['id'], 'work-docs')
+        with patch.object(onboarding.left_accounts, '_ask', return_value=None), self.assertRaises(onboarding.SetupError):
+            self.connect({**MAIL, 'id': 'work-gmail'})
+
+    def test_disconnecting_gmail_stops_its_docs_and_disconnecting_docs_leaves_gmail(self):
+        made = self.connect(MAIL)
+        onboarding.disconnect(self.path, made['id'])
+        self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['acme-gmail'])
+        self.connect(MAIL, {**MAIL, 'id': 'second', 'email': 'other@else.example'})
+        onboarding.disconnect(self.path, 'acme-gmail')
+        self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['second'])
+
+    def test_a_grant_that_lost_drive_is_asked_about_when_the_button_is_pressed(self):
+        with patch.object(google_lookup, 'ask_again', side_effect=lambda config, account: self.scopes.discard(FULL)), self.assertRaises(onboarding.SetupError):
+            self.config['accounts'] = [MAIL]
+            self.path.write_text(json.dumps(self.config))
+            gog_docs.connect(onboarding, self.path, MAIL['id'], helpers_for(), docs)
+
+    def test_removing_its_data_takes_text_versions_parts_and_vectors(self):
+        self.keep(DOCS)
+        with self.store.connect() as db:
+            event = db.execute('SELECT id,version FROM events').fetchone()
+            db.execute('INSERT INTO event_vectors(event_id,version,model,dims,vector) VALUES(?,?,?,?,?)', (event[0], event[1], 'm', 2, b'\0' * 8))
+            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0] in ('events', 'event_vectors', 'event_versions', 'passages', 'event_passages')]
+            count = lambda: {t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0] for t in tables}  # noqa: E731
+            self.assertGreaterEqual(sum(count().values()), 2)
+        work_removal.purge(self.config, [DOCS['id']], self.store)
+        with self.store.connect() as db:
+            self.assertEqual({t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0] for t in tables}, dict.fromkeys(tables, 0))
+
+
+class History(Base):
+    def app(self):
+        app = object.__new__(machine_main.App)
+        app.config, app.store = self.config, self.store
+        return app
+
+    def step(self, app, state):
+        with patch('machine.sources.connectors.load_connector', return_value=docs):
+            return app.history_connector(DOCS, state)
+
+    def test_a_document_removed_while_a_step_reads_it_never_comes_back(self):
+        app, state = self.app(), {'upper': LATEST, 'target': '2026-01-01T00:00:00+00:00'}
+        text = docs.Google.text
+
+        def then_removed(google, file_id):
+            found = text(google, file_id)
+            if file_id == 'doc2':  # unshared, and the live sync handled it, before this step writes
+                doc_pages.purge(self.store, DOCS, ['doc2'], LATEST)
+            return found
+        with patch.object(docs.Google, 'text', then_removed):
+            self.step(app, state)
+        self.assertEqual([r['metadata']['file_id'] for r in self.rows()], ['doc1'])
+        with doc_pages.keeping(DOCS, [doc_pages.page(DOCS, 'google', 'doc2', 'x', LATEST, 'x', '', False)], doc_pages.time.monotonic()) as later:
+            self.assertEqual(len(later), 1)  # shared again, and read after that: kept
+
+    def test_a_file_google_never_exports_is_passed_by_until_it_changes(self):
+        self.fake.texts['doc1'] = (403, 'exportSizeLimitExceeded')
+        app, state = self.app(), {'upper': LATEST, 'target': '2026-01-01T00:00:00+00:00'}
+        self.assertTrue(self.step(app, state)[2])
+        self.assertEqual([r['metadata']['file_id'] for r in self.rows()], ['doc2'])  # the rest of the page, and the walk goes on
+        self.assertEqual(state['skipped']['doc1'], {'at': OWNED['modifiedTime'], 'why': 'exportSizeLimitExceeded'})
+        asked = len([p for _, p, _ in self.fake.requests if p.endswith('/doc1/export')])
+        self.step(app, state)
+        self.assertEqual(len([p for _, p, _ in self.fake.requests if p.endswith('/doc1/export')]), asked)
+        # live: not queued again for the same version, read once it changes
+        self.sync()
+        self.fake.changes = [change(OWNED)]
+        self.sync(LATER)
+        kept = self.store.checkpoint(DOCS['id'])
+        self.assertEqual((kept['page_queue'], list(kept['page_skipped'])), ([], ['doc1']))
+        self.fake.texts['doc1'] = b'Smaller now'
+        self.fake.changes = [change(OWNED, modifiedTime='2026-10-27T10:05:00.000Z')]
+        self.sync('2026-10-27T10:45:00+00:00')
+        self.assertIn('Smaller now', [r['body'] for r in self.rows()])
+
+    def test_one_that_keeps_failing_alone_is_passed_by_and_an_outage_never_is(self):
+        self.fake.texts['doc1'] = 500
+        app, state = self.app(), {'upper': LATEST, 'target': '2026-01-01T00:00:00+00:00'}
+        with patch.object(docs.Google, 'me', side_effect=reading.SourceError('docs_timeout')):
+            for _ in range(5):
+                with self.assertRaises(reading.SourceError):
+                    self.step(app, state)
+        with patch.object(docs.Google, 'me', return_value={}):
+            for _ in range(doc_pages.FILE_TRIES - 1):
+                with self.assertRaises(reading.SourceError):
+                    self.step(app, state)
+            self.assertTrue(self.step(app, state)[2])
+        self.assertEqual(([r['metadata']['file_id'] for r in self.rows()], list(state['skipped'])), (['doc2'], ['doc1']))
+
+    def test_gogs_own_text_says_a_quota_from_a_file_too_large(self):
+        self.token = None
+        for label, status, passed in (('exportSizeLimitExceeded', 403, True), ('userRateLimitExceeded', 429, False)):
+            self.said = lambda command, label=label: (1, '', f'googleapi: Error 403: no, {label}')
+            with self.assertRaises(reading.SourceError) as caught:
+                self.google().call('drive.files.get', {'fileId': 'doc1'})
+            self.assertEqual((caught.exception.status, doc_pages.never(caught.exception), doc_pages.refused(caught.exception)), (status, passed, False))
 
 
 if __name__ == '__main__':

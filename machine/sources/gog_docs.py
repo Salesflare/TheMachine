@@ -9,7 +9,7 @@ connection beside a Gmail account whose sign-in already covers reading Drive (dr
   Gmail connection, as before.
 - Through the short-lived token gog keeps (reading.gog_token: in memory, never written or logged), or a gog process with
   --readonly when there is none to take.
-- Its Work or Personal side is the Gmail account's; changing one changes both (onboarding.same_signin)."""
+- Its Work or Personal side is the Gmail account's, now and after each change (follow, on every load of config.json)."""
 import json
 import re
 
@@ -46,6 +46,43 @@ def connected(config, account):
     """The Docs connection that already reads this Gmail account's Google Docs, or None."""
     return next((a for a in config.get('accounts') or [] if a.get('service') == 'docs' and a.get('provider') == 'google' and not a.get('shared')
                  and google_api.same_mailbox(a.get('email'), account.get('email'))), None)
+
+
+def mail_of(config, account):
+    """The Gmail account whose sign-in this Docs connection reads with, or None."""
+    return next((a for a in config.get('accounts') or [] if mailbox(a) and a['client'] == account.get('client')
+                 and google_api.same_mailbox(a['email'], account.get('email'))), None) if reads_here(account) else None
+
+
+SIDE = ('boundary', 'boundary_by', 'scope', 'scope_check')  # what says whether an account is Work or Personal
+
+
+def side(account):
+    """This Gmail account's Work or Personal, for its Docs connection. One the owner calls Personal (scope) in a company's
+    boundary gets a Personal boundary too: some readers look at the boundary alone (fleet.work_accounts)."""
+    found = {k: account[k] for k in SIDE if account.get(k)}
+    if found.get('scope') == 'personal' and not str(found.get('boundary') or '').startswith('personal:'):
+        found['boundary'] = 'personal:me'
+    return found
+
+
+def follow(config):
+    """Each Docs connection here on its Gmail account's side, whatever changed that (google_api.upgrade: every load of
+    config.json, and each change the running app follows). One without its Gmail account keeps the side it had."""
+    for account in config.get('accounts') or []:
+        mail = mail_of(config, account)
+        if mail:
+            now = side(mail)
+            for key in SIDE:
+                if key in now:
+                    account[key] = now[key]
+                else:
+                    account.pop(key, None)
+
+
+def with_mail(config, account):
+    """The Docs connections that read with this Gmail account's sign-in: disconnecting it stops them too."""
+    return [a for a in config.get('accounts') or [] if mail_of(config, a) is account] if mailbox(account) else []
 
 
 def granted(config, account):
@@ -102,7 +139,10 @@ def by_program(config, account, method, params, scope, raw, limit):
             raise SourceError('docs:google_signin_expired_run_gog_auth_add', retry_after=error.retry_after) from None
         if re.search(r':not_(set_up|installed)$', error.category):
             raise SourceError('docs' + error.category.removeprefix('drive')) from None
-        raise SourceError('docs_gog', error.status, retry_after=error.retry_after) from None
+        reason = getattr(error, 'reason', None)  # gog's text names Google's label for a quota, or a file it can't export
+        failure = SourceError('docs_gog', 429, retry_after=60) if reason in RATE_REASONS else SourceError('docs_gog', error.status, retry_after=error.retry_after)
+        failure.reason = reason
+        raise failure from None
     if raw:
         data = said.encode()
         if limit and len(data) > limit:
@@ -120,6 +160,7 @@ def by_program(config, account, method, params, scope, raw, limit):
 def connect(ob, config_path, account_id, helpers, docs):
     """Read my Google Docs: a Docs connection for this Gmail account, once a real read of its Drive works. One that is
     there already is returned as it is. `ob` is onboarding, `docs` connectors/docs.py."""
+    from machine.sources import google_lookup  # noqa: PLC0415 - as in granted
     config = ob.load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not mailbox(account):
@@ -127,15 +168,24 @@ def connect(ob, config_path, account_id, helpers, docs):
     found = connected(config, account)
     if found:
         return found
+    google_lookup.ask_again(config, account)  # what the sign-in covers now, not what the page was drawn from
     taken, base = {a.get('id') for a in config['accounts']}, re.sub(r'-?gmail(?=-|$)', '', account['id']).strip('-')
     base = base + '-docs' if base else 'docs'
-    made = {'id': next(i for i in [base, *(f'{base}-{n}' for n in range(2, len(taken) + 3))] if i not in taken),
-            'service': 'docs', 'provider': 'google', 'transport': 'gog', 'email': account['email'], 'client': account['client'],
-            'poll_seconds': 900, **{k: account[k] for k in ('boundary', 'boundary_by', 'scope_check') if account.get(k)}}
+    left = ob.left_accounts
+    made = left.made({'id': next(i for i in [base, *(f'{base}-{n}' for n in range(2, len(taken) + 3))] if i not in taken),
+                      'service': 'docs', 'provider': 'google', 'transport': 'gog', 'email': account['email'], 'client': account['client'],
+                      'poll_seconds': 900, **side(account)}, None)
     try:
         docs.check(config, made, helpers)
     except SourceError as error:
         raise ob.SetupError(WHY.get(error.category, 'Couldn’t read your Google Docs. Try again in a minute'), code=str(error)) from None
+    # never an id under which another account's documents are kept: the one this same mailbox had, else a free one
+    left.settle(config, made)
+    if not made.get(left.OWN):
+        made['id'] = left.free(config, made['id'])
+        if not made['id']:  # what is kept can't be read now, so nobody knows whose it is
+            raise ob.SetupError('Couldn’t read your Google Docs. Try again in a minute', code='docs_id_unknown')
+        made[left.OWN] = True
     config['accounts'].append(made)
     ob.save(config_path, config)
     return made

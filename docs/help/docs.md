@@ -135,7 +135,9 @@ There's no second sign-in, and Google is asked for nothing new. Without the butt
 - It keeps the text of your Docs, Sheets (the first tab) and Slides, including ones shared with you, newest first. Not those in shared drives.
 - It only reads there. It doesn't bring in comments, mentions or shares, so none becomes a to-do.
 - It's Work or Personal like the Gmail account it comes from. Change one and the other changes too.
-- To stop, open Google Docs there, then **Details** and **Disconnect**. Gmail stays connected.
+- To stop, open Google Docs there, then **Details** and **Disconnect**. Gmail stays connected, and what already came in stays.
+- Disconnecting that Gmail account stops its Google Docs too. You're told before you confirm.
+- A file too large for Google to export is left out until it changes.
 
 It also reads a Google Sheet or Slides file linked in a to-do, or pasted in its chat, if that Google sign-in already has access to Drive, Sheets or Slides. It never asks Google for more, and doesn't change them there. If Google says no, turn on the Google Sheets or Slides API in that sign-in's own Google project.
 

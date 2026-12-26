@@ -209,7 +209,7 @@ def upgrade(config):
     a change it follows): an account from before connections named their service gets the one it has always meant
     (names.account_service: its transport's, else Gmail), so a reader of `service` never skips it; a Gmail or Calendar
     account a connect gave `mailbox` (the address Gmail answered with, before it became the account's own): email ->
-    signin, mailbox -> email, its id and settings kept. The config."""
+    signin, mailbox -> email, its id and settings kept; Read my Google Docs stays on its Gmail account's side. The config."""
     for account in (config.get('accounts') or [] if isinstance(config, dict) else []):
         if isinstance(account, dict) and not account.get('service'):
             account['service'] = account_service(account)
@@ -217,6 +217,9 @@ def upgrade(config):
             if not account.get('signin') and not same_mailbox(account['mailbox'], account['email']):
                 account['signin'], account['email'] = account['email'], str(account['mailbox']).strip().lower()
             account.pop('mailbox')
+    if isinstance(config, dict) and any(isinstance(a, dict) and a.get('service') == 'docs' and a.get('transport') == 'gog' for a in config.get('accounts') or []):
+        from machine.sources import gog_docs  # noqa: PLC0415 - only where Read my Google Docs is on
+        gog_docs.follow(config)
     return config
 
 

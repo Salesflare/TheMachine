@@ -46,6 +46,11 @@ def granted(config, account):
     return _scopes.get((config.get('gog'), account['email'], account.get('client')), ask)
 
 
+def ask_again(config, account):
+    """Forget what this sign-in was last known to cover: the next granted() asks gog."""
+    _scopes.found.pop((config.get('gog'), account['email'], account.get('client')), None)
+
+
 def first(scopes, have):
     return next((s for s in scopes if s in have), None)
 

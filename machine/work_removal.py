@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-from machine.sources import reading as sources
+from machine.sources import gog_docs, reading as sources
 from machine.todos import task_sync
 import timeutil
 from machine import stamps, table_names
@@ -195,7 +195,9 @@ def sorted_out(config, domains=(), companies=(), stays=None, unsure=(), fleet_id
             going.append((a, why))
         elif maybe or name and (name in names or _like(name, names)):
             kept.append(a)
-    return going, kept
+    ids = {a['id'] for a, _ in going}  # a Gmail account that goes takes the Google Docs read with its sign-in along
+    along = [d for a, _ in going for d in gog_docs.with_mail(config, a) if d['id'] not in ids]
+    return [*going, *((d, 'address') for d in along)], [a for a in kept if not any(a is d for d in along)]
 
 
 def matching(config, domains=(), companies=(), **more):

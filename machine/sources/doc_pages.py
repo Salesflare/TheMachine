@@ -44,8 +44,11 @@ edit) comes in as its own docs.* event, as before.
 - On for every Machine; `doc_pages: false` in the config turns it off (enabled): then no document's text is read,
   kept, backfilled or embedded, and Docs syncs comments, shares, suggested edits and reads on demand only. Turned off
   after it was on, the kept text goes, RETIRE_DOCS a sync (retire)."""
+import contextlib
 import datetime as dt
 import json
+import threading
+import time
 
 from machine import doc_blocks
 from machine.kinds import of
@@ -74,7 +77,7 @@ BACKOFF_MAX_MINUTES = 24 * 60
 
 
 RETIRE_DOCS = 200  # documents' kept text purged a sync once the flag is off
-STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'reconcile')  # this module's checkpoint keys
+STATE_KEYS = ('changes', 'page_queue', 'page_rescan', 'page_skipped', 'reconcile')  # this module's checkpoint keys
 
 
 def enabled(config):
@@ -190,10 +193,67 @@ def gone(store, account, at, file_ids, kinds=DOC_KINDS):
     return out
 
 
+REMOVED_KEEP = 5000
+_removed: dict = {}  # (account id, file id) -> when its removal was handled (time.monotonic), a day at least
+_removing = threading.Lock()
+
+
+@contextlib.contextmanager
+def keeping(account, events, since):
+    """These events without the documents removed after `since`, when their read began. While the caller writes them no
+    removal is looked for: one handled before is left out here, one after finds the row."""
+    if not any(e.get('kind') == KIND for e in events):
+        yield events
+        return
+    with _removing:
+        yield [e for e in events if e.get('kind') != KIND or _removed.get((account['id'], str(e['metadata'].get('file_id'))), -1.0) < since]
+
+
+# A file whose text Google never gives: too large to export, or its export switched off. Passed by until it changes.
+NEVER = ('exportSizeLimitExceeded', 'cannotExportFile', 'fileNotExportable', 'fileNotDownloadable', 'cannotDownloadFile')
+SKIP_KEEP, FILE_TRIES = 500, 3
+
+
+def never(error):
+    return getattr(error, 'reason', None) in NEVER or error.category == 'docs_response_too_large'
+
+
+def pass_by(skipped, file_id, at, error):
+    """This version of a file is not read again; why, by Google's label. Never its title."""
+    skipped.pop(file_id, None)
+    skipped[file_id] = {'at': at, 'why': getattr(error, 'reason', None) or str(error)}
+    for old in list(skipped)[:-SKIP_KEEP]:
+        del skipped[old]
+
+
+def passed_by(skipped, file_id, at):
+    return file_id in skipped and skipped[file_id].get('at') == at
+
+
+def stuck(source, state, file_id, error):
+    """Whether only this file keeps failing, FILE_TRIES steps in a row, while the connection answers: then the walk goes on
+    without it. Never a rest Google asks for, nor a failure of the sign-in or the network (they fail this ask too)."""
+    if error.status in (401, 429):
+        return False
+    try:
+        source.me()
+    except source.helpers.SourceError:
+        return False
+    tries = state.setdefault('tries', {})
+    tries[file_id] = tries.get(file_id, 0) + 1
+    return tries[file_id] >= FILE_TRIES
+
+
 def purge(store, account, file_ids, at, kinds=DOC_KINDS):
     """Confirmed removals (gone, unshared, refused) of this connection's files, committed at once on their own: no later
     failure of another read, a sync or a history step takes them back. Returns how many events went."""
-    events = gone(store, account, at, file_ids, kinds)
+    with _removing:  # noted, then looked for: a history step that read one before this keeps nothing of it (keeping)
+        now = time.monotonic()
+        if len(_removed) > REMOVED_KEEP:
+            for key in [k for k, when in _removed.items() if when < now - 86400]:
+                del _removed[key]
+        _removed.update({(account['id'], str(f)): now for f in file_ids})
+        events = gone(store, account, at, file_ids, kinds)
     if events:
         store.commit_page(account['id'], None, events, record_sync=False)
     return len(events)
@@ -218,7 +278,7 @@ def google(docs, store, source, account, state, now):
         return [], {'changes': start.get('startPageToken'), 'page_queue': []}
     queue = {q['id']: {k: q[k] for k in QUEUE_FIELDS if q.get(k) is not None} for q in state.get('page_queue') or [] if isinstance(q, dict) and q.get('id')}
     at = now.isoformat()
-    rescan, all_removed = dict(state.get('page_rescan') or {}), set()
+    rescan, all_removed, skipped = dict(state.get('page_rescan') or {}), set(), dict(state.get('page_skipped') or {})
     for _ in range(CHANGES_PAGES):  # always polled, whatever waits: removals never stall behind unread docs
         found = source.call('drive.changes.list', {
             'pageToken': token, 'pageSize': 100, 'includeRemoved': True, 'includeItemsFromAllDrives': True,
@@ -235,7 +295,7 @@ def google(docs, store, source, account, state, now):
             elif f.get('mimeType') in docs.KEPT_MIMES and f.get('driveId'):  # a shared drive's: on demand only, never kept
                 shared.add(file_id)
                 queue.pop(file_id, None)
-            elif f.get('mimeType') in kinds_read(docs, source) and wanted(f):
+            elif f.get('mimeType') in kinds_read(docs, source) and wanted(f) and not passed_by(skipped, file_id, f.get('modifiedTime')):
                 queue.pop(file_id, None)  # changed again: the newest end
                 queue[file_id] = {'id': file_id, 'at': f.get('modifiedTime'), 'owned': owned(f)}
         purge(store, account, removed, at)  # confirmed on this page: kept whatever a later page or read does
@@ -265,13 +325,18 @@ def google(docs, store, source, account, state, now):
         except source.helpers.SourceError as error:  # stays queued, backing off; the token and the other docs go on
             if error.status == 429:  # Google's quota: what was read and every unread doc kept, then the collector's rest
                 store.commit_page(account['id'], {**(store.checkpoint(account['id']) or {}), 'changes': token,
-                                                  'page_queue': waiting + rest[n:], 'page_rescan': rescan or None}, events, record_sync=False)
+                                                  'page_queue': waiting + rest[n:], 'page_rescan': rescan or None,
+                                                  'page_skipped': skipped or None}, events, record_sync=False)
                 raise
+            if never(error):
+                pass_by(skipped, q['id'], q.get('at'), error)
+                continue
             tries = int(q.get('tries') or 0) + 1
             wait = min(SETTLE_MINUTES * 2 ** tries, BACKOFF_MAX_MINUTES)
             waiting.append({**q, 'tries': tries, 'after': (now + dt.timedelta(minutes=wait)).isoformat()})
             resting = error.status == 429 or (error.status or 0) >= 500 or error.category == 'docs_network'  # Google's: no more reads now
-    return events, {'changes': token, 'page_queue': waiting, 'page_rescan': rescan or None, 'removed': sorted(all_removed)}
+    return events, {'changes': token, 'page_queue': waiting, 'page_rescan': rescan or None, 'page_skipped': skipped or None,
+                    'removed': sorted(all_removed)}
 
 
 RESCAN_PAGE = 100  # docs a reconciliation lists a step, when the queue has room for them all
@@ -354,9 +419,9 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
             raise
         state['cursor'] = None  # Drive no longer takes the page token: the same window again, stored rows skipped (history=True)
         return [], False
-    events = []
+    events, skipped = [], state.setdefault('skipped', {})
     for f in files:
-        if f.get('driveId'):  # a shared drive's: on demand only (google)
+        if f.get('driveId') or passed_by(skipped, f['id'], f.get('modifiedTime')):  # a shared drive's: on demand only (google)
             continue
         try:
             info, text = source.text(f['id'])
@@ -365,11 +430,15 @@ def history_page(docs, config, account, helpers, state, upper, target, store=Non
                 purge(store, account, [f['id']], stamp(helpers.now()).isoformat())
             if refused(error) or error.category == 'docs_text_unsupported':
                 continue
+            if never(error) or stuck(source, state, f['id'], error):  # one file never holds up the older ones
+                pass_by(skipped, f['id'], f.get('modifiedTime'), error)
+                continue
             raise
         events.append(page(account, 'google', f['id'], info.get('name') or f.get('name'), f.get('modifiedTime'), text,
                            info.get('webViewLink') or f.get('webViewLink'), owned(f), google_people(info),
                            *google_blocks(docs, {'mimeType': f.get('mimeType'), **info}, text)))
     state['cursor'] = cursor
+    state.pop('tries', None)
     return events, not cursor
 
 

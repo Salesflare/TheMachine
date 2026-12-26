@@ -98,7 +98,7 @@ async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&
 async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAddSeq;await connectAddLast}}
 // Read my Google Docs: the account's own sign-in here already covers it, so one press connects it (gog_docs.connect)
 async function docsRead(b){b.disabled=true;try{const r=await connectPost('connect_docs_read',{account:b.dataset.docsRead});
- if(r.restarting)restartSoon();toast(t('Connected'));connectionsSettle();await refresh(true);await connectAdd(true);cardShow(r.account,true)}
+ if(r.restarting)restartSoon();toast(t('Connected'));await refresh(true);await connectAdd(true);cardShow(r.account,true)}
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false}}
 // + Add shows one view at a time in its box: the grid of sources, or one source's sign-in, form, run or GBrain panel.
 // Another view than before starts at its top, under the top bar, with focus on it (its first field, else its heading):
@@ -180,7 +180,7 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  add('code','Codex',codexTile(),0,codexSource());add('other','GBrain',gbrainTile(),0,{name:'gbrain',service:'gbrain',label:'GBrain',connected:connectList.gbrain?.on});
  // Connected with no card of its own in its kind (Codex, GBrain, Google Docs on a Google sign-in, Teams meetings): a row
  // there too, with the others, which opens its setup or the card it rests on
- const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).flatMap(([g,x])=>(x.name==='google_docs'?connectHave(x).filter(c=>healthGroup(c)!==g):[connectHave(x)[0]]).map(have=>(
+ const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).flatMap(([g,x])=>(x.via?connectHave(x).filter(c=>healthGroup(c)!==g):[connectHave(x)[0]]).map(have=>(
   {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connTitle(have):x.label,card_subtitle:have?x.label:''},offer:x.offers?.includes(have?.id),on:x.name==='gbrain'?t('On'):t('Connected')}))).filter(e=>e.k);
  const picks=[...why].map(([n,w])=>connectTile(by.get(n),w));
  const order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'}),list=(h,tiles,cls='')=>html`<section class="connect-group${cls}">${h?html`<h4>${h}</h4>`:''}<div class="connect-sources">${tiles}</div></section>`;
@@ -446,7 +446,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  // TickTick's relay reconnects the only account; a pasted token can target any exact account.
  if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(state.connectors.some(c=>c.reconnect_account===b.dataset.disconnect)?`Disconnect ${b.dataset.name}? It stops syncing, its Google Docs too. What it already brought in stays.`:`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
  b.disabled=true;if('hosted' in b.dataset)return hostedDisconnect(b);try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
 // A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
 // card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)

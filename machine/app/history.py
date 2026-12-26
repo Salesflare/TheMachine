@@ -903,10 +903,11 @@ class HistoryApp:
         days = getattr(load_connector(account.get('service')), 'HISTORY_UPPER_DAYS', None)
         return days if isinstance(days, int) else None
 
-    def history_keep(self, account, events, state=None):
+    def history_keep(self, account, events, state=None, since=0.0):
         """Kept as history (Store.commit_page history=True): new rows only, reviewed from the start. (kept, oldest).
         For a stretch the live reads left out (state['signals'], history_gaps): new rows too, but for the review, except
-        those over a month old (gmail.past)."""
+        those over a month old (gmail.past). since: when their read began (time.monotonic): a document removed after
+        that is not brought back (doc_pages.keeping)."""
         signals = bool((state or {}).get('signals'))
         if signals and events:
             with self.store.connect() as db:
@@ -927,7 +928,9 @@ class HistoryApp:
             for start in range(0, len(events), size):
                 if start:
                     time.sleep(HISTORY_YIELD)  # a writer waiting on the lock gets it here
-                kept += self.store.commit_page(account['id'], None, events[start:start + size], record_sync=False, history=not signals)
+                part = events[start:start + size]
+                with doc_pages.keeping(account, part, since) as part:
+                    kept += self.store.commit_page(account['id'], None, part, record_sync=False, history=not signals) if part else 0
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):
@@ -1015,9 +1018,10 @@ class HistoryApp:
         module = load_connector(account.get('service'))
         if not module or not hasattr(module, 'history_page'):
             return 0, None, True
+        since = time.monotonic()
         events, done = module.history_page(self.config, account, CONNECTOR_HELPERS, state, state['upper'], state['target'],
                                            **({'store': self.store} if getattr(module, 'HISTORY_STORE', False) is True else {}))  # Docs: purges a refused doc
-        kept, oldest = self.history_keep(account, [e for e in events if not e.get('deleted') and e['occurred_at'] < state['upper']], state)
+        kept, oldest = self.history_keep(account, [e for e in events if not e.get('deleted') and e['occurred_at'] < state['upper']], state, since)
         return kept, oldest, done
 
     def history_slack(self, account, state):
