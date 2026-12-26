@@ -357,7 +357,9 @@ class HistoryApp:
             # An IMAP mailbox from before a walk read past its newest 5,000 messages: once more, for what it left out
             uncut = bool(found and found['done_at'] and account.get('service') == 'imap' and not found['state'].get('uncut')
                          and (found['kept'] or 0) >= IMAP_CUT)
-            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen and not formats and not uncut:
+            # Notion signed in to again: the owner may have picked more pages there, older ones too, so it is walked once more
+            again = bool(found and account.get('service') == 'notion' and account.get('connected_at') and found['state'].get('signin') != account['connected_at'])
+            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen and not formats and not uncut and not again:
                 continue
             if not imported:
                 reading = reading or 'first_import'
@@ -383,6 +385,8 @@ class HistoryApp:
                 state['chats'] = []
             elif formats:  # from now back as deep as it goes, a fresh listing
                 state = {'formats': doc_pages.FORMATS, 'new_only': True}
+            elif again:
+                state = {**{k: v for k, v in state.items() if k == 'bookings'}, 'signin': account['connected_at']}
             elif uncut:  # what is here already is only listed, not read again; its bookings pass (state['bookings']) stays
                 for key in ('upper', 'target', 'token'):
                     state.pop(key, None)
@@ -393,6 +397,8 @@ class HistoryApp:
                     state.pop(key, None)  # a connector's, Slack's, LinkedIn's or X's walk lists its conversations again
             if not found and account.get('service') == 'docs':
                 state['formats'] = doc_pages.FORMATS  # a first walk reads every format kept now
+            if not found and account.get('connected_at') and account.get('service') == 'notion':
+                state['signin'] = account['connected_at']
             if account.get('service') == 'imap':
                 state['uncut'] = True  # imap_mail.walk reads it all, also from a page number of before (from the top)
             state['upper'] = state.get('upper') or self.history_upper(account, stamp)

@@ -248,6 +248,37 @@ def todos_follow(db, twins):
             db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
 
 
+SEND_LEFT = ('queued', 'blocked', 'paused', 'sending', 'uncertain')  # an approved send that did not settle yet
+
+
+def _through(action, new, kept):
+    import next_actions
+    if not isinstance(action, dict) or action.get('account_id') != new:
+        return action
+    moved = {k: v for k, v in action.items() if k != 'revision'} | {'account_id': kept}
+    return {**moved, 'revision': hashlib.sha256(next_actions.canonical(moved).encode()).hexdigest()[:12]}
+
+
+def drafts_follow(db, cards, new, kept):
+    """What waits for the owner's Send through `new` waits through `kept`: the same words, to the same place."""
+    import next_actions
+    from machine.store import proposals
+    for card in cards:
+        row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (card,)).fetchone()
+        try:
+            action = json.loads(row[0]) if row and row[0] else None
+        except ValueError:
+            continue
+        if not isinstance(action, dict):
+            continue
+        moved = _through(action, new, kept)
+        if isinstance(action.get('actions'), list):
+            moved = {**moved, 'actions': [_through(a, new, kept) for a in action['actions']]}
+        if moved != action:
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (next_actions.canonical(moved), card))
+            proposals.note(db, card, 'system')
+
+
 def notice_off_todos(db, event_id, account):
     """A phone notification found to be The Machine's own notice (gmail.machine_notice) leaves the evidence of the
     to-dos it was on before, where other evidence stays: a to-do is about what that evidence says, and the bot's chat
@@ -1157,6 +1188,31 @@ class EventsStore:
             LOG.info('shared connector merged account=%s into=%s events=%d twins=%d', shared_id, own_id, count, len(twins))
             db.execute('COMMIT')
         return count
+
+    def join_account(self, new, kept, history):
+        """What `new` brought in becomes `kept`'s. A message both have is kept once: kept's copy, with what hangs on it; the
+        to-dos made from new's copy point at it. Whether `new` read last (its place in the source goes on then), or None when
+        an approved send still has to go out through it: nothing changed. history: the tables that say what each one read."""
+        with self.connect() as db:
+            cards = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE account_ids LIKE ?', (f'%"{new}"%',))]
+            held = db.execute('SELECT payload FROM action_jobs WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(SEND_LEFT),)).fetchall()
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scheduled_sends'").fetchone():
+                held += db.execute("SELECT payload FROM scheduled_sends WHERE state='waiting'").fetchall()
+            for row in held:
+                if f'"{new}"' in str(row[0]):
+                    return None
+            read = dict(db.execute('SELECT account_id,last_success FROM checkpoints WHERE account_id IN (?,?)', (new, kept)).fetchall())
+            db.execute('BEGIN IMMEDIATE')
+            drafts_follow(db, cards, new, kept)  # first: a stop halfway is done again at the next start, and finds them by `new`
+            db.execute('COMMIT')
+        # merge_account keeps the first one's copies under the second one's id: kept's copies win, and then get their own id back
+        self.merge_account(kept, new, history)
+        self.merge_account(new, kept, history)
+        newest = bool(read.get(new)) and str(read[new]) >= str(read.get(kept) or '')
+        if newest:
+            with self.connect() as db:
+                db.execute('INSERT OR REPLACE INTO checkpoints(account_id,state,last_success) SELECT ?,state,last_success FROM checkpoints WHERE account_id=?', (kept, new))
+        return newest
 
     def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None, *,
                visible=None, days=None, search_db=None, page=False):

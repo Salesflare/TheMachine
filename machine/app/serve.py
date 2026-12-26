@@ -29,7 +29,7 @@ from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
 from machine.web.serving import compress_body
-from machine.fleet import shared_connectors
+from machine.fleet import same_account, shared_connectors
 from machine import work_removal
 
 
@@ -132,6 +132,10 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        try:  # one account connected twice from before a sign-in renewed the one that was here
+            same_account.join_doubles(self)
+        except Exception as error:  # noqa: BLE001 - as above
+            LOG.error('double connection join error=%s', type(error).__name__)
         # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
         # made elsewhere (tests, tools) runs the program for each check, as before.
         self.status_helper = True

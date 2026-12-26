@@ -1022,6 +1022,15 @@ class NotionTests(unittest.TestCase):
         self.assertEqual((kept['access_token'], kept['refresh_token']), ('ntn_fixture_new', 'ntn_fixture_rotated'))
         self.assertEqual(stat.S_IMODE(self.cred.stat().st_mode), 0o600)
 
+    def test_two_reads_that_find_the_token_ended_refresh_it_once(self):
+        """A refresh token works once: the second read asked with the spent one, and Notion said to sign in again."""
+        first, second = (notion.Source(self.config, self.account, self.helpers) for _ in range(2))
+        self.api.token = 'ntn_fixture_new'  # Notion takes the old one no longer
+        first.call('GET', 'users/me')
+        second.call('GET', 'users/me')
+        self.assertEqual(len(self.api.refreshes), 1)
+        self.assertEqual(second.signin['refresh_token'], 'ntn_fixture_rotated')
+
     def test_a_pasted_token_finds_its_owner_by_their_address(self):
         self.cred.write_text('ntn_' + 'x' * 40)
         self.api.token = 'ntn_' + 'x' * 40

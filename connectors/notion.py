@@ -65,6 +65,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -237,6 +238,9 @@ def refresh_place(config, helpers):
     return home['url'].rstrip('/') + '/notion-token', 'fleet'
 
 
+_lock = threading.Lock()
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None  # Never forward the credential to a redirect target.
@@ -264,7 +268,21 @@ class Source:
             self.refresh()
 
     def refresh(self):
-        """A new access token from the control plane (it holds the integration's secret and keeps nothing), kept in the
+        """A new access token, one read at a time: a refresh token works once, and the sync, history and a to-do's run may
+        all find the old one ended. One that another read, or a new sign-in, just put in the credential file is taken."""
+        with _lock:
+            try:
+                kept = signin(str(self.helpers.credential(self.config, self.name) or '').strip())
+            except Exception:  # noqa: BLE001 - the file as it was read at the start
+                kept = None
+            if kept and self.signin and kept['access_token'] != self.signin['access_token']:
+                self.signin, self.token = kept, kept['access_token']
+                if not kept.get('expires_at') or kept['expires_at'] - REFRESH_EARLY >= time.time():
+                    return
+            self.ask_new()
+
+    def ask_new(self):
+        """The token from the control plane (it holds the integration's secret and keeps nothing), kept in the
         credential file. A sign-in that can't be refreshed any more: notion_signin_expired."""
         if not self.signin or not self.signin.get('refresh_token'):
             raise self.helpers.SourceError('notion_signin_expired')
