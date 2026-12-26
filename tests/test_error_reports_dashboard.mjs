@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Error reports (error_feed.py): an uncaught error or unhandled rejection in the dashboard's own code is posted as
+// Error reports (machine/error_feed.py): an uncaught error or unhandled rejection in the dashboard's own code is posted as
 // client_error with its type, message and place (function and line); another origin's script, the Machine being away
 // and a repeat within a minute are not; nothing once the owner turned reports off; the Settings switch. All mocked,
 // nothing leaves the test. SHOTS=dir saves screenshots.

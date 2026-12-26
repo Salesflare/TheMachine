@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 
-import error_feed
+from machine import error_feed
 from machine.models import budget as b
 import models
 from machine.app import model_pacing

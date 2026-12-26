@@ -17,7 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-import team_learnings
+from machine.learning import team_learnings
 import timeutil
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS help_topics(day TEXT NOT NULL,topic TEXT NOT NULL,answered INTEGER NOT NULL,n INTEGER NOT NULL,

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from test_assistant import event
 from machine.runs import activity_log
-import error_feed
+from machine import error_feed
 from machine import action_basis
 import preparation_state
 import machine.main as machine_main

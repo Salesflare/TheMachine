@@ -18,7 +18,7 @@ import traceback
 import urllib.error
 import urllib.parse
 
-import error_feed
+from machine import error_feed
 from machine import locale_prefs
 from machine.config import LOG
 import next_actions
@@ -221,7 +221,7 @@ class FaultLog(logging.Handler):
             kind = type(error).__name__
             fingerprint = hashlib.sha256(json.dumps([kind] + [[f['file'], f['function']] for f in frames[-3:]]).encode()).hexdigest()[:16]
             self.store.record_fault(fingerprint, kind, frames, location[:120], self.version, fault_message(error), fault_origin(error))
-            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py)
+            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (machine/error_feed.py)
                 step = fault_frames(error.__traceback__, self.root, keep=None)[0]['function']
                 stepped = f'{kind}.{step}' if error_feed.KIND.fullmatch(f'{kind}.{step}') else kind
                 self.store.record_error('service', stepped, '', frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])

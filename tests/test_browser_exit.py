@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 from machine import browser_exit as x
-import error_feed
+from machine import error_feed
 import machine.app.browser as machine_app_browser
 import machine.main as machine_main
 import served

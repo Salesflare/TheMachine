@@ -7,7 +7,7 @@ import json
 from unittest.mock import patch
 
 import ai_access
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.search import embeddings
 import timeutil
 from machine.store.facts import save_fact_vectors

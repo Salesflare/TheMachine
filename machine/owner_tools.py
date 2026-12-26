@@ -13,7 +13,7 @@ the results, each cut to what fits (fit). At most ROUNDS rounds; the last one mu
 first reply also says (the bot: what the message is, and whether it is private), so a message that needs no tool costs
 one turn."""
 
-LAYER = 0  # imports only root modules; the App it is handed runs the tools
+LAYER = 2  # over machine/learning; the App it is handed runs the tools
 
 import concurrent.futures
 import json
@@ -23,7 +23,7 @@ import re
 import time
 
 import ai_access
-import ai_learnings
+from machine.learning import ai_learnings
 from machine import locale_prefs
 import timeutil
 

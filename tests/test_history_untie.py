@@ -11,11 +11,11 @@ from pathlib import Path
 
 from seams import patch_everywhere
 
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.learning import history_untie  # noqa: E402
 from machine.learning import loop as learning_loop
 import machine.main as machine_main
-import team_learnings
+from machine.learning import team_learnings
 import timeutil
 from machine.app.review_facts import ReviewFacts
 from machine.store.facts import history_fact

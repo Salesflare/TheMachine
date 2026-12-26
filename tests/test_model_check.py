@@ -342,7 +342,7 @@ class Check(unittest.TestCase):
 
     def test_every_failed_check_counts_in_the_error_reports_as_one_signature(self):
         """A check that failed hundreds of times in a row only ever logged a line, so the error reports never showed it."""
-        import error_feed
+        from machine import error_feed
         with self.assertLogs(a.LOG, 'INFO'):
             self.checked(StandIn(main=(False, 'No API key found for provider "anthropic".')))
             self.checked(StandIn(main=(False, 'No API key found for provider "anthropic".')), 1.1)
@@ -355,7 +355,7 @@ class Check(unittest.TestCase):
     def test_a_claude_sign_in_that_lapsed_is_the_owners_and_never_reported(self):
         """2026-11-27: Claude Code's refresh failed before the sign-in's end, `claude auth status` still said signed in,
         and the check's failure went to the error reports as a bug while Needs you said nothing."""
-        import error_feed
+        from machine import error_feed
         from machine import claude_signin
         claude_signin.reset(); self.addCleanup(claude_signin.reset)
         with patch.object(claude_signin, '_cache', {**claude_signin._cache, 'at': time.monotonic(), 'stamp': claude_signin.stamp(),
@@ -375,7 +375,7 @@ class Check(unittest.TestCase):
     def test_a_usage_limit_says_it_lifts_by_itself_stays_out_of_the_error_reports_and_the_first_look_goes_on(self):
         """A new owner's plan hit its usage limit right after the quick look: the check failed with the provider's words,
         went to the error reports as a bug, and the dashboard said to sign in again, which never helps."""
-        import error_feed
+        from machine import error_feed
         words = 'You have hit your ChatGPT usage limit (plus plan). Try again in ~87 min.'
         with self.assertLogs(a.LOG, 'INFO') as logs:
             self.checked(StandIn(main=(False, words)))
@@ -395,7 +395,7 @@ class Check(unittest.TestCase):
             self.assertNotIn('limit', a.first_cards_report(db, self.app.config['accounts'])['model_check'])
 
     def test_a_free_tier_limit_reaches_the_first_look_and_stays_out_of_the_error_reports(self):
-        import error_feed
+        from machine import error_feed
         with self.assertLogs(a.LOG, 'INFO') as logs:
             self.checked(StandIn(main=(False, mc.short_error(FreeTier.WORDS))))
         self.assertIn('model check usage limit', '\n'.join(logs.output))
@@ -409,7 +409,7 @@ class Check(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
 
     def test_out_of_credits_is_told_apart_from_a_limit_and_still_reported(self):
-        import error_feed
+        from machine import error_feed
         words = 'You exceeded your current quota, please check your plan and billing details. (insufficient_quota)'
         with self.assertLogs(a.LOG, 'INFO'):
             self.checked(StandIn(main=(False, words)))
@@ -620,7 +620,7 @@ class Check(unittest.TestCase):
     def test_a_refused_own_key_stops_the_first_look_and_says_so_with_no_fallback(self):
         """2026-12: a made-up OpenAI key was saved on a hosted Machine; another AI answered the check, the first look ran on
         it and kept failing ("The last tries did not finish. Still trying.") and nothing said the key was the problem."""
-        import error_feed
+        from machine import error_feed
         keyed = 'openai/gpt-test'
         p = patch_everywhere(a, 'main_model', side_effect=lambda *x: keyed); p.start(); self.addCleanup(p.stop)
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': keyed}},
@@ -645,7 +645,7 @@ class Check(unittest.TestCase):
     def test_a_key_openclaw_rests_after_an_auth_or_billing_failure_is_the_owners_and_never_reported(self):
         """2026-12: a new self-hosted owner's own key failed its first calls; OpenClaw then rested it, every later check
         said so in OpenClaw's words, and each went to the error reports as a bug while the dashboard said to sign in again."""
-        import error_feed
+        from machine import error_feed
         keyed = 'openai/gpt-test'
         p = patch_everywhere(a, 'main_model', side_effect=lambda *x: keyed); p.start(); self.addCleanup(p.stop)
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': keyed}},
@@ -677,7 +677,7 @@ class Check(unittest.TestCase):
 
     def test_a_check_that_never_reached_the_ai_says_it_tries_again_and_is_still_reported(self):
         """2026-12: a new owner's Gateway was restarting during a check; the dashboard said to sign in again."""
-        import error_feed
+        from machine import error_feed
         for minutes, words in ((0, 'Gateway not reachable at ws://127.0.0.1:18789 (ECONNREFUSED). Start it with "openclaw gateway".'),
                                (1.1, mc.NOT_REACHED[0])):
             with self.later(minutes), self.assertLogs(a.LOG, 'INFO'):
@@ -719,7 +719,7 @@ class Check(unittest.TestCase):
     def test_a_check_that_got_no_slot_is_not_a_failure_and_comes_again(self):
         """2026-11-30 review: a check that waited out its time for another `openclaw` command to finish said "No answer
         within 90 seconds", counted as ModelCheckFailed, marked the Claude sign-in stale and looked for a fallback."""
-        import error_feed
+        from machine import error_feed
         from machine import claude_signin, openclaw_cli
 
         def busy(config, model=None):

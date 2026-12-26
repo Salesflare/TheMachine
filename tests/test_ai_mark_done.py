@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import ai_access
-import team_learnings
+from machine.learning import team_learnings
 from machine.store import decision_rows, todo_moves
 from test_ai_access import Base, a
 

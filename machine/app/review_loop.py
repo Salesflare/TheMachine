@@ -20,7 +20,7 @@ Three guards:
   not counted or held."""
 import datetime as dt
 
-import error_feed
+from machine import error_feed
 from machine import chatgpt_plan
 from machine.config import LOG
 from machine.owner_error import OwnerError

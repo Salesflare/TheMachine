@@ -77,7 +77,7 @@ Network identity on import, and your teammates and friends see a key-change noti
   Send on exactly what they saw. `POST /api/fleet/learnings` gets the team's public keys (checked against a fingerprint
   pinned in the code) and then the learnings sealed for them, signed by a key for learnings only. The control plane sees
   a made-up name unless the owner adds their email.
-- **Error reports for The Machine team** (`error_feed.py`, [Error reports](help/error-reports.md)): on unless the owner
+- **Error reports for The Machine team** (`machine/error_feed.py`, [Error reports](help/error-reports.md)): on unless the owner
   turns off **Send error reports**. At most every 10 minutes, a batch of signatures: an error's type, its message
   normalized (numbers, ids, quotes, addresses, links, paths and unknown capitalized words taken out), file:function:line
   in The Machine's own code, the app version, a count and first and last seen. Never message content, names, addresses

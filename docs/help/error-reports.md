@@ -3,7 +3,7 @@ title: Error reports
 area: security
 summary: When something breaks, your Machine tells The Machine team what failed and where in the code. Never your messages, names or addresses.
 covers: error-reports
-code: error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
+code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
 ---
 ## What it is
