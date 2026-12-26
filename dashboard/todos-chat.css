@@ -32,7 +32,9 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .card .draft .dm{display:flex;align-items:flex-start;gap:7px}.card .draft .dm>.via-ico{margin-top:calc((1lh - 14px)/2);opacity:.85}.card .draft .dm>span{min-width:0}
 .card .actions .primary>.via-ico{width:14px;height:14px;margin:0 7px 0 0;vertical-align:-2px;opacity:.9}
 /* An open to-do's source sits on it, right above the draft: one faint line */
-.card.todo>.card-source{margin:10px 0 0}.card.todo>.card-source .read-original{margin:0}
+.card.todo>.card-source{margin:10px 0 0}.card.todo>.card-source .read-original{margin:0;vertical-align:top}
+/* Show more sits close under the text it opens, and the next row as far from it as from a text without one */
+.card.todo>.body+.more{margin:-12px -8px -7px}
 .via-mail{--ico:var(--i-mail)}.via-chat{--ico:var(--i-chat)}.via-cal{--ico:var(--i-cal)}.via-note{--ico:var(--i-note)}.via-file{--ico:var(--i-file)}.via-browser{--ico:var(--i-browser)}.via-link{--ico:var(--i-link)}
 .via-ico{display:inline-block;flex:none;width:14px;height:14px;background:currentColor;opacity:.8;-webkit-mask:var(--ico,var(--i-chat)) center/contain no-repeat;mask:var(--ico,var(--i-chat)) center/contain no-repeat}
 .chat-from>span:first-child{display:inline-flex;align-items:center;gap:6px}
