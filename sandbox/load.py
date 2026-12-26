@@ -633,7 +633,7 @@ def load_routines(store, base):
 
 
 def load_openclaw_jobs(config):
-    """The old OpenClaw jobs the routines above came from, still on (routine_imports.py reads them read-only), so the
+    """The old OpenClaw jobs the routines above came from, still on (machine/routines/routine_imports.py reads them read-only), so the
     page asks to turn the old job off. Only for a served sandbox (run.py): an export would take this file as data."""
     today = dt.date.today()
     with closing(sqlite3.connect(config['openclaw_state'])) as claw, claw:

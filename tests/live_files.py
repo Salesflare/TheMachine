@@ -22,8 +22,8 @@ ALLOWED = {
     ('machine/text.py', 'open_copy'): 'a copy made here, not in use yet',
     ('portable.py', '_zero'): 'a file being deleted for good',
     ('retention.py', '_is_sqlite'): 'old copies next to the database; the live ones are left out before it (backup_copies)',
-    ('routine_imports.py', '_wal_mode'): "another app's database, which we only read",
-    ('routine_imports.py', '_acquire'): "another app's database, which we only read",
+    ('machine/routines/routine_imports.py', '_wal_mode'): "another app's database, which we only read",
+    ('machine/routines/routine_imports.py', '_acquire'): "another app's database, which we only read",
 }
 _said = set()
 

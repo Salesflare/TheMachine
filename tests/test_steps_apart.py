@@ -50,7 +50,7 @@ class StepsApart(made.Base):
         app.store, app.config = self.store, {'accounts': [{'id': 'w'}], 'timezone': 'Europe/Brussels'}
         app._routines_jobs_at = app._routines_patterns_at = 0
         app.signed_out_hold = lambda db: False
-        with mock.patch('routine_imports.jobs', return_value=[]), self.store.connect() as db:
+        with mock.patch('machine.routines.routine_imports.jobs', return_value=[]), self.store.connect() as db:
             yield app, lambda: app.routines_sort_candidate(db, made.T.fromisoformat(made.at(made.TODAY, 12)))
 
     def test_the_step_takes_the_child_and_never_calculates_here(self):

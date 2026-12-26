@@ -1,4 +1,4 @@
-"""Old OpenClaw jobs as routine suggestions (routine_imports.py, machine/routines/core.py, machine/app/routines.py, docs/help/routines.md).
+"""Old OpenClaw jobs as routine suggestions (machine/routines/routine_imports.py, machine/routines/core.py, machine/app/routines.py, docs/help/routines.md).
 OpenClaw's state is only read: a job's schedule becomes a routine's rhythm, OpenClaw's own upkeep never qualifies,
 tokens never reach a run. Jobs are sorted one at a time while fewer than three suggestions wait; a sorting run makes a
 suggestion with a real preview, a recurring to-do offer, or nothing, and a job is sorted once. Add and No thanks are
@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import routine_imports as ri  # noqa: E402
+from machine.routines import routine_imports as ri  # noqa: E402
 from machine.routines import core as rt  # noqa: E402
 
 D, T = dt.date, dt.datetime

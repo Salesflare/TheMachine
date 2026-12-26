@@ -22,7 +22,7 @@ A recipe (machine/routines/recipe.py, `recipe`) is the Machine's own: the readin
 run, read in plain code before the next turn ({'steps', 'fails'}). A run keeps what its recipe did (`recipe`: ok, or
 what failed). New words drop it; an owner's Get data comes first, and then no recipe runs.
 
-A routine can also come from an old OpenClaw job (routine_imports.py, origin 'openclaw:<job id>'). Such a row starts as
+A routine can also come from an old OpenClaw job (machine/routines/routine_imports.py, origin 'openclaw:<job id>'). Such a row starts as
 'sorting': one run reads the job, says whether it fits (a routine, a recurring to-do or neither) and, when it is a
 routine, runs it once for real. That run is the preview of a 'suggested' routine, which the owner adds with one tap
 ('on') or turns down ('stopped'). Before that, they can edit it (its words, name and rhythm) and Run again: a test
