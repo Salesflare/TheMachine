@@ -13,6 +13,7 @@ let changes,posts;
 const reset=()=>{posts=[];changes=[
  {id:3,at:t(25),kind:'voice',channel:'Email',text:'English: Hi + first name\nShort paragraphs\nPlain words, no "kindly"',before:'English: Hi + first name\nShort paragraphs',why:'Two edits took "kindly" out.',undone:false},
  {id:2,at:t(25),kind:'fact',channel:null,text:'Vendor newsletters never need a to-do.',before:'Vendor newsletters can wait a week.',why:'Dismissed three of them this week.',undone:false},
+ {id:4,at:t(25),kind:'outdated',channel:null,text:'Tideline runs on phones.',before:null,why:'',undone:false,effect:'retired',line:['Now: {}','Tideline runs on tablets only.'],gone:['Tideline runs on phones.','Tideline is made for phones.','You make Tideline for phones.'],event_id:77},
  {id:1,at:t(24),kind:'draft',channel:null,text:'Thank people once, at the end, not in every line.',before:null,why:'A chat correction said so.',undone:true}]};
 reset();
 const server=createServer(async(req,res)=>{
@@ -42,9 +43,13 @@ try{
   assert.deepEqual(await page.locator('#learn-tabs [role="tab"]').allTextContents(),['What I’ve learned','Changes','How it’s going']);
   assert.equal(await page.locator('#learn-tab-changes').getAttribute('aria-selected'),'true');
   assert.equal(await page.locator('#facts [data-group="changes"]').count(),0);
-  assert.deepEqual(await block.locator('.change-row strong').allTextContents(),['Email: how you write','Fact changed','Rule added']);
+  assert.deepEqual(await block.locator('.change-row strong').allTextContents(),['Email: how you write','Fact changed','Fact changed','Rule added']);
   assert.match(await block.locator('.change-row').first().textContent(),/Two edits took "kindly" out\./);
-  assert.equal(await block.locator('[data-learn-undo]').count(),2);  // an undone one has no Undo
+  // what one message set aside: what holds now, what it was, the message, one Undo
+  const now=block.locator('.change-row',{hasText:'Now: Tideline runs on tablets only.'});
+  assert.match(await now.textContent(),/Before: Tideline runs on phones\. And 2 more like it\./);
+  assert.equal(await now.locator('[data-learn-event="77"]').textContent(),'Read the message');assert.equal(await now.locator('[data-learn-undo]').count(),1);
+  assert.equal(await block.locator('[data-learn-undo]').count(),3);  // an undone one has no Undo
   assert.match(await block.locator('.change-row.undone').textContent(),/Undone/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scroll at '+width);
   if(shots){await page.evaluate(()=>document.fonts.ready);await page.locator('#learn-pane-changes').screenshot({path:`${shots}/learn-changes-${width}-${scheme}.png`})}

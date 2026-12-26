@@ -637,6 +637,10 @@
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.",
  "Analysis expired; begin a fresh review": "Analysis expired; begin a fresh review",
  "Analytics": "Analytics",
+ "And {} more like it.": {
+  "one": "And {} more like it.",
+  "other": "And {} more like it."
+ },
  "And {} more threads": {
   "one": "And {} more thread",
   "other": "And {} more threads"
@@ -2312,8 +2316,10 @@
  "Fact changed": "Fact changed",
  "Facts": "Facts",
  "Facts from your notes put on who they are about: {}": "Facts from your notes put on who they are about: {}",
+ "Facts joined": "Facts joined",
  "Facts linked": "Facts linked",
  "Facts moved": "Facts moved",
+ "Facts saved more than once, now once: {}": "Facts saved more than once, now once: {}",
  "Facts that name one person, organization or project: {}": "Facts that name one person, organization or project: {}",
  "Facts tied to who they are about: {}": "Facts tied to who they are about: {}",
  "Failed": "Failed",

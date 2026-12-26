@@ -2123,6 +2123,18 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated`, only once that note itself is saved (what it
   ends goes with the note, `replaces`, also through the review's `by`, never with another note of its message) (`contradicted`: set aside with Undo under Changes, never deleted;
   one the owner kept or edited is only lowered).
+- **Changed, or only said differently.** The review turn ends a note only when a lasting state really changed, so that both
+  can't hold now (a move, another job, tool, price or person). Another emphasis, more or less detail, or a sentence worded to fit the one
+  person it was told to ends nothing: both stay, the newest first; in doubt too. Measured on 32 made-up cases, half of
+  them nuances (`evals/learning-changed`).
+- **Once.** Words a note is kept from already (the same quote, case, spacing and marks aside, for the same people and area, saying the
+  same: `said_again`) are never a second note: the one there holds from the newer message (`say_again`), and its words
+  and day stay its own. Words whose note a newer message ended don't bring it back. A note said again in other words is
+  the review turn's to join: the note on Learning closest to it in meaning, by the vectors stored on the Machine, is always among the few it is
+  shown (`closest_by_meaning`); vectors never decide that two are the same. What was saved more than once before is
+  joined one time into the oldest, or the one the owner kept (`machine/learning/facts_once.py`, `same:<id>`), with Undo.
+- **Changes shows it once**: what one message set aside is one line with what holds now, what it said before, the
+  message to open, and one Undo (`learning_loop.together`).
 - A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
   meaning in any language, never by a word list.
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),

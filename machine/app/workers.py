@@ -17,6 +17,7 @@ from machine.sources import enrichment
 import error_feed
 from machine.people import fact_ties
 from machine.sources import google_api
+from machine.learning import facts_once
 from machine.learning import history_untie
 from machine.skills import learned_renames
 import help_chat
@@ -835,6 +836,8 @@ class WorkersApp:
         self.store.answered_elsewhere()
         self.store.imports_unquoted_once()  # one time: imported lines lose the quote marks around them (memory_import.parse)
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
+        with self.store.connect() as db:
+            facts_once.run(db)  # one time: facts saved again from the same words of the owner's are one (machine/learning/facts_once.py)
         if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
         try:
