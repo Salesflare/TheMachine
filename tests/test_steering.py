@@ -1,6 +1,7 @@
 """What the owner says while a to-do's run works goes into that run (`steering`, machine/store/steering.py), in our own engine with a
 scripted model: read before its next question, nothing changed or saved while it waits, never lost at the run's end, nothing done twice."""
 import json
+import subprocess
 import threading
 import time
 import unittest
@@ -8,6 +9,7 @@ from unittest import mock
 
 import test_unread_words
 from machine import talk_live
+from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft
 from machine.engine.tools import browser
 from machine.runs import run_record
@@ -284,6 +286,42 @@ class IntoTheRun(Steered):
         self.assertIn('ok e1', self.results()[0])
         self.assertIn(steering.READ_FIRST, self.results()[1])
 
+    def test_what_was_done_outside_is_done_once(self):
+        """A click that orders something, the owner's word right after it, and the engine killed before the model hears either."""
+        ordered, said, over = [], threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def browse(run, name, params):
+            ordered.append(params['ref'])
+            self.says_now(FIRST)
+            return 'ordered, number 17'
+
+        def down(handler, body):
+            said.set()
+            over.wait(20)
+            return [says('Nobody hears this.')]
+        order = {'type': 'function_call', 'id': 'fc_1', 'call_id': 'call_1', 'name': 'browser', 'arguments': json.dumps({'action': 'click', 'ref': 'e1'})}
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([order], down, self.notes_it)
+            self.steps(app, said.is_set)
+            app.own_loop().engine.proc.kill()
+            over.set()
+            self.to_the_end(app)
+        last = json.dumps(self.fake.asked[-1]['input'])
+        self.assertEqual((ordered, last.count('ordered, number 17'), last.count(FIRST)), (['e1'], 1, 1))
+        self.assertEqual((self.runs(), sum(self.count_saves()), run_record_unread(app, self.sid)), (['ok'], 1, []))
+
+    def test_a_provider_that_fails_with_one_waiting(self):
+        """The question is asked again; the words are heard once, and there is one save."""
+        def busy(handler, body):
+            self.says_now(FIRST)
+            self.on.own_loop().tell_runs()
+            return 503
+        app = self.todo(self.look(1), busy, self.look(2), self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(json.dumps(self.fake.asked[-1]['input']).count(FIRST), 1)
+        self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
+
     def test_what_went_out_meanwhile_is_said(self):
         app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)
         with mock.patch.object(steering, 'gone_out', lambda db, job: ['email to sam@example.com']):
@@ -312,6 +350,37 @@ class NotIntoTheRun(Steered):
                 self.tearDown()
                 self.setUp()
                 self.assertFalse(any(self.takes(change)))
+
+
+class InOpenClaw(Steered):
+    def test_its_turn_ends_and_the_session_goes_on_with_it(self):
+        """OpenClaw can't be told while it works: no step of any kind is done any more, and the next run in that session has the words."""
+        app = self.todo()
+        app.config['own_loop'] = False
+        starts, ends = [], {}
+
+        def openclaw(command, input, **_):
+            asked = json.loads(input)
+            if asked['action'] == 'start':
+                starts.append(asked)
+            said = 'admitted' if asked['action'] == 'start' else ends.get(asked['job_id'], 'pending')
+            return subprocess.CompletedProcess(command, 0, json.dumps({'run_id': asked['job_id'], 'status': said}), '')
+        patched = mock.patch.object(app_preparation.subprocess, 'run', openclaw)
+        patched.start()
+        self.addCleanup(patched.stop)
+        app.preparation_step()
+        job = starts[0]['job_id']
+        intent = lambda n: app.action('preparation_tool_intent', {'job_id': job, 'call_id': f'c{n}', 'tool': 'web_fetch', 'params': {}})  # noqa: E731
+        self.assertTrue(intent(1).get('active'))
+        self.says_now(FIRST)
+        app.preparation_step()
+        self.assertEqual((len(starts), self.runs(), self.steers()), (1, ['running'], ['waiting']))
+        self.assertIn(steering.END_TURN, json.dumps(intent(2)))
+        ends[job] = 'ok'
+        app.preparation_step()
+        app.preparation_step()
+        self.assertEqual((len(starts), starts[1]['session_job_id'], starts[1]['message'].count(FIRST)), (2, starts[0]['session_job_id'], 1))
+        self.assertEqual((run_record_unread(app, self.sid), self.now(app)[2:]), ([], (0, 0)))  # and no retry used
 
 
 class Off(Steered):
