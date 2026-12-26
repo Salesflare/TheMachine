@@ -22,14 +22,15 @@ const PROPOSAL={node_id:'project:7',name:'Mixed bag',parts:[
   'h:13':{kind:'thread',label:'Settings routes moved under /settings',sub:'Ivo',at:day(2)},'q:14':{kind:'thread',label:'Weekly digest',sub:'news@example.net',at:day(1),probable:true},
   't:s1':{kind:'todo',label:'Send Northwind the order form'},'t:s2':{kind:'todo',label:'Fix the sidebar entry'},
   'p:person:mara':{kind:'person',label:'Mara Quill',sub:'Northwind'},'p:person:ivo':{kind:'person',label:'Ivo Brandt',sub:''}}};
-let node=fresh();const calls=[];
+let node=fresh(),heads=0;const calls=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?node:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:[{id:1,name:'Customers',stages,default:true,stuck:0,maybes:[],projects:[]}]}));return}
+ if(url.pathname==='/api/graph'){if(node.settling&&url.searchParams.get('part')==='head'&&calls.at(-1)?.args.op==='apply'&&++heads>1)node={...node,settling:false,probable_signals:2};  /* the build is done */
+  res.end(JSON.stringify(url.searchParams.get('node')?{...node,...(url.searchParams.get('part')==='head'?{head_only:true}:{})}:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:[{id:1,name:'Customers',stages,default:true,stuck:0,maybes:[],projects:[]}]}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);const a=call.args;
   if(a.op==='propose'){await new Promise(r=>setTimeout(r,300));res.end(JSON.stringify(PROPOSAL));return}
-  if(a.op==='apply'){const projects=a.parts.map((p,i)=>({node_id:'project:'+(20+i),name:p.name}));node={...node,split:{id:5,at:day(0),into:projects}};res.end(JSON.stringify({split_id:5,projects,archived:false}));return}
+  if(a.op==='apply'){const projects=a.parts.map((p,i)=>({node_id:'project:'+(20+i),name:p.name}));node={...node,settling:true,split:{id:5,at:day(0),into:projects}};heads=0;res.end(JSON.stringify({split_id:5,projects,archived:false}));return}
   if(a.op==='undo'){node={...node,split:null};res.end(JSON.stringify({undone:5,node_id:'project:7',name:'Mixed bag'}));return}
   res.end('{}');return}
  res.statusCode=404;res.end('{}')});
@@ -82,6 +83,9 @@ try{
   assert.equal(await line.locator('.psplit-node').count(),2);
   assert.equal(await page.locator('#toast [data-split-undo="5"]').count(),1);
   await fits(page,tag+' split');await shot(page,`split-result-${tag}`);
+  // It says it is still being worked in, and stops saying so by itself once the build has it
+  const sub=card.locator('.detail-sub');assert.match(await sub.textContent(),/ · still being worked into your Graph$/);
+  await sub.filter({hasText:'2 probably part of it'}).waitFor({timeout:20000});assert.doesNotMatch(await sub.textContent(),/still being/);
   await line.locator('[data-split-undo]').click();await line.waitFor({state:'detached'});
   assert.deepEqual(calls.at(-1),{action:'project_split',args:{op:'undo',split_id:5}});
   assert.deepEqual(errors,[]);await context.close();

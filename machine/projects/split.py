@@ -30,7 +30,7 @@ import json
 import re
 import sqlite3
 
-from machine.graph import core as graph
+from machine.graph import core as graph, follow as graph_follow, show as graph_show
 from machine.people import person_summary
 from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
@@ -274,13 +274,23 @@ def _private(db, node):
         return False
 
 
-def apply(db, node_id, parts, drop=(), now=None, owner=None):
+def apply(db, node_id, parts, drop=(), now=None, owner=None, config=None):
+    """_apply, on the pages of the projects it is about at once (machine/graph/show.py show_projects)."""
+    pid, now = graph.project_row(db, node_id)['id'], now or _now()
+    with graph_follow.moving(db):  # projects' messages only: the next build makes those of every project again as it is
+        before = graph_show.project_signals(db, [pid])
+        done, joined = _apply(db, node_id, parts, drop, now, owner, before[pid])
+        before.update(graph_show.project_signals(db, joined))
+        graph_show.show_projects(db, before, {pid, *joined, *(int(p['node_id'].split(':', 1)[1]) for p in done['projects'])}, now, config)
+    return done
+
+
+def _apply(db, node_id, parts, drop, now, owner, shown):
     """Make the owner's parts into projects and move their items (see the module). parts: [{'name', 'about', 'items':
     [keys]}] as the preview shows them after the owner's changes; drop: keys taken off the project. Returns
     {'split_id', 'projects': [{'node_id', 'name'}], 'archived'}. A catch-all's groups (g: keys, group_items, with the
     owner's graph.Owner): a part named after the project its counterpart is on already goes onto that one."""
     ensure(db)
-    now = now or _now()
     if not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
         raise ValueError('parts is [{"name", "about", "items": [keys]}]')
     grouped = owner is not None and any(str(k).startswith('g:') for p in parts for k in p.get('items') or ())
@@ -305,7 +315,8 @@ def apply(db, node_id, parts, drop=(), now=None, owner=None):
     if not wanted and not (grouped and dropped):  # a catch-all may only lose its one-way messages
         raise OwnerError('Put something in a new project first')
     hidden, private = _hidden(db, pid), _private(db, node)
-    steps = {'labels': [], 'added': [], 'cards': [], 'people': [], 'joined': [], 'original': {c: row[c] for c in ('closed_at',)}}
+    steps = {'labels': [], 'added': [], 'cards': [], 'people': [], 'joined': [], 'original': {c: row[c] for c in ('closed_at',)},
+             'shown': list(shown.items())}  # its messages in the Graph, the rest of its threads too: for Undo
     made, joined = [], []
     for name, about, keys, join in wanted:
         if join:  # onto the project its counterpart is on already; Undo takes off only what came with the split
@@ -341,7 +352,7 @@ def apply(db, node_id, parts, drop=(), now=None, owner=None):
         archived = bool(graph.archive_project(db, node, True, now))
     split_id = db.execute('INSERT INTO project_splits(project_id,made,steps,created_at) VALUES(?,?,?,?)',
                           (pid, json.dumps([m['id'] for m in made]), json.dumps(steps), now)).lastrowid
-    return {'split_id': split_id, 'projects': [{'node_id': 'project:' + str(m['id']), 'name': m['name']} for m in made + joined], 'archived': archived}
+    return {'split_id': split_id, 'projects': [{'node_id': 'project:' + str(m['id']), 'name': m['name']} for m in made + joined], 'archived': archived}, [m['id'] for m in joined]
 
 
 def _move(db, found, keys, pid, new, new_name, now, steps):
@@ -379,7 +390,7 @@ def _move(db, found, keys, pid, new, new_name, now, steps):
                 db.execute('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) VALUES(?,?,?)', (new, item['id'], now))
 
 
-def undo(db, split_id, now=None):
+def undo(db, split_id, now=None, config=None):
     """Put a split back: everything on the new projects (also what came since) goes back to the original, the moved
     items return as they were, the original reopens when the split archived it, and the new projects go."""
     ensure(db)
@@ -389,7 +400,18 @@ def undo(db, split_id, now=None):
     original = db.execute('SELECT * FROM projects WHERE id=?', (row['project_id'],)).fetchone()
     if not original:
         raise OwnerError('The project it was split from is gone')
-    steps, pid = json.loads(row['steps']), original['id']
+    steps, pid, now = json.loads(row['steps']), original['id'], now or _now()
+    with graph_follow.moving(db):  # as apply
+        onto = {p for _, p in steps.get('joined') or ()}
+        before = graph_show.project_signals(db, {pid, *onto, *json.loads(row['made'])})
+        before[pid] = {**dict(steps.get('shown') or ()), **before[pid]}  # what was taken off, or not probably part of it for a while
+        _undo(db, row, original, steps, now)
+        graph_show.show_projects(db, before, {pid, *onto}, now, config)
+    return {'undone': row['id'], 'node_id': 'project:' + str(pid), 'name': original['name']}
+
+
+def _undo(db, row, original, steps, now):
+    pid = original['id']
     for new in json.loads(row['made']):
         p = db.execute('SELECT id,name FROM projects WHERE id=?', (new,)).fetchone()
         if not p:
@@ -410,8 +432,7 @@ def undo(db, split_id, now=None):
     closed = (steps.get('original') or {}).get('closed_at')
     if original['closed_at'] != closed:
         graph.archive_project(db, 'project:' + str(pid), bool(closed), closed)
-    db.execute('UPDATE project_splits SET undone_at=? WHERE id=?', (now or _now(), row['id']))
-    return {'undone': row['id'], 'node_id': 'project:' + str(pid), 'name': original['name']}
+    db.execute('UPDATE project_splits SET undone_at=? WHERE id=?', (now, row['id']))
 
 
 def page_line(db, pid, now=None):
@@ -433,3 +454,13 @@ def page_line(db, pid, now=None):
         return {'id': r['id'], 'at': r['created_at'], 'into': into}
     src = db.execute('SELECT id,name FROM projects WHERE id=?', (r['project_id'],)).fetchone()
     return {'id': r['id'], 'at': r['created_at'], 'from': {'node_id': 'project:' + str(src['id']), 'name': src['name']}} if src else None
+
+
+def settling(db, pid):
+    """Whether this project was split up, made by a split or put back since the build the Graph shows: what only a build
+    finds (more messages that are probably part of it) is still to come. The page says so until then."""
+    try:
+        return db.execute('SELECT 1 FROM project_splits s JOIN graph_state g ON g.id=1 WHERE max(s.created_at,coalesce(s.undone_at,s.created_at))>g.built_at '
+                          'AND (s.project_id=? OR EXISTS(SELECT 1 FROM json_each(s.made) j WHERE j.value=?)) LIMIT 1', (pid, pid)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False

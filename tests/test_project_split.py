@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import machine.main as machine_main
 
 from machine.graph import core as graph
@@ -28,7 +29,9 @@ class ProjectSplit(unittest.TestCase):
         self.app.config = {'accounts': self.accounts}
         self.app.fleet = None
         self.builds = 0
-        self.app.graph_build = lambda apart=False: setattr(self, 'builds', self.builds + apart)  # in a process of its own (App.graph_build_now)
+        self.app.graph_build = lambda **_: self.fail('a split waited for a whole Graph build')
+        self.app.graph_worker_on = True
+        self.app.graph_dirty = mock.Mock(set=lambda: setattr(self, 'builds', self.builds + 1))  # the graph worker builds (App.graph_later)
         self.prompts = []
         self.answer = lambda prompt: json.dumps({'parts': [
             {'name': 'Pilot at Northwind', 'about': 'The alloy pilot with Northwind — legal and the order form.', 'items': ['H4', 'H3', 'T1', 'P1']},

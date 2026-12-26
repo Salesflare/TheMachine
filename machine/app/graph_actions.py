@@ -789,7 +789,7 @@ class GraphActionsApp:
             self.graph_build()
 
     def graph_build_now(self):
-        """A rebuild after an owner's edit whose answer shows it (a relation, a project split up): in a process of its own, as the graph worker builds. In this
+        """A rebuild after an owner's edit whose answer shows it (a relation): in a process of its own, as the graph worker builds. In this
         one it left hundreds of MB behind on a big mailbox, and slowed every other request meanwhile. While other work has
         the slot it waits a moment for it, then builds here after all: the answer never shows the Graph from before the
         edit for that. A child the kernel stopped (memory) isn't built again here, nor one that kept meeting edits: the
@@ -1561,14 +1561,16 @@ class GraphActionsApp:
             db.execute('BEGIN IMMEDIATE')
             owner = graph.Owner(self.config, db)
             if op == 'apply':
-                done = project_split.apply(db, args.get('node_id'), args.get('parts'), args.get('drop') or (), now(), owner)
+                done = project_split.apply(db, args.get('node_id'), args.get('parts'), args.get('drop') or (), now(), owner, self.config)
             elif op == 'undo':
-                done = project_split.undo(db, args.get('split_id'), now())
+                done = project_split.undo(db, args.get('split_id'), now(), self.config)
             elif op == 'keep':
                 return project_spread.keep(db, graph.project_row(db, args.get('node_id'))['id'], owner, now())
             else:
                 raise ValueError('op is propose, apply, undo or keep')
-        self.graph_build_now()  # the new projects (or the original again) are on the Graph before the page asks for them
+        # On their pages, the boards and the lists already, in the same transaction (graph_show.show_projects): the rest of
+        # the Graph follows in the graph worker. A whole build before the answer held it for up to a minute on a big Graph.
+        self.graph_later()
         return done
 
     def project_split_propose(self, node_id):
