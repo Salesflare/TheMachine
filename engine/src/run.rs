@@ -131,7 +131,7 @@ fn shortened(item: &Item) -> Item {
     item
 }
 
-const NOTES: &str = "Your notes of the work so far:";
+const NOTES: &str = "Your notes of the work so far:\n\n"; // machine/engine/gate.py knows them by it
 
 /// The end of the session that stays word for word when the rest is folded: as many whole steps (an answer with its calls
 /// and all their results) as fit in `most` tokens, and always the last one.
@@ -385,7 +385,7 @@ impl Run {
         let told: Vec<Item> = self.items[after..self.items.len() - steps.len()].iter().filter(|item| {
             matches!(&item.what, What::Message { role: Role::User, text, .. } if !text.starts_with(NOTES))
         }).cloned().collect();
-        self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}\n\n{notes}"))];
+        self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}{notes}"))];
         self.items.extend(told);
         self.items.extend(steps);
         self.keep("fold", &self.items);
