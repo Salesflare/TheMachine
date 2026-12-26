@@ -44,13 +44,14 @@ try{
   await page.locator('#connectors [data-conn-open="notion"]').click();
   assert.match(await page.locator('#connectors article[data-conn="notion"]').innerText(),/shares only 2 pages/);
   if(shots)await page.screenshot({path:`${shots}/docs-read-before-${width}-${scheme}.png`,fullPage:true});
+  assert.match(await page.locator('#connectors article.conn-extra').first().innerText(),/Not read yet/);
   await press('work-gmail').click();
   const own=page.locator('#connectors article[data-conn="work-docs"]');await own.waitFor();
   await page.waitForFunction(()=>!document.querySelector('#connectors [data-docs-read="work-gmail"]'));
   assert.deepEqual(asked,['work-gmail'],'one press, one ask, no sign-in page');
   assert.equal(await press('home-gmail').count(),1,'the other account keeps its button');
   await page.waitForFunction(()=>document.querySelector('#connectors article[data-conn="work-docs"] .conn-body:not([hidden])'));
-  assert.match(await own.innerText(),/It only reads, and none becomes a to-do/);
+  assert.match(await own.innerText(),/They never become to-dos/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   if(shots)await page.screenshot({path:`${shots}/docs-read-after-${width}-${scheme}.png`,fullPage:true});
   await context.close();

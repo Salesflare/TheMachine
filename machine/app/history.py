@@ -874,8 +874,8 @@ class HistoryApp:
             return WAIT_SECONDS
         own = bool(settings.get('program'))
         try:
-            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True,
-                                            but=doc_pages.KIND if self.mail_before_docs() else None)
+            later = {'but': doc_pages.KIND} if self.mail_before_docs() else {}
+            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True, **later)
         except embeddings.EmbeddingError as error:
             status = str(error)[5:] if str(error).startswith('http_') else ''
             if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):

@@ -1632,6 +1632,7 @@
  "Connect or message, thank on accept": "Connect or message, thank on accept",
  "Connect other email": "Connect other email",
  "Connect the dots": "Connect the dots",
+ "Connect this Gmail account again to read its Google Docs.": "Connect this Gmail account again to read its Google Docs.",
  "Connect with friends for free, or with teammates in a Fleet. One click pairs this Machine with your account.": "Connect with friends for free, or with teammates in a Fleet. One click pairs this Machine with your account.",
  "Connect your calendar": "Connect your calendar",
  "Connect your mail and calendar to get your first to-dos.": "Connect your mail and calendar to get your first to-dos.",
@@ -6122,7 +6123,6 @@
  "Reading the messages": "Reading the messages",
  "Reading the page": "Reading the page",
  "Reading what’s on it…": "Reading what’s on it…",
- "Reading your Google Docs, newest first.": "Reading your Google Docs, newest first.",
  "Reading your mail, first to-dos in a few minutes": "Reading your mail, first to-dos in a few minutes",
  "Reading your notes and conversations for the first time…": "Reading your notes and conversations for the first time…",
  "Reading {} emails…": {
@@ -8440,7 +8440,6 @@
  "The tests did not finish on this fix. Nothing was merged.": "The tests did not finish on this fix. Nothing was merged.",
  "The tests fail on this fix. Nothing was merged; tap Change to have it fixed.": "The tests fail on this fix. Nothing was merged; tap Change to have it fixed.",
  "The text needs some words, within the size limit": "The text needs some words, within the size limit",
- "The text of your Google Docs, Sheets and Slides. It only reads, and none becomes a to-do.": "The text of your Google Docs, Sheets and Slides. It only reads, and none becomes a to-do.",
  "The text of your Google Docs, with your Google sign-in.": "The text of your Google Docs, with your Google sign-in.",
  "The to-do": "The to-do",
  "The to-do stays open for the work this promises.": "The to-do stays open for the work this promises.",

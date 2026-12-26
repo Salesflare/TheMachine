@@ -735,7 +735,9 @@ class StatusApp:
                     + ' ' + i18n.t('In Notion, open a page at the top of your sidebar, press ••• and Connections, and add this one. The pages under it come along.')
             if gog_docs.reads_here(account):  # its sign-in is a Gmail account's here: signed in again there
                 connector['reconnect_account'] = next((a['id'] for a in self.config['accounts'] if gog_docs.mailbox(a) and a['email'] == account['email']
-                                                       and a['client'] == account['client']), '')
+                                                       and a['client'] == account['client']), None)
+                if connector.get('error') and not connector['reconnect_account']:
+                    connector['code_note'] = i18n.t('Connect this Gmail account again to read its Google Docs.')
                 if (connector.get('error') or '').startswith('docs_api_off'):
                     connector['code_note'] = i18n.t('The Google Drive API is off in this sign-in’s own Google project. Turn it on there, and this starts by itself.')
             if account and account.get('service') == 'ticktick':

@@ -534,7 +534,7 @@ def reconnect_help(account, manage, docs_consent=False):
         return {}
     service = account.get('service', 'gmail')
     if gog_docs.reads_here(account):
-        return {'connect_name': 'docs'}  # Disconnect; Reconnect is its Gmail account's, the same sign-in (status.py)
+        return {'connect_name': 'gmail'}  # Disconnect, and Reconnect, which is its Gmail account's: the same sign-in (status.py)
     shared = account.get('shared') if isinstance(account.get('shared'), dict) else None
     if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (machine/fleet/shared_connectors.py)
         return {'shared_by': str(shared.get('fleet_name') or 'your Fleet')}
