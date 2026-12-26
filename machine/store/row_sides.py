@@ -31,6 +31,7 @@ from __future__ import annotations
 import functools
 import json
 
+from machine.private_life import reads_private
 from timeutil import now
 
 AREAS = ('work', 'personal')
@@ -100,19 +101,29 @@ def promise_side(row, accounts):
 
 def fact_side(db, row, accounts):
     """A fact's side: its own area when it has one (facts.side: a connected AI's, an older email note's, the learning
-    loop's), else that of the to-do it was told on (todo_side), else None. row: its side and suggestion_id. The one
+    loop's), else Personal when it reads as someone's private life (unmarked_private; only for a row that has its
+    text), else that of the to-do it was told on (todo_side), else None. row: its side and suggestion_id. The one
     rule for the stamp, a person's summary lines (person_summary.sides_of) and what a preparation may carry
     (Store.facts_picked, graph.open_in_sides)."""
     side = row['side'] if 'side' in row.keys() and row['side'] in AREAS else None
+    if side is None and unmarked_private(row):
+        return 'personal'
     if side is None and row['suggestion_id']:
         side = todo_side(db, row['suggestion_id'], accounts)
     return side
 
 
+def unmarked_private(row):
+    """Whether a fact without a mark of its own (facts.side) reads as someone's private life (machine/private_life.py):
+    it counts as Personal until it is marked. Never a rule, nor a row read without its text (the stamp below)."""
+    has = row.keys()
+    return 'text' in has and row['side'] not in AREAS and ('kind' not in has or row['kind'] == 'fact') and reads_private(row['text'])
+
+
 def fact_sides(db, facts, accounts):
     """{fact id: its side} of many facts (fact_side), each to-do read once."""
     of = functools.lru_cache(maxsize=None)(lambda sid: todo_side(db, sid, accounts))
-    return {f['id']: f['side'] if f.get('side') in AREAS else of(f['suggestion_id']) if f['suggestion_id'] else None for f in facts}
+    return {f['id']: f['side'] if f.get('side') in AREAS else 'personal' if unmarked_private({'side': None, **f}) else of(f['suggestion_id']) if f['suggestion_id'] else None for f in facts}
 
 
 def fact(db, fact_id):

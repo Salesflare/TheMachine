@@ -546,7 +546,8 @@ one organization; the next build files them apart, and what you put on the share
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
   Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
-  contact (`remember_fact` `private`, kept as `facts.side`). Else a fact goes where the people it is about are when
+  contact (`remember_fact` `private`, kept as `facts.side`). One with no mark yet, as from before it existed, counts as Personal
+  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. Else a fact goes where the people it is about are when
   they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
@@ -2398,7 +2399,7 @@ turned off the offer, Never ask or Careful, stays off; only a Machine that never
   (`suggestion_scope`), or a fact or rule taken from such a note, or any fact that is Personal by the one rule for a
   fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a note that gave a
   fact about someone's private life, or a waiting Personal offer it carried over. A fact about a person is never read
-  for a batch, whichever side they are on. A run made
+  for a batch, whichever side they are on, nor one that reads as private and names someone the Graph doesn't know. A run made
   only from Work material leaves a waiting Personal offer alone, so it keeps waiting. The offer then says so.
 - An owner who had turned Send automatically on before Personal to-dos asked first keeps that choice: their Personal
   batches go by themselves too (`auto_personal`, set once by `ensure`, `personal_auto`). Turning it off ends that, and

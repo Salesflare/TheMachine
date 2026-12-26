@@ -178,7 +178,7 @@ class ProjectAbout(unittest.TestCase):
         row, went = {'pid': 1}, {self.events[1]: 'team', self.events[2]: 'team'}
         with self.store.connect() as db:
             at = self.ago(1)
-            fact = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The rollout waits for the kids school break.','d1','s1',?,'fact')",
+            fact = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The rollout waits for the spring break.','d1','s1',?,'fact')",
                               (at,)).lastrowid
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (fact, NODE, at))
             db.execute("UPDATE projects SET about_sources=? WHERE id=1", (json.dumps([f'E{self.events[1]}', f'F{fact}']),))

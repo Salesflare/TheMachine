@@ -362,6 +362,13 @@ _TAUGHT_SINCE = {form: f'SELECT * FROM facts WHERE removed_at IS NULL AND create
 _TAUGHT_FACTS = {form: f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {only} ORDER BY created_at DESC LIMIT ?" for form, only in _FACT_FORMS.items()}
 
 
+def _not_private(rows):
+    """Without the facts that read as someone's private life (machine/private_life.py): one that names a person the Graph
+    doesn't know is tied to nobody, so _ABOUT_NO_PERSON can't tell."""
+    from machine.private_life import reads_private
+    return [r for r in rows if not reads_private(r['text'])]
+
+
 def _fact_form(db):
     """(facts say their source, facts are tied to people) on this Machine: which of the queries above reads them."""
     has = 'source' in {r[1] for r in db.execute('PRAGMA table_info(facts)')}
@@ -424,7 +431,7 @@ def evidence(db, quality=None, current=None, accounts=None):
     for n in notes:
         n['note'] = str(n['note'])[:400]
     fact_rows = _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,))
-    facts = [r['text'][:300] for r in fact_rows]
+    facts = [r['text'][:300] for r in _not_private(fact_rows)]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
@@ -955,7 +962,7 @@ def vote_evidence(db):
     for r in rows:
         r['use_cases'] = json.loads(r['use_cases'] or '[]')
     rules = [r['text'][:200] for r in _rows(db, "SELECT text FROM facts WHERE removed_at IS NULL AND kind='draft' ORDER BY created_at DESC LIMIT ?", (VOTE_CONTEXT,))]
-    facts = [r['text'][:200] for r in _rows(db, _TAUGHT_FACTS[_fact_form(db)], (VOTE_CONTEXT,))]
+    facts = [r['text'][:200] for r in _not_private(_rows(db, _TAUGHT_FACTS[_fact_form(db)], (VOTE_CONTEXT,)))]
     channels = [r['channel'] for r in _rows(db, 'SELECT channel FROM voices')]
     return {'team_votes': True, 'learnings': rows, 'owner': {'rules': rules, 'facts': facts, 'channels': channels, 'past_week': recent,
                                                              'chat_requests': chats}}
