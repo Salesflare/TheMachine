@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sqlite3
+import subprocess
 import tempfile
 import time
 import unittest
@@ -15,6 +16,7 @@ from unittest.mock import patch
 
 from machine.export import moving
 from machine.app import export as export_app
+from machine.backup import apart
 from machine.export import staged as staged_import
 
 HAS_OPENSSL = shutil.which('openssl') is not None
@@ -47,7 +49,7 @@ class Machine(export_app.ExportApp):
 
 
 def wait(app, what, until):
-    for _ in range(300):
+    for _ in range(900):  # a program of its own starts for it
         view = app.export_status()[what]
         if until(view):
             return view
@@ -147,6 +149,32 @@ class ExportSettings(unittest.TestCase):
         self.assertTrue(moving.staged(other.config_path)['confirmed'])  # what the hosted server's agent waits for
         other.import_discard_action('import_discard', {}, True)
         self.assertIsNone(moving.staged(other.config_path))
+
+    def test_the_service_only_waits_and_the_passphrase_is_nowhere_to_see(self):
+        """Every file is searched for keys: done in the service, every page would wait beside it."""
+        real, started = subprocess.Popen, []
+
+        def popen(line, **more):
+            started.append(repr((line, more.get('env'))))
+            return real(line, **more)
+        with patch.object(moving, 'plan', side_effect=AssertionError('in the service itself')), patch.object(apart.subprocess, 'Popen', popen):
+            view = self.export(passphrase='four quiet otters swim')
+        self.assertEqual((view['state'], 'code' in view, len(started)), ('ready', False, 1))
+        self.assertIn('machine.backup.apart', started[0])
+        self.assertNotIn('otters', started[0])
+
+    def test_what_the_export_says_is_wrong_reaches_the_owner_and_a_crash_is_only_a_failure(self):
+        self.config_path.write_text('{')
+        with self.assertLogs('personal-assistant', 'ERROR') as log:
+            view = self.export()
+        self.assertEqual((view['state'], view['error']), ('failed', 'The export didn\u2019t finish. Try again.'))
+        self.assertIn('error=JSONDecodeError', log.output[0])
+        with patch.object(apart, 'run', side_effect=moving.MoveError('Could not encrypt the export')):
+            self.assertEqual(self.export()['error'], 'Could not encrypt the export')
+        said = apart.subprocess.Popen
+        with patch.object(apart.subprocess, 'Popen', lambda line, **more: said([line[0], '-c', "import sys; sys.stdin.buffer.readline(); print('{\"move_error\": \"Told\"}')"], **more)), \
+                self.assertRaisesRegex(moving.MoveError, 'Told'):
+            apart.run('export', 'x')
 
     def other_machine(self, archive, code):
         """A self-hosted Machine with a source of its own, the export uploaded and checked: (app, staged view)."""
