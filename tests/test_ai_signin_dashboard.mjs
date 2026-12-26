@@ -52,6 +52,7 @@ try{
   await page.goto(base+'/');
   // ChatGPT: from the line in Needs you, a code, OpenAI's page, and the short question at the end
   const line=page.locator('#needs-you a[data-ai-sheet]');await line.click();await says('Getting a sign-in code from OpenAI…');
+  for(let i=0;i<200&&!posts.length;i++)await page.waitForTimeout(50);  // it first asks how it stands
   assert.deepEqual(posts,[{provider:'chatgpt',do:'start'}]);await shot('1-starting');
   state={state:'code',code:'QX7K-M42TD',url:DEVICE};const open=sheet.getByRole('link',{name:T('Copy code and open OpenAI')});await open.waitFor();
   assert.equal(await sheet.locator('.as-code').innerText(),'QX7K-M42TD');assert.equal(await sheet.locator('details').getAttribute('open'),null);await shot('2-code');
