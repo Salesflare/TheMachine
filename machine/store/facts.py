@@ -271,7 +271,8 @@ def fact_outdated(fact):
 def in_area(fact, area, who, told=None):
     """Whether a fact may go in a prompt of this area (work or personal), the one rule for every reader (area_facts):
     never a connected AI's fact of the other area. One that is Personal itself (someone's private life, remember_fact
-    private) is that whoever it is about, a work contact too. Else the people it is about decide when they are all on
+    private) is that whoever it is about, a work contact too, and so is one with no mark yet that reads so
+    (row_sides.unmarked_private). Else the people it is about decide when they are all on
     one side (fact_links.people_side: a family member's birthday mentioned on a Work to-do is Personal). Otherwise
     (about no one, about people on both sides or of no known side) the area it was told in decides (told:
     row_sides.fact_side), except for a writing rule about no one, which holds everywhere as before."""
@@ -279,6 +280,8 @@ def in_area(fact, area, who, told=None):
         return False
     if fact.get('side') == 'personal':
         return True
+    if row_sides.unmarked_private({'side': None, **fact}):
+        return area == 'personal'
     one = fact_links.people_side(fact.get('about') or (), who)
     if one:
         return one == area

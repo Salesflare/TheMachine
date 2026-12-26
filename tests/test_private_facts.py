@@ -10,6 +10,7 @@ from pathlib import Path
 import machine.main as machine_main
 import team_learnings as tl
 import timeutil
+from machine.private_life import reads_private
 from machine.projects import about as project_about
 from machine.prompts import batch_review
 from machine.store import facts as store_facts, row_sides
@@ -90,6 +91,34 @@ class PrivateFacts(unittest.TestCase):
         project = self.told('The rollout is billed monthly.', 'Kim handles their billing', about=(DEAL,))
         self.assertEqual(self.shared(project), 'The rollout for Client.')
         self.assertIn('The rollout is billed monthly.', self.learnings()[1])
+
+    def test_an_older_fact_that_reads_private_counts_as_personal_until_it_is_marked(self):
+        old = self.told(PRIVATE, 'Her son Robin has been ill')
+        self.told(WORK, 'Kim handles their billing')
+        self.assertNotIn(PRIVATE, self.in_prompt('w2'))
+        self.assertIn(WORK, self.in_prompt('w2'))
+        self.assertIn(PRIVATE, self.in_prompt('h1'))
+        with self.store.connect() as db:
+            row = dict(db.execute('SELECT * FROM facts WHERE id=?', (old,)).fetchone())
+            self.assertEqual((row['side'], row['written_side'], row_sides.fact_side(db, row, self.accounts)), (None, 'work', 'personal'))  # read so, never marked by it
+            db.execute("UPDATE facts SET side='work' WHERE id=?", (old,))
+        self.assertIn(PRIVATE, self.in_prompt('w2'))  # a mark decides
+
+    def test_one_that_names_someone_the_graph_doesnt_know_never_goes_to_a_team(self):
+        lee = 'Lee from the rollout is on parental leave: a baby came.'
+        fact = self.told(lee, 'Her son Robin has been ill', about=(DEAL,))
+        self.assertIsNone(self.shared(fact))
+        personal, facts = self.learnings()
+        self.assertTrue(personal)
+        self.assertNotIn(lee, facts)
+
+    def test_what_reads_as_private_life(self):
+        for text in ("Pat's birthday is June 3.", 'Peter lives in Ghent.', 'Noor is pregnant.', 'Kim has two kids.', 'Zijn vrouw heet An.', 'Seine Tochter ist krank.',
+                     'Kim is verhuisd.', '彼は結婚しています', '他的女儿十岁', 'Его жена врач', 'Ha comprato casa: si è sposato.'):
+            self.assertTrue(reads_private(text), text)
+        for text in ('Peter runs operations at Northwind.', 'Kim works from home on Fridays.', 'The hospitality team orders on Mondays.', 'Diagnostics are read weekly.',
+                     'Marie wants invoices as PDF.', 'The home page is Kim’s.', "Kim's home page is slow.", 'El equipo nacional paga tarde.', 'Der Kunde möchte nicht anrufen.'):
+            self.assertFalse(reads_private(text), text)
 
     def test_the_mark_stays_when_a_fact_is_condensed_or_said_again(self):
         side = lambda i: next(f['side'] for f in self.store.facts() if f['id'] == i)

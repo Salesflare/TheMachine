@@ -238,8 +238,8 @@ class PersonSummary(unittest.TestCase):
         self.assertIn('bring the cake', everything)
 
     def test_a_fact_goes_where_the_person_is_and_where_it_was_told_only_when_they_are_on_both_sides(self):
-        """A fact about someone on one side goes to that side's to-dos, wherever it was told (a family member's
-        birthday mentioned on a Work to-do is Personal); about someone on both sides, or with no side, the to-do it was
+        """A fact about someone on one side goes to that side's to-dos, wherever it was told (what a family
+        member said on a Work to-do is Personal); about someone on both sides, or with no side, the to-do it was
         told on decides (facts.in_area, row_sides.fact_side)."""
         e = self.events
         with self.store.connect() as db:
@@ -248,28 +248,28 @@ class PersonSummary(unittest.TestCase):
             db.execute(add, ('home', 'home', 'Reply to Ann on the party', json.dumps([e[3]]), '["home"]', at, None))
             db.execute(add, ('work', 'work', 'Reply to Ann on legal', json.dumps([e[2]]), '["work"]', at, None))
             db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d2','home','other','','dashboard',?)", (at,))
-            told = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('Ann is expecting a baby in May.','d2','home',?,'fact')", (at,)).lastrowid
+            told = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('Ann is expecting a new boat in May.','d2','home',?,'fact')", (at,)).lastrowid
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (told, ANN, at))
         work = self.store.facts_for('work', accounts=self.accounts)
         home = self.store.facts_for('home', accounts=self.accounts)
         self.assertIn('prefers calls before 10', work)
-        self.assertIn('expecting a baby', work)  # Ann is on the Work side: her side decides, not where it was told
-        self.assertNotIn('expecting a baby', home)
+        self.assertIn('expecting a new boat', work)  # Ann is on the Work side: her side decides, not where it was told
+        self.assertNotIn('expecting a new boat', home)
         self.app.gbrain_lines = lambda db, ids: ''
-        self.assertIn('expecting a baby', self.app.graph_lines('work'))
-        self.assertNotIn('expecting a baby', self.app.graph_lines('home'))
+        self.assertIn('expecting a new boat', self.app.graph_lines('work'))
+        self.assertNotIn('expecting a new boat', self.app.graph_lines('home'))
         with self.store.connect() as db:  # a family member: told on a Work to-do, still Personal
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.side','personal') WHERE id=?", (ANN,))
             db.execute("UPDATE facts SET suggestion_id='work' WHERE id=?", (told,))
-        self.assertIn('expecting a baby', self.store.facts_for('home', accounts=self.accounts))
-        self.assertNotIn('expecting a baby', self.store.facts_for('work', accounts=self.accounts))
+        self.assertIn('expecting a new boat', self.store.facts_for('home', accounts=self.accounts))
+        self.assertNotIn('expecting a new boat', self.store.facts_for('work', accounts=self.accounts))
         with self.store.connect() as db:  # on both sides (no side of her own): the to-do it was told on decides
             db.execute("UPDATE facts SET suggestion_id='home' WHERE id=?", (told,))
             db.execute("UPDATE graph_nodes SET info=json_remove(info,'$.side') WHERE id=?", (ANN,))
-        self.assertNotIn('expecting a baby', self.store.facts_for('work', accounts=self.accounts))
-        self.assertIn('expecting a baby', self.store.facts_for('home', accounts=self.accounts))
-        self.assertNotIn('expecting a baby', self.app.graph_lines('work'))
-        self.assertIn('expecting a baby', self.app.graph_lines('home'))
+        self.assertNotIn('expecting a new boat', self.store.facts_for('work', accounts=self.accounts))
+        self.assertIn('expecting a new boat', self.store.facts_for('home', accounts=self.accounts))
+        self.assertNotIn('expecting a new boat', self.app.graph_lines('work'))
+        self.assertIn('expecting a new boat', self.app.graph_lines('home'))
 
     def test_a_fact_about_no_one_stays_on_the_side_it_was_told(self):
         """A fact about no one has no people to go by: it stays with the to-dos of the side it was told on. A writing
