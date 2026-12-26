@@ -28,7 +28,6 @@ from machine.todo_states import OPEN_NOT_SNOOZED
 from models import background_model, openclaw_model
 from timeutil import local_tz, now
 
-MEETING_PREP_SECONDS = 600  # how often the calendar is looked at
 MEETING_PREP_TURN_SECONDS = 180
 MEETING_PREP_SEARCH_SECONDS = 30
 STALE_ONCE = 'meeting_prep_format_'  # + meeting_prep.FORMAT, in learning_state: open briefings written again once
@@ -78,32 +77,59 @@ class MeetingPrepApp:
                     return None
         return row['body']
 
-    def meeting_prep_step(self, every=MEETING_PREP_SECONDS):
-        """About every ten minutes: a moved or canceled meeting's briefing follows it, and the next meeting due a
-        briefing gets its one turn, in a thread of its own, within the usage budget like every background turn. With
-        none due, an open briefing still in an older format is written again (once after an upgrade that changed it)."""
-        if self.config.get('meeting_prep') is False or not (self.config.get('review_worker') or {}).get('enabled'):
+    def meeting_prep_step(self):
+        """First of the ten-minute round's background turns (style_step): a moved or canceled meeting's briefing follows it,
+        and the next meeting due a briefing gets its one turn, in a thread of its own, within the usage budget like every
+        background turn. A briefing has a deadline and the others don't: while the gap after the last turn is still closed,
+        the next one is kept for it (briefing_first), and follow_worker asks again as it opens. Each meeting goes first
+        once; one whose turn came to nothing (no model, a busy OpenClaw) then waits in line (meeting_prep_late_step)."""
+        self.meeting_prep_again = False
+        if self.meeting_prep_off() or self.meeting_prep_running():
+            self.briefing_first = False
             return None
-        if time.monotonic() - self.__dict__.get('meeting_prep_at', -every) < every:
-            return None
-        self.meeting_prep_at = time.monotonic()
         self.meeting_prep_follow()
-        thread = getattr(self, '_meeting_prep_thread', None)
-        if thread and thread.is_alive():
+        opened, passed = self.background_gap(), collections.Counter()
+        pause = self.background_pause(job='meeting-prep') if opened else {'window': 'gap'}
+        if opened and pause:  # the budget holds them all
+            passed[pause['window']], meeting = self.meeting_prep_waiting(), None
+        else:
+            meeting = self.meeting_prep_next(passed=passed)
+        gone = self.__dict__.setdefault('meeting_prep_gone', set())
+        if meeting and (not opened or meeting['key'] in gone):
+            passed['gap' if not opened else 'again'] += 1
+        self.meeting_prep_said(passed)
+        self.meeting_prep_again = bool(meeting) and meeting['key'] in gone
+        first = bool(meeting) and not self.meeting_prep_again
+        if first and opened:
+            gone.add(meeting['key'])
+            self.meeting_prep_start(self.meeting_prep_run, meeting)
+        self.briefing_first = first and not opened
+        return meeting['id'] if first and opened else None
+
+    def meeting_prep_late_step(self):
+        """In line with the other background turns: a meeting that already went first once, else an open briefing still in
+        an older format, written again (once after an upgrade that changed it)."""
+        if self.meeting_prep_off() or self.meeting_prep_running() or not self.background_spaced() or self.background_pause(job='meeting-prep'):
             return None
-        pause = {'window': 'gap'} if not self.background_spaced() else self.background_pause(job='meeting-prep')
-        if pause:  # another background turn had this gap, or the budget holds them all
-            self.meeting_prep_said({pause['window']: self.meeting_prep_waiting()})
-            return None
-        meeting, run = self.meeting_prep_next(), self.meeting_prep_run
+        meeting, run = self.meeting_prep_next() if self.__dict__.get('meeting_prep_again') else None, self.meeting_prep_run
         if not meeting:
             meeting, run = self.meeting_prep_stale_next(), self.meeting_prep_rebuild
         if not meeting:
             return None
+        self.meeting_prep_start(run, meeting)
+        return meeting['id']
+
+    def meeting_prep_off(self):
+        return self.config.get('meeting_prep') is False or not (self.config.get('review_worker') or {}).get('enabled')
+
+    def meeting_prep_running(self):
+        thread = getattr(self, '_meeting_prep_thread', None)
+        return bool(thread and thread.is_alive())
+
+    def meeting_prep_start(self, run, meeting):
         self.background_started()
         self._meeting_prep_thread = threading.Thread(target=run, args=(meeting,), name='meeting-prep', daemon=True)
         self._meeting_prep_thread.start()
-        return meeting['id']
 
     def meeting_prep_said(self, passed):
         """Why meetings due a briefing got none in this pass, counted by a reason word, when that changed since the last one."""
@@ -124,17 +150,11 @@ class MeetingPrepApp:
         owner = graph.Owner({'accounts': self.config.get('accounts', [])}, db)
         return owner.emails, owner.domains | set(owner.team or ())
 
-    def meeting_prep_next(self, current=None):
+    def meeting_prep_next(self, current=None, passed=None):
         """The soonest meeting due a briefing and not judged yet, with what it reads; None when there is none or the
         day's turns are used. One with no evidence is passed over (it may have some on a later pass), never asked. After a
         reply that couldn't be read none is due for a while, then the others first (model_reply.Waiting)."""
-        passed = collections.Counter()
-        try:
-            return self._meeting_prep_next(current, passed)
-        finally:
-            self.meeting_prep_said(passed)
-
-    def _meeting_prep_next(self, current, passed):
+        passed = collections.Counter() if passed is None else passed  # why the others got none, for the log
         wait = model_reply.waiting(self, 'meeting-prep')
         if wait.resting():
             passed['unreadable'] = self.meeting_prep_waiting()
@@ -151,7 +171,8 @@ class MeetingPrepApp:
             series = lambda m: bool(m['meta'].get('recurring_event_id'))
             room = meeting_prep.recurring_today(db, (current - dt.timedelta(days=1)).isoformat()) < meeting_prep.RECURRING_PER_DAY
             research = self.config.get('meeting_prep_research') is not False and enrichment.people_on(db)
-            for meeting in sorted(found, key=lambda m: (wait.tries(m['key']), 'team' in m, series(m))):  # with people from outside first, one-offs first
+            gone = self.__dict__.get('meeting_prep_gone', ())
+            for meeting in sorted(found, key=lambda m: (wait.tries(m['key']), m['key'] in gone, 'team' in m, series(m))):  # with people from outside first, one-offs first
                 if meeting['key'] in done:
                     continue
                 if wait.spent(meeting['key']) or series(meeting) and not room:

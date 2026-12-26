@@ -79,6 +79,7 @@ GOOGLE_PHOTO_PAGES = 20
 # wait for this gap (2026-10-29: one waited 8 minutes behind a review's start); the usage budget still holds it.
 VOICE_STUDY_AFTER = 1800  # seconds after a start before the month's voice study: up to a minute of work, beside the first pages
 BACKGROUND_GAP_SECONDS = 600
+BRIEFING_SECONDS = 60  # how long an open gap is kept for a meeting's briefing that waited for it
 # The embedding server restarting or busy (embedding_worker): first retry after its own restart delay (30 s), then
 # twice as long each time up to 30 minutes; an error is logged once only when it lasts an hour.
 EMBED_RETRY_FIRST, EMBED_RETRY_MOST, EMBED_DOWN_ERROR_AFTER = 30, 1800, 3600
@@ -700,7 +701,12 @@ class WorkersApp:
         turns waits for the gap (profile, voices, roles: profile_step), the gap is its: other background work waits
         behind it (2026-12-03: a booking-mail read every ten minutes took each gap as it opened, and a new install's How
         you write stayed empty for over an hour after its first look)."""
-        return self.background_gap() and not self.own_turn_waits()
+        return self.background_gap() and not self.briefing_waits() and not self.own_turn_waits()
+
+    def briefing_waits(self):
+        """A meeting's briefing is due and waits for the gap: the next one is its (meeting_prep_step), also before The
+        Machine's own turns. Over soon after the gap opened, whatever came of it, so it never holds the others for long."""
+        return bool(getattr(self, 'briefing_first', False)) and time.time() - getattr(self, 'background_at', 0) < BACKGROUND_GAP_SECONDS + BRIEFING_SECONDS
 
     def background_gap(self):
         """The gap since the last background turn has passed (profile_step's own check)."""
@@ -829,6 +835,10 @@ class WorkersApp:
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
         if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
+        try:
+            self.meeting_prep_step()  # a briefing to-do before a meeting (machine/briefings/prep.py): it has a deadline, so before every other background turn
+        except Exception as error:
+            LOG.warning('meeting prep step error=%s', type(error).__name__)
         if (self.config.get('review_worker') or {}).get('enabled'):  # read how they write from their own messages, now and then
             since = self.__dict__.get('workers_since')
             self.store.voice_study_due(starting=since is not None and time.monotonic() - since < VOICE_STUDY_AFTER)
@@ -866,7 +876,7 @@ class WorkersApp:
             self.experiments_step()  # experiments on goals: proposals closed or grown old (machine/experiments)
         except Exception as error:
             LOG.warning('experiments step error=%s', type(error).__name__)
-        self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (machine/briefings/prep.py)
+        self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)

@@ -397,7 +397,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     (the app's own ChatGPT sign-in first, OpenClaw's when OpenAI refuses it):
     `machine/signin_search`, `claude_print.search`, `openclaw-plugin/web-search.ts`, which puts the hosted search in that one
     request and no other; on ChatGPT the addresses are those the answer names), both cached (`meeting_prep_web`), written in one background turn, or
-    none when there is nothing useful; once per meeting, by its iCalUID (and the planned time in a series). Each briefing carries its format
+    none when there is nothing useful; a due one takes the next background gap before all other background turns, once per meeting (`briefing_first`); once per meeting, by its iCalUID (and the planned time in a series). Each briefing carries its format
     (`meeting_prep.FORMAT`); once after an upgrade that raises it, open, unedited briefings for meetings still ahead
     are written again (`stale`, `meeting_prep_rebuild`; done per format in `learning_state`). A note in a briefing's
     chat runs as any to-do's chat, told `meeting_prep.chat_rule`; `Store.prepare` saves only an answer or the briefing
