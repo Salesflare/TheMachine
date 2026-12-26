@@ -49,6 +49,7 @@ from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
+from machine.store.action_effects import NOT_TAKEN
 from machine.store.review import intercom_handled
 from machine.skills import core as skills
 from machine.todos import task_sync
@@ -278,9 +279,6 @@ def skill_update_view(db, cluster):
 def note_first(db, name, kind, at=None):
     """A first-time milestone (first_prepared, first_verified_action) with its kind: kept once, never content."""
     db.execute('INSERT OR IGNORE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at or now(), kind))
-
-
-NOT_TAKEN = "('failed','blocked','undone','needs_input','not_sent','retryable')"  # an action job that didn't take its step
 
 
 def owner_area_open(db, suggestion_id):

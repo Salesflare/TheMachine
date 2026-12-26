@@ -35,7 +35,11 @@ Before you write, the chat may offer up to three taps made from this to-do, like
 - About the thread, the people or the background: "What did they ask last time?"
 - To change the draft: "Make it shorter" or "Mention the new date".
 
-A question gets an answer and leaves the draft alone. Sending stays on the to-do's buttons: the chat never sends a draft in the same reply that wrote it. A change you ask for that reaches nobody else, like a cleanup in a doc, happens right away, with no extra Confirm. Anything beyond what you asked waits for your OK. A to-do with more than one step stays open until every step is done.
+A question gets an answer and leaves the draft alone.
+
+Snoozing the to-do, renaming it or making it a routine leaves the draft alone too. It stays until you send it, say you don't want it, or the to-do is done. With two drafts ready, changing one keeps the other.
+
+Sending stays on the to-do's buttons: the chat never sends a draft in the same reply that wrote it. A change you ask for that reaches nobody else, like a cleanup in a doc, happens right away, with no extra Confirm. Anything beyond what you asked waits for your OK. A to-do with more than one step stays open until every step is done.
 
 If your Machine already sent a reply to the same email from the same account to the same people, including Cc and Bcc, **Already replied** shows when. Open the link to check the earlier to-do. You can still send a follow-up. A matching subject alone never triggers the note.
 

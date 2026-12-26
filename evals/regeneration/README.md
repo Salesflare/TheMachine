@@ -181,3 +181,6 @@ after the prompt (`claude-cli/haiku` runs through Claude Code):
 
 `words_only_calibrate.py MODEL [EFFORT] [TIMES]` does the same for the check on a to-do's result that speaks of work that
 isn't there (`machine/app/words_only.py`), on `words_only_cases.py`: no right result may be sent back in any try.
+
+`lasting_calibrate.py cases MODEL [EFFORT] [TIMES]` does it for the question whether the owner's words ask something for good or for one
+to-do (`machine/app/lasting.py`), on `lasting_cases.py`: at least 95% right each way.
