@@ -9,7 +9,7 @@ const windowLabel=l=>['Week','168h','7d'].includes(l)?t('Weekly limit'):['Day','
 function resetAction(m){if(!m)return '';if(m.can_reset)return html`<button type="button" class="ghost" data-model-reset>Use a reset</button>`;
  // reset_setup: a hosted Machine's setup page, where its Codex CLI signs in to read and use them (model_usage.reset_setup)
  const on=safeURL(m.reset_setup),href=safeURL(m.usage_page);  // only a web address, never javascript:
- return on?html`<a class="head-link" href="${on}">Turn on resets</a>`:href?html`<a class="head-link" href="${href}" target="_blank" rel="noopener">${m.resets?'Open ChatGPT':'See resets in ChatGPT'}</a>`:''}
+ return on?html`<a class="head-link" href="${on}" data-ai-sheet="codex">Turn on resets</a>`:href?html`<a class="head-link" href="${href}" target="_blank" rel="noopener">${m.resets?'Open ChatGPT':'See resets in ChatGPT'}</a>`:''}
 // The banner for a usage limit reached (state.model_pause: window '5h', 'week' or 'limit', until, name); gone when it is null.
 // `fallback`: a working fallback model answers meanwhile (assistant.py fallback_covers), so nothing waits: one short line.
 // a reset today: its time; within 8 days: weekday and time; further out (Included AI's month) or on today's weekday, a week from now: the date alone

@@ -209,6 +209,7 @@ LAZY = {
     'aisource': ('settings-ai-source.js',),
     'chatgptask': ('shell-chatgpt-ask.js',),  # the card that asks to sign in with ChatGPT again (setupRender), and how a sign-in starts
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
+    'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw

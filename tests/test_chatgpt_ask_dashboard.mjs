@@ -50,8 +50,8 @@ try{
   const paid=card.getByText('It needs a paid plan');if(ui==='en')assert.equal(await paid.count(),0);plan=null;await read();if(ui==='en')await paid.waitFor();await fits('unknown plan');await shot('1b-unknown-plan');plan='plus';await read();
   plan='business';await read();await card.locator('[data-cg-note]').waitFor();await fits('work plan');await shot('2-work-plan');plan='plus';await read();
   const [tab]=await Promise.all([context.waitForEvent('page'),act('go').click()]);await tab.close();
-  await page.locator('#chatgpt-own').waitFor();assert.equal(posts[0].do,'sign_in');assert.equal(posts[0].background,true);assert.ok(await card.isHidden());
-  own={...OUT};await read();await page.locator('#chatgpt-own [data-cg="sign_in"]').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('3-settings');
+  const sheet=page.locator('#ai-sheet');await sheet.getByText(ui==='en'?'Waiting for ChatGPT…':/./).first().waitFor();await shot('2b-sheet');assert.equal(posts[0].do,'sign_in');assert.equal(posts[0].background,true);assert.ok(await card.isHidden());
+  own={...OUT};await sheet.locator('.snooze-heading button').click();await page.evaluate(()=>showSettings('model'));await read();await page.locator('#chatgpt-own [data-cg="sign_in"]').waitFor();await page.locator('#chatgpt-own').scrollIntoViewIfNeeded();await shot('3-settings');
   own=IN;await read();await page.locator('#chatgpt-own [role="switch"]').waitFor();await shot('4-settings-signed-in');
   for(const [more,text,name] of [[{move:'model',no_model:'gpt-6.2-sol'},'Your ChatGPT plan doesn’t have gpt-6.2-sol','9-model'],[{move:'family'},'Answers to your family’s questions','9-family']]){
    own={...IN,...more};await read();await page.locator('#chatgpt-own').getByText(text).waitFor();await shot(name)}

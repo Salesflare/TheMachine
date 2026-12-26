@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdir, readFile} from 'node:fs/promises';
+import {brandFile, dashboardPage, screenshot} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Signing in to ChatGPT, Claude or Codex again on a hosted Machine (dashboard/shell-ai-signin.js): one sheet over the page, one
+// main button per step, only the provider's own page beside it. A page that loads again and an app that comes back go on where
+// they were, a code that ran out gives a new one with one press, and an account that can't do this yet gets its own page.
+// A stand-in account and Machine: nothing is signed in to. SHOTS=<folder> saves pictures, WIDTH=390 at one size; LANG_UI=nl for another language.
+const dashboard=await dashboardPage(),shots=process.env.SHOTS,ui=process.env.LANG_UI||'en';if(shots)await mkdir(shots,{recursive:true});
+const words=ui==='en'?{}:JSON.parse(await readFile(new URL(`../i18n/${ui}.json`,import.meta.url))),en=ui==='en';
+const T=(k,...a)=>{let s=words[k]||k;for(const x of a)s=s.replace('{}',x);return s};
+const DEVICE='https://auth.openai.com/codex/device',CLAUDE='https://claude.ai/oauth/authorize?code=true&client_id=stand-in';
+const now=Date.now(),ago=m=>new Date(now-m*6e4).toISOString(),MANAGE='https://account.example/setup';
+const need=p=>({id:p+'-signed-out',text:`${p==='claude'?'Claude':'ChatGPT'} is signed out, so nothing new gets checked or prepared.`,url:MANAGE+'?step=model#model',action:'Sign in again',sheet:p,stay:true});
+let needs=[need('chatgpt')],state={state:'none'},next=null,status=200,posts=[],tests=[],hops=[],test=null,testing=null;
+const answer=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer Dana about the workshop on Thursday',body:'Dana asks whether fourteen chairs are enough.',status:'pending',scope:'work',created_at:ago(40),event_ids:[1],source_line:'Gmail'}],
+ promises:[],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],review_health:{last_completed:ago(4)},review_runs:[],review_live:{runs:[]},reviews_on:true,check:{reviewed:ago(4),waiting:0},setup_hints:[],
+ connectors:[{id:'mail',service:'gmail',email:'robin@larkspur.example',display_name:'Gmail',status:'ok'}],manage_url:MANAGE,needs_you:needs,ai_test:testing,
+ model_status:{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan:'plus',windows:[],checked_at:ago(1)},
+ locale:{locale:'en-US',region:'US',language:ui,language_set:true,clock:'24',date_locale:'en-US',languages:{en:'English',nl:'Nederlands'},saveable:true}});
+const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname.startsWith('/brand/')){const file=url.pathname.startsWith('/brand/logos/')?new URL('../dashboard/'+url.pathname.slice(7),import.meta.url):brandFile(url.pathname);
+  try{const b=await readFile(file),ext=url.pathname.split('.').pop();res.setHeader('Content-Type',{svg:'image/svg+xml',png:'image/png',woff2:'font/woff2'}[ext]||'application/octet-stream');res.end(b)}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname==='/api/i18n'||url.pathname.startsWith('/i18n')){res.end(JSON.stringify(words));return}
+ if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
+ if(url.pathname==='/_machine/ai-signin'){res.statusCode=status;if(status!==200){res.end('');return}
+  if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(b.do==='stop')state={state:'none'};else if(next){state=next;next=null}else if(b.do==='start')state={state:'starting'}}
+  res.end(JSON.stringify({provider:url.searchParams.get('p'),...state}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(answer()));return}
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body||'{}');if(action==='ai_test'){tests.push(args);testing=test&&{...test,at:args.at};res.end(JSON.stringify({ai_test:testing}));return}}
+ res.end('{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port,errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const sizes=[[390,844],[1440,900],[320,640]].filter(([w])=>!process.env.WIDTH||w===+process.env.WIDTH);
+ for(const [width,height] of sizes)for(const scheme of width===320?['light']:['light','dark']){
+  needs=[need('chatgpt')];state={state:'none'};next=null;status=200;posts=[];tests=[];hops=[];test=null;testing=null;
+  const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,colorScheme:scheme,locale:'en-US',deviceScaleFactor:shots?2:1,permissions:['clipboard-read','clipboard-write']});
+  await context.route('**/*',route=>{const h=new URL(route.request().url()).hostname;return h==='127.0.0.1'?route.continue():/openai|claude/.test(h)?route.fulfill({contentType:'text/html',body:'<title>provider stand-in</title>'}):route.abort()});
+  await context.addInitScript(()=>{try{sessionStorage.setItem('device-session',String(Date.now()-120000))}catch{}});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(`${width}: ${e.message}`));
+  const sheet=page.locator('#ai-sheet'),press=k=>sheet.getByRole('button',{name:T(k),exact:true}),says=(k,...a)=>sheet.getByText(T(k,...a),{exact:true}).waitFor({timeout:15000});
+  const shot=async n=>{const r=await page.evaluate(()=>{const d=document.querySelector('#ai-sheet'),b=d.getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth,left:b.left,right:innerWidth-b.right,bottom:innerHeight-b.bottom,
+    main:d.querySelectorAll('.primary').length,out:[...d.querySelectorAll('button,a,p,input,.as-code')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<b.left||r.right>b.right+.5)}).map(e=>e.textContent)}});
+   assert.ok(!r.wide&&r.left>=0&&r.right>=0&&r.bottom>=0&&!r.out.length,`${n} ${width} ${JSON.stringify(r)}`);assert.ok(r.main<=1,n+': one main button');
+   if(shots&&width>320){if(n!=='1-starting')await quiet(page,undefined,{frames:3});await screenshot(page,`${shots}/${n}-${width}-${scheme}.png`)}};
+  await page.goto(base+'/');
+  // ChatGPT: from the line in Needs you, a code, OpenAI's page, and the short question at the end
+  const line=page.locator('#needs-you a[data-ai-sheet]');await line.click();await says('Getting a sign-in code from OpenAI…');
+  assert.deepEqual(posts,[{provider:'chatgpt',do:'start'}]);await shot('1-starting');
+  state={state:'code',code:'QX7K-M42TD',url:DEVICE};const open=sheet.getByRole('link',{name:T('Copy code and open OpenAI')});await open.waitFor();
+  assert.equal(await sheet.locator('.as-code').innerText(),'QX7K-M42TD');assert.equal(await sheet.locator('details').getAttribute('open'),null);await shot('2-code');
+  const [tab]=await Promise.all([context.waitForEvent('page'),open.click()]);await tab.waitForLoadState();assert.equal(tab.url(),DEVICE);await tab.close();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'QX7K-M42TD');await says('Waiting for OpenAI. This goes on by itself.');await shot('3-waiting');
+  await sheet.getByText(T('OpenAI turns the code down?')).click();
+  for(const u of ['https://chatgpt.com/settings/security','https://chatgpt.com/admin/permissions','https://themachine.computer/help/chatgpt#work-plans'])assert.equal(await sheet.locator(`a[href="${u}"]`).count(),1);await shot('4-turned-down');
+  assert.equal(await page.evaluate(()=>/QX7K/.test(JSON.stringify(localStorage)+JSON.stringify(sessionStorage)+location.href)),false,'the code is kept nowhere');
+  // the page loads again (an app the phone put away): the same code, no new one
+  await page.goto('about:blank');await page.goto(base+'/');await sheet.getByText('QX7K-M42TD').waitFor({timeout:15000});await says('Waiting for OpenAI. This goes on by itself.');assert.equal(posts.length,1);
+  await context.setOffline(true);await says('You’re offline. This goes on by itself once you’re back.');await shot('5-offline');
+  state={state:'connecting'};await context.setOffline(false);await says('Signed in. Connecting it now.');
+  test={state:'testing'};state={state:'done',at:new Date().toISOString()};await says('Signed in. Asking {} a short question. This can take a minute.','ChatGPT');await shot('6-testing');
+  assert.equal(tests[0].name,'ChatGPT');assert.equal(tests[0].at,state.at);test=testing={...testing,state:'works'};needs=[];await says('It works. Your {} is doing the work.','ChatGPT');await shot('7-works');
+  await press('Done').click();await sheet.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>localStorage.getItem('ai-sheet')),null);
+  // A code that ran out while they were away says so, and one press gives a new one
+  needs=[need('chatgpt')];test=testing=null;state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};await page.evaluate(()=>refresh());await line.click();await open.waitFor();
+  state={state:'expired'};await page.goto('about:blank');await page.goto(base+'/');await says('This code ran out. Get a new one to go on.');assert.equal(await sheet.locator('[role=alert],.alert').count(),0);await shot('8-expired');
+  next={state:'code',code:'RR22-88888',url:DEVICE};await press('Get a new code').click();await sheet.getByText('RR22-88888').waitFor();
+  state={state:'kept'};await says('The new sign-in didn’t answer, so your Machine keeps the one it had.');await shot('9-kept');
+  // Not now stops it
+  next={state:'code',code:'RR22-88888',url:DEVICE};await press('Try again').click();await sheet.getByText('RR22-88888').waitFor();await press('Not now').click();await sheet.waitFor({state:'hidden'});
+  for(let i=0;i<50&&posts.at(-1).do!=='stop';i++)await page.waitForTimeout(50);assert.equal(posts.at(-1).do,'stop');
+  // any page but OpenAI's own is never linked
+  next={state:'code',code:'RR22-88888',url:'https://evil.example/codex/device'};await line.click();await page.waitForTimeout(600);assert.equal(await sheet.locator('a[href*="evil"]').count(),0);await press('Close').click();
+  // a sign-in that failed on the test: sign in again; Included AI in between: nothing to test
+  state={state:'none'};test={state:'failed',why:'auth'};next={state:'done',at:new Date().toISOString()};await line.click();await says('Your sign-in didn’t work.');await press('Sign in again').waitFor();await press('Close').click();
+  test=null;testing=null;state={state:'none'};next={state:'done',at:new Date(Date.now()+1).toISOString()};await line.click();await says('Signed in. Your {} takes over from Included AI by itself.','ChatGPT');await press('Done').click();
+  // Claude: its page, then its code, which goes on once and stays nowhere
+  needs=[need('claude')];posts=[];state={state:'none'};next={state:'link',url:CLAUDE};await page.evaluate(()=>refresh());await line.click();const claude=sheet.getByRole('link',{name:T('Open Claude'),exact:true});await claude.waitFor();await shot('10-claude');
+  assert.deepEqual(posts,[{provider:'claude',do:'start',renew:true}]);const [two]=await Promise.all([context.waitForEvent('page'),claude.click()]);await two.close();
+  const field=sheet.locator('input[name=code]');await field.waitFor();await shot('11-claude-code');next={state:'link',url:CLAUDE,refused:true};await field.fill('nope');await press('Sign in').click();await sheet.getByRole('alert').waitFor();
+  state={state:'link',url:CLAUDE};next={state:'checking'};await field.fill('one-time-7391#stand-in');await press('Sign in').click();await says('Checking the code…');assert.deepEqual(posts.at(-1),{provider:'claude',do:'code',code:'one-time-7391#stand-in'});
+  assert.ok(!await page.evaluate(()=>(document.documentElement.outerHTML+JSON.stringify(localStorage)).includes('one-time-7391')));
+  state={state:'expired'};await says('This sign-in ran out. Start a new one to go on.');await press('Close').click();
+  // a link from an email or Telegram, and a tapped notification, open the sheet; an old one with nothing to do says so
+  needs=[need('chatgpt')];next={state:'code',code:'QX7K-M42TD',url:DEVICE};state={state:'none'};
+  await page.goto('about:blank');await page.goto(base+'/#signin-ai=chatgpt');await sheet.getByText('QX7K-M42TD').waitFor({timeout:15000});await press('Close').click();
+  await page.evaluate(()=>{location.hash='chat=ai-signin-chatgpt'});await sheet.getByText('QX7K-M42TD').waitFor();await press('Close').click();
+  needs=[];await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='signin-ai=claude'});await page.getByText(T('You’re signed in to {} already.','Claude')).waitFor();assert.ok(await sheet.isHidden());
+  // too many codes, and an account without this: its own page, as before
+  needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();
+  status=404;await line.click();for(let i=0;i<100&&!hops.length;i++)await page.waitForTimeout(50);assert.deepEqual(hops,['to=ai']);
+  await context.close()}
+ assert.deepEqual(errors,[]);console.log('ok');
+}finally{await browser?.close();server.close()}

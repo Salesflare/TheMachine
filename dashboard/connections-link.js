@@ -10,6 +10,7 @@ function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;
  history.replaceState(null,'',location.pathname+location.search);const n=m[1];
+ if(n==='codex')return lazyRun('aisheet',()=>aiSheet('codex'));
  if(!Object.prototype.hasOwnProperty.call(SIGNIN_COPY,n)){
   if(m[2]||!(await connectPost('connect_sources').catch(()=>null))?.sources?.some(v=>v.name===n))return}
  await connectPick();

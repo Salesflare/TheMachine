@@ -51,7 +51,7 @@ function chatgptAsk(){const c=state.chatgpt_own,move=c?.move;if(c?.done){c.done=
  :html`<div class="cg-said"><strong>${head}</strong><span>${line}${cgPaid(c)&&!c.backup?' '+t('It needs a paid plan: Go, Plus, Pro or Business.'):''}</span>${cgAdmin(c)?cgAdminSaid():''}</div><div class="cg-acts"><button type="button" class="cg-go" data-cg-ask="go"${off}><i class="via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button><button type="button" class="link" data-cg-ask="later"${off}>${t('Later')}</button></div>${cgExpect(c.backup&&cgPaid(c))}`;
  if(el.dataset.shown!==h.s){el.dataset.shown=h.s;setHTML(el,h)}el.hidden=false}
 async function cgAskClick(e){const what=e.target.closest('[data-cg-ask]')?.dataset.cgAsk,el=$('#chatgpt-ask');if(!what||el.dataset.busy)return;el.dataset.busy=1;
- try{if(what==='go'){const going=cgStart();showSettings('model');await going}
+ try{if(what==='go'){const going=cgStart();await going;lazyRun('aisheet',()=>aiSheet('own'))}
   else await cgPost({do:'later'})}
  catch(err){errCaught(err);toast(err.message,true)}finally{delete el.dataset.busy;chatgptAsk();self.chatgptOwnDraw?.()}}
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-cg-note]'))return;

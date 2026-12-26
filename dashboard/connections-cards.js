@@ -189,29 +189,11 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  connCatsSig=sig;if(newExtra){connExtraSig=sx;connExtra=extra;drawConnectors()}if(newCats||newExtra)renderHealthTabs()
  const tiles=connTiles.get(connShown)||[],have=(state.connectors||[]).some(c=>healthGroup(c)===connShown)||extra.some(e=>e.g===connShown);
  connectDraw(box,'grid',html`${connectList.saveable||connectList.manage_url?'':html`<p class="sub-note">Pick a source to connect.${html` This service can’t save its settings: use <code>assistant connect</code> in a terminal.`}</p>`}${tiles.length?list(have?t('Add another'):'',tiles):''}`)}
-// Codex (codex_signin.py): its own tile. It signs in with Codex's own device code, shown here: a hosted Machine's control
-// plane runs that sign-in on its server (POST /_machine/connect, like GitHub), a self-hosted Machine runs it itself.
-const CODEX_DEVICE=/^https:\/\/auth\.openai\.com\/codex\/device[\w/.-]*$/;
+// Codex (codex_signin.py): its own tile. It signs in with Codex's own device code, in the
+// sheet every AI sign-in has (shell-ai-signin.js).
 const codexSource=()=>({name:'codex',service:'codex',label:'Codex',broker:true,connected:connectList?.codex?.status==='connected'?1:0,...(connectList?.manage_url?{hosted_signin:'codex'}:{signin:'codex'})});
 const codexTile=()=>{const c=connectList?.codex;if(!c)return '';
  return html`<button type="button" class="connect-source" data-codex-signin>${connectInner({name:'codex',service:'codex',label:'Codex',what:'Coding to-dos on your ChatGPT plan',connected:c.status==='connected'?1:0},'',false,c.status==='connected'?'Connected':c.status==='signed_out'?'Signed out':'')}</button>`};
-const CODEX_TIP=html`<details class="connect-alt"><summary>OpenAI turns the code down?</summary><p>Turn on device code sign-in for Codex in ChatGPT security settings, at the bottom. Then try again.</p><p><a class="browser-link" href="https://chatgpt.com/settings/security" target="_blank" rel="noopener">Open ChatGPT security settings ↗</a></p></details>`;
-function codexBody(s,back){const c=connectList?.codex||{},again=html`<div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>`;
- if(s.state==='checking'||s.state==='starting')return html`<p class="muted">Getting a sign-in code from OpenAI…</p>`;
- if(s.state==='code'&&CODEX_DEVICE.test(s.url||''))return html`${connectCodeHTML({kind:'openai',code:s.code,url:s.url})}${CODEX_TIP}`;
- if(s.state==='connecting'||s.state==='code')return html`<p class="muted">Signed in. Connecting it now.</p>`;
- if(s.state==='done')return html`<p class="note sent-ok"><span>Connected.</span> <span>Hand a coding to-do to Codex to use it.</span></p><div class="actions">${back}</div>`;
- if(s.state==='missing')return html`<p>Codex isn’t on this computer yet. Install it in a terminal, then try again.</p><pre class="signin-command">npm install -g @openai/codex</pre><p class="gbrain-links"><button type="button" class="browser-link" data-copy-command="npm install -g @openai/codex">Copy command</button></p>${again}`;
- if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p>${again}${CODEX_TIP}`;
- if(c.status==='connected')return html`<p class="note sent-ok">Codex is signed in. Hand a coding to-do to Codex to use it.</p><div class="actions">${back}</div>`;
- return html`<p class="muted">Hand coding to-dos to Codex, on your ChatGPT plan. OpenAI gives you a code to sign in with.</p><div class="actions"><button type="button" class="primary" data-signin-go>Get a code</button>${back}</div>`}
-// Self-hosted: this Machine runs Codex's sign-in (codex_signin) and the form follows it
-async function codexGo(s){connectSignin={...s,state:'starting',error:''};$('#connect-add').dataset.sig='';renderConnectSignin();
- try{const r=await connectPost('codex_signin');if(connectSignin?.provider==='codex')connectSignin={...connectSignin,...r}}catch(err){errCaught(err);connectSignin={...connectSignin,state:'failed',error:err.message}}
- $('#connect-add').dataset.sig='';renderConnectSignin();codexPoll()}
-function codexPoll(){clearTimeout(signinTimer);const s=connectSignin;if(s?.provider!=='codex'||s.hosted||!['starting','code'].includes(s.state))return;
- signinTimer=setTimeout(async()=>{try{const r=await connectPost('codex_signin_state');if(connectSignin!==s)return;connectSignin={...s,...r};$('#connect-add').dataset.sig='';renderConnectSignin();
-  if(r.state==='done'){connectList=null;connectAdd(true)}}catch{}codexPoll()},2000)}
 // GBrain: an optional add-on, only on a Machine that runs on its owner's computer. Off until the owner agrees to what
 // goes in; the panel shows how to install it, that consent step, or how the sync goes (and turns it off again).
 const gbrainTile=()=>connectList?.gbrain?html`<button type="button" class="connect-source" data-gbrain>${connectInner({name:'gbrain',service:'gbrain',label:'GBrain',what:'A memory app for AI tools, on this computer',connected:connectList.gbrain.on?1:0},'',false,connectList.gbrain.on?'On':'')}</button>`:'';
@@ -380,9 +362,8 @@ const ON_DASHBOARD=['github','whatsapp','android','codex'];
 function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paired=connectList?.paired;
  const back=html`<button type="button" data-connect-back>Back</button>`;let body;
  const base=SIGNIN_COPY[s.provider]||{},copy=!s.hosted&&base.selfAbout?{...base,about:base.selfAbout}:base;
- // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
- if(s.provider==='codex')body=codexBody(s,back);
- else if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
+ // A hosted Machine: its own form, never the pairing one
+ if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
  // A page set up from an app (browser, obsidian, imessage): its part <source>pair, then <source>Body from it
  else if(s.browserExt){const p=s.source+'pair';body=lazyIn(p)?self[s.source+'Body'](back):phoneWait(p)}
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
@@ -402,12 +383,11 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  // adding one more next to an account already here, not signing one in again (a reconnect carries its email or account)
  const have=s.another&&s.state==='intro'&&!s.email&&!s.account?connectHaveNote(connectList?.sources.find(v=>v.name===s.source)):'';
  const panel=html`<div class="connect-run connect-signin"><h3>${copy.title||s.label}</h3>${have}${body}${paste}${off&&!paste?html`<div class="actions">${back}</div>`:''}</div>`;
- const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made}),s.provider==='codex'&&connectList?.codex?.status]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
+ const sig=JSON.stringify(['signin',s.state,s.source,s.name,s.error,s.replies,paired,s.hosted,s.code,s.until,s.pending,s.phone,s.off,s.phase,!!connectCard({account:s.made})]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'signin',panel)}
 function signinPoll(){clearTimeout(signinTimer);if(!connectSignin||!['started','connecting'].includes(connectSignin.state))return;
  signinTimer=setTimeout(async()=>{try{const r=await connectPost('connect_signin_state',{name:connectSignin.start||connectSignin.source});if(!connectSignin)return;
   if(r.state!=='none')connectSignin={...connectSignin,...r};renderConnectSignin();if(r.state==='done')connectionsSettle()}catch{}signinPoll()},2500)}
 async function signinGo(way,b){const s=connectSignin;if(!s)return;
- if(s.provider==='codex'&&!s.hosted)return codexGo(s);
  // Try again: Work or Personal first
  if(s.hosted){if(s.state==='intro')return hostedSigninGo(s,way,b);connectSignin={...s,state:'intro',error:''};$('#connect-add').dataset.sig='';return renderConnectSignin()}
  // The tab opens only once there is a start link: one the control plane refuses opens no tab, and the other way shows.
@@ -509,7 +489,7 @@ async function connectAnswer(value,tries=0){const q=connectRun?.question;if(!q)r
   else toast(e.message,true)}renderConnectRun();connectPoll()}
 const connectClick=async e=>{const t=e.target;
  const ms=t.closest('[data-connect-ms]');if(ms){const to=ms.closest('form')?.dataset.msTo;if(to)connectMsGo(to);return}
- if(t.closest('[data-codex-signin]')){connectSignin=signinOf(codexSource(),'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
+ const codex=t.closest('[data-codex-signin]');if(codex){lazyOpen('aisheet',()=>aiSheet('codex',{have:connectList?.codex?.status==='connected',from:codex}));return}
  // a tile still on screen while the list reloads (connectList null: a phone's yes, a Remove): read again first
  const signin=t.closest('[data-connect-signin]');if(signin){const n=signin.dataset.connectSignin;if(!connectList){await connectAdd(true);await connectAddSettled()}const x=connectList?.sources.find(v=>v.name===n);if(!x)return;connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
  const go=t.closest('[data-signin-go]');if(go){signinGo(go.dataset.way,go);return}

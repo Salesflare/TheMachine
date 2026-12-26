@@ -189,6 +189,7 @@ def claude_signin_item(config, manage, clock=time.time):
     # signed out, nothing works: it stays through a new owner's hello too (`stay`, renderNeedsYou), like a signed-out connection
     return {'id': 'claude-signed-out' if not found['signed_in'] else 'claude-signin-ends', 'text': text,
             'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
+            **({'sheet': 'claude'} if manage else {}),
             **({'stay': True} if not found['signed_in'] else {})}
 
 
@@ -229,10 +230,10 @@ def chatgpt_signin_item(config, manage):
 
 def oauth_signin_item(provider, manage, config=None):
     if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
-        return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'stay': True}
+        return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'sheet': 'own', 'stay': True}
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
             'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
-            'stay': True}
+            **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
 
 
 def needs_you(config, checked=None):

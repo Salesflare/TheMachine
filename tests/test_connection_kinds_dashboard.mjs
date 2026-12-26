@@ -61,9 +61,9 @@ try{
   assert.deepEqual(marks,['via-ico via-docs','via-ico via-google_docs']);
   await page.locator('#connectors>article.conn-extra [data-connect-card="g"]').click();
   await page.locator('#connectors>article[data-conn="g"] .conn-body:not([hidden])').waitFor();
-  // Codex: its row opens its sign-in panel
+  // Codex: its row opens its sign-in sheet
   await open('code');await page.locator('#connectors>article.conn-extra [data-codex-signin]').click();
-  assert.equal(await page.locator('#connect-add h3').innerText(),'Codex');
+  await page.locator('#ai-sheet').getByText('Codex is signed in.').waitFor();
   await context.close();
  }
  assert.deepEqual(errors,[]);

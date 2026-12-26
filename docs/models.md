@@ -82,7 +82,8 @@ Then `openclaw models set openai/gpt-6.2-sol`. Background work on this sign-in u
 A confirmed lapse goes to **Needs you** even when OpenClaw manages the sign-in. During work hours The Machine also
 tells the owner once by push, Telegram, and email, according to their **Results and questions** settings. For any
 provider, the push and lapse email say that checks and preparations wait until sign-in. The email has one
-**Sign in again** button when it can link to setup or to the dashboard. The Machine doesn't warn ahead of ordinary
+**Sign in again** button when it can link to the dashboard. On a hosted Machine the push, Telegram and email links open
+the dashboard with its sign-in sheet open (see [Signing in again](#signing-in-again)). The Machine doesn't warn ahead of ordinary
 access token expiry: OpenClaw or [the sign-in service](credential-broker.md) normally renews it. An API key failure
 is not a ChatGPT sign-out.
 
@@ -113,7 +114,7 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   next sign-in ends. A
   sign-in whose refresh failed earlier ("OAuth session expired and could not be refreshed") counts as signed out the
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
-  again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is
+  again with `claude auth login` (on a hosted Machine: **Sign in again** on the dashboard). A lapsed sign-in is
   yours to fix, not a bug: the failed test, reviews and preparations it stops are not sent as error reports.
 - One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
   the weekly missed-work audit) run through
@@ -371,6 +372,16 @@ again; Included stays the choice. A run that is going ends on the model it began
 or Help with an Included AI model picked goes on with the main model meanwhile, and the pick stays (`over_args`). A usage
 limit of their own then holds work as usual.
 
+<a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind (`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT,
+Claude and Codex on a hosted Machine, Codex on a self-hosted one (`codex_signin.py`), and The Machine's own ChatGPT
+sign-in. Needs you, Settings, Connections and `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page
+opens beside it. On a hosted Machine it starts and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the
+cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. It asks by provider,
+not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was (only which
+sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets the AI step
+as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says what came of
+it. A sign-in that works stays until the new one is approved.
+
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
 offers Included AI and its month isn't used up, adds **Use Included AI** to that line: it posts `{"source": "included"}`.
@@ -472,9 +483,9 @@ signed in to the same ChatGPT account (same email and plan).
 - On a hosted Machine, only OpenClaw is signed in at first, and its sign-in can't be handed to the Codex CLI: OpenClaw
   doesn't report the resets (`usage.status` and the Codex plugin's `codex.accountUsage` keep only the windows, plan and
   credit balance), and the app server's only way to take outside tokens is marked internal to OpenAI. So the Codex
-  CLI on the server gets its own device sign-in, on the setup page's Codex step. Until it is signed in to the same
+  CLI on the server gets its own device sign-in, in the dashboard's sign-in sheet or on the setup page's Codex step. Until it is signed in to the same
   account (`reset_setup` in the model status), Settings and the reached-limit notes show **Turn on resets**, which
-  opens that step, and To-dos shows its line (before work stops, or once a limit is reached) with **Turn on resets**
+  opens that sheet, and To-dos shows its line (before work stops, or once a limit is reached) with **Turn on resets**
   instead of a count.
 - Otherwise it shows only **See resets in ChatGPT**, which opens ChatGPT's Codex usage page. On a Team or Business
   plan, pick that workspace there.

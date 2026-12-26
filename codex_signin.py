@@ -60,7 +60,7 @@ def forget():
 
 class Signin:
     """One device sign-in at a time on this Machine. view(): {state, code?, url?, error?}, the state one of starting,
-    code (enter it at url), done, failed, missing (no Codex here) or none."""
+    code (enter it at url), done, expired (nobody finished in time), failed, missing (no Codex here) or none."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -116,5 +116,4 @@ class Signin:
         if process.returncode == 0 and status(config) == 'connected':
             self._set({'state': 'done'})
         else:
-            self._set({'state': 'failed', 'error': 'The sign-in code expired or was not approved.' if shown
-                       else 'Codex did not start its sign-in. Try again.'})
+            self._set({'state': 'expired'} if shown else {'state': 'failed', 'error': 'Codex did not start its sign-in. Try again.'})

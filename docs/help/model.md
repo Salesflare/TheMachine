@@ -24,17 +24,17 @@ Switching to Included after your own plan's limit is reached lets work go on rig
 
 Your own takes over only once it answers a test message. If it doesn't, Included keeps running and **AI** says why, like "Your AI didn't answer in time." or "Your AI is at its usage limit." **Try again** asks for your own once more.
 
-A hosted Machine with no working AI, like after a ChatGPT or Claude sign-in that didn't finish, says so at the top of **To-dos**: **Sign in again** opens Your AI, and **Use Included AI** gets work going in one press.
+A hosted Machine with no working AI, like after a ChatGPT or Claude sign-in that didn't finish, says so at the top of **To-dos**: **Sign in again** signs you in right there, and **Use Included AI** gets work going in one press.
 
 On a hosted Machine with a ChatGPT sign-in, the main model is GPT-6.2 Sol: faster answers than GPT-6.1 Sol at the same price.
 
 If your ChatGPT sign-in ends, **Needs you** says so. If you used Included AI on this Machine before, it does the work until you sign in again.
 
-During work hours, your Machine also tells you once by phone notification, Telegram, and email, according to your settings. Still signed out three days later? You get one more email, with how many messages are waiting. **Sign in again** gets background work going again. The same notice applies to other model sign-ins.
+During work hours, your Machine also tells you once by phone notification, Telegram, and email, according to your settings. Still signed out three days later? You get one more email, with how many messages are waiting. **Sign in again** opens the dashboard with the sign-in ready, and gets background work going again. The same notice applies to other model sign-ins.
 
 Where The Machine keeps your ChatGPT sign-in renewed itself, the line says **Kept signed in by The Machine**. It renews early, at a quiet moment, never while something runs. If the line says it isn't running or keeps failing, your sign-in still works and the team hears of it.
 
-On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits. **Sign in again** fixes it in one step, and it starts again right away.
+On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits. **Sign in again** has one step at a time: **Open Claude**, then paste the code it shows. Your Machine asks Claude a short question and says **It works**. If the new sign-in doesn't answer, your Machine keeps the one it had.
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
@@ -52,7 +52,7 @@ Under **Also for work it does by itself** you choose whether reviews, briefs and
 
 Your question and the messages needed to answer it go to OpenAI, and what it reads for reviews, briefs and drafts when that is on. A question someone in your Family asks never uses this sign-in.
 
-Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself. In another browser you copy one address at the end: after you say yes, a page shows that doesn't open. Copy its address and paste it in **Settings**, **Model**.
+Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself. In another browser you copy one address at the end: after you say yes, a page shows that doesn't open. Copy its address and paste it in the window that waits for it. Closed it? **Show**, under **Settings**, **Model**, opens it again.
 
 The sign-in is kept on the computer or server your Machine runs on, and nowhere else. Once you're signed in, you see it and can sign out from any device.
 
@@ -94,11 +94,11 @@ Before a check, a small model (GPT-6 Luna with ChatGPT, Haiku with Claude) sets 
 
 If your ChatGPT plan has resets left, To-dos shows a short line once background work slows down: at about 65% of the 5-hour limit or 90% of the weekly limit. It says how much is used and how many resets are left. **Use a reset** starts the limits over, after you confirm. × hides the line until that limit resets. Without resets, nothing new shows.
 
-On a hosted Machine, your Machine sees and uses resets once Codex on your Machine is signed in to the same ChatGPT account. Until then, To-dos and Settings show **Turn on resets**. It opens the Codex step of your setup page, where you sign in with a code, like your ChatGPT sign-in.
+On a hosted Machine, your Machine sees and uses resets once Codex on your Machine is signed in to the same ChatGPT account. Until then, To-dos and Settings show **Turn on resets**. It signs you in to Codex with a code, like your ChatGPT sign-in.
 
 ## When a limit is reached
 
-The top of the dashboard says which limit was reached and when it resets. Work waits, then picks up where it left off. Nothing is lost. If your ChatGPT plan has resets, **Use a reset** starts the limits over. On a hosted Machine without Codex signed in, **Turn on resets** opens your setup page instead. Otherwise **See resets in ChatGPT** opens ChatGPT's page.
+The top of the dashboard says which limit was reached and when it resets. Work waits, then picks up where it left off. Nothing is lost. If your ChatGPT plan has resets, **Use a reset** starts the limits over. On a hosted Machine without Codex signed in, **Turn on resets** signs you in to Codex first. Otherwise **See resets in ChatGPT** opens ChatGPT's page.
 
 If the limit is reached before your first look, To-dos says so, and the first look starts by itself once the limit resets. If an API key's account is out of credits, add credits with your provider; the first look then starts by itself within minutes. An API key with no usage limits to read, such as a free Gemini key, counts as limited when the provider keeps refusing it: work then waits half an hour between tries.
 

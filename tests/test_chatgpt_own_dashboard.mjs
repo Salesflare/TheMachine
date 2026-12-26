@@ -37,25 +37,25 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());
   if(app)await context.addInitScript(name=>{window[name]={signIn:true}},app);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  const box=page.locator('#chatgpt-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),field=box.locator('[data-cg-address]');
+  const box=page.locator('#chatgpt-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),sheet=page.locator('#ai-sheet'),field=sheet.locator('[data-as-address]'),press=n=>sheet.getByRole('button',{name:n,exact:true});
   const shot=async n=>{if(!process.env.SHOT_DIR)return;await page.locator('#model-panel').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}.png`,animations:'disabled'})};
   const begin=async()=>{await page.goto(`http://machine.example:${server.address().port}`);await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="model"]').click();await button('Continue with ChatGPT').waitFor()};
   const back=`http://127.0.0.1:23456/auth/callback?code=one-time-7391&state=${'s'.repeat(64)}`;
   await begin();assert.equal(await box.getByText('At the end you copy one address').count(),app?0:1);await shot(app?'elsewhere-app':'elsewhere-browser');
   if(app){ // the app sends OpenAI's page to the browser itself; the stand-in's address leaves this page as it is
-   openai='javascript:void 0';await button('Continue with ChatGPT').click();await button('Paste the address').waitFor();
+   openai='javascript:void 0';await button('Continue with ChatGPT').click();await press('Paste the address').waitFor();
    assert.equal(await field.count(),0);await shot('elsewhere-app-waiting');
-   await page.evaluate(q=>dispatchEvent(new CustomEvent('machinesignin',{detail:q})),back.split('?')[1]);await box.getByText('Using ChatGPT plan').waitFor();
+   await page.evaluate(q=>dispatchEvent(new CustomEvent('machinesignin',{detail:q})),back.split('?')[1]);await sheet.getByText('You’re signed in to ChatGPT.').waitFor();await press('Done').click();await box.getByText('Using ChatGPT plan').waitFor();
    assert.deepEqual(posts,[{do:'sign_in',another:false,away:true},{do:'answer',address:back.split('?')[1]}]);
-   own={...OUT,waiting:true,away:true};await read();await button('Paste the address').click();await field.waitFor();
-   await page.evaluate(()=>dispatchEvent(new CustomEvent('machinesignin',{detail:''})));await button('Continue with ChatGPT').waitFor();assert.equal(posts.at(-1).do,'cancel');
+   own={...OUT,waiting:true,away:true};await read();await button('Show').click();await press('Paste the address').click();await field.waitFor();
+   await page.evaluate(()=>dispatchEvent(new CustomEvent('machinesignin',{detail:''})));await press('Try again').waitFor();await press('Not now').click();await button('Continue with ChatGPT').waitFor();assert.equal(posts.at(-1).do,'cancel');
   }else{openai='/openai';
    const [tab]=await Promise.all([context.waitForEvent('page'),button('Continue with ChatGPT').click()]);await tab.close();await field.waitFor();await shot('elsewhere-paste');
    refuse=true;await field.fill('https://example.com/something-else');await field.press('Enter');await page.getByText('That isn’t the address of this sign-in.').waitFor();assert.equal(await field.inputValue(),'');
-   refuse=false;await field.fill(back);await box.getByText('Using ChatGPT plan').waitFor();assert.deepEqual(posts.at(-1),{do:'answer',address:back});await shot('elsewhere-in-use');
+   refuse=false;await field.fill(back);await sheet.getByText('You’re signed in to ChatGPT.').waitFor();await press('Done').click();await box.getByText('Using ChatGPT plan').waitFor();assert.deepEqual(posts.at(-1),{do:'answer',address:back});await shot('elsewhere-in-use');
    assert.ok(!(await page.content()).includes('one-time-7391'));
    // Started on the Machine's own computer: only when nothing comes back (a tunnel to it)
-   own={...OUT,waiting:true,away:false};await read();await button('Cancel').waitFor();assert.equal(await field.count(),0);await button('Paste the address').click();await field.waitFor();
+   own={...OUT,waiting:true,away:false};await read();await button('Show').click();await press('Cancel').waitFor();assert.equal(await field.count(),0);await press('Paste the address').click();await field.waitFor();
   }
   await context.close();
  }
@@ -65,7 +65,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,locale:'en-US',colorScheme:scheme});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  const box=page.locator('#chatgpt-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),flip=box.getByRole('switch',{name:'Also for work it does by itself'});
+  const box=page.locator('#chatgpt-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true}),sheet=page.locator('#ai-sheet'),press=n=>sheet.getByRole('button',{name:n,exact:true}),flip=box.getByRole('switch',{name:'Also for work it does by itself'});
   const shot=async n=>{if(!process.env.SHOT_DIR)return;await box.scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
   await page.goto('http://127.0.0.1:'+server.address().port);await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="model"]').click();
   await page.locator('#model-panel strong').first().waitFor();assert.equal(await box.count(),0);
@@ -80,9 +80,10 @@ try{
    assert.ok(fits.left>=15&&fits.right>=15&&fits.cut<=0,words+JSON.stringify(fits));if(words.startsWith('Voir'))await shot('resets-fr')}
   const [tab]=await Promise.all([context.waitForEvent('page'),button('Continue with ChatGPT').click()]);await tab.waitForURL('**/openai');await tab.close();
   assert.deepEqual(posts,[{do:'sign_in',another:false}]);
-  await box.getByText('Waiting for ChatGPT…').waitFor();await shot('waiting');
+  await sheet.getByText('Waiting for ChatGPT…').waitFor();if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/waiting-${tag}-${scheme}.png`,animations:'disabled'});
   // OpenAI says no on its own page and sends nothing back: the way on is here, with who can allow it
-  {const [again]=await Promise.all([context.waitForEvent('page'),button('Try again').click()]);await again.waitForURL('**/openai');await again.close();assert.equal(posts.pop().do,'sign_in')}
+  {const [again]=await Promise.all([context.waitForEvent('page'),press('Try again').click()]);await again.waitForURL('**/openai');await again.close();assert.equal(posts.pop().do,'sign_in')}
+  await press('Close').click();await box.getByText('Waiting for ChatGPT…').waitFor();await shot('waiting-row');
   for(const [problem,line] of [['not_allowed','Without it, everything keeps working as it does now.'],['declined','It wasn’t allowed on ChatGPT’s page. You can try again.'],['expired','Nothing came back from ChatGPT. Try again.'],['openai_unreachable','ChatGPT can’t be reached right now. Try again in a few minutes.'],['not_saved','Your Machine couldn’t save the sign-in. Try again.'],['turned_down','ChatGPT didn’t accept this sign-in, so nothing changed. It needs a paid plan: Go, Plus, Pro or Business. If you have one, try again.'],['identity','The sign-in didn’t finish. Try again.']]){own={...OUT,problem};await read();await box.getByText(line,{exact:true}).waitFor();await button('Continue with ChatGPT').waitFor();if(problem==='not_allowed'){assert.equal(await box.locator('.upkeep-error').count(),0);await shot('not-allowed')}}
   // One setting of a work plan's admin: a personal plan never reads about it, an unknown one only after a try, a Business one before the press
   const setting=box.getByRole('link',{name:'Open the setting ↗'});
@@ -92,14 +93,14 @@ try{
   for(const [plan,shows] of [['plus',0],['free',1],[null,1]]){kind=plan;own={...OUT,problem:'declined'};await read();await button('Continue with ChatGPT').waitFor();assert.equal(await box.getByText('It wasn’t allowed on ChatGPT’s page. You can try again. It needs a paid plan: Go, Plus, Pro or Business.').count(),shows,'declined '+plan)}
   kind=null;own={...OUT};await read();
   await box.getByText('ChatGPT’s page will say it hasn’t verified The Machine. That’s expected.',{exact:true}).waitFor();
-  kind=null;own={...OUT};await read();await setting.waitFor({state:'detached'});own={...OUT,waiting:true};await read();await button('Cancel').click();await setting.waitFor();
+  kind=null;own={...OUT};await read();await setting.waitFor({state:'detached'});own={...OUT,waiting:true};await read();await button('Show').click();await press('Cancel').click();await setting.waitFor();
   kind='business';own={...OUT};await read();assert.equal(await setting.getAttribute('href'),'https://admin.openai.com/external-access?app=dynamic_agent&view=scopes');await shot('work-plan');
   await context.grantPermissions(['clipboard-read','clipboard-write']);await button('Copy a note for them').click();await page.waitForFunction(async()=>(await navigator.clipboard.readText()).includes('dynamic_agent&view=scopes and set “Use ChatGPT plan” to Allowed'));
   kind='plus';posts.length=1;
   own={...OUT,waiting:true};await read();
-  await button('Cancel').click();await button('Continue with ChatGPT').waitFor();
+  await button('Show').click();await press('Cancel').click();await button('Continue with ChatGPT').waitFor();
   own={...OUT,problem:'other_account'};await read();
-  const [other]=await Promise.all([context.waitForEvent('page'),button('Use another account').click()]);await other.close();
+  const [other]=await Promise.all([context.waitForEvent('page'),button('Use another account').click()]);await other.close();await press('Close').click();
   for(let i=0;i<100&&!posts.at(-1).another;i++)await new Promise(ok=>setTimeout(ok,50));  // the tab opens before the click's request is in
   assert.equal(posts.at(-1).another,true);
   own={...IN};await read();const first=box.getByText('You manage usage in ChatGPT’s settings.');await first.waitFor();assert.equal(await flip.getAttribute('aria-checked'),'false');

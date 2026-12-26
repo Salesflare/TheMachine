@@ -84,7 +84,7 @@ class Signing(StubCodex):
         signin.start(self.config)
         self.wait(signin, 'code')
         (self.home / 'denied').write_text('1')
-        self.assertEqual(self.wait(signin, 'failed')['error'], 'The sign-in code expired or was not approved.')
+        self.assertEqual(self.wait(signin, 'expired'), {'state': 'expired'})
 
     def test_no_codex_here_says_how_to_get_it(self):
         with patch.object(agent_jobs, 'find', return_value=None):

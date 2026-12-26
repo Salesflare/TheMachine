@@ -18,6 +18,7 @@ TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
 BODY = 'Nothing new gets checked or prepared until you sign in again.'
 AT = '2026-11-09T12:00:00+00:00'
 MANAGE = 'https://example.invalid/setup'
+SHEET = 'https://example.invalid/open#signin-ai=chatgpt'  # the dashboard, with its sign-in sheet open
 OFF = '[Turn these emails off in Settings, Notifications](https://example.invalid/open#settings/resultmail)'
 
 
@@ -64,18 +65,18 @@ class ModelSignIn(unittest.TestCase):
             with patch.object(status, 'main_model', return_value=MODEL), patch.object(status, 'model_ready', return_value=True):
                 items = status.needs_you(self.app.config, found)
             self.assertIn({'id': 'chatgpt-signed-out', 'text': TEXT, 'url': MANAGE + '?step=model#model',
-                           'action': 'Sign in again', 'stay': True}, items)
+                           'action': 'Sign in again', 'sheet': 'chatgpt', 'stay': True}, items)
             self.assertEqual(self.step(pin.at.replace(hour=3)), [])
             self.assertEqual(self.step(), ['push', 'telegram', 'email'])
             payload = self.push.call_args.args[3]
             self.assertEqual((payload['title'], payload['body'], payload['_body'], payload['url']),
-                             ('ChatGPT is signed out', BODY, BODY, MANAGE + '?step=model#model'))
+                             ('ChatGPT is signed out', BODY, BODY, SHEET))
             self.assertEqual(self.push.call_args.kwargs['kind'], 'result')
             self.assertEqual(self.telegram.call_args.args[1]['text'], TEXT)
-            self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': MANAGE + '?step=model#model'}]])
+            self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': SHEET}]])
             self.assertEqual(self.mail.call_args.args[2], 'ChatGPT is signed out')
             self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '?step=model#model', OFF])
+                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + SHEET, OFF])
             first_delivery = self.mail.call_args.kwargs['delivery']
 
             pin.move(minutes=5)

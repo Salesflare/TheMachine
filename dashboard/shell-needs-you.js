@@ -59,10 +59,10 @@ function skillItem(){const all=(state.skills?.skills||[]).filter(s=>/incoming|pr
   :by?t(s.update?'{} has an update for “{}”':'{} shared a skill: “{}”',who,s.name):t(s.update?'Your Machine has an update for “{}”':'Your Machine wrote a skill: “{}”',s.name)}}
 // The one link or button on a Needs you line
 function needsYouReconnect(i){const c=i.hosted||i.reconnect;
- const attrs=i.hosted?{'data-hosted-reconnect':c.hosted_signin,...c.email?{'data-email':c.email}:{},...c.service==='whatsapp'?{'data-account':c.id??''}:{}}
- :{'data-reconnect':c.connect_name??'','data-account':c.id??'',...c.signin?{'data-signin-source':c.signin}:{}};
+ const attrs=i.hosted?{'data-hosted-reconnect':c.hosted_signin,...c.email&&{'data-email':c.email},...c.service==='whatsapp'&&{'data-account':c.id??''}}
+ :{'data-reconnect':c.connect_name??'','data-account':c.id??'',...c.signin&&{'data-signin-source':c.signin}};
  return make('button',{type:'button',class:'head-link',...attrs},i.action||'Reconnect')}
-const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?{target:'_blank',rel:'noopener'}:{}},i.action||'Open')
+const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.sheet&&{'data-ai-sheet':i.sheet},...i.blank&&{target:'_blank',rel:'noopener'}},i.action||'Open')
  :i.hosted||i.reconnect?needsYouReconnect(i)
  :i.skill?make('button',{type:'button',class:'head-link','data-skill-open':i.skill},i.action)
  :i.tab?make('button',{type:'button',class:'head-link',[i.conn?'data-conn-show':'data-show']:i.conn||i.tab},i.action):i.action?needsYouCopy(i.action.replace(/^Run: /,'')):'';
