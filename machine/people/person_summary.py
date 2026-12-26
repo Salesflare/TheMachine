@@ -47,7 +47,7 @@ import re
 import sqlite3
 
 from machine import change_log
-import locale_prefs
+from machine import locale_prefs
 from machine.store import graph_promises, row_sides
 from machine.store.graph_history import live
 from machine.runs import run_stamp

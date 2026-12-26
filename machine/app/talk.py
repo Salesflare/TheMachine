@@ -17,7 +17,7 @@ from machine.sending import doc_writes
 from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import rehearsal as meeting_rehearsal
 from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS

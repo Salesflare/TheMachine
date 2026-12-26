@@ -82,13 +82,13 @@ def _dumps(value):
 def _state():
     """What a child reads besides the database and its arguments: the clock (a pinned one too), the time zone and
     the owner's language and locale."""
-    import locale_prefs
+    from machine import locale_prefs
     return {'pinned': timeutil.PINNED.isoformat() if timeutil.PINNED else None, 'tz': timeutil.LOCAL_TZ.key,
             'locale': dict(locale_prefs._current)}
 
 
 def _set_state(state):
-    import locale_prefs
+    from machine import locale_prefs
     timeutil.pin(state['pinned'])
     timeutil.set_timezone(state['tz'])
     locale_prefs._current.update(state['locale'])

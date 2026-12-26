@@ -13,7 +13,7 @@ import time
 
 from machine import openclaw_gateway
 from machine import openclaw_cli, openclaw_off, openclaw_use, ours_first
-import model_family
+from machine import model_family
 
 AUTH_HELPER = Path(__file__).resolve().parent / 'helpers' / 'model-auth-run.mjs'
 # Without a named Sol, the known Sol for an unrestricted OpenAI route: one every supported OpenClaw knows.

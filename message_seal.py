@@ -30,7 +30,7 @@ A hosting layer may keep the key off the disk instead (`held_elsewhere`): `messa
 in memory (under /run) that the host puts there at every start. Backups of the disk then don't hold the key, and a
 missing key is waited for (`wait_for_key`), never made anew: a new key would leave the messages unreadable.
 
-A self-hosted Machine on a Linux desktop can keep it in the desktop's keyring instead (message_keyring.py,
+A self-hosted Machine on a Linux desktop can keep it in the desktop's keyring instead (machine/message_keyring.py,
 `assistant message-key to-keyring`): `message-content.keyring` next to the database says so, and the key file is then
 a link to memory too, which the app fills from the keyring at each start (waiting while the keyring is locked or not
 running yet) and keeps in memory once read.
@@ -67,7 +67,7 @@ NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
 KEY_NAME = 'message-content.key'
-KEYRING_NAME = 'message-content.keyring'  # the key is in the desktop's keyring (message_keyring.py)
+KEYRING_NAME = 'message-content.keyring'  # the key is in the desktop's keyring (machine/message_keyring.py)
 SEALED_KEY = 'mc1_sealed'
 # Metadata keys the app queries in SQL (json_extract, instr): routing and identity, never what a message says.
 # ROUTING_KEYS joined later: when a meeting ends (end_at), whether it is on or canceled (status), the series it
@@ -170,7 +170,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
            'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)
-           'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
+           'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (machine/knowledge/gbrain.py)
            # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
            'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (machine/skills/learned.py)
@@ -265,7 +265,7 @@ def problems(database):
 
 
 def _keyring_problems(path, sealed, has_key):
-    import message_keyring
+    from machine import message_keyring
     key, out = key_path(path), []
     mark = message_keyring.marker(path)
     if not key.is_symlink():
@@ -287,7 +287,7 @@ def _keyring_problems(path, sealed, has_key):
 
 
 def in_keyring(database):
-    """The key is kept in the desktop's keyring (message_keyring.py); the key file is then a link to memory."""
+    """The key is kept in the desktop's keyring (machine/message_keyring.py); the key file is then a link to memory."""
     return key_path(database).with_name(KEYRING_NAME).exists()
 
 
@@ -317,7 +317,7 @@ def load_key(database, create=False):
     path = key_path(database)
     keyring = None
     if path.with_name(KEYRING_NAME).exists():  # even one that can't be read means: never a new key here
-        import message_keyring
+        from machine import message_keyring
         keyring = message_keyring.marker(database) or {}
     try:
         raw = path.read_bytes().strip()
@@ -359,7 +359,7 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
         while held_elsewhere(path) and not key_path(path).is_file() and (protect or state(path)[0]):
             reason = None
             if in_keyring(path):
-                import message_keyring
+                from machine import message_keyring
                 mark = message_keyring.marker(path)
                 if mark and message_keyring.cached(path, mark, force=True):
                     return True  # read, kept in memory and put in the runtime file

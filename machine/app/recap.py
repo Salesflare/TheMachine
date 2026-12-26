@@ -15,7 +15,7 @@ from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.cards import looks_done, plain, waits_on_others
 from machine.config import LOG
 from machine.delivery.push import app_wake, push_node, quick_web

@@ -306,7 +306,7 @@ LINK_BUILDERS = {'machine/dashboard_link.py', 'machine/browser.py'}
 # --- languages -------------------------------------------------------------------------------------------------------
 
 # locale_prefs.LANGUAGE_TABLE names every language the app speaks; a table of language names elsewhere is a second one.
-LANGUAGE_FILE = 'locale_prefs.py'
+LANGUAGE_FILE = 'machine/locale_prefs.py'
 SPELLED_LANGUAGE = re.compile(r"""['"](?:nl|de|fr|es|it|ja|ko|ru|pt(?:-BR)?|zh(?:-CN)?)['"]\s*:\s*['"](?:Dutch|German|French|Spanish"""
                               r"""|Italian|Japanese|Korean|Russian|Portuguese|Chinese|Nederlands|Deutsch|Français|Español|Italiano"""
                               r"""|Português)\b[^'"]*['"]""")
@@ -1321,7 +1321,7 @@ def _sql(node):
 
 def _scrubbed_writes(sql):
     """The scrubbed columns (journal_scrub.STORES) this SQL writes values into: {(table, column)}."""
-    import journal_scrub
+    from machine import journal_scrub
     sql, out = ' '.join(sql.split()), set()
     for store, columns in journal_scrub.STORES.items():
         if not columns:
@@ -1355,22 +1355,22 @@ def unscrubbed(source, name='<source>'):
 
 
 class JournalScrub(unittest.TestCase):
-    """Every write to the text of a store kept for good (experience.STORES) goes through journal_scrub.py."""
+    """Every write to the text of a store kept for good (experience.STORES) goes through machine/journal_scrub.py."""
     SKIP = {'tests', 'evals', 'node_modules', '.git', '.venv', '__pycache__'}
 
     def test_every_kept_store_is_covered(self):
         from machine.runs import experience
-        import journal_scrub
+        from machine import journal_scrub
         self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
 
     def test_every_writer_scrubs(self):
-        import journal_scrub
+        from machine import journal_scrub
         tables = sorted({store.split('.')[0] for store, columns in journal_scrub.STORES.items() if columns})
         self.assertTrue({'preparation_calls', 'profile_runs', 'run_turns'} <= set(tables))
         problems = []
         for path in sorted(ROOT.rglob('*.py')):
             parts = path.relative_to(ROOT).parts
-            if self.SKIP & set(parts) or path.name == 'journal_scrub.py':
+            if self.SKIP & set(parts) or path.name == 'machine/journal_scrub.py':
                 continue
             source = path.read_text(encoding='utf-8')
             if any(table in source for table in tables):
@@ -1396,7 +1396,7 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
+    'machine/app/bring_in.py': 2, 'machine/todos/bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,

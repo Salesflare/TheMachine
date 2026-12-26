@@ -228,7 +228,7 @@ class ServeApp:
         threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
         threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
-        self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
+        self.gbrain_start()  # GBrain (machine/knowledge/gbrain.py): only when the owner turned it on
         if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
             threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
         if self.makes_vectors():

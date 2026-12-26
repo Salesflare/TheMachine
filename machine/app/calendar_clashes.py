@@ -6,7 +6,7 @@ import time
 from machine.meetings import calendar_clashes
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.config import LOG
 from machine.sources.calendar import calendar_owned
 from timeutil import local_tz, now

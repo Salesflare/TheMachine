@@ -36,6 +36,8 @@ import bisect
 import json
 import re
 
+LAYER = 0  # text in, text without secrets out (a leaf)
+
 FLAG = 'journal_scrub'
 SECRET, CODE, SIGNATURE = 'secret', 'code', 'signature'
 KINDS = (SECRET, CODE, SIGNATURE)

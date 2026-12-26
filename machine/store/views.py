@@ -24,7 +24,7 @@ from machine.graph import card_lead, core as graph
 import i18n
 from machine.people import lookalike
 from machine.learning import loop as learning_loop
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 import preparation_state
 from machine.browser import (

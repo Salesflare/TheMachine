@@ -3,7 +3,7 @@ title: GBrain
 area: connections
 summary: Optional. Keep your own GBrain agent memory in sync with The Machine, and let checks read it.
 covers: gbrain
-code: gbrain.py, dashboard.html
+code: machine/knowledge/gbrain.py, dashboard.html
 order: 90
 ---
 ## Turn it on

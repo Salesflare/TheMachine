@@ -31,7 +31,7 @@ from machine.mail_senders import addresses
 from machine.learning import memory_use
 import next_actions
 import team_learnings
-import journal_scrub
+from machine import journal_scrub
 from timeutil import now
 from machine import todo_states
 from machine.owner_error import OwnerError

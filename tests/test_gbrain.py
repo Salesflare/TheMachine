@@ -1,4 +1,4 @@
-"""GBrain (gbrain.py): optional and off by default; on only after the owner agreed. Sync both ways, idempotent, never
+"""GBrain (machine/knowledge/gbrain.py): optional and off by default; on only after the owner agreed. Sync both ways, idempotent, never
 over the owner's own edits, within the Work/Personal and Team Graph boundaries, never message text."""
 import datetime as dt
 import json
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import gbrain
+from machine.knowledge import gbrain
 from machine.graph import core as graph
 import machine.actions as machine_actions
 import machine.main as machine_main

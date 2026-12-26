@@ -34,7 +34,7 @@ from pathlib import Path
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import model_service
 from machine import abilities, openclaw_off, openclaw_use, steps_apart
 from machine.app import passkey_notice, start_message

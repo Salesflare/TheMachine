@@ -17,7 +17,7 @@ import urllib.parse
 
 import browser_login
 import browser_viewer
-import locale_prefs
+from machine import locale_prefs
 import next_actions
 import preparation_state
 from machine import openclaw_cli

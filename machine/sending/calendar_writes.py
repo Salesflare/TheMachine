@@ -23,7 +23,7 @@ import tempfile
 import threading
 import time
 
-import locale_prefs
+from machine import locale_prefs
 from machine import kept_answer
 from machine.owner_error import OwnerError
 from timeutil import local_tz

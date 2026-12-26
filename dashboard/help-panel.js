@@ -146,7 +146,7 @@ $('#bug-shot-remove').onclick=()=>{bugShot=null;bugShotShow()};
 // Send: what the owner wrote goes at once and the form closes. With Include a support report ticked (one box, the
 // owner's consent to both) the Machine adds the scrubbed support report (support.report, built side by side within a
 // time budget) and Support access turns on for 24 hours; unticked, neither. The report is kept before anything goes,
-// so a slow or failed support report never loses it: a self-hosted Machine keeps it (bug_queue.py) and its worker
+// so a slow or failed support report never loses it: a self-hosted Machine keeps it (machine/fleet/bug_queue.py) and its worker
 // builds the support report and sends; a hosted dashboard keeps it on this device (bug-later) until it is out.
 $('#bug-form').onsubmit=async e=>{e.preventDefault();const out=$('#bug-error'),w=$('#bug-what'),text=w.value.trim();out.textContent='';if(!text){out.textContent='Say what went wrong first.';w.focus();return}
  if(!bugHosted()&&!state.fleet){out.innerHTML='This Machine isn’t linked to an account. Email <a href="mailto:support@themachine.computer">support@themachine.computer</a>, with a file from <code>assistant support-bundle</code> if you like.';return}
@@ -164,7 +164,7 @@ function bugUndo(text,shot,diag,why){helpOpen('bug');const w=$('#bug-what');if(!
 // The fine print says what the box gives: the 24 hours only where Support access can turn on and isn't on already
 const bugDiagFine=()=>{$('#bug-diag-fine').textContent=t(saCan()&&!saOn()?'Versions, checks, recent errors and read-only logs for 24 hours. No messages, keys or addresses.':'Versions, checks and recent errors. No messages, keys or addresses.')};
 // A report the control plane can't take now (its limit, 5xx, offline) is never lost: the Machine keeps it and sends it
-// by itself when it is due (bug_queue.py). A hosted dashboard hands it over (bug_later) with the control plane's
+// by itself when it is due (machine/fleet/bug_queue.py). A hosted dashboard hands it over (bug_later) with the control plane's
 // Retry-After; a hosted Machine outside the Network can't send it itself, so this page keeps it and sends it while open.
 const bugAction=(action,args)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'bug-report'},body:JSON.stringify({action,args})});
 // The support report from the Machine, at most REPORT_WAIT ms: without it, what the owner wrote still goes, with why

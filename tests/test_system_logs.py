@@ -244,7 +244,7 @@ class Detection(unittest.TestCase):
     def test_repeated_crashes_read_with_their_count_and_time_span(self):
         rows = [crash('/usr/bin/notes-app', m, '/usr/bin/notes-app') for m in (230, 120, 30)]
         [found] = detect(rows)
-        with mock.patch('machine.system_logs.local_tz', return_value=dt.timezone.utc), mock.patch('locale_prefs.is_h12', return_value=True):
+        with mock.patch('machine.system_logs.local_tz', return_value=dt.timezone.utc), mock.patch('machine.locale_prefs.is_h12', return_value=True):
             title, body, signal = s.card(found)
         self.assertEqual(title, 'notes-app crashed 3 times in a day')
         self.assertTrue(body.startswith('It stopped unexpectedly 3 times between Sat\xa08:10 AM and Sat\xa011:30 AM (SIGSEGV) and left crash reports.'), body)

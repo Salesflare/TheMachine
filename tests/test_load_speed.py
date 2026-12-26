@@ -1,4 +1,4 @@
-"""How fast the dashboard opens (load_speed.py, dashboard/shell-speed.js): the page sends two times per load with its
+"""How fast the dashboard opens (machine/load_speed.py, dashboard/shell-speed.js): the page sends two times per load with its
 device kind, the Machine keeps a small histogram per local day and kind, and the hosted health report carries count,
 median and p90 next to the activity counts. Numbers and kind labels only. Fake loads throughout."""
 import importlib.util
@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('load_speed_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import load_speed  # noqa: E402
+from machine import load_speed  # noqa: E402
 from machine.app import settings_actions  # noqa: E402
 from pinned import pinned  # noqa: E402
 

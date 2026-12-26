@@ -30,7 +30,7 @@ from pathlib import Path
 import claude_print
 import help_search
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
 from machine import openclaw_cli, openclaw_gateway, openclaw_off

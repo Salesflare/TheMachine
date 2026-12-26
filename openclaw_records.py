@@ -49,7 +49,7 @@ import sqlite3
 import stat
 from pathlib import Path
 
-import journal_scrub
+from machine import journal_scrub
 import routine_imports
 from machine.skills import core as skills
 import timeutil

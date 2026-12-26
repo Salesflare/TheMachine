@@ -47,7 +47,7 @@ import sqlite3
 import time
 from urllib.parse import unquote
 
-import journal_scrub
+from machine import journal_scrub
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

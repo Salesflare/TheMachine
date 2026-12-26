@@ -22,7 +22,7 @@ from pathlib import Path
 
 import claude_print
 import model_budget
-import model_family
+from machine import model_family
 from models import background_swap
 from machine import openclaw_gateway
 from machine import openclaw_cli, openclaw_off, ours_first

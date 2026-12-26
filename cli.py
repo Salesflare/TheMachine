@@ -1280,8 +1280,8 @@ def cmd_service(config, args):
 
 
 def cmd_message_key(config, args):
-    """Where the message key is kept: its file next to the database, or the desktop's keyring (message_keyring.py)."""
-    import message_keyring
+    """Where the message key is kept: its file next to the database, or the desktop's keyring (machine/message_keyring.py)."""
+    from machine import message_keyring
     database = Path(config.get('database') or '').expanduser()
     if not config.get('database'):
         raise CliError('config.json has no database')
@@ -1496,8 +1496,8 @@ def cmd_experience_coverage(config, args):
 
 def cmd_journal_scan(config, args):
     """How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed URL; counts only,
-    read-only (journal_scrub.py): nothing is changed or deleted."""
-    import journal_scrub
+    read-only (machine/journal_scrub.py): nothing is changed or deleted."""
+    from machine import journal_scrub
     _, db, _ = _experience_db(config, None)
     try:
         found = journal_scrub.scan(db, limit=args.limit)
