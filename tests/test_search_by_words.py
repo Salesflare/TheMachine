@@ -221,6 +221,21 @@ class SearchByWords(unittest.TestCase):
         self.assertNotIn('more_match', plain(limit=20))
         self.assertNotIn('more_match', plain())
 
+    def test_a_plain_search_names_the_weaker_ones_too(self):
+        """Without semantic it found the ten with the exact subject and said nothing of the correction."""
+        ids = self.opening()
+        self.store.commit_page('home', {}, [self.mail('s1', 'The opening: secret', 'x', 20, 'home')])
+        plain = lambda **more: self.app.action('events', {'account_ids': ['work'], 'query': 'The opening on January 15', **more})
+        found = plain(limit=30)
+        self.assertEqual((len(found['events']), self.ids(found['some_words'])), (10, [ids['reply'], ids['fix']]))
+        self.assertNotIn('secret', json.dumps(found))
+        for less in (plain(limit=5), plain(limit=30, row_offset=5), plain(query='nothing like it'), plain(query=''), plain(query='', event_ids=[ids['g1']])):
+            self.assertNotIn('some_words', less)
+        self.assertIsInstance(plain(full=True), list)  # the dashboard's and the command line's
+        run = {'_prep_run': 'run-1'}
+        self.app.action('events', {'account_ids': ['work'], 'event_ids': [ids['fix'], ids['reply']], **run})
+        self.assertNotIn('some_words', plain(**run))  # read already
+
     def test_long_messages_stay_within_the_page(self):
         self.offers(40, 'The offer for the chairs is ready. ' + 'Nothing else to say about it here. ' * 200)
         found = self.ask('offer chairs price unknownword')

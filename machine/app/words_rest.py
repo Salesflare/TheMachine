@@ -45,7 +45,7 @@ def weaker(db, accounts, query, found, kinds=None):
 
 def line(row, owner_ids=()):
     """Its id, when, who wrote it and its subject, as the results themselves show them (review_view)."""
-    view = review_view(row, 0, owner_ids=owner_ids)
+    view = review_view({**row, 'body': ''}, 0, owner_ids=owner_ids)  # a long body takes longer than all the rest
     who = 'you' if view.get('owner_wrote') else ', '.join(recipients((view.get('metadata') or {}).get('from') or '')[:2])
     when = view.get('all_day_on') or view.get('local_time') or str(view['occurred_at'])[:16]
     return ', '.join([str(view['id']), when, *([clamp(who, 80)] if who else []), '"' + clamp(' '.join(str(view['title'] or '').split()), 140) + '"'])
