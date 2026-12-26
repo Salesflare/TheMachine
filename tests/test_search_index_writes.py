@@ -77,6 +77,36 @@ class IndexedWrites(unittest.TestCase):
             db.executemany(EVENT, ((f'b{n}', f'b{n}') for n in range(3)))
         self.assertEqual((self.count(), self.count('facts')), (3, 1))
 
+    def test_a_search_while_another_connection_changes_the_tables(self):
+        """SQLite bears one change while it opens the index for a search, not two: then it is asked once more, and what stays broken is said."""
+        with self.store.connect() as db:
+            db.execute(EVENT, ('r', 'r'))
+        words, asked = message_seal.match(self.store, ['hello'], ''), []
+
+        def search(changes, fixed=True):
+            asked.clear()
+
+            def seen(sql):  # SQLite's own questions while it opens the index
+                asked.append(sql)
+                if len(asked) <= changes:
+                    self.change_tables()
+            with self.opened('implicit', fixed) as db:
+                db.set_trace_callback(seen)
+                try:
+                    return len(db.execute('SELECT rowid FROM event_search WHERE event_search MATCH ?', (words,)).fetchall())
+                finally:
+                    db.set_trace_callback(None)
+        self.assertEqual((search(0), search(1)), (1, 1))
+        with self.assertRaisesRegex(sqlite3.OperationalError, timing.INDEX_NOT_OPENED):
+            search(2, fixed=False)
+        self.assertEqual(search(2), 1)
+        with self.assertRaisesRegex(sqlite3.OperationalError, timing.INDEX_NOT_OPENED):
+            search(99, fixed=False)
+        once = len(asked)
+        with self.assertRaisesRegex(sqlite3.OperationalError, timing.INDEX_NOT_OPENED):
+            search(99)
+        self.assertEqual(len(asked), 2 * once)  # one time more, not on and on
+
     def test_an_import_and_an_event_of_our_own(self):
         real = timing.StoreConnection.execute
         changed = []

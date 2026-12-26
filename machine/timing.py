@@ -37,6 +37,8 @@ INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'recall_files', 'recall_pas
 _INDEXED_WRITE = re.compile(r'\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                             rf'\s+"?(?:{'|'.join(INDEXED_TABLES)})\b', re.IGNORECASE)
 
+INDEX_NOT_OPENED = 'vtable constructor failed'
+
 # It changes nothing, takes the write lock and has SQLite load the schema again if it changed. A write, not a read: a read
 # would open the transaction's snapshot first, and SQLite then refuses a lock another connection holds at once ("database
 # is locked") instead of waiting for it. A transaction that already read is refused at once with or without this.
@@ -112,10 +114,20 @@ class StoreConnection(Connection):
                 raise
         return alone
 
+    def _asked(self, ask, sql, parameters):
+        """A read fails too when the tables change twice while SQLite opens the index for it, as when a new Machine makes its first ones.
+        Nothing was read yet and it needs no lock, so no SCHEMA_CHECK: asked once more, it has the tables as they are now."""
+        try:
+            return ask(sql, parameters)
+        except sqlite3.OperationalError as error:
+            if INDEX_NOT_OPENED not in str(error) or _WRITE.match(sql):
+                raise
+        return ask(sql, parameters)
+
     def _write(self, write, sql, parameters):
         alone = self._indexed_write(sql)
         try:
-            return write(sql, parameters)
+            return self._asked(write, sql, parameters)
         finally:  # a write that failed left nothing of itself: ending its transaction lets the lock go, as without one
             if alone and self.in_transaction:
                 super().commit()
