@@ -27,7 +27,7 @@ PLACES = frozenset(('HOME', 'USER', 'LOGNAME', 'USERPROFILE', 'SYSTEMROOT', 'PAT
                     'PYTHONPATH', 'PYTHONHOME', 'PYTHONUSERBASE', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME', 'OPENCLAW_HOME',
                     'OPENCLAW_WORKSPACE', 'OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GBRAIN_HOME', 'ASSISTANT_CONFIG',
                     'ASSISTANT_TIMEZONE', 'THE_MACHINE_SANDBOX', 'MESSAGE_PROTECTION_TEST',
-                    'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'))  # the last two: where the keyring is (message_keyring.py)
+                    'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'))  # the last two: where the keyring is (machine/message_keyring.py)
 MEMORY = 512 << 20  # bytes of its own at least; a quarter of the computer's where that is more (100,000 files take some 300 MB)
 
 

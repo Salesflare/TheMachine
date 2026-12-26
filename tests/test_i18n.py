@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import machine.prompts.profile as machine_prompts_profile
 import machine.prompts.review as machine_prompts_review
 import machine.store.cards as machine_store_cards

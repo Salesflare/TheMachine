@@ -28,7 +28,7 @@ import statistics
 from decimal import Decimal, InvalidOperation
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.routines import mail_cleanup
 from machine.todos import refunds
 from machine.routines import reorder_checkout

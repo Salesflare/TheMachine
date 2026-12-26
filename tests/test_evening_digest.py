@@ -7,7 +7,7 @@ import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
-import locale_prefs
+from machine import locale_prefs
 from machine import notify
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt

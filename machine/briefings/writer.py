@@ -31,7 +31,7 @@ import re
 import sqlite3
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
 from machine.search import passages

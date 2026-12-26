@@ -1,4 +1,4 @@
-// How fast this page opened on To-dos, for the Machine's daily summary (load_speed.py; a hosted Machine passes it on
+// How fast this page opened on To-dos, for the Machine's daily summary (machine/load_speed.py; a hosted Machine passes it on
 // with its activity counts). shell-render.js marks the first drawing (tm-warm or tm-cold) and its end (tm-tap). A lazy
 // part (dashboard_parts.LAZY 'newtodo'), so it runs once the page is quiet: never on the way to the first drawing. Each
 // load waits on this device until there are 3, or the oldest is an hour old, and they go in one request: two times in

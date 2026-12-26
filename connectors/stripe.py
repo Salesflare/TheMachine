@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.shared_accounts import received
 
 KINDS = {'stripe.event': 'Stripe'}

@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const html=await dashboardPage();
 const block=html.slice(html.indexOf('const KIND_LABEL='),html.indexOf('async function fillMessage('));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),sender=s=>s,safeURL=()=>true,fileSize=n=>n+' B',t=(s,v)=>s.replace('{}',()=>v);
-const fmt=html.slice(html.indexOf("let DL='en-US'"),html.indexOf('\n',html.indexOf('const fmtDHM=')));  // dates and times (locale_prefs.py)
+const fmt=html.slice(html.indexOf("let DL='en-US'"),html.indexOf('\n',html.indexOf('const fmtDHM=')));  // dates and times (machine/locale_prefs.py)
 const tag=html.slice(html.indexOf('class SafeHTML'),html.indexOf('\n',html.indexOf('const setHTML=')));  // html``, escaping with the esc above
 const htmlT=html.split('\n').find(s=>s.startsWith('const htmlT='));
 const people=await readFile(new URL('../dashboard/events-conv-people.js',import.meta.url),'utf8');

@@ -193,7 +193,7 @@ def make_tables(db):
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
-    import gbrain  # noqa: E401
+    from machine.knowledge import gbrain  # noqa: E401
     from machine.briefings import prep as meeting_prep, writer as meeting_writer
     from machine.learning import missed_work
     from machine.fleet import meet

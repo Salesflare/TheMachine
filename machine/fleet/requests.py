@@ -30,7 +30,7 @@ import sqlite3
 from machine.fleet import family
 from machine import grant_history
 from machine.graph import core as graph
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from i18n import t
 import next_actions

@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from machine.people import follow_ups
-import gbrain
+from machine.knowledge import gbrain
 from machine.sending import github_route
 from machine import kept_answer
 from machine.app import start_message

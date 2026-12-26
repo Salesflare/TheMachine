@@ -13,7 +13,7 @@ from machine import change_log
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table

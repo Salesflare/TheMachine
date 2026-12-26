@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import journal_scrub  # noqa: E402
+from machine import journal_scrub  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS  # noqa: E402
 from machine.app import live_reads  # noqa: E402
 from machine.app.docs import DocsApp  # noqa: E402

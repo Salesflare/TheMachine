@@ -37,7 +37,7 @@ from machine.credentials.openclaw_side import TOKEN_FIELDS, OpenClawError, Side
 from machine.credentials import openclaw_side
 from machine.credentials import vault as vault_mod
 from machine.credentials.vault import FileKey, Vault, VaultError
-import message_keyring
+from machine import message_keyring
 import models
 
 DAY = 86400

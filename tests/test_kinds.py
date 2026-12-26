@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import dashboard_parts  # noqa: E402
-import locale_prefs  # noqa: E402
+from machine import locale_prefs  # noqa: E402
 from machine import kinds, names, services, todo_states  # noqa: E402
 
 SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests', 'target'}

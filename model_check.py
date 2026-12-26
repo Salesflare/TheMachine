@@ -32,7 +32,7 @@ import time
 
 import model_budget
 import model_fallback
-import model_family
+from machine import model_family
 from machine import ai_training, claude_signin
 from machine import openclaw_cli, openclaw_off, ours_first
 from machine.credentials.refresh import REVOKED

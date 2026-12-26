@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from machine.meetings import calendar_busy
 from machine.meetings import calendar_clashes
-import locale_prefs
+from machine import locale_prefs
 from machine import todo_states
 from machine.store import action_outcomes
 import timeutil

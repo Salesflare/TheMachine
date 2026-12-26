@@ -47,7 +47,7 @@ from concurrent.futures import Future
 
 import agent_jobs
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.meetings import meeting_mail
 from machine.meetings import meeting_notes
 from machine.briefings import prep as meeting_prep

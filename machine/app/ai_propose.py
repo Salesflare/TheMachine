@@ -9,7 +9,7 @@ security level, sending, sharing, the AI model, billing, and deleting or disconn
 import datetime as dt
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import notify
 from machine.todos import recurring
 from machine.routines import offers as routine_offers

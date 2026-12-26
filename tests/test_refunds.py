@@ -201,7 +201,7 @@ class Refunds(unittest.TestCase):
         self.assertEqual(self.promise(pid)['status'], 'carded')
 
     def test_its_dates_are_written_as_the_dashboard_writes_them_for_the_owner(self):
-        import locale_prefs
+        from machine import locale_prefs
         locale_prefs.configure({'locale': 'en-BE'})
         self.addCleanup(locale_prefs.configure, {})
         self.record()

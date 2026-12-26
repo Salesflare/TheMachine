@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import journal_scrub as js  # noqa: E402
+from machine import journal_scrub as js  # noqa: E402
 
 A36 = 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3h'  # 34 made-up letters and digits, never a real key
 X = A36 + '0Q'

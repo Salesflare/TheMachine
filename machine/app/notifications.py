@@ -8,7 +8,7 @@ import subprocess
 
 from machine.todos import clear_pace
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
 from machine.config import LOG

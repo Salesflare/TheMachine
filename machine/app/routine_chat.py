@@ -19,7 +19,7 @@ import logging
 import threading
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import model_service
 from machine.app import passkey_notice
 from machine.owner_error import OwnerError

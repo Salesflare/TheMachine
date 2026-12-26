@@ -9,7 +9,7 @@ import datetime as dt
 import re
 import urllib.parse
 
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 from i18n import t
 

@@ -6,7 +6,7 @@ import threading
 from unittest.mock import patch
 import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 import machine.app.feedback as machine_app_feedback
 import machine.app.preparation as machine_app_preparation

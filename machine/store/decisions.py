@@ -11,7 +11,7 @@ import uuid
 
 from machine import abilities
 import agent_jobs
-import bug_gate
+from machine.todos import bug_gate
 from machine.meetings import calendar_clashes
 from machine import chat_files
 from machine.sending import doc_writes
@@ -19,7 +19,7 @@ from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import action_basis, notify_again
 from machine.cards import (
