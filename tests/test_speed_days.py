@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 from machine import speed_days, timing
-from machine.app import graph_actions
+from machine.app import graph_actions, review_loop
 from machine.app.settings_actions import activity_report
 
 DAY, NOW = '2026-12-23', '2026-12-23T20:00:00+00:00'
@@ -101,6 +101,16 @@ class SpeedDays(unittest.TestCase):
                 speed_days.review(messages, seconds)
         speed_days.keep(self.store.connect)
         self.assertEqual({d['what']: (d['n'], d['seconds']) for d in self.report()['days']}, {'review_20': (2, 30), 'review_60': (2, 70), 'review_120': (2, 110)})
+
+    def test_a_long_review_also_counts_by_its_first_reason(self):
+        self.assertEqual(set(speed_days.LONG), set(review_loop.WHY))  # a new reason goes in both, and in the cloud's list
+        self.assertEqual([review_loop.reason(why) for why in ('agent_roles agent_boards ai_included', 'agent_batch_failed ai_own', 'ai_own', '', None)],
+                         ['roles', 'failed', None, None, None])
+        with patch.object(speed_days, 'clock', return_value=speed_days.dt.datetime.fromisoformat(NOW)):
+            for messages, seconds, reason in ((5, 90, 'roles'), (5, 10, None), (0, 80, 'roles'), (5, 70, 'someone@client.example')):
+                speed_days.review(messages, seconds, reason)
+        speed_days.keep(self.store.connect)
+        self.assertEqual({d['what']: (d['n'], d['seconds']) for d in self.report()['days']}, {'review_20': (3, 170), 'long_roles': (1, 90)})
 
     def test_only_known_kinds_and_plain_seconds(self):
         for what, seconds in (('/api/action sam@client.example', 6), ('graph', -1), ('graph', None)):
