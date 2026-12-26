@@ -532,7 +532,7 @@ class Chrome:
         """Whether the page's click event was seen on the element; None: none was seen (some menus act on the press already)."""
         x, y, element, frame, session = self.point(tab, ref)
         loads, tab.went = tab.loads, None
-        self._felt(tab, f'with e{ref}', x, y, element, frame, session)
+        self._felt(tab, f'at e{ref}', x, y, element, frame, session)
         self.mouse(tab, x, y, double, button, modifiers)
         if button != 'left' or double or tab.loads != loads or tab.dialog:
             return True
@@ -605,7 +605,7 @@ class Chrome:
 
     def drag(self, tab, start, end):
         x, y, *where = self.point(tab, start)
-        self._felt(tab, f'with e{start}', x, y, *where)
+        self._felt(tab, f'at e{start}', x, y, *where)
         self._mouse(tab, 'mouseMoved', x, y)
         self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
         try:
