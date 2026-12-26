@@ -197,6 +197,7 @@ LAZY = {
     'older': ('todos-older.css', 'todos-older.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
+    'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
     'atwork': ('todos-at-work.css', 'todos-at-work.js'),  # the robot next to a running to-do's step and in Talk (robot_at_work)
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),

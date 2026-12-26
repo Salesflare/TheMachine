@@ -27,7 +27,7 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // Omarchy's theme (settings-omarchy.js).
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// Its colors (#rrggbb, machine/omarchy.py) onto our tokens; null: off.
+// Onto our tokens; null: off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -40,9 +40,9 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-// iPhone home screen: under the status bar in dark, iOS's own in light.
+// iPhone: under the status bar in dark.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// Hosted: the app shares the theme cookie; others go first.
+// Hosted: the app shares the cookie.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -76,6 +76,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/settings-ai-edit.css*/
 /*@include dashboard/settings-ai-tools.css*/
 /*@include dashboard/todos-chat.css*/
+/*@include dashboard/todos-chat-during.css*/
 /*@include dashboard/events-message-media.css*/
 /*@include dashboard/events-thread-end.css*/
 /*@include dashboard/events-message.css*/
@@ -363,6 +364,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-chat-talk-gpt.js*/
 /*@include dashboard/todos-at-work.js*/
 /*@include dashboard/todos-chat-compose.js*/
+/*@include dashboard/todos-chat-during.js*/
 /*@include dashboard/shell-tabs.js*/
 /*@include dashboard/shell-back.js*/
 /*@include dashboard/learning-bring.js*/

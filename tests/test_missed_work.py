@@ -187,7 +187,7 @@ class Audit(unittest.TestCase):
     def test_not_a_miss_lowers_the_number_at_once(self):
         with self.store.connect() as db:
             audit = mw.begin(db)
-            mw.save(db, audit, mw.run(db, ACCOUNTS, answer_right, seed=audit, bulk=machine_store_review.bulk_kind))
+            mw.save(db, audit, mw.run(db, ACCOUNTS, answer_right, seed='1', bulk=machine_store_review.bulk_kind))  # a draw with made-up work in it: 1 in 1,000 has none
             before = mw.summary(db)
             self.assertEqual(before['precision'], 1.0)  # the made-up signals alone: it is never wrong on them
             self.assertFalse(before['few'])
@@ -250,7 +250,7 @@ class Audit(unittest.TestCase):
         ids = self.add_sent([(offer.format(n), 'owner@example.com') for n in ('Dana', 'Kai', 'Lior', 'Noor')])
         with self.store.connect() as db:
             audit = mw.begin(db)
-            found = mw.run(db, ACCOUNTS, answer_right, seed=audit, size=40, own=frozenset({'owner@example.com'}), bulk=machine_store_review.bulk_kind)
+            found = mw.run(db, ACCOUNTS, answer_right, seed='1', size=40, own=frozenset({'owner@example.com'}), bulk=machine_store_review.bulk_kind)
             mw.save(db, audit, found)
         self.assertEqual([i['work'] for i in found['sampled'] if i['id'] in ids], [False])
         self.assertEqual(sum(i['work'] for i in found['sampled']), 3)  # only the three real deadlines

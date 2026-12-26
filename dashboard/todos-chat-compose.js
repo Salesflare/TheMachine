@@ -69,6 +69,7 @@ function chatKeyboard(){const v=window.visualViewport;if(!v)return;const kb=Math
 window.visualViewport?.addEventListener('resize',chatKeyboard);window.visualViewport?.addEventListener('scroll',chatKeyboard);addEventListener('resize',chatKeyboard);chatKeyboard();
 function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
  if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
+ if(chat?.steering&&!lazyIn('during'))lazyRun('during',paintChat);
  chatKeepPlace(()=>chatPatch(log,chatLog(s)));
  const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const p=chatParts(s);menu.toggleAttribute('data-empty',!p.rest&&!p.no&&!fileOn(s));setHTML(menu.querySelector('.chat-menu-list'),chatMenuIn(p))}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
@@ -191,10 +192,9 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  if(e.target.closest('.chat-menu-list button:not([data-mm-open],[data-mm-back])'))setTimeout(()=>$('#chat-menu')?.removeAttribute('open'));
  const scope=e.target.closest('.chat-side [data-scope]');if(scope){e.stopPropagation();scopeSet(scope.dataset.scope);return}
  const lg=e.target.closest('[data-learned-go],[data-learned-edit]');if(lg?.dataset.learnedNode){e.stopPropagation();recordFactShow(lg.dataset.learnedNode,Number(lg.dataset.learnedEdit)||null);return}if(lg){e.stopPropagation();const v=lg.dataset.learnedGo;lazyRun('learning',()=>lazyRun('learnfacts',()=>lg.dataset.learnedEdit?learnedShow(Number(lg.dataset.learnedEdit),'fact',true):learnedShow(Number(v)||null,lg.dataset.what)));return}
- const fu=e.target.closest('[data-fixed-undo]');if(fu){e.stopPropagation();fu.disabled=true;try{await sharePost('learning_undo',{id:Number(fu.dataset.fixedUndo)});toast(window.t('Undone.'));if(chat)chat.cursor=null;await chatPoll();refresh()}catch(err){errCaught(err);fu.disabled=false;toast(err.message,true)}return}
- const lu=e.target.closest('[data-learned-undo]');if(lu){e.stopPropagation();lu.disabled=true;try{await sharePost('forget_fact',{id:Number(lu.dataset.learnedUndo),undo:true});toast('Removed from what I’ve learned.');if(chat)chat.cursor=null;await chatPoll();refresh()}catch(err){errCaught(err);lu.disabled=false;toast(err.message,true)}return}
+ const un=e.target.closest('[data-fixed-undo],[data-learned-undo]');if(un){e.stopPropagation();lazyRun('ask',()=>chatUndo(un));return}
  const rc=e.target.closest('[data-recipe-edit],[data-recipe-undo]');if(rc){e.stopPropagation();lazyRun('recipe',()=>recipeAct(rc));return}
- const un=e.target.closest('[data-unclamp]');if(un){e.stopPropagation();const k=un.dataset.unclamp;chatOpenSet.has(k)?chatOpenSet.delete(k):chatOpenSet.add(k);paintChat();return}
+ const more=e.target.closest('[data-unclamp]');if(more){e.stopPropagation();const k=more.dataset.unclamp;chatOpenSet.has(k)?chatOpenSet.delete(k):chatOpenSet.add(k);paintChat();return}
  const b=e.target.closest('button');const input=$('#chat-input');
  // A suggestion fills the message box. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
  if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();input.value=b.dataset.chatSay;chatGrow(input);chatDraftKeep(chatId,input.value);input.focus();return}

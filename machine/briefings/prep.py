@@ -71,6 +71,7 @@ not snoozed or closed, and their meeting is more than REBUILD_LEAD ahead. Only t
 status and time stay. A briefing from before the stamp is told by its labels (format 1: LABELS_1)."""
 from __future__ import annotations
 
+import collections
 import datetime as dt
 import hashlib
 import json
@@ -88,6 +89,7 @@ from machine.store import graph_history, graph_promises, message_view, row_sides
 from machine.text import ellipsis
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import conversation_of
+from machine.store.facts import suggestion_scope
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS meeting_preps(dedupe_key TEXT PRIMARY KEY,event_id INTEGER NOT NULL,suggestion_id TEXT,'
           'verdict TEXT NOT NULL,starts_at TEXT NOT NULL,created_at TEXT NOT NULL,format INTEGER,body_sha TEXT,rebuilt_at TEXT,searches INTEGER)')
@@ -485,14 +487,40 @@ def _same_side(side, sides):
     return same
 
 
+def personal_matters(db, ids, side, sides):
+    """Of these messages, those about the owner's own life though they came in on a Work account: every to-do and promise
+    the review made from them, or from their mail conversation as far as it is given here, is Personal. They stay out of a
+    Work meeting's briefing, which may be read on a shared screen. In a chat only the message itself says so: one chat
+    holds many matters. A conversation that is about work too stays. A promise the review placed nowhere counts on its
+    mailbox's side only where no to-do says more."""
+    if side != 'work' or not ids:
+        return set()
+    accounts, given = row_sides.accounts_of(sides), json.dumps(sorted(ids))
+    of = {}
+    for r in db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (given,)):
+        thread = None if r['kind'] in CHAT_KINDS else json.loads(r['metadata'] or '{}').get('thread_id')
+        of[r['id']] = (r['account_id'], thread) if thread else r['id']
+    found = collections.defaultdict(set)
+    for r in db.execute('SELECT j.value AS event_id,s.account_ids,s.area FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?)) '
+                        'AND substr(s.dedupe_key,1,?)!=?', (given, len(KEY_PREFIX), KEY_PREFIX)):  # a briefing says nothing of its own
+        found[of.get(r['event_id'])].add(suggestion_scope(r['account_ids'], accounts, r['area']))
+    if _has(db, 'promises'):
+        told = {matter for matter, sides_ in found.items() if sides_}
+        for r in db.execute('SELECT event_id,area,account_id FROM promises WHERE event_id IN (SELECT value FROM json_each(?))', (given,)):
+            matter = of.get(r['event_id'])
+            if r['area'] or matter not in told:
+                found[matter].add(row_sides.promise_side(r, accounts))
+    return {i for i, matter in of.items() if found.get(matter) == {'personal'}}
+
+
 def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, open_states, owned, resolve, prep_lines, excerpt):
     """What the turn reads about a meeting: its guests from outside, each with what the Graph knows, their latest
     messages (on accounts of the meeting's area), open promises and open to-dos; and the notes of earlier meetings with
     them, with what happened since. Ids: E<n> a message, P<n> a promise, N<n> an earlier meeting's notes.
     owned is calendar_owned; resolve(db, node_id) is graph.resolve; prep_lines person_summary.prep_lines; excerpt graph.excerpt."""
-    same_side = _same_side(side, sides)
+    same_side, private = _same_side(side, sides), lambda ids: personal_matters(db, ids, side, sides)
     if 'team' in meeting:
-        return _internal(db, meeting, same_side, sides, owner_emails, owned, owner_domains, current, resolve)
+        return _internal(db, meeting, same_side, private, sides, owner_emails, owned, owner_domains, current, resolve)
     apart = [account_id for account_id in sides if not same_side(account_id)]
     since = (current - dt.timedelta(days=MESSAGE_DAYS)).isoformat()
     people, messages, promises, orgs, nodes, talk = [], {}, {}, {}, set(), []
@@ -517,7 +545,7 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
             background = _background(db, node['id'])
             if background:
                 person['looked_up'] = background
-            lines = prep_lines(db, node['id'], {side} if side else set())
+            lines = prep_lines(db, node['id'], {side} if side else set(), private)
             if lines:
                 person['summary'] = lines[:4]
             met = db.execute(f"SELECT 1 FROM {graph_history.BOTH} g JOIN events e ON e.id=g.event_id WHERE e.deleted=0 AND e.id!=? "
@@ -527,31 +555,35 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
                 person['first_meeting'] = True
             talk.append((person, {table: _rows(db, table, node['id'], since, apart) for table in MESSAGE_TABLES}))
             elses = graph_promises.of_others(db, node['id']) if _has(db, 'promises') else ()
-            ps = db.execute("SELECT p.id,p.direction,p.what,p.due,p.account_id,p.area FROM promises p WHERE (p.status='open' OR (p.status='carded' AND NOT EXISTS "
+            ps = db.execute("SELECT p.id,p.direction,p.what,p.due,p.account_id,p.area,p.event_id FROM promises p WHERE (p.status='open' OR (p.status='carded' AND NOT EXISTS "
                             f"(SELECT 1 FROM suggestions s WHERE s.id=p.suggestion_id AND s.status IN {todo_states.sql(todo_states.CLOSED)}))) "
                             'AND p.event_id IN (SELECT event_id FROM graph_events WHERE node_id=?) ORDER BY coalesce(p.due,p.check_at) LIMIT ?',
                             (node['id'], 6 + len(elses))).fetchall() if _has(db, 'promises') else []
             listed = []
-            for p in [p for p in ps if p['id'] not in elses][:6]:
+            kept_out = private({p['event_id'] for p in ps})  # a promise from such a message goes with it
+            for p in [p for p in ps if p['id'] not in elses and p['event_id'] not in kept_out][:6]:
                 if same_side(p) and p['id'] not in promises:
                     promises[p['id']] = p
                     listed.append({'id': f"P{p['id']}", 'promised_by': 'the owner' if p['direction'] == 'mine' else person['name'],
                                    'what': str(p['what'])[:160], **({'due': p['due']} if p['due'] else {})})
             if listed:
                 person['open_promises'] = listed
-            todos = db.execute("SELECT DISTINCT s.title FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN (SELECT value FROM json_each(?)) "
-                               'AND j.value IN (SELECT event_id FROM graph_events WHERE node_id=?) AND substr(s.dedupe_key,1,?)!=? LIMIT 3',
+            todos = db.execute("SELECT DISTINCT s.title,s.account_ids,s.area FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN (SELECT value FROM json_each(?)) "
+                               'AND j.value IN (SELECT event_id FROM graph_events WHERE node_id=?) AND substr(s.dedupe_key,1,?)!=? LIMIT 12',
                                (json.dumps(list(open_states)), node['id'], len(KEY_PREFIX), KEY_PREFIX)).fetchall()  # a briefing is no to-do about them
+            todos = [t for t in todos if side in (None, suggestion_scope(t['account_ids'], row_sides.accounts_of(sides), t['area']))][:3]
             if todos:
-                person['open_todos'] = [str(t[0])[:120] for t in todos]
+                person['open_todos'] = [str(t['title'])[:120] for t in todos]
         people.append(person)
+    apart_too = private({r['id'] for _, read in talk for rows in read.values() for r in rows})
+    talk = [(person, {table: [r for r in rows if r['id'] not in apart_too] for table, rows in read.items()}) for person, read in talk]
     older, chats = _messages(talk, messages, owner_emails, excerpt)
     shown = {*messages, *(i for c in chats.values() for i in c['ids'])}
     found = {'people': people, 'messages': messages, 'older': older, 'chats': chats, 'promises': promises, 'organizations': list(orgs.values()), 'web': {}, 'notes': []}
     notes = earlier_notes.read(db, meeting, nodes, same_side, sides, owned, owner_domains, current) if nodes else []
     notes = [n for n in notes if not set(n['ids']) & shown]  # a notes mail the turn reads as a message already
     if notes:
-        later, open_, after = earlier_notes.since(db, notes, nodes, same_side, shown, lambda m: _sent(m, owner_emails), CALENDAR_KINDS)
+        later, open_, after = earlier_notes.since(db, notes, nodes, same_side, shown, lambda m: _sent(m, owner_emails), CALENDAR_KINDS, private)
         found.update(notes=notes, later=later, since=after)
         mine = [p for i, p in open_.items() if i not in promises]
         if mine:  # promised in those meetings, on no message of a guest
@@ -561,7 +593,7 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
     return found
 
 
-def _internal(db, meeting, same_side, sides, owner_emails, owned, owner_domains, current, resolve):
+def _internal(db, meeting, same_side, private, sides, owner_emails, owned, owner_domains, current, resolve):
     """What the turn reads about a meeting of the owner's own team: no one's profile, messages or research (the owner
     knows them), only the notes of the earlier meetings it continues (same_internal), what happened since (later messages
     with these colleagues, promises and to-dos) and the promises still open from those notes. Nothing without notes."""
@@ -576,7 +608,7 @@ def _internal(db, meeting, same_side, sides, owner_emails, owned, owner_domains,
             found['team'].append(_called(name, c['email'].partition('@')[0]))
     notes = earlier_notes.read(db, meeting, nodes, same_side, sides, owned, owner_domains, current, same_internal(meeting)) if nodes else []
     if notes:
-        later, open_, after = earlier_notes.since(db, notes, nodes, same_side, set(), lambda m: _sent(m, owner_emails), CALENDAR_KINDS)
+        later, open_, after = earlier_notes.since(db, notes, nodes, same_side, set(), lambda m: _sent(m, owner_emails), CALENDAR_KINDS, private)
         found.update(notes=notes, later=later, since=after)
         found['promises'].update(open_)
         if open_:

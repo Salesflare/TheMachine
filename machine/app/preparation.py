@@ -1119,7 +1119,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:
             with self.store.connect() as db:
                 if tail and preparation_state.ran_long(db,job):tail+=RAN_LONG;job['told_more']=True
-                images,lines=chat_files.for_run(db,self.config,job.get('decision_id'),job['job_id'],job['suggestion_id'],request['session_job_id']==job['job_id'])
+                images,lines=chat_files.for_run(db,self.config,job.get('decision_id'),job['job_id'],job['suggestion_id'],request['session_job_id']==job['job_id'],self.unread_before(job))
             if images:request['attachments']=images
             tail+=lines
             if lines:job['told_more']=True  # files of the owner's, or a run to finish: never one turn (one_turn.py)

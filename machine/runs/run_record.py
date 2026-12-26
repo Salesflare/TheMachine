@@ -265,13 +265,31 @@ def _todo(db, run_id):
 
 
 def _owner_turns(db, run_id, suggestion_id, at):
-    """The owner's chat messages on this to-do that no run has kept yet, oldest first, on the run that starts now."""
+    """The owner's chat messages on this to-do that no run has kept yet, oldest first, on the run that starts now. Not one sent
+    while its start was put together: that one isn't in it, and the run that replaces this one is told (unread)."""
     kept = {r[0] for r in db.execute("SELECT ref FROM run_turns WHERE suggestion_id=? AND role='owner'", (suggestion_id,))}
     for row in db.execute("SELECT id,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram') "
-                          'ORDER BY rowid', (suggestion_id,)).fetchall():
+                          "AND created_at<=coalesce((SELECT started_at FROM preparation_runs WHERE job_id=?),'9') ORDER BY rowid", (suggestion_id, str(run_id))).fetchall():
         if 'decision:' + row[0] not in kept:
             add_turn(db, run_id, 'owner', row[1], row[3] or at, 'decision:' + row[0], row[2], '' if str(row[1] or '').strip() else 'not_applicable',
                      suggestion_id, row[0])
+
+
+def unread(db, suggestion_id):
+    """The owner's messages on this to-do that no run was given yet, oldest first: (id, their words, when). Not one that was taken back
+    or replaced. One a run had saved after counts as dealt with: it is from before this record was kept."""
+    kept = {r[0] for r in db.execute("SELECT ref FROM run_turns WHERE suggestion_id=? AND role='owner'", (suggestion_id,))}
+    return [tuple(r) for r in db.execute("""SELECT id,feedback,created_at FROM decisions WHERE suggestion_id=? AND choice='other' AND source IN ('dashboard','telegram')
+        AND trim(feedback)<>'' AND id NOT IN (SELECT decision_id FROM decision_annotations)
+        AND created_at>coalesce((SELECT max(saved_at) FROM preparation_runs WHERE suggestion_id=?),'') ORDER BY created_at,rowid""",
+                                         (suggestion_id, suggestion_id)) if 'decision:' + r[0] not in kept]
+
+
+def unread_before(db, suggestion_id):
+    """Those of them from before the owner's newest words on it, which every start has as latest_feedback."""
+    newest = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND trim(feedback)<>'' AND source IN ('telegram','dashboard') "
+                        'AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC,rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
+    return [row for row in unread(db, suggestion_id) if not newest or row[0] != newest[0]]
 
 
 def _started(db, request, code_version, at):
