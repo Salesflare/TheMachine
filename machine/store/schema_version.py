@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 66
+SCHEMA_VERSION = 67
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -87,10 +87,11 @@ MIGRATIONS = {
     64: 'quotes_left: messages that went whose quotes in tool calls are still to be cleared, ids and hashes only (machine/runs/quotes_left.py), a new table, empty',
     65: 'doc_about_names: which change last touched each name kept documents are read for, numbers and digests only (machine/graph/doc_names.py), a new table, filled by the next step',
     66: 'telegram_said: the last days of the chat with the Telegram bot, sealed (machine/store/telegram_said.py), a new table, empty',
+    67: "whatsapp_pairs: which WhatsApp message is only the sharp file of an HD photo or video before it, ids and answers only (machine/sources/whatsapp_hd.py), a new table, empty",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '526a9310ba66dcad00005b4245178b6df35eaa6b945e7399b4221877217e9d14'
+TABLES_DIGEST = '40f0f2b2b4e67699b01eb3e014554396fa8668c4d314575827d4d520ff689337'
 
 
 def tables_digest(names):

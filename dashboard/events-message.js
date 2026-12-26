@@ -141,6 +141,7 @@ const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
 const about=o=>main.includes(o.event_id)||main.includes(o.phone)||o.phone_match?.some(id=>main.includes(id));
 const msgs=reactsIn(items.flatMap(o=>o.turns?.length?o.turns.map(x=>({...x,kind:o.kind,person:x.role?{...x.person,event:o.event_id}:x.person})):[o]).filter(o=>o.mark||o.react||o.attachments?.length||String(o.body||'').trim()||o.photo||o.media).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)));
+if(msgs.some(o=>o.photo?.compare))lazyRun('samephoto',()=>samePhotos(msgs));
 // What a phone notification said of several messages at once: the newest of those is the to-do's
 const told=!mark&&!quiet&&msgs.some(o=>!main.includes(o.event_id)&&about(o))&&msgs.findLast(about),isMain=o=>told?o===told:about(o);
 const first=items.findLast(isMain)||items[0]||{},im=THREAD_IM.has(first.kind);
@@ -156,7 +157,7 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(o.mark){days.at(-1).turns.push({line:markLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
- const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${self.quote?.(o)}${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media,o.media_seconds):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}${threadAttachments(o)}`;
+ const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${self.quote?.(o)}${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media,o.media_seconds):''}${o.photo?photoThumbs([o.photo]):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${threadAttachments(o)}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);

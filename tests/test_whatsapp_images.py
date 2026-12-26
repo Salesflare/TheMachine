@@ -3,6 +3,7 @@ unless personal chats are on too, a photo kept like an email attachment (sealed,
 joined to its message as content, and the dashboard's view. Made-up images; wacli and the model are always faked, so
 nothing reaches WhatsApp."""
 import json
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -688,7 +689,10 @@ class DownloadTests(unittest.TestCase):
     def test_only_its_own_photos_reach_the_page(self):
         self.assertIsNone(w.shown(None, {}, {'photo': {'id': '../../etc/passwd'}}))
         self.assertIsNone(w.shown(None, {}, {}))
-        self.assertEqual(w.shown(None, {}, {'photo': {'id': 'wp_' + 'a' * 20, 'size': 10 ** 7, 'mime': 'image/png'}}), {'id': 'wp_' + 'a' * 20})
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        w.ensure(db)
+        self.assertEqual(w.shown(db, {}, {'photo': {'id': 'wp_' + 'a' * 20, 'size': 10 ** 7, 'mime': 'image/png'}}), {'id': 'wp_' + 'a' * 20})
 
 
 if __name__ == '__main__':

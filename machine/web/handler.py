@@ -1056,6 +1056,10 @@ def make_handler(app):
                 events = [int(v) for v in args.get('events', [''])[0].split(',') if v.strip()][-60:]  # opened together, the newest last
                 card, event = args.get('id', [''])[0], args.get('event', [''])[0]
                 near = args.get('near', [event])[0]  # near: the one of `events` to read around
+                if not args.get('before', [''])[0] and not args.get('after', [''])[0] and (
+                        first := app.whatsapp_opened(card, events or [int(i) for i in {event, near} if i])):  # an HD photo's second message
+                    event, near = (str(first.get(int(i), i)) if i else i for i in (event, near))
+                    events = list(dict.fromkeys(first.get(i, i) for i in events))
                 if (card or event) and args.get('before', [''])[0]:  # Show earlier: older messages of that same conversation
                     self.output(200, {'around': app.message_context(card, int(args['before'][0]), None if card else int(event))})
                     return

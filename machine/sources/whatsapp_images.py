@@ -80,6 +80,15 @@ def ensure(db):
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(account_id,source_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_photos_status ON whatsapp_photos(status)')
     run_call.columns(db, 'whatsapp_photos')  # the call that read it (read_done; machine/runs/run_stamp.py, 2026-11-29)
+    # sharp: the message whose sharper file this is (an HD photo, machine/sources/whatsapp_hd.py). Its size and type are kept
+    # apart when it took the place of the normal file, so the message stays the version it was
+    have = {r[1] for r in db.execute('PRAGMA table_info(whatsapp_photos)')}
+    if 'sharp' not in have:
+        db.execute('ALTER TABLE whatsapp_photos ADD COLUMN sharp TEXT')
+    if 'sharp_mime' not in have:
+        db.execute('ALTER TABLE whatsapp_photos ADD COLUMN sharp_mime TEXT')
+    if 'sharp_size' not in have:
+        db.execute('ALTER TABLE whatsapp_photos ADD COLUMN sharp_size INTEGER')
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
     # since when the switch is on: voice notes are written down only from then on (machine/sources/whatsapp_voice.py). One already on
@@ -326,16 +335,30 @@ def check(data, size_said=None):
     return enrichment.image_type(data)
 
 
-def keep(db, config, row, data, mime, stamp):
-    """Keep a downloaded photo here: sealed with the message key when protection is on."""
-    if not db.execute("UPDATE whatsapp_photos SET status='kept',mime=?,size=?,tries=0,updated_at=? WHERE id=? AND status='waiting'",
-                      (mime, len(data), stamp, row['id'])).rowcount:
+def keep(db, config, row, data, mime, stamp, sharp=None):
+    """Keep a downloaded photo here: sealed with the message key when protection is on. sharp: the message whose sharper
+    file it is, when it came from there."""
+    if not db.execute("UPDATE whatsapp_photos SET status='kept',mime=?,size=?,sharp=?,tries=0,updated_at=? WHERE id=? AND status='waiting'",
+                      (mime, len(data), sharp, stamp, row['id'])).rowcount:
         return False  # not waiting any more (dropped, gone): nothing kept
+    _keep_file(db, config, row, data)
+    return True
+
+
+def sharpen(db, config, row, data, mime, sharp, stamp):
+    """The sharper file takes the place of a kept photo's own (machine/sources/whatsapp_hd.py). What was read in it stays."""
+    if not db.execute("UPDATE whatsapp_photos SET sharp=?,sharp_mime=?,sharp_size=?,updated_at=? WHERE id=? AND sharp IS NULL AND status IN ('kept','read','unread')",
+                      (sharp, mime, len(data), stamp, row['id'])).rowcount:
+        return False
+    _keep_file(db, config, row, data)
+    return True
+
+
+def _keep_file(db, config, row, data):
     root = folder(config)
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     seal = db.sealer if getattr(db, 'sealer', None) and message_seal.is_protected(db) else None
     mail_attachments._write(root / row['id'], seal.seal_bytes(data) if seal else data)
-    return True
 
 
 def forget(db, config, row):
@@ -397,7 +420,7 @@ def add_read(db, config, account_id, source_id, chat_id, message_id, data, descr
 
 def data_of(db, config, photo_id):
     """(bytes, type) of one kept photo, opened when sealed."""
-    row = db.execute("SELECT id,mime FROM whatsapp_photos WHERE id=? AND status IN ('kept','read','unread')", (str(photo_id),)).fetchone() \
+    row = db.execute("SELECT id,COALESCE(sharp_mime,mime) AS mime FROM whatsapp_photos WHERE id=? AND status IN ('kept','read','unread')", (str(photo_id),)).fetchone() \
         if ID.fullmatch(str(photo_id or '')) else None
     if not row:
         raise ValueError('Unknown photo')
@@ -419,7 +442,11 @@ def shown(db, config, meta):
     out = {'id': photo['id']}
     if all(type(photo.get(k)) is int and photo[k] > 0 for k in ('width', 'height')):
         out.update(width=photo['width'], height=photo['height'])
-    if photo.get('size') and photo['size'] <= INLINE_BYTES and photo.get('mime') in TYPES:
+    row = db.execute('SELECT sharp_size FROM whatsapp_photos WHERE id=?', (photo['id'],)).fetchone()
+    size = photo.get('size')
+    if row and row[0]:  # an HD photo's sharp file came after: its own address, so no browser shows the normal one it kept
+        size, out['sharp'] = row[0], True
+    if size and size <= INLINE_BYTES and photo.get('mime') in TYPES:
         try:
             data, mime = data_of(db, config, photo['id'])
             out['src'] = f'data:{mime};base64,' + base64.b64encode(data).decode()

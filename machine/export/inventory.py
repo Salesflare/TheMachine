@@ -93,7 +93,7 @@ _BY_PART = {
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
     'agents': _names('''agent_jobs agent_result_receipts agent_key_pins agent_relayed chat_models chat_fast_sessions'''),
-    'attachments': _names('chat_files whatsapp_photos whatsapp_voice_notes whatsapp_media_left_out'),
+    'attachments': _names('chat_files whatsapp_photos whatsapp_pairs whatsapp_voice_notes whatsapp_media_left_out'),
     'sharing': _names('''fleet_briefs fleet_claims fleet_handled fleet_in fleet_log fleet_meta fleet_notices fleet_out
         fleet_rules fleet_scopes fleet_requests fleet_splits fleet_reviews fleet_questions fleet_learnings fleet_learn_read
         fleet_learn_removed fleet_learn_seen fleet_learn_used fleet_learn_vectors network_aliases network_outbox network_pins
@@ -402,6 +402,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     trip_pending message:event_id account:account_id
     whatsapp_photo_asks person:identifier
     whatsapp_media_left_out account:account_id
+    whatsapp_pairs account:account_id
     whatsapp_photo_prefs account:account_id
     whatsapp_photos account:account_id
     whatsapp_voice_notes message:event_id* account:account_id

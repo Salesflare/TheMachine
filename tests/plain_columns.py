@@ -81,7 +81,7 @@ team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime 
 task_links.service task_links.origin task_links.pushed team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
 inbox_state.decisions inbox_areas.area thread_snoozes.anchor thread_snoozes.operation
 topic_routes.events topic_routes.left voices.channel voices.ref voice_merges.channel voice_merges.merged_ref whatsapp_photos.mime
-whatsapp_media_left_out.rules
+whatsapp_photos.sharp whatsapp_photos.sharp_mime whatsapp_pairs.how whatsapp_media_left_out.rules
 entity_assertions.basis entity_assertions.change entity_identifiers.basis entity_identifiers.valid_from entity_identifiers.valid_to
 entity_returns.basis entity_returns.valid_from entity_returns.digest entity_returns.salt
 r2_audit.event r2_audit.route r2_calls.host r2_calls.part r2_calls.route r2_digest.tbl r2_judge.label r2_judge.pair r2_meta.value

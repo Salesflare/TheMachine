@@ -21,6 +21,7 @@ from machine.sources import read_gaps
 from machine.text import encoded
 from machine.sources.reading import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
+from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
@@ -354,9 +355,11 @@ def whatsapp_event(account, raw, named=None):
         metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
     elif quoted := quotes.mark(raw.get('quoted_msg_id') if isinstance(raw.get('quoted_msg_id'), str) else None):
         metadata[quotes.KEY] = quoted  # the message it answers, shown on top of its bubble (machine/quotes.py)
+    first = whatsapp_hd.linked(raw)  # only the sharper file of an HD photo or video: commit_page folds it into that message
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
-            'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty and reactions.KEY not in metadata}
+            'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty and reactions.KEY not in metadata,
+            **({whatsapp_hd.LINK: first} if first else {})}
 
 
 # The text wacli gives a call's own message row (its callDisplayText): "WhatsApp", the media, "call", the outcome or
@@ -542,6 +545,8 @@ def sync_whatsapp(store, config, account, source=None):
         coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
     if changes:
         state['changes'] = changes
+    if not state.get(whatsapp_hd.SINCE) and any(isinstance(raw, dict) and 'AssociationType' in raw for raw in rows):
+        state[whatsapp_hd.SINCE] = before  # this wacli says which message a photo belongs to: from here on only that counts
     # A live-only call is first skipped while it settles. Revisit it with enough overlap to retain its
     # opening events and match its log row, without widening the more frequent message reads.
     call_start = max(retained_start, start - CALL_SETTLED - CALL_SAME)

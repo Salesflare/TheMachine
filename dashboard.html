@@ -4,7 +4,7 @@
 <script>
 // Mobile app, Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until that part is in
+// One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until it's in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
 // The visible part: --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
@@ -12,7 +12,7 @@ function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v
 vvVars();
 // To-dos asked for early (statusFirst).
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
-// Older browsers' missing built-ins (test_dashboard_compat.py).
+// For older browsers (test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
 const at=function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i]};
 for(const c of [Array,String,Object.getPrototypeOf(Int8Array)])def(c.prototype,'at',at);
@@ -189,7 +189,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
-<script>// Inline, so recovery runs when the main script fails to load.
+<script>// Inline: recovers when the main script fails.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};
@@ -301,6 +301,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-pushed.js*/
 /*@include dashboard/events-photos.js*/
 /*@include dashboard/events-photo-zoom.js*/
+/*@include dashboard/events-photos-same.js*/
 /*@include dashboard/todos-game.js*/
 /*@include dashboard/todos-check.js*/
 /*@include dashboard/todos-learned.js*/
