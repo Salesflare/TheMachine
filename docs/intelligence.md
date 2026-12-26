@@ -545,7 +545,9 @@ one organization; the next build files them apart, and what you put on the share
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
-  Fleet). A fact goes where the people it is about are when they are all on one side (a family member's birthday
+  Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
+  contact (`remember_fact` `private`, kept as `facts.side`). Else a fact goes where the people it is about are when
+  they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
@@ -2394,8 +2396,9 @@ turned off the offer, Never ask or Careful, stays off; only a Machine that never
 - A batch the check would change, or one not through within 24 hours, waits for the owner under Learning, Shared.
 - A batch made from a Personal to-do waits for the owner too (`personal`): a note on a to-do whose label is Personal
   (`suggestion_scope`), or a fact or rule taken from such a note, or any fact that is Personal by the one rule for a
-  fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a waiting Personal
-  offer it carried over. A run made
+  fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a note that gave a
+  fact about someone's private life, or a waiting Personal offer it carried over. A fact about a person is never read
+  for a batch, whichever side they are on. A run made
   only from Work material leaves a waiting Personal offer alone, so it keeps waiting. The offer then says so.
 - An owner who had turned Send automatically on before Personal to-dos asked first keeps that choice: their Personal
   batches go by themselves too (`auto_personal`, set once by `ensure`, `personal_auto`). Turning it off ends that, and

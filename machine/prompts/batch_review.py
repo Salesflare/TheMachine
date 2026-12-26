@@ -38,7 +38,7 @@ ANSWER = '''{
  "promises": [{"direction": "mine | theirs", "event_id": id, "who": "...", "what": "...", "due": "YYYY-MM-DD", "owner_step": false, "personal": false,
                "refund": {"amount", "currency", "ref", "contact"}, "owner_quote": "...", "work": false, "company": "..."}
               or {"id": open promise id, "status": "kept | dropped", "due": "...", "reason": "...", "event_ids": [ids]}],
- "facts": [{"text": "...", "decision_id": "...", "quote": "...", "kind": "...", "about": [...], "replaces": [ids], "until": "YYYY-MM-DD"}
+ "facts": [{"text": "...", "decision_id": "...", "quote": "...", "kind": "...", "about": [...], "private": true, "replaces": [ids], "until": "YYYY-MM-DD"}
            or {"id": fact id, "ended": true, "reason": "...", "event_ids": [ids]}],
  "handoffs_taken": [{"ask_id": "...", "event_id": id}],
  "roles": [{"event_id": id, "role": "...", "quote": "...", "who": "their address, when not the sender"}],

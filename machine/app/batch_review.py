@@ -123,7 +123,7 @@ PROJECT_NAME = 60  # characters, graph.project_id's most
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
-FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private','replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
 
