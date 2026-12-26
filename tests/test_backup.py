@@ -13,6 +13,7 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -21,7 +22,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 import ai_access
-from machine.backup import core as backup
+from machine.backup import apart, core as backup
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine import backup_watch
@@ -126,7 +127,8 @@ class Machine(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         os.environ.pop('MESSAGE_PROTECTION_TEST', None)  # sealed, also when the suite runs plain
-        for target, name, value in ((moving, 'own_connectors', lambda: []), (backup, 'Restic', self.restic)):
+        self.in_a_program = apart.run  # what a test patches has to be here; the ones that are about the program itself put it back
+        for target, name, value in ((moving, 'own_connectors', lambda: []), (backup, 'Restic', self.restic), (apart, 'run', lambda work, *given: json.loads(json.dumps(backup.APART[work](*given))))):
             patcher = patch.object(target, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -189,6 +191,16 @@ class Machine(unittest.TestCase):
         new = self.tmp / 'new'
         self.new_config = new / 'data/config.json'
         return backup.restore(key, self.repo, self.new_config, workspace=new / 'workspace', openclaw_home=new / 'openclaw', now=NOW, **extra)
+
+    def made_by_the_program_and_restored(self):
+        key = self.setup_backup()['key']
+        with patch.object(apart, 'run', self.in_a_program), patch.dict(os.environ, {'HOME': str(self.tmp / 'home')}):
+            self.assertTrue(self.nightly()['ok'])
+        self.restore(key)
+        with self.restored()[1].connect() as db, self.store.connect() as old:
+            asked = 'SELECT source_id,title,body FROM events ORDER BY source_id'
+            self.assertEqual([tuple(r) for r in db.execute(asked)], [tuple(r) for r in old.execute(asked)])
+        self.assertEqual((self.tmp / 'new/workspace/USER.md').read_bytes(), (self.space / 'USER.md').read_bytes())
 
     def restored(self):
         config = json.loads(self.new_config.read_text())
@@ -667,7 +679,7 @@ class Nightly(Machine):
     def test_a_restart_while_the_copies_are_cleared_does_not_lose_the_night(self):
         self.setup_backup()
         night = NOW.replace(hour=3)
-        with patch.object(backup, '_clear', side_effect=[None, SystemExit]), self.assertRaises(SystemExit):
+        with patch.object(backup, '_clear', side_effect=SystemExit), self.assertRaises(SystemExit):
             backup.nightly(self.config_path, night, workspace=self.space, openclaw_home=self.claw)
         self.assertTrue(backup.load_state(self.db)['nightly']['ok'])
         self.assertTrue(backup.clear_leftover(self.config))
@@ -692,6 +704,102 @@ class Nightly(Machine):
         next((self.tmp / 'copies-True').rglob('001')).unlink()
         with self.assertRaisesRegex(backup.BackupError, 'not complete'):
             backup._join(self.tmp / 'copies-True', {'data/events.sqlite': len(original)})
+
+    def test_the_service_only_waits_while_a_snapshot_is_put_together(self):
+        """Every file searched for keys, copied, cut and shredded: done in the service, every page waits beside it."""
+        def here(*_):
+            raise AssertionError('in the service itself')
+        self.setup_backup()
+        live = (self.space / 'USER.md').read_bytes()
+        with patch.object(backup, 'CUT_FROM', 1):
+            self.assertTrue(self.nightly()['ok'])
+        there = self.contents()
+        with patch.object(apart, 'run', self.in_a_program), patch.dict(backup.APART, lay_out=here, clear=here), \
+                patch.object(backup, '_clear_here', here), patch.object(moving, 'plan', here):
+            self.assertTrue(self.nightly()['ok'])
+        self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
+        self.assertEqual((self.space / 'USER.md').read_bytes(), live)
+        self.assertEqual({p for p in self.contents() if 'copies/' not in p}, {p for p in there if 'copies/' not in p})  # small ones aren't cut in the second
+
+    def contents(self):
+        """The files of the newest snapshot, by name."""
+        newest = max((p for p in (self.repo / 'snaps').iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime_ns)
+        return {p.relative_to(newest).as_posix() for p in newest.rglob('*') if p.is_file()}
+
+    def test_what_fails_in_the_program_is_noted_as_before(self):
+        self.setup_backup()
+        with patch.object(apart, 'run', self.in_a_program):
+            for answer, error, needs in (({'needs': '45.2 GB'}, str(backup.NoRoom('45.2 GB')), '45.2 GB'), ({'backup_error': 'Told'}, 'Told', None),
+                                         ({'error': 'FileNotFoundError'}, 'FileNotFoundError', None), (None, 'stopped (3)', None)):
+                program = f'import os, sys; sys.stdin.buffer.readline(); print({json.dumps(answer)!r} if {answer!r} else ""); sys.stdout.flush(); os._exit({0 if answer else 3})'
+                with self.subTest(error), self.program(program):
+                    run = self.nightly()
+                self.assertEqual((run['ok'], run['error'], run.get('needs')), (False, error, needs))
+                self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
+            self.assertEqual(self.snapshots(), [])
+            self.assertTrue(self.nightly()['ok'])
+
+    def program(self, code):
+        """The snapshot's program replaced by `code`."""
+        real = subprocess.Popen
+        return patch.object(apart.subprocess, 'Popen', lambda line, **more: real([sys.executable, '-c', code] if 'machine.backup.apart' in line else line, **more))
+
+    def test_killed_half_way_is_a_failed_night_never_half_a_snapshot(self):
+        """The kernel out of memory, with some copies made: nothing goes into the repository."""
+        self.setup_backup()
+        half = ("import json, os, signal, sys; from pathlib import Path; from machine.backup import core; "
+                "given = json.loads(sys.stdin.buffer.readline()); given[0] == 'lay_out' or os._exit(3); "
+                "core._lay_out(*given[1:]); assert any(Path(given[2], 'copies').rglob('*.sqlite')); print(json.dumps({'done': {}}), flush=True); os.kill(os.getpid(), signal.SIGKILL)")
+        with patch.object(apart, 'run', self.in_a_program), self.program(half):
+            run = self.nightly()
+        self.assertEqual((run['ok'], run['error']), (False, 'stopped (-9)'))
+        self.assertEqual(self.snapshots(), [])
+        self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
+
+    def test_the_program_is_told_where_things_are_and_nothing_secret(self):
+        self.setup_backup()
+        real, started = subprocess.Popen, []
+
+        def popen(line, **more):
+            started.append((line, more['env']))
+            return real(line, **more)
+        with patch.dict(os.environ, {'SOME_API_KEY': CANARY, 'RESTIC_PASSWORD': CANARY}), patch.object(apart, 'run', self.in_a_program), \
+                patch.object(apart.subprocess, 'Popen', popen):
+            self.assertTrue(self.nightly()['ok'])
+        self.assertEqual(len(started), 2)
+        for line, env in started:
+            self.assertEqual(line, [sys.executable, '-m', 'machine.backup.apart'])
+            self.assertEqual((env['HOME'], CANARY in str(env)), (os.environ['HOME'], False))
+            self.assertLessEqual(set(env), apart.PLACES)
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux: its own memory ceiling')
+    def test_past_its_own_memory_the_night_fails(self):
+        self.setup_backup()
+        greedy = ("from machine.backup import apart, core; core.APART['lay_out'] = lambda *given: len(bytearray(1 << 30)); "
+                  "apart.os.sysconf = lambda name: 1; apart.main()")
+        with patch.object(apart, 'run', self.in_a_program), self.program(greedy):
+            run = self.nightly()
+        self.assertEqual((run['ok'], run['error'], self.snapshots()), (False, 'MemoryError', []))
+
+    def test_a_backup_made_by_the_program_restores(self):
+        self.made_by_the_program_and_restored()
+
+    def test_where_no_program_can_start_the_service_does_it(self):
+        self.setup_backup()
+        with patch.object(apart, 'run', self.in_a_program), patch.object(apart.subprocess, 'Popen', side_effect=OSError):
+            self.assertTrue(self.nightly()['ok'])
+        self.assertEqual(len(self.snapshots()), 1)
+
+    def test_the_program_ends_with_the_service(self):
+        still_going = "import time; from machine.backup import apart, core; core.APART['clear'] = lambda place: time.sleep(60); apart.main()"
+        child = subprocess.Popen([sys.executable, '-c', still_going], stdin=subprocess.PIPE, cwd=Path(backup.__file__).parents[2])
+        self.addCleanup(child.kill)
+        child.stdin.write(b'["clear", "x"]\n')
+        child.stdin.flush()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            child.wait(2)
+        child.stdin.close()
+        self.assertEqual(child.wait(10), 1)
 
     def test_old_data_is_pruned_once_a_week(self):
         self.setup_backup()
@@ -903,6 +1011,9 @@ class RealRestic(Machine):
         cut = patch.object(backup, 'CUT_FROM', 1)  # databases in pieces, as large ones go in
         cut.start()
         self.addCleanup(cut.stop)
+
+    def test_a_backup_made_by_the_program_restores_with_restic(self):
+        self.made_by_the_program_and_restored()
 
     def test_restore_with_restic(self):
         key = self.setup_backup()['key']
