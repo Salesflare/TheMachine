@@ -44,6 +44,7 @@ logging.logAsyncioTasks = False  # Python 3.12 crashes looking the task up here:
 TOKEN = 'made-up-token-for-this-eval'
 LIMIT = 900  # seconds for one run
 MODEL = 'gpt-6-luna'
+KEPT = ('prepare', 'preparation_blocked', 'remember_fact', 'fix_source', 'routines', 'shop_search')  # the calls kept whole: what they save is the result
 
 
 def post(url, value):
@@ -185,7 +186,7 @@ def one_run(app, sid, seen, say):
         time.sleep(0.1)
     steps = seen[start:]
     return {'seconds': round(time.monotonic() - begun, 2), 'first_action': round(steps[0][0] - begun, 2) if steps else None, 'last_action': round(steps[-1][0] - begun, 2) if steps else None,
-            'status': status, 'calls': [{'action': s[1], 'refused': s[2]} for s in steps], 'say': say}
+            'status': status, 'calls': [{'action': s[1], 'refused': s[2], **({'args': s[3]} if s[1] in KEPT else {})} for s in steps], 'say': say}
 
 
 def run_case(A, a, case, work, service, roots, engine, again=0):
@@ -208,7 +209,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
         seen, original = [], app.action
 
         def action(name, args, owner_dashboard=False):
-            step = [time.monotonic(), name, '']
+            step = [time.monotonic(), name, '', args]
             if not name.startswith('preparation_') or name in ('preparation_blocked', 'preparation_history'):
                 seen.append(step)
             try:
@@ -226,10 +227,11 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 watcher[0] = time.thread_time()
         threading.Thread(target=watch, daemon=True).start()
         out, results, given = [], [], a.tools  # what the model could use: OpenClaw's by its setting, ours by name, as the Kind gave them
-        for n, said in enumerate(['', case['then']] if case['then'] else ['']):
+        chat = [case['then']] if isinstance(case['then'], str) and case['then'] else case['then'] or []  # one message, or several in turn
+        for n, said in enumerate(['', *chat]):
             post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}" + (f':again{again}' if again else '')})
             if n:
-                app.store.decide(sid, 'other', said, f"chat-{case['key']}{'0' * 28}", 'dashboard')
+                app.store.decide(sid, 'other', said, f"chat-{case['key']}{n if n > 1 else ''}{'0' * 28}", 'dashboard')
             else:
                 app.store.decide(sid, 'accept', '', 'eval-doit-' + case['key'], 'dashboard')
             beside, app_cpu, watched = cpu_used(roots()), time.process_time(), watcher[0]
@@ -242,7 +244,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 last = list(app._own_loop.runs.values())[-1]
                 given = sorted(tool['name'] for tool in tools_for(last.kind, last.switched))
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
-            results.append(ot.left(app, sid))
+            results.append({**ot.left(app, sid), 'title': app.store.connect().execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]})
         stop.set()
         with app.store.connect() as db:
             facts = [r[0] for r in db.execute("SELECT text FROM facts WHERE source NOT LIKE 'notes:%'")]
