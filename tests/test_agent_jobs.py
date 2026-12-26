@@ -435,7 +435,7 @@ class AgentJobs(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         # Remote results are fetched by hand. A job's worker calls watch() after it set the link a test waits for, so
         # the stand-in stays until every worker has ended (cleanups run in reverse): no poller outlives the test.
-        import agent_remote
+        from machine.agents import remote as agent_remote
         no_watch = patch.object(agent_remote, 'watch', lambda jobs: None)
         no_watch.start()
         self.addCleanup(no_watch.stop)
@@ -605,7 +605,7 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual({c['config_dir'] for c in self.calls('claude')}, {str(other)})
 
     def test_remote_claude_goes_to_the_paired_session_and_its_result_comes_back_through_the_network(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'https://claude.ai/code/session_01AbCdEfGh1234', 'device': 'Laptop'})
         self.assertEqual(jobs.tools()[0], {'id': 'claude', 'name': 'Claude Code', 'place': 'remote', 'device': 'Laptop'})
         job = wait(jobs, jobs.start(self.sid, 'claude', 'Reply to Sam with the numbers')['id'], done=('waiting', 'failed'))
@@ -647,7 +647,7 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(jobs.get(job['id'])['status'], 'cancelled')
 
     def test_an_ack_failure_is_retried_after_recreating_the_jobs(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'session_01AbCdEfGh1234'})
         job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize')['id'], done=('waiting', 'failed'))
         end = time.time() + 10
@@ -721,7 +721,7 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(jobs.get(job['id'])['summary'], 'Updated it.')
 
     def test_a_replacement_during_ack_wait_updates_the_result_once(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         jobs = self.jobs(claude={'place': 'remote', 'session': 'session_01AbCdEfGh1234'})
         with patch.object(jobs, 'launch', lambda *a, **k: None):
             job = jobs.start(self.sid, 'claude', 'Summarize')
@@ -804,7 +804,7 @@ class AgentJobs(unittest.TestCase):
     def test_codex_on_my_computer_runs_on_the_paired_computer_and_comes_back(self):
         """Where Codex runs: On my computer. The hosted Machine hands the job over the Network, the owner's paired
         computer runs it with its own Codex and reports back; nothing of Codex is on the hosted Machine."""
-        import agent_remote
+        from machine.agents import remote as agent_remote
         net = FakeNetwork()
         hosted = dict(self.config, manage_url='https://app.example.test/setup', agents={'timeout_minutes': 1})
         home = agent_jobs.AgentJobs(self.store.connect, hosted, Path(self.tmp.name) / 'hosted-jobs',
@@ -857,7 +857,7 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(sum(1 for who, body in net.sent if body['action'] == 'done'), 1)
 
     def test_codex_on_my_computer_that_stops_there_says_why_here(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         net = FakeNetwork(device=True)
         hosted = dict(self.config, manage_url='https://app.example.test/setup', agents={})
         home = agent_jobs.AgentJobs(self.store.connect, hosted, Path(self.tmp.name) / 'hosted-jobs',
@@ -903,7 +903,7 @@ class AgentJobs(unittest.TestCase):
         self.assertIn(stopped, net.sent)
 
     def test_a_computer_without_codex_signed_in_takes_no_jobs(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         net = FakeNetwork()
         laptop_store = machine_main.Store(Path(self.tmp.name) / 'laptop.sqlite', protect=True)
         laptop = agent_jobs.AgentJobs(laptop_store.connect, {'database': str(Path(self.tmp.name) / 'laptop.sqlite'), 'accounts': [], 'agents': {}},
@@ -917,7 +917,7 @@ class AgentJobs(unittest.TestCase):
         self.assertFalse(agent_remote.codex_ready(laptop, lambda *a: (0, 'Logged in')))
 
     def test_a_brief_for_another_computer_or_not_from_their_machine_is_never_run(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         from machine.fleet import network_crypto as nc
         net = FakeNetwork()
         laptop_store = machine_main.Store(Path(self.tmp.name) / 'laptop.sqlite', protect=True)
@@ -946,7 +946,7 @@ class AgentJobs(unittest.TestCase):
         self.assertIn('Pair this computer again', net.jobs['d' * 64]['result']['summary'])
 
     def test_codex_cloud_runs_there_and_its_diff_comes_back(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         jobs = self.jobs(codex={'place': 'cloud', 'env': 'env_123'})
         with patch.object(agent_remote, 'CODEX_POLL', 0.05):
             job = wait(jobs, jobs.start(self.sid, 'codex', 'Fix the typo in README')['id'])
