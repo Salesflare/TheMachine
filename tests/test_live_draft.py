@@ -130,6 +130,10 @@ class OnOurEngine(test_own_loop.Base):
             self.assertEqual(self.wait(runs)['status'], 'ok')
         self.assertEqual(self.ran(), ['prepare'])
         self.assertEqual(runs.draft_of(self.job), ('', False))
+        for _ in range(200):  # let go of right after its end is known (Run.let_go)
+            if not runs.runs[self.job].writing.pieces:
+                break
+            threading.Event().wait(0.02)
         self.assertEqual(runs.runs[self.job].writing.pieces, [])
         self.assertNotIn('folders', '\n'.join(logs.output))
         self.assertEqual(runs.draft_of('nobody'), ('', False))
