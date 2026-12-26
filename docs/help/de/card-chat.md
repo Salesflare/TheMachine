@@ -5,73 +5,77 @@ summary: Stell Fragen zu einer Aufgabe oder ändere ihren Entwurf im Chat, der z
 covers: card-chat
 code: dashboard.html, assistant.py, machine/chat_files.py, machine/learning/corrections.py
 order: 4
-translated: af7818c7086bc219
+translated: affe3155af9829b0
 ---
 ## Öffnen
 
 Tippe bei der Aufgabe auf **Chat** oder wähle sie in der Liste in der Seitenleiste aus. Wenn du auf den Titel tippst oder klickst, kannst du ihn bearbeiten.
 
-Bei Aufgaben mit einer Auswahl pro Eintrag, zum Beispiel **Behalten** oder **Kündigen** für jedes Abo, werden diese Optionen auch im Chat angezeigt.
+Bei einer Aufgabe mit einer Auswahl pro Eintrag, etwa **Behalten** oder **Kündigen** für jedes Abo, werden diese Optionen auch im Chat angezeigt.
 
 ## E-Mails im Chat
 
-Jede E-Mail zeigt nur, was neu darin ist. Zitate aus früheren Nachrichten sind unter **Frühere Nachrichten** eingeklappt. Über **Thread lesen** öffnest du die vollständigen E-Mails.
+Jede E-Mail zeigt nur, was neu ist. Frühere zitierte Nachrichten sind unter **Frühere Nachrichten** eingeklappt. Mit **Thread lesen** öffnest du die E-Mails vollständig.
 
-## Was passiert ist
+## Was die KI gemacht hat
 
-Während die KI arbeitet, zeigen Punkte im Chat den Schreibstatus an. Statt „Senden“ erscheint **Stoppen**. Dauert die Antwort eine Weile, wird neben den Punkten angezeigt, wie lange es schon dauert und warum die KI warten muss, wenn sie ausgelastet ist. Wenn die KI den Browser verwendet, wird auch ein kleines Bild der Seite angezeigt.
+Während die KI arbeitet, zeigen Punkte im Chat an, dass sie schreibt, und **Stoppen** ersetzt die Schaltfläche zum Senden. Dauert die Antwort länger, wird neben den Punkten angezeigt, wie lange es schon dauert und warum sie wartet, wenn die KI ausgelastet ist. Wenn sie den Browser verwendet, wird auch ein kleines Bild der Seite angezeigt.
 
-Was bei jedem Durchlauf passiert, wird in einer unaufdringlichen Zeile zusammengefasst, zum Beispiel „12 Dinge überprüft“. Öffne die Zeile, um jede Art von Schritt einmal mit der Anzahl zu sehen: „Browser auf example.com verwendet · 7“. Angezeigt wird der Name der Website, niemals die Adresse, ein Befehl oder eine Datei.
+Was bei jedem Durchlauf passiert, erscheint als unauffällige Zeile mit einer fortlaufenden Anzahl, etwa „12 Dinge geprüft“. Öffne die Zeile, um jede Art von Schritt einmal samt Anzahl zu sehen: „Browser auf example.com verwendet · 7“. Dabei wird nur die Website genannt, nie die Adresse, ein Befehl oder eine Datei.
 
-Bei Claude Code werden die Schritte während der Arbeit nicht im Chat angezeigt. Stattdessen erscheint der letzte Schritt neben den Punkten für den Schreibstatus, zum Beispiel „Liest die E-Mail“.
+Bei Claude Code werden die Schritte während der Arbeit nicht im Chat angezeigt. Stattdessen erscheint der letzte Schritt neben den Schreibpunkten, zum Beispiel „E-Mail wird gelesen“.
 
-Wenn die KI angehalten hat, um dich etwas zu fragen, wird die Frage ebenfalls in einer unaufdringlichen Zeile angezeigt, zum Beispiel „Gefragt: Heute oder am Montag senden?“. Deine Nachricht darunter zeigt nur deine Antwort.
+Wenn die KI anhält, um dich etwas zu fragen, erscheint die Frage ebenfalls als unauffällige Zeile, etwa „Gefragt: Heute oder am Montag senden?“. Deine Nachricht darunter zeigt nur deine Antwort.
 
-Mehrere Zurückstellungen hintereinander aus Todoist, TickTick, Microsoft To Do oder Google Tasks werden im Chat in einer Zeile zusammengefasst. Öffne die Zeile, um die jeweilige Zeit und Quelle zu sehen.
+Mehrere Zurückstellungen hintereinander aus Todoist, TickTick, Microsoft To Do oder Google Tasks erscheinen im Chat als eine Zeile. Öffne sie, um den Zeitpunkt und die Quelle jeder einzelnen Zurückstellung zu sehen.
 
 ## Was du fragen kannst
 
-Bevor du etwas schreibst, schlägt der Chat möglicherweise bis zu drei Fragen oder Anweisungen vor, die zu dieser Aufgabe passen, zum Beispiel „Stattdessen Dienstag um 10:00 Uhr vorschlagen“. Wenn du auf einen Vorschlag tippst, wird er ins Nachrichtenfeld eingefügt. Du kannst ihn dann senden oder ändern. Wenn nichts Passendes dabei ist, werden keine Vorschläge angezeigt.
+Bevor du schreibst, schlägt der Chat möglicherweise bis zu drei Vorschläge vor, die sich aus dieser Aufgabe ergeben, etwa „Stattdessen Dienstag um 10:00 Uhr vorschlagen“. Wenn du einen Vorschlag antippst, erscheint er im Nachrichtenfeld. Dort kannst du ihn senden oder ändern. Wenn nichts Bestimmtes passt, werden keine Vorschläge angezeigt.
 
-- Zum Thread, den Personen oder dem Hintergrund: „Was haben sie beim letzten Mal gefragt?“
+- Zum Thread, zu den Personen oder zum Hintergrund: „Was haben sie letztes Mal gefragt?“
 - Um den Entwurf zu ändern: „Kürzer formulieren“ oder „Das neue Datum erwähnen“.
 
-Eine Frage wird beantwortet, ohne den Entwurf zu ändern. Zum Senden verwendest du die Schaltflächen der Aufgabe. Der Chat verschickt einen Entwurf nie in derselben Antwort, in der er ihn erstellt hat. Eine gewünschte Änderung, die niemand sonst sieht, zum Beispiel eine Korrektur in einem Dokument, wird sofort vorgenommen, ohne zusätzliche Bestätigung. Alles, was über deine Bitte hinausgeht, wartet auf deine Zustimmung. Eine Aufgabe mit mehreren Schritten bleibt offen, bis alle Schritte erledigt sind.
+Eine Frage wird beantwortet, ohne den Entwurf zu ändern. Die Antwort kommt in der Sprache, in der du schreibst, auch wenn dein Dashboard auf eine andere Sprache eingestellt ist. Schon wenige Wörter können reichen, damit die Antwort in der Sprache deines Dashboards erscheint.
 
-Wenn deine Machine bereits eine Antwort auf dieselbe E-Mail vom selben Konto an dieselben Personen gesendet hat, einschließlich Cc und Bcc, wird **Bereits beantwortet** mit dem Zeitpunkt angezeigt. Öffne den Link, um die frühere Aufgabe zu überprüfen. Du kannst trotzdem eine Nachfassnachricht senden. Ein übereinstimmender Betreff allein löst diesen Hinweis nie aus.
+Wenn du die Aufgabe zurückstellst, umbenennst oder daraus eine Routine machst, bleibt der Entwurf ebenfalls unverändert. Er bleibt bestehen, bis du ihn sendest, sagst, dass du ihn nicht möchtest, oder die Aufgabe erledigt ist. Wenn zwei Entwürfe bereit sind, bleibt der andere erhalten, wenn du einen davon änderst, es sei denn, du bittest darum, ihn zu überspringen.
 
-Wähle neben **Wartet auf Senden** die Option **Abbrechen**, um eine freigegebene Nachricht zu stoppen. Sie bleibt als Entwurf bei der Aufgabe. Wähle **Bearbeiten**, um sie wieder zu öffnen. Sobald bei der Nachricht **Wird gesendet…** angezeigt wird, ist es zu spät, sie hier abzubrechen.
+Das Senden erfolgt über die Schaltflächen der Aufgabe: Der Chat sendet einen Entwurf nie in derselben Antwort, in der er ihn erstellt hat. Eine gewünschte Änderung, die niemand anderem zugänglich wird, etwa eine Bereinigung in einem Dokument, wird sofort umgesetzt, ohne zusätzliche Bestätigung. Alles, was über deine Bitte hinausgeht, wartet auf dein OK. Eine Aufgabe mit mehreren Schritten bleibt offen, bis alle Schritte erledigt sind.
 
-Wenn du auf einen Outlook-Thread antwortest und ihn zurückstellst, zeigt die Aufgabe **Wird gesendet…** und **Prüfe, ob es rausging…** an, während Outlook die Antwort bestätigt. Während dieser Prüfung lässt sich die Antwort nicht bearbeiten. Kann Outlook sie nicht bestätigen, wird der Thread nicht zurückgestellt. Prüfe Outlook, bevor du die Antwort erneut sendest.
+Wenn deine Machine bereits über dasselbe Konto auf dieselbe E-Mail an dieselben Personen geantwortet hat, einschließlich Cc und Bcc, wird **Bereits beantwortet** mit dem Zeitpunkt angezeigt. Öffne den Link, um die frühere Aufgabe zu prüfen. Du kannst trotzdem eine Nachfassnachricht senden. Ein übereinstimmender Betreff allein löst diesen Hinweis nie aus.
+
+Wähle neben **Wartet auf Senden** die Option **Abbrechen**, um eine freigegebene Nachricht zu stoppen. Sie bleibt als Entwurf bei der Aufgabe. Wähle **Bearbeiten**, um sie wieder zu öffnen. Sobald bei der Nachricht **Wird gesendet…** angezeigt wird, ist es hier zu spät, sie abzubrechen.
+
+Wenn du auf einen Outlook-Thread antwortest und ihn zurückstellst, zeigt die Aufgabe **Wird gesendet…** und **Prüfe, ob es rausging…** an, während Outlook die Antwort bestätigt. Währenddessen kann die Antwort nicht bearbeitet werden. Kann Outlook sie nicht bestätigen, wird der Thread nicht zurückgestellt. Prüfe Outlook, bevor du erneut sendest.
 
 Am Computer sendest du mit Enter oder Ctrl+Enter (Cmd+Enter auf einem Mac). Mit Shift+Enter beginnst du eine neue Zeile. Auf dem Handy verwendest du die Senden-Schaltfläche.
 
 ## Wenn etwas nicht stimmt
 
-Schreib es in den Chat, zum Beispiel „Die Person ist nicht der CEO“ oder „Die Person hat das Unternehmen verlassen“. The Machine korrigiert den Fehler an der Quelle: bei einer Rolle, einem Unternehmen, einem Titel, der Phase eines Projekts, dem Projekt der Aufgabe oder einer Regel, die sie gelernt hat. Im Chat wird angezeigt, was sich geändert hat, zum Beispiel „Korrigiert: Sams Rolle ist Head of Sales, laut E-Mail-Signatur“, zusammen mit **Rückgängig**. Damit wird der alte Wert wiederhergestellt, sofern er sich inzwischen nicht geändert hat.
+Sag es im Chat, zum Beispiel „Die Person ist nicht CEO“ oder „Die Person hat das Unternehmen verlassen“. The Machine korrigiert die Angabe an der Quelle: eine Rolle, ein Unternehmen, einen Titel, die Phase eines Projekts, das Projekt der Aufgabe oder eine erlernte Regel. Im Chat wird angezeigt, was sich geändert hat, etwa „Korrigiert: Sams Rolle ist laut E-Mail-Signatur Head of Sales“, zusammen mit **Rückgängig**. Damit wird der alte Wert wiederhergestellt, sofern er sich nicht inzwischen geändert hat.
 
-Andere Entwürfe, die auf dem falschen Wert beruhen, werden einzeln neu erstellt. In ihrem Chat steht **Entwurf wird nach einer Korrektur neu erstellt**. Entwürfe, die du bearbeitet oder freigegeben hast, sowie solche, die gerade gesendet werden, bleiben unverändert. In der Antwort steht, wie viele es von jeder Art gibt.
+Andere Entwürfe, die auf dem falschen Wert basieren, werden nacheinander neu erstellt. In ihrem Chat steht **Entwurf wird nach einer Korrektur neu erstellt**. Entwürfe, die du bearbeitet oder freigegeben hast, und solche, die gerade gesendet werden, bleiben unverändert. In der Antwort steht, wie viele es jeweils sind.
 
-Auf einer GBrain-Seite wird nur der eigene Abschnitt von The Machine geändert. Was du dort geschrieben hast, bleibt bestehen. Wenn nicht klar ist, woher etwas stammt, lernt die KI stattdessen aus deiner Notiz.
+Auf einer GBrain-Seite werden nur die eigenen Abschnitte von The Machine geändert. Was du dort geschrieben hast, bleibt unverändert. Wenn sich nicht feststellen lässt, woher etwas stammt, lernt die KI stattdessen aus deiner Notiz.
 
 ## Modell und Nachdenken
 
-Unter dem Nachrichtenfeld zeigt der Chat das Modell und die Nachdenk-Stufe an, zum Beispiel „GPT-6.2 Sol“ und „Wenig Nachdenken“. Tippe auf eine der Angaben, um für diesen Chat ein anderes Modell oder eine andere Stufe auszuwählen. Neue Chats verwenden die Auswahl unter **Einstellungen**, **Modell** (siehe [Modell](model.md)).
+Unter dem Nachrichtenfeld zeigt der Chat sein Modell und die Nachdenkstufe an, etwa „GPT-6.2 Sol“ und „Wenig Nachdenken“. Tippe auf eines davon, um es nur für diesen Chat zu ändern. Neue Chats verwenden die Auswahl unter **Einstellungen**, **Modell** (siehe [Modell](model.md)).
 
-**Schnell** am Ende des Modellmenüs sorgt dafür, dass Aufgaben-Chats schneller antworten. Dafür fallen etwa die doppelten Kosten an oder es wird doppelt so viel von deinem Kontingent verbraucht. Die Option gilt für Nachrichten, die du sendest, und für **Ausführen** in allen deinen Aufgaben-Chats, aber nie für Hintergrundaufgaben. Sie ist standardmäßig deaktiviert und für Modelle ohne diese Option ausgegraut.
+**Schnell** am Ende des Modellmenüs lässt Aufgaben-Chats schneller antworten, kostet aber ungefähr doppelt so viel (oder doppelt so viel von deinem Kontingent). Die Option gilt für deine Nachrichten und **Ausführen** in allen Aufgaben-Chats, nie für Hintergrundarbeit. Sie ist standardmäßig deaktiviert und bei Modellen, die sie nicht unterstützen, ausgegraut.
 
-## Antwort stoppen
+## Eine Antwort stoppen
 
-Während eine Antwort geschrieben wird, wird aus der Senden-Schaltfläche **Stoppen**. Damit wird die Antwort sofort beendet und der bisherige Text mit **Gestoppt** markiert. Schreib eine neue Nachricht, um fortzufahren, oder tippe auf **Erneut versuchen**.
+Während eine Antwort geschrieben wird, wird die Senden-Schaltfläche zu **Stoppen**. Damit wird die Antwort sofort beendet und das bis dahin Geschriebene bleibt mit dem Hinweis **Gestoppt** erhalten. Schreib eine neue Nachricht, um weiterzumachen, oder tippe auf **Erneut versuchen**.
 
-Wenn der KI-Dienst überlastet ist oder kurzzeitig nicht reagiert, erklärt der Chat den Grund und macht selbstständig weiter. Du kannst trotzdem auf **Stoppen** drücken, wenn du nicht mehr möchtest, dass die KI fortfährt.
+Wenn der KI-Dienst überlastet ist oder kurzzeitig nicht reagiert, erklärt der Chat warum und macht von selbst weiter. Du kannst trotzdem auf **Stoppen** tippen, wenn die KI nicht fortfahren soll.
 
 ## Dateien hinzufügen
 
-Tippe auf die Büroklammer, füge einen Screenshot ein oder zieh Dateien in den Chat. Jede Datei wird über dem Nachrichtenfeld angezeigt. Mit × entfernst du sie wieder. Eine Nachricht kann auch nur aus Dateien bestehen.
+Tippe auf die Büroklammer, füge einen Screenshot ein oder ziehe Dateien auf den Chat. Jede Datei wird über dem Nachrichtenfeld angezeigt. Mit × entfernst du sie wieder. Eine Nachricht kann auch nur aus Dateien bestehen.
 
-- Bilder (PNG, JPEG, GIF, WebP) mit bis zu 5 MB werden als Bilder an das Modell gesendet.
+- Bilder (PNG, JPEG, GIF, WebP) mit bis zu 5 MB werden dem Modell als Bilder übergeben.
 - PDFs, Textdateien, Tabellen (CSV) und Office-Dateien mit bis zu 10 MB: The Machine liest sie und kann sie an einen Entwurf anhängen.
 - Bis zu 5 Dateien pro Nachricht.
 
-Dateien bleiben auf deiner Machine und sind wie deine Nachrichten verschlüsselt. Dateien, die du hinzufügst, aber nie sendest, werden nach einem Tag gelöscht. Auch eine neue Aufgabe kann Dateien enthalten. Füge sie über **Neue Aufgabe** hinzu (siehe [Selbst erstellen](cards.md#make-one-yourself)).
+Dateien bleiben auf deiner Machine und sind wie deine Nachrichten verschlüsselt. Dateien, die du hinzufügst, aber nie sendest, werden nach einem Tag gelöscht. Auch eine neue Aufgabe kann Dateien enthalten. Füge sie über **Neue Aufgabe** hinzu (siehe [Eine Aufgabe selbst erstellen](cards.md#make-one-yourself)).
