@@ -11,7 +11,7 @@ long as a run can last, and a result is held against the notes written since its
 
 A note holds ids (the messages', their source, thread and Message-ID, and the jobs and runs tied to them), when the
 oldest was sent, and hashed fingerprints of their text. No text: of a fingerprint's longest word, which says where to compare, only its
-length is kept, as a hash of one word could be guessed. It is sealed at rest as message text is (message_seal.py)."""
+length is kept, as a hash of one word could be guessed. It is sealed at rest as message text is (machine/message_seal.py)."""
 from __future__ import annotations
 
 import datetime as dt

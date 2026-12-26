@@ -4,7 +4,7 @@ it, and opened a history row three times."""
 
 import json
 
-import message_seal
+from machine import message_seal
 from machine.sources import verified_sender
 from machine.graph.identities import LATER
 

@@ -47,7 +47,7 @@ from machine import kinds as event_kinds, reactions
 from machine.runs import quotes_left
 from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
-import message_seal
+from machine import message_seal
 from machine.search import newest, passages
 from machine.sources.reading import NOT_SET_UP, OWNER_STOPS, signin_ended, transient
 from timeutil import local_tz, now

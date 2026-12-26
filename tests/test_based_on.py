@@ -11,7 +11,7 @@ import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import machine.store.cards as machine_store_cards
 import machine.store.views as machine_store_views
-import message_seal
+from machine import message_seal
 
 
 def intercom():

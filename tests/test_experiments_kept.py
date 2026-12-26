@@ -9,7 +9,7 @@ import unittest
 
 from machine.routines import goals
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 from machine.export import moving
 import test_backup
 from machine.experiments import ledger

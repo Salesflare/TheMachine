@@ -67,7 +67,7 @@ from machine.runs import run_stamp
 from machine.runs import note_history
 from machine.runs import result_files
 from machine.search import result_search
-import message_seal
+from machine import message_seal
 from machine.store import seal_all
 from machine.briefings import prep as meeting_prep
 from machine.knowledge import note_pages
@@ -236,7 +236,7 @@ class StoreCore:
 
     def __init__(self, path, protect=None):
         """`protect`: seal message contents (True), open them again (False), or keep what the database has (None).
-        See message_seal.py."""
+        See machine/message_seal.py."""
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         key = message_seal.load_key(self.path)

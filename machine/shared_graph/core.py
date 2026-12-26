@@ -229,7 +229,7 @@ def _ensure(db):
         db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # not by the owner's hand (private.by_side)
         with contextlib.suppress(sqlite3.OperationalError):  # no Graph yet
             shared_graph_private.store(db)  # now, from their records as they are: the next build may let go of an address
-    import message_seal
+    from machine import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
     stamps.watch(db, (*shared_graph_kept.WATCHED, 'team_mail'))

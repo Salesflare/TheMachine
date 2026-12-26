@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 

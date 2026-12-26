@@ -59,7 +59,7 @@ import threading
 
 from machine.backup import apart
 from machine.export import chat_mirrors
-import message_seal
+from machine import message_seal
 from machine.store import seal_all
 import portable
 import timeutil

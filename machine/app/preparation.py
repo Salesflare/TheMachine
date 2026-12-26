@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-import browser_login
+from machine.setup import browser_login
 from machine import chat_files
 import chat_model
 from machine.learning import corrections

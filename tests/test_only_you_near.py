@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 from machine import kinds
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge

@@ -11,7 +11,7 @@ from unittest import mock
 
 from machine.sources import google_api
 from machine.sources import mail_grants
-import message_seal
+from machine import message_seal
 from machine.sources import ms_graph
 
 GOOGLE_BROKER, MS_BROKER = 'https://cloud.example/api/google/token', 'https://cloud.example/api/microsoft/token'

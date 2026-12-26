@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import message_seal
+from machine import message_seal
 from machine.runs import run_stamp
 from machine.ai import photo_reading
 from machine.sources import whatsapp_images as w

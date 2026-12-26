@@ -56,7 +56,7 @@ from machine import change_log
 from machine.runs import experience
 from machine.skills import learned as learned_skills
 from machine.learning import memory_use
-import message_seal
+from machine import message_seal
 import preparation_state
 from machine.runs import run_record
 from machine.runs import run_stamp
@@ -322,7 +322,7 @@ def give_back_space(connect, database, busy=None):
         size = pages * db.execute('PRAGMA page_size').fetchone()[0]
         if mode != 2:
             if busy is None:
-                import message_seal
+                from machine import message_seal
                 busy = message_seal.work_running(database)
             if busy != 0:
                 return {'vacuum': 'skipped', 'reason': 'work is running'}

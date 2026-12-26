@@ -19,7 +19,7 @@ from contextlib import closing
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import message_seal  # noqa: E402
+from machine import message_seal  # noqa: E402
 from machine.export import moving  # noqa: E402
 from machine.export import hold, home as elsewhere, inventory  # noqa: E402
 from machine.store import schema_version  # noqa: E402

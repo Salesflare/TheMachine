@@ -10,7 +10,7 @@ import time
 
 from machine import abilities, openclaw_off
 import agent_jobs
-import browser_login
+from machine.setup import browser_login
 import dashboard_parts
 from machine.search import embeddings, newest
 from machine import error_feed

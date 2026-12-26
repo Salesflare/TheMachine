@@ -9,7 +9,7 @@ One folder per account (`store`), mode 700:
   takes them) and `group_asks` (a small group's photo and members, the same way). WAL, so the app reads while the
   mirror writes.
 
-Sealing: with the Machine's message key when its database has one (message_seal.py, which a host can keep off the
+Sealing: with the Machine's message key when its database has one (machine/message_seal.py, which a host can keep off the
 disk), else with a key of the store's own (`store.key`, mode 600). Either way a derived key, never the message key
 itself, and the session is unreadable from a copy of the folder without that key."""
 import contextlib
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from machine.chat_stores import chat_forgotten
 from machine import forgotten_people
-import message_seal
+from machine import message_seal
 import timeutil
 
 DB_NAME = 'telegram.sqlite'

@@ -16,7 +16,7 @@ from machine.runs import activity_log
 from machine.fleet import core as fleet
 from machine.fleet import learnings as fl
 from machine.learning import loop as learning_loop
-import message_seal
+from machine import message_seal
 
 EVIDENCE = {'companies': {'1': 'a' * 16, '2': 'b' * 16, '3': 'a' * 16}}
 NAMES = [('Lee Park', 'person'), ('Lee', 'person'), ('Globex', 'org')]

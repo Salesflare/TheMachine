@@ -9,7 +9,7 @@ import time
 
 from machine.config import LOG
 from machine.web import loopback
-import message_seal
+from machine import message_seal
 
 
 class KeyWaitingPage:

@@ -662,7 +662,7 @@
   "_protect": 1,
   "_unprotect": 1
  },
- "message_seal.py": {
+ "machine/message_seal.py": {
   "_columns": 1,
   "_same_words": 1,
   "_search_triggers": 1,

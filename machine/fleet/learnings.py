@@ -43,7 +43,7 @@ import json
 import re
 
 from machine.learning import memory_use
-import message_seal
+from machine import message_seal
 from machine import security_levels
 from machine.learning import team_learnings as tl
 from machine import folding

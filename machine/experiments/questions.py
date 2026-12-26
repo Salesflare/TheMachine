@@ -12,7 +12,7 @@ import datetime as dt
 import json
 import sqlite3
 
-import message_seal
+from machine import message_seal
 import timeutil
 from machine import feature_flags
 

@@ -1,4 +1,4 @@
-"""What the app looks up in SQL still works with message protection on (message_seal.py).
+"""What the app looks up in SQL still works with message protection on (machine/message_seal.py).
 
 On a sealed database SQLite sees only the keys kept in the clear (message_seal.PLAIN_METADATA for events.metadata,
 DERIVED_JSON for the others): `json_extract(metadata,'$.cc')` is NULL there, silently. Each place that read such a key
@@ -15,7 +15,7 @@ from unittest.mock import patch
 import test_ux as ux
 from machine.people import bounces
 from machine.sources import enrichment
-import message_seal
+from machine import message_seal
 from machine.app.inbox import direct_person
 from machine.store import core, first_look
 import machine.main as machine_main

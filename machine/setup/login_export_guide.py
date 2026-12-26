@@ -20,7 +20,7 @@ import re
 import time
 import urllib.parse
 
-import browser_login
+from machine.setup import browser_login
 
 LOG = logging.getLogger('personal-assistant')
 

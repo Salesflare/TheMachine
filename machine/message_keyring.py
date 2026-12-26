@@ -40,7 +40,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 import timeutil
 
 LAYER = 0  # the message key in the desktop's keyring

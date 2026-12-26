@@ -4,7 +4,7 @@ import http.server, json, os, shutil, socket, subprocess, sys, tempfile, threadi
 from pathlib import Path
 from unittest.mock import patch
 
-import browser_login
+from machine.setup import browser_login
 from machine.export import moving
 import machine.actions as machine_actions
 import machine.main as machine_main

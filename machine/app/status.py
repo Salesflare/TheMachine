@@ -34,7 +34,7 @@ from machine.timing import aside, answering, phase, view_is
 from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
-import message_seal
+from machine import message_seal
 import model_check
 from machine import notify
 from models import claude_plan_route, main_model, model_ready
@@ -270,7 +270,7 @@ def needs_you(config, checked=None):
     for item in (claude_signin_item(config, manage), signed_out):
         if item:
             items.append(item)
-    # The message key (message_seal.py): without it, the messages can't be read after a restart
+    # The message key (machine/message_seal.py): without it, the messages can't be read after a restart
     try:
         for key, text, fix in message_seal.problems(config['database']) if config.get('database') else []:
             items.append({'id': key, 'text': text, 'url': None, 'action': 'Run: ' + (fix if fix.startswith('chmod') else 'assistant doctor')})

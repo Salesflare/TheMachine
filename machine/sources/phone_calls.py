@@ -18,7 +18,7 @@ import datetime as dt
 import hashlib
 import re
 
-import message_seal
+from machine import message_seal
 
 KIND = 'android.call'
 CALLS_MAX = 100  # calls in one batch (the app sends at most this many: PhoneCalls.BATCH_MAX)

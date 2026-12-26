@@ -6,7 +6,7 @@ and submits. This is its own code path: the agent and the model never see these 
 errors never quote them.
 
 "Save for next time" keeps a site's username and password in browser-logins.sealed in the data folder, sealed with the
-message key (message_seal.py: the same key as the messages, so a hosted Machine keeps it off the disk, and no backup of
+message key (machine/message_seal.py: the same key as the messages, so a hosted Machine keeps it off the disk, and no backup of
 the disk holds a key that opens them). Without a message key (message protection turned off) they go in
 browser-logins.enc with a key of their own next to it (browser-logins.key, readable by this user only). Fallback files
 use 600,000 PBKDF2 rounds on write and still open older 100,000-round files. Once there is a message key they move over
@@ -26,9 +26,9 @@ manager's export or its command-line tool.
 import datetime as dt, hashlib, json, os, re, secrets, subprocess, sys, threading, time, urllib.parse
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrations'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'integrations'))
 import browser_cdp  # noqa: E402
-import message_seal  # noqa: E402
+from machine import message_seal  # noqa: E402
 import portable  # noqa: E402
 import timeutil
 from machine.config import LOG

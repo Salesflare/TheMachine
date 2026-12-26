@@ -269,7 +269,7 @@ def backup(config_path, config):
         with contextlib.closing(sqlite3.connect(db_path, timeout=60)) as source, \
                 contextlib.closing(sqlite3.connect(folder / db_path.name)) as target:
             source.backup(target)  # a consistent copy while the service keeps writing
-        import message_seal
+        from machine import message_seal
         key = message_seal.key_path(db_path)
         if Path(key).is_file() and not message_seal.held_elsewhere(db_path):  # a hosted key stays off the disk
             shutil.copy2(key, folder / Path(key).name)

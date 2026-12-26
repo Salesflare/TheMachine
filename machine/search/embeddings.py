@@ -48,7 +48,7 @@ try:
 except ImportError:  # Windows
     resource = None
 
-import message_seal
+from machine import message_seal
 from machine.search import compare_orders, local
 from machine.sources import browser_history
 

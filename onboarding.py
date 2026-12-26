@@ -31,7 +31,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 import portable
 from machine.setup import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps

@@ -850,8 +850,8 @@ def _order(db, table):
 
 
 def connect(path, key=None):
-    """A read-only connection whose rows open sealed message text with the install's key (message_seal.py)."""
-    import message_seal
+    """A read-only connection whose rows open sealed message text with the install's key (machine/message_seal.py)."""
+    from machine import message_seal
     db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30, factory=message_seal.Connection)
     if key:
         message_seal.attach(db, message_seal.Sealer(key))
@@ -900,7 +900,7 @@ def walk(config_path, workspace=None, openclaw_home=None, files=True, row_data=T
     """Every row of every table and every file of an install, part by part, streamed. Message text comes opened with
     the install's key. Keys and tokens (moving.plan's secrets) are never in it. The rows of OpenClaw's databases are
     left to OpenClaw's own format; their files are listed."""
-    import message_seal
+    from machine import message_seal
     from machine.export import moving
     config_path = Path(config_path).expanduser()
     for name, path in databases(config_path):

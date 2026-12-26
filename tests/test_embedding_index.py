@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from machine.search import embeddings as emb
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 
 DIMS = 256
 SETTINGS = {'url': 'http://127.0.0.1:9', 'model': 'm', 'dims': DIMS}

@@ -4,7 +4,7 @@ meaning is on). Where messages with every word are found, it also names the few 
 ("The opening: one more") often lacks a word of the subject it corrects."""
 import json
 
-import message_seal
+from machine import message_seal
 from machine import answer_size
 from machine.mail_senders import recipients
 from machine.search.embeddings import search_words

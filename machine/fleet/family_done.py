@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 
-import message_seal
+from machine import message_seal
 
 SAME = object()  # line(): leave done_elsewhere as it is
 

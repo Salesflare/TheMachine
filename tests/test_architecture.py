@@ -322,7 +322,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
                             'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -386,7 +386,7 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 SHARED_SCHEMA = {
     'contact_photo_links': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'enrich_prefs': ('machine/sources/enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
-    'event_search': ('message_seal.py', {'assistant.py'}),
+    'event_search': ('machine/message_seal.py', {'assistant.py'}),
     'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'team_learning_prefs': ('machine/learning/team_learnings.py', {'machine/security_levels.py'}),
@@ -1129,7 +1129,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # The only files that may name event_versions (machine/store/event_versions.py): the store, sealing, the full export's
 # inventory, the portable copy's list of what it leaves out, Delete permanently's list. A new reader of earlier
 # readings is added here on purpose, with its deletion and sharing rules.
-EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
+EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'machine/message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
                         'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
@@ -1277,7 +1277,7 @@ class ChangesKept(unittest.TestCase):
 class ProposalLog(unittest.TestCase):
     """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
     connected AI, because nothing names its tables but its own module and the lists that register them."""
-    REGISTERS = {'machine/store/proposals.py', 'message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
+    REGISTERS = {'machine/store/proposals.py', 'machine/message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
                  'machine/graph/core.py', 'evals/regeneration/allowlist.py'}  # machine/graph/core.py: Delete permanently's list of tables to delete from by message;
     # evals/regeneration/allowlist.py: the R0b eval's list of what each part may read (arm C, sealed in its run folder)
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still

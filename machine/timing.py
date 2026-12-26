@@ -12,7 +12,7 @@ from time import perf_counter
 
 from machine import busy_threads, peak_work, speed_days
 from machine.config import LOG
-from message_seal import Connection
+from machine.message_seal import Connection
 
 LAYER = 0  # request timing, shared by web and store
 

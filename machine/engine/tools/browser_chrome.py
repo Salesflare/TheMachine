@@ -14,7 +14,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from browser_login import browser_cdp
+from machine.setup.browser_login import browser_cdp
 from machine import browser_person
 
 LAYER = 3

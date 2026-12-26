@@ -6,7 +6,7 @@ Two ways in:
   type="application/ld+json"> block) or as microdata (itemscope, itemtype and itemprop attributes on the mail's own
   HTML): FlightReservation, LodgingReservation, TrainReservation, BusReservation, BoatReservation, RentalCarReservation,
   TaxiReservation and EventReservation. The mail source keeps the rows in the message's metadata (sealed at rest with
-  the rest of it, message_seal.py).
+  the rest of it, machine/message_seal.py).
 - Many confirmations carry none (a holiday home, a parking, a rail ticket, a forward, a smaller hotel or airline). A
   mail without it that looks like a booking (looks_booked: a confirmation word, something to travel to or attend, a
   date and a code, plain code) is read by a small model call instead (extract_prompt, TripsApp.trip_extract_step), a

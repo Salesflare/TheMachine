@@ -47,7 +47,7 @@ from pathlib import Path
 
 from machine.setup import google_pair
 from machine import locale_prefs
-import message_seal
+from machine import message_seal
 import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release

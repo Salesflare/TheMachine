@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import message_seal
+from machine import message_seal
 from machine.export import moving
 import machine.main as machine_main
 from machine.app import presses

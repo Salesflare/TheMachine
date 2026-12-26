@@ -7,7 +7,7 @@ that is about to go into `event_versions`, in the same transaction as the overwr
 - One row per reading that was replaced: (`event_id`, `version`) is the event's own version number, so a replayed
   page adds nothing, and A, then B, then A again leaves A, B and the current A, in order.
 - A reading whose content is the same as the stored one never gets here: the sync skips it before any write.
-- The row is copied inside SQLite as it is stored: sealed stays sealed (message_seal.py) and nothing is opened.
+- The row is copied inside SQLite as it is stored: sealed stays sealed (machine/message_seal.py) and nothing is opened.
 - `seen_at` is when The Machine first had that reading, `replaced_at` when the next one came.
 - `events.first_seen_at` is when The Machine first had the signal at all. It is set once and a trigger refuses a
   change. A row from before this column keeps it empty; `first_seen` answers for it only when that is provable

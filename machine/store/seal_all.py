@@ -1,6 +1,6 @@
 """Every message in a database sealed in place, or opened again, with the search indexes' words and vectors that go with it.
 The key, the seal and the guards are message_seal's."""
-from message_seal import (
+from machine.message_seal import (
     SEARCH_PLAIN, STAYED_SEALED, SealError, _PUT, _same_words, _set_search, _tables,
     _values, ensure_triggers, is_sealed, is_sealed_json, record_guarded, sealed_columns, triggers)
 

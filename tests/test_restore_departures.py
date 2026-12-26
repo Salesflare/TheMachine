@@ -19,7 +19,7 @@ from test_assistant import event
 from machine.backup import core as backup
 from machine.fleet import core as fleet
 from machine import grant_history
-import message_seal
+from machine import message_seal
 import machine.main as machine_main
 import onboarding
 from machine import work_removal

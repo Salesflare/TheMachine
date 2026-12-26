@@ -11,7 +11,7 @@ damaged one) is left as it is and counted in the step's note. A second run finds
 import json
 import re
 
-import message_seal
+from machine import message_seal
 from machine.store import plain_keys
 from machine.text import encoded
 

@@ -8,7 +8,7 @@ import logging
 import os
 import time
 
-from browser_login import browser_cdp
+from machine.setup.browser_login import browser_cdp
 from machine import openclaw_gateway, openclaw_use
 from machine.credentials import openclaw_side
 

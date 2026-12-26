@@ -6,7 +6,7 @@ In: feedback and the rules, facts and per-channel voices learned from it, the ow
 skills and proposals, how reviews, preparations, cards and Claude Code or Codex jobs went (states, error codes, times), roles learned for people
 in counts, code faults, which sources are on and how they sync.
 Never: what messages say (subjects, bodies, metadata beyond counts, card text, drafts, tool results, why a run
-stopped; see message_seal.py), names or addresses of people, tokens. The database is read without the message key and only the
+stopped; see machine/message_seal.py), names or addresses of people, tokens. The database is read without the message key and only the
 columns below are selected, so a sealed database gives the same answer as a plain one."""
 from __future__ import annotations
 

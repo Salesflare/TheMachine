@@ -7,7 +7,7 @@ from pathlib import Path
 
 import machine.main as machine_main
 import machine.sources.gmail as gmail
-import message_seal
+from machine import message_seal
 from machine.sources import verified_sender
 
 GMAIL, OUTLOOK, IMAP = ({'id': 'home', 'service': s, 'email': 'owner@example.com'} for s in ('gmail', 'outlook', 'imap'))

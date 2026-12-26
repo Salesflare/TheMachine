@@ -20,7 +20,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 from unittest.mock import patch
-import browser_login
+from machine.setup import browser_login
 import browser_viewer
 import machine.main as machine_main
 

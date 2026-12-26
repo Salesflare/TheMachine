@@ -1,4 +1,4 @@
-"""The built-in backup (machine/backup/core.py) and the recovery key (message_seal.py): a Machine backs up, then deletes and takes
+"""The built-in backup (machine/backup/core.py) and the recovery key (machine/message_seal.py): a Machine backs up, then deletes and takes
 back permissions, and a clean install restored with the printed recovery key alone reads its messages and has
 those deletions and revocations applied before it starts. restic is played by FakeRestic (a folder per snapshot);
 RealRestic runs the same with restic itself when it is installed. Made-up data and keys only, in a temporary folder."""
@@ -29,7 +29,7 @@ from machine import backup_watch
 from machine.app import backup_settings, graph_actions
 from machine.owner_error import OwnerError
 from machine.store import events as event_store
-import message_seal
+from machine import message_seal
 from machine.export import moving
 import onboarding
 from pinned import pinned

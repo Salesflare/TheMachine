@@ -14,7 +14,7 @@ import machine.app.sync as machine_app_sync
 import machine.app.workers as machine_app_workers
 import machine.sources.connectors as machine_sources_connectors
 import machine.sources.slack as machine_sources_slack
-import message_seal
+from machine import message_seal
 import timeutil
 x = machine_sources_connectors.load_connector('x')
 linkedin = machine_sources_connectors.load_connector('linkedin')

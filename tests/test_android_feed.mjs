@@ -58,7 +58,7 @@ try {
   const payload=JSON.parse(db.prepare("SELECT payload FROM android_inbox WHERE id='two'").get().payload);
   assert.ok(payload.text.startsWith('mci1:'));assert.ok(!JSON.stringify(payload).includes('Zanzibar'));
   assert.equal(payload.notification_key_hash.length,64);
-  const opened=execFileSync('python3',['-c','import base64,sys,message_seal as m;print(m.Sealer(base64.b64decode(sys.argv[1])).open_inbox(sys.argv[2]),end="")',key,payload.text],
+  const opened=execFileSync('python3',['-c','import base64,sys;from machine import message_seal as m;print(m.Sealer(base64.b64decode(sys.argv[1])).open_inbox(sys.argv[2]),end="")',key,payload.text],
     {cwd:new URL('..',import.meta.url),encoding:'utf8'});
   assert.equal(opened,'Zanzibar quill contract ready');
   globalThis.__feedTest.config={...globalThis.__feedTest.config,message_protection:false};

@@ -27,7 +27,7 @@ import hashlib
 import json
 import time
 
-import message_seal
+from machine import message_seal
 from machine.text import encoded
 from timeutil import now
 
