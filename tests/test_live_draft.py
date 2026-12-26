@@ -160,7 +160,7 @@ class OnThePage(unittest.TestCase):
     def test_from_the_run_and_from_nowhere_else(self):
         app = types.SimpleNamespace(one_turn_draft=lambda job: '')
         self.assertEqual(preparation.PreparationApp.live_draft(app, 'j'), ('', False))  # no engine of our own: as before
-        app._own_loop = types.SimpleNamespace(draft_of=lambda job: ('Hi Tess', True))
+        app._own_loop = types.SimpleNamespace(draft_of=lambda job: ('Hi Tess', True), tell_runs=lambda: None)
         self.assertEqual(preparation.PreparationApp.live_draft(app, 'j'), ('Hi Tess', True))
         app.one_turn_draft = lambda job: 'One turn'
         self.assertEqual(preparation.PreparationApp.live_draft(app, 'j'), ('One turn', True))
