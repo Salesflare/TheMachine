@@ -52,6 +52,26 @@ class DraftStays(ChatSaves):
         self.save(self.turn('Shorter', 'chat-1'), next_actions=[{**DRAFT, 'body': 'Hi Sam, the receipt.\n\nAlex'}], needs='check the draft and send it')
         self.assertEqual(self.drafts(), ['Hi Sam, the receipt.\n\nAlex'])
 
+    def test_one_of_two_rewritten_leaves_the_other(self):
+        kim = {**DRAFT, 'label': 'Send to Kim', 'to': ['kim@example.com'], 'subject': 'The receipt', 'body': 'Hi Kim,\n\nCan you check it?\n\nAlex'}
+        same = {**kim, 'label': 'Send the second', 'to': ['sam@example.com']}  # the same person, another subject
+        for n, (other, change) in enumerate(((kim, {'body': 'Hi Sam, shorter.\n\nAlex'}), (same, {'body': 'Hi Sam, shorter.\n\nAlex'}),
+                                             (kim, {'body': 'Hi Sam, shorter.\n\nAlex', 'subject': 'Another subject'}),
+                                             (kim, {'body': 'Hi Sam, shorter.\n\nAlex', 'to': ['sam.lee@example.com']}))):
+            with self.subTest(n):
+                self.save(self.turn('Write both', f'write-{n}'), next_actions=[DRAFT, other], needs='check the drafts and send them', drop_draft=True)
+                self.assertEqual(len(self.drafts()), 2)
+                self.save(self.turn('Shorter for Sam', f'chat-{n}'), next_actions=[{**DRAFT, **change}], needs='check the drafts and send them')
+                self.assertEqual(sorted(self.drafts()), sorted([other['body'], change['body']]))
+
+    def test_a_draft_for_someone_else_only_is_asked_about(self):
+        job = self.turn('Also write Kim', 'chat-1')
+        kim = {**DRAFT, 'label': 'Send to Kim', 'to': ['kim@example.com'], 'subject': 'The receipt', 'body': 'Hi Kim,\n\nCan you check it?\n\nAlex'}
+        with self.assertRaisesRegex(ValueError, 'sam@example.com.*drop_draft:false'):
+            self.save(job, next_actions=[kim])
+        self.save(job, next_actions=[kim], drop_draft=False)
+        self.assertEqual(sorted(self.drafts()), sorted([DRAFT['body'], kim['body']]))
+
     def test_where_it_can_mean_either_the_run_says_which(self):
         for n, more in enumerate(({'next_actions': []}, {'outcome': 'waiting', 'waiting_on': 'Kim to approve it'})):
             for drop in (False, True):
