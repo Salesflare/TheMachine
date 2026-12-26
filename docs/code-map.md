@@ -318,7 +318,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     title, role, city and country.
     `machine/graph/asked.py` notes who asked for a build and what a try waited for, for a slow build's log line (`asked=`, `waited=`).
     `machine/graph/resume.py` keeps what the last published build stood for (graph_state.kept), so a restart with no edit,
-    setting or new Graph code waits out the rest of its half hour instead of building again.
+    setting or new Graph code waits out the rest of its half hour instead of building again. An edit whose build was stopped or failed gets the next
+    one after a minute, three times at most, never beside a backup's copy nor when memory ran out: then it waits for the half hour.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a

@@ -112,6 +112,41 @@ class Resume(unittest.TestCase):
         self.worker(self.start())
         self.assertEqual(self.left(), EVERY)
 
+    def tries(self, errors, asked=True, copying=lambda n: False):
+        """When (seconds after the first) the worker built, with these errors one after another and then a build that comes through."""
+        app, clock, built = self.app, [10_000.0], []
+        app.graph_freshness, app.graph_fill, app.graph_ready, app.graph_unfollowed = (lambda: None for _ in range(4))
+        app.graph_resumed = lambda: 0
+
+        class Dirty:
+            flag = asked
+            def wait(self, timeout): clock[0] += 0 if self.flag else timeout; return self.flag
+            def set(self): self.flag = True
+            def clear(self): self.flag = False
+            def is_set(self): return self.flag
+
+        def build(**_):
+            built.append(clock[0])
+            if len(built) <= len(errors):
+                raise errors[len(built) - 1]
+            return {'people': 1}
+        looked = iter(range(10 ** 6))
+        app.graph_dirty, app.graph_build = Dirty(), build
+        app.stop = type('S', (), {'is_set': lambda s: len(built) > len(errors), 'wait': lambda s, t: False})()
+        with patch.object(graph_actions.time, 'monotonic', lambda: clock[0]), patch.object(graph_actions.work_removal, 'prune', lambda config: None), \
+                patch.object(graph_actions.backup, 'RUNNING', type('R', (), {'locked': lambda s: copying(next(looked))})()), self.assertLogs('personal-assistant', 'ERROR'):
+            app.graph_worker()
+        return [round(at - built[0]) for at in built]
+
+    def test_an_edit_whose_build_was_stopped_gets_the_next_one_soon(self):
+        apart = graph_actions.graph_apart
+        self.assertEqual(self.tries([apart.Stopped(11), ValueError('x')]), [0, 60, 120])
+        self.assertEqual(self.tries([apart.Stopped(11)] * 5), [0, 60, 120, 180, 180 + EVERY, 180 + 2 * EVERY])  # a few, then its usual time
+        self.assertEqual(self.tries([apart.Killed(9)]), [0, EVERY])  # memory ran out: again at once would take as much
+        self.assertEqual(self.tries([MemoryError()]), [0, EVERY])
+        self.assertEqual(self.tries([apart.Stopped(11)], copying=lambda n: n < 3), [0, 240])  # not beside a backup's copy
+        self.assertEqual(self.tries([apart.Stopped(11)], asked=False), [0, EVERY])  # nobody waits for it
+
     def test_the_record_covers_the_code_a_build_ran(self):
         built = self.app.graph_build(apart=True)
         self.assertIn('people', built)

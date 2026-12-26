@@ -43,6 +43,7 @@ from machine.people import person_summary
 from machine.chat_stores import signal_store
 from machine.chat_stores import telegram_store
 from machine.actions import CRM_ACTIONS
+from machine.backup import core as backup
 from machine.app import ask_memory
 from machine.app import claim_reply
 from machine.app.history import free_disk
@@ -80,6 +81,7 @@ GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more:
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_READY_CLOSEST = 20  # people whose Timeline's copies are told apart ahead of their page (graph_ready)
 GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
+GRAPH_FAILED_SECONDS, GRAPH_FAILED_TRIES = 60, 3  # an edit's build that was stopped or failed: the next try, and how many before it waits for the timed one
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_SLOT_WAIT = 10  # seconds an edit waits for a slot of its own (graph_build_now); a build here took longer than that on a big mailbox
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
@@ -371,6 +373,14 @@ def settle():
     gc.unfreeze()
     gc.collect()
     gc.freeze()
+
+
+def failed_build(owed, failed, memory):
+    """(builds failed in a row, seconds to the next) after one that was stopped or failed: soon again for an edit that waits
+    on it, a few times; the timed one's wait without an edit, and when memory ran out: trying again takes as much."""
+    if not owed or memory:
+        return 0, GRAPH_EVERY_SECONDS
+    return failed + 1, GRAPH_FAILED_SECONDS if failed < GRAPH_FAILED_TRIES else GRAPH_EVERY_SECONDS
 
 
 class GraphActionsApp:
@@ -1116,6 +1126,7 @@ class GraphActionsApp:
         (graph_dirty), within a minute of a change to their Fleets or, on a new install, of new signals, and every minute
         while history comes in. After a restart with nothing edited or updated, the first one waits for the last one's half hour."""
         wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
+        owed, failed = False, 0  # an edit no build has yet, and its builds that were stopped or failed one after another
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
             with contextlib.suppress(sqlite3.OperationalError):  # busy: the next minute
@@ -1142,9 +1153,12 @@ class GraphActionsApp:
                 self.graph_fill()
                 self.graph_ready()
                 continue
+            if failed and not dirty and backup.RUNNING.locked():
+                continue  # not beside a backup's copy: a minute later
+            owed = owed or dirty
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
-            why = ('start' if seen is None else 'retry' if again else 'change' if dirty else 'fleets' if fresh != seen
+            why = ('start' if seen is None else 'retry' if again or failed else 'change' if dirty else 'fleets' if fresh != seen
                    else 'history' if wait < GRAPH_EVERY_SECONDS else 'timed')
             again = False
             self.graph_dirty.clear()
@@ -1174,7 +1188,7 @@ class GraphActionsApp:
                         self.gbrain_start()
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
                     self.graph_check(mark[3])
-                published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
+                published, seen, wait, owed, failed = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS, False, 0
                 if not self.graph_dirty.is_set():
                     self.graph_ready()  # now, not at the next minute's look: whoever opens a person meanwhile waits for it
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
@@ -1195,10 +1209,10 @@ class GraphActionsApp:
             except graph_apart.Stopped as stopped:
                 if not (stopped.shutdown or self.stop.is_set()):  # the service stopping took the child with it: no error
                     LOG.error('graph error=%s signal=%s', type(stopped).__name__, stopped.signal)  # Killed: out of memory
-                wait = 1800
+                failed, wait = failed_build(owed, failed, isinstance(stopped, graph_apart.Killed))
             except Exception as error:
                 LOG.error('graph error=%s', type(error).__name__)
-                wait = 1800
+                failed, wait = failed_build(owed, failed, isinstance(error, MemoryError))
 
     def graph_ready(self):
         """What the first person opened after a start or a Graph build would wait for, made ahead: who each to-do is about
