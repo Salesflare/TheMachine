@@ -151,9 +151,9 @@ try{
   const blocks=()=>page.evaluate(()=>[...document.querySelectorAll('#talk-view .talk-log .chat-msg')].map(x=>[x.classList.contains('you')?'you':'it',x.textContent]));
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant);clock+=6000;const count=(await blocks()).length,t0=clock,untouched=()=>page.evaluate(()=>talk.audio.volume===1&&!talk.audio.muted);
   await levels(.6,.2);await speak('user','.Look for flats without a parking spot and then contact the ',t0);await speak('assistant','I’ll look for nearby ',t0+2400);
-  await speak('user','people about that ',t0+3100);await speak('assistant','flats without one.',t0+3300);await rest();await speak('user','to sell mine .',t0+4200);
+  await speak('user','people about that ',t0+3100);await speak('assistant','flats without one.',t0+3300);await rest();await speak('user','to sell mine ,too .',t0+4200);
   assert.ok(await untouched());await levels(0,.2);await rest();
-  assert.deepEqual((await blocks()).slice(count),[['you','Look for flats without a parking spot and then contact the people about that to sell mine.'],['it','I’ll look for nearby flats without one.']]);await shot('g4-both');
+  assert.deepEqual((await blocks()).slice(count),[['you','Look for flats without a parking spot and then contact the people about that to sell mine, too.'],['it','I’ll look for nearby flats without one.']]);await shot('g4-both');
   // A pause in its own sentence doesn't split it; a whole answer in between starts a new block
   clock+=3000;await speak('assistant','Let me see what that ',clock);await rest();await speak('assistant','is about.',clock+1500);
   await speak('user','Good.',clock+800);await rest();await speak('assistant','Thursday at two.',clock+900);await rest();

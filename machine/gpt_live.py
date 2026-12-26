@@ -223,8 +223,10 @@ def practice(config, voice, said):
 
 
 def begin(language):
-    """What makes the voice speak first, once the session is there."""
-    return 'Begin now, in %s: say in a few words that this is a practice run, then ask your first question.' % names([language])
+    """What makes the voice speak first, once the session is there. That someone waits and the first words themselves: measured,
+    its first sound came after 1.6 seconds instead of 2.8 (medians of 7) when only told to begin."""
+    return ('The other person has joined and waits for you to speak. Say at once, in %s: “Practice run.” Then ask your first question.'
+            % names([language]))
 
 
 def pieces(text, size=PIECE):
