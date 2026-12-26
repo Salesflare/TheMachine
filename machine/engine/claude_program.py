@@ -318,8 +318,6 @@ class Turn:
         self.timer = threading.Timer(told['seconds'], self.end, ('timed_out',))
         self.timer.daemon = True
         self.timer.start()
-        images = told.get('images') or []
-        self.keep([{'type': 'message', 'role': 'user', 'text': told['message'], **({'images': len(images)} if images else {})}])
         threading.Thread(target=self.read, name='claude-run', daemon=True).start()
         self.speak()
 
@@ -331,9 +329,12 @@ class Turn:
         with self.lock, contextlib.suppress(OSError, ValueError):  # it ended at once: read() says so
             if self.ended:
                 return
+            self.write(first)
+            if not self.spoken:  # it has them now; not a second time for a session it couldn't go on with
+                self.keep([{'type': 'message', 'role': 'user', 'text': told['message'], **({'images': len(images)} if images else {})}])
             self.spoken = True
-            for content in (first, *self.words):
-                self.write(content)
+            for words in self.words:
+                self.write(words)
 
     def write(self, content):
         self.proc.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': content}}) + '\n')

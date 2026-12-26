@@ -20,6 +20,9 @@ A_NOTE = 'It is a Change note, as one in latest_feedback. The rules for one:\n'
 GONE_OUT = 'Already out, and not to be taken back; say so where it matters: {}.'
 
 
+ID = 'decision_id: {}\n'  # before the words of each; a run taken up again finds in its transcript which it has
+
+
 def on(config):
     return feature_flags.on(config, FLAG) and run_record.on(config)
 
@@ -87,7 +90,7 @@ def gone_out(db, job_id):
 def words(ident, text, out=(), rules=''):
     asked = talk_live.RELAY_NOTE if ident.startswith(talk_live.RELAY_PREFIX) else ''  # the voice waits for the answer
     # its id as in a start's latest_feedback: without it a run that keeps a fact from it asked `status` for it first
-    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, rules, f'decision_id: {ident}', text)))
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, rules, ID.format(ident) + text)))
 
 
 def states(db, config, suggestion_id):

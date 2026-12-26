@@ -209,6 +209,7 @@ class Runner:
         run.connect = self.app.store.connect
         run.kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
         run.before = run.kept.items()
+        run.unheard = lambda: self.unheard(run)
         return run
 
     def start(self, request):
@@ -292,8 +293,11 @@ class Runner:
             out = steering.gone_out(db, run.job) if left else ()
         if not left:
             return []
-        rules = self.app.rules_for_a_note('\n'.join([run.message, *run.told_now.values(), *(i.get('text') or '' for i in run.kept.items())]))
-        new = {}
+        had = '\n'.join(i.get('text') or '' for i in run.kept.items() if i.get('role') == 'user')
+        rules, new = self.app.rules_for_a_note('\n'.join([run.message, *run.told_now.values(), had])), {}
+        if there := [ident for ident, _ in left if steering.ID.format(ident) in had]:  # asked with it, and ended before that was written down
+            self.has_read(run, there)
+            left = [one for one in left if one[0] not in there]
         for ident, text in left:
             new[ident] = codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out, rules))
             rules = ''
@@ -306,12 +310,22 @@ class Runner:
         with run.telling:
             read = [ident for ident, text in run.told_now.items() if text in texts]
             if read:
-                run.held = None  # a save held back from before is not what they asked for any more
-                with self.app.store.connect() as db:
-                    for ident in read:
-                        steering.read(db, run.job, ident, self.now().isoformat())
-                        del run.told_now[ident]
-                LOG.info('engine run read %d new message(s) of the owner', len(read))
+                self.has_read(run, read)
+
+    def has_read(self, run, read):
+        run.held = None  # a save held back from before is not what they asked for any more
+        with self.app.store.connect() as db:
+            for ident in read:
+                steering.read(db, run.job, ident, self.now().isoformat())
+                run.told_now.pop(ident, None)
+        LOG.info('engine run read %d new message(s) of the owner', len(read))
+
+    def unheard(self, run):
+        """Why this run changes nothing more now, asked between the steps of one call; '' for one that hears nothing or has read it all."""
+        if not run.hears:
+            return ''
+        with self.app.store.connect() as db:
+            return steering.refusal(db, run.job, True, False)
 
     def told(self, run, way):
         """A route as the engine gets it, with what this run is for and whether a tool or a message may show its model a picture."""

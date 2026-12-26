@@ -298,6 +298,16 @@ class Pages(unittest.TestCase):
         self.assertNotIn('not done:', said)
         self.assertIn('pressed;', said)
 
+    def test_a_batch_stops_when_the_owner_says_something(self):
+        self.open('/plain')
+        press, asked = {'kind': 'click', 'ref': self.ref('Press')}, []
+        self.b.unheard = lambda: asked.append(1) or ('Read it first.' if len(asked) > 1 else '')
+        said = self.act('batch', actions=[press] * 4)
+        self.assertIn('Stopped before step 3 of 4. Read it first.', said)
+        self.assertEqual(len(asked), 2)
+        self.b.unheard = lambda: 'Read it first.'  # one step alone: the gate has asked
+        self.assertIn('Done.', self.act('click', ref=press['ref']))
+
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])

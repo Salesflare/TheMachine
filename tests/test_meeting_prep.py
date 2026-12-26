@@ -489,6 +489,8 @@ class MeetingPrep(unittest.TestCase):
             self.store.prepare(made, 'x', job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True, send_now=True)
         before = self.cards()[0]['body']
         body = before.replace('The pilot plan; decide on the start date.', 'The pilot plan; they lean to Initech, so bring what sets us apart.')
+        with patch.object(self.store, 'config', {**(self.store.config or {}), 'steering': True, 'own_transcript': True}), self.assertRaisesRegex(ValueError, 'said something new'):
+            self.store.prepare(made, body, job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True)  # their word came as it was saved (steering)
         saved = self.store.prepare(made, body, job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True)
         self.assertEqual(saved['status'], 'pending')
         card = self.cards()[0]

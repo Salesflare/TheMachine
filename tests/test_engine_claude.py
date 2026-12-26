@@ -262,6 +262,13 @@ class ClaudeTest(test_own_loop.Base):
         self.assertIn('Not Steven.', json.dumps(fake.asked[2]['messages'][-1]))
         self.assertEqual([i['text'] for i in self.kept() if i['type'] == 'message'], ['Do it', 'Only before March.', 'All done.', 'Not Steven.', 'Now for March.'])
 
+    def test_what_never_reached_the_program_is_not_kept_as_read(self):
+        """It ends as its first words are written: they can hold a message of the owner's, which then still waits."""
+        with mock.patch.object(claude_program.Turn, 'write', side_effect=BrokenPipeError):
+            done = self.go(FakeClaude(['All done.']), seconds=3)
+        self.assertNotEqual(done.status, 'ok')
+        self.assertEqual(self.kept(), [])
+
     def test_a_clean_save_ends_the_run_and_is_done_once(self):
         self.answers['prepare'] = {'status': 'prepared'}
         fake = FakeClaude([asks(1, 'prepare', body='x')], ['Too much.'])

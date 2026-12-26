@@ -301,6 +301,15 @@ def read(db, config, file_id):
     return _open(db, (folder(config) / row['id']).read_bytes()), row['mime'], row['name']
 
 
+def _another(path, data):
+    try:
+        return path.is_symlink() or path.read_bytes() != data
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
 def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, before=(), inline=True):
     """What a run gets of its message's files and of its to-do's own (a New to-do's): (Gateway attachments for the
     images, the prompt's lines about all of them). Each file gets a readable copy by its own name in the run's private
@@ -332,7 +341,7 @@ def for_run(db, config, decision_id, job_id, suggestion_id=None, fresh=True, bef
                 lines.append(f"- {r['name']}: this file is missing on this computer")
                 continue
             name, n = r['name'], 1
-            while name.lower() in names:  # two files of the same name keep both
+            while name.lower() in names or not inline and _another(target / name, data):  # two files of the same name keep both, also of two messages to one run
                 n += 1
                 stem, ext = os.path.splitext(r['name'])
                 name = f'{stem} ({n}){ext}'

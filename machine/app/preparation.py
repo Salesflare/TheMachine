@@ -1034,7 +1034,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 note_failed(db,current,result,'runtime_error',self.store.code_version,after='retry')
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
-            elif status in preparation_state.TERMINAL and steering.carry_on(db,self.config,job['suggestion_id'],job['job_id'],self.store.queue_preparation,now()):
+            elif status in preparation_state.TERMINAL and not own_sessions.unsure(db,job['job_id']) and steering.carry_on(db,self.config,job['suggestion_id'],job['job_id'],self.store.queue_preparation,now()):
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)

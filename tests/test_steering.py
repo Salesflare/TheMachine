@@ -5,10 +5,11 @@ import subprocess
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_unread_words
-from machine import talk_live
+from machine import chat_files, talk_live
 from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft
 from machine.engine.tools import browser
@@ -204,6 +205,72 @@ class IntoTheRun(Steered):
 
     def test_the_app_restarts_with_one_waiting(self):
         self.goes_down(whole=True)
+
+    def test_asked_with_it_and_down_before_that_was_written(self):
+        """The words are in the kept transcript, the note that they were read isn't: the run taken up again has them once."""
+        said, over = threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def down(handler, body):
+            said.set()
+            over.wait(20)
+            return [says('Nobody hears this.')]
+        app = self.todo(self.look(1, FIRST), down, *[self.notes_it] * 3)
+        with mock.patch.object(type(app.own_loop()), 'read_now', lambda *_: None):
+            self.steps(app, said.is_set)
+        self.assertEqual(self.steers(), ['waiting'])
+        app.own_loop().engine.proc.kill()
+        over.set()
+        self.to_the_end(app)
+        self.assertEqual(json.dumps(self.questions()[-1]['input']).count(FIRST), 1)
+        self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
+
+    def test_down_in_a_step_nobody_knows_the_end_of(self):
+        """A click that may have ordered something, their word right after it, and the app gone before the click's answer was kept:
+        the owner looks first, nothing is clicked again, and the next run has their word and knows of that step."""
+        ordered, down = [], threading.Event()
+
+        def browse(run, name, params):
+            ordered.append(params['ref'])
+            self.says_now(FIRST)
+            down.set()
+            gone.wait(20)
+            raise SystemExit  # its thread ends with the app
+        gone = threading.Event()
+        self.addCleanup(gone.set)
+        order = {'type': 'function_call', 'id': 'fc_1', 'call_id': 'call_1', 'name': 'browser', 'arguments': json.dumps({'action': 'click', 'ref': 'e1'})}
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([order], *[self.notes_it] * 3)
+            self.steps(app, down.is_set)
+            file = Path(app.config['openclaw_config'])
+            file.write_text(file.read_text().replace('40000', '200000'))  # Try again brings the whole start once more: room for both
+            old = app.own_loop()
+            old.hear = lambda *_: None
+            self.on = app = self.started(app.store)
+            old.engine.proc.kill()
+            self.steps(app, lambda: self.now(app)[0] not in ('running', 'starting'))
+            gone.set()
+        self.assertEqual((self.now(app)[0], len(self.questions()), run_record_unread(app, self.sid)[0][1]), ('blocked', 1, FIRST))
+        with app.store.connect() as db:
+            self.assertIn('cut off in the middle of its last step', db.execute('SELECT reason FROM preparations').fetchone()[0])
+        app.store.decide(self.sid, 'retry', '', 'again-1', 'owner')  # they looked, and tap Try again
+        self.to_the_end(app)
+        last = json.dumps(self.questions()[-1]['input'])
+        self.assertEqual((ordered, run_record_unread(app, self.sid)), (['e1'], []))
+        self.assertIn(FIRST, last.rsplit('latest_feedback, the owner', 1)[1][:400])
+        self.assertIn('Interrupted before its result was known. Check what is there now', last)
+
+    def test_two_files_of_the_same_name(self):
+        """Each message's files are put down when the run hears it: the second quote.pdf doesn't replace the first."""
+        app = self.todo(self.notes_it)
+        with app.store.connect() as db:
+            for n in (0, 1):
+                chat_files.save_bytes(db, app.config, self.sid, 'quote.pdf', b'%PDF-1.4 number ' + str(n).encode(), now())
+                db.execute('UPDATE chat_files SET decision_id=? WHERE decision_id IS NULL', (f'chat-{n}',))
+        lines = [app.message_files(f'chat-{n}', 'j1') for n in (0, 1, 0)]
+        paths = [line.split('- ', 1)[1].split(' (application')[0] for line in lines]
+        self.assertEqual([Path(p).read_bytes()[-1:] for p in paths], [b'0', b'1', b'0'])
+        self.assertEqual(paths[0], paths[2])  # the same one again: no copy
 
     def test_stop_keeps_it_for_the_next_run(self):
         def stopped(handler, body):

@@ -2032,6 +2032,7 @@ class DecisionsStore:
         no new notification (the owner is in its chat). Asked for later, it snoozes like any to-do."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            steering.before_save(db, self.config, job_id)
             job = db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             row = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if job and job['status'] == 'done' and job_id and job['job_id'] == job_id:
