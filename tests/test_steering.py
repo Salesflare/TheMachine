@@ -30,7 +30,9 @@ class Steered(test_unread_words.UnreadWords):
 
     def started(self, store):
         store.config['steering'] = self.flag
-        return super().started(store)
+        app = super().started(store)
+        app.own_loop().engine.deaths.clear()  # one engine for all tests here, and three killed in a row send work to OpenClaw
+        return app
 
     def todo(self, *steps):
         self.sent = []
@@ -46,17 +48,20 @@ class Steered(test_unread_words.UnreadWords):
             return [calls('events', n, ids=[1], account_ids=['all'])]
         return step
 
+    def questions(self):
+        """The run's own questions to the model; the app asks one without tools in between, or last (a check of a saved answer)."""
+        return [asked for asked in self.fake.asked if asked.get('tools')]
+
     def heard(self):
         """Per question to the model: the owner's words in it, in order."""
         out = []
-        for asked in self.fake.asked:
-            if asked.get('tools'):
-                text = json.dumps(asked['input'], ensure_ascii=False)
-                out.append([w for _, w in sorted((text.index(w), w) for w in dict.fromkeys(self.sent) if w in text)])
+        for asked in self.questions():
+            text = json.dumps(asked['input'], ensure_ascii=False)
+            out.append([w for _, w in sorted((text.index(w), w) for w in dict.fromkeys(self.sent) if w in text)])
         return out
 
     def results(self):
-        return [i['output'] for i in self.fake.asked[-1]['input'] if i.get('type') == 'function_call_output']
+        return [i['output'] for i in self.questions()[-1]['input'] if i.get('type') == 'function_call_output']
 
     def runs(self):
         with self.on.store.connect() as db:
@@ -76,7 +81,7 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual(self.heard(), [[], [], [FIRST, SECOND]])
         self.assertEqual((self.runs(), self.steers()), (['ok'], ['read', 'read']))
-        self.assertEqual(json.dumps(self.fake.asked[-1]['input'], ensure_ascii=False).count(steering.SAYS), 2)
+        self.assertEqual(json.dumps(self.questions()[-1]['input'], ensure_ascii=False).count(steering.SAYS), 2)
         with app.store.connect() as db:
             self.assertEqual(db.execute('SELECT decision_id FROM preparations').fetchone()[0], 'chat-1')
 
@@ -151,7 +156,7 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual(self.runs(), ['ok', 'ok'])
         self.assertEqual(self.heard()[-1], [FIRST])
-        self.assertIn('Nothing to save.', json.dumps(self.fake.asked[-1]['input']))  # the same session
+        self.assertIn('Nothing to save.', json.dumps(self.questions()[-1]['input']))  # the same session
         self.assertEqual(run_record_unread(app, self.sid), [])
 
     def test_five_in_a_row_are_read_in_order_each_once(self):
@@ -159,7 +164,7 @@ class IntoTheRun(Steered):
         app = self.todo(self.look(1), self.look(2, *words[:2]), self.look(3, words[2], press=False), self.look(4, *words[3:]), self.notes_it)
         self.to_the_end(app)
         self.assertEqual(self.heard()[-1], words)
-        last = json.dumps(self.fake.asked[-1]['input'])
+        last = json.dumps(self.questions()[-1]['input'])
         self.assertEqual([last.count(w) for w in words], [1] * 5)
         self.assertEqual((self.runs(), self.steers()), (['ok'], ['read'] * 5))
 
@@ -183,7 +188,7 @@ class IntoTheRun(Steered):
         over.set()
         self.to_the_end(app)
         self.assertEqual((self.runs(), self.steers()), (['ok'], ['read']))  # the same run, which went on
-        self.assertEqual([json.dumps(asked['input']).count(FIRST) for asked in self.fake.asked], [0, 0, 1])
+        self.assertEqual([json.dumps(asked['input']).count(FIRST) for asked in self.questions()], [0, 0, 1])
         self.assertEqual((sum(self.count_saves()), run_record_unread(app, self.sid)), (1, []))
 
     def test_the_engine_dies_with_one_waiting(self):
@@ -307,7 +312,7 @@ class IntoTheRun(Steered):
             app.own_loop().engine.proc.kill()
             over.set()
             self.to_the_end(app)
-        last = json.dumps(self.fake.asked[-1]['input'])
+        last = json.dumps(self.questions()[-1]['input'])
         self.assertEqual((ordered, last.count('ordered, number 17'), last.count(FIRST)), (['e1'], 1, 1))
         self.assertEqual((self.runs(), sum(self.count_saves()), run_record_unread(app, self.sid)), (['ok'], 1, []))
 
@@ -319,14 +324,14 @@ class IntoTheRun(Steered):
             return 503
         app = self.todo(self.look(1), busy, self.look(2), self.notes_it, self.notes_it)
         self.to_the_end(app)
-        self.assertEqual(json.dumps(self.fake.asked[-1]['input']).count(FIRST), 1)
+        self.assertEqual(json.dumps(self.questions()[-1]['input']).count(FIRST), 1)
         self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
 
     def test_what_went_out_meanwhile_is_said(self):
         app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)
         with mock.patch.object(steering, 'gone_out', lambda db, job: ['email to sam@example.com']):
             self.to_the_end(app)
-        self.assertIn('Already out, and not to be taken back', json.dumps(self.fake.asked[-1]['input']))
+        self.assertIn('Already out, and not to be taken back', json.dumps(self.questions()[-1]['input']))
 
 
 class NotIntoTheRun(Steered):
