@@ -77,6 +77,12 @@ def begun(whys, kind):
     return ' '.join([*(WHY[w] for w in whys[:2]), kind])
 
 
+def reason(why):
+    """WHY's key of the first reason in review_runs.agent_why, or None: a run that was not an agent turn, or a code since gone."""
+    first = (why or '').partition(' ')[0]
+    return next((key for key, code in WHY.items() if code == first), None)
+
+
 def refusal(error):
     """A refused finish_analysis as one code: the error's own (`refusal`), else by its type."""
     kept = getattr(error, 'refusal', None)
