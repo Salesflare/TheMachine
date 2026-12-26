@@ -134,27 +134,50 @@ quiet minutes.
 Only interactive owner prompts count as owner turns. System messages, injected context, attachments, and text
 marked as pasted are excluded. An unmarked quote or forwarded message inside a prompt is not proof of anything
 the owner promised or confirmed. Credentials, including multiline values and credential dumps, are removed from
-excerpts and titles before clipping. Codex replies contribute their final answer, as AI text. A private note becomes eligible when the owner has been
-quiet for 30 minutes or has kept talking for three hours. Background file writes do not reset the quiet period.
+excerpts and titles before clipping. Codex replies contribute their final answer, as AI text.
 
-Only the last seven days are eligible. New notes follow live signals in review. The reader saves up to 12 notes per
-tool per UTC day, newest eligible notes first, with at least three hours between updates to the same session. Notes
-that do not fit wait for the next UTC day while still in the window. A continuation updates the same event.
-For a large existing file, the reader checks its origin at the start, then reads at most the last 32 MiB at first.
-The note shows when the earlier part was shortened. The service log reports counts by skip reason when they change.
+What the owner sends while Claude Code is working is not a user row in its session file but an attachment row
+(`queued_command`). It counts only when the program marks it as a person's prompt (`commandMode` `prompt`, `origin`
+`human`): task notifications, messages of other agents and scheduled prompts are written the same way. What the AI answers
+to those is left out too, until the owner's next turn. A message with pictures (a row of up to 8 MiB) keeps its words.
+
+A private note becomes eligible when the owner has been quiet for 30 minutes, has kept talking for three hours, or has
+said enough to fill one (12 turns or 1,800 bytes). Background file writes do not reset the quiet period.
+
+A session file that changed in the last seven days is read whole once, from its beginning, and after that only what was
+added. It goes in pages of 2 MiB with a rest after each, at most 64 MiB every five minutes per tool, so memory stays small and
+a file of 3 GB takes about four hours. A long session becomes several notes: the first has the session's ID, the
+next ones `<id>:2`, `<id>:3` and so on, so none of the owner's words has to make room for later ones. A turn cut at 3,600
+characters, or AI answers that didn't fit, show as "Earlier parts were shortened".
+
+Claude Code takes rows out of a long session's file and writes it again, shorter. The checkpoint keeps a hash of the bytes
+before its place. When those changed, the reader finds its place back by time with a few small reads, and positions go on
+from the last one stored.
+
+Notes that are updated while the owner talks: up to 12 per tool per UTC day, newest first, at least three hours apart
+in one session. The rest waits. The service log reports counts by skip reason when they change.
+
+**What it costs.** Finding, cutting, cleaning, storing and searching use no AI model (search by meaning runs on this
+computer). A note whose newest turn is over a day old is stored as history: for search, never reviewed. A newer one goes along
+with a review of other signals. It never starts a review and never gets one of its own. The review reads at most 1,400
+characters of it: the owner's new words and the start of the AI's last answer. All notes together get at most 8,000
+tokens of review input a day (`REVIEW_DAY`), newest first; what doesn't fit stays search-only. The service log says what
+they added, next to the review's own usage line: `review part purpose=coding_chats notes= input= today= most=`. The count is an
+estimate at three characters a token, for one reading: a review with lookups sends its messages again with every step, mostly
+from the cache.
 
 All search and Ask use retained notes. Switching the reader off stops collection; it does not erase what is saved.
 For completion and promises, review needs the owner's own words. Fleet, Team Graph and Connected AIs do not read these notes;
 the existing Only you gate holds them out of knowledge exports unless the owner includes private material.
 Events and earlier versions use normal export, source deletion, and version retention. Maintainers can erase selected
-sessions with `Store.exclude_sources` and their session IDs, or clear a reader with `Store.clear_coding_chats`
+sessions with `Store.exclude_sources` and their session IDs (all notes of the session), or clear a reader with `Store.clear_coding_chats`
 using `coding-claude` or `coding-codex`. Erasure removes saved notes, earlier versions, and pending work together.
 The reader does not import an erased session again after it is turned off and on. A source clear also excludes
 sessions started at or before the clear, even if they have not been scanned.
 
 Checkpoints contain only byte positions, times, hashes, and fixed codes. The reader rereads uncommitted excerpts and
 labels from the original session file within its read limits. The next checkpoint write drops text from older
-checkpoints. The seven-day window is an import limit, not a retention setting.
+checkpoints. The seven days say which files are read, not how long notes are kept.
 
 ## Getting there from other computers
 
@@ -175,7 +198,7 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
      this Machine's own job sessions, which readers are on, when chats were cleared and which sessions were erased)
      and leaves those out there too: a reader turned off or an erased session is never read; titles and project
      names are scrubbed as here. It sends a session only once it is quiet or a part is due, as here, and rechecks
-     every 5 minutes for 40 minutes after the last hook. What still waits (a limit, a busy session) goes with the
+     every 5 minutes for 40 minutes after the last hook. It sends turns of the last seven days only. What still waits (a limit, a busy session) goes with the
      next hook after its time, and `upload.py status` shows it. While Upload coding chats is off it asks once an hour.
    - **Sending.** One record per session at a time through `upload_coding_chat`, each within 56 KB (the oldest turns
      go first, marked shortened). The Machine answers the outcome and the position it holds. The uploader keeps its

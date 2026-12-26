@@ -148,38 +148,215 @@ class CodingChats(unittest.TestCase):
         self.assertIn('AI: The quiet queue', row['body'])
         self.assertIn('Owner: Decide on a quiet queue.', row['body'])
 
-    def test_multi_gigabyte_tail_with_unfinished_line_and_background_writes(self):
-        path = self.write('codex', [meta(), codex('Skip the head of this file.')])
-        with path.open('r+b') as stream:
-            stream.seek(3 * 1024**3)
-            stream.write(b'\n')
-        recent = {**codex('Keep the tail of this file.'), 'timestamp': WHEN.isoformat()}
-        old = {**codex('Skip this expired turn.'), 'timestamp': OLD.isoformat()}
-        self.write('codex', [old, recent], append=True, mtime=NOW, partial=b'{"type":')
-        pages = []
-        read = reader.read_file
+    def queued(self, text, when=WHEN, origin='human', mode='prompt', **extra):
+        """What the owner types while Claude is working, as Claude Code 2.1.358 writes it."""
+        row = claude('', timestamp=when.isoformat())
+        row.pop('message')
+        return {**row, 'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': text, 'commandMode': mode,
+                                                            'origin': {'kind': origin}, **extra}}
+
+    def busy(self, start, hours, own=(), size=1500):
+        """A conversation that never goes quiet: a tool call and its result every minute, a notification and the AI's
+        answer to it every ten, and the owner's own turns ({minute: text}) in between, typed while it works."""
+        own = dict(own)
+        for minute in range(int(hours * 60)):
+            at = (start + dt.timedelta(minutes=minute)).isoformat()
+            yield claude('', timestamp=at, toolUseResult={'stdout': 'x' * size},
+                         message={'role': 'user', 'content': [{'type': 'tool_result', 'content': 'tool words'}]})
+            if minute % 10 == 5:
+                yield claude('<task-notification>agent words</task-notification>', timestamp=at, promptSource='system',
+                             turnOrigin='task_notification', origin={'kind': 'task-notification'})
+                yield self.queued('agent message', dt.datetime.fromisoformat(at), origin='peer')
+                yield claude('An answer to an agent.', 'assistant', timestamp=at)
+            if minute in own:
+                yield self.queued(own[minute], dt.datetime.fromisoformat(at))
+                yield claude('Answer to: ' + own[minute], 'assistant', timestamp=at)
+
+    def test_a_conversation_that_is_never_quiet_gives_the_owners_words(self):
+        start = NOW - dt.timedelta(days=3)
+        first = claude('Start of the made-up project.', timestamp=start.isoformat(), origin={'kind': 'human'}, promptSource='typed')
+        own = {m: f'Decision number {m} about the panel.' for m in range(30, 71 * 60, 53)}
+        self.write('claude', [first, *self.busy(start, 71, own)], mtime=NOW)
+        for hours in (0, 1, 4):  # the last few turns wait three hours after the note before
+            self.run_pass('claude', NOW + dt.timedelta(hours=hours))
+        rows = self.rows('claude')
+        text = ' '.join(r['body'] for r in rows)
+        for minute in own:
+            self.assertEqual(text.count(f'Owner: Decision number {minute} about'), 1)
+        self.assertIn('Start of the made-up project.', text)
+        for never in ('agent', 'tool words', 'notification', 'shortened'):
+            self.assertNotIn(never, text)
+        self.assertEqual({r['source_id'].partition(':')[0] for r in rows}, {SID})
+        self.assertGreater(len(rows), 2)
+        with self.store.connect() as db:
+            states = db.execute("SELECT history,analyzed_version=version,occurred_at<? FROM events", ((NOW - dt.timedelta(days=1)).isoformat(),)).fetchall()
+        self.assertTrue(all(tuple(r) in ((1, 1, 1), (0, 0, 0)) for r in states), [tuple(r) for r in states])
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=5)), {})
+        with self.store.connect() as db:  # the session's id stands for all its notes
+            self.store.exclude_sources(db, 'coding-claude', [SID])
+        self.assertEqual(self.rows('claude'), [])
+        self.write('claude', [self.queued('Not after it was erased.')], append=True, mtime=NOW)
+        self.run_pass('claude', NOW + dt.timedelta(hours=9))
+        self.assertEqual(self.rows('claude'), [])
+
+    def test_no_turn_is_lost_or_doubled_over_many_notes(self):
+        for protect in (False, True):
+            self.store = Store(self.root / f'many-{protect}.sqlite', protect=protect)
+            self.store.config = self.config
+            start = NOW - dt.timedelta(days=40)
+            when = [start + dt.timedelta(hours=8 * n) for n in range(100)]
+            self.write('claude', [claude(f'Choice {n:03} ' + 'with some words ' * (n % 40), timestamp=at.isoformat()) for n, at in enumerate(when)], mtime=NOW)
+            for hours in range(0, 12, 4):
+                self.run_pass('claude', NOW + dt.timedelta(hours=hours))
+            text = ' '.join(r['body'] for r in self.store.events(['coding-claude'], limit=200))
+            self.assertEqual({n: c for n in range(100) if (c := text.count(f'Choice {n:03}')) != 1}, {})
+            self.assertNotIn('shortened', text)
+
+    def test_only_a_persons_queued_message_counts(self):
+        self.write('claude', [claude('Please begin.'), self.queued('The blue one.'),
+                              self.queued([{'type': 'text', 'text': 'With a picture.'}, {'type': 'image', 'source': {'data': 'AAAA'}}]),
+                              self.queued('Never from a peer.', origin='peer'), self.queued('Never without origin.', origin=None),
+                              self.queued('Never a notification.', mode='task-notification'),
+                              self.queued('Never scheduled.', scheduledTaskId='1'), {**self.queued('Never meta.'), 'isMeta': True},
+                              {**self.queued('Never of another session.'), 'sessionId': SID2},
+                              claude('[Request interrupted by user for tool use]', rowSource='harness'),
+                              claude('Never a schedule.', promptSource='system', scheduledTaskId='1', isMeta=True)])
+        self.assertEqual(self.run_pass('claude'), {'stored': 1})
+        body = self.rows('claude')[0]['body']
+        self.assertIn('Owner: The blue one.', body)
+        self.assertIn('Owner: With a picture.', body)
+        self.assertNotIn('Never', body)
+        self.assertNotIn('interrupted', body)
+
+    def test_text_the_program_marks_as_pasted_is_left_out(self):
+        pasted = '<pasted_content id="dd84">\nfrom somebody else </pasted_content>\nstill theirs\n</pasted_content id="dd84">'
+        self.write('claude', [claude('Before.\n' + pasted + '\nMy own line.'), self.queued(pasted + '\nAlso mine.')])
+        self.run_pass('claude')
+        body = self.rows('claude')[0]['body']
+        for own in ('Before.', 'My own line.', 'Also mine.'):
+            self.assertIn(own, body)
+        for theirs in ('somebody else', 'still theirs', 'pasted_content'):
+            self.assertNotIn(theirs, body)
+
+    def test_a_message_with_a_large_picture_keeps_its_words(self):
+        picture = {'type': 'image', 'source': {'type': 'base64', 'data': 'A' * 3 * 1024 * 1024}}
+        row = claude('')
+        row['message']['content'] = [picture, {'type': 'text', 'text': 'Make this panel wider.'}]
+        self.write('claude', [claude('Look at this.'), row,
+                              claude('', toolUseResult={'n': 1}, message={'role': 'user', 'content': [{'type': 'tool_result', 'content': 'y' * 400_000}]})])
+        self.run_pass('claude')
+        self.assertIn('Owner: Make this panel wider.', self.rows('claude')[0]['body'])
+        self.assertNotIn('AAAA', self.rows('claude')[0]['body'])
+
+    def test_a_session_file_that_was_written_again_shorter_goes_on(self):
+        filler = [claude('x' * 900, toolUseResult={'n': n}) for n in range(3000)]
+        path = self.write('claude', [claude('The first decision.'), *filler])
+        self.run_pass('claude')
+        self.review('claude')
+        held = json.loads(json.dumps(self.rows('claude')[0]['metadata']))['coding_position']
+        later = NOW + dt.timedelta(hours=1)
+        # Claude Code took the tool results out of its own file, and the conversation went on
+        self.write('claude', [claude('The first decision.'), *filler[:20], claude('The second decision.', timestamp=later.isoformat())], mtime=later)
+        self.assertLess(path.stat().st_size, held)
+        self.assertEqual(self.run_pass('claude', later + dt.timedelta(hours=3)), {'rewritten': 1, 'stored': 1})
+        self.review('claude')
+        row, = self.rows('claude')
+        self.assertEqual(row['body'].count('The first decision.'), 1)
+        self.assertIn('The second decision.', row['body'])
+        self.assertGreater(row['metadata']['coding_position'], held)
+        after = later + dt.timedelta(hours=4)
+        self.write('claude', [claude('The third decision.', timestamp=after.isoformat())], append=True, mtime=after)
+        self.assertEqual(self.run_pass('claude', after + dt.timedelta(hours=3)), {'stored': 1})
+        self.assertIn('The third decision.', self.rows('claude')[0]['body'])
+
+    def test_a_session_an_earlier_version_gave_up_on_is_read_again(self):
+        path = self.write('claude', [claude('The first decision.')])
+        self.run_pass('claude')
+        self.review('claude')
+        state = self.store.checkpoint('coding-claude')
+        state['scan'] = {reader.file_key(path): {'skip': 'rewritten'}}
+        self.store.commit_page('coding-claude', state, [], record_sync=False)
+        self.write('claude', [claude('The second decision.')], append=True)
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=3)), {'stored': 1})
+        body = ' '.join(r['body'] for r in self.rows('claude'))
+        self.assertEqual((body.count('The first decision.'), body.count('The second decision.')), (1, 1))
+
+    def test_a_long_file_is_read_whole_once_in_pieces(self):
+        old = claude('An early decision.', timestamp=OLD.isoformat())
+        path = self.write('claude', [old], mtime=NOW)
+        with path.open('ab') as stream:
+            row = json.dumps(claude('z' * 9000, toolUseResult={'n': 1})).encode() + b'\n'
+            for _ in range(80):
+                stream.write(row * 110)  # about 80 MiB
+        self.write('claude', [claude('A decision of today.')], append=True, mtime=NOW, partial=b'{"type":')
+        pages, read = [], reader.read_file
 
         def observe(*args, **kwargs):
             result = read(*args, **kwargs)
             pages.append(result[2])
             return result
 
-        with patch.object(reader, 'read_file', side_effect=observe):
-            self.assertEqual(self.run_pass('codex'), {'advanced': 1})
-            key = reader.file_key(path)
-            scan = self.store.checkpoint('coding-codex')['scan'][key]
-            self.assertGreaterEqual(scan['pos'], path.stat().st_size - 32 * 1024**2)
-            self.write('codex', [], append=True, mtime=NOW, partial=b'"token_usage_record"}\n')
-            for _ in range(18):
-                if self.run_pass('codex').get('stored'):
-                    break
+        with patch.object(reader, 'read_file', side_effect=observe), patch.object(reader.time, 'sleep') as rest:
+            self.assertEqual(self.run_pass('claude'), {'advanced': 1})
+            self.assertLessEqual(sum(pages), reader.PASS_BYTES)
+            self.assertTrue(rest.called)
+            self.write('claude', [], append=True, mtime=NOW, partial=b'"mode"}\n')
+            self.run_pass('claude', NOW + dt.timedelta(minutes=5))
         self.assertLessEqual(max(pages), reader.FILE_BYTES)
-        self.assertLessEqual(sum(pages), 33 * 1024**2)
-        row, = self.rows('codex')
-        self.assertIn('Keep the tail', row['body'])
-        self.assertNotIn('Skip', row['body'])
-        self.assertTrue(row['metadata']['shortened'])
-        self.assertEqual(row['occurred_at'], WHEN.isoformat())
+        self.assertLess(sum(pages), path.stat().st_size + 3 * reader.LINE_BYTES)
+        text = ' '.join(r['body'] for r in self.rows('claude'))
+        self.assertIn('An early decision.', text)
+        self.assertIn('A decision of today.', text)
+        self.assertNotIn('zzz', text)
+
+    def test_a_place_in_a_long_file_is_found_by_time(self):
+        self.write('claude', [claude('t' * 2000, timestamp=(NOW - dt.timedelta(minutes=9000 - n)).isoformat()) for n in range(9000)], mtime=NOW)
+        path = self.path('claude')
+        size, wanted = path.stat().st_size, NOW - dt.timedelta(minutes=3000)
+        with path.open('rb') as stream:
+            place, used = reader._place(stream, size, wanted.isoformat())
+        exact = size * 6000 / 9000
+        self.assertLess(place, exact)
+        self.assertGreater(place, exact - 3 * reader.PLACE_BYTES)
+        self.assertLess(used, reader.PLACE_BYTES)
+
+    def test_more_files_than_places_are_not_read_again_and_again(self):
+        with patch.object(coding_chats, 'CURSORS_MAX', 5):
+            for n in range(9):
+                sid = f'{100+n:08x}' + SID[8:]
+                self.write('claude', [claude('A scripted run.', sid=sid, entrypoint='sdk-cli')], sid=sid, mtime=WHEN - dt.timedelta(seconds=n))
+            self.assertEqual(self.run_pass('claude'), {'program': 5})
+            self.assertEqual(self.run_pass('claude'), {})
+
+    def test_reviews_read_a_little_within_a_daily_budget(self):
+        self.assertLessEqual(coding_chats.REVIEW_DAY, 8000)
+        words = 'My own choice for this panel is the wide one, because the narrow one hides the title. '
+        for n in range(12):
+            sid = f'{100+n:08x}' + SID[8:]
+            at = WHEN - dt.timedelta(minutes=n)
+            self.write('claude', [claude(words * 20, sid=sid, timestamp=at.isoformat()), claude('The answer. ' * 80, 'assistant', sid=sid, timestamp=at.isoformat())],
+                       sid=sid, mtime=at)
+        self.run_pass('claude')
+        self.assertEqual(len(self.rows('claude')), 12)
+        self.store.commit_page('live', {}, [], record_sync=False)
+        self.assertEqual(self.store.begin_analysis(['coding-claude', 'live'])['events'], [])  # never a review of its own
+        total, seen = 0, []
+        with patch.object(coding_chats, 'REVIEW_DAY', 2000), self.assertLogs('personal-assistant', 'INFO') as log:
+            for n in range(3):
+                self.store.commit_page('live', {}, [dict(account_id='live', kind='owner.card', source_id=f'live{n}', title='Live signal', body='An item',
+                                                         occurred_at=now(), metadata={}, deleted=False)])
+                claim = self.store.begin_analysis(['coding-claude', 'live'])
+                notes = [e for e in claim['events'] if e['account_id'] == 'coding-claude']
+                seen += notes
+                total += sum(len(json.dumps(e)) for e in notes) // 3
+                self.store.finish_analysis(claim['analysis_id'], released_ids=[])
+        self.assertIn(len(seen), range(2, 5))
+        self.assertLessEqual(total, 2000 * 1.15)
+        self.assertEqual(sum('purpose=coding_chats' in line for line in log.output), 1)
+        for e in seen:
+            self.assertLess(len(e['body']), 1500)
+            self.assertNotIn('coding_position', json.dumps(e))
+            self.assertNotIn('body_clipped', e)
 
     def test_unknown_rows_and_malformed_json_do_not_hide_known_turns(self):
         self.write('claude', [{'type': 'api-request'}, {'type': 'bridge-session'}], partial=b'not json\n')

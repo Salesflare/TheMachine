@@ -384,11 +384,11 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
     omit = kinds.KINDS.get(row['kind'], {}).get('apart', ())
-    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'
+    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns' and not (brief and k.startswith('coding_'))
                                                   and not (k == 'end_at' and row['kind'] == 'calendar.event')})  # its end is below, in the owner's time
     if row['kind'] in kinds.CODING_SESSIONS:
-        from machine.sources.coding_chats import new_turns, note_body
-        text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')), metadata.get('coding_remote', False))
+        from machine.sources.coding_chats import for_review, new_turns, note_body
+        text = for_review(metadata) if brief else note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')), metadata.get('coding_remote', False))
     else:
         caption = message_view.chat_caption(row['kind'], row['body'], metadata)
         text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
@@ -994,6 +994,7 @@ class ReviewStore:
         was), or SETTLED when it closed an earlier claim, committed, and the choice starts from there. held: under the
         write lock from the start. Stopped anywhere before its one write, nothing is claimed and every signal waits as
         before; after it, the claim is a running one like any other (retryable, or stale after an hour)."""
+        from machine.sources import coding_chats
         from machine.sources.coding_chats import ACCOUNT_IDS
         accounts = list(dict.fromkeys(accounts))
         coding = [a for a in accounts if a in ACCOUNT_IDS]
@@ -1099,11 +1100,13 @@ class ReviewStore:
                 # set-aside messages' one more look after them, oldest first, as before
                 rows = self.likely_first(db, rows) + last_look
             room = max(0, limit + len(last_look) - len(rows))
-            if coding and room and not quick:
-                rows += [dict(r) for r in db.execute(  # never an uploaded one (coding_remote): recall and search only
+            if coding and room and not quick and (rows or not live):  # they go along with a review, never start a call of their own
+                current = dt.datetime.fromisoformat(now())
+                fresh = (current - dt.timedelta(seconds=coding_chats.FRESH)).isoformat()
+                rows += coding_chats.within_budget(db, [dict(r) for r in db.execute(  # never an uploaded one (coding_remote): recall and search only
                     'SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND analyzed_version<version '
-                    'AND deferrals<? AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?',
-                    (encoded(coding), SET_ASIDE_AFTER, since, min(room, 8))) if not json.loads(r['metadata']).get('coding_remote')]
+                    'AND deferrals<? AND deleted=0 AND history=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?',
+                    (encoded(coding), SET_ASIDE_AFTER, max(since, fresh), min(room, 8))) if not json.loads(r['metadata']).get('coding_remote')], current)
             if not rows and not (owner_run and project_next.claimed(db, owner_run, now())):
                 return {'events': [], 'analysis_id': None}
             analysis_id = uuid.uuid4().hex
@@ -1112,6 +1115,9 @@ class ReviewStore:
                 return CHANGED
             db.execute('INSERT INTO analyses(id,started_at,items,status,owner_session,owner_run,resumed_from) VALUES(?,?,?,?,?,?,?)',
                        (analysis_id, now(), encoded(items), 'running', owner_session, owner_run, recovered_from))
+            if notes := [i['coding'] for i in items if i.get('coding')]:  # what they add to this review's input, next to its own line
+                LOG.info('review part purpose=coding_chats notes=%s input=%s today=%s most=%s', len(notes), sum(notes),
+                         coding_chats.spent(db, dt.datetime.fromisoformat(now())), coding_chats.REVIEW_DAY)
             # Work ready on arrival: before the first draft prepared ahead, the quick first look's first signal is the
             # one who has waited longest on the owner (most_promising); its to-do goes first and comes drafted
             first = {}
@@ -1702,6 +1708,7 @@ class ReviewStore:
 
     def review_claim(self, rows):
         """Page the claim once, so every later page read returns the same signals."""
+        from machine.sources import coding_chats
         with self.connect() as db:
             rows = slack_named(db, [dict(r) for r in rows])
         shown = {}
@@ -1731,6 +1738,7 @@ class ReviewStore:
         page_of = {view['id']: n for n, page in enumerate(pages) for view in page}
         brief = {view['id'] for page in pages for view in page if view.get('title_only')}
         return [{'id': r['id'], 'version': r['version'], 'page': page_of[r['id']], **({'brief': 1} if r['id'] in brief else {}),
+                 **({'coding': coding_chats.review_tokens(r)} if r['kind'] in kinds.CODING_SESSIONS else {}),
                  **({'with': within[r['id']]} if r['id'] in within else {}),
                  **({'waits': waits[r['id']]['card_id']} if r['id'] in waits else {})} for r in rows], pages
 

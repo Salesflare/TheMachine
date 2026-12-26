@@ -28,7 +28,6 @@ from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_plain
-from machine.sources import coding_chats
 from machine.store import message_view, review_wait, review_whys
 import timeutil
 from machine.sources import whatsapp_images
@@ -408,7 +407,7 @@ def run(check, app):
         if not (app.config.get('review_worker') or {}).get('enabled'):
             return
         with app.store.connect() as db:
-            new = waiting(db, review_wait.connected(app.config.get('accounts'), coding_chats.account_ids(app.config, app.store)))
+            new = waiting(db, review_wait.connected(app.config.get('accounts')))
         if not new:
             return
         asked = time.time()

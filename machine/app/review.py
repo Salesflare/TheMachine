@@ -1074,7 +1074,7 @@ class ReviewApp:
 
     def review_waiting(self, db):
         """How many signals wait for a review, and the sources whose signals count (review_wait.connected)."""
-        sources = review_wait.connected(self.config.get('accounts'), coding_chats.account_ids(self.config, self.store))
+        sources = review_wait.connected(self.config.get('accounts'))
         return db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND {review_wait.CONNECTED}',
                           (SET_ASIDE_AFTER, sources)).fetchone()[0], sources
 
