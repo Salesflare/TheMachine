@@ -35,7 +35,7 @@ from machine.text import encoded
 from machine import notify
 from machine import security_levels
 from machine.todos import still_needed
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError

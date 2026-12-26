@@ -21,7 +21,7 @@ from machine import grant_history
 import machine.main as machine_main
 import onboarding
 from machine import security_levels
-import team_learnings
+from machine.learning import team_learnings
 from machine import work_removal
 from machine.app import card_chat
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.fleet import core as fleet
-import support
+from machine.setup import support
 from test_device_connect import fleet_with
 import machine.actions as machine_actions
 import machine.main as machine_main

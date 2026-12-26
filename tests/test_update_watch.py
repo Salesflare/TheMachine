@@ -9,7 +9,7 @@ import types
 import unittest
 from pathlib import Path
 
-import error_feed
+from machine import error_feed
 import machine.main as machine_main
 from machine import update_watch
 from machine.app.workers import WorkersApp

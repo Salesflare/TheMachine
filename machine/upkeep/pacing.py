@@ -15,7 +15,7 @@ import contextlib
 import datetime as dt
 import time
 
-import error_feed
+from machine import error_feed
 import timeutil
 
 SCHEMA = '''

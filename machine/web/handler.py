@@ -137,7 +137,7 @@ class UnreadableRequest(ValueError):
 def unmarked_error(store, action, error):
     """A ValueError that isn't an OwnerError (machine/owner_error.py) reached the dashboard: a bug, a request the page
     shouldn't have sent, or an owner message still raised as a plain ValueError. Report only for now: the owner still
-    sees its text, and this logs it and counts it for the error reports (error_feed.py), so a missed owner message shows
+    sees its text, and this logs it and counts it for the error reports (machine/error_feed.py), so a missed owner message shows
     up before only OwnerError text reaches the owner."""
     try:
         LOG.warning('action error is no OwnerError action=%s error=%s where=%s message=%s', action, type(error).__name__,

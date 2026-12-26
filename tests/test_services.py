@@ -61,7 +61,7 @@ SERVICE_LISTS = {
     'machine/shared_graph/core.py': 2,
     'machine/shared_graph/photos.py': 1,
     'machine/sources/reading.py': 1,
-    'team_learnings.py': 1,
+    'machine/learning/team_learnings.py': 1,
     'machine/work_or_personal.py': 1,
     'dashboard/connections-cards.js': 2,
     'dashboard/events-message.js': 1,

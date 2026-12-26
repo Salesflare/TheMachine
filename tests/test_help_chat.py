@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from machine.help import chat as help_chat  # noqa: E402
 from machine import openclaw_cli  # noqa: E402
-import support  # noqa: E402
+from machine.setup import support  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main
 

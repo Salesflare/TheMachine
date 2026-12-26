@@ -1,4 +1,4 @@
-"""Learnings for The Machine team (team_learnings.py): at most once a day one turn distils what the Machine learned into a
+"""Learnings for The Machine team (machine/learning/team_learnings.py): at most once a day one turn distils what the Machine learned into a
 few general learnings, the service strips anything personal, and the owner is asked. Nothing goes without their Send
 on exactly what they saw; an error log only when ticked; sealed for the team's key and signed by a key for learnings
 only, never the Machine's Network identity. The Network is a stand-in here: nothing is sent anywhere."""
@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.fleet import network_crypto as nc
-import team_learnings as tl
+from machine.learning import team_learnings as tl
 from seams import patch_everywhere  # noqa: E402
 
 PINNED = tl.TEAM_KEY_FINGERPRINT  # as shipped: empty until the team key is made, then its fingerprint

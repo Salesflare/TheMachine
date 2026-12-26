@@ -25,7 +25,7 @@ from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings, newest
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.runs import experience
 from machine.runs import quotes_left
 from machine.people import follow_ups
@@ -85,7 +85,7 @@ import retention
 from machine import talk_live
 from machine.fleet import task_pages
 from machine.todos import task_sync
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import now
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
@@ -576,8 +576,8 @@ class StoreCore:
             db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (machine/fleet/task_pages.py)
             db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (machine/fleet/meet_link.py), sealed at rest
             handoff_mail.ensure(db)  # handoffs by email and their take links (machine/fleet/handoff_mail.py)
-            team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
-            error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
+            team_learnings.ensure(db)  # learnings for The Machine team (machine/learning/team_learnings.py), with their use cases
+            error_feed.ensure(db)  # error reports for The Machine team: signatures only (machine/error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)

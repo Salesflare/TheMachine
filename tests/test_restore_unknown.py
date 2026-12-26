@@ -13,7 +13,7 @@ from machine.fleet import core as fleet
 import help_topics
 import onboarding
 from machine import security_levels
-import team_learnings
+from machine.learning import team_learnings
 
 from test_backup import Machine
 

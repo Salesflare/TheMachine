@@ -29,7 +29,7 @@ LEVELS = ('standard', 'careful')
 OWN = {
     'notify_text': ('on', 'off'),       # card text in phone notifications
     'save_logins': ('on', 'off'),       # "Save for next time" offered when signing in to a site
-    'learnings': ('on', 'off'),         # Offer to share learnings (team_learnings.py)
+    'learnings': ('on', 'off'),         # Offer to share learnings (machine/learning/team_learnings.py)
     'people_lookup': ('on', 'off'),     # Look up work contacts (machine/sources/enrichment.py)
     'help_topics': ('on', 'off'),       # Share what Help is asked (help_topics.py)
     'meet_asks': ('freebusy', 'off'),   # What other Machines may ask mine: free/busy for scheduling (machine/fleet/meet.py)

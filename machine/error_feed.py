@@ -39,6 +39,8 @@ import uuid
 from error_words import (DOMAIN, SAFE_CODES, SAFE_TYPES, SAFE_WORDS, SERVICES, SHAPE, TYPE_NAME, TYPES, WORDS,  # noqa: F401
                          safe_word)
 
+LAYER = 0  # a signature of each error, kept and counted (a leaf)
+
 SOURCES = ('service', 'dashboard', 'sw', 'api', 'job', 'review', 'sync')
 MAX_SIGNATURES = 300
 BATCH = 50
@@ -151,8 +153,8 @@ def normalize(message, names=()):
     text = ' '.join(str(message or '').split())[:2000]
     if not text:
         return ''
-    import support  # the support bundle's redaction first: tokens, keys, long hex, addresses
-    text = support.scrub(text)
+    from machine import scrub  # the support bundle's redaction first: tokens, keys, long hex, addresses
+    text = scrub.scrub(text)
     for pattern, replace in SECRETISH:
         text = pattern.sub(replace, text)
     text = HTTP_STATUS.sub(lambda m: 'HTTP ' + http_reason(m.group(1)), text)
@@ -161,7 +163,7 @@ def normalize(message, names=()):
     text = DOMAIN.sub('<url>', text)
     text = QUOTED.sub(lambda m: f'"{q}"' if (q := next(g for g in m.groups() if g is not None)) in TYPES else '"…"', text)
     text = PATH.sub('<path>', text)
-    text = support.HOME.sub('<path>', text)
+    text = scrub.HOME.sub('<path>', text)
     text = UUID.sub('<id>', text)
     text = re.sub(r'<(?:jwt|bot-token|api-key|token|hex|secret|redacted)>|\[(?:redacted|email|number)\]', '<secret>', text)
     text = LONG.sub(lambda m: m.group(0) if PLAIN_CODE.fullmatch(m.group(0)) else '<secret>', text)

@@ -82,7 +82,7 @@ from machine.agents import codex_signin
 import chat_model
 from machine.runs import activity
 from machine.runs import activity_log
-import error_feed
+from machine import error_feed
 import mimetypes
 from machine import work_removal
 import retention
@@ -96,7 +96,7 @@ from machine.fleet import handoff_mail
 from machine.fleet import task_invites
 from machine.fleet import task_pages
 import help_topics
-import team_learnings
+from machine.learning import team_learnings
 from machine import authorship
 from machine.learning import corrections
 from machine.learning import loop as learning_loop

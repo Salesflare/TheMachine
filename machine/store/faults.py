@@ -1,10 +1,10 @@
 """The Store's faults (refactor, Store leftovers): The Machine's own errors counted per day and version, the error
-reports' signatures (error_feed.py), which faults are worth a signal, and closing a to-do about an error that stopped.
+reports' signatures (machine/error_feed.py), which faults are worth a signal, and closing a to-do about an error that stopped.
 Moved out of assistant.Store as is. A mixin of assistant.Store."""
 import datetime as dt
 import json
 
-import error_feed
+from machine import error_feed
 from machine.faults import FAULT_STEPS
 from machine import todo_states
 from machine.store import decision_rows, todo_moves
@@ -34,7 +34,7 @@ class FaultsStore:
             db.execute('DELETE FROM fault_versions WHERE day<?', ((dt.datetime.fromisoformat(stamp) - dt.timedelta(days=30)).date().isoformat(),))
 
     def record_error(self, source, kind, message, file, function, line=None):
-        """Count an error for the error reports (error_feed.py): a signature only. Never raises."""
+        """Count an error for the error reports (machine/error_feed.py): a signature only. Never raises."""
         try:
             with self.connect() as db:
                 return error_feed.record(db, source, kind, message, file, function, line, self.code_version)

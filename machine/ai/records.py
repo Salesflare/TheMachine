@@ -18,7 +18,7 @@ import datetime as dt
 import json
 
 import ai_access
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.people import crm_fields
 from machine.graph import doc_links
 from machine import forgotten_people

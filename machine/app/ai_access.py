@@ -26,7 +26,7 @@ import ai_access
 from machine.ai import apps as ai_apps
 from machine.ai import events as ai_events
 from machine.ai import experience as ai_experience
-import ai_learnings
+from machine.learning import ai_learnings
 from machine.ai import meetings as ai_meetings
 from machine.ai import reach as ai_reach
 from machine.ai import records as ai_records
@@ -1692,7 +1692,7 @@ class AiApp:
         self.routines_wake().set()
         return {**self.routine_facts(saved), 'note': 'Done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', saved['name'][:80]), write
 
-    # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
+    # ------------------------------------------------------------------ what the owner taught, and the brief (machine/learning/ai_learnings.py)
 
     def ai_tool_get_learnings(self, connection, args):
         limit = clamp_int(args.get('limit'), ai_learnings.LIMIT, ai_learnings.MOST)

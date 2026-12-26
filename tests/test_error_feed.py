@@ -1,4 +1,4 @@
-"""Error reports for The Machine team (error_feed.py): each error becomes a signature (type, normalized message, place
+"""Error reports for The Machine team (machine/error_feed.py): each error becomes a signature (type, normalized message, place
 in The Machine's own code, version, count), deduplicated and rate-limited here, sent in batches over the Network, and
 nothing at all once the owner turns it off. The Network is a stand-in here: nothing is sent anywhere."""
 import datetime as dt
@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 
 import agent_jobs
-import error_feed as ef
+from machine import error_feed as ef
 import machine.faults as machine_faults
 import machine.main as machine_main
 import machine.store.events as machine_store_events

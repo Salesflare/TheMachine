@@ -17,7 +17,7 @@ import urllib.request
 import uuid
 
 from machine.people import bounces
-import error_feed
+from machine import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
@@ -1060,7 +1060,7 @@ class EventsStore:
                 return
             retry_at = (dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=error.retry_after)).isoformat() if error.retry_after else None
             self.record_sync_activity(db, account, 'failed', error=str(error), retry_at=retry_at)
-            try:  # the error reports: the source's service and the error type, never the account (error_feed.py)
+            try:  # the error reports: the source's service and the error type, never the account (machine/error_feed.py)
                 service_name = str(service or '')
                 # A rate limit, the service's own 503 or a dropped connection is the service or the network saying
                 # "later": the sync waits and reads on. Only one that keeps a source from reading for a long run of
