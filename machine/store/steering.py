@@ -85,7 +85,8 @@ def gone_out(db, job_id):
 
 def words(ident, text, out=()):
     asked = talk_live.RELAY_NOTE if ident.startswith(talk_live.RELAY_PREFIX) else ''  # the voice waits for the answer
-    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, text)))
+    # its id as in a start's latest_feedback: without it a run that keeps a fact from it asked `status` for it first
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, f'decision_id: {ident}', text)))
 
 
 def states(db, config, suggestion_id):

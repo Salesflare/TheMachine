@@ -269,6 +269,9 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual({at: no or '' for at, no in why.items()}, {'before a word': NOT_SEEN, 'unread': NOT_SEEN, 'read': '', 'changed since': NOT_SEEN})
 
+    def test_it_comes_with_its_id(self):
+        self.assertIn('decision_id: chat-1\n' + FIRST, steering.words('chat-1', FIRST))
+
     def test_one_said_in_talk_is_answered_for_the_voice(self):
         self.assertIn(talk_live.RELAY_NOTE, steering.words('chat-talk-1', FIRST))
         self.assertNotIn(talk_live.RELAY_NOTE, steering.words('chat-1', FIRST))
