@@ -9,7 +9,7 @@
 .pg-card{padding:14px 18px 16px;border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--surface)}
 .pg-h{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 -8px 4px 0}.pg-card h3{flex:1;min-width:0;margin:0;font-size:var(--fs-md);font-weight:var(--fw-strong);overflow-wrap:anywhere}
 .pg-card h3 textarea{font:inherit;border-bottom:1px solid var(--c-accent)}
-#pages .pg-days,.pg-sub .pg-days{width:auto;min-height:30px;height:30px;margin:0;padding:0 22px 0 8px;border:0;background-color:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm);text-align:right;cursor:pointer}.pg-sub .pg-days{margin:0 5px 0 auto;background-position:right 2px center}.pg-days:hover{color:var(--text)}
+#pages .pg-days,.pg-sub .pg-days{width:auto;min-height:30px;height:30px;margin:0;padding:0 22px 0 8px;border:0;background-color:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm);text-align:right;cursor:pointer}.pg-sub .pg-days{margin:0 5px 0 auto;background-position:right 2px center}.pg-days:hover{color:var(--text)}.pg-sub .pg-board{max-width:55%;margin:0 0 0 -8px;text-align:left;text-overflow:ellipsis}
 .pg-text{display:flex;align-items:flex-start;gap:8px;padding:2px 11px 2px 0}.pg-text textarea,.pg-body .pg-write{font:400 1rem/1.6 var(--sans)}
 .pg-body .pg-write{min-height:44px;padding:6px 0}.pg-write::placeholder{color:var(--faint)}
 .pg-wants{display:grid;justify-items:start;gap:12px;padding:4px 0 8px;font-size:var(--fs-md)}.pg-wants p{margin:0}
