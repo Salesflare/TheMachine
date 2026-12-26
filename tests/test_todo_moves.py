@@ -24,6 +24,7 @@ class TodoMoves(unittest.TestCase):
         self.db = sqlite3.connect(':memory:')
         self.db.row_factory = sqlite3.Row
         self.addCleanup(self.db.close)
+        self.db.execute("CREATE TABLE action_jobs(id,suggestion_id,source,status,payload)")   # closing ends a step approved by voice
         self.db.execute("CREATE TABLE suggestions(id TEXT PRIMARY KEY,status TEXT NOT NULL DEFAULT 'pending',early INTEGER,"
                         'outcome TEXT,closed_from TEXT)')
         todo_moves.ensure(self.db)
