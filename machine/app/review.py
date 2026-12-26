@@ -1572,21 +1572,24 @@ class ReviewApp:
             more = plain and len(rows) > max(int(args.get('limit', 40)), 1)
             rows = rows[:max(int(args.get('limit', 40)), 1)] if more else rows
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
-            rest, first = {}, not (int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0))
+            left, rest, first = [], {}, not (int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0))
             if held is not None:  # what the run read already takes no place among the ones shown
                 total, shown, left = len(shown), shown[:most_rows], shown[most_rows:]
-                if rows and query and first:
-                    near = []
-                    if args.get('event_ids') is None and len(left) < words_rest.LISTED:  # every word was found: the nearest without them all
-                        with self.store.connect() as db:
-                            ids = words_rest.weaker(db, selected, query, rows, kinds)
-                        near = read_once(self.run_reads, args, readable(self.store.events(selected, event_ids=ids)), starts)[0] if ids else []
-                    out = {r['id'] for r in left}
-                    rest = words_rest.named(left, [r for r in rows if r['id'] not in out], self.store.owner_user_ids, min(most, answer_size.room(REVIEW_PAGE_CHARS)), near)
+            words = query if held is not None else asked if plain and not more else ''  # a plain search that found more than asked says so instead
+            if rows and words and first:
+                near = []
+                if args.get('event_ids') is None and len(left) < words_rest.LISTED:  # every word was found: the nearest without them all
+                    with self.store.connect() as db:
+                        ids = words_rest.weaker(db, selected, words, rows, kinds)
+                        near = self.store.events(selected, event_ids=ids, search_db=db) if ids else []
+                    near = read_once(self.run_reads, args, readable(near), starts)[0] if near else []
+                out = {r['id'] for r in left}
+                rest = words_rest.named(left, [r for r in rows if r['id'] not in out], self.store.owner_user_ids, min(most, answer_size.room(REVIEW_PAGE_CHARS)), near)
             result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
                                 owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most, beside=answer_size.size(rest) if rest else 0)
             if held is not None:
-                result = {**result, 'total': total, **rest}  # what the run read already is under already_read
+                result['total'] = total  # what the run read already is under already_read
+            result |= rest
             if more:
                 result['more_match'] = words_rest.MORE
             if by_id:  # not for a search: that would name ids this reader can't see

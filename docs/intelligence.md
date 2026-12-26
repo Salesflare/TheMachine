@@ -1058,7 +1058,7 @@ differently, the same topic in another source, an answer that already came in.
   already takes no place among the 12; `total` counts what is left without it. Where messages with every word are found, up
   to 8 more lines come under `some_words`: from the same mail thread or with some of the words in their title, never older
   than the oldest one found, the nearest titles first. They come from two quick lookups, not from ranking every match. A
-  search without `semantic` that reaches its limit says `more_match`. `account_ids:["all"]` searches
+  search without `semantic` names those too when it shows all it found; one that reaches its limit says `more_match`. `account_ids:["all"]` searches
   every account (for `events` and `related` only).
 - **Around a message, and by structure.** `assistant_signals read_around` (`account_ids`, `event_id`, `before` and
   `after` up to 10) gives the messages just before and after one in its conversation (a mail thread, a chat, a Slack
