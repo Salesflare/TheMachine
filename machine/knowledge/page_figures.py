@@ -134,7 +134,7 @@ def brand_source(service, account, brand, rows, several, asked=None):
     tables = {}
     main = metrics[first]
     main['series'] = dict(sorted(main['series'].items(), key=lambda s: (s[0] != brand, -s[1][-1][1])))
-    compared = [t('{}, average', main['name']), t('Against the period before')]
+    compared = [t('{}, average of the period', main['name']), t('Against the period before')]
     if len(main['series']) > 1:
         tables[prefix + 'brands'] = dict(name=t('Brands in AI answers'), columns=[t('Brand'), *compared], rows=lambda days: against(main, main['series'], days, brand), compares=True)
     if models:

@@ -63,7 +63,7 @@ class Numbers(unittest.TestCase):
                          [('AI visibility', 12.4, [2, 3]), ('Share of voice', 3.1, None), ('Citation rate', 6.2, None)])
         self.assertEqual((len(chart['days_shown']), chart['days_shown'][-1], [s['name'] for s in chart['series']]), (30, '2026-11-15', ['Example Tools', 'Rival One']))
         self.assertEqual((chart['change'], chart['starts'], chart['others']), ([12.4, 12.4, 30], None, ['Rival One', 'Rival Two']))
-        self.assertEqual(brands['columns'], ['Brand', 'AI visibility, average', 'Against the period before'])
+        self.assertEqual(brands['columns'], ['Brand', 'AI visibility, average of the period', 'Against the period before'])
         self.assertEqual([r[:2] for r in brands['rows']], [['Rival One', '30.0%'], ['Example Tools', '12.4%'], ['Rival Two', '5.0%']])
         self.assertEqual((cited['columns'], cited['rows']), (['Site', 'Answers citing it, last 30 days'], [['example.org', '24'], ['reviews.example', '9']]))
         self.assertEqual([(s['name'], s['state']) for s in page['services']], [('Rankshift', 'ok')])
@@ -255,7 +255,7 @@ class Lines(unittest.TestCase):
         page = dict(id='note:1', title='', days=30, blocks=[dict(key='b1', type='table', table='rankshift/Lumen/models'), dict(key='b2', type='table', table='rankshift/Lumen/brands'),
                                                             dict(key='b3', type='chart', metric='rankshift/Lumen/visibility', **{'with': ['Oak'], 'as': 'line'})])
         models, brands, chart = page_shape.view(page, data)['blocks']
-        self.assertEqual(models['columns'], ['AI model', 'AI visibility, average', 'Against the period before'])
+        self.assertEqual(models['columns'], ['AI model', 'AI visibility, average of the period', 'Against the period before'])
         self.assertEqual(models['rows'], [['GPT 5', '30.0%', [40.0, 30.0, 30, '%', 'up']], ['Claude', '8.0%', [8.0, 8.0, 30, '%', 'up']], ['Newcomer', '2.0%', 'Too few days to compare']])
         self.assertEqual(brands['rows'], [['Oak 365', '46.0%', [46.0, 46.0, 30, '%', '']], ['Lumen', '20.0%', [10.0, 20.0, 30, '%', 'up']]])
         self.assertEqual((chart['with'], [s['name'] for s in chart['series']]), (['Oak 365'], ['Lumen', 'Oak 365']))  # kept when the name was cut off
