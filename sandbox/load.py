@@ -273,7 +273,7 @@ def load_pages(store, config, base):
         dict(account_id='work-gmail', source_id=f'quote:{n}', kind='gmail.message', occurred_at=stamp(3000 - 400 * n, base), title=f'Quote for the office garden, {firm}', deleted=False, reviewed=True,
              body=f'Hi Alex, thanks for showing us around. Our quote for the garden design is {price}. {more} The first plan would be ready on {when}.',
              metadata={'from': f'{firm} <hello@{firm.split()[0].lower()}.example>', 'thread_id': f'quote-{n}'}) for n, (firm, price, more, when) in enumerate(quotes)])
-    app = type('App', (), {'config': config, 'store': store, 'page_questions': lambda self, *_: None})()
+    app = type('App', (), {'config': config, 'store': store, 'page_questions': lambda self, *_: None, 'page_own': lambda self, *_: {}, 'page_boards': lambda self, *_: []})()
     prefix = f'rankshift/{own}/'
     with store.connect() as db:
         data, _ = living_pages.sources(app, db)

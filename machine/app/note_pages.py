@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from email.utils import parseaddr
 from time import monotonic
 
+from machine.app import page_own
 from machine.experiments import questions
 from machine.knowledge import event_notes
 from machine.knowledge import living_pages
@@ -47,6 +48,12 @@ class NotesApp:
             return None
         listed, readings = questions.of(db, account['id'], brand), questions.readings(db, account['id'], brand)
         return (listed, readings) if listed and readings else None
+
+    def page_own(self, db, wanted=None):
+        return page_own.connected(self, db, wanted)
+
+    def page_boards(self, db):
+        return page_own.board_names(db)
 
     def page_request_action(self, name, args, owner_dashboard):
         """assistant page-new: the to-do chat's agent read a request for a page in the owner's message, in any language.

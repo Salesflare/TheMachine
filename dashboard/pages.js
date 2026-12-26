@@ -31,7 +31,7 @@ function pagesHead(){const n=pagesShown;
  <div class="pg-name"><textarea class="page-title" rows="1" data-pg-title maxlength="120" aria-label="${t('Page name')}" placeholder="${t('New page')}">${n.title}</textarea>
  <details class="fact-menu"><summary aria-label="${t('Page actions')}" title="${t('Actions')}">⋯</summary><div class="fact-menu-list" role="menu">
  ${n.undo?html`<button type="button" role="menuitem" data-pg="undo">${t('Undo last change')}</button>`:''}<button type="button" role="menuitem" class="danger" data-pg="drop">${t('Delete page')}</button></div></details></div>
- <div class="pg-sub">${pgSources(n)}${n.timed?pgPeriod(n.days):''}</div></div>`}
+ <div class="pg-sub">${pgBoard(n)}${pgSources(n)}${n.timed?pgPeriod(n.days):''}</div></div>`}
 // Never redrawn under the owner's hands: while they type in it, the page waits until they leave the field (pgLate)
 function pgPaint(){const n=pagesShown,on=document.activeElement,keep=on?.id==='pg-ask'&&!pgBusy;
  if(pgView.contains(on)&&on.matches('textarea:not(#pg-ask)')){pgLate=true;return pgTell()}pgLate=false;

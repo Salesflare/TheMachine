@@ -1,12 +1,15 @@
 // What is on a page (pages.js, loaded with it): each kind of block as the Machine gives it, its numbers read just now.
 // Where it all comes from and how fresh it is: once for the whole page, the rest on a tap
+const pgLink=to=>to.startsWith('card:')?'#chat='+to.slice(5):graphHash(to);
+// A page about one board says which, and can be about another
+const pgBoard=n=>{const [s,...more]=n.services.filter(s=>s.service==='board');return s&&!more.length&&n.boards.length>1?html`<select class="pg-days pg-board" data-pg-board="${s.id}" aria-label="${t('Board')}">${n.boards.map(b=>html`<option value="${b.id}"${b.id===s.id?html` selected`:''}>${b.name}</option>`)}</select>`:''};
 function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone[0];
  if(off)return html`<p class="page-sub pg-off">${t('{} can’t be read since {}. These are its last numbers.',off.name,closeDay(off.since.slice(0,10)))} <a href="#connections">${t('Reconnect')}</a></p>`;
  if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect')}</a></p>`;
  const from=[...n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
  const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
- <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a></dd>`)}
+ <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${s.service==='board'?html`${s.first?t('Moves are kept since {}',closeDay(s.first)):t('No moves are kept yet')} · <a href="#graph=projects">${t('Open Projects')}</a>`:s.service==='own'?t('Read just now, on this Machine'):html`${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a>`}</dd>`)}
  ${n.messages.length?html`<dt>${t('Your messages')}</dt><dd>${n.messages.map(m=>html`<button type="button" class="link" data-pg="source" data-id="${m.id}">${m.title}</button>`)}</dd>`:''}</dl></details>`}
 const pgBody=n=>html`<div class="pg-body">${n.wants?pgWants(n.wants):''}${n.blocks.map(pgCard)}
  <textarea class="pg-write" rows="1" data-pg-write placeholder="${n.blocks.length||n.wants?t('Write something'):t('Write here, or say below what this page should show')}" aria-label="${t('Write something')}"></textarea></div>`;
@@ -22,12 +25,12 @@ function pgMoved(c,unit,good,whole){if(!c)return '';const [a,z,days]=c,way=z>a?'
 // Dates in a cell as the app writes them, never broken over two lines
 const pgDay=(d,h)=>(closeDay(d)+(h?', '+fmtHM(new Date(d+'T'+h)):'')).replace(/ /g,'\u00a0'),pgCell=c=>c.replace(/(\d{4}-\d\d-\d\d)(?:[ T]([01]\d|2[0-3]):([0-5]\d))?(?!\d)/g,(_,d,h,m)=>pgDay(d,h&&h+':'+m));
 const PG_BODY={
- numbers:b=>html`<div class="pg-tiles">${b.tiles.map(x=>html`<div><small>${x.name}</small><strong>${pgNum(x.value,x.unit)}</strong>${pgMoved(x.change,x.unit,x.good)}${x.rank?html`<small>${t('No. {} of {} brands',x.rank[0],x.rank[1])}</small>`:''}</div>`)}</div>`,
- table:b=>html`<div class="pg-scroll"><table><thead><tr>${b.columns.map(c=>html`<th>${c}</th>`)}</tr></thead><tbody>${b.rows.map((r,i)=>html`<tr${r[0]===b.own?html` class="pg-own"`:''}>${r.map((c,j)=>html`<td>${Array.isArray(c)?pgMoved(c.slice(0,3),c[3],c[4]):b.find&&j?html`<button type="button" class="pg-cell" data-pg="cell" data-at="${i},${j}" aria-label="${t('Change {}',b.columns[j]+', '+pgCell(r[0]))}">${pgCell(c)}</button>`:pgCell(c)}</td>`)}</tr>`)}</tbody></table></div>`,
+ numbers:b=>html`<div class="pg-tiles">${b.tiles.map(x=>html`<div><small>${x.name}</small><strong>${pgNum(x.value,x.unit)}</strong>${pgMoved(x.change,x.unit,x.good)}${x.before==null?'':html`<small>${t('{} in the period before',x.before)}</small>`}${x.rank?html`<small>${t('No. {} of {} brands',x.rank[0],x.rank[1])}</small>`:''}</div>`)}</div>`,
+ table:b=>b.pipeline?pipeline(b.pipeline):!b.rows.length?html`<p class="pg-lead">${t('None in this period')}</p>`:html`<div class="pg-scroll"><table><thead><tr>${b.columns.map(c=>html`<th>${c}</th>`)}</tr></thead><tbody>${b.rows.map((r,i)=>html`<tr${r[0]===b.own?html` class="pg-own"`:''}>${r.map((c,j)=>html`<td>${c.to?html`<a href="${pgLink(c.to)}">${c.text}</a>`:Array.isArray(c)?pgMoved(c.slice(0,3),c[3],c[4]):b.find&&j?html`<button type="button" class="pg-cell" data-pg="cell" data-at="${i},${j}" aria-label="${t('Change {}',b.columns[j]+', '+pgCell(r[0]))}">${pgCell(c)}</button>`:pgCell(c)}</td>`)}</tr>`)}</tbody></table></div>${b.more?html`<p class="pg-lead">${t('And {} more',b.more)}</p>`:''}`,
  list:b=>html`<div class="pg-items">${b.items.map((x,i)=>html`<div><input type="checkbox" data-pg-done="${i}" aria-label="${x.text}"${x.done?html` checked`:''}><textarea rows="1" data-pg-item="${i}" aria-label="${t('Item')}">${x.text}</textarea>${x.todo?html`<a href="#chat=${x.todo}">${t('In To-dos')}</a>`:''}</div>`)}
  <div><i></i><textarea rows="1" data-pg-item="${b.items.length}" placeholder="${t('Add an item')}" aria-label="${t('Add an item')}"></textarea></div></div>`};
 // An empty page and what it waits for
-const pgWants=w=>html`<div class="pg-wants"><p>${w.why==='connect'?t('Connect {} to see this. The page then fills in by itself.',w.name):w.why==='reading'?t('{} is still reading. This page fills in by itself.',w.name):w.why==='working'?t('Making the page…'):w.why==='unclear'&&w.what?w.what:t('Nothing about this in what you connected.')}</p>
+const pgWants=w=>html`<div class="pg-wants"><p>${w.why==='connect'?t('Connect {} to see this. The page then fills in by itself.',w.name):w.why==='reading'?t('{} is still reading. This page fills in by itself.',w.name):w.why==='working'?t('Making the page…'):w.why==='unclear'&&w.what?w.what:t('Nothing was found about this.')}</p>
  ${w.why==='connect'?html`<button type="button" class="primary" data-pg="go" data-to="connect=${w.service}">${t('Connect {}',w.name)}</button>`:''}</div>`;
 // A chart: the owner's own line and up to three they compare it with, a scale at the
 // left, days below, and the day under the finger with its values in the names below. Shown as a table on request.
