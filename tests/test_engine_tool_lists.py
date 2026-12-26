@@ -1,5 +1,5 @@
 """What OpenClaw gives each kind of run next to what our own engine gives it, so a tool that is missing here is found by a test
-and not by the owner. The to-do's list of OpenClaw comes from a real Gateway too: test_own_loop_eval_openclaw.py calls unaccounted()."""
+and not by the owner. The to-do's list of OpenClaw comes from a real Gateway too: test_own_loop_eval_openclaw_full.py calls unaccounted()."""
 import re
 import sys
 import unittest

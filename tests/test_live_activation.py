@@ -34,8 +34,9 @@ class LiveActivation(unittest.TestCase):
 
     def write(self, **changes):
         saved = {**json.loads(self.path.read_text()), **changes}
+        before = self.path.stat().st_mtime_ns
         self.path.write_text(json.dumps(saved))
-        stamp = self.path.stat().st_mtime_ns + 1_000_000
+        stamp = max(before, self.path.stat().st_mtime_ns) + 1_000_000  # two writes in one tick of the file system's clock differ too
         os.utime(self.path, ns=(stamp, stamp))
 
     def test_reviews_on_apply_while_the_app_runs(self):
@@ -63,6 +64,14 @@ class LiveActivation(unittest.TestCase):
             self.assertTrue(self.app.follow_config())  # cleared: gone here too, so the next run starts in OpenClaw
         self.assertFalse([k for k in self.app.config if k.startswith(('own_loop', 'review_who_next'))])
         self.assertIn('own_loop', said.output[0])
+
+    def test_a_pilot_of_one_feature_goes_on_and_off_while_the_app_runs(self):
+        """The hosting agent writes these without a restart: until 2026-12-26 a running app did not notice."""
+        with self.assertLogs(machine_config.LOG, 'INFO'):
+            for value in (True, False):
+                self.write(meeting_practice=value, steering=value)
+                self.assertTrue(self.app.follow_config())
+                self.assertEqual([self.app.config[k] for k in ('meeting_practice', 'steering')], [value, value])
 
     def test_an_unreadable_file_changes_nothing(self):
         self.path.write_text('{')

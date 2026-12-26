@@ -93,7 +93,8 @@ FILE_OPENED = "a database's file opened without SQLite"  # live_files.OPENED
 
 
 # These start a real OpenClaw Gateway, 1 to 2 GB each: one of them at a time, or two fill a CI slot of 5 GB.
-GATEWAYS = frozenset({'test_engine_through_openclaw.py', 'test_experiments_turns.py', 'test_own_loop_eval_openclaw.py'})
+GATEWAYS = frozenset({'test_engine_through_openclaw.py', 'test_experiments_turns.py', 'test_own_loop_eval_openclaw.py',
+                      'test_own_loop_eval_openclaw_full.py', 'test_own_loop_eval_openclaw_direct.py'})
 
 
 def skipped(file):

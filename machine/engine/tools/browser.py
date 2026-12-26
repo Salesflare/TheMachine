@@ -169,9 +169,10 @@ class Browser:
     task_tabs); this run may go on in those. stopped: whether the run is over. owner: whether the owner has control of the browser
     (browser_owner.Owner; None: can't be seen). commands: whether this run may start any command, and so reach this computer anyway."""
 
-    def __init__(self, config=None, known=lambda: (), stopped=lambda: False, where=None, owner=lambda: None, commands=False):
+    def __init__(self, config=None, known=lambda: (), stopped=lambda: False, where=None, owner=lambda: None, commands=False, unheard=lambda: ''):
         self.config, self.known, self.stopped, self.place, self.owner, self.commands, self.ended = config or {}, known, stopped, where, owner, commands, False
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
+        self.unheard = unheard  # why nothing more is changed now: the owner said something this run hasn't read (steering), or ''
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
         self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
@@ -625,6 +626,9 @@ class Browser:
         rows = tab.lines or []
         notes, done, read = [], 0, {ref: one['name'] for ref, one in tab.controls.items()} if tab.refs_of == tab.loads else {}
         for at, step in enumerate(steps[:STEPS]):
+            if at and (why := self.unheard()):
+                notes.append(f'Stopped before step {at + 1} of {len(steps)}. {why}')
+                break
             loads = tab.loads
             try:
                 step = self.placed(tab, step)
@@ -860,7 +864,8 @@ def of(run):
         if getattr(run, 'browser', None) is None:
             switched = getattr(run, 'switched', None)
             run.browser = Browser(run.config, lambda: earlier(run), lambda: run.stopped or bool(getattr(run, 'done', None)), owner=browser_owner.Owner(run.config),
-                                  commands=bool(switched) and not switched.off('exec') and not policy.only_reads(getattr(run.kind, 'name', None)))
+                                  commands=bool(switched) and not switched.off('exec') and not policy.only_reads(getattr(run.kind, 'name', None)),
+                                  unheard=getattr(run, 'unheard', lambda: ''))
         return run.browser
 
 

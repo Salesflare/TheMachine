@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 
+import models
 from machine import feature_flags, talk_live
 from machine.chat import chat_draft, chat_ms
 from machine.runs import run_record
@@ -16,30 +17,48 @@ READ_FIRST = 'Not done: the owner said something new while you worked. Read it f
 END_TURN = 'The owner said something new. End this turn now, without another step: you go on right after it, with what they said and all you did so far.'
 SAYS = ('The owner says this now, while you work on it. It goes before what they said earlier where the two differ; keep what is still of use of '
         'what you did. It approves only what it plainly says.')
+A_NOTE = 'It is a Change note, as one in latest_feedback. The rules for one:\n'
 GONE_OUT = 'Already out, and not to be taken back; say so where it matters: {}.'
+
+
+ID = 'decision_id: {}\n'  # before the words of each; a run taken up again finds in its transcript which it has
 
 
 def on(config):
     return feature_flags.on(config, FLAG) and run_record.on(config)
 
 
+def hears(db, config, job_id):
+    """Whether what the owner says goes into this run. Not with GPT-6 Luna: corrected halfway through a long search it left out what it had
+    read before (right in 4 of 20 runs, against 17 of 24 when it began again; 2026-12-26). There a message starts a new run."""
+    if not on(config):
+        return False
+    row = db.execute("SELECT model FROM runtime_runs WHERE id=?", (job_id,)).fetchone() or db.execute(
+        "SELECT nullif(asked_model,'default') FROM run_attempts WHERE run_id=? ORDER BY attempt DESC LIMIT 1", (job_id,)).fetchone()
+    return 'luna' not in (row and row[0] or models.openclaw_model(config) or '')
+
+
 def takes(db, config, suggestion_id, decision_id, source, early):
-    """Whether this message goes into the run that works now, which then stays."""
-    return (on(config) and source in ('dashboard', 'telegram') and not early and not str(decision_id).startswith('handoff-checkin')
-            and db.execute("""SELECT 1 FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND p.status='running' AND p.action_id IS NULL
-                AND r.finished_at IS NULL AND r.saved_at IS NULL AND r.held IS NULL AND r.slack_resume_at IS NULL""", (suggestion_id,)).fetchone() is not None)
+    """The run that works now and that this message goes into, which then stays; '' for a new one."""
+    if not on(config) or source not in ('dashboard', 'telegram') or early or str(decision_id).startswith('handoff-checkin'):
+        return ''
+    row = db.execute("""SELECT p.job_id FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND p.status='running' AND p.action_id IS NULL
+                AND r.finished_at IS NULL AND r.saved_at IS NULL AND r.held IS NULL AND r.slack_resume_at IS NULL""", (suggestion_id,)).fetchone()
+    return row[0] if row and hears(db, config, row[0]) else ''
 
 
-def told(db):
-    """The transaction that wrote it wakes the worker that tells the run (App.tell_runs)."""
+def goes_in(db, job_id, decision_id, suggestion_id, stamp):
+    """In the message's own transaction: which run it goes into, and the worker that tells the run wakes (App.tell_runs)."""
+    run_record.said_into(db, job_id, decision_id, suggestion_id, stamp)
     if hasattr(db, 'queued_run'):
         db.queued_run = True
 
 
 def waiting(db, job_id):
-    """The messages the run that works on its to-do hasn't read, oldest first: (id, words)."""
-    row = db.execute("SELECT suggestion_id FROM preparations WHERE job_id=? AND status='running'", (job_id,)).fetchone()
-    return [r[:2] for r in run_record.unread(db, row[0])] if row else []
+    """The messages that went into the run that works on its to-do (goes_in) and that it hasn't read, oldest first: (id, words). The flag
+    is not asked: it decides whether one goes in, and one that did is not lost when it is switched off. Nothing else ever waits."""
+    found = run_record.unheard(db, job_id)
+    return found if found and db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status='running'", (job_id,)).fetchone() else []
 
 
 def refusal(db, job_id, hears, looks):
@@ -49,9 +68,9 @@ def refusal(db, job_id, hears, looks):
     return END_TURN if not hears else '' if looks else READ_FIRST
 
 
-def before_save(db, config, job_id):
+def before_save(db, job_id):
     """In the transaction of a save: none goes over the head of a message nobody read."""
-    if job_id and on(config) and waiting(db, job_id):
+    if job_id and waiting(db, job_id):
         raise ValueError(READ_FIRST)
 
 
@@ -63,9 +82,9 @@ def read(db, job_id, decision_id, stamp):
         db.execute('UPDATE preparations SET decision_id=?,updated_at=? WHERE job_id=?', (decision_id, stamp, job_id))
 
 
-def carry_on(db, config, suggestion_id, job_id, queue, stamp):
+def carry_on(db, suggestion_id, job_id, queue, stamp):
     """In the transaction that ends a run: with a message left unread the to-do goes on with it at once, in the same session."""
-    left = waiting(db, job_id) if on(config) else []
+    left = waiting(db, job_id)
     if left:
         db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))
         queue(db, suggestion_id, left[-1][0])
@@ -83,10 +102,10 @@ def gone_out(db, job_id):
     return found
 
 
-def words(ident, text, out=()):
+def words(ident, text, out=(), rules=''):
     asked = talk_live.RELAY_NOTE if ident.startswith(talk_live.RELAY_PREFIX) else ''  # the voice waits for the answer
     # its id as in a start's latest_feedback: without it a run that keeps a fact from it asked `status` for it first
-    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, f'decision_id: {ident}', text)))
+    return '\n'.join(filter(None, (SAYS, GONE_OUT.format('; '.join(out)) if out else '', asked, rules, ID.format(ident) + text)))
 
 
 def states(db, config, suggestion_id):

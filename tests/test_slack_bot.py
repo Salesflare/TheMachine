@@ -731,14 +731,14 @@ class Delivery(Case):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 1)
 
-    def test_a_message_that_waits_belongs_to_a_newer_run_only_with_steering(self):
-        """Off, an older message that no run was given is not what a run that started later works on: its Stop leaves that one alone."""
+    def test_a_message_belongs_to_a_newer_run_only_when_it_went_into_it(self):
+        """An older message that no run was given is not what a run that started later works on: its Stop leaves that one alone."""
         from machine.bot import run as bot_run
         entry, run = {'id': 'j1'}, {'job_id': 'r2', 'decision_id': 'chat-newer'}
-        with mock.patch.object(bot_run.steering, 'waiting', lambda db, job: [(bot_run.decision_of(entry), 'Older words')]), self.app.store.connect() as db:
-            for on in (False, True):
-                with mock.patch.object(bot_run.steering, 'on', lambda config, on=on: on):
-                    self.assertEqual(bot_run.its_run(self.app, db, run, entry), on)
+        with self.app.store.connect() as db:
+            for waits in ([], [(bot_run.decision_of(entry), 'Older words')]):
+                with mock.patch.object(bot_run.steering, 'waiting', lambda db, job, waits=waits: waits):
+                    self.assertEqual(bot_run.its_run(self.app, db, run, entry), bool(waits))
 
     def test_stopped_between_the_todo_and_its_do_it(self):
         self.verdict = {'is': 'work'}

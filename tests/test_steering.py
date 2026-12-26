@@ -5,15 +5,17 @@ import subprocess
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_unread_words
-from machine import talk_live
+import preparation_state
+from machine import chat_files, talk_live
 from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft
 from machine.engine.tools import browser
 from machine.runs import run_record
-from machine.store import steering
+from machine.store import decision_rows, steering
 from timeutil import now
 from test_own_loop import calls, says
 
@@ -205,6 +207,170 @@ class IntoTheRun(Steered):
     def test_the_app_restarts_with_one_waiting(self):
         self.goes_down(whole=True)
 
+    def test_asked_with_it_and_down_before_that_was_written(self):
+        """The words are in the kept transcript, the note that they were read isn't: the run taken up again has them once."""
+        said, over = threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def down(handler, body):
+            said.set()
+            over.wait(20)
+            return [says('Nobody hears this.')]
+        app = self.todo(self.look(1, FIRST), down, *[self.notes_it] * 3)
+        with mock.patch.object(type(app.own_loop()), 'read_now', lambda *_: None):
+            self.steps(app, said.is_set)
+        self.assertEqual(self.steers(), ['waiting'])
+        app.own_loop().engine.proc.kill()
+        over.set()
+        self.to_the_end(app)
+        self.assertEqual(json.dumps(self.questions()[-1]['input']).count(FIRST), 1)
+        self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
+
+    def test_down_in_a_step_nobody_knows_the_end_of(self):
+        """A click that may have ordered something, their word right after it, and the app gone before the click's answer was kept:
+        the owner looks first, nothing is clicked again, and the next run has their word and knows of that step."""
+        ordered, down = [], threading.Event()
+
+        def browse(run, name, params):
+            ordered.append(params['ref'])
+            self.says_now(FIRST)
+            down.set()
+            gone.wait(20)
+            raise SystemExit  # its thread ends with the app
+        gone = threading.Event()
+        self.addCleanup(gone.set)
+        order = {'type': 'function_call', 'id': 'fc_1', 'call_id': 'call_1', 'name': 'browser', 'arguments': json.dumps({'action': 'click', 'ref': 'e1'})}
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([order], *[self.notes_it] * 3)
+            self.steps(app, down.is_set)
+            file = Path(app.config['openclaw_config'])
+            file.write_text(file.read_text().replace('40000', '200000'))  # Try again brings the whole start once more: room for both
+            old = app.own_loop()
+            old.hear = lambda *_: None
+            self.on = app = self.started(app.store)
+            old.engine.proc.kill()
+            self.steps(app, lambda: self.now(app)[0] not in ('running', 'starting'))
+            gone.set()
+        self.assertEqual((self.now(app)[0], len(self.questions()), run_record_unread(app, self.sid)[0][1]), ('blocked', 1, FIRST))
+        with app.store.connect() as db:
+            self.assertIn('cut off in the middle of its last step', db.execute('SELECT reason FROM preparations').fetchone()[0])
+        app.store.decide(self.sid, 'retry', '', 'again-1', 'owner')  # they looked, and tap Try again
+        self.to_the_end(app)
+        last = json.dumps(self.questions()[-1]['input'])
+        self.assertEqual((ordered, run_record_unread(app, self.sid)), (['e1'], []))
+        self.assertIn(FIRST, last.rsplit('latest_feedback, the owner', 1)[1][:400])
+        self.assertIn('Interrupted before its result was known. Check what is there now', last)
+
+    def test_a_run_on_luna_stops_and_begins_again(self):
+        """It forgets what it had read before (steering.hears): the message starts a new run, and the page shows it that way."""
+        shown = []
+
+        def luna(handler, body):
+            with self.on.store.connect() as db:
+                db.execute("UPDATE runtime_runs SET model='gpt-6-luna'")
+            shown.append(self.on.action('card_chat', {'suggestion_id': self.sid}).get('steering'))
+            self.says_now(FIRST)
+            return self.notes_it(handler, body)
+        app = self.todo(luna, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual((self.heard()[-1], len(self.runs()), self.runs()[-1], shown), ([FIRST], 2, 'ok', [None]))
+        self.assertTrue(app.action('card_chat', {'suggestion_id': self.sid})['steering'])  # the new one runs on another model
+
+    def flips(self, on):
+        self.on.config['steering'] = self.on.store.config['steering'] = on
+
+    def test_switched_off_while_a_message_waits(self):
+        """It went into this run, so this run or the one after it has it: nothing is saved over its head."""
+        def saves_blind(handler, body):
+            self.says_now(FIRST)
+            self.flips(False)
+            return self.notes_it(handler, body)
+        app = self.todo(saves_blind, *[self.notes_it] * 2)
+        self.to_the_end(app)
+        self.assertEqual((self.heard()[-1], run_record_unread(app, self.sid), sum(self.count_saves())), ([FIRST], [], 1))
+        self.assertIn(steering.READ_FIRST, self.results()[0])
+
+    def test_switched_off_and_its_run_ends_with_words_only(self):
+        def ends(handler, body):
+            self.says_now(FIRST)
+            self.flips(False)
+            return [says('I am done.')]
+        app = self.todo(ends, *[self.notes_it] * 3)
+        with mock.patch.object(type(app.own_loop()), 'steer', lambda *_: None):  # as when it ends in the same moment
+            self.to_the_end(app)
+        self.assertEqual((self.heard()[-1], run_record_unread(app, self.sid), sum(self.count_saves())), ([FIRST], [], 1))
+
+    def as_without_it(self, change='', flag=False, record=True, unasked=None, *, stays=False):
+        """A run works, something is changed, the owner writes: the gate, the save and the end of that run do what they do without steering."""
+        self.tearDown()
+        self.setUp()
+        with mock.patch.object(type(self), 'flag', flag):
+            app = self.todo(self.look(1), [says('x')])
+        self.steps(app, lambda: self.runs() == ['running'] and self.now(app)[0] == 'running')
+        app.config['own_transcript'] = app.store.config['own_transcript'] = record
+        with app.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+            if change:
+                db.execute(change)
+            if unasked:
+                decision_rows.write(db, 'said-1', self.sid, 'other', FIRST, 'dashboard', unasked, who=decision_rows.AS_NAMED)
+        if not unasked:
+            self.says_now(FIRST)
+        with app.store.connect() as db:
+            self.assertEqual(db.execute('SELECT job_id=? FROM preparations', (job,)).fetchone()[0], stays)
+            self.assertEqual(db.execute("SELECT count(*) FROM run_inputs WHERE kind='said_in'").fetchone()[0], 0)
+            self.assertEqual([steering.refusal(db, job, *how) for how in ((True, False), (False, True))], ['', ''])
+            steering.before_save(db, job)
+            self.assertFalse(steering.carry_on(db, self.sid, job, lambda *_: self.fail('nothing goes on'), now()))
+        answers = []
+        for n, how in enumerate((steering.refusal, None)):
+            with app.store.connect() as db:
+                answers.append(preparation_state.tool_intent(db, {'job_id': job, 'call_id': f'c{n}', 'tool': 'web_fetch', 'params': {}, 'steering': how}, now()))
+        self.assertEqual(*answers)
+        self.assertEqual(bool(answers[0].get('active')) and not answers[0].get('refused'), stays)
+
+    def test_without_a_message_that_went_in_nothing_is_asked_more(self):
+        """Only what was written down as said into a run holds it, never what its times or its to-do suggest."""
+        for flag in (False, True):
+            for case in ({'change': "UPDATE preparations SET action_id='a1'"}, {'change': 'UPDATE suggestions SET early=1'},
+                         {'change': "UPDATE preparation_runs SET held='{}'"}, {'change': "UPDATE preparation_runs SET slack_resume_at='2099-01-01'"},
+                         {'record': False}, {'change': "UPDATE preparation_runs SET started_at='2000-01-01T00:00:00+00:00'", 'unasked': now(), 'stays': True},
+                         {'unasked': '2099-01-01T00:00:00+00:00', 'stays': True}, *([{}] if not flag else [])):
+                with self.subTest(case, flag=flag):
+                    self.as_without_it(flag=flag, **case)
+
+    def test_what_went_in_is_not_counted_as_given(self):
+        app = self.todo(self.look(1, FIRST), self.notes_it)
+        self.to_the_end(app)
+        with app.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+            self.assertEqual([r['ref'] for r in run_record.input_rows(db, job) if r['kind'] == 'said_in'], ['decision:chat-0'])
+            self.assertNotIn('said_in', [r['kind'] for r in run_record.inputs(db, job)])
+
+    def test_switched_on_while_a_run_works_that_began_without_it(self):
+        """It can't be told, so it does nothing more and the same session goes on with the message, as on OpenClaw."""
+        def saves_blind(handler, body):
+            self.flips(True)
+            self.says_now(FIRST)
+            return self.notes_it(handler, body)
+        with mock.patch.object(type(self), 'flag', False):
+            app = self.todo(saves_blind, lambda *_: [says('Ended.')], *[self.notes_it] * 2)
+            self.to_the_end(app)
+        self.assertEqual((self.heard(), run_record_unread(app, self.sid), sum(self.count_saves())), ([[], [], [FIRST]], [], 1))
+        self.assertIn(steering.END_TURN, self.results()[0])
+
+    def test_two_files_of_the_same_name(self):
+        """Each message's files are put down when the run hears it: the second quote.pdf doesn't replace the first."""
+        app = self.todo(self.notes_it)
+        with app.store.connect() as db:
+            for n in (0, 1):
+                chat_files.save_bytes(db, app.config, self.sid, 'quote.pdf', b'%PDF-1.4 number ' + str(n).encode(), now())
+                db.execute('UPDATE chat_files SET decision_id=? WHERE decision_id IS NULL', (f'chat-{n}',))
+        lines = [app.message_files(f'chat-{n}', 'j1') for n in (0, 1, 0)]
+        paths = [line.split('- ', 1)[1].split(' (application')[0] for line in lines]
+        self.assertEqual([Path(p).read_bytes()[-1:] for p in paths], [b'0', b'1', b'0'])
+        self.assertEqual(paths[0], paths[2])  # the same one again: no copy
+
     def test_stop_keeps_it_for_the_next_run(self):
         def stopped(handler, body):
             self.says_now(FIRST)
@@ -276,6 +442,15 @@ class IntoTheRun(Steered):
         app = self.todo(drafted, read)
         self.to_the_end(app)
         self.assertEqual({at: no or '' for at, no in why.items()}, {'before a word': NOT_SEEN, 'unread': NOT_SEEN, 'read': '', 'changed since': NOT_SEEN})
+
+    def test_a_run_that_began_without_a_note_gets_the_rules_for_one_once(self):
+        app = self.todo(self.look(1), self.look(2, FIRST, SECOND), self.look(3, 'And shorter.'), self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        rules = app_preparation.NOTE_RULES
+        self.assertEqual([json.dumps(asked['input']).count(rules) for asked in self.questions()], [0, 0, 1, 1])
+        self.says_now('And in Dutch.')  # its next run's start has them, as today
+        self.to_the_end(app)
+        self.assertIn(rules, self.starts()[-1])
 
     def test_it_comes_with_its_id(self):
         self.assertIn('decision_id: chat-1\n' + FIRST, steering.words('chat-1', FIRST))
@@ -354,7 +529,7 @@ class NotIntoTheRun(Steered):
             db.execute('UPDATE preparation_runs SET finished_at=NULL')
             if change:
                 db.execute(change)
-            return [steering.takes(db, {**app.config, **more}, self.sid, *who) for more, who in (
+            return [bool(steering.takes(db, {**app.config, **more}, self.sid, *who)) for more, who in (
                 ({}, ('chat-9', 'dashboard', 0)), ({}, ('chat-9', 'dashboard', 1)), ({}, ('d', 'ai:1', 0)), ({}, ('handoff-checkin:1', 'dashboard', 0)),
                 ({'steering': False}, ('chat-9', 'dashboard', 0)), ({'own_transcript': False}, ('chat-9', 'dashboard', 0)))]
 

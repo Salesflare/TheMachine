@@ -130,7 +130,8 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds',
-               'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted')
+               'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
+               'meeting_practice', 'steering')
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after

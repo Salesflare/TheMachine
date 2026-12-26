@@ -119,6 +119,7 @@ class CardChatApp:
             own = chat_model.card_choice(db, suggestion_id)  # this chat's own model and thinking level (chat_model.py)
             kinds = {r[0] for r in db.execute('SELECT status FROM preparation_runs WHERE session_job_id=?', (job['session_job_id'] or job['job_id'],))} if job else set()
             fix_only = kinds == {'machine_fix'}
+            steers = steering.hears(db, self.config, job['job_id']) if job else steering.on(self.config)
         # The cursor also carries a digest of what the service itself adds (sends, taps, results): when that moved
         # ("Sending to Sam…" became "Sent to Sam"), the whole chat comes back even if the conversation didn't.
         digest = hashlib.sha256(json.dumps([owner, results], sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -130,7 +131,7 @@ class CardChatApp:
         # The to-do's title as it is now, on every read (also an unchanged one): a rename the run saved shows in the
         # heading and the sidebar with the reply that says so, not only once the list is read again
         result = {'session': bool(job), 'active': active, 'status': job['status'] if job else None, 'model': own,
-                  'title': card['title'], 'title_suggested': card['title_suggested'], **({'steering': True} if steering.on(self.config) else {})}
+                  'title': card['title'], 'title_suggested': card['title_suggested'], **({'steering': True} if steers else {})}
         if job:
             result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
         draft, writes = self.live_draft(job['job_id']) if active and job['status'] != 'queued' else ('', False)

@@ -763,7 +763,7 @@ def runs(r):
         if run_id in {run['job_id'] for run in found}:
             continue  # told with its preparation run below
         ended = own['finished_at'] and r.before(own['finished_at'])
-        given = [i for i in run_record.input_rows(r.db, run_id) if r.before(i['at'])]
+        given = [i for i in run_record.input_rows(r.db, run_id) if r.before(i['at']) and i['kind'] != run_record.SAID_IN]
         r.add('proposed', 'run', own['started_at'], 'machine', 'runs', 'recorded', 'run:' + run_id, kind=own['kind'],
               code_version=own['code_version'], finished_at=own['finished_at'] if ended else None, status=own['status'] if ended else None,
               tries=_tries(r, run_id), inputs=len(given))

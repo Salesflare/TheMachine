@@ -14,7 +14,8 @@ from machine.sources import enrichment
 import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import talk_live
-from machine.store import own_cards, views
+from machine.runs import run_record
+from machine.store import own_cards, steering, views
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
@@ -489,6 +490,13 @@ class MeetingPrep(unittest.TestCase):
             self.store.prepare(made, 'x', job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True, send_now=True)
         before = self.cards()[0]['body']
         body = before.replace('The pilot plan; decide on the start date.', 'The pilot plan; they lean to Initech, so bring what sets us apart.')
+        with self.store.connect() as db:  # their word came while the run worked (steering)
+            run_record.ensure(db)
+            steering.goes_in(db, job['job_id'], 'chat-note', made, timeutil.now())
+        with self.assertRaisesRegex(ValueError, 'said something new'):
+            self.store.prepare(made, body, job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True)
+        with self.store.connect() as db:
+            db.execute('DELETE FROM run_inputs')
         saved = self.store.prepare(made, body, job['job_id'], None, {'state': 'answered'}, 'fact', require_note=True)
         self.assertEqual(saved['status'], 'pending')
         card = self.cards()[0]
