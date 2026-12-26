@@ -310,7 +310,7 @@ def carry_out(app, entry, card):
 def its_run(app, db, run, entry):
     """Whether a run is this message's: started by it, or by The Machine itself to carry on what it started; or it goes into it (steering)."""
     decision_id = run['decision_id']
-    if steering.on(app.config) and decision_of(entry) in [ident for ident, _ in steering.waiting(db, run['job_id'])]:
+    if decision_of(entry) in [ident for ident, _ in steering.waiting(db, run['job_id'])]:
         return True
     started = db.execute('SELECT suggestion_id,actor FROM decisions WHERE id=?', (decision_id,)).fetchone()
     if started and started['actor'] == decision_rows.RULE:

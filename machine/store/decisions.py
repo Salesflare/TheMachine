@@ -1208,8 +1208,8 @@ class DecisionsStore:
                 todo_moves.transition(db, suggestion_id, todo_states.COMPLETED, 'skill_made')
                 return {'status': 'completed', 'snoozed_until': None, 'note': 'Moving those notes into the skill.'}
         if status in todo_states.PREPARING:
-            if choice == 'other' and steering.takes(db, self.config, suggestion_id, decision_id, source, row['early']):
-                steering.told(db)
+            if choice == 'other' and (into := steering.takes(db, self.config, suggestion_id, decision_id, source, row['early'])):
+                steering.goes_in(db, into, decision_id, suggestion_id, now())
                 return {'status': status, 'snoozed_until': until, 'steered': True}
             if choice == 'other':
                 db.execute("UPDATE preparations SET status='cancelled' WHERE suggestion_id=?",(suggestion_id,))
@@ -1934,7 +1934,7 @@ class DecisionsStore:
                 guard(db)  # what the caller rests this save on, checked where nothing can change it anymore
             if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
                 raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
-            steering.before_save(db, self.config, job_id)
+            steering.before_save(db, job_id)
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested,due,due_at,outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if row and (outcome or {}).get('state') == 'waiting' and 'until' not in outcome and not outcome.get('no_reminder'):
@@ -2032,7 +2032,7 @@ class DecisionsStore:
         no new notification (the owner is in its chat). Asked for later, it snoozes like any to-do."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            steering.before_save(db, self.config, job_id)
+            steering.before_save(db, job_id)
             job = db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             row = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if job and job['status'] == 'done' and job_id and job['job_id'] == job_id:
@@ -2441,7 +2441,7 @@ class DecisionsStore:
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             if not job or job['job_id']!=job_id or job['status'] not in ('starting','running'):
                 raise OwnerError('Preparation canceled or replaced')
-            steering.before_save(db, self.config, job_id)
+            steering.before_save(db, job_id)
             if use_event_ids is not None:
                 if move_to is not None:
                     raise ValueError('Give move_to or use_event_ids, not both')
