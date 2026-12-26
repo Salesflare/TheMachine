@@ -9,6 +9,7 @@ from unittest import mock
 import test_unread_words
 from machine import talk_live
 from machine.chat import unseen_draft
+from machine.engine.tools import browser
 from machine.runs import run_record
 from machine.store import steering
 from timeutil import now
@@ -264,6 +265,24 @@ class IntoTheRun(Steered):
     def test_one_said_in_talk_is_answered_for_the_voice(self):
         self.assertIn(talk_live.RELAY_NOTE, steering.words('chat-talk-1', FIRST))
         self.assertNotIn(talk_live.RELAY_NOTE, steering.words('chat-1', FIRST))
+
+    def test_a_correction_during_browser_work(self):
+        """The step under way finishes and keeps its answer; the next click of that same answer isn't made; looking goes on."""
+        done = []
+
+        def browse(run, name, params):
+            done.append(params.get('ref') or params['action'])
+            if len(done) == 1:
+                self.says_now(FIRST)
+            return 'ok ' + done[-1]
+        step = lambda n, **args: {'type': 'function_call', 'id': f'fc_{n}', 'call_id': f'call_{n}', 'name': 'browser', 'arguments': json.dumps(args)}  # noqa: E731
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([step(1, action='click', ref='e1'), step(2, action='click', ref='e2'), step(3, action='snapshot')], [step(4, action='click', ref='e2')], self.notes_it)
+            self.to_the_end(app)
+        self.assertEqual(done, ['e1', 'snapshot', 'e2'])
+        self.assertEqual(self.heard(), [[], [FIRST], [FIRST]])
+        self.assertIn('ok e1', self.results()[0])
+        self.assertIn(steering.READ_FIRST, self.results()[1])
 
     def test_what_went_out_meanwhile_is_said(self):
         app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)
