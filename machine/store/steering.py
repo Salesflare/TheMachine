@@ -74,12 +74,21 @@ def before_save(db, job_id):
         raise ValueError(READ_FIRST)
 
 
+def stopped(db, job_id):
+    """Whether the owner pressed Stop on this run. It is down here before the run hears of it."""
+    return bool(db.execute('SELECT 1 FROM chat_stops WHERE job_id=?', (job_id,)).fetchone())
+
+
 def read(db, job_id, decision_id, stamp):
     """This run's model has it now. It works for that message from here on, so what rests on the owner's word (a send, a name, a
-    step done now) is checked against it as in a run of its own."""
+    step done now) is checked against it as in a run of its own. False, and nothing written, once it was stopped: the message is
+    the next run's. In a transaction that has begun to write (BEGIN IMMEDIATE), so no Stop comes in between."""
+    if stopped(db, job_id):
+        return False
     row = db.execute('SELECT suggestion_id,feedback,source FROM decisions WHERE id=?', (decision_id,)).fetchone()
     if row and run_record.add_turn(db, job_id, 'owner', row[1], stamp, 'decision:' + decision_id, row[2], suggestion_id=row[0], decision_id=decision_id):
         db.execute('UPDATE preparations SET decision_id=?,updated_at=? WHERE job_id=?', (decision_id, stamp, job_id))
+    return True
 
 
 def carry_on(db, suggestion_id, job_id, queue, stamp):

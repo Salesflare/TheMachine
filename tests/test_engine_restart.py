@@ -303,6 +303,7 @@ class Shortened(Restart):
         (self.folder / 'x.sqlite').unlink(missing_ok=True)
         with self.connect() as db:
             runtime_items.ensure(db)
+            db.execute('CREATE TABLE chat_stops(job_id)')
         self.numbers, self.folds, first = iter(range(1, 99)), 0, uuid.uuid4().hex
 
         def answer(handler, body):
