@@ -141,24 +141,13 @@ def _copy(event, parent):
 def _moved(store, db, account, m, parent):
     """A second one that was a message here until now: its to-dos, its Inbox place and the reactions and replies to it
     go to the first."""
-    from machine.search import embeddings
-    from machine.store import list_refs
     child, first = _row(db, account, m['chat_id'], m['message_id'], m['from_me']), _row(db, account, m['chat_id'], parent, m['from_me'])
     if not child or child['deleted']:
         return
-    embeddings.forget(db, child['id'])
-    if not first or first['deleted']:
+    known = bool(first and not first['deleted'])
+    store.event_became(db, child['id'], first['id'] if known else None)
+    if not known:
         return
-    held = list_refs.holding(db, 'suggestions', 'event_ids', [child['id']])
-    query = 'SELECT id,event_ids FROM suggestions'
-    for row in (db.execute(query) if held is None else
-                db.execute(query + ' WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps([h[0] for h in held]),))).fetchall():
-        ids = json.loads(row['event_ids'] or '[]')
-        if child['id'] in ids:
-            kept = list(dict.fromkeys(first['id'] if i == child['id'] else i for i in ids))
-            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
-    db.execute('UPDATE inbox_state SET event_id=CASE WHEN event_id=? THEN ? ELSE event_id END,latest_id=CASE WHEN latest_id=? THEN ? ELSE latest_id END '
-               'WHERE event_id=? OR latest_id=?', (child['id'], first['id']) * 2 + (child['id'],) * 2)
     at = db.execute('SELECT occurred_at FROM events WHERE id=?', (child['id'],)).fetchone()[0]
     for row in db.execute("SELECT id,metadata FROM events WHERE json_extract(metadata,'$.chat_id')=? AND account_id=? AND kind=? AND occurred_at>=? "
                           'AND deleted=0 ORDER BY occurred_at LIMIT ?', (m['chat_id'], account, KIND, at, REACH)).fetchall():
@@ -240,6 +229,12 @@ def pending(db, ids):
         'SELECT account_id,metadata FROM events WHERE kind=? AND id IN (SELECT value FROM json_each(?))', (KIND, json.dumps(ids)))}
     return [(r['account_id'], r['chat_id'], r['message_id']) for r in db.execute(
         'SELECT account_id,chat_id,message_id FROM whatsapp_pairs WHERE same=1 AND done=0') if (r['account_id'], r['chat_id']) in chats]
+
+
+def folds(db, account, chat, message):
+    """Marks a waiting pair as folded; whether it still waited."""
+    return bool(db.execute('UPDATE whatsapp_pairs SET done=1 WHERE account_id=? AND chat_id=? AND message_id=? AND same=1 AND done=0',
+                           (account, chat, message)).rowcount)
 
 
 def stored(db, account, chat, message):

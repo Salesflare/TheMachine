@@ -233,6 +233,21 @@ ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications a
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY, doc_shared.DOCUMENTS)
 
 
+def todos_follow(db, twins):
+    """The to-dos made from a message that is another one now point at that one. twins: {its id: the other's}."""
+    held = list_refs.holding(db, 'suggestions', 'event_ids', twins)  # the to-dos holding one, by its side table
+    cards = (db.execute('SELECT id,event_ids FROM suggestions ORDER BY rowid') if held is None else
+             db.execute('SELECT id,event_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps([h[0] for h in held]),)))
+    for row in cards.fetchall():
+        try:
+            ids = json.loads(row['event_ids'] or '[]')
+        except ValueError:
+            continue
+        if isinstance(ids, list) and any(i in twins for i in ids):
+            kept = list(dict.fromkeys(twins.get(i, i) for i in ids))
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
+
+
 def notice_off_todos(db, event_id, account):
     """A phone notification found to be The Machine's own notice (gmail.machine_notice) leaves the evidence of the
     to-dos it was on before, where other evidence stays: a to-do is about what that evidence says, and the bot's chat
@@ -1093,6 +1108,15 @@ class EventsStore:
         with self.connect() as db:
             return tombstone(db, account, source_id)
 
+    def event_became(self, db, old, new):
+        """A stored message is part of another one now (whatsapp_hd.fold): what it meant goes, and its to-dos and its place in
+        the Inbox go to the other, when that one is known."""
+        embeddings.forget(db, old)
+        if new is not None:
+            from machine.store import inbox_state
+            todos_follow(db, {old: new})
+            inbox_state.became(db, old, new)
+
     def merge_account(self, shared_id, own_id, keep_tables=()):
         """What the Fleet share `shared_id` brought in becomes the own connection `own_id`'s (shared_connectors.merge_covered).
         A conversation both read is kept once: the share's copy, which to-dos already point at; the own copy goes, with
@@ -1110,17 +1134,7 @@ class EventsStore:
             twins = {o: s for s, o in db.execute('SELECT s.id,o.id FROM events s JOIN events o ON o.account_id=? AND o.source_id=s.source_id '
                                                  'WHERE s.account_id=?', (own_id, shared_id))}
             if twins:
-                held = list_refs.holding(db, 'suggestions', 'event_ids', twins)  # the to-dos holding one, by its side table
-                cards = (db.execute('SELECT id,event_ids FROM suggestions ORDER BY rowid') if held is None else
-                         db.execute('SELECT id,event_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps([h[0] for h in held]),)))
-                for row in cards.fetchall():
-                    try:
-                        ids = json.loads(row['event_ids'] or '[]')
-                    except ValueError:
-                        continue
-                    if isinstance(ids, list) and any(i in twins for i in ids):
-                        kept = list(dict.fromkeys(twins.get(i, i) for i in ids))
-                        db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
+                todos_follow(db, twins)
                 for table in sorted(tables):
                     if table != 'events' and 'event_id' in tables[table]:
                         db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE event_id IN (SELECT value FROM json_each(?))', table), (json.dumps(list(twins)),))

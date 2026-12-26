@@ -23,13 +23,13 @@ const draw=async ({w,h,W,H,shift=0,shut=false,dark=false,crop=0,seed=7,q})=>{
   g.fillStyle='#231a14';for(const e of [-.017,.017]){g.beginPath();g.ellipse(W*(x+e),H*.495,W*.005,W*(shut?.001:.005),0,0,7);g.fill()}}
  g.restore();if(dark){g.fillStyle='rgba(0,0,0,.97)';g.fillRect(0,0,W,H)}
  const o=document.createElement('canvas');o.width=w;o.height=h;const t=o.getContext('2d');t.imageSmoothingQuality='high';t.drawImage(c,0,0,w,h);return o.toDataURL('image/jpeg',q)};
-const SMALL={w:1200,h:900,W:4000,H:3000,q:.5},HD={w:4000,h:3000,W:4000,H:3000,q:.9};
+const SMALL={w:1000,h:750,W:2400,H:1800,q:.5},HD={w:2400,h:1800,W:2400,H:1800,q:.9};
 const pairs={ // name: [first, second, one]
- same:[SMALL,HD,true],tall:[{...SMALL,w:739,h:1600,W:1848,H:4000},{...HD,w:1848,h:4000,W:1848,H:4000},true],
- moved:[SMALL,{...HD,shift:12},false],shut:[SMALL,{...HD,shut:true},false],crop:[SMALL,{...HD,crop:.01},false],
- other:[SMALL,{...HD,seed:99,shift:200},false],dark:[{...SMALL,dark:true},{...HD,dark:true},false],shape:[SMALL,{...HD,h:2960},false]};
+ same:[SMALL,HD,true],tall:[{...SMALL,w:499,h:1080,W:1200,H:2600},{...HD,w:1200,h:2600,W:1200,H:2600},true],
+ moved:[SMALL,{...HD,shift:8},false],shut:[SMALL,{...HD,shut:true},false],crop:[SMALL,{...HD,crop:.01},false],
+ other:[SMALL,{...HD,seed:99,shift:200},false],dark:[{...SMALL,dark:true},{...HD,dark:true},false],shape:[SMALL,{...HD,h:1776},false]};
 const wp=n=>'wp_'+String(n).padStart(20,'0');
-let chat=[];const told=[];
+let chat=[],heard=null;const told=[];
 const say=(id,s,more={})=>({kind:'WhatsApp',view:'chat',from:'Robin Vale',to:'',cc:'',title:'Robin Vale',occurred_at:at(s),body:'',event_id:id,key:'m'+id,chat:'Robin Vale',dm:true,...more});
 const pic=(id,s,size,more={},photo={})=>say(id,s,{photo:{id:wp(id),alt:'Two people in front of a house',compare:{size},...photo},...more});
 const dashboard=await dashboardPage(),card={id:'c1',title:'Print the photo of the house',body:'',status:'pending',scope:'personal',created_at:at(0),event_ids:[1],source_line:'Source: WhatsApp from Robin Vale'};
@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/originals'){res.end(JSON.stringify({originals:chat}));return}
  if(url.pathname==='/api/whatsapp-photo'){const f=files[url.searchParams.get('id')];res.setHeader('Content-Type','image/jpeg');res.end(f);return}
- if(url.pathname==='/api/action'&&req.method==='POST'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action==='whatsapp_same_photo')told.push(args);res.end('{}');return}
+ if(url.pathname==='/api/action'&&req.method==='POST'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action==='whatsapp_same_photo'){told.push(args);heard?.()}res.end('{}');return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[],base=`http://127.0.0.1:${server.address().port}/`;let browser;
@@ -55,9 +55,9 @@ try{
  for(const [name,[a,b,one]] of Object.entries(pairs)){
   files[wp(1)]=await jpeg(a);files[wp(2)]=await jpeg(b);told.length=0;
   chat=[pic(1,0,files[wp(1)].length),pic(2,1,Math.max(files[wp(2)].length,2*files[wp(1)].length))];
-  const {context,page}=await open(390,844,'light');
+  const answered=new Promise(r=>{heard=r}),{context,page}=await open(390,844,'light');
   await page.locator('#email-content .wa-photo img').nth(1).scrollIntoViewIfNeeded();
-  for(let i=0;i<100&&!told.length;i++)await page.waitForTimeout(50);
+  await answered;
   if(process.env.WA_HD_NUMBERS)console.log(name,await page.evaluate(()=>{const [a,b]=document.querySelectorAll('#email-content .wa-photo img'),w=a.naturalWidth,h=a.naturalHeight,x=grayOf(a,w,h),y=grayOf(b,w,h);let s=0,m=0;x.forEach((v,i)=>{const d=Math.abs(v-y[i]);s+=d;m=Math.max(m,d)});return [(s/x.length).toFixed(2),m.toFixed(1)]}));
   assert.deepEqual(told,[{first:1,second:2,same:one}],name);
   assert.equal(await page.locator('#email-content .wa-photo').count(),2,name+': nothing moves while it is open');
@@ -68,7 +68,8 @@ try{
  for(const [why,list] of Object.entries({seconds:[pic(1,0,1e5),pic(2,4,1e6)],sender:[pic(1,0,1e5),pic(2,1,1e6,{from:'You'})],size:[pic(1,0,1e5),pic(2,1,19e4)],
   told:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:{size:1e6,told:true}})],between:[pic(1,0,1e5),say(3,1,{body:'Look'}),pic(2,2,1e6)],link:[pic(1,0,1e5),pic(2,1,1e6,{},{compare:undefined})]})){
   chat=list;told.length=0;const {context,page}=await open(1440,900,'light');
-  await page.waitForFunction(()=>[...document.querySelectorAll('#email-content .wa-photo img')].every(i=>i.complete&&i.naturalWidth));await page.waitForTimeout(300);
+  await page.waitForFunction(()=>[...document.querySelectorAll('#email-content .wa-photo img')].every(i=>i.complete&&i.naturalWidth)&&typeof samePhotos==='function');
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.evaluate(()=>sameDone.size),0,why);
   assert.deepEqual(told,[],why);await context.close()}
 
  // The photo, then its caption, then the time in the corner; the sharp file has an address of its own

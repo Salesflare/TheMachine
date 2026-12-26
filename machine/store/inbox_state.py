@@ -178,3 +178,9 @@ def ingest(store, db, event, event_id):
                        (event_id, event['occurred_at'], previous['id']))
     else:  # someone else wrote: the conversation is back in the Inbox; its to-dos under Later stay there till their time
         end(db, previous, stamp, 'incoming', event_id)
+
+
+def became(db, old, new):
+    """A message is part of another one now (an HD photo's second message): a conversation kept by it is kept by that one."""
+    db.execute('UPDATE inbox_state SET event_id=CASE WHEN event_id=? THEN ? ELSE event_id END,latest_id=CASE WHEN latest_id=? THEN ? ELSE latest_id END '
+               'WHERE event_id=? OR latest_id=?', (old, new, old, new, old, old))

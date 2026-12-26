@@ -68,10 +68,10 @@ class WhatsAppImagesApp:
         """What the page found comparing two photos it shows (dashboard/events-photos-same.js): first and second (event
         ids), and same. Kept once; two that are one fold when their conversation is next opened."""
         if not owner_dashboard:
-            raise OwnerError('Only the dashboard compares photos')
+            raise OwnerError('Only the owner changes this, on the dashboard')
         first, second = args.get('first'), args.get('second')
         if type(first) is not int or type(second) is not int or type(args.get('same')) is not bool:
-            raise OwnerError('Two photos and an answer are needed')
+            raise OwnerError('Unknown photo')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             return {'same': whatsapp_hd.told(db, self.whatsapp_photo_accounts(), first, second, args['same'], now())}
@@ -100,10 +100,8 @@ class WhatsAppImagesApp:
         with self.store.connect() as db:
             event = whatsapp_hd.stored(db, account, chat, message)
 
-        def guard(db):
-            return bool(db.execute('UPDATE whatsapp_pairs SET done=1 WHERE account_id=? AND chat_id=? AND message_id=? AND same=1 AND done=0',
-                                   (account, chat, message)).rowcount)
-        self.store.commit_page(account, None, [event] if event else [], record_sync=False, guard=guard)
+        self.store.commit_page(account, None, [event] if event else [], record_sync=False,
+                               guard=lambda db: whatsapp_hd.folds(db, account, chat, message))
 
     def whatsapp_photo_sharpen(self, accounts, here=False):
         """Kept photos whose sharp file is known get it: from the second message's own kept photo when there is one, else
