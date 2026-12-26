@@ -33,9 +33,10 @@ OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its 
 def can_act(account):
     """Whether this kind of connection can do things at all (switch or not): send mail, reply in a chat, change a
     calendar, or work with docs. Never one from a Fleet grant; the owner's own one that they share still can."""
+    from machine.sources import gog_docs  # noqa: PLC0415 - as below
     from machine.sending import calendar_writes  # noqa: PLC0415 - next_actions and calendar_writes import this module's callers
     import next_actions  # noqa: PLC0415
-    if not isinstance(account, dict) or received(account):
+    if not isinstance(account, dict) or received(account) or gog_docs.reads_here(account):  # Read my Google Docs only reads
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES

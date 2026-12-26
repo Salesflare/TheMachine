@@ -21,7 +21,7 @@ The first sync goes back 7 days. Each item links to the people and projects in y
 Your Machine keeps the text of your docs, so it knows what's in them when it works on a to-do. There's nothing to turn on.
 
 - From Microsoft OneDrive: the Word files, PDFs and text, Markdown and CSV files in your own OneDrive.
-- From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive. With access to your whole Drive, also your Sheets (the first tab) and Slides.
+- From Google Docs: the docs you picked for your Machine and the docs it made. It doesn't see the rest of your Drive. With access to your whole Drive, all your Google Docs, and also your Sheets (the first tab) and Slides. On your own computer, see [Google Docs on your own computer](docs.md#google-docs-on-your-own-computer).
 
 It keeps them current: an edit comes in once the doc has been still for about 15 minutes. Older docs come in too, a few at a time, after the first sync.
 
@@ -123,7 +123,19 @@ For a large file, ask in the chat for the tab, cells or slides you mean. If a fi
 
 ## Google Docs on your own computer
 
-On your own computer, your Machine can make a new Google Doc in a Gmail account signed in there that already has Drive access. It doesn't read your other Google Docs or their comments. **Docs and files** shows it as Google Docs, on that account. It can also change a doc it made there for a to-do.
+On your own computer, your Machine can make a new Google Doc in a Gmail account signed in there that already has Drive access. **Docs and files** shows it as Google Docs, on that account. It can also change a doc it made there for a to-do.
+
+If that sign-in can already read your Drive, your Machine can read your Google Docs too:
+
+1. Open **Connections**, then **Docs and files**.
+2. Under Google Docs, press **Read my Google Docs** on the account you want.
+
+There's no second sign-in, and Google is asked for nothing new. Without the button, that sign-in can't read your Drive.
+
+- It keeps the text of your Docs, Sheets (the first tab) and Slides, including ones shared with you, newest first. Not those in shared drives.
+- It only reads there. It doesn't bring in comments, mentions or shares, so none becomes a to-do.
+- It's Work or Personal like the Gmail account it comes from. Change one and the other changes too.
+- To stop, open Google Docs there, then **Details** and **Disconnect**. Gmail stays connected.
 
 It also reads a Google Sheet or Slides file linked in a to-do, or pasted in its chat, if that Google sign-in already has access to Drive, Sheets or Slides. It never asks Google for more, and doesn't change them there. If Google says no, turn on the Google Sheets or Slides API in that sign-in's own Google project.
 

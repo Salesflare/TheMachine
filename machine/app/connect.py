@@ -23,8 +23,8 @@ from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
-from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
-from machine.sources import browser_history, imessage, obsidian, phone_app, phone_calls
+from machine.sources.connectors import CONNECTOR_HELPERS, HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, load_connector, reconnect_help
+from machine.sources import browser_history, gog_docs, imessage, obsidian, phone_app, phone_calls
 from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
@@ -33,7 +33,7 @@ PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside And
 
 class ConnectApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = dict.fromkeys(('codex_signin', 'codex_signin_state', 'connect_abilities', 'connect_address_signin', 'connect_answer', 'connect_cancel',
+    ACTIONS = dict.fromkeys(('codex_signin', 'codex_signin_state', 'connect_abilities', 'connect_address_signin', 'connect_answer', 'connect_cancel', 'connect_docs_read',
                              'connect_poll', 'connect_remove', 'connect_running', 'connect_scope', 'connect_signin',
                              'connect_signin_state', 'connect_site_signin', 'connect_sources', 'connect_start'),
                             'connect_owner_action')  # CONNECT_ACTIONS
@@ -244,6 +244,19 @@ class ConnectApp:
                 raise OwnerError(f"Shared by {help_['shared_by']}: only its admins can change it")
             if name == 'connect_remove' and help_.get('shared_with'):
                 raise OwnerError(f"Stop sharing it with {help_['shared_with']} first")
+        if name == 'connect_docs_read':
+            # Read my Google Docs, on a Gmail account whose own sign-in here already covers it: nothing new to sign in to
+            if hosted or not getattr(self, 'config_path', None):
+                raise OwnerError('This service cannot save its settings')
+            with lock:
+                try:
+                    made = gog_docs.connect(onboarding, self.config_path, args.get('account'), CONNECTOR_HELPERS, load_connector('docs'))
+                except onboarding.SetupError as error:
+                    if error.code:
+                        LOG.warning('docs read not connected code=%s', error.code)
+                    raise OwnerError(error.message + (': ' + error.fix if error.fix else '')) from None
+            live, restarting = self.take_accounts(account_ids=[made['id']])
+            return {'account': made['id'], 'live': live, 'restarting': restarting}
         if name == 'connect_abilities':
             # Brings in signals and Can do things, one switch each (machine/abilities.py): the owner's own, also for one the
             # account page signs in. The running app starts or stops its sync (take_accounts).
@@ -336,7 +349,7 @@ class ConnectApp:
             again = args.get('account') is not None
             if source not in known or (known[source]['broker'] and not again):
                 raise OwnerError('That source is not added here')
-            if again and source != reconnect_help(account, None)['connect_name']:
+            if again and (gog_docs.reads_here(account) or source != reconnect_help(account, None)['connect_name']):
                 raise OwnerError('That account is not a ' + known[source]['label'] + ' account')
             if not getattr(self, 'config_path', None):
                 raise ValueError('This service cannot save its settings' if hosted else f'This service cannot save its settings; run assistant connect {source} in a terminal')

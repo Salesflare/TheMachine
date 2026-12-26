@@ -56,7 +56,7 @@ CONN_PHONE.addEventListener('change',()=>{if(!$('#health').hidden)renderHealthTa
 // The list's own Connections link (the nav, tapped) on a phone: back to the list, not the category last open
 $('nav').addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('[data-tab="health"]')&&CONN_PHONE.matches&&!connFlowCat()){healthPicked=false;if(healthPane!=='add')healthPane=connShown}});
 // A row opens its card, or closes it; one that needs the owner's help opens by itself until closed
-$('#connectors').addEventListener('click',e=>{if(e.target.closest('.conn-extra')){const c=e.target.closest('[data-connect-card]');if(c)cardShow(c.dataset.connectCard,true);else{gbrainClick(e);connectClick(e)}return}
+$('#connectors').addEventListener('click',e=>{if(e.target.closest('.conn-extra')){const r=e.target.closest('[data-docs-read]');if(r)return docsRead(r);const c=e.target.closest('[data-connect-card]');if(c)cardShow(c.dataset.connectCard,true);else{gbrainClick(e);connectClick(e)}return}
  const b=e.target.closest('[data-conn-open]');if(!b)return;const id=b.dataset.connOpen,body=b.nextElementSibling,open=body.hidden;
  body.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){connOpened.add(id);connClosed.delete(id)}else{connOpened.delete(id);connClosed.add(id)}});
 // Leaving a setup (‹ Connections, or another kind in the side list): it stops being shown, as its own Back does
@@ -96,6 +96,10 @@ async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&
  try{const list=await load;if(n!==connectAddSeq)return;connectList=list}catch(e){if(n!==connectAddSeq)return;errCaught(e);setHTML($('#connect-add'),html`<p class="error">${e.message}</p>`);return}renderConnectAdd()}
 // once the latest load has drawn (connectOpen)
 async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAddSeq;await connectAddLast}}
+// Read my Google Docs: the account's own sign-in here already covers it, so one press connects it (gog_docs.connect)
+async function docsRead(b){b.disabled=true;try{const r=await connectPost('connect_docs_read',{account:b.dataset.docsRead});
+ if(r.restarting)restartSoon();toast(t('Reading your Google Docs, newest first.'));connectionsSettle(async()=>{await connectAdd(true);if(connExtra.some(e=>e.offer&&e.k===b.dataset.docsRead))return;cardShow(r.account,true)})}
+ catch(err){errCaught(err);toast(err.message,true);b.disabled=false}}
 // + Add shows one view at a time in its box: the grid of sources, or one source's sign-in, form, run or GBrain panel.
 // Another view than before starts at its top, under the top bar, with focus on it (its first field, else its heading):
 // from far down the grid the page would otherwise stay down there, the short view above it out of sight.
@@ -176,8 +180,8 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  add('code','Codex',codexTile(),0,codexSource());add('other','GBrain',gbrainTile(),0,{name:'gbrain',service:'gbrain',label:'GBrain',connected:connectList.gbrain?.on});
  // Connected with no card of its own in its kind (Codex, GBrain, Google Docs on a Google sign-in, Teams meetings): a row
  // there too, with the others, which opens its setup or the card it rests on
- const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).map(([g,x])=>{const have=connectHave(x)[0];
-  return {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connTitle(have):x.label,card_subtitle:have?x.label:''},on:x.name==='gbrain'?t('On'):t('Connected')}}).filter(e=>e.k);
+ const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).flatMap(([g,x])=>(x.name==='google_docs'?connectHave(x).filter(c=>healthGroup(c)!==g):[connectHave(x)[0]]).map(have=>(
+  {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connTitle(have):x.label,card_subtitle:have?x.label:''},offer:!!x.offers?.includes(have?.id),on:x.name==='gbrain'?t('On'):t('Connected')}))).filter(e=>e.k);
  const picks=[...why].map(([n,w])=>connectTile(by.get(n),w));
  const order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'}),list=(h,tiles,cls='')=>html`<section class="connect-group${cls}">${h?html`<h4>${h}</h4>`:''}<div class="connect-sources">${tiles}</div></section>`;
  connTiles=new Map(CONNECT_GROUPS.map(([k])=>[k,groups.get(k).sort((a,b)=>a[2]-b[2]||order.compare(a[0],b[0])).map(([,tile])=>tile)]));
@@ -566,7 +570,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
  const line=w.includes('edit')?'Creates private docs. Edits docs only after you OK each change.':w.includes('create')?'Creates private docs only you can see until you share them.':go?'Can’t create or edit docs yet.':'';
  return line||read||ask?html`${line&&t(line)} ${go} ${read&&t(read)} ${ask}`:''};
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
-function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
+function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name&&c.reconnect_account!==''?html`<button type="button" class="${cls}" data-reconnect="${c.reconnect_account?'gmail':c.connect_name}" data-account="${c.reconnect_account||c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (machine/work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
@@ -638,7 +642,7 @@ function teamsMissing(m){const meet=m.transcripts==='admin'||m.notes==='admin',l
  if(m.transcripts==='blocked')lines.push('Your organization turned off transcripts.');
  return lines}
 function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.signals!==false,acts=c.actions!==false;
- if(c.service==='docs'){const narrow=c.docs_linked_only,line=!signals?'Finds and reads docs for your to-dos.':!acts?(narrow?'Opens only docs linked in your mail and the docs it makes.':'Reads comments, mentions, suggestions and shares.'):null;
+ if(c.service==='docs'){const narrow=c.docs_linked_only,line=c.docs_text_only?'The text of your Google Docs, Sheets and Slides. It only reads, and none becomes a to-do.':!signals?'Finds and reads docs for your to-dos.':!acts?(narrow?'Opens only docs linked in your mail and the docs it makes.':'Reads comments, mentions, suggestions and shares.'):null;
   if(!signals){const w=docsWritesLine(c);return html`<p class="muted conn-what">${span(line)}${w?html` <span>${w}</span>`:''}</p>`}
   return html`<p class="muted conn-what">${line?span(line):c.docs_provider==='microsoft'?html`${span(c.what)} ${span('Replies stay drafts for you to post in Word.')}`:span(narrow?'Opens only docs linked in your mail and the docs it makes.':'Google Docs. Reads comments, mentions, suggestions and shares. Posts a reply only when you OK it.')}</p>${docsWrites(c)}`}
  if(c.service==='teams')return html`<p class="muted conn-what">${span(c.what)}${teamsMissing(c.teams_missing||{}).map(l=>html` ${span(l)}`)}</p>`
@@ -701,7 +705,7 @@ const unit=SERVICE_ROWS[c.service]?.unit||'messages',{tone,text,resting}=connect
 const opened=connOpened.has(c.id)||(tone==='orange'||!!c.share_warning)&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span>&nbsp;· `:''}<span class="connection-status"><span class="state-dot t-${tone}" aria-hidden="true"></span>${text}</span>${recent?html`&nbsp;· <span class="nobr">${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
-${connWhat(c)}${c.switch_signin?html`<p class="note">${reconnectButton(c,c.switch_signin)}</p>`:c.reconnect&&html`<p class="note">${c.reconnect} ${reconnectButton(c)}</p>`}
+${connWhat(c)}${c.share_note?html`<p class="note">${c.share_note}</p>`:''}${c.switch_signin?html`<p class="note">${reconnectButton(c,c.switch_signin)}</p>`:c.reconnect&&html`<p class="note">${c.reconnect} ${reconnectButton(c)}</p>`}
 ${c.share_warning&&pageNotice(...c.share_warning)}
 ${c.ability_note?connAbilities(c):''}
 ${synced?html`${c.phone_waiting?'':html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>`}
@@ -720,7 +724,7 @@ function connCardsDraw(){tabDraw('health','cards',drawConnectors)}
 // The connection cards (a refresh keeps the opened ones open) and the disconnected ones: A to Z by their name on each tab,
 // a catch-all (Other email, Other calendar, a calendar link) after the rest, Machine health last
 function drawConnectors(){const expandedSync=new Set([...document.querySelectorAll('#connectors details[open]')].map(d=>d.id)),fresh=new Set([...document.querySelectorAll('#connectors .conn-new')].map(a=>a.dataset.conn)),folds=[...document.querySelectorAll('#connectors details:not([id])')].filter(d=>d.open).map(d=>d.closest('article')?.dataset.conn+' '+d.className),order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'});
- setHTML($('#connectors'),html`${[...state.connectors].sort((a,b)=>(a.service==='gateway')-(b.service==='gateway')||!!a.last-!!b.last||order.compare(a.display_name||a.email||'',b.display_name||b.email||'')).map(c=>connectorCard(c,expandedSync))}${connExtra.map(e=>html`<article data-group="${e.g}" class="conn-extra"><button type="button" class="conn-row"${e.k==='codex'?html` data-codex-signin`:e.k==='gbrain'?html` data-gbrain`:html` data-connect-card="${e.k}"`}>${connLogo(e.c)}<span class="conn-row-text"><span class="conn-name">${e.c.card_title}</span><small>${e.c.card_subtitle?html`<span class="conn-sub">${e.c.card_subtitle}</span> · `:''}<span class="state-dot t-mint" aria-hidden="true"></span> <span class="connection-status">${e.on}</span></small></span><span class="cs-go" aria-hidden="true">›</span></button></article>`)}`);
+ setHTML($('#connectors'),html`${[...state.connectors].sort((a,b)=>(a.service==='gateway')-(b.service==='gateway')||!!a.last-!!b.last||order.compare(a.display_name||a.email||'',b.display_name||b.email||'')).map(c=>connectorCard(c,expandedSync))}${connExtra.map(e=>html`<article data-group="${e.g}" class="conn-extra"><button type="button" class="conn-row"${e.k==='codex'?html` data-codex-signin`:e.k==='gbrain'?html` data-gbrain`:html` data-connect-card="${e.k}"`}>${connLogo(e.c)}<span class="conn-row-text"><span class="conn-name">${e.c.card_title}</span><small>${e.c.card_subtitle?html`<span class="conn-sub">${e.c.card_subtitle}</span> · `:''}<span class="state-dot t-mint" aria-hidden="true"></span> <span class="connection-status">${e.on}</span></small></span><span class="cs-go" aria-hidden="true">›</span></button>${e.offer?html`<div class="conn-body"><p class="muted">${t('Only their text, so I know what’s in them. They never become to-dos.')}</p><button type="button" data-docs-read="${e.k}">${t('Read my Google Docs')}</button></div>`:''}</article>`)}`);
  // what was open stays open
  for(const a of $('#connectors').children){a.hidden=a.dataset.group!==connShown;if(fresh.has(a.dataset.conn))a.classList.add('conn-new');for(const d of a.querySelectorAll('details:not([id])'))if(folds.includes(a.dataset.conn+' '+d.className))d.open=true}renderDisconnected()}
 // Connections' own page mark (pageMarks, shell-core.js): a category open beside the list, not the index

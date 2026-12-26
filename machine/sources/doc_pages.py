@@ -165,7 +165,7 @@ def tombstone(account, source_id, at, kind=KIND):
 def refused(error):
     """Whether a read's error says the file is gone or closed to the owner now, not that the read failed for a while.
     Never a token broker's or download link's 404. For Microsoft, only Graph's answer for the item (docs_gone)."""
-    return (error.status in GONE and error.category not in ('docs_google_broker', 'docs_microsoft', 'docs_download')) \
+    return (error.status in GONE and error.category not in ('docs_google_broker', 'docs_microsoft', 'docs_download', 'docs_gog')) \
         or error.category in ('docs_gone', 'docs_no_access') \
         or error.status == 403 and getattr(error, 'reason', None) in ACCESS_REASONS
 

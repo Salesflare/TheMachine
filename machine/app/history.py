@@ -31,7 +31,7 @@ from machine import peak_work
 from machine.meetings import bookings
 from machine.people import bounces
 from machine.todos import check_now
-from machine.sources import doc_pages
+from machine.sources import doc_pages, gog_docs
 from machine.search import asked_vectors, embeddings, local
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
@@ -57,7 +57,7 @@ LOG = logging.getLogger('personal-assistant')
 STEP_GAP_SECONDS = 20  # between two steps; a step is one small page from one source
 WAIT_SECONDS = 300  # after a step found a reason to wait
 MAIL_MET_SECONDS = 5  # at a step: two million messages are in within a few hours
-SHORT_WAITS = {'review', 'first_import', 'sync'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
+SHORT_WAITS = {'review', 'first_import', 'sync', 'run'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
 MAIL_SPACING_DAYS = 30  # do these before the ordinary history walk; older mail takes the gaps after it
@@ -362,6 +362,9 @@ class HistoryApp:
             if not imported:
                 reading = reading or 'first_import'
                 continue  # its own first week isn't in yet (a connection added later too): never before that
+            if gog_docs.reads_here(account) and self.run_works():
+                reading = reading or 'run'
+                continue  # the owner's Google Docs rest while a to-do is worked on
             state = dict(found['state']) if found else {}
             if state.get('error_at', '') > history.before(stamp, ERROR_WAIT_DAYS):
                 continue  # failed a while ago: the others first
@@ -434,6 +437,23 @@ class HistoryApp:
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
+
+    def mail_before_docs(self):
+        """Whether documents still wait for their vectors: a whole Drive came with Read my Google Docs, and a mailbox's
+        history is still coming in. Search finds them by their words meanwhile."""
+        if not any(gog_docs.reads_here(a) for a in self.config.get('accounts') or []):
+            return False
+        depths = self.history_depths()
+        with self.store.connect() as db:
+            found = {a['id']: history.get(db, a['id']) for a in self.history_accounts() if kind(a, self.config) == 'mail' and depths.get(a['id'])}
+        failing = history.before(now(), ERROR_WAIT_DAYS)  # one whose walk keeps failing holds nothing up
+        return any(not f or (not f['done_at'] or (f['depth_days'] or 0) < depths[i]) and (f['state'] or {}).get('error_at', '') <= failing
+                   for i, f in found.items())
+
+    def run_works(self):
+        """Whether a to-do is being worked on now (a Do it, or a draft ahead)."""
+        with self.store.connect() as db:
+            return db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone() is not None
 
     def history_bounces(self, current):
         """Repair filtered delivery reports after live mail is in, under the ordinary history rate holds."""
@@ -854,7 +874,8 @@ class HistoryApp:
             return WAIT_SECONDS
         own = bool(settings.get('program'))
         try:
-            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True)
+            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True,
+                                            but=doc_pages.KIND if self.mail_before_docs() else None)
         except embeddings.EmbeddingError as error:
             status = str(error)[5:] if str(error).startswith('http_') else ''
             if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):
@@ -902,10 +923,11 @@ class HistoryApp:
         with self.account_fence(account) as live:
             if not live:
                 return 0, None
-            for start in range(0, len(events), HISTORY_WRITE):
+            size = 1 if any(e.get('passages') for e in events) else HISTORY_WRITE  # a document's parts are many rows: one a write
+            for start in range(0, len(events), size):
                 if start:
                     time.sleep(HISTORY_YIELD)  # a writer waiting on the lock gets it here
-                kept += self.store.commit_page(account['id'], None, events[start:start + HISTORY_WRITE], record_sync=False, history=not signals)
+                kept += self.store.commit_page(account['id'], None, events[start:start + size], record_sync=False, history=not signals)
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):

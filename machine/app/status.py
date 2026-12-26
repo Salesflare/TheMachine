@@ -37,6 +37,7 @@ from machine.text import clamp
 import message_seal
 import model_check
 from machine import notify
+from machine.sources import gog_docs
 from models import claude_plan_route, main_model, model_ready
 from machine.sources.reading import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
 from timeutil import clock, now
@@ -727,6 +728,16 @@ class StatusApp:
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
             if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
                 connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
+            if account and account.get('service') == 'notion' and isinstance(told.get('visible'), int):  # a pasted token sees only what is shared with it
+                seen = told['visible']
+                connector['share_note'] = (i18n.t('Notion shares no pages with this connection yet.') if not seen
+                                           else i18n.t('Notion shares only {} pages with this connection.', seen)) \
+                    + ' ' + i18n.t('In Notion, open a page at the top of your sidebar, press ••• and Connections, and add this one. The pages under it come along.')
+            if gog_docs.reads_here(account):  # its sign-in is a Gmail account's here: signed in again there
+                connector['reconnect_account'] = next((a['id'] for a in self.config['accounts'] if gog_docs.mailbox(a) and a['email'] == account['email']
+                                                       and a['client'] == account['client']), '')
+                if (connector.get('error') or '').startswith('docs_api_off'):
+                    connector['code_note'] = i18n.t('The Google Drive API is off in this sign-in’s own Google project. Turn it on there, and this starts by itself.')
             if account and account.get('service') == 'ticktick':
                 expires = told.get('ticktick_expires_at')
                 if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:

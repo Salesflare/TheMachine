@@ -1106,6 +1106,34 @@ class NotionTests(unittest.TestCase):
         self.assertEqual((news['body'], news['history'], news['analyzed_version'] < news['version']), ('- [ ] Send the new tiers to finance', 0, True))
 
 
+class SharedPages(unittest.TestCase):
+    """A pasted token sees only what the owner shared with it in Notion: with almost nothing there, its card says so."""
+    def test_a_pasted_token_that_sees_few_pages_keeps_the_count_and_a_sign_in_none(self):
+        now = notion.stamp(NOW)
+        source = types.SimpleNamespace(signin=None, helpers=types.SimpleNamespace(SourceError=sources.SourceError), asked=0, found={'results': [{'id': str(i)} for i in range(4)], 'has_more': False})
+
+        def call(method, path, body=None):
+            source.asked += 1
+            if isinstance(source.found, Exception):
+                raise source.found
+            return source.found
+        source.call = call
+        self.assertEqual(notion.visible(source, {}, now)['visible'], 4)
+        source.found = {'results': [], 'has_more': False}
+        few = notion.visible(source, {'visible': 4, 'visible_at': now.isoformat()}, now)  # few: looked at each sync, so the line goes soon
+        self.assertEqual(few['visible'], 0)
+        source.found = {'results': [{'id': str(i)} for i in range(notion.FEW_PAGES + 1)], 'has_more': True}
+        many = notion.visible(source, few, now)
+        self.assertIsNone(many['visible'])
+        asked = source.asked
+        self.assertEqual(notion.visible(source, many, now), {})  # enough: once a day
+        self.assertEqual(source.asked, asked)
+        source.found = sources.SourceError('notion_http', 500)
+        self.assertEqual(notion.visible(source, few, now), {})  # as it was
+        source.signin = {'access_token': 'x'}
+        self.assertEqual(notion.visible(source, few, now), {'visible': None})
+
+
 class PagesInPreparation(unittest.TestCase):
     """Notion pages as knowledge for a to-do's run, the way Obsidian notes are (machine/app/obsidian.py note_lines,
     note-find, note): in the to-do's area only, their text untrusted. And the run is told Notion's search matches titles."""

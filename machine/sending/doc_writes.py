@@ -62,6 +62,7 @@ from machine.owner_error import OwnerError
 from machine import abilities
 from machine.sending import file_writes
 from machine import google_links
+from machine.sources import gog_docs
 import timeutil
 
 LOG = logging.getLogger('assistant')
@@ -1375,7 +1376,7 @@ def targets(config, connector, helpers, check=True):
     gog = getattr(connector, 'gog_google', lambda a: False)
     for a in config.get('accounts', []):
         own = a.get('service') in DOC_SERVICES
-        if a.get('shared') or not (own or gog(a)) or a.get('actions') is False or a.get('service') in abilities.OPT_IN and a.get('actions') is not True:
+        if a.get('shared') or not (own or gog(a)) or gog_docs.reads_here(a) or a.get('actions') is False or a.get('service') in abilities.OPT_IN and a.get('actions') is not True:
             continue  # a Fleet's share only reads; Can do things off (machine/abilities.py, opt-in for Obsidian) writes nothing
         writes = sorted(connector.writes_on(config, a, helpers)) if check or not own else None
         if not own and not writes:

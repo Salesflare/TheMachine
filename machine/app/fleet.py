@@ -16,6 +16,7 @@ from machine.fleet import family
 from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
+from machine.sources import gog_docs
 from machine.sources import google_api
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
@@ -65,6 +66,8 @@ def signin_key(config, account):
     connection of that service and address keeps the sign-in, as it always did. config: the accounts a Docs
     connection's provider is told from (connectors/docs.provider)."""
     from machine.sources import slack_api
+    if gog_docs.reads_here(account):
+        return None  # gog's own sign-in, never one kept here
     if account.get('service') == 'docs':
         # Docs reads with its address's Google or Microsoft sign-in (connectors/docs.signin); Google Docs' own one is
         # kept apart (google_docs) and not swept

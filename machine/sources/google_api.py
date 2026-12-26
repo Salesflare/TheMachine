@@ -373,11 +373,11 @@ def call(config, credential, account, method, params, scope, body=None, write=Fa
             raise
 
 
-def read_with(access, method, params, timeout=60):
+def read_with(access, method, params, timeout=60, raw=False, limit=None):
     """One allowlisted read (READ) with an access token the caller already holds: gog's own for a self-hosted Gmail
-    account (sources.gog_token). The parsed JSON answer, or a BrokerError as call() raises it."""
+    account (sources.gog_token). The parsed JSON answer (raw: the bytes), or a BrokerError as call() raises it."""
     verb, url = url_for(method, params)
-    return send(method, verb, url, access, timeout=timeout)
+    return send(method, verb, url, access, timeout=timeout, raw=raw, limit=limit)
 
 
 def send(method, verb, url, access, data=None, kind=None, timeout=60, raw=False, limit=None):

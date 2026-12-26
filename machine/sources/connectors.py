@@ -20,7 +20,7 @@ import urllib.parse
 from machine import abilities
 from machine.sending import calendar_writes
 from machine.sending import doc_writes, drive_writes
-from machine.sources import enrichment
+from machine.sources import enrichment, gog_docs
 from machine.sending import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
@@ -155,7 +155,7 @@ def docs_health(config, account, state):
     # a hosted Machine's own Google Docs sign-in has documents and drive.file only: it opens docs by their link, and its own
     linked_only = kind == 'google' and bool(account.get('own_grant')) and account.get('transport') == 'broker'
     return {'docs_provider': kind, 'docs_replies': bool(state.get('replies')) and kind in ('google', 'notion'), 'docs_writes': writes,
-            'docs_linked_only': linked_only, 'docs_files': [k for k in state.get('files') or [] if k in ('sheets', 'slides')]}
+            'docs_linked_only': linked_only, **({'docs_text_only': True} if gog_docs.reads_here(account) else {}), 'docs_files': [k for k in state.get('files') or [] if k in ('sheets', 'slides')]}
 
 
 def crm_sync_health(account, state):
@@ -533,6 +533,8 @@ def reconnect_help(account, manage, docs_consent=False):
     if not account:
         return {}
     service = account.get('service', 'gmail')
+    if gog_docs.reads_here(account):
+        return {'connect_name': 'docs'}  # Disconnect; Reconnect is its Gmail account's, the same sign-in (status.py)
     shared = account.get('shared') if isinstance(account.get('shared'), dict) else None
     if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (machine/fleet/shared_connectors.py)
         return {'shared_by': str(shared.get('fleet_name') or 'your Fleet')}
@@ -596,12 +598,22 @@ GOG_DOCS_SECONDS = 600
 def gog_docs_sources(config, clock=time.monotonic):
     """Google Docs under Docs and files on a Machine whose own gog Google sign-in already holds Drive (drive or
     drive.file), which makes new Google Docs (doc_writes.targets): a source of its own, connected on those sign-ins
-    (`via`, their account ids, whose cards it opens). None without one: there's no other way to add it here."""
+    (`via`, their account ids, whose cards it opens; the Docs connection's own once one reads there). `offers`: those that
+    already cover reading Drive with no Docs connection yet: Read my Google Docs. None without one: there's no other way
+    to add it here."""
     mine = [a for a in (config or {}).get('accounts') or () if a.get('transport') == 'gog' and a.get('service', 'gmail') == 'gmail'
-            and a.get('email') and not a.get('shared') and abilities.actions_on(a)]
+            and a.get('email') and not a.get('shared')]
     plugin = load_connector('docs') if mine else None
-    via = []
+    via, offers, reads = [], [], False
     for account in mine:
+        read = gog_docs.connected(config, account)
+        if read or docs_readable(config, account):
+            reads = True
+            via.append((read or account)['id'])
+            offers += [] if read else [account['id']]
+            continue
+        if not abilities.actions_on(account):
+            continue
         key = (account.get('id'), account.get('email'), account.get('client'))
         hit = GOG_DOCS.get(key)
         if not hit or clock() - hit[0] > GOG_DOCS_SECONDS:
@@ -613,7 +625,16 @@ def gog_docs_sources(config, clock=time.monotonic):
         if hit[1]:
             via.append(account['id'])
     return [{'name': 'google_docs', 'service': 'google_docs', 'group': 'docs', 'label': 'Google Docs', 'connected': len(via), 'via': via,
-             'what': 'New Google Docs in your Drive, with your Google sign-in.'}] if via else []
+             'what': 'The text of your Google Docs, with your Google sign-in.' if reads else 'New Google Docs in your Drive, with your Google sign-in.',
+             **({'offers': offers} if offers else {})}] if via else []
+
+
+def docs_readable(config, account):
+    """Whether this Gmail account's gog sign-in already covers reading every Doc (gog_docs.py). Unknown: not offered."""
+    try:
+        return gog_docs.mailbox(account) and bool(config.get('gog')) and gog_docs.covers(gog_docs.granted(config, account))
+    except SourceError:
+        return False
 
 
 # Connected but silent: a source whose polls succeed while its real read keeps failing and nothing new arrives (the
