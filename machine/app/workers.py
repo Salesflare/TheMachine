@@ -506,8 +506,9 @@ class WorkersApp:
                 LOG.warning('documents in messages error=%s', type(error).__name__)
             try:  # which people, organizations and projects the kept documents and notes are about (machine/graph/doc_about.py)
                 with cpu.step('doc_about'):
+                    from machine import steps_apart
                     from machine.graph import doc_about
-                    doc_about.step(self.store, self.config)
+                    doc_about.step(self.store, self.config, look=steps_apart.documents_about)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents about records error=%s', type(error).__name__)
             try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes
