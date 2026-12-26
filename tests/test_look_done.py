@@ -173,7 +173,7 @@ class LookDone(unittest.TestCase):
             self.assertEqual(tuple(db.execute("SELECT source,feedback FROM decisions WHERE choice='complete'").fetchone()),
                              ('handled', 'Sam replied on Tuesday'))
             app = object.__new__(machine_main.App)
-            app.store = self.store
+            app.store, app.config = self.store, {}
             lines = [i['text'] for i in app.card_chat_service(db, self.sid)[0] if i['kind'] == 'event']
         self.assertIn('Closed by itself: Sam replied on Tuesday', lines)
         self.assertEqual(self.close_at('2026-11-10T11:00:00+00:00'), [])  # once

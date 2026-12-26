@@ -56,7 +56,7 @@ from machine.todos import task_sync
 from timeutil import local_tz, now
 from machine import todo_areas
 from machine import todo_kinds, todo_states
-from machine.store import inbox_state, send_later, todo_moves
+from machine.store import inbox_state, send_later, steering, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
@@ -1208,6 +1208,9 @@ class DecisionsStore:
                 todo_moves.transition(db, suggestion_id, todo_states.COMPLETED, 'skill_made')
                 return {'status': 'completed', 'snoozed_until': None, 'note': 'Moving those notes into the skill.'}
         if status in todo_states.PREPARING:
+            if choice == 'other' and steering.takes(db, self.config, suggestion_id, decision_id, source, row['early']):
+                steering.told(db)
+                return {'status': status, 'snoozed_until': until, 'steered': True}
             if choice == 'other':
                 db.execute("UPDATE preparations SET status='cancelled' WHERE suggestion_id=?",(suggestion_id,))
             check = unsnoozed and outcomes._outcome(row).get('recheck')
@@ -1857,13 +1860,7 @@ class DecisionsStore:
             else:
                 # Keep selection and feedback commit in the same transaction: an
                 # intervening Accept must not turn an unrelated chat into feedback.
-                decision_rows.write(db, decision_id, suggestion_id, 'other', text[:5000], 'telegram', now(), who=decision_rows.AS_NAMED)
-                db.execute('UPDATE suggestions SET snoozed_until=NULL,feedback_until=NULL WHERE id=?', (suggestion_id,))
-                todo_moves.transition(db, suggestion_id, todo_states.INSTRUCTIONS, 'chat_feedback')
-                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
-                db.execute("UPDATE preparations SET status='cancelled' WHERE suggestion_id=?",(suggestion_id,))
-                self.queue_preparation(db,suggestion_id,decision_id)
-                db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')",(now(),suggestion_id))
+                self._decide(db, suggestion_id, 'other', text, decision_id, 'telegram')
                 # The existing card is the visible receipt. Do not send a second
                 # Preparing card; the finished result queues its own notification.
         return {'status': 'instructions', 'handled': True}
@@ -1937,6 +1934,7 @@ class DecisionsStore:
                 guard(db)  # what the caller rests this save on, checked where nothing can change it anymore
             if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
                 raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
+            steering.before_save(db, self.config, job_id)
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested,due,due_at,outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if row and (outcome or {}).get('state') == 'waiting' and 'until' not in outcome and not outcome.get('no_reminder'):
@@ -2442,6 +2440,7 @@ class DecisionsStore:
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             if not job or job['job_id']!=job_id or job['status'] not in ('starting','running'):
                 raise OwnerError('Preparation canceled or replaced')
+            steering.before_save(db, self.config, job_id)
             if use_event_ids is not None:
                 if move_to is not None:
                     raise ValueError('Give move_to or use_event_ids, not both')

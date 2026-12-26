@@ -1,0 +1,424 @@
+"""What the owner says while a to-do's run works goes into that run (`steering`, machine/store/steering.py), in our own engine with a
+scripted model: read before its next question, nothing changed or saved while it waits, never lost at the run's end, nothing done twice."""
+import json
+import subprocess
+import threading
+import time
+import unittest
+from unittest import mock
+
+import test_unread_words
+from machine import talk_live
+from machine.app import preparation as app_preparation
+from machine.chat import unseen_draft
+from machine.engine.tools import browser
+from machine.runs import run_record
+from machine.store import steering
+from timeutil import now
+from test_own_loop import calls, says
+
+FIRST, SECOND = test_unread_words.FIRST, test_unread_words.SECOND
+NOT_SEEN = 'the owner has not seen this draft before their latest message'
+
+
+class Steered(test_unread_words.UnreadWords):
+    test_without_the_record_of_runs_it_is_as_before = test_a_look_that_fails_ends_the_run_as_before = test_not_when_there_is_no_step_left = None
+    test_over_a_restart_it_counts_as_told = test_the_words_that_invite_it_are_only_openclaws = test_what_waits_for_a_result = None
+    test_the_next_run_is_told_both_in_order_and_later_ones_neither = test_one_message_is_told_as_before = None
+    test_an_answer_keeps_its_question_and_a_long_row_of_messages_is_cut_with_a_word = test_words_a_later_save_dealt_with_are_not_brought_up_again = None
+    flag = True
+
+    def started(self, store):
+        store.config['steering'] = self.flag
+        app = super().started(store)
+        app.own_loop().engine.deaths.clear()  # one engine for all tests here, and three killed in a row send work to OpenClaw
+        return app
+
+    def todo(self, *steps):
+        """The model's first answer waits until the app has the run down as working: before that a message starts a new one, as today."""
+        self.sent = []
+
+        def first(handler, body):
+            for _ in range(500):
+                if self.now(self.on)[0] == 'running':
+                    break
+                time.sleep(0.02)
+            return steps[0](handler, body) if callable(steps[0]) else steps[0]
+        return super().todo(*([first, *steps[1:]] if steps else ()))
+
+    def look(self, n, *said, press=True):
+        """A step that looks something up, while which the owner writes; press: the worker hears of it before the answer is in."""
+        def step(handler, body):
+            if said:
+                self.says_now(*said)
+                if press:
+                    self.on.own_loop().tell_runs()
+            return [calls('events', n, ids=[1], account_ids=['all'])]
+        return step
+
+    def questions(self):
+        """The run's own questions to the model; the app asks one without tools in between, or last (a check of a saved answer)."""
+        return [asked for asked in self.fake.asked if asked.get('tools')]
+
+    def heard(self):
+        """Per question to the model: the owner's words in it, in order."""
+        out = []
+        for asked in self.questions():
+            text = json.dumps(asked['input'], ensure_ascii=False)
+            out.append([w for _, w in sorted((text.index(w), w) for w in dict.fromkeys(self.sent) if w in text)])
+        return out
+
+    def results(self):
+        return [i['output'] for i in self.questions()[-1]['input'] if i.get('type') == 'function_call_output']
+
+    def runs(self):
+        with self.on.store.connect() as db:
+            return [r[0] for r in db.execute('SELECT status FROM preparation_runs ORDER BY rowid')]
+
+    def steers(self):
+        with self.on.store.connect() as db:
+            return [found['steer'] for _, found in sorted(steering.states(db, self.on.config, self.sid).items())]
+
+    def to_the_end(self, app):
+        self.steps(app, lambda: app.settle_ended() or self.now(app)[0] == 'done' and not {'running', 'starting'} & set(self.runs()))
+
+
+class IntoTheRun(Steered):
+    def test_it_is_read_before_the_next_question_in_the_same_run(self):
+        app = self.todo(self.look(1), self.look(2, FIRST, SECOND), self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(self.heard(), [[], [], [FIRST, SECOND]])
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read', 'read']))
+        self.assertEqual(json.dumps(self.questions()[-1]['input'], ensure_ascii=False).count(steering.SAYS), 2)
+        with app.store.connect() as db:
+            self.assertEqual(db.execute('SELECT decision_id FROM preparations').fetchone()[0], 'chat-1')
+
+    def test_nothing_is_saved_over_the_head_of_one_that_waits(self):
+        def saves_blind(handler, body):
+            self.says_now(FIRST)
+            return self.notes_it(handler, body)
+        app = self.todo(saves_blind, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(self.heard(), [[], [FIRST]])
+        self.assertIn(steering.READ_FIRST, self.results()[0])
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read']))
+
+    def test_the_save_itself_looks_too(self):
+        """The message lands between the gate's yes and the save."""
+        app = self.todo(self.notes_it, self.notes_it)
+        real, said = app.store.prepare, []
+
+        def prepare(*args, **more):
+            if not said:
+                said.append(1)
+                self.says_now(FIRST)
+            return real(*args, **more)
+        with mock.patch.object(app.store, 'prepare', prepare):
+            self.to_the_end(app)
+        self.assertEqual((self.heard(), self.runs(), self.steers()), ([[], [FIRST]], ['ok'], ['read']))
+
+    def test_looking_up_goes_on_and_changing_does_not(self):
+        app = self.todo(self.look(1), [says('x')], self.notes_it)
+        self.steps(app, lambda: self.runs() == ['running'])
+        with app.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+            self.assertEqual([steering.refusal(db, job, *how) for how in ((True, False), (False, True))], ['', ''])
+        self.says_now(FIRST)
+        with app.store.connect() as db:
+            left = db.execute("SELECT status FROM preparations WHERE job_id=?", (job,)).fetchone()[0] == 'running' and steering.waiting(db, job)
+            if left:
+                self.assertEqual([steering.refusal(db, job, *how) for how in ((True, True), (True, False), (False, True))], ['', steering.READ_FIRST, steering.END_TURN])
+
+    def test_one_that_was_taken_back_holds_nothing(self):
+        app = self.todo(self.look(1), [says('x')])
+        self.steps(app, lambda: self.runs() == ['running'])
+        self.says_now(FIRST)
+        with app.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute("DELETE FROM run_turns WHERE ref='decision:chat-0'")
+            self.assertEqual(steering.refusal(db, job, True, False), steering.READ_FIRST)
+            db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('chat-0','taken_back','x')")
+            self.assertEqual((steering.waiting(db, job), steering.refusal(db, job, True, False)), ([], ''))
+
+    def test_as_the_run_ends_it_goes_on_by_itself(self):
+        def last(handler, body):
+            self.says_now(FIRST)
+            return [says('I have nothing to save.')]
+        app = self.todo(self.look(1), last, self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(self.heard()[-1], [FIRST])
+        self.assertNotIn('queued', self.runs())
+        self.assertEqual(run_record_unread(app, self.sid), [])
+        self.assertEqual(sum(self.count_saves()), 1)
+
+    def count_saves(self):
+        with self.on.store.connect() as db:
+            return [json.loads(r[0]).get('action') == 'prepare' for r in db.execute('SELECT params FROM preparation_calls WHERE error IS NULL')]
+
+    def test_told_too_late_for_the_engine_the_session_goes_on(self):
+        """The worker doesn't tell the engine at all: the run ends, and the to-do goes on with the message in its session."""
+        app = self.todo(self.look(1), self.look(2, FIRST, press=False), [says('Nothing to save.')], [says('Still nothing.')], self.notes_it)
+        with mock.patch.object(type(app.own_loop()), 'not_told', lambda *a: []):
+            self.steps(app, lambda: len(self.runs()) == 2)
+        self.to_the_end(app)
+        self.assertEqual(self.runs(), ['ok', 'ok'])
+        self.assertEqual(self.heard()[-1], [FIRST])
+        self.assertIn('Nothing to save.', json.dumps(self.questions()[-1]['input']))  # the same session
+        self.assertEqual(run_record_unread(app, self.sid), [])
+
+    def test_five_in_a_row_are_read_in_order_each_once(self):
+        words = [f'Correction number {n}.' for n in range(1, 6)]
+        app = self.todo(self.look(1), self.look(2, *words[:2]), self.look(3, words[2], press=False), self.look(4, *words[3:]), self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(self.heard()[-1], words)
+        last = json.dumps(self.questions()[-1]['input'])
+        self.assertEqual([last.count(w) for w in words], [1] * 5)
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read'] * 5))
+
+    def goes_down(self, whole):
+        """While the model thinks and a message waits, the engine is killed, or the whole app: then nothing of the old one goes on."""
+        said, over = threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def down(handler, body):
+            self.says_now(FIRST)
+            said.set()
+            over.wait(20)
+            return [says('Nobody hears this.')]
+        app = self.todo(self.look(1), down, *[self.notes_it] * 3)
+        self.steps(app, said.is_set)
+        old = app.own_loop()
+        if whole:
+            old.hear = lambda *_: None
+            self.on = app = self.started(app.store)
+        old.engine.proc.kill()
+        over.set()
+        self.to_the_end(app)
+        self.assertEqual((self.runs(), self.steers()), (['ok'], ['read']))  # the same run, which went on
+        self.assertEqual([json.dumps(asked['input']).count(FIRST) for asked in self.questions()], [0, 0, 1])
+        self.assertEqual((sum(self.count_saves()), run_record_unread(app, self.sid)), (1, []))
+
+    def test_the_engine_dies_with_one_waiting(self):
+        self.goes_down(whole=False)
+
+    def test_the_app_restarts_with_one_waiting(self):
+        self.goes_down(whole=True)
+
+    def test_stop_keeps_it_for_the_next_run(self):
+        def stopped(handler, body):
+            self.says_now(FIRST)
+            self.on.store.stop_chat(self.sid, self.row(self.on, self.sid)['job_id'], '')
+            return [calls('events', 2, ids=[1], account_ids=['all'])]
+        app = self.todo(self.look(1), stopped, *[self.notes_it] * 4)
+        self.steps(app, lambda: self.now(app)[:2] == ('blocked', 'stopped') and 'running' not in self.runs())
+        self.assertEqual(self.steers(), ['waiting'])
+        self.says_now(SECOND)
+        self.to_the_end(app)
+        self.assertEqual(set(self.heard()[-1]), {FIRST, SECOND})
+        self.assertEqual(self.steers(), [])  # that run began with them
+
+    def test_two_on_a_to_do_that_rests_wait_for_nothing(self):
+        app = self.todo(self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        self.says_now(FIRST, SECOND)
+        self.assertEqual(self.steers(), [])
+        self.to_the_end(app)
+        self.assertEqual((set(self.heard()[-1]), self.steers()), ({FIRST, SECOND}, []))
+
+    def test_the_chat_says_which_it_read_and_where(self):
+        seen = []
+
+        def middle(handler, body):
+            self.says_now(FIRST)
+            seen.append(self.chat())
+            self.on.own_loop().tell_runs()
+            return [calls('events', 2, ids=[1], account_ids=['all'])]
+        app = self.todo(self.look(1), middle, self.notes_it)
+        self.to_the_end(app)
+        before, after = seen[0], self.chat()
+        self.assertEqual((before['steer'], 'read_at' in before, after['steer'], after['at']), ('waiting', False, 'read', before['at']))
+        self.assertGreater(after['read_at'], after['at'])
+
+    def chat(self):
+        with self.on.store.connect() as db:
+            owner, _ = self.on.card_chat_service(db, self.sid)
+        return next(i for i in owner if i.get('text') == FIRST)
+
+    def test_send_it_goes_by_the_draft_as_it_stood_when_they_wrote_it(self):
+        """The check of a send is today's (chat.unseen_draft): it goes by the newest message the run has read."""
+        why = {}
+
+        def can(at):
+            with self.on.store.connect() as db:
+                why[at] = unseen_draft(db, self.sid, 'r1', db.execute('SELECT job_id FROM preparations').fetchone()[0])
+
+        def drafted(handler, body):
+            with self.on.store.connect() as db:
+                db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({'kind': 'email', 'revision': 'r1', 'to': ['a@example.com'], 'body': 'Hi'}), self.sid))
+                db.execute("INSERT INTO draft_saves(suggestion_id,revision,saved_at) VALUES(?,'r1',?)", (self.sid, now()))
+            can('before a word')
+            self.says_now('Send it.')
+            can('unread')
+            self.on.own_loop().tell_runs()
+            return [calls('events', 1, ids=[1], account_ids=['all'])]
+
+        def read(handler, body):
+            for _ in range(200):  # the engine says what it asks and asks at once; a call of the model's comes after it either way
+                if self.steers() == ['read']:
+                    break
+                time.sleep(0.01)
+            can('read')
+            with self.on.store.connect() as db:
+                db.execute("UPDATE draft_saves SET saved_at=? WHERE revision='r1'", (now(),))
+            can('changed since')
+            return self.notes_it(handler, body)
+        app = self.todo(drafted, read)
+        self.to_the_end(app)
+        self.assertEqual({at: no or '' for at, no in why.items()}, {'before a word': NOT_SEEN, 'unread': NOT_SEEN, 'read': '', 'changed since': NOT_SEEN})
+
+    def test_it_comes_with_its_id(self):
+        self.assertIn('decision_id: chat-1\n' + FIRST, steering.words('chat-1', FIRST))
+
+    def test_one_said_in_talk_is_answered_for_the_voice(self):
+        self.assertIn(talk_live.RELAY_NOTE, steering.words('chat-talk-1', FIRST))
+        self.assertNotIn(talk_live.RELAY_NOTE, steering.words('chat-1', FIRST))
+
+    def test_a_correction_during_browser_work(self):
+        """The step under way finishes and keeps its answer; the next click of that same answer isn't made; looking goes on."""
+        done = []
+
+        def browse(run, name, params):
+            done.append(params.get('ref') or params['action'])
+            if len(done) == 1:
+                self.says_now(FIRST)
+            return 'ok ' + done[-1]
+        step = lambda n, **args: {'type': 'function_call', 'id': f'fc_{n}', 'call_id': f'call_{n}', 'name': 'browser', 'arguments': json.dumps(args)}  # noqa: E731
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([step(1, action='click', ref='e1'), step(2, action='click', ref='e2'), step(3, action='snapshot')], [step(4, action='click', ref='e2')], self.notes_it)
+            self.to_the_end(app)
+        self.assertEqual(done, ['e1', 'snapshot', 'e2'])
+        self.assertEqual(self.heard(), [[], [FIRST], [FIRST]])
+        self.assertIn('ok e1', self.results()[0])
+        self.assertIn(steering.READ_FIRST, self.results()[1])
+
+    def test_what_was_done_outside_is_done_once(self):
+        """A click that orders something, the owner's word right after it, and the engine killed before the model hears either."""
+        ordered, said, over = [], threading.Event(), threading.Event()
+        self.addCleanup(over.set)
+
+        def browse(run, name, params):
+            ordered.append(params['ref'])
+            self.says_now(FIRST)
+            return 'ordered, number 17'
+
+        def down(handler, body):
+            said.set()
+            over.wait(20)
+            return [says('Nobody hears this.')]
+        order = {'type': 'function_call', 'id': 'fc_1', 'call_id': 'call_1', 'name': 'browser', 'arguments': json.dumps({'action': 'click', 'ref': 'e1'})}
+        with mock.patch.object(browser, 'do', browse):
+            app = self.todo([order], down, self.notes_it)
+            self.steps(app, said.is_set)
+            app.own_loop().engine.proc.kill()
+            over.set()
+            self.to_the_end(app)
+        last = json.dumps(self.questions()[-1]['input'])
+        self.assertEqual((ordered, last.count('ordered, number 17'), last.count(FIRST)), (['e1'], 1, 1))
+        self.assertEqual((self.runs(), sum(self.count_saves()), run_record_unread(app, self.sid)), (['ok'], 1, []))
+
+    def test_a_provider_that_fails_with_one_waiting(self):
+        """The question is asked again; the words are heard once, and there is one save."""
+        def busy(handler, body):
+            self.says_now(FIRST)
+            self.on.own_loop().tell_runs()
+            return 503
+        app = self.todo(self.look(1), busy, self.look(2), self.notes_it, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(json.dumps(self.questions()[-1]['input']).count(FIRST), 1)
+        self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
+
+    def test_what_went_out_meanwhile_is_said(self):
+        app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)
+        with mock.patch.object(steering, 'gone_out', lambda db, job: ['email to sam@example.com']):
+            self.to_the_end(app)
+        self.assertIn('Already out, and not to be taken back', json.dumps(self.questions()[-1]['input']))
+
+
+class NotIntoTheRun(Steered):
+    def takes(self, change=''):
+        app = self.todo(self.look(1), [says('x')])
+        self.steps(app, lambda: self.runs() == ['running'])
+        with app.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute('UPDATE preparation_runs SET finished_at=NULL')
+            if change:
+                db.execute(change)
+            return [steering.takes(db, {**app.config, **more}, self.sid, *who) for more, who in (
+                ({}, ('chat-9', 'dashboard', 0)), ({}, ('chat-9', 'dashboard', 1)), ({}, ('d', 'ai:1', 0)), ({}, ('handoff-checkin:1', 'dashboard', 0)),
+                ({'steering': False}, ('chat-9', 'dashboard', 0)), ({'own_transcript': False}, ('chat-9', 'dashboard', 0)))]
+
+    def test_only_a_run_that_works_and_was_asked_for(self):
+        self.assertEqual(self.takes(), [True, False, False, False, False, False])
+        for change in ("UPDATE preparations SET action_id='a1'", "UPDATE preparations SET status='starting'", "UPDATE preparation_runs SET held='{}'",
+                       "UPDATE preparation_runs SET slack_resume_at='x'", "UPDATE preparation_runs SET finished_at='x'", "UPDATE preparation_runs SET saved_at='x'"):
+            with self.subTest(change):
+                self.tearDown()
+                self.setUp()
+                self.assertFalse(any(self.takes(change)))
+
+
+class InOpenClaw(Steered):
+    def test_its_turn_ends_and_the_session_goes_on_with_it(self):
+        """OpenClaw can't be told while it works: no step of any kind is done any more, and the next run in that session has the words."""
+        app = self.todo()
+        app.config['own_loop'] = False
+        starts, ends = [], {}
+
+        def openclaw(command, input, **_):
+            asked = json.loads(input)
+            if asked['action'] == 'start':
+                starts.append(asked)
+            said = 'admitted' if asked['action'] == 'start' else ends.get(asked['job_id'], 'pending')
+            return subprocess.CompletedProcess(command, 0, json.dumps({'run_id': asked['job_id'], 'status': said}), '')
+        patched = mock.patch.object(app_preparation.subprocess, 'run', openclaw)
+        patched.start()
+        self.addCleanup(patched.stop)
+        app.preparation_step()
+        job = starts[0]['job_id']
+        intent = lambda n: app.action('preparation_tool_intent', {'job_id': job, 'call_id': f'c{n}', 'tool': 'web_fetch', 'params': {}})  # noqa: E731
+        self.assertTrue(intent(1).get('active'))
+        self.says_now(FIRST)
+        app.preparation_step()
+        self.assertEqual((len(starts), self.runs(), self.steers()), (1, ['running'], ['waiting']))
+        self.assertIn(steering.END_TURN, json.dumps(intent(2)))
+        ends[job] = 'ok'
+        app.preparation_step()
+        app.preparation_step()
+        self.assertEqual((len(starts), starts[1]['session_job_id'], starts[1]['message'].count(FIRST)), (2, starts[0]['session_job_id'], 1))
+        self.assertEqual((run_record_unread(app, self.sid), self.now(app)[2:]), ([], (0, 0)))  # and no retry used
+
+
+class Off(Steered):
+    flag = False
+
+    def test_off_it_is_today(self):
+        app = self.todo(self.look(1), self.look(2, FIRST, SECOND), [says('Stopped.')], self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual((len(self.runs()), self.steers()), (2, []))
+        self.assertEqual(self.chat_keys() & {'steer', 'read_at'}, set())
+
+    def chat_keys(self):
+        with self.on.store.connect() as db:
+            return {k for i in self.on.card_chat_service(db, self.sid)[0] for k in i}
+
+
+def run_record_unread(app, sid):
+    with app.store.connect() as db:
+        return run_record.unread(db, sid)
+
+
+del test_unread_words  # its own tests run there
+
+if __name__ == '__main__':
+    unittest.main()

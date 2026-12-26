@@ -21,7 +21,7 @@ from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
-from machine.store import model_use, runtime_items
+from machine.store import model_use, runtime_items, steering
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'own_loop'
@@ -77,6 +77,7 @@ class Run:
         self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
+        self.telling, self.told_now, self.hears = threading.RLock(), {}, False  # the owner's messages it was told while it worked and hasn't read: id -> words
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
@@ -261,8 +262,50 @@ class Runner:
         engine = self.engine_of(run)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
-        engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
+        run.hears = kind.name == 'preparation' and steering.on(self.app.config)
+        if run.hears:
+            told['hears'] = True
+        with run.telling:
+            run.told_now.clear()  # what the one before it was told and didn't read, this one hears: it is in its first question
+            told['message'] = '\n\n'.join([told['message'], *self.not_told(run)])
+            engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
+
+    def tell_runs(self):
+        for run in list(self.runs.values()):
+            if run.done is None:
+                self.steer(run)
+
+    def steer(self, run):
+        """What the owner said since goes to the engine, for its next question to the model. In their order, each once."""
+        if not run.hears or run.stopped or run.done:
+            return
+        with run.telling:
+            for text in self.not_told(run):
+                self.engine_of(run).send({'type': 'tell', 'run': run.job, 'text': text})
+
+    def not_told(self, run):
+        if not run.hears:
+            return []
+        with self.app.store.connect() as db:
+            left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
+            out = steering.gone_out(db, run.job) if left else ()
+        new = {ident: codes.clean(run, steering.words(ident, text + self.app.message_files(ident, run.job), out)) for ident, text in left}
+        run.told_now.update(new)
+        return list(new.values())
+
+    def read_now(self, run, items):
+        """The engine hands over what goes into a question to the model right before it asks: these words of the owner's are read."""
+        texts = '\n\n'.join(i.get('text') or '' for i in items if i.get('type') == 'message' and i.get('role') == 'user')
+        with run.telling:
+            read = [ident for ident, text in run.told_now.items() if text in texts]
+            if read:
+                run.held = None  # a save held back from before is not what they asked for any more
+                with self.app.store.connect() as db:
+                    for ident in read:
+                        steering.read(db, run.job, ident, self.now().isoformat())
+                        del run.told_now[ident]
+                LOG.info('engine run read %d new message(s) of the owner', len(read))
 
     def told(self, run, way):
         """A route as the engine gets it, with what this run is for and whether a tool or a message may show its model a picture."""
@@ -428,6 +471,8 @@ class Runner:
                 run.kept.add([tools.kept(run, item) for item in said['items']])
                 for item in said['items']:
                     run.outputs.pop(item.get('call'), None)  # kept now
+                if run.told_now:
+                    self.read_now(run, said['items'])
             elif said['type'] == 'fold':
                 run.kept.fold([tools.kept(run, item) for item in said['items']])
             elif said['type'] == 'asked':
@@ -536,6 +581,8 @@ class Runner:
         end = run.handed or finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
+        if steering.READ_FIRST in output:
+            self.steer(run)  # so it is there before this answer
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
 
     def theirs(self, run, action):

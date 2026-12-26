@@ -90,6 +90,7 @@ def call(run, call_id, name, arguments, tool):
         if writes:
             action = params.get('action')
             admitted = run.act('preparation_tool_intent', {**step, 'tool': policy.plain_name(name), 'tool_action': action if isinstance(action, str) else None,
+                                                           **({'hears': True, 'looks': bool(tool.looks(name, params))} if getattr(run, 'hears', False) else {}),
                                                            'params': journal(codes.clean(run, getattr(tool, 'kept_call', lambda _, given: given)(run, params))), **said.marks})
             if not admitted.get('active') or admitted.get('refused'):
                 raise Refused(str(admitted.get('refused') or admitted.get('reason') or OVER))

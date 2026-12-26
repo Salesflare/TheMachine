@@ -66,7 +66,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import INCLUDED, background_swap, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
+from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, steering, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
 from machine.todos import recurring
 from machine.runs import run_record
@@ -130,7 +130,7 @@ class CardChatApp:
         # The to-do's title as it is now, on every read (also an unchanged one): a rename the run saved shows in the
         # heading and the sidebar with the reply that says so, not only once the list is read again
         result = {'session': bool(job), 'active': active, 'status': job['status'] if job else None, 'model': own,
-                  'title': card['title'], 'title_suggested': card['title_suggested']}
+                  'title': card['title'], 'title_suggested': card['title_suggested'], **({'steering': True} if steering.on(self.config) else {})}
         if job:
             result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
         draft, writes = self.live_draft(job['job_id']) if active and job['status'] != 'queued' else ('', False)
@@ -433,6 +433,7 @@ class CardChatApp:
                           'files': files.get(note['id'], []),
                           'private_context': (i18n.t('Private note via {}', name) if name else
                                               i18n.t('Private note via a connected AI') if note['connection_id'] else i18n.t('Private file'))})
+        steer = steering.states(db, self.config, suggestion_id)
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
         for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%' OR id LIKE 'skill-created:%') "
                             'ORDER BY rowid', (suggestion_id,)):
@@ -560,7 +561,7 @@ class CardChatApp:
                     # questions it answered show as the asked line, the owner's message as the answers alone
                     said, pairs = chat_unglued(said, answered[r['id']])
                     owner.append(asked_item(pairs or answered[r['id']], at))
-                owner.append({'kind': 'you', 'text': said, 'via': r['source'], 'at': at, **({'files': attached} if attached else {})})
+                owner.append({'kind': 'you', 'text': said, 'via': r['source'], 'at': at, **({'files': attached} if attached else {}), **steer.get(r['id'], {})})
                 if r['id'] not in answered and said:
                     loose.append(owner[-1])
             elif r['choice'] == 'use_sources':  # "Use this email for this to-do" (use_sources): "Added the email to this to-do"
