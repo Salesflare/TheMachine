@@ -804,11 +804,12 @@ class AiApp:
         return preview
 
     def ai_todo_row(self, db, todo_id, ids, want, refuse=False, undo_dismissal=False):
-        """One to-do this connection may see, as list_todos shows them: not dismissed, on the owner's screen already
-        (prepared ahead: deliver_after, not yet) and in its area. Else 'No such to-do here'; refuse: one outside its area
-        is logged as refused (ai_access.Refused), the AI hearing the same."""
+        """One to-do this connection may see, as list_todos shows them: not dismissed and in its area. One held for later
+        (deliver_after: a work to-do in the evening or on a day off) counts: the hold is only about notifications, the
+        dashboard shows it. Else 'No such to-do here'; refuse: one outside its area is logged as refused
+        (ai_access.Refused), the AI hearing the same."""
         r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
-        if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
+        if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal):
             raise ai_access.TodoUnavailable('No such to-do here')
         if not self.ai_sees(db, r, ids, want) or private_card(db, r):
             if refuse:
@@ -938,8 +939,6 @@ class AiApp:
             status_notes = {}
             states = self.ai_states(db, due, notes=status_notes)
         readable = {r['id'] for r in self.ai_messages(connection, area=args.get('area'), event_ids=sorted(i for ids in notes.values() for i in ids))[0]} if notes else set()
-        stamp = ai_access.stamp()
-        due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp)]
 
         def who(w, invited):
             """A guest by their name in the Graph, with its id for get_graph_record, when this connection may see them;
@@ -1875,13 +1874,11 @@ class AiApp:
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
             rules, facts = ai_learnings.rows(db, self.config.get('accounts', []), want)
             said = ai_learnings.voices(db)
-            todos = db.execute(f"SELECT id,status,title,dedupe_key,account_ids,area,deliver_after,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
+            todos = db.execute(f"SELECT id,status,title,dedupe_key,account_ids,area,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
                                'AND created_at>? ORDER BY created_at DESC LIMIT ?', (*OPEN, at, ai_learnings.SCAN)).fetchall()
             todos = [t for t in todos if not looks_done(dict(t)) and self.ai_sees(db, t, ids, want)]  # in Done on the dashboard (machine/cards.py)
             marks = self.ai_marks(db, todos)
             people, names = ai_learnings.new_people(db, at, lambda v: self.ai_node_ok(v, want), graph.node_view)
-        now = ai_access.stamp()
-        todos = [t for t in todos if not (t['deliver_after'] and t['deliver_after'] > now)]
         title = lambda t: mark(ai_learnings.clip(t['title'], 80), marks[t['id']]['title']) if marks[t['id']]['title'] else ai_learnings.clip(t['title'], 80)
         edge = (today + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
         due = [p for p in self.store.promises() if p['state'] in ('open', 'card') and p['due'] and p['due'] <= edge
@@ -2055,8 +2052,7 @@ class AiApp:
         with self.store.connect() as db:
             found = ai_experience.why_not(db, self.config, rows, self.ai_rules(db, connection, ids, want),
                                           lambda t: self.ai_sees(db, t, ids, want),
-                                          lambda t: self.ai_marks(db, [t])[t['id']]['title'],  # its title as get_todo marks it
-                                          ai_access.stamp())
+                                          lambda t: self.ai_marks(db, [t])[t['id']]['title'])  # its title as get_todo marks it
         if not found:
             raise ValueError('No such message here')
         return {'messages': found, **more, 'note': UNTRUSTED}, self.ai_read_line(rows)

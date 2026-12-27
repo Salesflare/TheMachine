@@ -144,11 +144,11 @@ class Calendar(Base):
         self.assertNotIn('Needs', tool['description'])
         self.assertEqual(ai_access.TOOL_WORDS['list_events'], 'Read the calendar')
 
-    def test_a_snoozed_or_later_todo_is_not_due_here(self):
+    def test_a_snoozed_todo_is_not_due_here_and_one_held_for_later_is(self):
         with self.db() as db:
             db.execute("UPDATE suggestions SET status='snoozed' WHERE id=?", (self.home_card,))
             db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', ('2026-11-30T20:00:00+00:00', self.work_card))
-        self.assertEqual(self.events()['due_todos'], [])
+        self.assertEqual([t['id'] for t in self.events()['due_todos']], [self.work_card])
 
     def test_turned_off_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
         self.app.config['ai_calendar'] = False
