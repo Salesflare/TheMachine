@@ -55,6 +55,7 @@ FOUND = 16          # messages the search brings back before the best SOURCES go
 TYPED = 4           # messages beside those that only the question as they typed it finds (search_ask_typed)
 FOUND_IN_DAYS = 400  # keyword matches looked at for a question about a time, before only those days are kept
 PEOPLE = 8          # people with the name asked about that are weighed
+CLEARLY = 5         # times as much in touch as with the next one: then someone is the closest with their label
 SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
 NEWEST = 120        # of the connections asked about, the newest looked at for what came in
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
@@ -595,7 +596,7 @@ class SearchAskApp:
             return rows, scope
         accounts = self.search_ask_within(area, only)
         if plan.get('called'):
-            scope.update(called=plan['called'], labeled=plan.get('labeled') or '')
+            scope.update(called=plan['called'], labeled=plan.get('labeled') or '', closest=plan.get('closest') or 0)
         recent = self.search_ask_recent(area, only, days)
         if plan.get('nodes'):  # several with the label asked about, or an organization's people: each one's messages
             return self.search_ask_each(scope, plan, about, area, days, only, mine, recent, vector)
@@ -753,12 +754,22 @@ class SearchAskApp:
             if len(found) > 1:
                 accounts = self.search_ask_accounts(area)
                 found = [r for r in found if accounts and ask_memory._in_area(db, r['id'], accounts)] or found
+            several, found = len(found), self.search_ask_closest(db, found) if plan.get('closest') else found
             for r in found[:SAME_LABEL]:
                 r['people'] = [r['id']] if r['kind'] == 'person' else ask_memory._on(db, [r['id']])
-        plan = {**plan, 'called': plan['person'], 'labeled': ', '.join(dict.fromkeys(r['label'] for r in found[:SAME_LABEL])), 'person': '', 'relation': False}
+        plan = {**plan, 'called': plan['person'], 'labeled': ', '.join(dict.fromkeys(r['label'] for r in found[:SAME_LABEL])), 'person': '', 'relation': False, 'closest': several if several > len(found) else 0}
         if len(found) > SAME_LABEL:
             return {**plan, 'which': [r['name'] for r in found]}
         return {**plan, 'node': found[0]['id']} if len(found) == 1 and found[0]['kind'] == 'person' else {**plan, 'nodes': found}
+
+    def search_ask_closest(self, db, found):
+        """Of the people with a label, only the one the owner is by far most in touch with (CLEARLY); all of them when no one is, or one is an organization."""
+        if any(r['kind'] != 'person' for r in found):
+            return found
+        strength = dict(db.execute('SELECT id,strength FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in found]),)).fetchall())
+        first, *rest = sorted(found, key=lambda r: -(strength.get(r['id']) or 0))
+        most = strength.get(first['id']) or 0
+        return [first] if rest and most > 0 and most >= CLEARLY * (strength.get(rest[0]['id']) or 0) else found
 
     def search_ask_each(self, scope, plan, about, area, days, only, mine, recent, vector=None):
         """(rows, scope) for a question about several people, or an organization's: the newest of each one's messages in the

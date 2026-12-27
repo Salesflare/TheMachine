@@ -169,7 +169,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         "Read what the words mean (in any language) and reply with one JSON object only:",
         '{"question": true or false, "person": string or null, "said_by": "person" or "owner" or "both", '
         '"from": "YYYY-MM-DD" or null, "to": the same, "ago": number or null, "about": string, "words": list, "app": true or false, "where": string or null, "connections": list'
-        + (', "day": date, "birthday" or null' if feasts else '') + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object' if labels else '') + ', "signs": list}',
+        + (', "day": date, "birthday" or null' if feasts else '') + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object, "closest": true or false' if labels else '') + ', "signs": list}',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
         'only names someone or something, is a few keywords, or asks '
@@ -200,7 +200,9 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         *(['- means, with "relation": what they are to them, in English ("my doctor": doctor). null else.',
            '- labels, with "relation": every one of this list that means that relation, in another language or another word for it too (doctor: "GP", '
            '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. {} when none does. Never one that is only near it: a nurse is no doctor, '
-           'a sister no brother or sister-in-law, and "Ann\'s doctor" is not theirs. The list: ' + '; '.join(map(_data, labels)) + '.'] if labels else []),
+           'a sister no brother or sister-in-law, and "Ann\'s doctor" is not theirs. The list: ' + '; '.join(map(_data, labels)) + '.',
+           '- closest, with "relation": true when it asks for the one of several they are closest to ("my best friend", "my closest colleague"). false for the relation alone ("my friend"), several, '
+           'or one told apart by anything else ("my friend who moved", "my older sister", "my best customer" by what they buy).'] if labels else []),
         '- signs, with "relation"' + (' and labels {}' if labels else '') + ': 4 to 6 single words, one likely in a message that shows who that is: the relation in the question\'s language and '
         'in English, what one calls them, and their work ("my tailor": tailor, tailoring, alterations, hem). Else [].',
         *(['- web: "searches" when it asks what they searched for, looked up or researched on the web themselves; "pages" when '
@@ -219,7 +221,8 @@ def parse_plan(text, today=None):
     """The first turn's JSON as {'question', 'person', 'said_by', 'start', 'end', 'ago', 'about', 'connections', 'relation', 'labels'}, checked; None
     when it can't be read (the question is then answered as before, from the search). ago: minutes back,
     instead of days. connections: numbers of the list it got, or words, when the question says where to look; ask_connections.resolve checks what they come to.
-    relation: person says what someone is to the owner, not their name; labels: the ones picked for it, and the relation's own word in English, which counts when it is one."""
+    relation: person says what someone is to the owner, not their name; labels: the ones picked for it, and the relation's own word in English, which counts when it is one.
+    closest: of those with that relation it asks for the one they are closest to."""
     m = re.search(r'\{.*\}', str(text or ''), re.S)
     if not m:
         return None
@@ -254,7 +257,7 @@ def parse_plan(text, today=None):
             'web': got.get('web') if got.get('web') in WEB else None, 'older': got.get('app') is not True, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
             'labels': list(dict.fromkeys(n for n in [*(got['labels'] if isinstance(got.get('labels'), (dict, list)) else ()),
                                                               *(got['labels'].values() if isinstance(got.get('labels'), dict) else ()), got.get('means')]
-                                         if isinstance(n, str) and n.strip()))[:LABELS] if relation else []}
+                                         if isinstance(n, str) and n.strip()))[:LABELS] if relation else [], 'closest': relation and got.get('closest') is True}
 
 
 def given_plan(value, today):
@@ -412,6 +415,9 @@ def _scope_lines(scope):
     if scope.get('called') and scope.get('each'):
         lines.append(f'More than one here is “{_data(scope["called"])}” to them: {_data(name)}. When what one of them wrote answers it, answer for that one by name, '
                      'the newest first, and leave out the others; else say for each by name what is theirs. Never as if there were one.')
+    elif scope.get('called') and name and scope.get('closest'):
+        lines.append(f'They ask for “{_data(scope["called"])}”. {_data(name)} is the one of {scope["closest"]} kept as “{_data(scope["labeled"])}” they are by far most in touch with: answer for them. '
+                     'Say once, in a few words, that this is who they are most in touch with; never state as a fact that it is the best or closest one. The closest one of a relation is that relation.')
     elif scope.get('called') and name:
         lines.append(f'“{_data(scope["called"])}” is {_data(name)}: that is certain. Give their name once.')
     if scope.get('called') and name and scope.get('labeled'):  # the first turn's pick is read once more, by its meaning

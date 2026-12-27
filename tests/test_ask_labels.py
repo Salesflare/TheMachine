@@ -74,6 +74,45 @@ class AskLabels(unittest.TestCase):
         self.assertIn('Ira Moss', found['answer'])
         self.assertEqual((found['messages'], len(self.prompts)), ([], turns))  # asked at once, no answer turn
 
+    def strengths(self, **of):
+        with self.store.connect() as db:
+            for name, strength in of.items():
+                self.assertEqual(db.execute("UPDATE graph_nodes SET strength=? WHERE name LIKE ?||' %'", (strength, name)).rowcount, 1)
+
+    def test_the_closest_one_is_the_one_they_are_by_far_most_in_touch_with(self):
+        """Only when the question asks for the closest one (the first turn's own reading) and one clearly is."""
+        for address in ('ira@moss.example', 'bo@ek.example'):
+            self.label('email:' + address, 'Friend')
+        self.strengths(Ira=270, Bo=10)
+        self.plan = {**RELATION, 'person': 'my best friend', 'about': '', 'labels': ['Friend'], 'closest': True}
+        self.ask('where is my best friend')
+        self.assertIn('Ira Moss is the one of 2 kept as “Friend” they are by far most in touch with', self.prompts[-1])
+        self.assertIn('never state as a fact', self.prompts[-1])
+        self.assertNotIn('that is certain', self.prompts[-1])
+        self.assertIn('tax papers', self.prompts[-1])
+        self.assertNotIn('year end numbers', self.prompts[-1])
+        for case, plan, bo in (('nobody clearly is', {}, 100), ('my friend who moved', {'person': 'my friend', 'closest': False}, 10), ('a sister, two of them', {'person': 'my sister', 'closest': None}, 10),
+                               ('not said', {'person': 'my friend', 'closest': 'yes'}, 10)):
+            with self.subTest(case):
+                self.strengths(Bo=bo)
+                before, self.plan = self.plan, {**self.plan, **plan}
+                self.ask('where is ' + self.plan['person'])
+                self.plan = before
+                self.assertIn('More than one here is', self.prompts[-1])
+                self.assertIn('tax papers', self.prompts[-1])
+                self.assertIn('year end numbers', self.prompts[-1])
+                self.assertNotIn('most in touch with', self.prompts[-1])
+
+    def test_the_closest_of_many_is_answered_and_not_asked_back(self):
+        for address in ('ira@moss.example', 'bo@ek.example', 'noor@lind.example', 'kim@initech.example'):
+            self.label('email:' + address, 'Friend')
+        self.strengths(Ira=270, Bo=10, Noor=9, Kim=1)
+        self.plan = {**RELATION, 'person': 'my best friend', 'about': '', 'labels': ['Friend'], 'closest': True}
+        self.ask('where is my best friend')
+        self.assertIn('Ira Moss is the one of 4', self.prompts[-1])
+        self.strengths(Bo=100)
+        self.assertIn('Ask again with the name.', self.ask('where is my best friend now')['answer'])
+
     def test_an_organization_reads_its_people(self):
         self.label('org:bigbank.example', 'Bank')
         self.plan = {**RELATION, 'person': 'my bank', 'about': 'loan', 'labels': ['Bank']}
