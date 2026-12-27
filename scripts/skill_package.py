@@ -28,8 +28,9 @@ ICON = PLUGIN / '.claude-plugin' / 'icon.png'
 CORE = 'the-machine'  # the skill Settings, Apps links
 RELEASED = {'claude': f'{CORE}-skill.zip', 'clawhub': f'{CORE}-clawhub.zip'}
 PLUGIN_ZIP, OPENAI_ZIP = 'the-machine-claude-plugin.zip', 'the-machine-openai-plugin.zip'
-# The skills on ClawHub are for OpenClaw: raise this when a text or the changes for OpenClaw below change
-CLAWHUB_VERSION = '1.2.2'
+# The skills on ClawHub are for OpenClaw: raise this when a text or the changes for OpenClaw below change. Published from 1.2.2 on without the
+# words on Settings, Apps, OpenClaw: those wait until everyone has the release with that row
+CLAWHUB_VERSION = '1.2.3'
 HELP = 'https://themachine.computer/help/ai-connections'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/{}.schema.json'
 WHEN = (2026, 1, 1, 0, 0, 0)
