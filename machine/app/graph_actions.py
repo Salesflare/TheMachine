@@ -1590,7 +1590,7 @@ class GraphActionsApp:
     def project_split_propose(self, node_id):
         """One turn on what is on the project: {'parts', 'items', 'node_id', 'name'}; 'parts' [] when it reads as one
         project. Never more than one turn per click."""
-        import help_chat
+        from machine.help import chat as help_chat
         from machine import locale_prefs
         import model_service
         from models import background_model, has_model

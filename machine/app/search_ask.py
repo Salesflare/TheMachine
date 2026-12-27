@@ -26,7 +26,7 @@ import time
 from machine import kinds as event_kinds
 from machine.search import compare_orders, embeddings
 from machine.graph import core as graph, labels as graph_labels
-import help_search
+from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
@@ -120,7 +120,7 @@ def ask_error(step, error):
     Gateway, so a minute later it often answers), the turn never started because another `openclaw` command held the
     Machine's slot ('busy'), or it couldn't be reached ('unreachable': its sign-in or service).
     Older apps show their own words for {'error': True} and leave the rest."""
-    import help_chat
+    from machine.help import chat as help_chat
     if isinstance(error, search_ask.Unavailable):
         reason, message = 'limit', i18n.t('That’s a lot of questions for one hour. Try again a bit later.')
     elif isinstance(error, help_chat.Unavailable) and error.reason == 'late':
@@ -746,7 +746,7 @@ class SearchAskApp:
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
         there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). Never sends, drafts
         or makes a to-do."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         if not stand_in and not has_model(self.config, wait=False):  # never 10 s or more of `models status` first

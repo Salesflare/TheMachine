@@ -459,7 +459,7 @@ CRM_ACTIONS = {
     'graph_tag',
 }
 OWNER_ACTIONS |= CRM_ACTIONS
-# Help (help_chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
+# Help (machine/help/chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
 # and changes nothing; help_article reads one public help article in the owner's language; bug_send sends what the
 # owner wrote, after their tap, with the scrubbed support report (bug_preview, the same report) only when they left
 # Include a support report ticked. bug_offer_open reads a report the agent wrote up in chat (bug_offer, which sends

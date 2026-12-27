@@ -23,7 +23,7 @@ import threading
 import time
 
 import ai_access
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 from machine import mail_senders
 import model_service

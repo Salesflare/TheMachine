@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 from machine.experiments import turns
 
 ROOT = Path(__file__).resolve().parent.parent

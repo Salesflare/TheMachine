@@ -13,7 +13,7 @@ review and pay. The local Shop prototype can also read their orders when they pr
 import datetime as dt
 import logging
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import i18n
 from machine.routines import reorder

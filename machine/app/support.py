@@ -77,7 +77,7 @@ class SupportApp:
         bug: the scrubbed support report to show (bug_preview), then that report sent to the control plane on a
         self-hosted Machine paired with the Network (bug_send). A hosted Machine's dashboard sends it to its control
         plane itself, with the owner's sign-in there."""
-        import help_chat
+        from machine.help import chat as help_chat
         import onboarding
         import support
         if name == 'help_article':

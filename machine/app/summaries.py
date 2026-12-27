@@ -52,7 +52,7 @@ class SummariesApp:
 
     def summary_run(self, people):
         """One pass: the people's evidence, one turn, their lines saved (a proposal where the owner edited theirs)."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'summary_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         swap = None if stand_in else background_model(self.config)
@@ -151,7 +151,7 @@ class SummariesApp:
 
     def about_run(self, items):
         """One pass: the projects' evidence, one turn, their descriptions saved (the owner's own stays)."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'about_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         try:
@@ -218,7 +218,7 @@ class SummariesApp:
 
     def stall_run(self, run_id, items):
         """One run: the candidates' pages, one turn, a to-do for each specific step (Store.suggest, on the project)."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'stall_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         made, error = 0, None
@@ -308,7 +308,7 @@ class SummariesApp:
         """One run (opportunities.run_pass: the ledger turns, then two judging turns per area with candidates), then at
         most opportunities.CAP to-dos, value first (Store.suggest). (titles of the to-dos made, error or None). dry (a
         routine's test run): no to-do, and the titles it would make."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'opportunity_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
         current = current or timeutil.clock()

@@ -1,5 +1,5 @@
 """Asks the help chat the questions in cases.json and says how often it found the right help section and answered right:
-the real search and the real prompt (help_chat.py), with a real model. Nothing is read but the public docs and code.
+the real search and the real prompt (machine/help/chat.py), with a real model. Nothing is read but the public docs and code.
 
     python3 evals/help-questions/run.py --set dev                      (the search only, no model)
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/help-questions/run.py --set held --model <model> --judge <model>
@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
-import help_chat
+from machine.help import chat as help_chat
 
 JUDGE = ("You grade one answer of an app's help chat. Reference is what is true and what a right answer says; the answer may "
          "be in another language, name buttons in that language, and leave out side details. Reply with one word first:\n"

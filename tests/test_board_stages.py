@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import help_chat
+from machine.help import chat as help_chat
 import machine.main as machine_main
 import model_service
 from machine.owner_error import OwnerError

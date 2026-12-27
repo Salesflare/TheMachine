@@ -279,7 +279,7 @@ class PromiseChecksApp:
 
     def owed_check_run(self, jobs):
         """Judge each sent owed_unsure reply outside any transaction and record its verdict atomically."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'owed_check_model', None)
 
@@ -526,7 +526,7 @@ class PromiseChecksApp:
     def promise_twin_run(self, pairs):
         """One turn for the pairs: the same ones merge (Store.merge_twin), every pair read is logged so it is asked once.
         A turn that fails asks again on a later pass."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'promise_twin_model', None)  # tests and the sandbox: (config, prompt)
         try:
@@ -570,7 +570,7 @@ class PromiseChecksApp:
         """One turn for the held promises: kept ones close with the message that shows it (the owner sees it on the
         promise), the rest are marked checked against what came since and become to-dos on the next pass. A reply that can't
         be read (asked once more) marks nothing: a later pass checks them (None)."""
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'promise_check_model', None)  # tests and the sandbox: (config, prompt)
         answers = {}

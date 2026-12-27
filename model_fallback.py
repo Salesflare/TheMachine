@@ -102,7 +102,7 @@ def without_openclaw(config, model):
             if str(refused) == 'signed_out' and not openclaw_off.lean(config) and own_chatgpt.status(config).get('ended'):
                 return False, {'error': {'message': CHATGPT_ENDED}}, ''  # nothing else has a sign-in here (model_check.oauth_signed_out)
     if chatgpt_plan.takes(config, model):
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         try:
             text = model_service.run(config, PROMPT, model, timeout=TIMEOUT, purpose='model_check')

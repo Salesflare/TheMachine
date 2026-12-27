@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import help_chat
+from machine.help import chat as help_chat
 import model_key
 import model_service
 from model_direct import Down

@@ -487,7 +487,7 @@ def model_run(config, prompt, model=None, run=None):
         except subprocess.TimeoutExpired:
             return None
     if run is None:
-        import help_chat
+        from machine.help import chat as help_chat
         import model_service
         try:
             return model_service.run(config, prompt, model, timeout=TIMEOUT, purpose='missed_work')

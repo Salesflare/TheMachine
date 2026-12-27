@@ -317,7 +317,7 @@ class MeetingPrepApp:
 
     def meeting_prep_run(self, meeting):
         """The meeting's one turn, then its to-do, or nothing when the turn found nothing useful. Returns the to-do's id."""
-        import help_chat
+        from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
         except help_chat.Unavailable:
@@ -396,7 +396,7 @@ class MeetingPrepApp:
         """A briefing in an older format written again: only its body changes; title, sources, status and time stay.
         The old one stays when the turn finds nothing useful, or when meanwhile the owner changed, snoozed or closed it
         or the meeting came too close. Returns the to-do's id when written."""
-        import help_chat
+        from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
         except help_chat.Unavailable:

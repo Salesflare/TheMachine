@@ -13,7 +13,7 @@ owner sees and edits (digest_interest). Nothing is sent to anyone and no mail ch
 import datetime as dt
 import logging
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import i18n
 from machine.routines import reading_digest

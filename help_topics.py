@@ -1,4 +1,4 @@
-"""What people ask Help (help_chat.py), for The Machine team: a few generic words per question, counted per day.
+"""What people ask Help (machine/help/chat.py), for The Machine team: a few generic words per question, counted per day.
 
 The Help turn ends with a TOPIC: line ("snooze a to-do"); without one, the topic is the title of the help section
 that matched best. The question and the answer never go. Before a topic is kept here it must pass, in order:
@@ -50,7 +50,7 @@ def set_on(db, value, keep=False):
 
 def clean(raw, names=(), vocabulary=None):
     """The topic as it may go, or None."""
-    import help_chat
+    from machine.help import chat as help_chat
     text = ' '.join(str(raw or '').replace('"', ' ').split()).strip(' .,:;')
     if not text or len(text) > 60:
         return None

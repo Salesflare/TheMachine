@@ -3,7 +3,7 @@ and the app's own code second, with links to what the answer used. The articles 
 (docs/help/<language>/, the English one where a translation is missing), and the answer comes in that language unless
 the person writes in another one.
 
-Cheap by design: only the few passages that match the question go in (help_search.py; never every article), with a short
+Cheap by design: only the few passages that match the question go in (machine/help/search.py; never every article), with a short
 prompt, as a one-shot turn on the Machine's own model through OpenClaw (the Gateway call `openclaw infer model run
 --gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: claude_print.py),
 so it can answer and change nothing. Nothing about the owner goes in: no
@@ -28,15 +28,15 @@ import time
 from pathlib import Path
 
 import claude_print
-import help_search
+from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
-from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
+from machine.help.search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
 from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.owner_error import OwnerError
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 HELP = ROOT / 'docs' / 'help'
 # More words people use for an article than its own `keywords`: here, so a word added makes no translation out of date
 KEYWORDS = ROOT / 'help_keywords.json'
@@ -153,7 +153,7 @@ def code_snippets(root=ROOT):
     out = []
     for pattern in CODE_FILES:
         for path in sorted(Path(root).glob(pattern)):
-            if path.name.startswith('test') or path.name == 'help_chat.py':
+            if path.name.startswith('test') or path == Path(root) / 'machine/help/chat.py':
                 continue
             try:
                 source = path.read_text(encoding='utf-8')

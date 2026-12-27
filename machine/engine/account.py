@@ -18,7 +18,7 @@ import urllib.request
 
 import chat_model
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import model_direct
 import model_fallback
 import model_key

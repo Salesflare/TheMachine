@@ -305,7 +305,7 @@ class HandledFirst(unittest.TestCase):
         pid = self.promise()
         self.commit(email('reply', '2026-10-20T10:00:00+00:00', sent=True, title='Re: Contract', body='Thanks!'))
         app = self.app()
-        import help_chat
+        from machine.help import chat as help_chat
         app.promise_check_model = lambda config, text: (_ for _ in ()).throw(help_chat.Unavailable('no model'))
         self.at('2026-10-22T07:00:00+00:00')
         self.run_step(app)

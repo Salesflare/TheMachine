@@ -13,7 +13,7 @@ import threading
 
 import chat_model
 from machine.todos import check_now
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine.learning import history_notes
 from models import openclaw_model

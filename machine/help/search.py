@@ -1,5 +1,5 @@
 """Finds the help for a question in people's own words: the few passages of the help articles that say most about it
-(help_chat.py). Words only, no model: it works on every Machine, offline, in milliseconds.
+(machine/help/chat.py). Words only, no model: it works on every Machine, offline, in milliseconds.
 
 A long section is cut into passages at its paragraphs, so what its last line says is found, and goes in, as easily as its
 first. A passage counts by its own words, its heading's most, and by how well its whole article fits: the title, the
@@ -165,7 +165,7 @@ def words(text, lang='en'):
 
 # The words people use in the other languages of the app, each under an English word the help uses (help_words.json): a
 # translation says "teamgenoot" where people say "collega". "collega*" is every word that starts so; "_" is a space.
-LOCAL = Path(__file__).resolve().parent / 'help_words.json'
+LOCAL = Path(__file__).resolve().parents[2] / 'help_words.json'
 
 
 @functools.cache

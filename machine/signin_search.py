@@ -33,7 +33,7 @@ import urllib.parse
 
 import chat_model
 import claude_print
-import help_chat
+from machine.help import chat as help_chat
 import model_direct
 from machine import chatgpt_plan, feature_flags, model_reply
 from machine.config import LOG

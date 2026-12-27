@@ -1082,7 +1082,7 @@ class Architecture(unittest.TestCase):
         """The help chat, help_check and the string extractor read the app's code in machine/ too."""
         import tempfile
         sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
-        import help_chat
+        from machine.help import chat as help_chat
         import help_check
         import i18n_extract
         with tempfile.TemporaryDirectory() as tmp:
@@ -1410,7 +1410,7 @@ MODEL_RUN_SITES = {
 }
 # The only places that may still start `openclaw infer model run` themselves, and why
 MODEL_RUN_CLI = {
-    'help_chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
+    'machine/help/chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
     'model_fallback.py': 'the model and fallback checks read the provider error and attempts the CLI prints',
     'machine/learning/missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
 }
@@ -1503,7 +1503,7 @@ class OneShotModelTurns(unittest.TestCase):
         direct, starts = [], []
         for path in code_files('.py'):
             rel, source = path.relative_to(ROOT).as_posix(), path.read_text(encoding='utf-8')
-            direct += [f'{rel}:{line}' for line in cli_path_uses(source) if rel not in ('help_chat.py', 'model_service.py')]
+            direct += [f'{rel}:{line}' for line in cli_path_uses(source) if rel not in ('machine/help/chat.py', 'model_service.py')]
             starts += [f'{rel}:{line}' for line in cli_starts(source) if rel not in MODEL_RUN_CLI]
         for path in code_files('.mjs', '.ts', '.js'):
             rel = path.relative_to(ROOT).as_posix()
@@ -1515,8 +1515,8 @@ class OneShotModelTurns(unittest.TestCase):
 
     def test_the_check_catches_every_form(self):
         """The forms a new place could take, each caught; the docstrings and comments that only name the CLI are not."""
-        for source in ("from help_chat import openclaw_model_run\nopenclaw_model_run(config, text)\n",
-                       "from help_chat import openclaw_model_run as ask\n",
+        for source in ("from machine.help.chat import openclaw_model_run\nopenclaw_model_run(config, text)\n",
+                       "from machine.help.chat import openclaw_model_run as ask\n",
                        "import help_chat\nrun = getattr(help_chat, 'openclaw_model_run')\n",
                        "help_chat.openclaw_model_run(config, text)\n"):
             with self.subTest(source):

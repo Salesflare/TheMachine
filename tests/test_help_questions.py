@@ -7,8 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import help_chat  # noqa: E402
-import help_search  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
+from machine.help import search as help_search  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('help_questions_run', ROOT / 'evals' / 'help-questions' / 'run.py')
 run = importlib.util.module_from_spec(spec)

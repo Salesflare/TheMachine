@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import help_chat  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 import model_direct  # noqa: E402
 
 DELTA = {'type': 'response.output_text.delta', 'delta': 'Half'}

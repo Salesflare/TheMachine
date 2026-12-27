@@ -315,7 +315,7 @@ class Questions(unittest.TestCase):
         self.assertEqual((len(self.prompts), self.card('q2')['draft']['state']), (1, 'failed'))
 
     def test_a_model_that_fails_leaves_the_question_waiting(self):
-        import help_chat
+        from machine.help import chat as help_chat
 
         def fails(config, prompt):
             raise help_chat.Unavailable('away')

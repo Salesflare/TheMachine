@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import fake_openai
-import help_chat
+from machine.help import chat as help_chat
 import model_fallback
 import model_service
 from machine import chatgpt_plan, signin_search

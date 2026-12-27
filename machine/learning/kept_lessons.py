@@ -152,7 +152,7 @@ def choose(rows, config, ask=None):
         return []
     try:
         if ask is None:
-            import help_chat
+            from machine.help import chat as help_chat
             import model_service
             from models import background_model
             model = background_model(config)
