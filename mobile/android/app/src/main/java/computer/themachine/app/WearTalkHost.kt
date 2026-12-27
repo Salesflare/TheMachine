@@ -9,6 +9,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -27,6 +28,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -53,6 +55,13 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     private val closed = AtomicBoolean(false)
     private val replyProxy = AtomicReference<JavaScriptReplyProxy?>(null)
     private val bridgeReady = AtomicBoolean(false)
+    private val gone = CountDownLatch(1)
+    private val reportWorker = Executors.newSingleThreadExecutor()
+    private val report = WearTalkReport(
+        post = { action, args -> WearMachineClient(app).act(action, args, null, REPORT_TIMEOUT_MS, null).status },
+        later = { task -> runCatching { reportWorker.execute { runCatching { task() } } } },
+        clockMs = { SystemClock.elapsedRealtime() },
+    )
     private val supportsArrayBuffer = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)
 
     @Volatile
@@ -173,6 +182,15 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                 return WebResourceResponse("text/javascript", "utf-8", ByteArrayInputStream(audio.toByteArray(StandardCharsets.UTF_8)))
             }
 
+            // Android may end the page's process when memory runs short. Not handled, that ends the whole app, and with it
+            // the last word to the watch and the Machine
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                replyProxy.set(null)
+                val cb = callbacks
+                if (closed.get()) destroy() else cb?.onError("Talk live lost its connection. Start it again to go on.")
+                return true
+            }
+
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (closed.get() || !request.isForMainFrame) return
                 callbacks?.onError("Couldn't reach your Machine. Try again.")
@@ -244,6 +262,10 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
                     callbacks?.onStateJson(out.toString())
                 }
             }
+            "numbers" -> {
+                val numbers = obj.optJSONObject("audio")?.let { GeminiLink.plain(it) }.orEmpty()
+                report.page(obj.optString("id", ""), numbers)
+            }
             "ended" -> {
                 callbacks?.onEnded(obj.optString("reason", "user"), obj.optString("message", ""))
             }
@@ -274,11 +296,8 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         }
     }
 
-    @Volatile
-    private var lastStats: String = ""
-
     override fun stats(json: String) {
-        lastStats = json
+        runCatching { report.numbers(GeminiLink.plain(JSONObject(json).put("p_dn_drop", dropped.get()))) }
         // The page judges a spoken yes by how far the watch is behind (wear-talk-bridge.js, lag)
         runCatching { postString(JSONObject().put("op", "stats").put("stats", JSONObject(json)).toString()) }
     }
@@ -315,18 +334,23 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
      * Ends the Talk on the Machine too, then destroys the page. Destroying it at once (as before) cut off the page's
      * own end call, so the Machine kept the conversation open and the watch's next start was refused as "already
      * open". The page says "released" once its end call went out; at most [RELEASE_WAIT_MS].
+     * The phone ends it there itself too, with the sound's last numbers (WearTalkReport), whatever became of the page. The
+     * app stays in the foreground until both are done: right after it, Android may cut its network or freeze it.
      */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         callbacks = null
         mainHandler.removeCallbacks(loadTimeoutRunnable)
+        WearTalkSessionManager.stayFor(app) {
+            report.end()
+            gone.await(RELEASE_WAIT_MS + 1_000L, TimeUnit.MILLISECONDS)
+        }
         val proxy = replyProxy.get()
         if (proxy == null || !bridgeReady.get()) {
             destroy()
             return
         }
         val release = JSONObject().put("op", "release")
-        runCatching { release.put("stats", JSONObject(lastStats.ifEmpty { "{}" }).put("p_dn_drop", dropped.get())) }
         mainHandler.post { runCatching { proxy.postMessage(release.toString()) } }
         mainHandler.postDelayed(destroyRunnable, RELEASE_WAIT_MS)
     }
@@ -338,6 +362,8 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
         if (!destroyed.compareAndSet(false, true)) return
         replyProxy.set(null)
         audioWriter.shutdownNow()
+        reportWorker.shutdown()
+        gone.countDown()
         mainHandler.post {
             mainHandler.removeCallbacks(destroyRunnable)
             val wv = webView
@@ -374,6 +400,7 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
     companion object {
         private const val LOAD_TIMEOUT_MS = 30_000L
         private const val RELEASE_WAIT_MS = 3_000L
+        private const val REPORT_TIMEOUT_MS = 10_000
         private const val AUDIO_QUEUE = 50
         private const val BRIDGE_ASSET = "wear-talk-bridge.js"
         private const val AUDIO_ASSET = "wear-talk-audio.js"
@@ -405,7 +432,8 @@ internal object WearTalkSessionManager {
     @Volatile
     private var sessions: WearTalkSessions? = null
 
-    /** Talk channels from their WearBridgeService callback until handled: the foreground service stays while any is. */
+    /** Talk channels from their WearBridgeService callback until handled, and Talks still being ended ([stayFor]): the
+     * foreground service stays while any is. */
     private val channelsOpen = AtomicInteger(0)
 
     private fun sessions(app: Context): WearTalkSessions = sessions ?: synchronized(this) {
@@ -449,6 +477,20 @@ internal object WearTalkSessionManager {
                 runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
                 releaseWakeLock(wakeLock)
                 // No Talk came of it (or it ended): stop, unless another channel is still being set up
+                if (channelsOpen.decrementAndGet() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
+            }
+        }
+    }
+
+    /** Keeps the app in the foreground and awake while [work] (a Talk's end on the Machine) goes on, past its channel. */
+    fun stayFor(app: Context, work: () -> Unit) {
+        channelsOpen.incrementAndGet()
+        executor.execute {
+            val wakeLock = acquireWakeLock(app)
+            try {
+                runCatching { work() }
+            } finally {
+                releaseWakeLock(wakeLock)
                 if (channelsOpen.decrementAndGet() == 0 && sessions?.busy() != true) WearTalkForeground.stop(app)
             }
         }

@@ -326,12 +326,10 @@ try {
   assert.ok(behind >= 1120 && behind <= 1720, `the round trip, the watch's buffers and the phone's: ${behind}`);
   await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: -1, w_queue: 2000}}));
   assert.ok(await page.evaluate(() => talk.wear.lag()) < 1800, 'no round trip measured: not a number to go by');
-  // The Machine gets them while the talk goes on too: a phone that goes away without a word leaves its last ones
-  assert.ok(!actions.some(a => a.action === 'talk_alive'));
-  await page.evaluate(() => { const real = performance.now.bind(performance); performance.now = () => real() + 16000; __fromWatch({op: 'stats', stats: {w_rtt: 480, w_queue: 360}}); performance.now = real; });
-  for (let i = 0; i < 40 && !actions.some(a => a.action === 'talk_alive'); i++) await new Promise(r => setTimeout(r, 50));
-  const alive = actions.find(a => a.action === 'talk_alive')?.args;
-  assert.ok(alive?.id === 'feedfeedfeedfeed' && alive.audio.w_queue === 360 && alive.audio.j_rate === 16000, JSON.stringify(alive));
+  // The phone app sends the sound's numbers to the Machine itself: it hears which Talk this is at once, and the page's own with
+  // each of the watch's
+  const numbers = await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'numbers'));
+  assert.ok(numbers.length === 3 && numbers.every(e => e.id === 'feedfeedfeedfeed') && numbers.at(-1).audio.j_rate === 16000, JSON.stringify(numbers));
   const words = (who, delta, at) => page.evaluate(([who, delta, at]) => __say({type: `session.${who}_transcript.delta`, delta, start_ms: at, end_ms: at + 300}), [who, delta, at]);
   const clears = () => page.evaluate(() => window.__watchEvents.filter(e => e.type === 'clear').length);
   await words('input', 'What is there today', 1000);
@@ -360,13 +358,12 @@ try {
   await words('input', 'And what is next then', 9000);
   await page.evaluate(() => new Promise(r => setTimeout(r, 900)));
   assert.equal(await clears(), 2);
-  // End on the watch: the session is told, and the sound's numbers still reach the Machine
+  // End on the watch: the session is told, and the Talk ends on the Machine
   await page.evaluate(() => { window.__loud = 0; __fromWatch({op: 'end'}); });
   assert.equal(await page.evaluate(() => window.__dc.sent.at(-1).type), 'session.close', 'nothing goes on being paid for');
-  await page.evaluate(() => __fromWatch({op: 'release', stats: {w_under: 3, p_dn_pps: 25}}));
+  await page.evaluate(() => __fromWatch({op: 'release'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
-  const gptEnd = actions.filter(a => a.action === 'talk_end').at(-1).args;
-  assert.ok(gptEnd.id === 'feedfeedfeedfeed' && gptEnd.audio?.w_under === 3 && gptEnd.audio.j_rate === 16000, JSON.stringify(gptEnd));
+  assert.deepEqual(actions.filter(a => a.action === 'talk_end').at(-1).args, {id: 'feedfeedfeedfeed'});
   gpt = false;
 
   // --- 3. Open on a computer: the watch is asked (busy), and "End it and start here" replaces it ---
@@ -385,22 +382,19 @@ try {
 
   // --- 4. The watch is gone for good: the phone releases the Talk, the Machine's side with it, before the page closes ---
   const endsBefore = actions.filter(a => a.action === 'talk_end').length;
-  // The phone hands the watch's and its own audio numbers along; they reach the Machine with the page's, numbers only
+  // The page's own numbers of a Talk with sound
   await page.evaluate(async () => {
     const tone = new Int16Array(640);
     for (let i = 0; i < 640; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 16000) * 8000);
     for (let f = 0; f < 15; f++) { __fromWatch(tone.buffer.slice(0)); await new Promise(r => setTimeout(r, 40)); }
     await new Promise(r => setTimeout(r, 300));
   });
-  await page.evaluate(() => __fromWatch({op: 'release', stats: {w_trk_hz: 16000, w_under: 2, p_up_gap95: 61, w_said: 'hello', x_other: 1, p_nested: {a: 1}}}));
+  await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: 90}}));
+  const summary = await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'numbers').at(-1).audio);
+  await page.evaluate(() => __fromWatch({op: 'release'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
   const ended = actions.filter(a => a.action === 'talk_end');
   assert.ok(ended.length > endsBefore && ended.at(-1).args.id === 'feedfeedfeedfeed', 'release ends the Talk on the Machine');
-  const summary = ended.at(-1).args.audio;
-  assert.equal(summary.w_trk_hz, 16000);
-  assert.equal(summary.w_under, 2);
-  assert.equal(summary.p_up_gap95, 61);
-  assert.ok(!('w_said' in summary) && !('x_other' in summary) && !('p_nested' in summary), JSON.stringify(summary));
   assert.equal(summary.j_rate, 16000, JSON.stringify(summary));
   assert.equal(summary.j_wk, 1, `the audio ran in the AudioWorklet: ${JSON.stringify(summary)}`);
   assert.ok(summary.j_up_lost === 0 && summary.j_dn_lost === 0, JSON.stringify(summary));

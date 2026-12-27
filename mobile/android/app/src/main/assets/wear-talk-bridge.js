@@ -411,9 +411,8 @@
 
     // How far the watch is behind (ms): from the voice sounding here, through the watch's speaker and the owner's answer, to
     // their words reaching the voice. The watch's numbers come every 6 seconds; null without fresh ones.
-    let far = null, farAt = 0, latest = null, toldAt = performance.now();
+    let far = null, farAt = 0;
     function watchNumbers(s) {
-      latest = s;
       const queue = s && (Number.isFinite(s.w_queue) ? s.w_queue : s.w_fill95);
       if (!Number.isFinite(queue) || !(s.w_rtt >= 0)) return;
       far = s.w_rtt + queue + (Number.isFinite(s.w_trk_buf) ? s.w_trk_buf : 160);
@@ -425,16 +424,8 @@
       return Math.max(400, Math.round(far + (Number.isFinite(waits) ? waits : 500) + 120)); // 120: a packet's own length, up and down
     }
 
-    // Every 15 seconds the Machine gets the numbers so far: a phone that goes away without a word leaves its last ones
-    function tell(id) {
-      if (!id || !latest || performance.now() - toldAt < 15000 || typeof micPost !== 'function') return;
-      toldAt = performance.now();
-      micPost('talk_alive', {id, audio: audioSummary(latest)}).catch(() => {});
-    }
-
     return {
       watchNumbers,
-      tell,
       lag,
       stream: dest.stream,
       pushUplinkPcm16,
@@ -634,7 +625,10 @@
       },
       sync: (v, kind, wait) => {
         if (active !== session) return;
-        if (v.id) session.talkId = v.id;
+        if (v.id && v.id !== session.talkId) {
+          session.talkId = v.id;
+          passNumbers(session);
+        }
         session.muted = !!v.muted;
         audio.mute(session.muted);
         sendState(v, kind, wait);
@@ -672,18 +666,16 @@
   // The watch is gone for good (its channel didn't come back): end the conversation on the Machine too, and say
   // when that went out so the phone can close this page (closing it first left the Machine's side open, and the
   // watch's next start found Talk "already open").
-  // With it goes one audio summary for the Machine's log: the watch's (w_) and the phone's (p_) numbers the phone
-  // passes in, and this page's (j_). Numbers only: no audio, no words.
-  function audioSummary(passed) {
-    const out = {};
-    if (passed && typeof passed === 'object') {
-      for (const [k, x] of Object.entries(passed)) if (/^[wp]_[a-z0-9_]{1,30}$/.test(k) && Number.isFinite(x)) out[k] = x;
-    }
-    try { if (active && active.audio && active.audio.stats) Object.assign(out, active.audio.stats()); } catch (e) {}
-    return out;
+  // The sound's numbers go to the Machine's log from the phone app itself (WearTalkReport), so they get there without
+  // this page too: it only hands over which Talk this is, and its own numbers (j_). Numbers only: no audio, no words.
+  function passNumbers(session) {
+    if (!session.talkId) return;
+    let audio = {};
+    try { audio = session.audio.stats(); } catch (e) {}
+    postJson({type: 'numbers', id: session.talkId, audio});
   }
 
-  async function release(passed) {
+  async function release() {
     const v = typeof talk !== 'undefined' ? talk : null;
     const ours = v && active && v.wear === active.wear;
     // Ended already (End on the watch, the limit) still counts: its own talk_end may not have gone out yet
@@ -693,7 +685,7 @@
       try { talkEnd(); } catch (e) {}
     }
     if (id && typeof micPost === 'function') {
-      try { await micPost('talk_end', {id, audio: audioSummary(passed)}); } catch (e) {}
+      try { await micPost('talk_end', {id}); } catch (e) {}
     }
     postJson({type: 'released'});
   }
@@ -729,7 +721,7 @@
       case 'stats':
         if (active && !active.closed) {
           active.audio.watchNumbers(msg.stats);
-          active.audio.tell(active.talkId);
+          passNumbers(active);
         }
         break;
       case 'undo':
@@ -747,7 +739,7 @@
         }
         break;
       case 'release':
-        release(msg.stats);
+        release();
         break;
       case 'ping':
         postJson({type: 'pong', ts: msg.ts || 0});

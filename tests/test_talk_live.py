@@ -1872,6 +1872,10 @@ class Api(unittest.TestCase):
         # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
         with self.assertNoLogs('personal-assistant', 'INFO'):
             self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
+        # The phone app's own end may come just after its page's: the numbers still count
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.assertEqual(self.act('talk_end', {'id': started['id'], 'audio': {'w_under': 4}}), {'ok': True})
+        self.assertEqual([m.split('talk wear audio ')[-1] for m in logs.output], ['{"w_under":4}'])
         # Told while it went on too: a phone that goes away leaves its last ones, also when nobody ends the talk
         for ends in (True, False):
             started = self.act('talk_start', {'suggestion_id': SID, 'surface': 'wear'})
