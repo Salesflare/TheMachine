@@ -1,6 +1,6 @@
 """Every package of the skills and the connection, from one source: claude-plugin/ (docs/ai-connections.md, The skills).
 The skill texts are written once, in claude-plugin/skills/<name>/; what only one marketplace wants (a title, a listing,
-the sign-in addresses) is below and added here. A packaged skill's text is always the source's.
+the sign-in addresses) is below and added here. A packaged skill's text is always the source's; for ClawHub, with OpenClaw's tool names (for_openclaw).
 
   <name>-skill.zip                claude.ai and Claude Desktop (Customize, Skills): the folder, its SKILL.md and license inside
   <name>-clawhub.zip              ClawHub: the files at the top, as `clawhub publish` sends them, with its metadata
@@ -16,6 +16,7 @@ checks out only this file and claude-plugin/, so everything it needs is in those
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -27,6 +28,9 @@ ICON = PLUGIN / '.claude-plugin' / 'icon.png'
 CORE = 'the-machine'  # the skill Settings, Apps links
 RELEASED = {'claude': f'{CORE}-skill.zip', 'clawhub': f'{CORE}-clawhub.zip'}
 PLUGIN_ZIP, OPENAI_ZIP = 'the-machine-claude-plugin.zip', 'the-machine-openai-plugin.zip'
+# The skills on ClawHub are for OpenClaw: raise this when a text or the changes for OpenClaw below change
+CLAWHUB_VERSION = '1.2.2'
+HELP = 'https://themachine.computer/help/ai-connections'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/{}.schema.json'
 WHEN = (2026, 1, 1, 0, 0, 0)
 
@@ -130,13 +134,24 @@ def claude_skill(name):
     return {**{f'{name}/{rel}': data for rel, data in skill_files(name).items()}, f'{name}/LICENSE': (SKILLS / 'LICENSE').read_bytes()}
 
 
+def for_openclaw(body):
+    """The text as OpenClaw needs it: it puts the server's name before a tool's, keeps most tools behind a search, and is connected on
+    The Machine's own page. Every `name_like_this` is a tool (tests/test_skill_package.py)."""
+    body = re.sub(r'`([a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
+    body = re.sub(r'The Machine connects over MCP \([^)]*\)\.\n\n', '', body)
+    body = body.replace(HELP, HELP + ' or, in The Machine, Settings, Apps, OpenClaw')
+    title, _, rest = body.lstrip().partition('\n\n')
+    return (f'\n{title}\n\nThe Machine\'s tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. '
+            f'No tool like that there either: The Machine isn\'t connected.\n\n{rest}')
+
+
 def clawhub_skill(name):
-    """ClawHub: the version and the metadata its registry reads join the frontmatter, and the account note it asks for is
+    """ClawHub, for OpenClaw (for_openclaw): the version and the metadata its registry reads join the frontmatter, and the account note it asks for is
     in README.md. No license: everything on ClawHub is MIT-0, and it takes no other terms."""
     out, listed = skill_files(name), LISTED[name]
     head, body = split(out['SKILL.md'].decode('utf-8'))
     extra = {'openclaw': {'homepage': manifest()['homepage']}}
-    out['SKILL.md'] = f"---\n{head}\nversion: {manifest()['version']}\nmetadata: {json.dumps(extra)}\n---\n{body}".encode('utf-8')
+    out['SKILL.md'] = f"---\n{head}\nversion: {CLAWHUB_VERSION}\nmetadata: {json.dumps(extra)}\n---\n{for_openclaw(body)}".encode('utf-8')
     out['README.md'] = f"# {listed['title']}\n\n{listed['clawhub']['note']}\n".encode('utf-8')
     return out
 

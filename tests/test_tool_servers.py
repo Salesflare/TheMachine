@@ -72,7 +72,8 @@ class ToolServers(unittest.TestCase):
         self.servers({**SERVERS, **us})
         sent = self.start()
         self.assertEqual(sorted(sent['servers_off']), ['mine', 'the-machine'])  # with too little history to leave out any other
-        self.assertNotIn('the-machine', json.dumps({k: v for k, v in sent.items() if k != 'servers_off'}).replace('the-machine-', ''))
+        self.assertEqual(sorted(sent['servers_never']), ['mine', 'the-machine'])
+        self.assertNotIn('the-machine', json.dumps({k: v for k, v in sent.items() if k not in ('servers_off', 'servers_never')}).replace('the-machine-', ''))
         with self.store.connect() as db:
             self.assertFalse(tool_server_use.off(db, sent['session_job_id']))  # nothing a run could ask back
 

@@ -877,12 +877,22 @@ now and Activity as any connection.
 ### From OpenClaw
 
 Settings, Apps has a row for OpenClaw (`dashboard/settings-ai-tools.js`). With an OpenClaw on the Machine's own computer (`App.ai_openclaw`:
-its settings file is there), it makes a key named OpenClaw and shows `openclaw mcp add` for `http://127.0.0.1:<port>/mcp`. The approval page
-doesn't exist at that address on purpose, so OAuth can't work there. The command asks for the key, so it is in no shell's history; it is in the
-command's arguments for the moment that runs, and then in `openclaw.json` (0600). Anywhere else the row signs in with OAuth (`openclaw mcp login`).
+its settings file is there) and the dashboard opened there too (`localhost`, the desktop app), it makes a key named OpenClaw and shows
+`openclaw mcp add` for `http://127.0.0.1:<port>/mcp`. The approval page doesn't exist at that address on purpose, so OAuth can't work there. The
+command asks for the key, so it is in no shell's history; it is in the command's arguments for the moment that runs, and then in `openclaw.json`
+(0600). The key (`here_only`) works only at that address, for a request with no web page's `Origin` and nothing passed on by Tailscale or a proxy.
+Opened on any other device the row signs in with OAuth (`openclaw mcp login`), at the address for AIs or else the dashboard's, or says to open it there.
 
-Our own runs never use that server: `machine/own_address.py` knows this Machine by its addresses and by the name `the-machine`. The engine
-doesn't connect to it, a to-do's run in OpenClaw starts with it switched off, other runs there can't call it, and nobody is asked to sign in to it.
+The same line installs the eight skills from ClawHub (`openclaw skills install @the-machine/<name> --global`, no flags and no questions; OpenClaw takes
+one at a time). A plugin with all of them asks for two flags, and our Claude plugin would bring its own tool server past the owner's `openclaw.json`.
+
+Our own runs never use that server: `machine/own_address.py` knows this Machine by its addresses (with their `${NAME}`s filled in, and this computer
+however it is written) and by the name `the-machine`, also when a plugin in OpenClaw brings it. The engine doesn't connect to it, a to-do's run in
+OpenClaw starts with it switched off, other runs there can't call it, and nobody is asked to sign in to it. An OpenClaw that refuses to switch it off
+doesn't get the to-do's run (`own_server`): the to-do says why.
+
+They don't use the skills either: each holds the address of the help page, which is how they are known. Our engine leaves them out of its list;
+OpenClaw still lists them, so its run is told to pass them by and can't open them (`openclaw-plugin/review-recovery.ts`).
 
 ## Skills over MCP
 
@@ -1166,7 +1176,7 @@ has the skills already.
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
 | claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. Add in Claude opens the plugin, which carries the skills with the connector; the zip is for a custom connector | Per person, from Settings, Apps |
-| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
+| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip` (the text with OpenClaw's tool names, `for_openclaw`; raise `CLAWHUB_VERSION` with a change), with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |
 | ChatGPT | `the-machine-skill.zip` uploaded in ChatGPT's Skills (Business, Enterprise, Edu). Without it, the app's tool descriptions, the MCP `initialize` instructions and the brief say the same in short. The app gets a new tool only once OpenAI approves it | Per person |

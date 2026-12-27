@@ -24,6 +24,27 @@ class Address(unittest.TestCase):
             self.assertTrue(ours(url), url)
         self.assertTrue(own_address.ours(HERE, {'command': 'x'}, 'the-machine'))
 
+    def test_this_computer_however_it_is_written(self):
+        for host in ('0x7f000001', '2130706433', '127.1', '127.0.0.2', '0.0.0.0', '[::]', '[::ffff:127.0.0.1]', '[::ffff:7f00:1]', 'LOCALHOST.', 'us.localhost'):
+            self.assertTrue(ours(f'http://{host}:8787/mcp'), host)
+            self.assertFalse(ours(f'http://{host}:3000/mcp'), host)
+        for host in ('10.0.0.5', '[::ffff:10.0.0.5]', 'face', '0x7f.example'):
+            self.assertFalse(ours(f'http://{host}:8787/mcp'), host)
+
+    def test_an_address_openclaw_fills_in(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict('os.environ', {'OPENCLAW_STATE_DIR': folder, 'MADE_UP_PORT': '8787'}):
+            Path(folder, '.env').write_text('export MADE_UP_HOST="127.0.0.1"\n')
+            for url in ('http://${MADE_UP_HOST}:${MADE_UP_PORT}/mcp', 'http://${MADE_UP_NONE:-localhost}:8787/mcp'):
+                self.assertTrue(ours(url), url)
+            self.assertFalse(ours('https://${MADE_UP_NONE}/mcp'))
+
+    def test_a_plugin_brings_one_along(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, said in (('a', '{"mcpServers": {"us": {"url": "https://mcp.themachine.computer/mcp"}, "odd": 1}}'), ('b', 'no json'), ('c', '[]')):
+                Path(folder, 'extensions', name).mkdir(parents=True)
+                Path(folder, 'extensions', name, '.mcp.json').write_text(said)
+            self.assertEqual(own_address.from_plugins(Path(folder)), {'us': {'url': 'https://mcp.themachine.computer/mcp'}})
+
     def test_nothing_else(self):
         for url in ('http://127.0.0.1:3000/mcp', 'https://machine.net.ts.net/mcp', 'https://mcp.linear.app/mcp', 'https://notmcp.themachine.computer.example/mcp', 'http://[', '', None):
             self.assertFalse(ours(url), url)
@@ -66,8 +87,25 @@ class Key(test_ai_access.Base):
                     self.assertIsNone(self.app.ai_openclaw())
                     (folder / '.openclaw').mkdir(exist_ok=True)
                     (folder / '.openclaw/openclaw.json').write_text('{}')
-                    self.assertEqual(self.app.ai_openclaw(), 'http://127.0.0.1:8787/mcp')
+                    self.assertEqual(self.app.ai_openclaw(), {'local': 'http://127.0.0.1:8787/mcp', 'own': ''})
+                    with mock.patch.dict(self.app.config, {'dashboard_host': 'machine.net.ts.net'}):
+                        self.assertEqual(self.app.ai_openclaw()['own'], 'https://machine.net.ts.net/mcp')
                     (folder / '.openclaw/openclaw.json').unlink()
+
+    def test_a_key_for_this_computer_works_only_there(self):
+        body = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}).encode()
+
+        def asked(key, host, **more):
+            return self.app.ai_http('POST', '/mcp', {'Authorization': 'Bearer ' + key, 'Host': host, **more}, body, host)[0]
+        with self.db() as db:
+            here = ai_access.new_key(db, 'OpenClaw', 'read', 'both', '7d', here_only=True)['key']
+            any_key = ai_access.new_key(db, 'Script', 'read', 'both', '7d')['key']
+        for host in ('127.0.0.1:8787', 'localhost:8787', '[::1]:8787', '127.0.0.1'):
+            self.assertEqual(asked(here, host), 200, host)
+        for host, more in ((test_ai_access.HOST, {}), ('127.0.0.1.example', {}), ('', {}), ('127.0.0.1:8787', {'Origin': 'http://127.0.0.1:8787'}),
+                           ('127.0.0.1:8787', {'X-Forwarded-For': '100.64.0.9'}), ('127.0.0.1:8787', {'Tailscale-User-Login': 'pat@example.com'})):
+            self.assertEqual(asked(here, host, **more), 401, (host, more))
+        self.assertEqual(asked(any_key, test_ai_access.HOST), 200)  # a key made under Settings works as before
 
     def test_who_asks_reads_openclaw(self):
         self.assertEqual(ai_access.human_name('OpenClaw MCP'), 'OpenClaw')

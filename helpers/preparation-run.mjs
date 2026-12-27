@@ -200,6 +200,8 @@ try {
         servers=off.length;
       } catch (error) {
         if (error?.name!=='GatewayClientRequestError' || error.archived) throw error;
+        // The Machine itself is among them (machine/own_address.py): a run never has it as a tool server
+        if (Array.isArray(request.servers_never) && request.servers_never.length) throw refused('own_server');
         servers='refused';
       }
     }

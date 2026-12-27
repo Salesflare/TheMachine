@@ -139,7 +139,7 @@ class AiApp:
                 ai_access.remove(db, cid)
             elif name == 'ai_key':
                 made = ai_access.new_key(db, args.get('name'), args.get('level'), self.ai_area_given(args.get('area')), args.get('expiry'),
-                                         messages=args.get('messages') is True)
+                                         messages=args.get('messages') is True, here_only=args.get('here_only') is True)
                 return {**self.ai_view(db), 'made': made}
             return self.ai_view(db)
 
@@ -152,11 +152,15 @@ class AiApp:
                 'coding': any(coding_on(self.config, tool) for tool in CODING_TOOLS)}  # a reader on: Upload coding chats can show
 
     def ai_openclaw(self):
-        """This Machine's address for an OpenClaw of the owner's on the same computer, else None: then OpenClaw takes the address other AIs do."""
+        """With an OpenClaw of the owner's on this computer, this Machine's addresses for it: `local`, for a dashboard opened on this computer,
+        and `own`, the dashboard's, for one opened elsewhere ('' without). Else None: then OpenClaw takes the address other AIs do."""
         if self.config.get('manage_url'):
             return None
         settings = Path.home() / '.openclaw/openclaw.json' if openclaw_off.never(self.config) else openclaw_side.settings_file(self.config)
-        return own_address.local(self.config) if settings.is_file() else None
+        if not settings.is_file():
+            return None
+        own = self.ai_issuer()
+        return {'local': own_address.local(self.config), 'own': own + '/mcp' if own.startswith('https://') else ''}
 
     # ------------------------------------------------------------------ the address for AIs, and pairing for it
 
@@ -451,9 +455,17 @@ class AiApp:
             status, out_headers, data = self.ai_json(error.status, {'error': error.error, 'error_description': error.description})
             return status, {**out_headers, **extra}, data
 
+    @staticmethod
+    def ai_here(headers):
+        """Whether a program on this computer asked, at its own address: no web page (Origin), and nothing passed on by Tailscale or a proxy."""
+        return bool(re.fullmatch(r'(127\.0\.0\.1|localhost|\[::1\])(:\d+)?', headers.get('Host') or '')) \
+            and not any(headers.get(h) for h in ('Origin', 'Forwarded', 'X-Forwarded-For', 'X-Forwarded-Host', 'Tailscale-User-Login'))
+
     def ai_mcp(self, headers, body, issuer, resource):
         with self.store.connect() as db:
             connection, why = ai_access.bearer(db, headers.get('Authorization'))
+        if connection and connection.get('here_only') and not self.ai_here(headers):
+            connection, why = None, 'unknown'
         if why in ('missing', 'unknown'):
             meta = issuer + '/.well-known/oauth-protected-resource/mcp'
             status, out, data = self.ai_json(401, {'error': 'invalid_token', 'error_description': 'Sign in to The Machine first'})

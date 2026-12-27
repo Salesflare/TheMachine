@@ -13,7 +13,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT))
 import skill_package  # noqa: E402
+from machine import own_address  # noqa: E402
 
 # Prices, trials and upsells: never in a skill or the ChatGPT package. Claude's directory takes no advertising either
 SELLING = re.compile(r'\b(pric(?:e|es|ing)|trials?|subscri\w+|upgrad\w+|discounts?|billing|checkout|purchas\w+|promotion\w*|free of charge|for free|premium)\b|[$€£]\d', re.I)
@@ -86,13 +88,32 @@ class Packages(unittest.TestCase):
             self.assertEqual(made[skill_package.PLUGIN_ZIP][f'skills/{name}/SKILL.md'], source)
             self.assertEqual(made[skill_package.OPENAI_ZIP][f'skills/{name}/SKILL.md'], source)
             hub, text = made[f'{name}-clawhub.zip'], source.decode('utf-8')
-            self.assertEqual(skill_package.split(hub['SKILL.md'].decode('utf-8'))[1], skill_package.split(text)[1])
+            self.assertEqual(skill_package.split(hub['SKILL.md'].decode('utf-8'))[1], skill_package.for_openclaw(skill_package.split(text)[1]))
             head = head_of(hub['SKILL.md'].decode('utf-8'))
             self.assertEqual({k: head[k] for k in ('name', 'description')}, head_of(text))
-            self.assertEqual((head['version'], json.loads(head['metadata'])), (skill_package.manifest()['version'], {'openclaw': {'homepage': 'https://themachine.computer'}}))
+            self.assertEqual((head['version'], json.loads(head['metadata'])), (skill_package.CLAWHUB_VERSION, {'openclaw': {'homepage': 'https://themachine.computer'}}))
             self.assertIn('account', hub['README.md'].decode('utf-8'))  # it asks for the cost and the account
             listed = skill_package.LISTED[name]['clawhub']
             self.assertTrue(1 <= len(listed['categories']) <= 3 and 1 <= len(listed['topics']) <= 5)
+
+    def test_on_clawhub_the_text_is_for_openclaw(self):
+        from machine import ai_access
+        connect = skill_package.HELP + ' or, in The Machine, Settings, Apps, OpenClaw'
+        for name in skill_package.skills():
+            source = skill_package.split((skill_package.SKILLS / name / 'SKILL.md').read_text(encoding='utf-8'))[1]
+            text = skill_package.for_openclaw(source)
+            named = re.findall(r'`the-machine__(\w+)`', text)
+            self.assertEqual({n for n in named if n not in ai_access.TOOLS}, set(), name)  # its tools, with the server's name as OpenClaw shows them
+            self.assertEqual([n for n in ai_access.TOOLS if re.search(rf'(?<!the-machine__)\b{n}\b', text)], [], name)
+            self.assertEqual((text.count(connect), text.count(skill_package.HELP)), (source.count(skill_package.HELP),) * 2)
+            self.assertNotRegex(text, r'Claude|ChatGPT|OAuth')
+            # nothing else differs
+            back = text.replace('the-machine__', '').replace(connect, skill_package.HELP).split('\n\n')
+            self.assertEqual([p for p in back if p.strip() not in {s.strip() for s in source.split('\n\n')}], [back[1]], name)
+        row = (ROOT / 'dashboard/settings-ai-tools.js').read_text(encoding='utf-8')
+        self.assertEqual(sorted(re.search(r'for s in ([^;]+);', row)[1].split()), sorted(skill_package.skills()))  # all of them, in the command it shows
+        plugin = (ROOT / 'openclaw-plugin/review-recovery.ts').read_text(encoding='utf-8')
+        self.assertEqual((own_address.SKILL_SIGN, f"'{own_address.SKILL_SIGN}'" in plugin), (skill_package.HELP, True))  # how our own runs know them
 
     def test_the_openai_package_is_what_its_portal_reads(self):
         # developers.openai.com/plugins/deploy/submission: root plugin.json and mcp.json with the sign-in, never .app.json or hooks
