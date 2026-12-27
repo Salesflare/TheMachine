@@ -1218,7 +1218,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
-        coming,held=self.messages_beside(job)  # what came since, and the messages themselves: read while the rest is
         named=prep_context.beside(self.own_tools,request)  # which tools it has: it reads settings and skills, nothing the pool reads
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool,start)  # what was learned that this card needs, not all of it
         try:
@@ -1277,7 +1276,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
         try:  # someone may have answered since: what is already synced, no model call
-            found=coming.result()
+            with self.store.connect() as db:
+                row=db.execute('SELECT title,event_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
+                ids=json.loads(row['event_ids'] or '[]') if row else []
+                # with the people its title names too, and the group DMs with them (handled_check.py)
+                found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
             if found:
                 request['_newer_reads']=start.newer=[r['id'] for r in found]  # start.newer: one_turn_ask looks at it after they went to the run's inputs
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
@@ -1326,14 +1329,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # after a confirmed step too, which says what else they ask (FINISH_LEFT).
             # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
             newer=request.get('_newer_reads') or ()
-            read,text,views,start.own,days=held.result()
-            if read!=list(newer):text,views,start.own,days=self.messages_held(job,newer)  # the start had no room for the line that names the newer ones
+            text,views=inline_block(self,job['suggestion_id'],newer,part=True,sources=start_lookups.on(self.config))
+            start.own=own_held(self,job['suggestion_id'],views,start_lookups.on(self.config))
             start.mark('messages')  # apart from the days they name, in the timing line
             if text:  # what it holds goes with the request: the start that is sent marks them read
                 request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                 request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
                 try:
-                    if not job.get('finish'):start.add('days',days.result(),start_message.NEWER)  # what is planned on the days they name
+                    if not job.get('finish'):start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
                 except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
                 start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
         except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
@@ -1341,28 +1344,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             start.mark('inline')
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory
-
-    def messages_beside(self, job):
-        """Two futures: what came since in the to-do's conversations, then (with those) what messages_held returns, after the ids it was for."""
-        def since():
-            with self.store.connect() as db:
-                row=db.execute('SELECT title,event_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
-                ids=json.loads(row['event_ids'] or '[]') if row else []
-                # with the people its title names too, and the group DMs with them (handled_check.py)
-                return self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
-        def then():
-            try:newer=[r['id'] for r in coming.result()]
-            except Exception:newer=[]  # full_start says it went wrong
-            return (newer,*self.messages_held(job,newer))
-        coming=prep_context.beside(since)
-        return coming,prep_context.beside(then)
-
-    def messages_held(self, job, newer):
-        """(the block with the to-do's messages, their views, how much of its own it holds, a future of the lines on the days they name)."""
-        sid,sources=job['suggestion_id'],start_lookups.on(self.config)
-        text,views=inline_block(self,sid,newer,part=True,sources=sources)
-        days=prep_context.beside(lambda:days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(sid),dt.datetime.fromisoformat(now()),local_tz())) if text and not job.get('finish') else None
-        return text,views,own_held(self,sid,views,sources),days
 
     def live_draft(self, job_id):
         """(the draft of a running to-do as far as it is written; whether it is being written now), for its page and its chat only:
