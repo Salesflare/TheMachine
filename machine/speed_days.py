@@ -104,6 +104,14 @@ def keep(connect):
         raise
 
 
+def mark(db, days, what):
+    """The days that don't have this mark yet; they have it now."""
+    fresh = {day for day in days if not db.execute('SELECT 1 FROM speed_days WHERE day=? AND what=?', (day, what)).fetchone()}
+    if fresh:
+        db.executemany("INSERT OR IGNORE INTO speed_days(day,what,n,seconds,longest,bins) VALUES(?,?,1,0,0,'{}')", [(day, what) for day in sorted(fresh)])
+    return fresh
+
+
 def size(db):
     """The class of this Machine by its messages. The newest id says enough for a small one; else they are counted, no
     further than the largest class begins."""

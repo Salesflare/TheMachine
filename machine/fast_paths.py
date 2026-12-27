@@ -77,10 +77,9 @@ def told(connect):
     """The lines of the days that are over, once each, also after a restart."""
     today = clock().astimezone(dt.timezone.utc).date().isoformat()
     with connect() as db:
-        waiting = [d for d in days(db, '') if d['day'] < today and not db.execute('SELECT 1 FROM speed_days WHERE day=? AND what=?', (d['day'], TOLD)).fetchone()]
-        if not waiting:
-            return
-        db.executemany("INSERT OR IGNORE INTO speed_days(day,what,n,seconds,longest,bins) VALUES(?,?,1,0,0,'{}')", sorted({(d['day'], TOLD) for d in waiting}))
+        over = [d for d in days(db, '') if d['day'] < today]
+        fresh = speed_days.mark(db, {d['day'] for d in over}, TOLD)
+        waiting = [d for d in over if d['day'] in fresh]
     counted = lambda whys: ','.join(f'{why}:{n}' for why, n in sorted(whys.items(), key=lambda x: (-x[1], x[0]))) or '-'
     for d in waiting:
         LOG.info('fast path day=%s path=%s tries=%s worked=%s handed_over=%s not_tried=%s middle=%s', d['day'], d['path'], d['tries'], d['worked'],
