@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-from machine.app import start_lookups
+from machine.app import start_lookups, start_message
 from machine.engine.tools import memory as memory_tools
 from machine.skills import core as skills
 
@@ -89,7 +89,7 @@ class StartLookups(unittest.TestCase):
     def test_a_slow_search_is_left_to_the_run(self):
         go = threading.Event()
         self.addCleanup(go.set)
-        with patch.object(start_lookups, 'WAIT', 0.05), patch.object(memory_tools, 'found', lambda *a: go.wait(20) and {'results': []}):
+        with patch.object(start_message, 'LATE_WAIT', 0.05), patch.object(memory_tools, 'found', lambda *a: go.wait(20) and {'results': []}):
             self.assertNotIn('Searched for you already', self.start()['message'])
 
 
