@@ -6,14 +6,16 @@ doesn't). Small: 8 bytes for each first word, word or address (about 40 a person
 where to look: the rows themselves are read each time, so a name, a label or the order is never an old one."""
 import array
 import bisect
-import hashlib
 import json
+import re
+import zlib
 
 from machine import folding, stamps
 
 KEPT = stamps.Kept(4, word='graph names')
 NAMES = "SELECT rowid,name FROM graph_nodes WHERE kind IN ('org','project')"
 PEOPLE = "SELECT rowid,id,name,info FROM graph_nodes WHERE kind='person'"
+SYMBOLS, PARTS, WHOLE = re.compile(r'[$+<=>^`|~]'), re.compile('[a-z]+'), re.compile(r'\w+')
 LABELED = "SELECT id FROM graph_nodes WHERE json_extract(info,'$.role')<>''"
 
 
@@ -27,13 +29,13 @@ def _stamp(db):
 
 
 def _hash(word):
-    return int.from_bytes(hashlib.blake2b(word.encode(), digest_size=4).digest(), 'little')  # two words alike by chance only make one more row looked at
+    return zlib.crc32(word.encode())  # two words alike by chance only make one more row looked at
 
 
 def _sorted(pairs):
-    """Two arrays side by side: the hashes in order, and the row each is of."""
+    """Two arrays side by side: the hashes in order, and the row each is of. pairs: both in one number."""
     pairs = sorted(pairs)
-    return array.array('I', (h for h, _ in pairs)), array.array('I', (rowid for _, rowid in pairs))
+    return array.array('I', [p >> 32 for p in pairs]), array.array('I', [p & 0xffffffff for p in pairs])
 
 
 def _rows(kept, word):
@@ -43,19 +45,25 @@ def _rows(kept, word):
 
 
 def _starts(db):
-    return _sorted((_hash(found[0]), rowid) for rowid, name in db.execute(NAMES) if (found := words(name)))
+    return _sorted(_hash(found[0]) << 32 | rowid for rowid, name in db.execute(NAMES) if (found := words(name)))
 
 
 def _people(db, words_of):
     pairs = array.array('Q')
-    for r in db.execute(PEOPLE):
-        ids = {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}
-        pairs.extend(_hash(w) << 32 | r['rowid'] for w in {*words_of(r['name'], r['id']), *ids})
-    return _sorted((pair >> 32, pair & 0xffffffff) for pair in pairs)
+    for rowid, node, name, info in map(tuple, db.execute(PEOPLE)):
+        found = {node.lower(), *(str(i).lower() for i in (json.loads(info or '{}').get('ids') or ()))}
+        plain = str(name or '').lower()
+        if plain.isascii() and not SYMBOLS.search(plain):  # most: each part of it that could be a word, more than are; whoever is found is checked
+            found.update(PARTS.findall(plain), WHOLE.findall(plain), PARTS.findall(node[6:].partition('@')[0].lower()) if node.startswith('email:') else ())
+        else:
+            found |= words_of(name, node)
+        pairs.extend([_hash(w) << 32 | rowid for w in found])
+    return _sorted(pairs)
 
 
 def people(db, asked, ids, words_of):
-    """The rowids of the people whose name has every one of these words (words_of(name, id): a name's), or who have one of these ids."""
+    """The rowids of the people whose name may have every one of these words (words_of(name, id): the set of a name's), or who may have
+    one of these ids: all who do, and hardly anyone else."""
     kept = KEPT.get('people', _stamp(db), lambda: _people(db, words_of))
     named = set.intersection(*(set(_rows(kept, word)) for word in asked)) if asked else set()
     return sorted(named.union(*(_rows(kept, i) for i in ids)))

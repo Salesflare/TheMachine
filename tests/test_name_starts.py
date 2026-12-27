@@ -56,7 +56,7 @@ class NameStarts(unittest.TestCase):
     def test_people_as_the_whole_list_gives_them(self):
         """The same people as a look through every one, for each name, part of a name and address there is."""
         import random
-        pick, first, last = random.Random(7), ['Ann', 'Anna', 'Jörg', 'Jo-Ann', 'Мария', '佐藤', "D'Arcy", 'Dr. Lee'], ['Peeters', 'de Vos', 'O’Neil', 'Lee', 'Иванова', '健', '']
+        pick, first, last = random.Random(7), ['Ann', 'Anna', 'Jörg', 'Jo-Ann', 'Мария', '佐藤', "D'Arcy", 'Dr. Lee', 'An+na', 'Ann2Lee', 'Bo_Lee', 'Lee, Ann (Acme)', 'Ann Bell | Acme', 'ann.lee@acme.example'], ['Peeters', 'de Vos', 'O’Neil', 'Lee', 'Иванова', '健', '']
         with self.store.connect() as db:
             for n in range(300):
                 name = f'{pick.choice(first)} {pick.choice(last)}'.strip()
@@ -79,7 +79,7 @@ class NameStarts(unittest.TestCase):
                 db.set_trace_callback(asked.append)
                 name_starts.beginning(db, ['globex'])
                 name_starts.labeled(db, ['org'])
-                name_starts.people(db, ['globex'], [], lambda name, node: name_starts.words(name))
+                name_starts.people(db, ['globex'], [], lambda name, node: set(name_starts.words(name)))
         self.assertEqual((asked.count(name_starts.NAMES), asked.count(name_starts.LABELED), asked.count(name_starts.PEOPLE)), (1, 1, 1))
 
 
