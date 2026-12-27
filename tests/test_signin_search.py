@@ -89,13 +89,18 @@ class SigninSearch(unittest.TestCase):
         self.assertFalse([c for c in self.calls if 'gateway' in c])  # never another sign-in in its place
 
     def test_a_search_provider_the_owner_set_up_keeps_priority(self):
+        openclaw = {**self.config(), 'own_loop': False}  # with our own engine: read from openclaw.json, below
         for row in ({'id': 'brave', 'configured': True, 'selected': False, 'envVars': ['BRAVE_API_KEY']}, {'id': 'duckduckgo', 'configured': True, 'selected': True, 'envVars': []}):
             signin_search._providers.clear()
             self.providers = [*NONE, row]
-            self.assertIsNone(self.search())
+            self.assertIsNone(self.search(config=openclaw))
         signin_search._providers.clear()
         self.providers = None  # can't be told: no search
-        self.assertIsNone(self.search())
+        self.assertIsNone(self.search(config=openclaw))
+        ours = {**self.config(), 'own_loop': True}
+        path = Path(ours['openclaw_config'])
+        path.write_text(json.dumps({**json.loads(path.read_text()), 'tools': {'web': {'search': {'provider': 'brave'}}}}))
+        self.assertIsNone(self.search(config=ours))
         self.assertFalse([c for c in self.calls if 'gateway' in c])
 
     def test_chatgpt_one_gateway_call_with_names_and_website_only(self):

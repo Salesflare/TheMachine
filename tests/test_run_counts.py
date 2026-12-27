@@ -125,7 +125,7 @@ class RunCounts(unittest.TestCase):
             with contextlib.closing(sqlite3.connect(path)) as kept:
                 self.db.backup(kept)
             lines = list(run_counts.doctor({'database': str(path), 'own_loop': True}, dt.datetime.fromisoformat(NOW)))
-            self.assertEqual(list(run_counts.doctor({'database': str(path)})), [])
+            self.assertEqual(list(run_counts.doctor({'database': str(path), 'own_loop': False})), [])
         self.assertEqual([line[1] for line in lines], [
             "The Machine's own engine, last day: to-dos: 2 done (usually 20 s), 1 failed (rate_limited), 1 by OpenClaw; short questions: 9 done (usually 3 s), 1 failed, 2 by OpenClaw",
             "The Machine's own engine, last 7 days: to-dos: 2 done (usually 20 s), 1 failed (rate_limited), 1 by OpenClaw; new messages: 1 done (usually 50 s); "
