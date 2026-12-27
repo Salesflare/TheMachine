@@ -2029,6 +2029,12 @@ def projects_for(db, event_ids):
     return dict(out)
 
 
+def older_messages(db, node_id, limit=5):
+    """Someone's own latest messages from history, for a roles run to open: their page in graph shows a model none."""
+    return [r[0] for r in db.execute('SELECT h.event_id FROM graph_history_events h JOIN events e ON e.id=h.event_id WHERE h.node_id=? AND h.direct=1 '
+                                     'AND e.deleted=0 ORDER BY h.at DESC,h.event_id DESC LIMIT ?', (node_id, limit))]
+
+
 def set_role(db, node_id, role, source, now, event_id=None, quote=None):
     """Say what someone (or an organization) is to the owner ("accountant", "Ann's partner", "customer at
     Globex", "accounting firm"). A review gives the message it read it in (event_id) and the line that
@@ -2055,9 +2061,9 @@ def set_role(db, node_id, role, source, now, event_id=None, quote=None):
     quote = ' '.join(str(quote or '').split())[:200] or None
     if source != 'owner' and event_id is not None:
         members = [row['id']] if row['kind'] == 'person' else [r[0] for r in db.execute("SELECT a FROM graph_links WHERE b=? AND kind='member'", (row['id'],))]
-        marks = ','.join('?' for _ in members)
-        found = db.execute(f'SELECT e.title,e.body FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.event_id=? AND g.node_id IN ({marks})',
-                           (int(event_id), *members)).fetchone()
+        found = db.execute('SELECT title,body FROM events e WHERE id=? AND (EXISTS(SELECT 1 FROM graph_events g WHERE g.event_id=e.id AND g.node_id IN (SELECT value FROM json_each(?))) '
+                           'OR EXISTS(SELECT 1 FROM graph_history_events h WHERE h.event_id=e.id AND h.node_id IN (SELECT value FROM json_each(?))))',
+                           (int(event_id), json.dumps(members), json.dumps(members))).fetchone()
         if not found:
             raise ValueError('event_id must be one of their own signals (see graph node_id)')
         if quote and not said_in(quote, f"{found['title']} {found['body']}"):
