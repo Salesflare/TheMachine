@@ -3,7 +3,7 @@ health report once the control plane asks for it (todo_worth_report) and in `ass
 before anyone looked.
 
 Counted the way Learning's How it's going counts it (machine/store/profile.py _quality_of): a to-do is worth it once the owner pressed
-Do it or Send or it was done, dismissed when they said Not needed, and one that closed by itself counts in neither. A week is the one a
+Do it or Send or it was done, dismissed when the owner said Not needed. One that closed by itself, was merged, or was turned down by a teammate or a connected AI counts in none. A week is the one a
 to-do was made in (the Machine's own days, from Monday), so its numbers move until its to-dos are decided. Eight weeks go along each time.
 
 Whole numbers, and only names that are in this file or in kinds.py: a connector someone wrote themselves is 'other'. Never a title, a
@@ -45,7 +45,8 @@ def report(db, tz, current):
             "EXISTS(SELECT 1 FROM ref_suggestion_accounts a WHERE a.suggestion_id=s.id AND s.dedupe_key LIKE a.ref||':%'),"
             "EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND d.source IN ('telegram','dashboard') AND d.choice IN ('accept','send')) "
             "FROM suggestions s WHERE s.created_at>=? AND s.created_at<=? "
-            "AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND (d.id LIKE 'followed-up:%' OR d.id LIKE 'expired:%'))", (since, current)):
+            "AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND (d.id LIKE 'followed-up:%' OR d.id LIKE 'expired:%')) "
+            "AND (s.status!='rejected' OR EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND d.choice='reject' AND d.actor='owner'))", (since, current)):
         if kind == 'assistant.test':
             continue
         day = dt.datetime.fromisoformat(at).astimezone(tz).date()
