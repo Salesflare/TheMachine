@@ -78,8 +78,6 @@ In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap pl
 
 Everything said goes into the to-do's chat, under a **Talked live** line, to read back later.
 
-**Practice by voice** on a meeting briefing (an early preview, off by default) is the exception: it rehearses with a simulated other side, keeps nothing and can't look anything up or send ([Calendar](calendar.md)).
-
 ## What you need
 
 On a Machine we host, Talk live works with any AI, and 60 minutes a month are included.

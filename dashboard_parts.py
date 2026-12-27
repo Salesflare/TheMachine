@@ -105,7 +105,6 @@ LAZY = {
     'photozoom': ('events-photo-zoom.js',),
     'samephoto': ('events-photos-same.js',),  # two WhatsApp messages that are one HD photo, from before wacli said so
     'voice': ('todos-chat-voice-rec.js',),
-    'practice': ('todos-practice.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),

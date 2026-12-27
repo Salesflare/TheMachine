@@ -64,6 +64,11 @@ EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
 POINTER = re.compile(r'\s+\[(app|help):([^\]\s]+)\]$')
 # The cached Copilot line describes the agent, but its PR predates Store approval. A store launch needs its own line.
 UNRELEASED_REFS = {'o2782'}
+# Lines about a feature that went (practicing a meeting): out of what is published. They stay in the day cache, so the week's
+# summary still counts as made from its lines.
+GONE = {'Meeting practice gives clearer next steps and faster replies; it remains off by default',
+        'Practice feedback no longer disappears because of minor punctuation differences',
+        'Practice a difficult meeting conversation from its briefing when history and an open issue are available'}
 
 INSTRUCTIONS = """You write the public changelog of The Machine, a personal AI assistant app (with a hosted service and \
 its website, themachine.computer). You get one day's merged changes, each with an id, a title and the start of its \
@@ -441,7 +446,7 @@ def highlight_lines(week, blocked=()):
     live = {n: line for n, line in enumerate(week['lines'], 1)
             if not (line['day'] in week['unreleased'] and any(ref.startswith('o') for ref in line['refs']))
             and not UNRELEASED_REFS.intersection(line['refs']) and not any(r in blocked for r in line['refs'])
-            and not UNAVAILABLE.search(line['text'])}
+            and line['text'] not in GONE and not UNAVAILABLE.search(line['text'])}
     return {n: line for n, line in live.items() if line['kind'] != 'fixed'} or live
 
 
@@ -621,6 +626,8 @@ def weekly_feed(cache, weekly, allowed):
                                     for item in answer['highlights']]
         public.update({kind: [] for kind in KINDS})
         for n, line in enumerate(week['lines'], 1):
+            if line['text'] in GONE:
+                continue
             kind = line['kind']
             picked = answer.get('pointers', {}).get(str(n), {})
             public[kind].append({'text': line['text'], 'day': line['day'], 'refs': line['refs'],

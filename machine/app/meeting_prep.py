@@ -15,11 +15,8 @@ import i18n
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
-from machine.briefings import rehearsal as meeting_rehearsal
-from machine.owner_error import OwnerError
-from machine.store.facts import suggestion_scope
 from machine.people import person_summary
-from machine import feature_flags, model_reply, openclaw_cli, signin_search
+from machine import model_reply, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.prompts import bias
 from machine.sources.calendar import calendar_owned
@@ -34,48 +31,7 @@ STALE_ONCE = 'meeting_prep_format_'  # + meeting_prep.FORMAT, in learning_state:
 
 
 class MeetingPrepApp:
-    ACTIONS = {'meeting_practice': 'meeting_practice_action'}
-
-    def meeting_practice_action(self, name, args, owner_dashboard=False):
-        """A typed practice turn, or the feedback after a spoken one (talk_start's practice). No chat, tools or write path."""
-        if not owner_dashboard:
-            raise OwnerError('Only the owner can practice a meeting')
-        body = self.meeting_practice_body(args.get('suggestion_id'))
-        if not body:
-            return {}
-        try:
-            return meeting_rehearsal.turn(self.meeting_prep_model_turn, body, args, locale_prefs.language_of(self.config))
-        except model_reply.Unreadable:
-            return {}
-
-    def meeting_practice_body(self, sid):
-        """What to practice from, read again each time: an upcoming Work meeting's briefing, or the open to-do that covers
-        the meeting with its messages (meeting_rehearsal.of_todos), from Work sources only; or None.
-        An early preview: only with `meeting_practice` on in config."""
-        if not feature_flags.on(self.config, 'meeting_practice'):
-            return None
-        accounts = self.config.get('accounts', [])
-        work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
-        with self.store.connect() as db:
-            todo = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (sid,)).fetchone()
-            if todo and not meeting_prep.is_briefing(todo['dedupe_key']):
-                return meeting_rehearsal.of_todos(db, accounts, dt.datetime.fromisoformat(now())).get(sid, {}).get('text')
-            row = db.execute("""SELECT s.*,e.occurred_at,e.metadata,e.account_id FROM suggestions s
-                JOIN meeting_preps m ON m.dedupe_key=s.dedupe_key AND m.suggestion_id=s.id
-                JOIN events e ON e.id=m.event_id AND e.deleted=0
-                WHERE s.id=? AND s.status='pending' AND m.verdict='made'""", (sid,)).fetchone()
-            if not row:
-                return None
-            start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
-            if (not start or start <= dt.datetime.fromisoformat(now()) or not calendar_owned(meta)
-                    or row['account_id'] not in work or suggestion_scope(row['account_ids'], accounts, row['area']) != 'work'
-                    or not meeting_rehearsal.useful(row['body'])):
-                return None
-            for event_id in json.loads(row['event_ids']):
-                source = db.execute('SELECT account_id FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
-                if not source or source[0] not in work:
-                    return None
-        return row['body']
+    ACTIONS = {}
 
     def meeting_prep_step(self):
         """First of the ten-minute round's background turns (style_step): a moved or canceled meeting's briefing follows it,

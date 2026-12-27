@@ -235,11 +235,6 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
   save up to that much; not tried.
 - Reading a draft, answering a send's question and the goodbye need no second model turn: the app gives the voice its words.
 
-**Practicing a meeting** (`gpt_live.practice`) is a session of the voice alone: the briefing's role-play, no tools, no backend.
-The page makes it speak first (`begin`, in the owner's language) and keeps what both sides say in the dialog only. When it
-can't start, it is the Realtime session where OpenClaw is there, else the dialog says why. On a hosted Machine it asks the same
-question about Azure first and uses the same minutes; the control plane makes a session without `delegation` for it.
-
 **The watch** takes GPT-Live where OpenClaw isn't used, and before that only with `talk_live_watch` on. Its bridge
 (`wear-talk-bridge.js`) empties the watch's speaker buffer on a Realtime event that GPT-Live doesn't have, so the page gives
 it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only: the delay of
