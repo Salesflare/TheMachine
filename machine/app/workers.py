@@ -130,7 +130,7 @@ def outlook_photos_ask(db, account, missing, at):
 LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', browser_history.PREPARE)
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
-LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
+LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
                'steering', 'talk_live_watch')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
