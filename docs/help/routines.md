@@ -170,7 +170,7 @@ Work and Personal are looked at apart, and each find is a quiet to-do there, wit
 
 What a search sends is only plain English words, words from your digest topics and this year or next, like “small software firm innovation grant”. Every other word is left out: names of people, companies, projects and places, email domains, numbers and addresses. Changed words steer what it looks for, but it still runs on its own code, and they never change what a search may send.
 
-Searches go through the web search your Machine already has: your own ChatGPT or Claude sign-in, or a search provider you set up in OpenClaw. Each run has a cap on searches and AI use, and stops when it reaches it.
+Searches go through the web search your Machine already has: your own ChatGPT or Claude sign-in, or a search provider you set up in OpenClaw if you have it. Each run has a cap on searches and AI use, and stops when it reaches it.
 
 Included AI and an API key can’t search for it. Then nothing is looked up, no AI is used, and the result says what turns it on.
 
