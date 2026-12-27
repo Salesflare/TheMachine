@@ -110,7 +110,7 @@ RESTARTABLE = ('gave_up', 'repeated_failures', 'stays_failed')
 # Findings about a unit being down now: their to-do closes itself once systemd no longer lists the unit as failed
 FAILED_NOW = ('gave_up', 'stays_failed')
 # Findings about a unit's past failures: none while it runs well again (steady), and their to-do closes itself then
-RECOVERS = ('crash_loop', 'repeated_failures')
+RECOVERS = ('out_of_memory', 'crash_loop', 'repeated_failures')
 # A failed unit is down only when it is enabled or another unit wants, needs or triggers it. A unit started only by
 # a timer with another run scheduled isn't down between runs.
 IDLE_STATES = ('disabled', 'static', 'indirect', 'masked', 'masked-runtime')
@@ -547,14 +547,14 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
         if kinds:
             kind = next(k for k in RANK if k in kinds)
             found[unit] = {'kind': kind, 'unit': unit, 'name': unit_name(unit), 'count': int(kinds[kind] or 1),
-                           'last_at': max(times).isoformat()}
+                           'last_at': max(times).isoformat(), **({'down': True} if unit in failed else {})}
             if kind in RECOVERS:
                 found[unit]['steady'] = int(steady(times).total_seconds())
             if kind in RESTARTABLE and unit in failed and restartable(unit):
                 found[unit]['fix'] = 'restart_unit'
     for unit in failed:  # failed before the window: it has stayed failed at least that long
         if unit not in units and unit not in scheduled and not TRANSIENT.match(unit):
-            found[unit] = {'kind': 'stays_failed', 'unit': unit, 'name': unit_name(unit), 'count': 1, 'last_at': None,
+            found[unit] = {'kind': 'stays_failed', 'unit': unit, 'name': unit_name(unit), 'count': 1, 'last_at': None, 'down': True,
                            **({'fix': 'restart_unit'} if restartable(unit) else {})}
     findings = [dict(f, key=f"{f['kind']}:{f['name']}") for f in found.values()]
     for exe, item in crashes.items():

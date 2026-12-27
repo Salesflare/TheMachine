@@ -8,7 +8,8 @@ adds a bounded slice and the first pass over a year of history is spread over se
 
 What history adds to a person or organization node: its contact days in strength, wrote/heard/met, last_at and the
 links between people. info.history counts its history rows, and info.live is the node's closeness from signals alone:
-what the reviews, summaries, lookups and the Network pick people by (live()), so history never makes one of those. A
+what the reviews, summaries, lookups and the Network pick people by (live()), so history never makes one of those
+(a roles run also asks what someone close through history is to the owner, in the turns there are: Store.role_lines). A
 history row goes to graph_history_events, never to graph_events, so nothing that reads a node's signals (reviews,
 preparations, to-dos, the Team Graph) reads history. Three read both: Fleet's "who knows someone" (fleet._work_last),
 under the same work-account and Team Graph rules as signals; the owner's own page Timeline (graph.timeline

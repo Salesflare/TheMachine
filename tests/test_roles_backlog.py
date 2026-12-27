@@ -223,6 +223,30 @@ class RolesBacklog(unittest.TestCase):
         with self.store.connect() as db:  # the same run sees its own asks again on a retry, as with roles
             self.assertIn('pat@globex.com', self.store.role_lines(db, second, no_org=5))
 
+    def test_someone_close_through_older_history_is_asked_closest_first_and_adds_no_runs(self):
+        old = tg.mail(400, 'Ona Reed <ona@tideline.example>', 'sam@acme.com')
+        old['body'] = 'Best, Ona Reed, accountant at Tideline'
+        self.add(old)
+        [event_id] = self.ids([old['source_id']])
+        with self.store.connect() as db:  # close, from history alone
+            db.execute('UPDATE events SET history=1,analyzed_version=version WHERE id=?', (event_id,))
+            db.execute("INSERT OR REPLACE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:ona@tideline.example','person','Ona Reed',4,1,'{\"live\":0}')")
+            db.execute("INSERT INTO graph_history_events(node_id,event_id,at,direct) VALUES('email:ona@tideline.example',?,?,1)", (event_id, old['occurred_at']))
+            db.execute("DELETE FROM graph_events WHERE event_id=?", (event_id,))
+        with patch.dict(machine_store_review.ROLE_BACKLOG, people=1):
+            first = self.step()
+            self.assertIn('email:ona@tideline.example', self.asked(first))  # the closest of all
+            self.assertNotIn('email:pat@globex.com', self.asked(first))
+            self.assertIn(f'older messages, open them with events: event_ids [{event_id}]', self.runner.requests[0]['message'])
+            with self.store.connect() as db:  # the role rests on that older message, its quote checked as any
+                machine_store_review.graph.set_role(db, 'email:ona@tideline.example', 'accountant', 'agent', tg.NOW.isoformat(), event_id, 'accountant at Tideline')
+                with self.assertRaises(ValueError):
+                    machine_store_review.graph.set_role(db, 'email:pat@globex.com', 'accountant', 'agent', tg.NOW.isoformat(), event_id, 'accountant at Tideline')
+            self.end(first, 'ok')
+            self.assertIsNone(self.step(hours=1.5))  # not full: the next goes after six hours
+            self.assertIn('email:ann@initech.com', self.asked(self.step(hours=7)))  # then who is close through recent messages
+        self.assertNotIn('older messages', self.store.role_text('r1'))  # a review's own part is as it was
+
     def test_a_turn_that_does_not_start_leaves_nothing_behind(self):
         self.assertIsNone(self.step(admitted='unavailable'))
         with self.store.connect() as db:

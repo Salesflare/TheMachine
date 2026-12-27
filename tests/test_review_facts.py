@@ -15,6 +15,7 @@ spec = importlib.util.spec_from_file_location('review_facts_assistant', ROOT / '
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.learning import memory_use  # noqa: E402
 from machine.app import review_facts  # noqa: E402
+from machine.store import facts as facts_module  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)
@@ -45,7 +46,7 @@ class ReviewFactsTests(unittest.TestCase):
         self.store.commit_page('work', {}, [mail(1, 'Pilot timing')])
         self.signal = 1
         other = self.store.suggest('other', 'Pay the vendor', 'Body', [1])['id']
-        self.store.decide(other, 'reject', 'we stopped using them', 'owner-note', 'dashboard')  # the note the facts come from
+        self.store.decide(other, 'complete', 'we stopped using them', 'owner-note', 'dashboard')  # the note the facts come from
 
     def learn(self, count, start=0, about='org:client.example'):
         """Facts about a record (about=None: about no one), each a minute later, so the newest is the newest."""
@@ -79,6 +80,46 @@ class ReviewFactsTests(unittest.TestCase):
     @staticmethod
     def listed(text):
         return [int(i) for i in re.findall(r'^- \[(\d+)\] ', text, re.M)]
+
+    def dismissed_rule(self, n, at=None, evidence=None):
+        """A to-do dismissed with a reason, and the rule a review made of it."""
+        self.clock[0] += dt.timedelta(minutes=1)
+        card = self.store.suggest(f'dismissed-{n}', f'Answer question {n} about the import', 'Body', [evidence or 1])['id']
+        self.store.decide(card, 'reject', 'the helpdesk does these', f'no-{n}', 'dashboard')
+        return self.store.remember_fact(f'Questions about import {n} are for the helpdesk, not for you.', f'no-{n}', quote='the helpdesk does these')['id']
+
+    def test_what_they_wrote_when_dismissing_goes_first_in_room_of_its_own(self):
+        rules = [self.dismissed_rule(n) for n in range(5)]
+        self.learn(60)  # later and more: before, they took the room
+        self.store.decide(self.store.suggest('own', 'Call the bank', 'Body', [1])['id'], 'complete', 'I bank in Ghent', 'done-note', 'dashboard')
+        for run in range(3):
+            first, batch, memory = self.read(f'run-{run}')
+            self.assertTrue(first.startswith(review_facts.RULES_HEAD))
+            self.assertTrue(set(rules) <= set(self.listed(first)))
+            self.assertFalse(set(rules) & set(self.listed(batch)))
+            self.assertLessEqual(len(first) + len(batch), CAP + review_facts.RULES_LIMIT + len(review_facts.RULES_HEAD) + 40)
+
+    def test_more_rules_than_their_room_the_latest_stay_and_the_others_take_turns_with_the_rest(self):
+        rules = [self.dismissed_rule(n) for n in range(70)]
+        first, batch, _ = self.read()
+        head = first.split(review_facts.RULES_REST)[0]
+        inside = self.listed(head)
+        self.assertEqual(rules[-len(inside):], inside)
+        self.assertLessEqual(len(head), review_facts.RULES_LIMIT + len(review_facts.RULES_HEAD) + 2)
+        self.assertTrue(set(self.listed(first + batch)) - set(inside))
+
+    def test_the_owners_words_go_before_notes_from_their_old_messages_which_count_from_their_day(self):
+        own = self.learn(6, about=None)
+        with self.store.connect() as db:
+            for n in range(80):  # read by a pass after the owner's own were said
+                facts_module.history_fact(db, f'Old note {n} says how the work went there in the spring of that year.', False, False, 9000 + n,
+                                          f'2025-0{1 + n % 9}-11', 'words', 'work')
+        self.app.config.pop('embeddings')
+        first, _, _ = self.read()
+        self.assertTrue(set(own) <= set(self.listed(first)))
+        facts = [f for f in self.store.facts() if str(f['source']).startswith('history:')]
+        self.assertEqual({'2025'}, {review_facts.said_on(f)[:4] for f in facts})
+        self.assertTrue(review_facts.said_on({**facts[0], 'last_use': '2026-12-01'}).startswith('2026'))  # used since
 
     def test_while_they_fit_the_review_gets_the_whole_list_as_before(self):
         self.learn(20)

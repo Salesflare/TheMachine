@@ -423,7 +423,8 @@ class ProfileApp:
             if not text:
                 self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_CHECK_SECONDS
                 return {'asked': 0}
-            full = any(counts.get(key, 0) >= ROLE_BACKLOG[key] for key in ('people', 'orgs', 'stale', 'no_org'))
+            # people close through older history alone never make it full: they fill the runs there are, and add none
+            full = any(counts.get(key, 0) >= ROLE_BACKLOG[kind] for key, kind in (('recent', 'people'), ('orgs', 'orgs'), ('stale', 'stale'), ('no_org', 'no_org')))
             # Its row exists only while its turn goes out (started here, never queued for profile_step to start, so it
             # never waits in 'starting' where owner and other background turns would wait behind it)
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto,attempts) VALUES(?,'starting',?,?,?,'roles_backlog',1,1)",

@@ -214,7 +214,7 @@ def main():
     args.base, args.key = os.environ.get('OPENAI_BASE_URL', '').rstrip('/'), os.environ.get('OPENAI_API_KEY', '')
     if not args.dry and not (args.base and args.key):
         sys.exit('OPENAI_BASE_URL and OPENAI_API_KEY are needed')
-    A = rb.load_app()
+    A = rb.load_app([args.embed] if args.embed else ())
     from machine.search import embeddings
     watch_chosen()
     vectors = Vectors(args.vectors)

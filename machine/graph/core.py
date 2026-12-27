@@ -1903,15 +1903,15 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
             out['cards'] += [dict(r) for r in db.execute(
                 f"SELECT id,title,status,due FROM suggestions WHERE status IN ({marks}) AND id IS NOT ? AND id IN ({','.join('?' * len(mine)) or 'NULL'}) "
                 "ORDER BY coalesce(due,created_at)", (*OPEN_CARD, skip_card, *mine)) if r['id'] not in have][:max(0, limit - len(out['cards']))]
-        marks = ','.join('?' for _ in ids)
-        out['known'] = [{'id': r['id'], 'text': r['text'], **({'fact_kind': r['fact_kind']} if r['fact_kind'] else {}),
+        them = json.dumps(list(ids))
+        out['known'] = [{'id': r['id'], 'text': r['text'], **({'part': r['part']} if r['part'] else {}), **({'fact_kind': r['fact_kind']} if r['fact_kind'] else {}),
                          **({'valid_until': r['valid_until']} if r['valid_until'] else {}), **{k: r[k] for k in ('source', 'quote') if r[k]}}
                         for r in db.execute(
-            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
+            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,coalesce((SELECT max(a.part) FROM fact_about a WHERE a.fact_id=f.id AND a.node_id IN (SELECT value FROM json_each(?))),CASE WHEN f.scope LIKE 'with:%' THEN 'rule' END) AS part,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
             "AND (f.valid_until IS NULL OR f.valid_until>=?) "
-            f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN ({marks})) "
-            f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN ({marks})) "
-            "ORDER BY f.created_at DESC LIMIT ?", (timeutil.clock().date().isoformat(), *ids, *ids, known or limit))]
+            "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'')<>'once' AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.clock().date().isoformat(), them, them, known or limit))]
     except sqlite3.OperationalError:
         pass  # a bare graph without the assistant's tables
     return {k: v if k == 'known' else v[:limit] for k, v in out.items() if v}  # known stops at its own count
@@ -2032,6 +2032,12 @@ def projects_for(db, event_ids):
     return dict(out)
 
 
+def older_messages(db, node_id, limit=5):
+    """Someone's own latest messages from history, for a roles run to open: their page in graph shows a model none."""
+    return [r[0] for r in db.execute('SELECT h.event_id FROM graph_history_events h JOIN events e ON e.id=h.event_id WHERE h.node_id=? AND h.direct=1 '
+                                     'AND e.deleted=0 ORDER BY h.at DESC,h.event_id DESC LIMIT ?', (node_id, limit))]
+
+
 def set_role(db, node_id, role, source, now, event_id=None, quote=None):
     """Say what someone (or an organization) is to the owner ("accountant", "Ann's partner", "customer at
     Globex", "accounting firm"). A review gives the message it read it in (event_id) and the line that
@@ -2058,9 +2064,9 @@ def set_role(db, node_id, role, source, now, event_id=None, quote=None):
     quote = ' '.join(str(quote or '').split())[:200] or None
     if source != 'owner' and event_id is not None:
         members = [row['id']] if row['kind'] == 'person' else [r[0] for r in db.execute("SELECT a FROM graph_links WHERE b=? AND kind='member'", (row['id'],))]
-        marks = ','.join('?' for _ in members)
-        found = db.execute(f'SELECT e.title,e.body FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.event_id=? AND g.node_id IN ({marks})',
-                           (int(event_id), *members)).fetchone()
+        found = db.execute('SELECT title,body FROM events e WHERE id=? AND (EXISTS(SELECT 1 FROM graph_events g WHERE g.event_id=e.id AND g.node_id IN (SELECT value FROM json_each(?))) '
+                           'OR EXISTS(SELECT 1 FROM graph_history_events h WHERE h.event_id=e.id AND h.node_id IN (SELECT value FROM json_each(?))))',
+                           (int(event_id), json.dumps(members), json.dumps(members))).fetchone()
         if not found:
             raise ValueError('event_id must be one of their own signals (see graph node_id)')
         if quote and not said_in(quote, f"{found['title']} {found['body']}"):

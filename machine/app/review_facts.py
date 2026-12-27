@@ -15,6 +15,11 @@ cap the list used to be cut in one order, so the same facts missed every review.
   to the signals that wait for this review, from the vectors already stored for facts and signals (no embedding
   call, no model call). Without meaning search, or before any vector is there, the ones said or used most lately
   instead, as before.
+- What the owner wrote when they dismissed a to-do (Not needed with a reason) never competes with the rest: rules() gives
+  those facts first of all, under their own words, in room of their own (RULES_LIMIT). In December 2026 they had a turn
+  once in tens of reviews, behind hundreds of notes from old messages, and the same kinds of to-dos came back.
+- The owner's own facts go before the notes read from their old messages ('history:'), which count from the day of their
+  message (said_on), not from the day a pass read them.
 - A part of the room (TURN_SHARE) goes by turns: the fact a review saw longest ago goes in, whatever else was
   picked, so none is left out forever. "Saw" is the use log (memory_use, purpose review); a fact no review saw yet
   goes first, so a new one is shown at once.
@@ -25,6 +30,8 @@ It is listed in id order, so two batches that pick the same facts give the same 
 
 A review's pick is not a use of the fact: facts.used_at (recency order, facts.LAST_USE) is neither
 read nor written here."""
+import re
+
 from machine.search import embeddings
 from machine.learning import memory_use
 from machine.config import LOG
@@ -34,6 +41,10 @@ from machine.store.facts import AI_FACTS_HEAD, FACTS_FLOOR, ai_fact_by, area_fac
 from timeutil import now
 
 LIMIT = 3000          # the review's fact cap in characters, as Store.facts_text has it
+RULES_LIMIT = 2400    # beside it, for the rules from dismissed to-dos: about 25 of them, 600 tokens, in the cached part
+RULES_HEAD = ('What the owner wrote when they dismissed a to-do. A message one of these covers, judged by meaning, gets no to-do, '
+              'unless it asks for the owner themselves or brings something new that only they can settle:')
+RULES_REST = 'Other facts:'
 STANDING_SHARE = 0.5  # of the cap, at most, for the standing facts
 TURN_SHARE = 0.2      # of the picked part's room, for the facts whose turn it is
 NEAREST = 0.45        # cosine of a fact to one waiting signal to go in as its nearest (retained_facts.FLOOR's "close")
@@ -41,6 +52,17 @@ NEAREST_SHARE = 0.5   # of the picked part's room left after the turns, at most,
 BATCH_SIGNALS = 120   # waiting signals read from each end (newest, and waiting longest), as a review's batch is made
 BATCH_HEAD = ('{more} the owner told you earlier (true unless newer evidence says otherwise; ' + FACTS_YOU
               + '). These fit this batch best; there are others, not shown this time:')
+
+
+def said_on(fact):
+    """When a fact was last said or used: a note from an old message counts from that message's day, until it is said again or used."""
+    found = re.match(r'history:(\d{4}-\d{2}-\d{2}):', str(fact.get('decision_id') or ''))
+    return found[1] if found and fact['last_use'] == fact['created_at'] else fact['last_use']
+
+
+def lately(facts):
+    """The most lately said or used first, the owner's own before the notes from their old messages."""
+    return sorted(facts, key=lambda f: (not str(f.get('source') or '').startswith('history:'), said_on(f), f['created_at'], f['id']), reverse=True)
 
 
 def cost(fact):
@@ -55,8 +77,8 @@ def cut_size(store, facts, limit):
     """The characters the list took when it was cut at limit in one order (Store.facts_text): what the two blocks
     together stay within, so the prompt never grows."""
     out, size = [], 0
-    lately = sorted(facts, key=lambda f: (f['last_use'], f['created_at'], f['id']), reverse=True)
-    for f in sorted(lately, key=lambda f: bool(ai_fact_by(f))):
+    recent = lately(facts)
+    for f in sorted(recent, key=lambda f: bool(ai_fact_by(f))):
         size += cost(f)
         if size > limit:
             break
@@ -73,8 +95,8 @@ def pick(facts, limit, standing_ids=(), scores=None, seen=None, floor=FACTS_FLOO
     which goes first of all, in up to NEAREST_SHARE of the room."""
     seen = seen or {}
     standing, size = [], 0
-    lately = sorted(facts, key=lambda f: (f['last_use'], f['created_at'], f['id']), reverse=True)
-    for f in lately:  # the ones said or used most lately when even they are too many, as the old cut chose
+    recent = lately(facts)
+    for f in recent:  # the ones said or used most lately when even they are too many, as the old cut chose
         if f['id'] in standing_ids and not ai_fact_by(f) and size + cost(f) <= limit * STANDING_SHARE:
             standing.append(f); size += cost(f)
     standing.sort(key=lambda f: f['id'])
@@ -83,10 +105,10 @@ def pick(facts, limit, standing_ids=(), scores=None, seen=None, floor=FACTS_FLOO
     turns = sorted(rest, key=lambda f: (seen.get(str(f['id']), ''), -f['id']))  # never seen first, the newest of those first
     reserve = max(int(room * TURN_SHARE), cost(turns[0])) if turns else 0  # its turn always fits
     if scores is None:
-        ranked = [f for f in lately if f not in standing]
+        ranked = [f for f in recent if f not in standing]
     else:
         ranked = sorted((f for f in rest if scores.get(f['id'], 0) >= floor), key=lambda f: -scores[f['id']])
-    theirs = sorted((f for f in lately if f['id'] in due and f not in standing), key=lambda f: -(scores or {}).get(f['id'], 0))
+    theirs = sorted((f for f in recent if f['id'] in due and f not in standing), key=lambda f: -(scores or {}).get(f['id'], 0))
     picked, how, used = [], {}, 0
     near = [f for i in nearest for f in rest if f['id'] == i]
     for label, queue, most in (('closeness', near, int((room - reserve) * NEAREST_SHARE)), ('about', theirs, room - reserve),
@@ -159,12 +181,26 @@ class ReviewFacts:
     """One review's facts: standing() is the block where the facts always were, for_batch() the picked one."""
 
     def __init__(self, app, limit=LIMIT):
-        self.app, self.limit, self.parts, self.allowed = app, limit, None, None
+        self.app, self.limit, self.parts, self.allowed, self.dismissed = app, limit, None, None, []
+
+    def rules_first(self, db, facts):
+        """The facts without the rules from dismissed to-dos, which go in self.dismissed: the latest that fit RULES_LIMIT,
+        in id order. The others stay with the rest."""
+        ids = {r[0] for r in db.execute("SELECT f.id FROM facts f JOIN decisions d ON d.id=f.decision_id WHERE f.removed_at IS NULL AND f.kind='fact' "
+                                        "AND d.choice='reject' AND d.source IN ('telegram','dashboard')")}
+        kept, size = set(), 0
+        for f in lately([f for f in facts if f['id'] in ids and not ai_fact_by(f)]):
+            if size + cost(f) <= RULES_LIMIT:
+                kept.add(f['id']); size += cost(f)
+        self.dismissed = [f for f in sorted(facts, key=lambda f: f['id']) if f['id'] in kept]
+        return [f for f in facts if f['id'] not in kept]
 
     def chosen(self):
         if self.parts is None:
             store = self.app.store
             facts = self.in_area(store, [f for f in store.facts() if f['kind'] == 'fact'])
+            with store.connect() as db:
+                facts = self.rules_first(db, facts)
             if sum(cost(f) for f in facts) <= self.limit:
                 self.parts = (None, [], {}, {})  # they all fit: the whole list, as before
                 return self.parts
@@ -199,9 +235,17 @@ class ReviewFacts:
         return facts
 
     def standing(self):
+        """The rules from dismissed to-dos, then the standing facts: what differs least from one review to the next."""
+        rest, rules = self.others(), self.dismissed
+        if not rules:
+            return rest
+        note_facts(rules, 'always', True)
+        return RULES_HEAD + '\n' + self.app.store.facts_block(rules, True) + (f'\n{RULES_REST}\n{rest}' if rest else '')
+
+    def others(self):
         standing = self.chosen()[0]
         if standing is None:
-            return self.app.store.facts_text(self.limit, ids=True, only=self.allowed)
+            return self.app.store.facts_text(self.limit, ids=True, only=(self.allowed or set()) - {f['id'] for f in self.dismissed})
         note_facts(standing, 'always', True)
         return self.app.store.facts_block(standing, True)
 

@@ -203,6 +203,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **A review sees where an Intercom conversation stands.** One line (`latest`) says whether the team answered the
+  customer's last message or closed it, who (the owner or a colleague) and when. It comes only from what Intercom says for
+  certain: a note, a bot or an automatic message is no answer, and a conversation Intercom cut off gets no line. A
+  batched review can't look that up; before, it had to find it among the conversation's parts (`intercom_latest` in
+  `machine/store/review.py`).
 - **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
   names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
   amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
@@ -217,7 +222,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The same holds the other way: words about somebody in another open to-do never go over a to-do that is already right for these messages (`whose_matter.words_of_another`). The next payment or message of the same customer still updates theirs.
   A review that marks a to-do done on a message, while it says that to-do covers the message or put the message on it, is asked once; said again, the mark comes off.
   A review that gives a message no to-do because an open one covers it is asked once more when that one is about someone else, or, in our own engine, lacks an amount, date, time or number the message gives (`review_who_next`, on).
-- **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
+- **A first pass sets the clear ones aside.** It reads the first 400 characters of each, and of a long one also what it says further on
+  with a day, a time or an amount in it (at most 400 more, picked by code); a review's title line for bulk mail (its first 200 characters) carries the same. While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
   new signals. What clearly needs nothing (a newsletter, marketing, a digest, a social network's activity, a routine
@@ -309,6 +315,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   The run record has what the calls used, as for an agent turn (the model that answered, tokens in without cache
   reads, tokens out), from what the model helper or the sign-in service says each answered call used. A call through
   the CLI says nothing.
+  The calls of one review share the to-do list read at its start; each later call also gets the id and title of the to-dos
+  made before it in that review, so a mail and the phone's notification of it in two calls stay one to-do.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the

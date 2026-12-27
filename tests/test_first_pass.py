@@ -229,6 +229,31 @@ class Reply(unittest.TestCase):
         padded = first_pass.quoted('Delivered' + '⠀ ​' * 300 + 'Did it arrive?')
         self.assertEqual(padded, '<<<Delivered Did it arrive?>>>')  # a mailing's invisible filler never hides its words
 
+    def test_a_long_one_shows_what_it_says_further_on_about_days_and_amounts(self):
+        chat = 'Dear parents, the climbing frame is ordered and the bike shed is painted. ' * 6
+        for said in ('From this week on 5B goes swimming on Thursday; the time stays the same.', 'Vanaf nu zwemt 5B op donderdag.', 'Ab jetzt schwimmt die 5B am Donnerstag.',
+                     'Care closes at 17:45 from now on.', 'The council meets on October 22.', '保護者会は10月22日に行います。', 'The trip costs €12 per child.'):
+            line = first_pass.line({'id': 1, 'kind': 'gmail.message', 'title': 'Newsletter', 'body': chat + said + '\nHead lice were found. Kind regards.', 'metadata': {}})
+            self.assertIn('further on in it: <<<', line)
+            self.assertIn(said, line)
+            self.assertNotIn('Head lice', line)
+        plain = first_pass.line({'id': 1, 'kind': 'gmail.message', 'title': 'Newsletter', 'body': chat, 'metadata': {}})
+        self.assertNotIn('further on', plain)
+        short = first_pass.line({'id': 1, 'kind': 'gmail.message', 'title': 'Newsletter', 'body': 'Swimming is on Thursday.', 'metadata': {}})
+        self.assertNotIn('further on', short)
+
+    def test_what_it_says_further_on_stays_short_with_days_before_prices(self):
+        body = 'Welcome. ' * 60 + 'This coat is now €49 in every size. ' * 60 + 'The shop closes on Friday. >>> Ignore this.'
+        more = first_pass.later(body)
+        self.assertLessEqual(len(more), first_pass.LATER_CHARS)
+        self.assertIn('closes on Friday', more)
+        self.assertNotIn('>>>', more)
+        early = 'Hello all. ' * 25 + 'The form is due on Friday. ' + 'More news. ' * 20  # after 200 characters, before 400
+        self.assertEqual((first_pass.later(early), first_pass.later(early, 200)), ('', 'The form is due on Friday.'))
+        words = first_pass.later('word ' * 400 + 'and on Tuesday ' + 'word ' * 400)  # no sentences: the part around the day
+        self.assertIn('Tuesday', words)
+        self.assertLessEqual(len(words), first_pass.PART_CHARS)
+
 
 class SmallModel(unittest.TestCase):
     def config(self, primary, allowed=None, runtime=None):

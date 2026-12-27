@@ -56,7 +56,7 @@ import time
 from machine import error_feed
 from machine.graph import core as graph
 from machine.help import chat as help_chat
-from machine.learning import memory_use
+from machine.learning import loop as learning_loop, memory_use
 import model_service
 from machine.runs import note_history
 from machine.runs import run_record
@@ -68,9 +68,11 @@ from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
+from machine.store.facts import read_private
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded, no_you
 from models import background_model
+import timeutil
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -123,7 +125,7 @@ PROJECT_NAME = 60  # characters, graph.project_id's most
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
-FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id', 'alerts')
 
 ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
 
@@ -302,6 +304,7 @@ class Answers:
         self.used = [] if used is None else used  # what each answered call used (model_service.counted)
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
+        self.made = {}  # {to-do id: its title}, saved by this run's answers so far: its later calls' status is from before them
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
 
     def add(self, answer, batch):
@@ -506,7 +509,8 @@ class BatchReviewApp:
         status = self.action('status', {'_review_session': session})
         context = dict(handled_next=self.handled_next_on(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
-                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
+                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
+                       unread=() if first_look or not views else self.batch_unread_facts())
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
@@ -534,6 +538,8 @@ class BatchReviewApp:
                 answers.released |= {v['id'] for v in part if isinstance(v.get('id'), int)}
                 continue
             self.batch_part(part, model, answers, run_id, session, accounts, (status, claim, context), deadline)
+            context = {**context, 'unread': ()}  # asked once
+        context = {**context, 'unread': ()}
         self.batch_saved_boards(answers)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
@@ -550,6 +556,14 @@ class BatchReviewApp:
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
+
+    def batch_unread_facts(self):
+        """Facts nobody read yet for whether they are about private life, for this run's first call, at most once a day and
+        only when no learning pass took them (learning_loop.private_ask): a Machine with nothing to learn from has no pass."""
+        with self.store.connect() as db:
+            found = learning_loop.private_ask(db, timeutil.clock(), learning_loop.PRIVATE_REVIEW_HOURS)
+        self._batch_unread = {f['id'] for f in found}
+        return found
 
     def batch_saved_boards(self, answers):
         """A move onto a board the owner doesn't have is left out: there is nothing to move. A Trello or Shortcut message
@@ -581,9 +595,11 @@ class BatchReviewApp:
         is released, as any call past it). shown: (status, claim, context) for batch_prompt."""
         status, claim, context = shown
         batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+        prompt = batch_prompt(accounts, part, status, claim, made=answers.made, **context)
+        if len(prompt) > PROMPT_CHARS:  # the messages were measured without them
+            prompt = batch_prompt(accounts, part, status, claim, **context)
         try:
-            self.batch_round(batch_prompt(accounts, part, status, claim, **context), model, batch, answers, run_id, session,
-                             accounts, deadline=deadline)
+            self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
         except TooSlow:
             if len(part) < 2:
                 raise
@@ -610,7 +626,7 @@ class BatchReviewApp:
         while True:
             answer = without_settled(self, answer)  # a new to-do that says nothing is left is a no_todo line
             answers.add(answer, batch)
-            told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
+            told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session, answers.made)
             unsaved = (unsaved | refused) - saved - explained(answer)
             if not told or rounds >= FOLLOW_UPS:
                 break
@@ -630,12 +646,13 @@ class BatchReviewApp:
         answers.defer |= unsaved & batch
         return told
 
-    def batch_apply(self, answer, batch, run_id, session):
+    def batch_apply(self, answer, batch, run_id, session, made=None):
         """An answer through the review's own actions, under the run's stamp: (what was told back, the newer message ids
         a to-do must be checked against first, the message ids of what was refused before a save, those settled: a to-do
         saved, or its save failed).
         A to-do whose save itself failed is not in refused: finish_analysis holds it back (review_saves.take) without a
-        deferral. An entry in the wrong shape is told back, and the messages it names count as refused."""
+        deferral. An entry in the wrong shape is told back, and the messages it names count as refused. made: gets the
+        to-dos saved, by id, for the run's next calls."""
         told, newer, refused, saved_ids, updated = [], [], set(), set(), set()  # updated: the open to-dos its to-do entries changed
         stamp = {'_session': session, '_run': run_id}
         for key in ('todos', 'handled', 'promises', 'facts', 'handoffs_taken', 'roles'):
@@ -692,6 +709,8 @@ class BatchReviewApp:
             else:
                 saved_ids.update(args['event_ids'])
                 updated.add(str(args.get('card_id')))
+                if made is not None and isinstance(saved, dict) and saved.get('id'):
+                    made[str(saved['id'])] = str(saved.get('title') or args.get('title') or '')[:90]
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
         says_next = self.handled_next_on()
@@ -722,6 +741,11 @@ class BatchReviewApp:
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
             call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
+        asked, said = self.__dict__.get('_batch_unread') or set(), answer.get('private') if isinstance(answer.get('private'), dict) else {}
+        said = {int(i): v for i, v in said.items() if str(i).isdigit() and int(i) in asked and isinstance(v, bool)}
+        if said:
+            with self.store.connect() as db:
+                read_private(db, said)
         for entry in entries(answer, 'handoffs_taken'):
             call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id')}")
         for entry in entries(answer, 'roles'):  # who someone is to the owner, as a message of the batch shows it
