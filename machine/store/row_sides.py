@@ -48,6 +48,7 @@ def ensure(db):
                                        'side_by': 'ALTER TABLE events ADD COLUMN side_by TEXT'}),
                            ('facts', {'written_side': 'ALTER TABLE facts ADD COLUMN written_side TEXT',
                                       'side_by': 'ALTER TABLE facts ADD COLUMN side_by TEXT',
+                                      'not_private': 'ALTER TABLE facts ADD COLUMN not_private INTEGER',  # 1: read by its meaning, and not about private life
                                       'scope_inferred': 'ALTER TABLE facts ADD COLUMN scope_inferred TEXT'})):
         have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
         for column, statement in columns.items():
@@ -115,9 +116,11 @@ def fact_side(db, row, accounts):
 
 def unmarked_private(row):
     """Whether a fact without a mark of its own (facts.side) reads as someone's private life (machine/private_life.py):
-    it counts as Personal until it is marked. Never a rule, nor a row read without its text (the stamp below)."""
+    it counts as Personal until it is marked, or read as not private (facts.not_private: whoever saved it said so, or the
+    learning pass, machine/learning/loop.py). Never a rule, nor a row read without its text (the stamp below)."""
     has = row.keys()
-    return 'text' in has and row['side'] not in AREAS and ('kind' not in has or row['kind'] == 'fact') and reads_private(row['text'])
+    return ('text' in has and row['side'] not in AREAS and not ('not_private' in has and row['not_private'])
+            and ('kind' not in has or row['kind'] == 'fact') and reads_private(row['text']))
 
 
 def fact_sides(db, facts, accounts):

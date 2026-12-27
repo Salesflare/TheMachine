@@ -545,9 +545,12 @@ one organization; the next build files them apart, and what you put on the share
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
-  Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
+  Fleet). A fact about someone's private life (family, health, home, birthday) is Personal, also about a work
   contact (`remember_fact` `private`, kept as `facts.side`). One with no mark yet, as from before it existed, counts as Personal
-  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. Else a fact goes where the people it is about are when
+  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. That is only until it is read: a review says it with each fact it
+  saves (`private` true or false; false is kept as `facts.not_private`), and once a day a learning pass that goes anyway reads up to 10
+  unread ones by their meaning (`learning_loop.PRIVATE_MAX`, some 500 tokens a day, nothing once all are read); a batched
+  review's first call takes them when no pass did for a day (`batch_unread_facts`). Else a fact goes where the people it is about are when
   they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
