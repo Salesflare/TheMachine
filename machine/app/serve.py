@@ -239,6 +239,7 @@ class ServeApp:
             threading.Thread(target=self.embedding_worker, daemon=True).start()
         threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
         threading.Thread(target=self.claude_trial_worker, name='claude-trial', daemon=True).start()  # a Claude plan proves itself to our own engine; idle while own_loop is off
+        threading.Thread(target=self.model_trial_worker, name='model-trial', daemon=True).start()  # an unchecked model proves itself; idle unless our engine is the default
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
         threading.Thread(target=self.enrichment_worker, daemon=True).start()
         threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py

@@ -13,10 +13,15 @@ FIRST = 'own_loop_first'
 OURS = frozenset({'own_loop', 'own_loop_browser', 'own_loop_through_openclaw'})
 
 
+def first(config):
+    """Whether this is a self-hosted Machine where our own engine is the default, whatever config.json says of `own_loop`."""
+    config = config or {}
+    return bool(config.get('database')) and not config.get('manage_url') and (EVERYONE or config.get(FIRST) is True)
+
+
 def ours_by_default(config):
     """Whether our own engine works here because we chose so. False where config.json has `own_loop`: that is somebody's own choice."""
-    config = config or {}
-    return bool(config.get('database')) and 'own_loop' not in config and not config.get('manage_url') and (EVERYONE or config.get(FIRST) is True)
+    return first(config) and 'own_loop' not in config
 
 
 def on(config, flag):

@@ -623,12 +623,13 @@ class WorkersApp:
 
     def claude_trial_worker(self):
         """With `own_loop` on and OpenClaw on too, a Claude plan does its short trial here, so our own engine may take the work it is switched on
-        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day."""
+        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day.
+        Where our engine is the default of a self-hosted Machine, model_trial_worker does it for every model."""
         wait, failed = 60, 0
         while not self.stop.wait(wait):
             wait = 300
             try:
-                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config):
+                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config) or feature_flags.first(self.config):
                     continue
                 from machine import openclaw_switch  # only with the flag, as in recall_worker
                 with self.store.connect() as db:
@@ -642,6 +643,16 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again; never stops the service
                 wait = 3600
                 LOG.error('claude trial error=%s', type(error).__name__)
+
+    def model_trial_worker(self):
+        """A model none of us checked proves itself to our own engine once, at a quiet moment (machine/quiet_trial.py)."""
+        while not self.stop.wait(300):
+            try:
+                if feature_flags.first(self.config):
+                    from machine import quiet_trial  # as in recall_worker
+                    quiet_trial.step(self.config, self.store.connect)
+            except Exception as error:  # noqa: BLE001 - looked at again; never stops the service
+                LOG.error('model trial error=%s', type(error).__name__)
 
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each

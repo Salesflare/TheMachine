@@ -6,8 +6,8 @@ start, as some servers drop what doesn't fit without a word; a picture when its 
 the web where the provider has that. What it found is kept per model and address (known), so it is asked once. A Claude plan is
 tried through the owner's own `claude` program, signed in by them, and once for all its models. It costs a few
 cents at most on a key. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
-newly chosen model while OpenClaw is off (account.check). A Claude plan also does it while OpenClaw is on, once `own_loop` is
-(claude_trial_worker in machine/app/workers.py)."""
+newly chosen model while OpenClaw is off (account.check). While OpenClaw is on it runs by itself at a quiet moment
+(machine/quiet_trial.py), and on a hosted Machine for a Claude plan only (claude_trial_worker in machine/app/workers.py)."""
 from __future__ import annotations
 
 import base64
@@ -96,6 +96,11 @@ def _all(config):
 def _name(way):
     """Of one model at one address: nothing of the key or the address can be read back from it."""
     return hashlib.sha256('\n'.join((way.api, way.base_url, '' if way.api == claude_program.API else way.model)).encode()).hexdigest()[:32]
+
+
+def row(config, way):
+    """What was kept of its last trial, passed or not; {} without one."""
+    return _dict(_all(config).get(_name(way)))
 
 
 def known(config, way):

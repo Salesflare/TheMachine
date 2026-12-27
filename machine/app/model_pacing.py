@@ -11,7 +11,7 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin, openclaw_off, ours_first
+from machine import ai_training, claude_signin, feature_flags, openclaw_off, ours_first
 from machine.credentials import openclaw_side
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
@@ -461,6 +461,20 @@ class ModelPacingApp:
         """The model and its plan's usage for Settings; None while the last reading is of the AI before a switch."""
         status = getattr(self, 'model_status', None)
         return status if not status or (status.get('provider') == INCLUDED) == models_included(self.config) else None
+
+    def model_trials(self):
+        """quiet_trial.view, at most once a minute; [] unless our own engine is the default of this self-hosted Machine."""
+        if not feature_flags.first(self.config):
+            return []
+        at, found = self.__dict__.get('_model_trials') or (None, [])
+        if at is None or time.monotonic() - at > 60:
+            from machine import quiet_trial  # only where our engine is used
+            try:
+                found = quiet_trial.view(self.config)
+            except Exception as error:  # noqa: BLE001 - Settings shows without it
+                LOG.error('model trials error=%s', type(error).__name__)
+            self._model_trials = (time.monotonic(), found)
+        return found
 
     def model_usage_worker(self):
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the

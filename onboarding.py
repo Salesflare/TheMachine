@@ -3065,6 +3065,8 @@ def doctor(config_path, workspace=None):
         add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; openclaw logs')
     else:
         add('✓', f'checks on, last one {ago(last_review)}')
+    for line in importlib.import_module('machine.run_counts').doctor(config):
+        add(*line)
     # Dashboard and USER.md
     found = importlib.import_module('machine.upkeep.serve_heal').status()
     if served := dashboard_url(config, found):
