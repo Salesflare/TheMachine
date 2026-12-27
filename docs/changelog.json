@@ -8,6 +8,8 @@
     {
      "title": "Ask me to repeat it",
      "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
+     "app": "routines",
+     "help": "routines",
      "refs": [
       "o3844"
      ]
@@ -15,6 +17,8 @@
     {
      "title": "Replies show what they answer",
      "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+     "app": "conversations",
+     "help": "inbox",
      "refs": [
       "o3434"
      ]
@@ -22,6 +26,8 @@
     {
      "title": "The documents between you",
      "text": "A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs.",
+     "app": "graph",
+     "help": "graph",
      "refs": [
       "o3874"
      ]
@@ -29,6 +35,8 @@
     {
      "title": "Drafts that know your calendar",
      "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+     "app": "todos",
+     "help": "do-it",
      "refs": [
       "o3699",
       "o3685"
@@ -36,6 +44,15 @@
     }
    ],
    "added": [
+    {
+     "text": "Adding instructions to running to-dos is available on the page, but off by default",
+     "day": "2026-12-26",
+     "refs": [
+      "o3932",
+      "o3931",
+      "o3928"
+     ]
+    },
     {
      "text": "Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages",
      "day": "2026-12-25",
@@ -90,7 +107,9 @@
      "day": "2026-12-24",
      "refs": [
       "o3874"
-     ]
+     ],
+     "app": "graph",
+     "help": "graph"
     },
     {
      "text": "Assigned support and project work is more likely to become a to-do",
@@ -126,7 +145,9 @@
      "day": "2026-12-23",
      "refs": [
       "o3844"
-     ]
+     ],
+     "app": "routines",
+     "help": "routines"
     },
     {
      "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
@@ -200,7 +221,9 @@
      "day": "2026-12-21",
      "refs": [
       "o3434"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Desktop recording offers to record Zoom meetings hosted by someone else",
@@ -261,6 +284,58 @@
     }
    ],
    "improved": [
+    {
+     "text": "Running to-dos receive every new message in order, with its reply and files",
+     "day": "2026-12-26",
+     "refs": [
+      "o3928"
+     ]
+    },
+    {
+     "text": "Meeting briefings keep their content when messages arrive and leave personal to-dos out",
+     "day": "2026-12-26",
+     "refs": [
+      "o3925",
+      "o3928"
+     ]
+    },
+    {
+     "text": "Meeting briefings get priority so they can arrive before the meeting",
+     "day": "2026-12-26",
+     "refs": [
+      "o3924"
+     ]
+    },
+    {
+     "text": "Do it starts faster, and drafts appear as they are written",
+     "day": "2026-12-26",
+     "refs": [
+      "o3924",
+      "o3917"
+     ]
+    },
+    {
+     "text": "Answers follow the language used in writing notes, even when the dashboard uses another language",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
+     ]
+    },
+    {
+     "text": "To-do cards are easier to scan on phones and computers",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
+     ]
+    },
+    {
+     "text": "Meeting practice gives clearer next steps and faster replies; it remains off by default",
+     "day": "2026-12-26",
+     "refs": [
+      "o3928",
+      "o3925"
+     ]
+    },
     {
      "text": "Do it runs faster",
      "day": "2026-12-25",
@@ -392,7 +467,9 @@
      "refs": [
       "o3699",
       "o3685"
-     ]
+     ],
+     "app": "todos",
+     "help": "do-it"
     },
     {
      "text": "To-dos and search can identify who someone is to you",
@@ -553,6 +630,62 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Clicks inside embedded forms no longer repeat after a delay",
+     "day": "2026-12-26",
+     "refs": [
+      "o3931"
+     ]
+    },
+    {
+     "text": "Stopped runs no longer show pages they opened as unresponsive",
+     "day": "2026-12-26",
+     "refs": [
+      "o3931"
+     ]
+    },
+    {
+     "text": "Ready drafts stay intact when a to-do changes, including when several are ready",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
+     ]
+    },
+    {
+     "text": "A preference for one to-do no longer becomes a rule for every to-do",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
+     ]
+    },
+    {
+     "text": "Planned steps no longer appear completed",
+     "day": "2026-12-26",
+     "refs": [
+      "o3917"
+     ]
+    },
+    {
+     "text": "Sensitive browser actions only happen on pages the to-do has just checked",
+     "day": "2026-12-26",
+     "refs": [
+      "o3917"
+     ]
+    },
+    {
+     "text": "Practice feedback no longer disappears because of minor punctuation differences",
+     "day": "2026-12-26",
+     "refs": [
+      "o3925"
+     ]
+    },
+    {
+     "text": "Briefing labels in French and Chinese no longer appear fully bold",
+     "day": "2026-12-26",
+     "refs": [
+      "o3925"
+     ]
+    },
     {
      "text": "Talk replies stay in order and Talk remains available after restarts",
      "day": "2026-12-25",
@@ -922,6 +1055,8 @@
     }
    ],
    "releases": [
+    "release-20261226-1957",
+    "release-20261226-0518",
     "release-20261224-2218",
     "release-20261223-2319",
     "release-20261222-2251",

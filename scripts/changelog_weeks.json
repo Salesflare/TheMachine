@@ -1,16 +1,15 @@
 {
  "2026-12-21": {
-  "stamp": "db1566949d5cd7c3da05d10def7d6e521639723b824639be579d920e14288b01",
+  "stamp": "a7816aee5a669184354fa859abd0736fc630e43c13e2a63d7f8316366e58c9bf",
   "days": [
+   "2026-12-26",
    "2026-12-25",
    "2026-12-24",
    "2026-12-23",
    "2026-12-22",
    "2026-12-21"
   ],
-  "unreleased": [
-   "2026-12-25"
-  ],
+  "unreleased": [],
   "summary": "Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.",
   "highlights": [
    {
@@ -18,21 +17,27 @@
     "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
     "refs": [
      "o3844"
-    ]
+    ],
+    "app": "routines",
+    "help": "routines"
    },
    {
     "title": "Replies show what they answer",
     "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
     "refs": [
      "o3434"
-    ]
+    ],
+    "app": "conversations",
+    "help": "inbox"
    },
    {
     "title": "The documents between you",
     "text": "A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs.",
     "refs": [
      "o3874"
-    ]
+    ],
+    "app": "graph",
+    "help": "graph"
    },
    {
     "title": "Drafts that know your calendar",
@@ -40,10 +45,29 @@
     "refs": [
      "o3699",
      "o3685"
-    ]
+    ],
+    "app": "todos",
+    "help": "do-it"
    }
   ],
-  "pointers": {}
+  "pointers": {
+   "56": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "107": {
+    "app": "conversations",
+    "help": "inbox"
+   },
+   "38": {
+    "app": "graph",
+    "help": "graph"
+   },
+   "61": {
+    "app": "todos",
+    "help": "do-it"
+   }
+  }
  },
  "2026-12-14": {
   "stamp": "b6207203c494c33e735c9acd9d6149b4f738f3befadf1b2ecf159ca76ebdaea0",

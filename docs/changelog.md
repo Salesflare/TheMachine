@@ -8,12 +8,43 @@ Ask me to repeat it turns chat requests into routines. Replies show what they an
 
 **Highlights**
 
-- **Ask me to repeat it.** Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
-- **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
-- **The documents between you.** A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs. ([#3874](https://github.com/Salesflare/TheMachine/pull/3874))
-- **Drafts that know your calendar.** When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685))
+- **Ask me to repeat it.** Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [Help](help/routines.md))
+- **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
+- **The documents between you.** A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs. ([#3874](https://github.com/Salesflare/TheMachine/pull/3874), [Help](help/graph.md))
+- **Drafts that know your calendar.** When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685), [Help](help/do-it.md))
+
+### December 26, 2026
+
+Released in [release-20261226-1957](https://github.com/Salesflare/TheMachine/releases/tag/release-20261226-1957).
+
+**Added**
+
+- Adding instructions to running to-dos is available on the page, but off by default ([#3932](https://github.com/Salesflare/TheMachine/pull/3932), [#3931](https://github.com/Salesflare/TheMachine/pull/3931), [#3928](https://github.com/Salesflare/TheMachine/pull/3928))
+
+**Improved**
+
+- Running to-dos receive every new message in order, with its reply and files ([#3928](https://github.com/Salesflare/TheMachine/pull/3928))
+- Meeting briefings keep their content when messages arrive and leave personal to-dos out ([#3925](https://github.com/Salesflare/TheMachine/pull/3925), [#3928](https://github.com/Salesflare/TheMachine/pull/3928))
+- Meeting briefings get priority so they can arrive before the meeting ([#3924](https://github.com/Salesflare/TheMachine/pull/3924))
+- Do it starts faster, and drafts appear as they are written ([#3924](https://github.com/Salesflare/TheMachine/pull/3924), [#3917](https://github.com/Salesflare/TheMachine/pull/3917))
+- Answers follow the language used in writing notes, even when the dashboard uses another language ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
+- To-do cards are easier to scan on phones and computers ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
+- Meeting practice gives clearer next steps and faster replies; it remains off by default ([#3928](https://github.com/Salesflare/TheMachine/pull/3928), [#3925](https://github.com/Salesflare/TheMachine/pull/3925))
+
+**Fixed**
+
+- Clicks inside embedded forms no longer repeat after a delay ([#3931](https://github.com/Salesflare/TheMachine/pull/3931))
+- Stopped runs no longer show pages they opened as unresponsive ([#3931](https://github.com/Salesflare/TheMachine/pull/3931))
+- Ready drafts stay intact when a to-do changes, including when several are ready ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
+- A preference for one to-do no longer becomes a rule for every to-do ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
+- Planned steps no longer appear completed ([#3917](https://github.com/Salesflare/TheMachine/pull/3917))
+- Sensitive browser actions only happen on pages the to-do has just checked ([#3917](https://github.com/Salesflare/TheMachine/pull/3917))
+- Practice feedback no longer disappears because of minor punctuation differences ([#3925](https://github.com/Salesflare/TheMachine/pull/3925))
+- Briefing labels in French and Chinese no longer appear fully bold ([#3925](https://github.com/Salesflare/TheMachine/pull/3925))
 
 ### December 25, 2026
+
+Released in [release-20261226-0518](https://github.com/Salesflare/TheMachine/releases/tag/release-20261226-0518).
 
 **Added**
 
@@ -51,7 +82,7 @@ Released in [release-20261224-2218](https://github.com/Salesflare/TheMachine/rel
 - Machines can run without OpenClaw when that option is enabled ([#3891](https://github.com/Salesflare/TheMachine/pull/3891))
 - Analytics connections include Rankshift and Trakkr for everyone, plus Search Console on personal computers ([#3891](https://github.com/Salesflare/TheMachine/pull/3891))
 - Search can answer questions about connected analytics data ([#3891](https://github.com/Salesflare/TheMachine/pull/3891))
-- People, organizations, and projects can include related files, links, and documents ([#3874](https://github.com/Salesflare/TheMachine/pull/3874))
+- People, organizations, and projects can include related files, links, and documents ([#3874](https://github.com/Salesflare/TheMachine/pull/3874), [Help](help/graph.md))
 - Assigned support and project work is more likely to become a to-do ([#3870](https://github.com/Salesflare/TheMachine/pull/3870), [#3867](https://github.com/Salesflare/TheMachine/pull/3867))
 - Reviews show who is expected to act next on each conversation ([#3879](https://github.com/Salesflare/TheMachine/pull/3879))
 - Search can find matching text in email attachments and other languages, but these options are off by default ([#3870](https://github.com/Salesflare/TheMachine/pull/3870))
@@ -82,7 +113,7 @@ Released in [release-20261223-2319](https://github.com/Salesflare/TheMachine/rel
 
 **Added**
 
-- Repeating tasks requested in chat can become routines ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
+- Repeating tasks requested in chat can become routines ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [Help](help/routines.md))
 - The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default) ([#3854](https://github.com/Salesflare/TheMachine/pull/3854))
 - ChatGPT sign-in works on phones, desktop apps, and browsers (off by default) ([#3736](https://github.com/Salesflare/TheMachine/pull/3736), [#3717](https://github.com/Salesflare/TheMachine/pull/3717))
 - WhatsApp voice notes and photos can show their words in the Inbox (off by default) ([#3665](https://github.com/Salesflare/TheMachine/pull/3665), [#3674](https://github.com/Salesflare/TheMachine/pull/3674))
@@ -90,7 +121,7 @@ Released in [release-20261223-2319](https://github.com/Salesflare/TheMachine/rel
 **Improved**
 
 - Search and large mailboxes work faster with lots of data ([#3844](https://github.com/Salesflare/TheMachine/pull/3844), [#3796](https://github.com/Salesflare/TheMachine/pull/3796), [#3685](https://github.com/Salesflare/TheMachine/pull/3685), [#3665](https://github.com/Salesflare/TheMachine/pull/3665))
-- Long to-do lists stay responsive as they grow ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685))
+- Long to-do lists stay responsive as they grow ([#3699](https://github.com/Salesflare/TheMachine/pull/3699), [#3685](https://github.com/Salesflare/TheMachine/pull/3685), [Help](help/do-it.md))
 - To-dos and search can identify who someone is to you ([#3844](https://github.com/Salesflare/TheMachine/pull/3844))
 - Do it checks your calendar for dates mentioned in messages ([#3699](https://github.com/Salesflare/TheMachine/pull/3699))
 - Do it can find private calendar events even without their titles ([#3796](https://github.com/Salesflare/TheMachine/pull/3796))
@@ -159,7 +190,7 @@ Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/rel
 
 **Added**
 
-- Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
+- Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
 - Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440))
 - Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
 - Rankshift data can appear in Pages and chat; AI visibility is off by default ([#3404](https://github.com/Salesflare/TheMachine/pull/3404))
