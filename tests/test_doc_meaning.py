@@ -230,6 +230,51 @@ class ByMeaning(unittest.TestCase):
         self.assertEqual(self.step(), 1)
         self.assertEqual(self.on(self.kitchen), {})
 
+    def counts(self):
+        with self.store.connect() as db:
+            return doc_meaning.counts(db, CONFIG)
+
+    def test_a_personal_note_goes_on_a_personal_project(self):
+        config = {**CONFIG, 'accounts': [{**WMAIL, 'boundary': 'personal:home'}, WNOTES, VAULT]}
+        note = self.note(account='vault', kind='obsidian.note')
+        self.assertEqual((self.step(config), list(self.on(self.kitchen, config))), (1, [note]))
+
+    def test_why_not_is_counted_in_numbers_only(self):
+        shared = [self.note(), self.note(body='A walk by the sea.', key='b' * 32), self.note(vector=(0.4, 0.3, 0.0, 0.866), key='c' * 32), self.note(folder='Projects/Website', key='d' * 32)]
+        own = self.note(account='vault', kind='obsidian.note', key='e' * 32)
+        doc_about.step(self.store, CONFIG, pause=0)
+        self.assertEqual(self.counts()['waiting'], {'notion.page': 4, 'obsidian.note': 1})
+        with self.assertLogs('personal-assistant', 'INFO') as said:
+            self.assertEqual(self.step(), 5)
+        self.assertEqual([m for m in said.output if 'by meaning' in m][0].split(':', 2)[2], 'documents by meaning looked=5 near=1 about=1 nobody=1 far=1 side=1 nearest=1.0')
+        found = self.counts()
+        self.assertEqual((found['looked'], found['waiting'], found['projects']), (5, {}, {'work': 2}))
+        self.assertEqual([{k: v for k, v in d.items() if k != 'nearest'} for d in found['documents']], [
+            {'kind': 'notion.page', 'side': 'work', 'looked': 4, 'became': {'near': 1, 'about': 1, 'nobody': 1, 'far': 1}},
+            {'kind': 'obsidian.note', 'side': 'personal', 'looked': 1, 'became': {'side': 1}}])
+        with self.store.connect() as db:
+            db.execute('UPDATE doc_meaning_state SET why=NULL')  # looked at before this was kept: once more
+        self.assertEqual((self.waiting(), self.step(), self.waiting()), ({*shared, own}, 5, set()))
+
+    def test_shared_documents_come_before_the_owners_own_notes(self):
+        page = self.note()
+        self.note(account='vault', kind='obsidian.note', key='e' * 32)  # newer
+        doc_about.step(self.store, CONFIG, pause=0)
+        self.assertEqual(doc_meaning.step(self.store, CONFIG, 1), 1)
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT event_id FROM doc_meaning_state')], [page])
+
+    def test_a_personal_note_on_a_work_project_shows_in_the_counts(self):
+        note = self.note(account='vault', kind='obsidian.note', key='e' * 32)
+        with self.store.connect() as db:
+            graph.label(db, [note], 'Kitchen', 'owner', STAMP)
+        with self.store.connect() as db:
+            graph.build(db, CONFIG, STAMP)
+        self.note()
+        self.step()
+        self.assertEqual(self.counts()['projects'], {'both, by a document alone': 1, 'work': 1})
+        self.assertEqual({d['kind']: d['became'].get('sides') for d in self.counts()['documents']}, {'notion.page': 1, 'obsidian.note': None})
+
     def test_taken_off_for_good(self):
         note = self.note()
         self.step()
