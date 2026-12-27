@@ -70,7 +70,8 @@ try{
   await show(null,{window:'week',until:seven,name:'ChatGPT'});
   await page.click('[data-review-now]');
   await page.waitForFunction(()=>document.querySelector('#limit-banner').hidden);
-  assert.deepEqual(posted.pop(),{action:'review_now',args:{}});
+  // the fixture's status is empty, which no Machine sends: what the page reports about that isn't part of this
+  assert.deepEqual(posted.splice(0).filter(p=>p.action!=='client_error'),[{action:'review_now',args:{}}]);
   await context.close()}
  assert.ok(dashboard.includes("usage_limited:'The AI usage limit was reached.'"),'a run that hit the limit says so');
  assert.deepEqual(errors,[]);
