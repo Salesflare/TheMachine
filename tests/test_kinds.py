@@ -238,7 +238,8 @@ class Registry(unittest.TestCase):
             'imessage.message': 'iMessage', 'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
             'meeting.notes': 'meeting notes', 'meeting.transcript': 'transcript', 'fleet.request': 'Fleet', 'fleet.email': 'email',
             'owner.card': 'note', 'fleet.message': 'message', 'fleet.intercom': 'Intercom', 'obsidian.note': 'Obsidian note',
-            'claude_code.session': 'Claude Code session', 'codex.session': 'Codex session'})
+            'claude_code.session': 'Claude Code session', 'codex.session': 'Codex session',
+            'chatgpt.chat': 'ChatGPT chat', 'claude_ai.chat': 'Claude chat'})
         self.assertEqual(graph.VIA, {
             'linkedin.message': 'LinkedIn', 'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'calendar',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram',
@@ -307,7 +308,7 @@ class Page(unittest.TestCase):
             (tmp / 'dashboard').mkdir()
             page = tmp / 'page.html'
             page.write_text('<script id="source-kinds" type="application/json">__SOURCE_KINDS__</script>\n')
-            self.assertIn('"gmail.message"', dashboard_parts.assemble(page=page), 'a copy of the page alone: these kinds')
+            self.assertIn('"whatsapp.message"', dashboard_parts.assemble(page=page), 'a copy of the page alone: these kinds')
             (tmp / 'machine' / 'kinds.py').write_text("KINDS = {'a.b': {'name': '</script>'}}\nSENDS = {}\n"
                                                       "def page():\n    return KINDS\n")
             page = dashboard_parts.assemble(page=page)

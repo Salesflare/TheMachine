@@ -31,7 +31,7 @@ from machine.graph import boards as graph_boards
 import i18n
 import locale_prefs
 from machine.setup import login_import
-from machine import busy_threads, own_addresses, speed_days
+from machine import busy_threads, feature_flags, own_addresses, speed_days
 from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -43,7 +43,7 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
-from machine.sources import browser_history, gmail, phone_app
+from machine.sources import ai_chats, browser_history, gmail, phone_app
 from machine.store import message_delivery
 from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
@@ -64,6 +64,7 @@ from machine.web.serving import (
     dashboard_base,
     dashboard_cache_scope,
     dashboard_csrf,
+    ai_chats_key,
     tasks_key,
     dashboard_hosts,
     dashboard_bytes,
@@ -85,7 +86,7 @@ from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
 from machine.sources.reading import SourceError
-from timeutil import now
+from timeutil import clock, now
 from machine.voice import voice_input
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
@@ -97,6 +98,7 @@ PHONE_UPLOAD = '/api/phone/notifications'  # The Machine app's notification batc
 BROWSER_UPLOAD = '/api/browser/history'  # the browser extension's visits (machine/sources/browser_history.py)
 BROWSER_PAIR = '/api/browser/pair'  # its pairing code for its token, over the owner's sign-in only
 BROWSER_CONTROL = '/api/browser/control'  # The Machine for Chrome lending its Chrome to the browser tool (machine/browser_control.py)
+AI_CHATS_EXTENSION = '/api/ai-chats/extension'  # the AI chats browser extension (extension/ai-chats/)
 TASKS_EXTENSION = '/api/tasks/extension'  # the Tasks browser extension on a task app's page (extension/tasks/)
 TASK_ID = re.compile(r'[A-Za-z0-9_+=/.-]{1,512}')  # a task id as Todoist, Microsoft To Do and Google Tasks spell them
 # A browser no person sits at (headless Chrome, PhantomJS, Playwright's own headless shell): its page never counts as
@@ -217,6 +219,24 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 def record_word(node):
     """'person', 'org' or 'project': a Graph record's kind by its id, for the slow-request line."""
     return {'org': 'org', 'project': 'project'}.get(node.partition(':')[0], 'person')
+
+
+def extension_size(request, most):
+    """The size of a browser extension's request over the owner's sign-in (its own Origin; never a web page's), or None
+    once it was refused."""
+    origin = request.headers.get('Origin') or ''
+    if not request.owner() or not origin.startswith(('chrome-extension://', 'moz-extension://')):
+        request.output(403, {'error': 'Unauthorized'})
+        return None
+    try:
+        size = int(request.headers.get('Content-Length', '0'))
+    except ValueError:
+        size = -1
+    if 0 < size <= most:
+        return size
+    request.close_connection = True
+    request.output(400, {'error': 'invalid'})
+    return None
 
 
 def make_handler(app):
@@ -1424,17 +1444,8 @@ def make_handler(app):
             tasks_key; look and hand take that key back (X-Tasks-Key), so another extension or site that can only send
             blind requests with the owner's cookies can't act. look: what each task id on the page is here; hand: Hand
             to The Machine (TaskSyncApp.task_page). Nothing from the request is logged."""
-            origin = self.headers.get('Origin') or ''
-            if not self.owner() or not origin.startswith(('chrome-extension://', 'moz-extension://')):
-                self.output(403, {'error': 'Unauthorized'})
-                return
-            try:
-                size = int(self.headers.get('Content-Length', '0'))
-            except ValueError:
-                size = -1
-            if not 0 < size <= 16384:
-                self.close_connection = True
-                self.output(400, {'error': 'invalid'})
+            size = extension_size(self, 16384)
+            if not size:
                 return
             try:
                 request = json.loads(self.rfile.read(size))
@@ -1478,12 +1489,37 @@ def make_handler(app):
             except sqlite3.OperationalError:
                 self.output(503, {'error': 'busy'})
 
+        def ai_chats_post(self):
+            """The AI chats browser extension (extension/ai-chats/, machine/sources/ai_chats.py): the owner's sign-in, an
+            extension's own request and its key, as task_companion. Nothing from the request is logged."""
+            size = extension_size(self, ai_chats.BODY_MAX)
+            if not size:
+                return
+            try:
+                request = json.loads(self.rfile.read(size))
+                key = ai_chats_key(app.token, app.config['tailscale_owner'])
+                if request.get('op') == 'pair':
+                    on = feature_flags.on(app.config, 'ai_chats')
+                    self.output(200 if on else 409, {'key': key} if on else {'error': 'off'})
+                    return
+                if not hmac.compare_digest(self.headers.get('X-Ai-Chats-Key', '').encode(), key.encode()):
+                    self.output(401, {'error': 'unknown_key'})
+                    return
+                self.output(200, ai_chats.answer(app, request, clock()))
+            except (ValueError, AttributeError):
+                self.output(400, {'error': 'invalid'})
+            except sqlite3.OperationalError:
+                self.output(503, {'error': 'busy'})
+
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
             if self.local_post(route) or self.passkey_post(route):
                 return
             if route == TASKS_EXTENSION:
                 self.task_companion()
+                return
+            if route == AI_CHATS_EXTENSION:
+                self.ai_chats_post()
                 return
             if route in ai_access.PUBLIC_POST:
                 self.ai('POST')

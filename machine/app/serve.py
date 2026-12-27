@@ -194,7 +194,7 @@ class ServeApp:
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
         from machine.sources import coding_chats
-        if coding_chats.account_ids(self.config):
+        if any(coding_chats.enabled(self.config, tool) for tool in coding_chats.SERVICES):
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.preparation_worker, daemon=True).start()
