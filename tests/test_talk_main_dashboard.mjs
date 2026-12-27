@@ -42,7 +42,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_line:()=>{lines.push({sid:focus,kind:a.role==='user'?'you':'reply',text:a.text,via:'live',at:Date.now()});return {ok:true}},
    talk_tool:()=>(LOOKUP[a.name]?{output:LOOKUP[a.name](a.args)}:focus===X?{output:{title:'Order the new desk chair',state:'dismissed',messages:[],drafts:[]}}:{output:focus?{title:cards.find(c=>c.id===focus).title,drafts:focus===A?[{kind:'email',to:DRAFT.to,subject:DRAFT.subject,body:DRAFT.body}]:[]}:{error:'No to-do is open. Call open_todo first.'}}),
    talk_end:()=>({ok:true}),
-   talk_ask_send:()=>{if(focus!==A)return {error:'No draft ready to send by voice.'};askedQ=a.revision||'r1';return {question:'Send this reply to Lotte by email?',revision:askedQ,draft:{to:['Lotte'],how:'by email',subject:DRAFT.subject,text:DRAFT.body},say:'First read the draft below out in full. Ask exactly this: Send this reply to Lotte by email?'}},
+   talk_ask_send:()=>{if(a.wanted)return {};if(focus!==A)return {error:'No draft ready to send by voice.'};askedQ=a.revision||'r1';return {question:'Send this reply to Lotte by email?',revision:askedQ,draft:{to:['Lotte'],how:'by email',subject:DRAFT.subject,text:DRAFT.body},say:'First read the draft below out in full. Ask exactly this: Send this reply to Lotte by email?'}},
    talk_send:()=>{if(!askedQ)return {status:'not_asked',say:'No confirm question is open.'};askedQ=null;
     sends.push({kind:'event',text:'Approved by voice',mine:true,undo_voice:'voice:1',undo_until:Date.now()+10000,at:Date.now()});
     return {status:'queued',approval_id:'voice:1',undo_seconds:10,say:'Approved.'}},

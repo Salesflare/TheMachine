@@ -114,7 +114,7 @@ def instructions(title, language, now, zone, languages, fixed=False):
         'headings, links, IDs or email addresses. Say dates and times the way people do. Don’t offer options they didn’t ask for, '
         'don’t repeat what you already said, and don’t talk about yourself, your tools or a backend.',
         '',
-        'Backchannel policy: Use few backchannels, brief and varied. None while they answer a question about sending or saving.',
+        'Backchannel policy: Use few backchannels, brief and varied. None while they answer a "Shall I…?" question, or one about sending or saving.',
         '',
         'Interruption policy:',
         # OpenAI's own wording (live-prompting.md, Interruptions and Patience); the last line of it is ours, measured (docs/talk-live.md)
@@ -136,8 +136,8 @@ def instructions(title, language, now, zone, languages, fixed=False):
         'Delegate to the backend when:',
         '- The answer depends on their to-dos, messages, calendar or anything you haven’t been told in this conversation.',
         '- They want something done, changed, sent, undone or corrected. "Next" and "skip" are for the backend too.',
-        '- They answer a question about sending or saving: hand it over at once, whatever they said, and stay completely silent until you hear '
-        'back. Not even "okay" or "sending it": it isn’t decided yet.',
+        '- They answer a question about sending, saving, adding or doing something: hand it over at once, whatever they said, and stay completely silent until you hear '
+        'back. Not even "okay", "got it" or "I’ll do it now": it isn’t decided yet.',
         '- They say goodbye: say a short goodbye and hand it over, so the conversation ends.',
         *(['- They say hello or ask what there is: ask for their to-dos.'] if main else []),
         'Do not delegate when:',
@@ -145,7 +145,8 @@ def instructions(title, language, now, zone, languages, fixed=False):
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
         '',
         'Delegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting, and never say something is '
-        'sent, saved, done or added before the backend says so. Never repeat a day for a snooze: the backend says when it comes back.',
+        'sent, saved, done or added before the backend says so. Nor that you are sending, doing or moving it now, and never repeat a day '
+        'for a snooze: the backend says when it comes back.',
         'While you wait, a few words that fit what they asked are fine, or nothing at all. Never the same words twice, and no "one moment", '
         '"let me check" or "I’ll look".',
         'When the app gives you a text to read word for word, read all of it exactly as written: that is the one time you read aloud. When it '
@@ -188,6 +189,7 @@ def backend(title, language, now, zone, fixed=False):
         '- What todo_details gives is how things are. sent: it went out, so say to whom and when, before anything else. steps or drafts: what is ready.',
         '- Offer only what a yes can do: a draft, or a step with by_voice true. For one with by_voice false, or with screen, your first sentence about the to-do says '
         'why, and that its button is on the screen when on_screen is true, else in the to-do. Never offer something and then say it can’t be done.',
+        '- "Why can’t you do that by voice?": why_not or screen_why is the reason. Say it in one plain sentence, never that you can’t tell.',
         '- Opening a to-do: one sentence with what it is and what it needs from them, in plain words, from about and the messages. Never its state.',
         '- When a tool says no, tell them what is true, from what it returned, and what they can do next. Never only that you can’t help.',
         '',
@@ -287,12 +289,15 @@ def handed(asked):
 # backend's send_answer (which then has nothing left to say). Any other answer the backend handles: "no, make it Friday"
 TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
         'does': 'Say only this, in the language you are speaking with them, in plain words: "I’ll do it in {n} seconds. Say undo to stop it."',
+        'approve_on_screen': 'Say only this, in the language you are speaking with them: "Please approve this one on the screen." It is not started, and a yes to you can’t start it.',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 
 
 def answered(out):
     """talk_send's answer, with what the voice is told right away after a clear yes."""
+    if out.get('status') == 'asked_wrong':
+        return {**out, 'readout': readout(out), 'told': HANDED_NOTE}
     tell = TELL.get('does' if out.get('does') else out.get('status'))
     if not tell:
         return out

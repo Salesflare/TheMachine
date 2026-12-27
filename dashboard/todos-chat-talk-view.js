@@ -72,13 +72,13 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
  bar.querySelector('.talk-hint').textContent=v.muted?t('Muted'):v.state==='live'&&talkAsking(v)?t(v.does?'Say yes to do it.':'Say yes to send it.'):'';
  // A send by voice waits UNDO_SECONDS with Undo here (tap, or say "undo"), then says Sent for a moment
  const x=v.sent,wait=x?Math.ceil((x.until-Date.now())/1000):0,ok=x?.results?.every(o=>o.state==='sent'),
-  kind=x&&!x.undone&&wait>0?'undo':x&&!x.undone&&!x.results?'going':x?.results&&Date.now()-x.settledAt<6000?(ok?'sent':'failed'):x?.undone&&wait>-3?'undone':'';
- if(kind==='going')talkSentWatch(v,x);
+  kind=x?.undoing?'canceling':x&&Date.now()-x.lateAt<4000?'late':x&&!x.undone&&wait>0?'undo':x&&!x.undone&&!x.results?'going':x?.results&&Date.now()-x.settledAt<6000?(ok?'sent':'failed'):x?.undone&&(wait>-3||Date.now()-x.undoneAt<4000)?'undone':'';
+ if(kind==='going'||kind==='late')talkSentWatch(v,x);
  let u=bar.querySelector('.talk-undo');if(!u){u=document.createElement('div');u.className='talk-undo';bar.querySelector('.talk-bar')?.after(u)}
  if(u.dataset.kind!==kind){u.dataset.kind=kind;  // the button stays the same element while the count goes down, so a tap never misses
   setHTML(u,kind==='undo'?html`<span class="talk-sending" role="status"></span><button type="button" class="talk-undo-btn" data-talk-undo>${t('Undo')}</button>`
    :kind==='sent'?html`<span class="talk-sending sent" role="status">${talkSendingText(x)}</span>`:kind==='going'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Working on it…'):t('Sending…')}</span>`
-   :kind==='failed'?html`<span class="talk-sending failed" role="alert">${t('Didn’t go out.')}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Canceled'):t('Canceled. It won’t be sent.')}</span>`:'')}
+   :kind==='failed'?html`<span class="talk-sending failed" role="alert">${t('Didn’t go out.')}</span>`:kind==='canceling'?html`<span class="talk-sending" role="status">${t('Canceling…')}</span>`:kind==='late'?html`<span class="talk-sending failed" role="alert">${t('It was already on its way.')}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${talkDoes(x)?t('Canceled'):t('Canceled. It won’t be sent.')}</span>`:'')}
  if(kind==='undo'){const c=u.querySelector('.talk-sending'),text=talkSendingText(x,wait);if(c.textContent!==text)c.textContent=text}
  u.hidden=!kind;
  bar.querySelector('.talk-live').classList.toggle('near',near);v.wear?.sync?.(v,kind,wait)}

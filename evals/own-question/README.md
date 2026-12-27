@@ -22,3 +22,5 @@ in 1.3 seconds (95%: 2.0). That is harder than life: of 57 times the real voice 
 A draft in the prompt made the model write down the action instead of what was said ("Thursday morning" was gone, 3 of 165), so what
 a question repeats of the draft is recognized by code (`_left_out`): a whole phrase of its subject or text, never one with a time,
 an order, a form or a person in it.
+
+Claude Haiku through Claude Code, one answer each: on three sets of 220 real questions it missed 12, 19 and 26, and took 0 of 605 others for one (2026-12-27).

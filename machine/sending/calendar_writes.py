@@ -184,6 +184,24 @@ def when(start, end, all_day):
     return first + ' to ' + (locale_prefs.clock_text(b) if a.date() == b.date() else locale_prefs.day_text(b) + ', ' + locale_prefs.clock_text(b))
 
 
+def moments(action):
+    """(start, end, all day) of a change, or of the event it leaves where it is, in the owner's own time; None for one prepared before
+    that was kept."""
+    at = action if action.get('start') else action.get('was') or {}
+    if not at.get('start') or not at.get('end'):
+        return None
+    read = _day if at.get('all_day') else lambda x: _moment(x).astimezone(local_tz())
+    return read(at['start']), read(at['end']), bool(at.get('all_day'))
+
+
+def away(action):
+    """Whether an event has a place and a zone of its own, whose time the owner may expect to hear: at 9:00 in New York."""
+    if (action.get('was') or {}).get('away'):
+        return True
+    timed = action.get('location') and action.get('start') and not action.get('all_day')
+    return bool(timed) and any(x.utcoffset() != x.astimezone(local_tz()).utcoffset() for x in (_moment(action['start']), _moment(action['end'])))
+
+
 def _times(start, end, all_day):
     if all_day:
         a, b = _day(start), _day(end if end not in (None, '') else start)  # end: the last day, inclusive
@@ -244,7 +262,8 @@ def validate(value, config, events=None, invite=False):
         account = at(config, event)
         if event.get('guests'):
             raise OwnerError('That event has guests. Change it in the calendar itself, so they hear about it.')
-        before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day'])}
+        before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day']),
+                  'start': str(event['start']), 'end': str(event['end']), 'all_day': bool(event['all_day']), **({'away': True} if event.get('away') else {})}
         result.update(event_id=event['source_id'], event=value['event'], was=before, **({'seen': event['seen']} if where else {}))
     result.update(account_id=account['id'], calendar_name=name(account), **({'google_calendar': where['google_calendar'], 'google_account': account['email']} if where else {}))
     if guests:
@@ -362,6 +381,21 @@ def body(action, key=None):
     return out
 
 
+def still(account, event, was):
+    """Whether an event on Google is the one the owner was shown: the same title and start. One prepared before its start was kept
+    has its time as text."""
+    from machine.sources import calendar  # noqa: PLC0415 - it imports this module's callers
+    now = calendar.calendar_event(account, event, str(local_tz()))
+    start, end, all_day = calendar.calendar_edit_times(now['metadata'])
+    if now['title'] != was.get('title'):
+        return False
+    if not was.get('start'):
+        return when(start, end, all_day) == was.get('when')
+    if all_day or was.get('all_day'):
+        return start == was['start'] and all_day == was['all_day']
+    return _moment(start) == _moment(was['start'])
+
+
 class CalendarTransport:
     """Runs one approved calendar change: checks first (the calendar, the sign-in's permission, the event), then one
     write. An unknown outcome is checked by reading the event back, never by writing again."""
@@ -399,6 +433,8 @@ class CalendarTransport:
                 raise OwnerError('That event is no longer on the calendar. Nothing was changed.')
             if any(not a.get('self') for a in event.get('attendees') or []):
                 raise OwnerError('That event has guests now. Change it in the calendar itself. Nothing was changed.')
+            if action['op'] == 'delete' and not action.get('google_calendar') and not still(account, event, action['was']):
+                raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
             if action.get('google_calendar'):  # nothing here follows that calendar: what the owner saw was read when this was offered
                 from machine.sources import other_calendars  # noqa: PLC0415 - it imports this module
                 now = other_calendars.as_shown(account, {'id': action['google_calendar']}, event)

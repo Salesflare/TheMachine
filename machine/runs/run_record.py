@@ -117,6 +117,11 @@ def reads(config):
     return on(config) and (config or {}).get(READS, True) is not False
 
 
+def asked(db, job_id):
+    """The ids of the owner's messages this run has read."""
+    return [r[0] for r in db.execute("SELECT decision_id FROM run_turns WHERE run_id=? AND role='owner'", (job_id,))] if _has(db) else []
+
+
 def _has(db):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='run_turns'").fetchone())
 

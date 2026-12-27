@@ -595,7 +595,7 @@ TOKEN = 'test-token'
 OWN_QUESTION = {
     'en': ('Send this reply to Dana by email?', 'Shall I send it to Dana?', 'Shall I send it?', 'Should I send this email to Dana now?',
            'Do you want me to send this reply to Dana by email?', 'Would you like me to send it to Dana?', 'Ready to send this to Dana?',
-           'Want me to go ahead and send it to Dana?', 'Say yes to send it to Dana.', 'Send this reply to Dana by e-mail? Is that okay?',
+           'Want me to go ahead and send it to Dana?', 'Say yes to send it to Dana.',
            'Okay, shall I send this reply about the offsite to Dana, with Kim in cc?', 'Can I send it off to Dana?', 'Send this reply to Dana by email? Mm-hm.',),
     'nl': ('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Zal ik het naar Dana versturen?', 'Dit antwoord naar Dana mailen?',
            'Mag ik dit antwoord naar Dana verzenden?', 'Wil je dat ik dit antwoord via e-mail naar Dana stuur?', 'Stuur ik dit antwoord per mail naar Dana?',
@@ -614,7 +614,7 @@ OWN_QUESTION = {
     'zh': ('要用电子邮件把这个回复发给Dana吗？',),
 }
 OTHER_QUESTION = {
-    'en': ('Is this email okay?', 'Is the reply good?', 'Do you want to save it?', 'Shall I post it?', 'Want me to read it again?', 'Shall I read this reply to Dana again?', 'Want me to read it again before I send it to Dana?',
+    'en': ('Send this reply to Dana by e-mail? Is that okay?', 'Send this reply to Dana by email? Are you ready?', 'Is this email okay?', 'Is the reply good?', 'Do you want to save it?', 'Shall I post it?', 'Want me to read it again?', 'Shall I read this reply to Dana again?', 'Want me to read it again before I send it to Dana?',
            'Shall I send it tomorrow instead?', 'Should I send it to Kim instead?', 'Do you want to change anything?',
            'Send this reply to Dana by email? Or shall I read it again?', 'Read again?', 'I can read it again if you like.', 'Shall I make it shorter?',
            'Who should I send it to?', 'Should I send it to Sam?',),

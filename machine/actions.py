@@ -315,6 +315,7 @@ TALK_ACTIONS = {
     'talk_ask_send',
     'talk_end',
     'talk_focus',
+    'talk_heard',
     'talk_line',
     'talk_offer',
     'talk_send',

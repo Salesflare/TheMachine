@@ -120,6 +120,11 @@ provider. The page sends `session.close` at the end.
 **When the backend gives no answer** (`response.failed`: its limit, or it is down) the voice says to ask again in a minute
 (`gptFailed`), instead of a silence. A clear yes is judged by the Machine without the backend, so then only its own words are said.
 
+**When the service ends the call** (its content filter does that at some words) two falling notes sound, and the page says that nothing new was sent or done,
+or, when something was approved and its outcome isn't known, "I don’t know yet whether it went out. The to-do shows it." (`talkCut`, `talkUnknown`; also when the connection is lost). In the background that waits for them.
+
+**Past midnight.** The session was told the day it began. The first tool call with a day in it after that is given the new date and done again (`TALK_DAYS`).
+
 **Responses delegation.** The provider runs the backend model next to the voice and hands its tool calls to the page,
 which runs them as always (`talkTool`); one at a time (`parallel_tool_calls` off). Client delegation would put another
 round trip through the Machine before each tool. `store` is off for the session, and the backend's own responses report
@@ -311,7 +316,8 @@ offline) whose id starts with `talk_live.RELAY_PREFIX`.
   it…**.
 - The preparation gets `talk_live.RELAY_NOTE`: look it up on the web or in the browser when needed, answer in two or
   three plain sentences, say where it was found, and work on this to-do only. The chat's own rules hold: it can change
-  the draft, snooze or mark the to-do done, never send.
+  the draft, snooze or mark the to-do done, never send. Its request is in the voice model's words, so a draft that is there already isn't sent
+  by it either: `send_now` is refused, and when the turn ends the Machine's own question about that draft comes instead of the answer (`talkWanted`).
 - One hand-off runs at a time. An ask while the chat is busy waits in the browser (`v.queue`) and goes once the turn
   ends.
 - When the turn ends (`chatPoll`, or `talkTick` as a backstop), the browser sends the chat's reply to the session as a
@@ -491,23 +497,38 @@ for a ready one why a yes can't do it.
 | More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; the same as its button |
 | Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action`. "Tomorrow" is the next day by the clock, on a weekend, a holiday or after midnight too (`snooze_said`), and the voice says the weekday and time it comes back. Buttons still wait for a work day, which they show |
 | Spam and newsletter picks | yes | read back in one question |
-| A last step The Machine takes (submit, pay, book) | screen | see below |
+| A last step on a site (submit, book, pay, RSVP) | screen | the form and its price are there to see, and they can change on the way |
 | A fix to merge | screen | code changes to look through |
 | Hand off to a teammate | screen | a form: what the teammate gets to see |
 | A sign-in, a step in the browser, a link, a file to look at | screen | nothing a yes could do |
 
-- **Told instead of read.** An event or a status change is said in the owner's own language, so it isn't compared word for
-  word. `readback.facts` checks what must have been said before a yes counts. For an event: at least half of the title's
-  words, the day and the month, the time it starts (`readback.times`: "3 pm", "half vier", "15:00"), at least half of the
-  place's words, every guest (by name only when the owner knows that address), and for one that is deleted, that it is.
-  When it ends must be said unless that is half an hour or an hour later, and never wrong. For Linear: the issue's number,
-  and the status or the assignee. What can't be checked by ear needs the screen (`talk_unsaid`).
-- **Several at once.** `all` puts a to-do's steps under one question that names each. What differs between them has to be
-  said in their order, so two events can't be mixed up. More than six events are summed up: how many, the first and the
-  last with their dates, and everyone invited. "Just that one" is a new choice (`NARROWED`), with a question of its own.
-- **A last step needs the screen.** To do it by voice, three things are needed first: the approved job has to leave the
-  prepared-ahead queue in the same transaction (else it runs with the rule not to submit), it has to run apart from other
-  steps under one yes and be followed until it is done, and snoozing or closing the to-do has to drop the approval.
+- **The step's own question, word for word** (`machine/talk_question.py`). An event and an issue are asked about in one
+  sentence the app writes in the language they speak (`talk_language`), the last thing said before the voice listens: what, on which
+  calendar, when, where, the whole note, and everyone invited. Its fixed words come from i18n (`SENTENCES`), and names, titles and statuses stay as they are.
+  Every character of an address counts.
+  Code compares the transcript of exactly that question. A date or time is written as people say it, and any way of saying that same
+  moment fits ("3 to 3:30 pm", "half vier 's middags", "15:00"); a time whose half of the day isn't clear doesn't. A year is given only when the
+  day is more than ten months away. The sentence is one a person would say ("Zal ik ...?", "J'ajoute ...?"): the voice rewords a stiffer one. Only a word like "So" or
+  "Okay" may stand in front, and nothing may follow, not even "Or wait?". Only a plain yes from a closed list counts (`YES`): "Yes, and do that" and "Yes?" are asked again.
+  "Both" is a yes to exactly two. A minus sign is part of its number, here and in a draft read out.
+- **Asked in other words.** The page has the Machine check it as soon as it was said (`talk_heard`), and the same question goes once more. The
+  second time the voice says "Please approve this one on the screen", and the to-do opens there. For the rest of that talk these steps
+  aren't asked about by voice again. A yes to anything else isn't kept.
+- **Several at once.** `all` puts a to-do's steps under one question that names each; new events with the same calendar and guests
+  say those once. More than six events are summed up: how many, the first and
+  the last with their dates, and everyone invited, unless they have notes, places, other guests or calendars: those are for the screen. Messages have a question of their own,
+  after it. New events that were just asked about in full, unchanged and in the same talk, get a short one the next time: "One more time: shall I add all three now?"
+  (`asked_whole`). "Just that one" is a new choice (`NARROWED`), with a question of its own.
+- **In every language Talk speaks, on GPT-Live.** On Realtime, events and issues wait on the screen. English, Dutch and French had real rounds with
+  the voice, so a date or time may be said there in every way in `DAYS` and `CLOCK`. The other languages have one way each, the written one,
+  with its numbers in digits or words (`PLAIN`); any other goes to the screen after the second time. Each language has its own closed list of plain yeses.
+- **What the question doesn't say** is for the screen: an event with a place and a time zone of its own (`calendar_writes.away`; any other is said in the owner's time), or a change of free or busy,
+  reminders or who can see it (`talk_unsaid`).
+- **Deleting an event**, by voice or by a press: just before it goes, the event on Google must still have the title and start the owner was shown (`calendar_writes.still`).
+- **A last step on a site** (kind `finish`) is never approved by voice, whatever it is: Talk says in one sentence that it waits on the screen
+  (`LAST_STEP`). Asked for in Talk while the to-do's chat does the work, `do_now` refuses it too (`asked_by_voice`).
+- **Done while a question is open.** `todo_action` refuses `mark_done` then, and for the words that just answered it: a yes to one thing is never one to another.
+- **Why not?** `why_not` and `screen_why` are whole reasons, so the voice can answer "why can't you do that by voice?".
 - **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
   with `sent` reads it out. It is never called ready.
 - **Can't be sent by voice** (the to-do is snoozed or back on the list, the text is too long): `read_draft` still reads it,
@@ -551,15 +572,17 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
    question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
-   For drafts it has to be the draft's own question, in the voice's words: a yes to "Want me to read it again?" sends nothing and
+   It has to be the draft's own question, in the voice's words (a step's is word for word, above): a yes to "Want me to read it again?" does nothing and
    the question is asked again (`own_question`). The words alone settle it only when the question has a verb of sending and nothing
    that isn't in a closed list per language (`asked_draft`, `SAYS`): a word that could change when, how, what or to whom ("later",
    "first", "as a draft", "instead") is never on it. Anything else the small model reads (`talk_asked_it`, `evals/own-question`; what the question repeats of the draft is recognized by code): it
    fills in when, how, what, to whom and what else, and code decides,
    from the moment the voice has said it, so the owner's yes rarely waits; it waits at most 4 seconds, and doubt or no answer is no
-   yes. Without a small model that was measured (`CALIBRATED`), what the words leave open is asked again. "Send it." is an order of
-   its own, "Yes, send it." is an answer (`ordered`). An unfinished "Yes, go ahead and…" waits for its end (`unfinished`).
-   A yes answers only the question it directly follows (`asked_last`): when the voice said or asked anything else in
+   yes. Without a small model that was measured (`CALIBRATED`), what the words leave open is asked
+   again. "Send it." is an order of
+   its own, "Yes, send it." is an answer (`ordered`). Any other question after the draft's own ends it, also "Is that okay?". An answer lasts until the owner was quiet for a
+   moment (`GPT_REST` on the page, `PAUSE` on the session's clock), whatever the voice says meanwhile: "Yes", then "but not Sam" is no yes. An unfinished "Yes, go ahead and…" waits for its end (`unfinished`).
+   A yes answers only the question it directly follows: when the voice said or asked anything else in
    between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
    question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is
    dropped (`ask_again`) and only a new `ask_to_send` opens it, without reading a draft again; after a yes that only came

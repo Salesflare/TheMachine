@@ -50,6 +50,16 @@ class ChatDoNow(unittest.TestCase):
             self.assertEqual(db.execute("SELECT status FROM suggestions").fetchone()[0], 'accepted')
         self.assertNotIn('send', saved)
 
+    def test_a_last_step_asked_in_talk_waits_for_the_screen(self):
+        for key in ('chat-talk-1', 'chat-voice-1'):
+            with self.subTest(key=key):
+                job, app = self.say('confirm it on the site', key), self.app()
+                args = {'suggestion_id': self.sid, 'job_id': job, 'body': 'It waits on the screen.', 'next_actions': [CLEANUP], 'outcome': 'needs_you', 'needs': 'press it', 'note_kind': 'new_ask'}
+                with self.assertRaisesRegex(ValueError, 'by voice.*waits on the screen'):
+                    app.action('prepare', {**args, 'do_now': True})
+                app.action('prepare', args)   # not asked whether to do it now: it waits for their press
+                self.assertEqual(self.jobs(), [])
+
     def test_a_second_asked_edit_on_the_same_to_do_runs_too(self):
         # The same to-do, a later message: "we can place them in the same spot they put us, like #2"
         job = self.say('there are some weird a tags on headers in the doc', 'chat-fix')
