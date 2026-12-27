@@ -21,6 +21,8 @@ LIMITS = (1.0, 2.0, *(4.0,) * 36)  # seconds a turn may wait, one after another:
 BREATH = 0.25  # of a turn's limit, after it: a waiting writer looks again every 0.1 second at most (SQLite), and there may be several
 CHECK = 200  # SQLite steps between two looks: some tens of rows
 
+SYNCHRONOUS = ('PRAGMA synchronous=OFF', 'PRAGMA synchronous=NORMAL', 'PRAGMA synchronous=FULL', 'PRAGMA synchronous=EXTRA')  # by the number SQLite gives
+
 
 class TooSlow(Exception):
     """Every turn waited too long: nothing was written."""
@@ -94,11 +96,11 @@ def begun(db):
 def unsynced(db):
     """Commits in this block do not wait for the disk. Outside a transaction only: SQLite doesn't change it in one."""
     before = db.execute('PRAGMA synchronous').fetchone()[0]
-    db.execute('PRAGMA synchronous=NORMAL')
+    db.execute(SYNCHRONOUS[1])
     try:
         yield
     finally:
-        db.execute('PRAGMA synchronous=' + ('OFF', 'NORMAL', 'FULL', 'EXTRA')[before])
+        db.execute(SYNCHRONOUS[before])
 
 
 @contextlib.contextmanager
