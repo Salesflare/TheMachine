@@ -17,6 +17,8 @@ Su una Machine ospitata, premi **Accedi con ChatGPT** nella pagina di configuraz
 
 Se in seguito ti disconnetti, premi **Accedi di nuovo** in cima ad Attività, oppure nel messaggio email o Telegram che ne parla. La procedura si svolge in un’unica finestra: premi **Copia il codice e apri OpenAI**, incolla il codice e torna qui. A quel punto la tua Machine farà una breve domanda a ChatGPT e ti dirà se funziona. Se il codice scade, premi **Richiedi un nuovo codice**. La sessione precedente resta attiva finché non viene approvata quella nuova.
 
+Se hai scelto l’IA inclusa, continua a occuparsene lei. Tocca **Usa ChatGPT** per cambiare.
+
 La prima volta:
 
 **Passaggio 1.** Apri [le impostazioni di sicurezza di ChatGPT](https://chatgpt.com/settings/security). In fondo, attiva «Abilita l’accesso con codice dispositivo per Codex, Excel, PowerPoint e Word». Se è già attivo, vai al passaggio 2. Non lo trovi? Hai un piano di lavoro: vedi sotto.
