@@ -84,7 +84,9 @@ A to-do on a project shows the project's name under its title. Tap it to open th
 
 **Area** under **Details** moves a to-do to your other area. What it may read and send from moves with it. **Undo** on the note moves it back.
 
-When a to-do needs your other area to go on and the messages it came from are all there, it moves there by itself and goes on. Otherwise it shows **Move to Work**, and nothing moves until you tap it. A to-do you added without picking Work or Personal moves by itself once it finds where it belongs. Until then it says neither Work nor Personal, and it stays private.
+When a to-do needs your other area to go on and the messages it came from are all there, it moves there by itself and goes on. Otherwise it shows **Move to Work**, and nothing moves until you tap it.
+
+A to-do you added without picking Work or Personal moves by itself once it finds where it belongs. Until then **Area** says **Not sure yet**, and it stays private. Tap it to choose yourself. Naming people you know well, like your brother, often places it right away.
 
 A to-do can always read the messages it came from. When it needs other messages from your other area, it asks with **Use this email for this to-do**. A work mailbox you labeled Personal counts as Personal. Mail for another of your companies goes to that company's to-dos, and a to-do about your own life, like family writing to your work address, is Personal from the start.
 

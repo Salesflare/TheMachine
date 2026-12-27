@@ -35,7 +35,7 @@ def ordered(app, db, status, ids, area):
     private = {str(r[0]) for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ACCOUNT_IDS)),))}
     def visible(row):
         return (not (row['deliver_after'] and row['deliver_after'] > stamp)
-                and app.ai_visible(row['account_ids'], ids, area, row['area'])
+                and app.ai_sees(db, row, ids, area)
                 and not private.intersection(str(i) for i in json.loads(row['event_ids'] or '[]')))
 
     found = [row for row in rows if visible(row)]

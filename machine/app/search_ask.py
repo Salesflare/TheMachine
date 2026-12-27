@@ -105,6 +105,11 @@ def spread(rows, limit):
     return [rows[int(n * step)] for n in range(limit)]
 
 
+def person_words(name, node):
+    """Every word a person is found by, as name_starts.people keeps them: one way for all who ask it."""
+    return set(graph.name_words(name, node)) | name_words(name)
+
+
 def name_words(name):
     """The whole words of a name, without accents and case, in any alphabet."""
     words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', str(name or ''))}
@@ -462,8 +467,7 @@ class SearchAskApp:
         their name (so "Andrea" is never "Andreas"), or it is one of their addresses."""
         words = name_words(name)
         found = []
-        every = lambda name, node: set(graph.name_words(name, node)) | name_words(name)
-        among = name_starts.people(db, words, [name.lower(), 'email:' + name.lower()], every)
+        among = name_starts.people(db, words, [name.lower(), 'email:' + name.lower()], person_words)
         for r in graph.find(db, name, 200, kinds=('person',), among=among):
             info = json.loads(r['info'] or '{}')
             ids = {str(i).lower() for i in [r['id'], *(info.get('ids') or ())]}

@@ -518,11 +518,15 @@ class TodoistTests(unittest.TestCase):
                                        {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}]
         self.api.projects.append(PROJECTS[3])  # Personal - The Machine
         self.api.items['t10'] = item('t10', 'Ask anna@example.test for the deck', due='2026-12-04')
+        with self.store.connect() as db:  # its words name family by first name, as in a New to-do
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:milo@home.test','person','Milo Vance',2,1,?)", (json.dumps({'role': 'brother'}),))
+        self.api.items['t12'] = item('t12', 'Buy a present for Milo', due='2026-12-04')
         self.api.items['t11'] = item('t11', 'Send anna@example.test the invoice', 'p-machine', due='2026-12-04')  # put there by the owner
         self.sync()
         self.app.task_sync_step()
         accounts = lambda tid: json.loads(self.card(self.todos()[tid]['id'])['account_ids'])
         self.assertEqual(accounts('t10'), ['work-mail'])  # its words name the company
+        self.assertEqual(accounts('t12'), ['home'])
         self.assertEqual(accounts('t11'), ['home'])  # in The Machine's Personal project: Personal, whatever it says
         from machine.store.decisions import owner_area_open
         with self.store.connect() as db:  # "Renew passport" points nowhere: the review places it by meaning, as a New to-do

@@ -232,6 +232,8 @@ class Reviews:
         subject = self.review_subject(str(card_id))
         if subject.get('owner_only'):
             raise OwnerError(t('This to-do can’t be reviewed'))
+        if subject.get('unplaced'):  # the owner gave it no area and nothing placed it yet
+            raise OwnerError(t('Choose Work or Personal for this to-do first'))
         return subject
 
     def review_fleets(self, scope):

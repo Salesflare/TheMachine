@@ -55,6 +55,7 @@ from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_promp
 from machine.sources.connectors import companies_prompt
 from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait, whose_matter
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
+from machine.store.decisions import owner_area_open
 from machine.store.facts import suggestion_scope
 from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_phase, first_useful, first_value
 from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_PREVIEW_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
@@ -534,12 +535,13 @@ class ReviewApp:
         it has one, else its result or plan (the to-do's text); and whether it is Work or Personal."""
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
+            unplaced = bool(owner_area_open(db, str(card_id)))
         if not row:
             raise OwnerError('No such to-do')
         if row['status'] not in fleet.OPEN_CARD or str(row['dedupe_key']).startswith('fleet-review:'):
             raise OwnerError(i18n.t('This to-do can’t be reviewed'))
         scope = suggestion_scope(row['account_ids'], self.config.get('accounts', []), row['area'])
-        found = {'scope': scope, 'title': row['title'], 'owner_only': meeting_prep.is_briefing(row['dedupe_key']), 'what': 'result', 'body': fleet_reviews._text(row['body'], fleet_reviews.BODY, True)}
+        found = {'scope': scope, 'unplaced': unplaced, 'title': row['title'], 'owner_only': meeting_prep.is_briefing(row['dedupe_key']), 'what': 'result', 'body': fleet_reviews._text(row['body'], fleet_reviews.BODY, True)}
         try:
             value = json.loads(row['next_action'] or 'null')
         except ValueError:

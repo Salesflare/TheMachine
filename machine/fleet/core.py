@@ -3749,9 +3749,10 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         """(the Work Fleet whose team learnings a to-do may use, the to-do) or (None, …): a to-do whose accounts are all
         that Fleet's work accounts (fleet_accounts). A personal to-do (also one pinned Personal on a work mailbox), or one with a personal account, never; nor a Careful
         Work Fleet, also not with learnings shared before it became Careful."""
+        from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store reads the Fleet's tables
         row = db.execute('SELECT title,body,account_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         ids = set(json.loads(row['account_ids'] or '[]')) if row else set()
-        if not ids or row['area'] == 'personal':  # Personal (machine/todo_areas.py), also on a work mailbox
+        if not ids or row['area'] == 'personal' or owner_area_open(db, suggestion_id):  # Personal (machine/todo_areas.py), also on a work mailbox, or not placed yet
             return None, row
         return next((ref for ref in self.work_fleets() if self.level(ref) != 'careful' and ids <= set(self.fleet_accounts(ref))), None), row
 

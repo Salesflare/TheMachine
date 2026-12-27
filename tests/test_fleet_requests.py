@@ -698,6 +698,15 @@ class Requests(unittest.TestCase):
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET account_ids=? WHERE id=?', (json.dumps(['home']), personal))
         self.assertEqual(self.fleet.teammate_lines(personal), '')  # a personal card is nobody's in the Fleet
+        # one the owner added without an area, that nothing placed yet: it starts in Work, and is offered to nobody
+        unplaced = self.store.owner_card('Buy presents for the twins', 'work', work=True, area_open=['personal', 'work:Acme'])['id']
+        self.assertEqual(self.fleet.teammate_lines(unplaced), '')
+        with self.store.connect() as db:
+            self.assertIsNone(self.fleet.learning_fleet(db, unplaced)[0])
+        with self.assertRaisesRegex(ValueError, 'Choose Work or Personal'):
+            self.fleet.handoff_draft(unplaced)
+        with patch.object(self.fleet, 'review_subject', lambda card_id: {'scope': 'work', 'unplaced': True}), self.assertRaisesRegex(ValueError, 'Choose Work or Personal'):
+            self.fleet.reviewable(unplaced)
         action = next_actions.validate({'kind': 'handoff', 'label': 'Hand off to Kim', 'to_email': 'kim@acme.example', 'to_name': 'Kim Doe',
                                           'body': self.HANDOFF_TEXT}, CONFIG, ['work'])
         self.assertEqual(next_actions.preview(action), 'Hand off to Kim Doe through The Machine\n\n' + self.HANDOFF_TEXT.replace('[Report](https://tracker.example/1)', 'Report (https://tracker.example/1)'))  # plain text on their side
