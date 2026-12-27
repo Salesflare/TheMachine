@@ -26,6 +26,7 @@ FIND = 1.5        # to find an element that is moving, covered or being drawn ag
 SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
+RESTLESS = 0.6    # at least this long on a page with a part that never rests (browser_page.js): what the step did there can't be told from the rest
 FRAMES = 8        # iframes read in one page
 TALL = 6000  # pixels of a long page in one picture
 LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
@@ -438,7 +439,8 @@ class Chrome:
     def settle(self, tab, before=None, least=0.08, all_in=False):
         """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
         before: tab.loads from before a navigation that surely comes. all_in: also wait for what was still coming when it was last
-        read; after a step only for what that step asked for, as a page can keep one open for news."""
+        read; after a step only for what that step asked for, as a page can keep one open for news. A part of the page that changed all
+        the time already (a carousel, a counter) isn't waited for."""
         started, older = time.monotonic(), set() if all_in or before is not None else set(tab.older)
         while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
             self.pause(0.05)
@@ -455,6 +457,8 @@ class Chrome:
                 self.pause(0.1)
                 continue
             waited = time.monotonic() - started
+            if state['restless']:
+                least = max(least, RESTLESS)
             if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
                 if not state['busy'] or waited > SETTLE:
                     return
