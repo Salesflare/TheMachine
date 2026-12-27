@@ -280,8 +280,8 @@ def parts(title, blocks, sealer=None):
 
 def write(db, event_id, title, blocks, sealer=None):
     """An event's passages, in its own write transaction: the old ones go first. Sealed when `sealer` is given."""
+    rows = [(event_id, *row) for row in parts(title, blocks, sealer)]  # made before the first write takes the lock
     db.execute('DELETE FROM doc_passages WHERE event_id=?', (event_id,))
-    rows = [(event_id, *row) for row in parts(title, blocks, sealer)]
     db.executemany('INSERT INTO doc_passages(event_id,seq,head,spot,text,hwords,words) VALUES(?,?,?,?,?,?,?)', rows)
     db.execute('INSERT OR IGNORE INTO doc_passage_state(event_id) VALUES(?)', (event_id,))
     return len(rows)

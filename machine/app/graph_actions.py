@@ -83,6 +83,7 @@ GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (ma
 GRAPH_READY_CLOSEST = 20  # people whose Timeline's copies are told apart ahead of their page (graph_ready)
 GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
 GRAPH_FAILED_SECONDS, GRAPH_FAILED_TRIES = 60, 3  # an edit's build that was stopped or failed: the next try, and how many before it waits for the timed one
+GRAPH_SLOW_SECONDS = 60   # after a publish the disk kept waiting (graph.TooSlow)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_SLOT_WAIT = 10  # seconds an edit waits for a slot of its own (graph_build_now); a build here took longer than that on a big mailbox
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
@@ -1221,7 +1222,10 @@ class GraphActionsApp:
                     self.graph_dirty.failed(['edits'] if isinstance(met, graph.Outdated) else peak_work.programs() or ['a_slot'])
                 else:
                     self.graph_dirty.set()
-                self.stop.wait(GRAPH_RETRY_SECONDS)
+                slow = isinstance(met, graph.TooSlow)
+                if slow:
+                    LOG.warning('graph build waits: the disk is too slow')
+                self.stop.wait(GRAPH_SLOW_SECONDS if slow else GRAPH_RETRY_SECONDS)
             except graph_apart.Stopped as stopped:
                 if not (stopped.shutdown or self.stop.is_set()):  # the service stopping took the child with it: no error
                     LOG.error('graph error=%s signal=%s', type(stopped).__name__, stopped.signal)  # Killed: out of memory

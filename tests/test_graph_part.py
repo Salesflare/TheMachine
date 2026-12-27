@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import graph_equality as g  # noqa: E402
 from machine.graph import core as graph, fill, follow, gather, held, lists, part, same_person  # noqa: E402
-from test_graph_lists import Base, NOW  # noqa: E402
+from test_graph_lists import Base, NOW, Undone  # noqa: E402
 
 KEPT = ('graph_person', 'graph_find', 'graph_who_due', 'graph_about')
 
@@ -232,6 +232,10 @@ class AtRandom(Part):
                 with self.subTest(seed=seed, step=step, what=self.small(rnd)):
                     few += self.again() is not None
         self.assertGreater(few, 6)
+
+
+class AtRandomInTurnsUndone(Undone, AtRandom):
+    pass
 
 
 class Kept(Part):

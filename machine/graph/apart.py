@@ -40,7 +40,7 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
     if found is None:
         return None
     if found.get('outdated'):
-        raise graph.Outdated()
+        raise graph.TooSlow() if found.get('slow') else graph.Outdated()
     return found.get('built')
 
 
@@ -91,6 +91,7 @@ def _connect(path, key, protected):
         message_seal.attach(db, message_seal.Sealer(key))
         db.execute('PRAGMA secure_delete=ON')
     db.execute('PRAGMA foreign_keys=ON')
+    db.execute('PRAGMA synchronous=NORMAL')  # all it writes is made from the messages: no commit waits for the disk (machine/write_turns.py)
     db.isolation_level = None  # graph.build runs its own transaction
     return db
 
@@ -111,7 +112,7 @@ class SlowWrites(logging.Handler):
 
 
 def build(db, request):
-    """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}; or what fill or check asked for."""
+    """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True} (with 'slow' when the disk was why); or what fill or check asked for."""
     from machine.graph import core as graph, fill, follow, held, setup
     if request.get('fill'):
         return {'filled': fill.some(fill.on(db), setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['fill'])}
@@ -133,8 +134,8 @@ def build(db, request):
     try:
         built = graph.build(*what, history=request['history'], lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'),
                             lists=request['lists'])
-    except graph.Outdated:
-        return {'outdated': True}
+    except graph.Outdated as met:
+        return {'outdated': True, **({'slow': True} if isinstance(met, graph.TooSlow) else {})}
     return {'built': built}
 
 
