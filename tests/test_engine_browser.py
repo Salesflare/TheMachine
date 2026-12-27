@@ -26,7 +26,7 @@ from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine import browser_person  # noqa: E402
 from machine.engine import finish, gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_left, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -808,6 +808,29 @@ class Pages(unittest.TestCase):
         self.b.over(well=True)
         self.assertEqual(['/next', '/plain'], self.tabs_left())
         self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+
+    def test_tabs_of_a_lost_run_close_after_a_start(self):
+        for path in ('/plain?read', '/next?read', '/plain?typed', '/plain?in', '/plain?moved'):
+            self.open(path)
+            self.assertFalse(self.b.tab.acted)
+            if path == '/plain?typed':   # by the owner, since
+                self.b.chrome.run(self.b.tab, self.b.tab.main, self.b.tab.session, '() => { document.body.innerHTML = "<input aria-label=Note>"; document.querySelector("input").value = "Ada" }')
+            if path == '/plain?in':
+                self.b.chrome.run(self.b.tab, self.b.tab.main, self.b.tab.session, '() => { document.body.innerHTML = "<input type=password aria-label=Password>" }')
+        tabs = {t.target: t.url for t in self.b.chrome.tabs.values()}
+        moved = next(t for t, url in tabs.items() if url.endswith('moved'))
+        tabs[moved] = self.origin + '/next?before'
+        owners = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next?theirs')
+        self.b.drop()   # the app stopped in the middle
+        with mock.patch.object(browser_start, 'place', lambda config: self.place):
+            self.controlled = True
+            self.assertEqual(0, browser_left.close({}, tabs))
+            self.controlled = None   # can't be told
+            self.assertEqual(0, browser_left.close({}, tabs))
+            self.controlled = False
+            self.assertEqual(2, browser_left.close({}, tabs))
+        self.assertEqual(['/next?theirs', '/plain?in', '/plain?moved', '/plain?typed'], self.tabs_left())
+        self.assertIn(owners, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
 
     def test_what_a_run_ended_on_decides_what_stays(self):
         for done, waits, blocked, says in (('ok', False, False, (False, True)), ('ok', True, False, (False, False)), ('lost', False, False, (False, False)), ('ok', True, True, (True, False))):
