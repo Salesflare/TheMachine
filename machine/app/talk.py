@@ -267,7 +267,7 @@ class TalkApp(TalkSteps):
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'))
+                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
         if name == 'talk_ask_send':
             return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':

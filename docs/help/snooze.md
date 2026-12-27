@@ -14,7 +14,7 @@ On a computer, the menu works from the keyboard: `↑` and `↓` move, Enter pic
 
 The message after it says until when, like "Snoozed until tomorrow 08:00". Snoozed by mistake? **Undo** in it brings the to-do right back.
 
-Snoozes of a day or more land at your "Snoozes land at" time, and work to-dos wait for a work day. Set both in [Work hours](work-hours.md).
+Snoozes of a day or more land at your "Snoozes land at" time, and work to-dos wait for a work day: the menu shows which. Said in words, to Talk, Siri, your Android assistant or an AI app, "tomorrow" is tomorrow, on a weekend too. Set both in [Work hours](work-hours.md).
 
 Or say it in **Ask for changes**, like "remind me about this next Tuesday". A to-do that has to wait for a date also goes under **Coming back later**, with its return time.
 

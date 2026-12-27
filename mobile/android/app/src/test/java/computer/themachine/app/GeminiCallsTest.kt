@@ -218,7 +218,9 @@ class GeminiCallsTest {
     @Test
     fun snoozeAndDoneAreTheAppsDecideWithGeminisId() {
         val (link, calls) = setUp()
-        calls.snooze(todo)
+        assertEquals("Snoozed.", calls.snooze(todo))
+        link.answers["decide"] = GeminiCalls.Answer(200, mapOf("say" to "Snoozed until Sun 27 Dec 09:00."))
+        assertEquals("Snoozed until Sun 27 Dec 09:00.", calls.snooze(todo))
         val snooze = link.asked.last()
         assertEquals("decide", snooze.first)
         assertEquals("snooze", snooze.second["choice"])

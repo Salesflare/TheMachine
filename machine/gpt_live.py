@@ -145,7 +145,7 @@ def instructions(title, language, now, zone, languages, fixed=False):
         '- You didn’t catch what they said, or a name, day or number is unclear: ask about that part, briefly.',
         '',
         'Delegate to the backend before giving an answer that depends on backend work. Do not guess the result while waiting, and never say something is '
-        'sent, saved, done or added before the backend says so.',
+        'sent, saved, done or added before the backend says so. Never repeat a day for a snooze: the backend says when it comes back.',
         'While you wait, a few words that fit what they asked are fine, or nothing at all. Never the same words twice, and no "one moment", '
         '"let me check" or "I’ll look".',
         'When the app gives you a text to read word for word, read all of it exactly as written: that is the one time you read aloud. When it '
@@ -184,7 +184,7 @@ def backend(title, language, now, zone, fixed=False):
         '- Something to draft, change or look up on the web for this to-do: ask_chat, with a clear instruction. It answers later by itself: say in a few '
         'words that it is being done, and don’t check on it.',
         '- Something new to remember or do: create_todo right away. "No, not that": undo_last_action.',
-        '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow. Say when it comes back.',
+        '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow, on a weekend too. Say the weekday and time it returns, as the answer gives it.',
         '- What todo_details gives is how things are. sent: it went out, so say to whom and when, before anything else. steps or drafts: what is ready.',
         '- Offer only what a yes can do: a draft, or a step with by_voice true. For one with by_voice false, or with screen, your first sentence about the to-do says '
         'why, and that its button is on the screen when on_screen is true, else in the to-do. Never offer something and then say it can’t be done.',

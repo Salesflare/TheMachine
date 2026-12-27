@@ -11,7 +11,7 @@ keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt
 
 In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the bar says **Live**, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
 
-It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. Times follow your [Work hours](work-hours.md) time zone.
+It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. "Tomorrow" is tomorrow, on a weekend too, and it says the day the to-do comes back. Times follow your [Work hours](work-hours.md) time zone.
 
 It listens in the app's language and the languages your browser lists. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 

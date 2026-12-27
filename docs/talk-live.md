@@ -489,7 +489,7 @@ for a ready one why a yes can't do it.
 | Linear: status, assignee | yes | the question says it; Undo |
 | Linear: comment, new issue | yes | read out in full, a new issue with its team and assignee; Undo |
 | More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; the same as its button |
-| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action` |
+| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action`. "Tomorrow" is the next day by the clock, on a weekend, a holiday or after midnight too (`snooze_said`), and the voice says the weekday and time it comes back. Buttons still wait for a work day, which they show |
 | Spam and newsletter picks | yes | read back in one question |
 | A last step The Machine takes (submit, pay, book) | screen | see below |
 | A fix to merge | screen | code changes to look through |

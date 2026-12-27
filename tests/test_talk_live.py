@@ -659,6 +659,15 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'not_asked')
         self.assertEqual(len(self.jobs()), 1)
 
+    def test_a_yes_with_a_sound_mark_taken_out_is_asked_again(self):
+        talk_id, _ = self.asked()   # "[music] Yes" from a television: shown as "Yes", judged as the sound it came with
+        self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.', 'sound': True})
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
+        self.assertEqual(self.jobs(), [])
+        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Send this reply to Dana by email?'})
+        self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
+
     def test_the_chat_shows_approved_by_voice_with_undo(self):
         talk_id, _ = self.asked('Yes, send it.')
         approval = self.act('talk_send', {'id': talk_id})['approval_id']

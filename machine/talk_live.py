@@ -96,7 +96,7 @@ SNOOZE_PARAMS = {
     'snooze_until': {'type': 'string', 'description': ('For snooze, at a moment: the owner’s local date and time, like '
                                                        '2026-11-04T09:00, with no offset. "At 9" is the next 9:00 there. Empty when they said how long.')},
     'snooze': {'type': 'string', 'enum': ['', '2h', 'tomorrow', '3d', '1w'],
-               'description': 'For snooze, a preset: "tomorrow" is tomorrow morning, "next week" is 1w.'},
+               'description': 'For snooze, a preset the owner said: "tomorrow" is tomorrow morning, "in three days" 3d, "next week" 1w. Empty when they gave no time.'},
 }
 NONE = {'type': 'object', 'properties': {}, 'additionalProperties': False}
 TOOLS = [
@@ -711,7 +711,7 @@ def time_rules(zone):
     return ['- Times are the owner’s local time in %s: what they say ("in an hour", "at 9", "tomorrow morning") and '
             'what you say back. Never use UTC and never ask which time zone.' % zone,
             '- Snooze for any time they say: "in 20 minutes" or "in an hour" is snooze_minutes, "at 9" or "Friday at '
-            '2" is snooze_until in their local time, "tomorrow morning" is tomorrow. Say when it comes back.']
+            '2" is snooze_until in their local time, "tomorrow morning" is tomorrow, on a weekend too. Say the weekday and time it returns, as the answer gives it.']
 
 
 def instructions(title, language, now_text=None, languages=None, zone=None):
@@ -1320,16 +1320,18 @@ class Talk:
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {k: got[k] for k in ('sdp', 'seconds', 'last') if got.get(k)}
 
-    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None):
+    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None, sound=False):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
         open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer). turn: when the turn it is a
-        piece of began (lines)."""
+        piece of began (lines). sound: a sound mark like [cough] was taken out of it, so it is never a yes (answer)."""
         found = self.get(talk_id)
         text = ' '.join(str(text or '').split())[:LINE_CHARS]
         if role not in ROLES or not text:
             raise OwnerError('Nothing to keep')
         db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at,turn) VALUES(?,?,?,?,?,?)',
                    (subject(found) or '', talk_id, role, text, at, turn if type(turn) is int else None))
+        if sound and role == 'user':
+            found.setdefault('sounds', []).append((at, text))
         if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
@@ -1446,6 +1448,8 @@ class Talk:
         early = status == 'over'   # they answered before the question had ended, and said nothing after it
         judged = status if status != 'over' else 'unclear'
         judged = judged or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else []), *c.get('words', ())])
+        if judged == 'yes' and any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):
+            judged, found['sounds'] = 'unclear', []   # it came with a cough, music or a television's sound: asked again, as with the mark still in it
         if judged != 'no' and len(c['items']) > 1 and NARROWED & set(answer_words(words)):
             found.pop('confirm', None)   # "just that one" of several: a new choice, with a question of its own
             return 'some', None
