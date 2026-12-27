@@ -68,6 +68,7 @@ class Tab:
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
+        self.earlier = False  # an earlier run of this to-do opened it
         self.wrote = None   # a list while its console is read
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
@@ -274,6 +275,22 @@ class Chrome:
                 pass
 
     # --- tabs
+
+    def unsent(self, tab):
+        """{url, left}: the address, and [kind, name] of each field with something typed in it, in any frame, of a sign-in,
+        and of a frame that can't be read ('unread')."""
+        frames, found = self.frames(tab), None
+        for at, frame in enumerate(frames):
+            try:
+                page = self.run(tab, *frame, '() => machine.unsent()', timeout=3)
+            except DialogOpen:
+                raise
+            except Trouble:
+                if not at:
+                    raise
+                page = {'left': [['unread', '']]}
+            found = {**found, 'left': found['left'] + page['left']} if found else page
+        return found
 
     def attach(self, target, name=None):
         for tab in self.tabs.values():

@@ -828,6 +828,16 @@ A to-do whose Do it run has been in the browser for 45 seconds or more, or that 
 - What you filled in on a page meanwhile stays: our own engine leaves those fields as they are, also where the to-do says something else, and its result names the difference.
 - The run doesn't notice clicks and typing in the browser's own window, on the computer it runs on. To take over there, stop the run first. This is the same with OpenClaw and with our own engine (`own_loop_browser`).
 
+### Tabs after a run
+
+On our own engine, a run that ended well leaves one tab it worked in: the last one, as the confirmation. These stay too:
+
+- a tab it was told to keep open;
+- one with something typed that wasn't sent or saved, by the run or by you;
+- one that waits for a sign-in or a code.
+
+When the to-do still needs you, or the run stopped or failed, every tab it worked in stays. Two tabs on the same address never stay, unless both hold something typed. A run never closes a tab it didn't open.
+
 ### Steps that send, pay or delete
 
 On our own engine a run may do several steps in the browser at once. One that can send, pay, book or delete is never among the later ones: the run reads the page as it is by then, and does it as a step of its own. This is a brake besides the approval rules, which stay as they are.

@@ -287,6 +287,29 @@
     setTimeout(() => mine.abort(), 15000);  // longer than click() in browser_chrome.py waits for a frame
   }
 
+  // What was typed or chosen here, by whoever did it, and is still in its field: a page that sent or saved it takes the field away or
+  // empties it. Without a word of what is in it. A sign-in counts while its field waits.
+  const typed = new Map();  // a number: the field, held no longer than the page holds it
+  const wrote = e => { const el = e.composedPath()[0]; if (e.isTrusted && el?.nodeType === 1) keep(el); };
+  function keep(el) {
+    if (el.isContentEditable) while (el.parentElement?.isContentEditable) el = el.parentElement;
+    if (![...typed.values()].some(t => t.deref() === el)) typed.set(typed.size ? Math.max(...typed.keys()) + 1 : 1, new WeakRef(el));
+  }
+  for (const kind of ['input', 'change']) addEventListener(kind, wrote, {capture: true, passive: true});
+  function unsent() {
+    const left = [];
+    for (const [at, held] of typed) {
+      const el = held.deref();
+      if (!el?.isConnected) { typed.delete(at); continue; }
+      const kind = role(el);
+      if (kind === 'searchbox' || el.closest('search,[role=search]')) continue;
+      const box = el.type === 'checkbox' || el.type === 'radio';
+      if (box ? el.checked !== el.defaultChecked : el.isContentEditable ? textOf(el) : el.files ? el.files.length : el.value) left.push([kind, name(el, kind)]);
+    }
+    for (const el of document.querySelectorAll('input[type=password],input[autocomplete~=one-time-code]')) if (visible(el)) left.push(['sign-in', '']);
+    return {url: location.href, left};
+  }
+
   function choose(el, values) {
     const options = [...el.options];
     const picked = values.map(v => options.find(o => clean(o.label) === clean(v)) || options.find(o => o.value === v) || options.find(o => clean(o.label).toLowerCase() === clean(v).toLowerCase()));
@@ -294,6 +317,7 @@
     if (el.multiple) for (const o of options) o.selected = picked.includes(o); else picked[0].selected = true;
     el.dispatchEvent(new Event('input', {bubbles: true, composed: true}));
     el.dispatchEvent(new Event('change', {bubbles: true}));
+    keep(el);
     return '';
   }
 
@@ -305,6 +329,7 @@
       if (el.value !== text) return `this ${el.type} field doesn’t take that value (a date is 2026-01-31, a time 14:30)`;
       el.dispatchEvent(new Event('input', {bubbles: true, composed: true}));
       el.dispatchEvent(new Event('change', {bubbles: true}));
+      keep(el);
       return 'set';
     }
     const field = 'value' in el || el.isContentEditable ? el : el.querySelector('input,textarea,[contenteditable]');
@@ -335,7 +360,7 @@
   const watch = new MutationObserver(list => { changes += list.length; onward(list); });
   watch.observe(document, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-expanded', 'aria-busy', 'open', 'value']});
   globalThis.machine = {
-    read, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
+    read, unsent, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
     find: id => get(id) || again(id),
     requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
       .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
