@@ -23,6 +23,7 @@ REFUSED_DETAILS = {'prompt_too_long': 'The run’s start message was longer than
 # Why a call to the Gateway is `unavailable`, for the service log: fixed codes (preparation-run.mjs), never a text.
 UNAVAILABLE = {'offline', 'timeout', 'refused', 'unconfirmed', 'invalid_request', 'runner_failed', 'runner_timeout', 'other'}
 
+LATE_WAIT = 0.5  # seconds a start still waits, in all, for what it can go without, once it has the rest (OneWait): messages that may be related, email files, its first memory search
 RESERVE = 1000  # kept free under the limit: the note of what was left out
 
 # In the order they go when there is no room: the higher, the sooner.
@@ -63,6 +64,21 @@ def trimmed(build, parts, order, room):
     return text, gone
 
 
+class OneWait:
+    """The seconds a start waits in all for parts it can go without, however many are late: the first may use them up."""
+
+    def __init__(self, seconds):
+        self.left = seconds
+
+    def result(self, part):
+        """What a future found; its TimeoutError when it isn't there within what is left."""
+        begun = time.monotonic()
+        try:
+            return part.result(max(0.0, self.left))
+        finally:
+            self.left -= time.monotonic() - begun
+
+
 class StartMessage:
     """The base (always), then blocks (by rank, when they don't all fit), then the tail (always)."""
 
@@ -72,6 +88,8 @@ class StartMessage:
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
         self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
         self.own = '-'  # how much of the to-do's own messages it holds (prep_reads.own_held)
+        self.late = OneWait(LATE_WAIT)
+        self.reads = {}  # how each part read beside the others went, for the same log line (prep_context.Read)
         self.spans, self.marked = {}, time.monotonic()
 
     def mark(self, name):
@@ -87,6 +105,10 @@ class StartMessage:
         others = sum(self.spans.values()) - sum(s for s, _ in spans)
         spans += [(others, 'others')] if others >= floor else []
         return ','.join(f'{n}:{s:.1f}' for s, n in spans) or '-'
+
+    def read(self):
+        """How the parts read beside the others went, as name:seconds and what each waited on (prep_context.Read.said)."""
+        return ','.join(f'{name}:{read.said()}' for name, read in self.reads.items()) or '-'
 
     def base_room(self):
         return self.limit - RESERVE - len(self.tail) - len(self.last)

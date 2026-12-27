@@ -13,8 +13,8 @@ delete or an exclusion always wins). Else it is read again. What came in since i
 newer messages are always read at the press. In memory only.
 
 Two searches a start doesn't wait for, as on a large mailbox they took longer than all the rest: the one in email files and
-the related messages. Once the other parts are in they get FILES_WAIT and RELATED_WAIT more, then the start goes without
-them and says so, and what they find comes with the run's next read (late_parts)."""
+the related messages. Once the other parts are in they get half a second more (start_message.LATE_WAIT, for both and the
+first memory search together), then the start goes without them and says so, and what they find comes with the run's next read (late_parts)."""
 import collections
 import collections
 import concurrent.futures
@@ -41,11 +41,9 @@ from machine.timing import round_connections
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
 NOTED = frozenset(('rules', 'facts', 'retained'))  # picked by the owner's latest words on the to-do too: read again after new ones
-FILES_WAIT = 0.5       # seconds a start still waits for the search in email files, once it has the rest
 FILES_ONE_TURN = 1.0   # and more for a turn that has no read after its start (one_turn.py)
 FILES_LATE = ('\n\nThe files attached to email are still being searched. What bears on this comes with your next read (email_files). When one may hold '
               'what you need and it isn\'t in there, find its email with events (a query) and read the file with mail_attachment.')
-RELATED_WAIT = 0.5     # the same for the list of messages that may be related, which reads a large mailbox: a late one comes with the run's next read
 RELATED_LATE = ('\n\nMessages that may be related are still being looked up. That list comes with your next read (possibly_related).')
 LATE_READS = frozenset(('status', 'events', 'related', 'read_around', 'filter_messages', 'graph', 'preparation_history', 'slack_read', 'mail_attachment', 'meeting_notes'))
 LATE_AS = {'related': 'possibly_related', 'files': 'email_files'}  # what they are called in that read's answer
@@ -69,13 +67,31 @@ class RelatedLate(Exception):
     """The list of messages that may be related took too long for the start."""
 
 
+LATE = {'files': FilesLate, 'related': RelatedLate}  # the parts a start can go without
+
+
+class Read:
+    """How one part of a start was read, for the service log: seconds, and what it waited on. Never what it holds."""
+
+    def __init__(self, how=''):
+        self.how, self.asked, self.took = how, time.monotonic(), None
+        self.queued = self.joined = self.embedding = 0.0
+        self.failed = ()
+
+    def said(self):
+        """`3.2/embedding:3.0/busy`: read in 3.2 s from when it was asked for, 3.0 of it waiting for a vector that never came. `ahead`: read
+        before the press. `join`: waited for the reading ahead. `queue`: for a free thread. `late`: the start went without it."""
+        waits = ''.join(f'/{name}:{s:.1f}' for name, s in (('queue', self.queued), ('join', self.joined), ('embedding', self.embedding)) if s >= 0.1)
+        return (self.how or ('late' if self.took is None else f'{self.took:.1f}')) + waits + ''.join('/' + f for f in sorted(set(self.failed)))
+
+
 class PrepContextApp:
     ACTIONS = {'todo_ready': 'todo_ready_action'}
     ready_ahead = False  # set by App.serve: only the running service reads ahead
 
     # The start
 
-    def start_memory(self, suggestion_id, budget, pool):
+    def start_memory(self, suggestion_id, budget, pool, start):
         """The memory a start reads (recall, purpose preparation), its slow parts under way already: ready ones as they
         were read, the others in `pool`."""
         memory = recall(self, 'preparation', {'todo': suggestion_id}, budget)
@@ -84,46 +100,47 @@ class PrepContextApp:
         for block in SIDE_BY_SIDE + (('team',) if getattr(self, 'fleet', None) else ()):
             if block in kept:
                 memory.ahead(block, lambda part=kept[block]: part)
+                start.reads[block] = Read('ahead')
             else:
-                part = pool.submit(self._joined, doing[block], memory, block) if block in doing else pool.submit(self._read_part, memory, block)
-                memory.ahead(block, functools.partial(self._files_in_time, part) if block == 'files' else
-                             functools.partial(self._related_in_time, part) if block == 'related' else part.result)
+                read = start.reads[block] = Read()
+                part = pool.submit(self._joined, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read)
+                memory.ahead(block, functools.partial(self._in_time, part, LATE[block], start.late) if block in LATE else part.result)
         return memory
 
     @staticmethod
-    def _read_part(memory, block):
+    def _read_part(memory, block, read):
         # its reads share one connection (opening one reads the whole schema), and it has its own share of the wait for
         # the embedding server
-        with round_connections(), embeddings.preparing():
-            return memory.pick(block)
+        read.queued = time.monotonic() - read.asked - read.joined
+        with round_connections(), embeddings.preparing(), embeddings.watched() as failed:
+            try:
+                return memory.pick(block)
+            finally:
+                read.embedding, read.failed, read.took = embeddings.preparing_took(), failed, time.monotonic() - read.asked
 
     @classmethod
-    def _joined(cls, part, memory, block):
+    def _joined(cls, part, memory, block, read):
         """The part being read ahead when the press came, or read here after all when that failed or takes long."""
+        begun = time.monotonic()
         try:
             found = part.result(JOIN_WAIT)
         except concurrent.futures.TimeoutError:
             found = None
-        return found if found is not None else cls._read_part(memory, block)
+        read.joined = time.monotonic() - begun
+        if found is None:
+            return cls._read_part(memory, block, read)
+        read.took = time.monotonic() - read.asked
+        return found
 
     @staticmethod
-    def _files_in_time(part):
-        """What the search in email files found, or FilesLate when it isn't done in time."""
+    def _in_time(part, late, wait):
+        """What the part found, or `late` (FilesLate, RelatedLate) when it isn't there within what the start still waits (OneWait)."""
         try:
-            return part.result(FILES_WAIT)
+            return wait.result(part)
         except concurrent.futures.TimeoutError:
-            late = FilesLate()
-            late.part = part
-            raise late from None
-
-    @staticmethod
-    def _related_in_time(part):
-        try:
-            return part.result(RELATED_WAIT)
-        except concurrent.futures.TimeoutError:
-            late = RelatedLate()
-            late.part = part
-            raise late from None
+            error = late()
+            error.part = part
+            raise error from None
 
     def related_later(self, job, start, late):
         """The start goes without its related list; the list goes to the run's next read (late_parts)."""

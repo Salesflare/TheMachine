@@ -50,6 +50,7 @@ except ImportError:  # Windows
 
 from machine import message_seal
 from machine import timing
+from machine.config import LOG
 from machine.search import compare_orders, local, word_ranking
 from machine.sources import browser_history
 
@@ -107,6 +108,7 @@ SPECIAL_TOKENS = 16  # room for BOS/EOS and the like the server adds
 # The server restarting (unreachable), busy (timeout), or the service's own queue full (busy): a wait, not a fault.
 WAITS = frozenset({'unreachable', 'timeout', 'busy'})
 SHORT_TURN = 2  # texts of background work in one request to a server that searches use too
+HELD_LONG = 1.0  # seconds a request to the server takes before the service log says whose it was
 TURN_WAIT = 600  # seconds background work waits for its turn in the queue before it gives up (busy)
 PREPARATION_WAIT = 3.0  # shared by all embedding batches in one preparation start, including time in the queue
 PREPARATION_COOLDOWN = 30.0
@@ -135,6 +137,16 @@ def waiting(error):
     return isinstance(error, EmbeddingError) and str(error) in WAITS
 
 
+class Waited(Exception):
+    """A turn did not come in time."""
+
+
+def asker():
+    """Who asks, for the service log: a start, background work or a search, and the thread it runs on (the code's own names)."""
+    kind = 'background' if getattr(LANE, 'background', False) else 'start' if getattr(LANE, 'preparation', None) is not None else 'search'
+    return kind + '/' + (re.sub(r'[^a-z]+', '-', threading.current_thread().name.lower()).strip('-') or '-')
+
+
 class Turns:
     """One request at a time to the embedding server from all of the service's threads, a search first: on a small
     server parallel requests only share its cores and each takes longer. Background work (foreground=False) waits
@@ -143,11 +155,32 @@ class Turns:
     def __init__(self):
         self.ready = threading.Condition()
         self.busy, self.searches = False, 0
+        self.holder = ('-', 0, 0, 0.0)  # who has the server now: (asker, texts, characters, since)
 
     @contextlib.contextmanager
-    def turn(self, foreground, timeout):
+    def turn(self, foreground, timeout, texts=()):
         """Seconds left of `timeout` once it is this caller's turn (a search's wait counts; background work's does
-        not). EmbeddingError('busy') when the turn did not come in time."""
+        not). EmbeddingError('busy') when the turn did not come in time. A search that waited in vain, and a request
+        that took HELD_LONG, leave a line in the service log: who, how many texts and seconds, never a text."""
+        came = time.monotonic()
+        try:
+            with self._turn(foreground, timeout) as left:
+                self.holder = (asker(), len(texts), sum(map(len, texts)), time.monotonic())
+                try:
+                    yield left
+                finally:
+                    (who, count, size, since), waits = self.holder, self.searches
+                    if (took := time.monotonic() - since) >= HELD_LONG and (foreground or waits):
+                        LOG.info('embedding request took=%.1fs by=%s texts=%d chars=%d searches_waiting=%d', took, who, count, size, waits)
+                    self.holder = ('-', 0, 0, 0.0)
+        except Waited:
+            who, count, size, since = self.holder
+            LOG.info('embedding wait in vain waited=%.1fs by=%s behind=%s running=%.1fs texts=%d chars=%d', time.monotonic() - came, asker(), who,
+                     time.monotonic() - since if since else 0, count, size)
+            raise EmbeddingError('busy') from None
+
+    @contextlib.contextmanager
+    def _turn(self, foreground, timeout):
         deadline = None  # the clock is read only when there is a wait
         with self.ready:
             self.searches += foreground
@@ -156,7 +189,7 @@ class Turns:
                     clock = time.monotonic()
                     deadline = deadline or clock + (timeout if foreground else TURN_WAIT)
                     if clock >= deadline:
-                        raise EmbeddingError('busy')
+                        raise Waited
                     self.ready.wait(deadline - clock)
                 self.busy = True
             finally:
@@ -165,7 +198,7 @@ class Turns:
         try:
             left = deadline - time.monotonic() if foreground and deadline is not None else timeout
             if left <= 0:
-                raise EmbeddingError('busy')
+                raise Waited
             yield left
         finally:
             with self.ready:
@@ -484,6 +517,12 @@ def preparing():
         LANE.preparation = before
 
 
+def preparing_took():
+    """The seconds of this start's part (preparing) that went to waiting for vectors so far."""
+    left = getattr(LANE, 'preparation', None)
+    return 0.0 if left is None else PREPARATION_WAIT - left
+
+
 def preparation_vectors(settings, texts, timeout, foreground):
     global _PREPARATION_FAILURE
     key = (settings.get('url') or settings['program'], settings.get('model', ''))
@@ -502,7 +541,7 @@ def preparation_vectors(settings, texts, timeout, foreground):
             left = deadline - time.monotonic()
             if left <= 0:
                 raise EmbeddingError('preparation_budget')
-            with TURNS.turn(foreground, left) as room:
+            with TURNS.turn(foreground, left, group) as room:
                 available()  # another prep may have failed while this one waited in the queue
                 try:
                     raw += request(settings, group, room)
@@ -580,8 +619,9 @@ def _embed(settings, texts, timeout):
         few = len(texts) or 1 if foreground or settings.get('program') else SHORT_TURN
         for group in batches(texts, settings):
             for at in range(0, len(group), few):
-                with turns.turn(foreground, timeout) as left:
-                    raw += request(settings, group[at:at + few], left)
+                part = group[at:at + few]
+                with turns.turn(foreground, timeout, part) as left:
+                    raw += request(settings, part, left)
     result = []
     for vector in raw:
         if len(vector) < dims:
