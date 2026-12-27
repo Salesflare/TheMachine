@@ -1,4 +1,116 @@
 {
+ "2026-12-26": {
+  "added": [
+   {
+    "text": "Adding instructions to running to-dos is available on the page, but off by default",
+    "refs": [
+     "o3932",
+     "o3931",
+     "o3928"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Running to-dos receive every new message in order, with its reply and files",
+    "refs": [
+     "o3928"
+    ]
+   },
+   {
+    "text": "Meeting briefings keep their content when messages arrive and leave personal to-dos out",
+    "refs": [
+     "o3925",
+     "o3928"
+    ]
+   },
+   {
+    "text": "Meeting briefings get priority so they can arrive before the meeting",
+    "refs": [
+     "o3924"
+    ]
+   },
+   {
+    "text": "Do it starts faster, and drafts appear as they are written",
+    "refs": [
+     "o3924",
+     "o3917"
+    ]
+   },
+   {
+    "text": "Answers follow the language used in writing notes, even when the dashboard uses another language",
+    "refs": [
+     "o3922"
+    ]
+   },
+   {
+    "text": "To-do cards are easier to scan on phones and computers",
+    "refs": [
+     "o3922"
+    ]
+   },
+   {
+    "text": "Meeting practice gives clearer next steps and faster replies; it remains off by default",
+    "refs": [
+     "o3928",
+     "o3925"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Clicks inside embedded forms no longer repeat after a delay",
+    "refs": [
+     "o3931"
+    ]
+   },
+   {
+    "text": "Stopped runs no longer show pages they opened as unresponsive",
+    "refs": [
+     "o3931"
+    ]
+   },
+   {
+    "text": "Ready drafts stay intact when a to-do changes, including when several are ready",
+    "refs": [
+     "o3922"
+    ]
+   },
+   {
+    "text": "A preference for one to-do no longer becomes a rule for every to-do",
+    "refs": [
+     "o3922"
+    ]
+   },
+   {
+    "text": "Planned steps no longer appear completed",
+    "refs": [
+     "o3917"
+    ]
+   },
+   {
+    "text": "Sensitive browser actions only happen on pages the to-do has just checked",
+    "refs": [
+     "o3917"
+    ]
+   },
+   {
+    "text": "Practice feedback no longer disappears because of minor punctuation differences",
+    "refs": [
+     "o3925"
+    ]
+   },
+   {
+    "text": "Briefing labels in French and Chinese no longer appear fully bold",
+    "refs": [
+     "o3925"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "a74514f816e7e5b46a0c06aa6b4a23b3c6aa6d4b",
+  "release": "release-20261226-1957"
+ },
  "2026-12-25": {
   "added": [
    {
@@ -123,7 +235,7 @@
   ],
   "cloud": true,
   "last": "a3cef4c7a5112ef04beb6ebc91abfac3114a0f9e",
-  "release": null
+  "release": "release-20261226-0518"
  },
  "2026-12-24": {
   "added": [
