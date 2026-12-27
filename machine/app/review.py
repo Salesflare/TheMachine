@@ -1028,15 +1028,16 @@ class ReviewApp:
                            (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
                     notes.append(lambda: self.review_loop_noted('unfinished', f'review end ok, not closed: {cause}', 'review_end'))
+                if status == 'error' and (error == 'usage_limited' or self.chatgpt_waits()):
+                    # Tried again now and then until the plan has room: the last row says so, not one for each try
+                    db.execute("""DELETE FROM review_runs WHERE status='error' AND error=? AND run_id!=? AND finished_at>
+                                  coalesce((SELECT max(finished_at) FROM review_runs WHERE status!='error' OR error!=?),'')""", (named, run['run_id'], named))
                 if resumed:
                     notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':
                     # The plan's usage limit: an expected state, not an error. Its batch goes back (above) and the next
                     # review waits for the reset (note_usage_limit, background_pause), like the rest of the background work.
                     notes.append(lambda: LOG.info('review paused for the usage limit'))
-                    # Tried again now and then until the plan has room: one row says so, the last one, not one for each try
-                    db.execute("""DELETE FROM review_runs WHERE status='error' AND error='usage_limited' AND run_id!=? AND finished_at>
-                                  coalesce((SELECT max(finished_at) FROM review_runs WHERE status!='error' OR error!='usage_limited'),'')""", (run['run_id'],))
                 elif error:
                     # The error reports: its error code with its reason, and its phase with what follows, all from fixed
                     # lists (machine/error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing

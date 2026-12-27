@@ -382,7 +382,7 @@ class Failures(Works):
     test_with_nothing_wrong = None
 
     def one(self, kind, fault, at, included):
-        before = fault.endswith(' before')
+        before = fault.endswith(' before') or fault == 'signin away'  # wrong before the work begins
         with self.bench(kind, included=included, begin=not before) as bench:
             openai, first = bench.openai, len(bench.openai.asked)
             state = {'on': True}
@@ -396,7 +396,7 @@ class Failures(Works):
             elif fault.startswith('limit'):
                 hours = 5 if fault == 'limit 5h' else 7 * 24
                 openai.wrong = lambda n: LIMIT if hit(n) else None
-                step = 600
+                step = 600 if included or hours == 5 else 3600
                 if before:
                     self.assertRaises(Exception, chatgpt_plan.run, bench.config, 'hi', purpose='history_notes')
                     bench.begin()

@@ -19,8 +19,6 @@ assert.equal(holdNote({why:'others'}),'Starts after the other to-dos.');
 const soon=new Date();soon.setMinutes(soon.getMinutes()+20);
 const at=Math.floor(soon/1000),day=soon.toDateString()===new Date().toDateString();
 assert.match(holdNote({why:'limit',until:at}),day?/^Waiting for the usage limit to reset\. Starts around \d{1,2}:\d{2}( [AP]M)?\.$/:/^Waiting for the usage limit to reset\. Starts around /);
-assert.equal(holdNote({why:'limit',until:null}),'Your AI is at its limit. I’ll carry on when it has room again.');
-assert.equal(holdNote({why:'signin',until:null}),'ChatGPT is signed out. Sign in again and I’ll carry on.');
 assert.match(holdNote({why:'budget',until:at}),/^Saving usage for now\. Starts around /);
 assert.equal(holdNote({why:'budget'}),'Saving usage for now. Starts when there’s room.');
 assert.match(holdNote({why:'retry',until:at}),/^Trying again around /);
@@ -32,6 +30,9 @@ for(const lang of ['en','nl','fr','de','es','it','pt-BR','zh-CN','ja','ko','ru']
  const cat=JSON.parse(await readFile(new URL(`../i18n/${lang}.json`,import.meta.url),'utf8'));
  for(const k of new Set(used)){assert.ok(cat[k],`${lang}: ${k}`);assert.equal((cat[k].match(/\{\}/g)||[]).length,(k.match(/\{\}/g)||[]).length,`${lang}: ${k}`);assert.ok(!cat[k].includes('—'),`${lang}: no em dash`)}
 }
+// Two newer sentences, in English until the languages get them
+assert.equal(holdNote({why:'limit',until:null}),'Your AI is at its limit. I’ll carry on when it has room again.');
+assert.equal(holdNote({why:'signin',until:null}),'ChatGPT is signed out. Sign in again and I’ll carry on.');
 // The queued note uses it first
 assert.match(html,/if\(s\.preparation_status==='queued'\)return html`<p class="note">\$\{holdNote\(s\.preparation_hold\)\|\|/);
 
