@@ -35,6 +35,7 @@ from machine.browser import (
     same_site,
     signin_link,
     TAB_LOOK,
+    same_browser,
     task_page,
 )
 from machine.cards import (
@@ -909,13 +910,13 @@ class ViewsStore(ConversationStore):
             except (browser_login.browser_cdp.CdpError,OSError,TypeError,AttributeError,ValueError):
                 tabs=[]
             look.update(at=time.monotonic(),base=base,tabs=tabs)
-        mine=page.get('target') and urllib.parse.urlsplit(base).port==page.get('port')
+        mine=page.get('target') and same_browser(base,page.get('port'))
         return any(mine and t['id']==page['target'] or t['url']==page['url'] for t in look['tabs'])
 
     def task_pages(self, db, suggestion_id):
-        """task_page, kept per run and number of steps: a finished run's steps don't change, and every card refresh asks."""
+        """task_page, kept per run, its state and number of steps and answers: a finished run's steps don't change, and every card refresh asks."""
         try:
-            key=db.execute("SELECT p.job_id,(SELECT count(*) FROM preparation_calls c WHERE c.job_id=p.job_id),(SELECT count(*) FROM preparation_runs r WHERE r.suggestion_id=p.suggestion_id) "
+            key=db.execute("SELECT p.job_id,(SELECT status||coalesce(finished_at,'') FROM preparation_runs r WHERE r.job_id=p.job_id),(SELECT count(*) FROM preparation_calls c WHERE c.job_id=p.job_id),(SELECT count(finished_at) FROM preparation_calls c WHERE c.job_id=p.job_id),(SELECT count(*) FROM preparation_runs r WHERE r.suggestion_id=p.suggestion_id) "
                            "FROM preparations p WHERE p.suggestion_id=?",(suggestion_id,)).fetchone()
         except sqlite3.OperationalError:
             return None
