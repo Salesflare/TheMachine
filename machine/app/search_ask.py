@@ -276,6 +276,15 @@ class SearchAskApp:
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
 
+    def search_ask_whole(self, question, plan, area, days=None, hits=None, only=None):
+        """What the search finds for the question as they typed it and, in turn, for its subject alone with the words the first turn
+        gave in other languages: a subject taken too narrowly, or a message in another language, never costs the best match."""
+        about = plan.get('about') or ''
+        rows = self.search_ask_rows(question, area, days, None if about else hits, only)
+        if not about:
+            return rows
+        return self.search_ask_fused(rows, self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, hits, only))[:FOUND]
+
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
         """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
         match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts).
@@ -796,9 +805,7 @@ class SearchAskApp:
         def theirs(rows):
             return [r for r in rows if not mine(_meta(r)) and not imitating & {a for _, a in graph.addresses(_meta(r).get('from'))[:1]} and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
-        rows = self.search_ask_rows(question, area, days, hits, only)
-        if about:  # and its subject alone, with the words the first turn gave in other languages: the messages may not be in the question's
-            rows = self.search_ask_fused(rows, self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, None, only))[:FOUND]
+        rows = self.search_ask_whole(question, plan, area, days, hits, only)
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
@@ -959,7 +966,7 @@ class SearchAskApp:
             with compare_orders.question(embeddings.settings(self.config)) as orders:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
                 if scope is None:
-                    rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
+                    rows = self.search_ask_whole(question, read or {}, area, hits=hits)
                 if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown'}):
                     rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]))
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
