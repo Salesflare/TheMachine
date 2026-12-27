@@ -89,6 +89,12 @@ The Wear OS watch face shows the date, the ring numbers and labels and the batte
 
 The Wear OS watch face shows the time and the to-do count in Nunito by The Nunito Project Authors, as fixed-weight instances of the variable font cut down to the characters they show (`mobile/android/watchface/src/main/res/font/machine_time.ttf` and `machine_round.ttf`). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Nunito-OFL.txt](brand/fonts/Nunito-OFL.txt).
 
+## Unicode CLDR
+
+The currency names in `machine/admin/currency_names.json` come from the Unicode Common Locale Data Repository
+([cldr-json](https://github.com/unicode-org/cldr-json) 49.1.0), made by `scripts/currency_names.py`, under the
+[Unicode License v3](https://www.unicode.org/license.txt). Copyright © 1991-2026 Unicode, Inc.
+
 ## Simple Icons
 
 The one-color source marks in the dashboard's rows (a to-do's source, the last check, search, timelines) are separate files in `dashboard/logos/mono/`, most of them paths from [Simple Icons](https://simpleicons.org)

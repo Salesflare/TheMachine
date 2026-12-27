@@ -8,7 +8,7 @@ What it says (prompt, parse): one small model call reads a few mails at once and
 against the mail, and a number, an amount, a day or a name that isn't there is left out. A mail can hold several papers.
 
 Tables (machine/admin owns them), all sealed where they hold words:
-- admin_queue: mail waiting for the model, ids only (`sure` 0: for the first question, sieve.py); admin_state: how far collect came, the day's calls, what to work out again.
+- admin_queue: mail waiting for the model, ids only (`sure` 0: for the first question, sieve.py; 2: a parcel's, read first); admin_state: how far collect came, the day's calls, what to work out again.
 - admin_papers: one row per paper, `said` its fields. admin_refs: what finds a paper again (its supplier, its tracking
   numbers, its words), as hashes.
 - admin_buys, admin_contracts and admin_uses: worked out from the papers (rows.py), and which messages each row rests on.
@@ -74,6 +74,7 @@ TRIGGERS = (
 )
 
 LOOK_DAYS = 400     # how far back held mail is read: thirteen months, so a yearly contract shows twice
+NEAR_DAYS = 60      # and the part that is read first: what is on its way, can still go back or was just bought
 MAILS = 6           # mails one call reads
 CALLS_DAY = 12      # calls a day at most, new and older mail together: thirteen months take weeks, never a burst
 CALLS_ALL = 1500    # and for the held mail of those thirteen months together, the first questions about it too
@@ -218,12 +219,12 @@ def _files(db, event_id):
 
 
 def pending(db, stamp, of, limit=MAILS):
-    """(the mails for the next call, newest first: [{id, account, kind, at, title, sender, site, text, file}]; the copies
+    """(the mails for the next call, a parcel's first and then the newest: [{id, account, kind, at, title, sender, site, text, file}]; the copies
     among the newest: [(id, the message read before)]). One whose file is still to be read waits for it a day at most. A
     copy is passed only once the first was read; the first of two that both wait goes alone. of: areas()."""
     out, copies, seen, hour = [], [], set(), later(stamp, -FILE_WAIT)
     for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.sure=1 AND q.tries<? ORDER BY q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
+                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
         if not file and attachment_passages.listed(meta) and r['since'] > hour:
@@ -343,6 +344,11 @@ def checked(x, m, said, owner=''):
     currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), (owner, x.get('billed')))
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
     p['total'] = said.money(total, refs) if currency else None
+    if not p['total']:  # its currency may only be there as a name, which the model may have put behind the amount
+        behind = re.fullmatch(r'([\d.,\s]*\d)\s*([^\d\s][^\d]{0,40})', str(total or '').strip())
+        found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
+        if found and currency in (None, found[1]):
+            p['total'], currency = found
     p['currency'] = currency
     p['items'] = _items(x.get('items'), said, currency)
     p['parcels'] = _parcels(x, m, said, sent)

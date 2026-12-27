@@ -1,9 +1,12 @@
 """Whether a mail really says it: the amounts, numbers, days and names the small model read, held against the mail's own
 text, in any language. What isn't there is left out, never guessed."""
 import datetime as dt
+import functools
+import json
 import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 # What a currency looks like in a mail besides its code. A sign several countries share stands for each of them.
 SIGNS = {
@@ -33,6 +36,18 @@ _WORD = re.compile(r'[^\W_]+')
 _BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
 _BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
 _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
+
+
+@functools.lru_cache(maxsize=1)
+def _names():
+    """({a currency's name or own sign: its code}, what stands right before an amount, right after it). Names from CLDR in the
+    app's languages and those of the countries that pay with it (scripts/currency_names.py); one that several currencies
+    share ("dirham", "krone") isn't there, nor is a sign that several do."""
+    held = json.loads((Path(__file__).parent / 'currency_names.json').read_text(encoding='utf-8'))
+    of = {name: code for code, names in held.items() for name in names}
+    of |= {plain(sign).casefold().rstrip('.'): codes for sign, codes in SIGNS.items() if sign not in SHARED} | {code.casefold(): code for code in {*held, *CODES}}
+    each = '|'.join(re.escape(x) for x in sorted(of, key=len, reverse=True))
+    return of, re.compile(rf'(?<![^\W\d_])({each})[\s.:]{{0,2}}$'), re.compile(rf'^[\s.]{{0,2}}({each})(?![^\W\d_])')
 
 
 def tells(line):
@@ -176,6 +191,26 @@ class Text:
             if len(there) == 1:
                 return there.pop()
         return sign
+
+    def named(self, value, code, refs=()):
+        """(the amount, its currency) when the mail has it with the currency's name or own sign right beside it ("1.590
+        baht"), the same one wherever it does, and `code` (the model's word for it) isn't another currency's; else None."""
+        value = self.amount(value)
+        if value is None:
+            return None
+        of, before, after = _names()
+        refs, code, beside = {bare(r) for r in refs if r}, plain(code).casefold().rstrip('.'), set()
+        for line in (line.casefold() for line in self.lines):
+            for m in (m for pattern in (_NUMBER, _PLAIN) for m in pattern.finditer(line)):
+                if Decimal(value) not in _values(m.group()) or bare(m.group()) in refs:
+                    continue
+                first = before.search(line[:m.start()])
+                if first and re.search(r'\d[\s.]{0,2}$', line[:first.start()]):
+                    first = None  # it belongs to the amount before it
+                beside |= {of[x[1]] for x in (first, after.search(line[m.end():])) if x}
+        if len(beside) != 1 or of.get(code, next(iter(beside))) not in beside or code.upper() in SHARED:
+            return None
+        return value, beside.pop()
 
     def _sign(self, sign):
         if sign == '$':  # not the end of "US$" or "R$"

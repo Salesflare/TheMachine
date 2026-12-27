@@ -92,26 +92,39 @@ def judge(db, r, said):
     return 'ask' if found or program or r['id'] in said else None
 
 
-def look(db, since, limit=BATCH):
-    """(the new cursors, [(id, its day, 1 to read or 0 to ask)]): new ones up from the newest seen, and when there are none,
-    the held ones down from there. The slow part, outside a write."""
+def _parcel(r):
+    """Whether a mail that goes to the reader is about a parcel, going by who sent it or a tracking number in it."""
+    _, address = mail_cleanup.sender(first_pass.meta(r))
+    return bool(carriers.site_of(papers._site(address))) or carriers.tells(f"{r['title']}\n{str(r['body'] or '')[:2000]}")
+
+
+def look(db, since, limit=BATCH, near='', accounts=()):
+    """(the new cursors, [(id, its day, 0 to ask, 1 to read, 2 to read first)]): new ones up from the newest seen; when there
+    are none, the held ones of these accounts since `near`, the newest first; then all others down by id, which is not by day
+    after an import. A parcel's since `near` is read first. The slow part, outside a write."""
     state = papers.state
     top, bottom = state(db, 'top'), state(db, 'bottom')
     want = json.dumps([*papers.MAIL_KINDS, *papers.NOTICE_KINDS])
     if not top:  # the first round: from here up is new, from here down is held
         top = bottom = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0] + 1
-    top, bottom, found = int(top), int(bottom or 0), []
+    top, bottom, found, reached = int(top), int(bottom or 0), [], None
     rows = db.execute(_ROWS + 'id>=? AND ' + _OF + ' LIMIT ?', (top, want, limit)).fetchall()
     if rows:
         top = rows[-1]['id'] + 1
+    elif near and accounts and (past := state(db, 'near')) != 'done':
+        day, _, event = past.partition(' ')
+        ids = db.execute('SELECT occurred_at,id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND (occurred_at,id)<(?,?) '
+                         'ORDER BY occurred_at DESC,id DESC LIMIT ?', (json.dumps(list(accounts)), near, day or '9999', int(event or 0), limit)).fetchall()
+        rows = db.execute(_ROWS + 'id IN (SELECT value FROM json_each(?)) AND ' + _OF, (json.dumps([r['id'] for r in ids]), want)).fetchall()
+        reached = f"{ids[-1]['occurred_at']} {ids[-1]['id']}" if len(ids) == limit else 'done'
     elif bottom > 1:
         rows = db.execute(_ROWS + 'id<? AND ' + _OF + ' DESC LIMIT ?', (bottom, want, limit)).fetchall()
         bottom = rows[-1]['id'] if len(rows) == limit else 1
     recent = [r for r in rows if r['occurred_at'] >= since]
     if recent:
         said = called(db, [r['id'] for r in recent])
-        found = [(r['id'], r['occurred_at'], int(way == 'read')) for r in recent if (way := judge(db, r, said))]
-    return {'top': top, 'bottom': bottom}, found
+        found = [(r['id'], r['occurred_at'], (1 + bool(near and r['occurred_at'] >= near and _parcel(r))) if way == 'read' else 0) for r in recent if (way := judge(db, r, said))]
+    return {'top': top, 'bottom': bottom, **({'near': reached} if reached else {})}, found
 
 
 def collect(db, looked, stamp):

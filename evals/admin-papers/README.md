@@ -80,3 +80,10 @@ What each step lost and let through on the fourth set (`machine/admin/sieve.py`)
 
 Replies kept with `--out` can be scored again (`--again`) as long as the sieve and the prompt are the same: another
 sieve puts other mails in a call.
+
+## After the fourth set
+
+Currencies written as a word (`machine/admin/currency_names.json`) were added after that run, for the totals it left empty, so the
+fourth set says nothing new about them. Without a new call, all kept replies of the four sets (501 papers) were parsed before and
+after: eight empty totals of the fourth set got their amount and currency, four on each model and all as wanted, the prices beside
+three of the four came along, and no other field changed. A name that several currencies share ("ریال", "درهم" alone) stays empty.

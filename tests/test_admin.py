@@ -200,6 +200,27 @@ class Admin(unittest.TestCase):
                 sieve.collect(db, sieve.look(db, '2025-05-16'), NOW)
             self.assertEqual(sorted(r[0] for r in db.execute('SELECT event_id FROM admin_queue')), waits)
 
+    def test_the_newest_two_months_are_looked_at_and_read_first(self):
+        """Ids are not by day after an import: an old mail may have the highest one."""
+        order = self.mail('Order 5551', 'Total €20.00', on='2026-06-18')
+        parcel = self.mail('Uw pakket', 'Pakket JJD000390007812345678', sender='DHL <info@dhl.com>', on='2026-05-20')
+        old = [self.mail('Your parcel', f'Parcel JJD00039000781234567{n}', sender='DHL <info@dhl.com>', on='2026-01-10') for n in range(4)]
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+
+            def look():
+                sieve.collect(db, sieve.look(db, '2025-05-16', 2, '2026-04-21', ['home', 'work']), NOW)
+                return {r[0]: r[1] for r in db.execute('SELECT event_id,sure FROM admin_queue')}
+            self.assertEqual(look(), {order: 0, parcel: 2})
+            db.execute('UPDATE admin_queue SET sure=1')  # the first question said yes
+            db.execute('UPDATE admin_queue SET sure=2 WHERE event_id=?', (parcel,))
+            for _ in range(5):
+                held = look()
+            self.assertEqual(held, {order: 1, parcel: 2, **dict.fromkeys(old, 1)})
+            mails, _ = papers.pending(db, NOW, {})
+            self.assertEqual([m['id'] for m in mails][:2], [parcel, order])
+            self.assertEqual(papers.state(db, 'near'), 'done')
+
     def test_an_amount_with_its_currency_in_one_field_and_a_day_alone_count(self):
         self.mail('Order 5551 confirmed', 'Order 5551 total GBP 1,020.00, arrives 21 June', {'role': 'order', 'supplier': 'Brightshop', 'order': '5551', 'total': '1020.00 GBP', 'parcels': [{'expected': '2026-06-21'}]})
         self.read()
@@ -227,6 +248,20 @@ class Admin(unittest.TestCase):
                 ('Total $24.00', '$', 'Toronto, Canada', '$'),  # not in the mail
                 ('Total R$ 24,00', 'BRL', '', 'BRL'), ('Total 24,00 €', '', '', 'EUR'), ('Total £24.00', 'USD', '', None), ('Total 24.00', 'USD', '', None)):
             self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',)), want, (body, model, seller))
+
+    def test_a_currency_written_as_a_name_counts_beside_its_amount(self):
+        for body, value, model, want in (
+                ('รวมทั้งสิ้น 1,590.00 บาท', '1590.00', 'THB', ('1590.00', 'THB')), ('Total: 1,590 baht', '1590', 'baht', ('1590.00', 'THB')),
+                ('المجموع: ١٬٢٥٠٫٠٠ درهم إماراتي', '1250.00', 'درهم إماراتي', ('1250.00', 'AED')), ('Totaal 1.250,00 VAE-dirham', '1250.00', '', ('1250.00', 'AED')),
+                ('Платено: 23,47 € (45,90 лв.)', '23.47', '€', ('23.47', 'EUR')), ('Платено: 23,47 € (45,90 лв.)', '45.90', '', ('45.90', 'BGN')), ('Итого 4 990 рублей', '4990', '', None),
+                ('Total: 1,250.00 dirham', '1250.00', 'AED', None),  # the Emirates' or Morocco's
+                ('Total: 1,590 baht', '1590', 'USD', None), ('Total 1,590. All prices in baht', '1590', 'THB', None),  # not beside it
+                ('Fee 20 baht 1590', '1590', '', None), ('Total 1590 baht or 1590 yen', '1590', '', None), ('Order 1590 baht', '1590', '', None),
+                ('You bought 1590 real tickets', '1590', 'USD', None), ('Total 12,500 dinar', '12.500', 'KWD', None)):
+            self.assertEqual(checks.Text(body).named(value, model, ['1590'] if 'Order' in body else ()), want, (body, value, model))
+        self.mail('Order 5551 confirmed', 'Order 5551 total 1,590.00 baht', {'role': 'order', 'supplier': 'Brightshop', 'order': '5551', 'total': '1590.00 baht'})
+        self.read()
+        self.assertEqual((self.buys()[0]['total'], self.buys()[0]['currency']), ('1590.00', 'THB'))
 
     def test_an_unclear_dollar_is_never_added_to_usd(self):
         for n, (body, currency) in enumerate((('total USD 10.00', 'USD'), ('total $24.00', 'USD'), ('total $6.00', '$'))):

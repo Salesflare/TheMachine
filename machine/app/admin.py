@@ -43,10 +43,10 @@ class AdminApp:
             return False
         stamp = now()
         today = stamp[:10]
-        since = (dt.date.fromisoformat(today) - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
+        since, near = ((dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat() for days in (papers.LOOK_DAYS, papers.NEAR_DAYS))
         try:
             with self.store.connect() as db:
-                looked = sieve.look(db, since)  # up to 2,000 messages: before the write lock
+                looked = sieve.look(db, since, near=near, accounts=[a['id'] for a in self.config.get('accounts') or []])  # up to 2,000 messages: before the write lock
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.collect(db, looked, stamp)
