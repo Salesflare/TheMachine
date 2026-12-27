@@ -58,7 +58,7 @@ async function aiSheet(p,{have,from}={}){if(p==='chatgpt'&&state.chatgpt_own?.de
  delete d.dataset.shown;asDraw();if(!d.open)d.showModal();
  if(have)return;if(p==='own')return asOwnPoll(s);
  await asFirst(s)}
-// Codex by a link asks for one press first: on a hosted Machine a start also picks where coding to-dos run.
+// Codex by a link asks for one press first: once it is finished, their coding to-dos run on that Machine.
 // One that is going, or that got done since the sheet was opened, is followed; anything else starts anew. One that ran out
 // while the app was away says so, with one button for a new one
 async function asFirst(s){const v=await asAsk(s,null,true);if(aiSi!==s||s.gone)return;
@@ -101,7 +101,8 @@ addEventListener('offline',()=>{const s=aiSi;if(s&&s.p!=='own'&&!s.say){s.off=tr
 function asDone(s){if(s.p==='codex'){asKept(null);if(lazyIn('connections')){connectList=null;if($('#connect-add')?.offsetParent)connectAdd(true)}return}
  if(s.test!==s.v.at){s.test=s.v.at;asTest(s)}}
 async function asTest(s,again){s.say=null;s.asked=Date.now();asDraw();
- try{state.ai_test=(await asSoon(sharePost('ai_test',{at:s.test,name:AS_NAME[s.p],...again?{again:true}:{}}))).ai_test;if(!state.ai_test)s.say='included'}catch(e){errCaught(e)}  // the Machine starts again after a sign-in: asked again below
+ try{state.ai_test=(await asSoon(sharePost('ai_test',{at:s.test,name:AS_NAME[s.p],...again?{again:true}:{}}))).ai_test;
+  if(!state.ai_test)return await lazyPart('aiswitch').then(()=>asIncluded(s))}catch(e){errCaught(e)}  // Included AI does the work: nothing to ask theirs. An error: the Machine starts again after a sign-in, asked again below
  asTestPoll(s)}
 function asTestPoll(s){clearTimeout(s.timer);if(aiSi!==s)return;const r=state.ai_test?.at===s.test?state.ai_test:null;
  if(!s.say&&r&&!['starting','testing'].includes(r.state))s.say=r.state==='failed'?r.why||'timeout':r.state;asDraw();
@@ -122,13 +123,13 @@ const asDown=go=>html`<p class="as-off" role="status">${state.manage_url?t('Can�
 function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${asLink('stop',t('Not now'))}</div>`;
  if(s.p==='own')return asOwn();
  if(s.down&&!/code|link/.test(v.state))return html`${asDown(asGo)}${later}`;
+ if(s.pick)return s.pick();
  if(s.test||v.state==='done'){
   if(s.p==='codex')return html`<p role="status">${t('Codex is signed in. Hand a coding to-do to Codex to use it.')}</p>${asGo('close',t('Done'))}`;
-  const say={works:t('It works. Your {} is doing the work.',n),limit:t('Your sign-in works. Only its limit is reached.'),included:t('Signed in. Your {} takes over from Included AI by itself.',n)}[s.say];
-  if(say)return html`<p role="status">${say}</p>${asGo('close',t('Done'))}`;
+  if(/works|limit/.test(s.say))return html`<p role="status">${s.say==='works'?t('It works. Your {} is doing the work.',n):t('Your sign-in works. Only its limit is reached.')}</p>${asGo('close',t('Done'))}`;
   if(s.say)return html`<p role="status">${s.say==='auth'?t('Your sign-in didn’t work.'):s.say==='billing'?t('Your AI is at its usage limit.'):t('Signed in, but {} didn’t answer.',n)}</p>${s.say==='auth'?asGo('start',t('Sign in again')):asGo('test',t('Try again'))}`;
   return asWait(t('Signed in. Asking {} a short question. This can take a minute.',n))}
- if(v.state==='code'&&AS_PAGE.code.test(v.url||''))return html`<p>${t('Enter this code at OpenAI. The button copies it.')}</p><div class="as-code" translate="no">${v.code}</div><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Copy code and open OpenAI')}</a>${s.opened&&!s.off?asWait(t('Waiting for OpenAI. This goes on by itself.')):''}${asRefused()}${later}`;
+ if(v.state==='code'&&AS_PAGE.code.test(v.url||''))return html`<p>${t('Enter this code at OpenAI. The button copies it.')}</p><div class="as-code" translate="no">${v.code}</div><p class="muted">${t('OpenAI’s page says Codex and terminal. That’s right, for this code only.')}</p><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Copy code and open OpenAI')}</a>${s.opened&&!s.off?asWait(t('Waiting for OpenAI. This goes on by itself.')):''}${asRefused()}${later}`;
  if(v.state==='link'&&AS_PAGE.claude.test(v.url||'')){if(!s.opened)return html`<p>${t('Sign in on Claude’s page, copy the code it shows and paste it here.')}</p><a class="primary" href="${v.url}" target="_blank" rel="noopener" data-as="open">${t('Open Claude')}</a>${later}`;
   return html`<form class="as-body" data-as-code><label>${t('Paste the code from Claude')}<input type="text" name="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="600"></label>${v.refused?html`<p role="alert">${t('That code didn’t work. Copy it again from Claude’s page.')}</p>`:''}<button class="primary">${t('Sign in')}</button></form><div class="as-more"><a class="link" href="${v.url}" target="_blank" rel="noopener">${t('Open Claude again')}</a>${asLink('stop',t('Not now'))}</div>`}
  if(v.state==='ask')return html`<p>${t('Coding to-dos on your ChatGPT plan')}</p>${asGo('start',t('Sign in'))}${later}`;
@@ -147,19 +148,18 @@ function asOwn(){const c=state.chatgpt_own||{};
  const paste=aiSi.paste||c.away&&!cgHere&&!cgInApp();
  return html`<p>${t('Say yes on ChatGPT’s page.')}</p>${paste?html`<label>${t('After you say yes, your browser shows a page that doesn’t open. That’s right. Copy that page’s address and paste it here:')}<input type="text" data-as-address autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…"></label>`:''}${asWait(t('Waiting for ChatGPT…'))}<div class="as-more">${asLink('own',t('Try again'))}${paste?'':asLink('paste',t('Paste the address'))}${asLink('cancel',t('Cancel'))}</div>`}
 function asDraw(){const s=aiSi,d=$('#ai-sheet');if(!s||!d)return;
- const n=AS_NAME[s.p],again=s.p==='chatgpt'||s.p==='claude',c=state.chatgpt_own,done=s.say==='works'||s.say==='limit'||s.say==='included';
+ const n=AS_NAME[s.p],again=s.p==='chatgpt'||s.p==='claude',c=state.chatgpt_own,done=/works|limit|included/.test(s.say);
  const h=html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):t('Sign in to {}',n)}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}</div>`;
  if(d.dataset.shown===h.s)return;const typed=d.querySelector('input')?.value,held=d.contains(document.activeElement)&&document.activeElement.tagName==='INPUT',open=d.querySelector('details')?.open;
  d.dataset.shown=h.s;setHTML(d,h);const f=d.querySelector('input');if(f&&typed)f.value=typed;if(f&&held)f.focus();if(open&&d.querySelector('details'))d.querySelector('details').open=true}
 const asCopy=text=>{try{navigator.clipboard?.writeText(text).catch(()=>{})}catch{}};
 async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b)return;const act=b.dataset.as;
  if(act==='open'){if(s.v.code)asCopy(s.v.code);s.opened=true;asKeep();setTimeout(asDraw,400);return}  // the link itself opens the page
- if(act==='close'||act==='stop')asKept(null);
- if(act==='close')return $('#ai-sheet').close();
- if(act==='stop'){if(s.busy)s.quit=1;else asStop(s,s.v);return $('#ai-sheet').close()}
+ if(act==='close'||act==='stop'){asKept(null);if(act==='stop'){if(s.busy)s.quit=1;else asStop(s,s.v)}return $('#ai-sheet').close()}
  if(act==='account'){s.gone=1;$('#ai-sheet').close();return asAway()}
  if(act==='start')return asStart(s);
  if(act==='test')return asTest(s,true);
+ if(act==='use')return s.use();
  if(act==='paste'){s.paste=true;asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
  try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}

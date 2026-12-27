@@ -17,6 +17,8 @@ Klik op een gehoste Machine op **Inloggen met ChatGPT** op je installatiepagina.
 
 Later uitgelogd? Klik bovenaan bij To-do's of in de e-mail of het Telegram-bericht hierover op **Opnieuw inloggen**. Alles gebeurt in één venster: klik op **Code kopiëren en OpenAI openen**, plak de code daar en ga terug. Je Machine stelt ChatGPT dan een korte vraag en laat weten of het werkt. Is de code verlopen? Klik op **Nieuwe code aanvragen**. Je oude login blijft actief totdat de nieuwe is goedgekeurd.
 
+Heb je voor de inbegrepen AI gekozen? Dan blijft die het werk doen. Klik op **Je ChatGPT gebruiken** om over te stappen.
+
 De eerste keer:
 
 **Stap 1.** Open de [beveiligingsinstellingen van ChatGPT](https://chatgpt.com/settings/security). Zet onderaan ‘Inloggen met een apparaatcode inschakelen voor Codex, Excel, PowerPoint en Word’ aan. Staat dit al aan? Ga dan naar stap 2. Zie je deze optie niet? Dan heb je een werkabonnement. Zie hieronder.

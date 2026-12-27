@@ -17,6 +17,8 @@ En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de c
 
 ¿Has cerrado sesión más tarde? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega allí el código y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Obtener un código nuevo**. La sesión actual seguirá activa hasta que apruebes la nueva.
 
+Si elegiste la IA incluida, sigue haciendo el trabajo. Pulsa **Usar tu ChatGPT** para cambiar.
+
 La primera vez:
 
 **Paso 1.** Abre los [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Abajo, activa «Habilitar el inicio de sesión con código de dispositivo para Codex, Excel, PowerPoint y Word». Si ya está activado, ve al paso 2. ¿No aparece? Tienes un plan de trabajo: consulta más abajo.

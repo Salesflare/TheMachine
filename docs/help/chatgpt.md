@@ -16,6 +16,8 @@ On a hosted Machine, press **Sign in with ChatGPT** on your setup page.
 
 Signed out later? Press **Sign in again** at the top of To-dos, or in the email or Telegram message about it. It all happens in one window: press **Copy code and open OpenAI**, paste the code there and come back. Your Machine then asks ChatGPT a short question and says whether it works. If the code runs out, press **Get a new code**. Your old sign-in stays until the new one is approved.
 
+If you chose Included AI, it keeps doing the work. Press **Use your ChatGPT** to switch.
+
 The first time:
 
 **Step 1.** Open [ChatGPT security settings](https://chatgpt.com/settings/security). At the bottom, turn on "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". If it's already on, go to step 2. Don't see it? You're on a work plan: see below.
