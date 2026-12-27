@@ -38,6 +38,9 @@ class DetailPage(unittest.TestCase):
     def ask(self, field, value=None, node=IVY):
         return self.act('graph_detail', node_id=node, field=field, value=value)
 
+    def said(self, field, value=None, node=IVY):
+        return [(s['source'], v['value']) for v in self.ask(field, value, node)['values'] for s in v['said']]
+
     def page(self, node=IVY):
         with self.store.connect() as db:
             row = graph.resolve(db, node)
@@ -55,8 +58,8 @@ class DetailPage(unittest.TestCase):
         self.build()
         got = self.ask('title')
         self.assertEqual(got['value'], 'Head of Sales')
-        self.assertEqual([(s['source'], s['value'], s['agrees'], s['at']) for s in got['sources']],
-                         [('linkedin', 'Head of Sales', True, '2026-06-05'), ('google', 'head of sales', True, '2026-06-06'), ('salesforce', 'Account Executive', False, '2026-06-07')])
+        self.assertEqual([(v['value'], v['agrees'], [(s['source'], s['at']) for s in v['said']]) for v in got['values']],
+                         [('Head of Sales', True, [('linkedin', '2026-06-05'), ('google', '2026-06-06')]), ('Account Executive', False, [('salesforce', '2026-06-07')])])
         self.assertEqual(got['before'], [{'value': 'Sales Lead', 'source': 'linkedin', 'until': '2026-06-05'}])
         self.assertTrue(got['can_say_not_right'])
 
@@ -78,12 +81,31 @@ class DetailPage(unittest.TestCase):
         self.build()
         self.assertEqual(self.title(), 'Head of Sales')
 
+    def test_after_not_right_nothing_older_comes_up_and_edit_still_says_what_there_is(self):
+        self.says('salesforce', {'title': 'Account Executive', 'phone': '+32470000051'}, RECORD, 2)
+        self.says('linkedin', {'title': 'Sales Lead', 'phone': '+32470000052'}, STATED, 3)
+        self.says('linkedin', {'title': 'Head of Sales'}, STATED, 20)
+        with self.store.connect() as db:  # a look-up doesn't say how old it is
+            db.execute("INSERT INTO person_profiles(identifier,status,profile,fetched_at) VALUES(?,'found',?,?)", (IVY, json.dumps({'title': 'Sales'}), tg.NOW.isoformat()))
+        self.build()
+        self.act('graph_not_right', node_id=IVY, field='title', value='Head of Sales')
+        for _ in range(2):
+            self.assertEqual((self.title(), self.page()['details']['hidden']), (None, ['title']))
+            self.assertIn(('salesforce', 'Account Executive'), self.said('title'))
+            self.build()
+        self.says('linkedin', {'title': ''}, STATED, 21)  # the wrong one goes at its source: what is older stays away
+        self.build()
+        self.assertIsNone(self.title())
+        self.says('salesforce', {'title': 'Partner'}, RECORD, 22)
+        self.build()
+        self.assertEqual((self.title(), self.page()['details']['hidden']), ('Partner', []))
+
     def test_not_right_on_a_look_up_and_with_the_flag_off_again(self):
         with self.store.connect() as db:
             db.execute("INSERT INTO person_profiles(identifier,status,profile,fetched_at) VALUES(?,'found',?,?)",
                        (IVY, json.dumps({'title': 'Sales', 'city': 'Springfield', 'country': 'US'}), tg.NOW.isoformat()))
         self.build()
-        self.assertEqual(self.ask('location')['sources'][0]['source'], 'lookup')
+        self.assertEqual(self.said('location'), [('lookup', 'Springfield')])
         self.act('graph_not_right', node_id=IVY, field='location', value='Springfield')
         self.act('graph_person_edit', node_id=IVY, fields={'title': ''})  # emptied in Edit: the same
         for _ in range(2):
@@ -92,7 +114,7 @@ class DetailPage(unittest.TestCase):
             self.assertEqual((profile.get('title'), profile.get('city'), profile.get('country')), (None, None, None))
             self.on(False)
         self.assertNotIn('details', self.page())
-        self.assertEqual(self.ask('title')['sources'], [])
+        self.assertEqual(self.ask('title')['values'], [])
 
     def test_the_owners_own_value_wins_and_takes_not_right_back(self):
         self.says('linkedin', {'title': 'Head of Sales'}, STATED, 1)
@@ -101,21 +123,21 @@ class DetailPage(unittest.TestCase):
         self.act('graph_person_edit', node_id=IVY, fields={'title': 'Head of Sales'})
         self.build()
         got = self.ask('title')
-        self.assertEqual((self.title(), got['own'], got['can_say_not_right'], got['sources'][0]['source']), ('Head of Sales', True, False, 'owner'))
+        self.assertEqual((self.title(), got['own'], got['can_say_not_right'], got['values'][0]['said'][0]['source']), ('Head of Sales', True, False, 'owner'))
         with self.store.connect() as db:
             self.assertNotIn('not_right', graph.person_edits_for(db, [IVY]))
 
     def test_two_identities_are_judged_together_and_a_merge_keeps_not_right(self):
         self.add(tg.mail(4, 'Ivy P <ivy.park@mail.example>', 'sam@acme.com'), tg.mail(2, 'Sam <sam@acme.com>', 'Ivy P <ivy.park@mail.example>', ('SENT',)))
-        self.says('google', {'title': 'Sales Lead'}, RECORD, 1, HOME)
+        self.says('google', {'title': 'Sales Lead'}, RECORD, 2, HOME)
         self.says('linkedin', {'title': 'Head of Sales'}, STATED, 2, WORK)
         self.build()
-        self.act('graph_not_right', node_id=HOME, field='title', value='Head of Sales')
+        self.act('graph_not_right', node_id=WORK, field='title', value='Head of Sales')
         self.act('graph_same', a=WORK, b=HOME, same=True)
         self.build()
         node = self.page(WORK)['id']
         self.assertEqual(self.title(node), 'Sales Lead')
-        self.assertEqual({s['source'] for s in self.ask('title', node=node)['sources']}, {'google'})
+        self.assertEqual(self.said('title', node=node), [('google', 'Sales Lead')])
 
     def test_numbers_and_addresses_only_a_source_has(self):
         self.says('google', {'phones': [('+32470000051', 'work'), ('0470 00 00 52', 'home')], 'addresses': [(detail_sources.address('Kouter 12, 9000 Gent, Belgium'), 'work')]}, account='home', ref='c1')
@@ -124,7 +146,7 @@ class DetailPage(unittest.TestCase):
         self.assertIn('work', [p['place'] for p in details['phones']] + list(details['places'].values()))
         self.assertEqual([(a['line'], a['place']) for a in details['addresses']], [('Kouter 12, 9000 Gent, Belgium', 'work')])
         address, phone = details['addresses'][0]['value'], details['phones'][0]['value']
-        self.assertEqual([s['value'] for s in self.ask('address', address)['sources']], ['Kouter 12, 9000 Gent, Belgium'])
+        self.assertEqual(self.said('address', address), [('google', 'Kouter 12, 9000 Gent, Belgium')])
         self.act('graph_not_right', node_id=IVY, field='address', value=address)
         self.act('graph_not_right', node_id=IVY, field='phone', value=phone)
         self.build()
@@ -155,14 +177,14 @@ class DetailPage(unittest.TestCase):
     def test_a_name_and_an_organization_say_where_they_come_from(self):
         self.says('google', {'name': 'Ivy P. Park'}, RECORD, 1)
         self.build()
-        self.assertEqual([(s['source'], s['value']) for s in self.ask('name')['sources']], [('messages', 'Ivy Park'), ('google', 'Ivy P. Park')])
-        self.assertEqual(self.ask('company')['sources'][0]['source'], 'address')
+        self.assertEqual(self.said('name'), [('messages', 'Ivy Park'), ('google', 'Ivy P. Park')])
+        self.assertEqual(self.said('company')[0][0], 'address')
         with self.store.connect() as db:
             db.execute("INSERT OR REPLACE INTO org_profiles(domain,status,profile,fetched_at) VALUES('globex.example','found',?,?)",
                        (json.dumps({'about': 'Makes pumps.', 'linkedin_url': 'https://www.linkedin.com/company/globex'}), tg.NOW.isoformat()))
         self.build()
         org = 'org:globex.example'
-        self.assertEqual([s['source'] for s in self.ask('about', node=org)['sources']], ['lookup'])
+        self.assertEqual(self.said('about', node=org), [('lookup', 'Makes pumps.')])
         self.act('graph_not_right', node_id=org, field='about', value='Makes pumps.')
         self.build()
         page = self.page(org)

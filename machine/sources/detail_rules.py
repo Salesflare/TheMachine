@@ -13,6 +13,8 @@ LAYER = 0  # comparing values (a leaf)
 OWNER = 3
 BOTH = frozenset({'phone', 'email', 'address', 'website', 'linkedin_url', 'x', 'picture'})  # two different ones are both right
 SHOWN_UNDECIDED = frozenset({'birthday', 'title', 'company', 'location'})
+# After "Not right" only something newer comes up: an older value was replaced elsewhere already, so it isn't today's
+FADES = frozenset({'title', 'company', 'location'})
 # Copies of one another agree by themselves: they count once
 FAMILY = {'leaddelta': 'linkedin', 'google_calendar': 'google'}
 LEGAL = frozenset('inc incorporated corp corporation co company ltd limited llc llp plc gmbh ag kg ug ohg mbh bv nv bvba vof cv sprl srl srls sa sas sasu sarl '
@@ -138,6 +140,11 @@ def _day(row):
     return changed if changed > str(row['first_at'])[:10] or changed and row['rank'] >= OWNER else ''
 
 
+def said_on(row):
+    """The day its source last said something else, as far as is known."""
+    return str(row.get('changed_at') or row['first_at'])[:10]
+
+
 def _first(group):
     return min((str(r['first_at'])[:10] for r in group if r.get('changed_at')), default='')
 
@@ -166,8 +173,11 @@ def _best(field, group):
 def judge(field, rows, code=None, wrong=(), domains=()):
     """{'kind', 'row', 'rule', 'groups'} of what the sources say of one detail. kind: none, same, both, history (a source
     changed it), one, undecided. row: the one that counts, also when undecided (always the same one then). rule: why.
-    groups: the rows that say the same together, the one that counts first. wrong: what the owner said "Not right" to;
-    domains: of the addresses they write from."""
+    groups: the rows that say the same together, the one that counts first. wrong: what the owner said "Not right" to, with
+    the day it was said ({value: day}): of a title, company or place, nothing older counts either. domains: of the
+    addresses they write from."""
+    if field in FADES and isinstance(wrong, dict) and wrong:
+        rows = [r for r in rows if r['rank'] >= OWNER or r['rank'] and said_on(r) >= max(wrong.values())]  # a look-up doesn't say how old it is
     found = groups(field, [r for r in rows if r['value'] == '' or not not_right(field, r['value'], wrong, code)], code)
     if not found:
         return {'kind': 'none', 'row': None, 'rule': 'none', 'groups': []}

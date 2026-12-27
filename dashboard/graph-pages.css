@@ -38,8 +38,8 @@
 .person-page button.known{position:relative;display:inline;margin:0;padding:0;min-height:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .person-page button.known:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-color:var(--border-strong);background:none}@media(pointer:coarse){.person-page button.known::before{content:"";position:absolute;inset:-5px 0}}
 /* How do you know this? (graph-details-from.js): one quiet line under the detail that was pressed, its sources as a list on one more press */
-.known-box{margin:4px 0 6px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere}.known-box p{display:flex;flex-wrap:wrap;gap:0 14px;margin:0}.known-acts{display:inline-flex;gap:14px}
-.kv+.known-box{margin:0 0 8px calc(5.2rem + 12px)}.name-row+.known-box{margin:10px 0 0}.org-editing .known-box{display:none}
+.known-box{margin:4px 0 6px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere}.known-box p{display:flex;flex-wrap:wrap;gap:0 14px;margin:0}.known-box .known-acts{display:inline-flex;gap:14px}
+.kv+.known-box{margin:0 0 8px calc(5.2rem + 12px)}.name-row+.known-box{margin:10px 0 0}.org-editing .name-row+.known-box{display:none}.pf-from{margin-top:-4px;font-size:var(--fs-sm);color:var(--muted)}.pf-from button.known{text-decoration-color:var(--border-strong)}.pf-from+.known-box{margin:0}
 .person-page .known-box button.link{display:inline;border:0;background:none;box-shadow:none;margin:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}.person-page .known-box button.link:hover{color:var(--text)}
 .known-all{list-style:none;margin:0;padding:0}.known-all li{padding:2px 0}.known-all .known-v{color:var(--text)}.known-all small{font-size:inherit}
 .pic-known{margin:0 0 8px;text-align:center}

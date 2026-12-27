@@ -2718,11 +2718,9 @@ def shown_contacts(identifiers, edits):
 
 def join_edits(rows):
     """One person's edits from those of each of their identities, oldest first: a later save wins, every "Not right" holds."""
-    out, wrong = {}, {}
-    for kept in rows:
-        out.update(kept)
-        for field, values in (kept.get('not_right') or {}).items():
-            wrong[field] = list(dict.fromkeys([*wrong.get(field, ()), *values]))
+    rows = list(rows)
+    out = {k: v for kept in rows for k, v in kept.items()}
+    wrong = enrichment.joined_wrong(kept.get('not_right') for kept in rows)
     return {**out, 'not_right': wrong} if wrong else out
 
 
@@ -2809,17 +2807,24 @@ def person_edit(db, node_id, fields, now, actor='owner'):
             mine[field] = value
     rows[node_id] = mine
     for field, value in stay_away.items():
-        mine.setdefault('not_right', {}).setdefault(field, []).append(value)
+        mine.setdefault('not_right', {}).setdefault(field, {})[value] = _said_on(db, group, field, value, now)
     _write_person_edits(db, rows, node_id, now, actor)
     for identifier in sorted(group) if stay_away else ():
         enrichment.settle(db, identifier, list(stay_away), now)
     return {'node_id': node_id, 'edited': edited_fields(mine)}
 
 
+def _said_on(db, group, field, value, now):
+    """The day a value was last new at a source that says it; today when none kept it (a look-up)."""
+    if not enrichment.rules_on(db):
+        return now[:10]
+    return max((detail_rules.said_on(r) for r in detail_sources.everyone(db, group, (field,)).get(field, ()) if detail_rules.same(field, r['value'], value)), default=now[:10])
+
+
 def _right_after_all(kept, field, value):
     """Takes a "Not right" of this value back in one identity's edits."""
     wrong = kept.get('not_right') or {}
-    left = [v for v in wrong.get(field, ()) if not detail_rules.same(field, v, value)]
+    left = {v: day for v, day in (wrong.get(field) or {}).items() if not detail_rules.same(field, v, value)}
     wrong = {**{f: v for f, v in wrong.items() if f != field}, **({field: left} if left else {})}
     kept.pop('not_right', None)
     if wrong:
@@ -2844,7 +2849,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         kept = json.loads(found['fields']) if found else {}
         _right_after_all(kept, field, value)
         if not undo:
-            kept.setdefault('not_right', {}).setdefault(field, []).append(value)
+            kept.setdefault('not_right', {}).setdefault(field, {})[value] = now[:10]
         change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, actor, 'undo' if undo else None)
         if kept:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
@@ -2857,7 +2862,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
     for kept in rows.values():
         _right_after_all(kept, field, value)
     if not undo:
-        rows.setdefault(node_id, {}).setdefault('not_right', {}).setdefault(field, []).append(value)
+        rows.setdefault(node_id, {}).setdefault('not_right', {}).setdefault(field, {})[value] = _said_on(db, group, field, value, now)
     _write_person_edits(db, rows, node_id, now, actor, 'undo' if undo else None)
     if enrichment.rules_on(db):
         for identifier in group:
@@ -2878,11 +2883,7 @@ def _write_person_edits(db, rows, node_id, now, actor, why=None):
 
 def not_wrong(profile, wrong):
     """A looked-up profile without what the owner said "Not right" to."""
-    out = {k: v for k, v in profile.items() if not (k in wrong and isinstance(v, (str, int)) and detail_rules.not_right(k, str(v), wrong[k]))}
-    if out.get('city') and detail_rules.not_right('location', str(out['city']), wrong.get('location') or ()):
-        for part in ('city', 'region', 'country'):
-            out.pop(part, None)
-    return out
+    return {k: v for k, v in profile.items() if not (k in wrong and isinstance(v, (str, int)) and detail_rules.not_right(k, str(v), wrong[k]))}
 
 
 def org_shown(base, looked_up, edits):
@@ -2897,8 +2898,9 @@ def person_shown(group, edited, looked_up, facts, photos, decide=None):
     # Only a photo saved on this Machine shows (served by the dashboard), never the service's own link.
     person_profile = {k: v for k, v in (person_profile or {}).items() if k not in ('photo', 'photo_gone', *enrichment.PERSON_MORE)}
     wrong, found = edited.get('not_right') or {}, [facts[i] for i in group if i in facts]
-    if wrong:
-        person_profile = not_wrong(person_profile, wrong)
+    if wrong and person_profile:  # a look-up doesn't say how old it is, so it doesn't fill in a title, company or place again
+        faded = detail_rules.FADES & wrong.keys() | ({'city', 'region', 'country'} if 'location' in wrong else set())
+        person_profile = {k: v for k, v in not_wrong(person_profile, wrong).items() if k not in faded}
         found = [{f: v for f, v in fact.items() if not detail_rules.not_right(f, v[0], wrong.get(f) or ())} for fact in found] if not decide else found
     person_profile = enrichment.with_facts(person_profile, [decide(group, found, wrong)] if decide and found else found)
     if photo_key := next((photos[i] for i in group if i in photos), None):

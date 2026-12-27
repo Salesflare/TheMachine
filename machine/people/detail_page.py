@@ -49,8 +49,9 @@ def _said(db, ids, fields):
 
 
 def page(db, found):
-    """{'details': {'on', 'phones': [{value, place, by}], 'addresses': [{line, place, by}], 'either': {field: [{value, source}]}}}
-    for a person's page, {'details': {'on'}} for an organization's, {} with the rules off."""
+    """{'details': {'on', 'phones': [{value, place, by}], 'addresses': [{line, place, by}], 'either': {field: [{value, source}]}, 'hidden': [field]}}
+    for a person's page, {'details': {'on'}} for an organization's, {} with the rules off. hidden: shows nothing after "Not
+    right", as what is left is older; Edit still says what the sources have."""
     if found.get('kind') not in ('person', 'org') or found.get('team_only') or not enrichment.rules_on(db):
         return {}
     if found['kind'] == 'org':
@@ -60,9 +61,11 @@ def page(db, found):
     edits = graph.person_edits_for(db, ids)
     fields = ('title', 'company', 'location', 'phone', 'address')
     said = _said(db, ids, fields)
-    out = {'on': True, 'phones': [], 'addresses': [], 'either': {}}
+    out = {'on': True, 'phones': [], 'addresses': [], 'either': {}, 'hidden': []}
     for field in ('title', 'company', 'location'):
         got = detail_rules.judge(field, said.get(field, ()), code, wrong.get(field) or (), domains)
+        if field in wrong and got['kind'] == 'none' and any(not detail_rules.not_right(field, r['value'], wrong[field], code) for r in said.get(field, ())):
+            out['hidden'].append(field)
         if got['kind'] == 'undecided' and not (field == 'company' and info.get('org')):
             out['either'][field] = [{'value': _best(g)['value'], 'source': _best(g)['source']} for g in got['groups'][:2]]
     shown = [p['value'] for p in info.get('phones') or ()]
@@ -90,17 +93,22 @@ def _line(value, field):
     return json.loads(value)['line'] if field == 'address' else '' if field == detail_sources.PICTURE else value
 
 
-def _sources(rows, field, shown, code):
-    """One line per source and value: those that say what the page shows first, then the higher rank and the later one."""
-    lines = {}
-    for r in rows:
-        key = (r['source'], r['value'] if field in ('name', 'birthday') else next((k[1] for k in lines if k[0] == r['source'] and detail_rules.same(field, k[1], r['value'], code)), r['value']))
-        had = lines.get(key)
-        lines[key] = {'source': r['source'], 'value': _line(r['value'], field), 'agrees': bool(shown) and detail_rules.same(field, r['value'], shown, code), 'rank': r['rank'],
-                      'at': max(str(r['seen_at'])[:10], had['at'] if had else ''), 'first': min(str(r['first_at'])[:10], had['first'] if had else '9'),
-                      'event_id': r['event_id'] or (had or {}).get('event_id'), **({'times': r['days']} if r['source'] == 'messages' else {})}
-    out = sorted(lines.values(), key=lambda s: (s['agrees'], s['rank'], s['at'], s['source']), reverse=True)
-    return [{k: v for k, v in s.items() if k != 'rank'} for s in out]
+def _values(rows, field, shown, code):
+    """[{value, agrees, said: [{source, at, event_id}]}], one per value: what the page shows first, then the higher rank and
+    the later one, and each value's sources in that order, a source once."""
+    same = (lambda a, b: a == b) if field in ('name', 'birthday') else (lambda a, b: detail_rules.same(field, a, b, code))
+    agrees = lambda r: bool(shown) and detail_rules.same(field, r['value'], shown, code)  # noqa: E731
+    out = []
+    for r in sorted(rows, key=lambda r: (agrees(r), r['rank'], str(r['seen_at'])[:10], r['source']), reverse=True):
+        value = next((v for v in out if same(v['kept'], r['value'])), None)
+        if not value:
+            out.append(value := {'kept': r['value'], 'value': _line(r['value'], field), 'agrees': agrees(r), 'said': []})
+        said = next((s for s in value['said'] if s['source'] == r['source']), None)
+        if not said:
+            value['said'].append({'source': r['source'], 'at': str(r['seen_at'])[:10], 'event_id': r['event_id']})
+        elif not said['event_id']:
+            said['event_id'] = r['event_id']
+    return [{k: v for k, v in value.items() if k != 'kept'} for value in out]
 
 
 def _before(db, ids, table, field, now_said, code):
@@ -144,11 +152,11 @@ def _picture(db, info, rows, edits):
 
 
 def answer(db, node, field, owner=None, value=None):
-    """{'field', 'value', 'sources', 'before', 'own', 'can_say_not_right'} for one detail, as the page asks it when pressed.
+    """{'field', 'value', 'values', 'before', 'own', 'can_say_not_right'} for one detail, as the page asks it when pressed.
     value: which of their numbers, emails or addresses."""
     row, info, ids = _person(db, node)
     if not row or not enrichment.rules_on(db):
-        return {'field': field, 'sources': [], 'before': []}
+        return {'field': field, 'values': [], 'before': []}
     if row['kind'] == 'org':
         return _org(db, row, info, field)
     if field not in graph.DETAIL_FIELDS | {'name', detail_sources.PICTURE}:
@@ -184,7 +192,7 @@ def answer(db, node, field, owner=None, value=None):
     own = any(r['rank'] >= detail_rules.OWNER and r['source'] == 'owner' and detail_rules.same(field, r['value'], shown or r['value'], code) for r in rows)
     said = [r['value'] for r in rows]
     before = _before(db, ids, 'person_facts', field, said, code) + (_before(db, ids, 'person_edits', field, said, code) if field in graph.PERSON_FIELDS else [])
-    return {'field': field, 'value': shown, 'sources': _sources(rows, field, shown, code), 'own': own,
+    return {'field': field, 'value': shown, 'values': _values(rows, field, shown, code), 'own': own,
             'before': sorted(before, key=lambda b: b['until'], reverse=True)[:BEFORE] if field not in detail_sources.LISTS else [],
             'can_say_not_right': bool(shown) and not own and not org and field not in ('name', detail_sources.PICTURE)}
 
@@ -208,5 +216,5 @@ def _org(db, row, info, field):
     shown = row['name'] if field == 'name' else str((info.get('profile') or {}).get(field) or '')
     if field == 'name' and not any(detail_rules.same(field, r['value'], shown) for r in rows):
         rows.append(_made(shown, 0, 'messages', row['last_at'] or '', days=0))
-    return {'field': field, 'value': shown, 'sources': _sources(rows, field, shown, None), 'own': any(r['source'] == 'owner' for r in rows),
+    return {'field': field, 'value': shown, 'values': _values(rows, field, shown, None), 'own': any(r['source'] == 'owner' for r in rows),
             'before': _before(db, [row['id']], 'org_edits', field, [r['value'] for r in rows], None)[:BEFORE], 'can_say_not_right': field not in ('name', 'website')}

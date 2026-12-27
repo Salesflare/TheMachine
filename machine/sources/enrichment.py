@@ -1316,8 +1316,8 @@ def slack_photo(user):
     return (['slack:' + str(user['id'])], url, True)
 
 
-def writes(offers, most=1000):
-    """A daily read's offers in parts of one write each, so nobody waits long for the database."""
+def writes(offers, most=100):
+    """A daily read's offers in parts of one write each: a press waits for one at most, 0.1 to 0.2 s."""
     return [offers[start:start + most] for start in range(0, len(offers), most)]
 
 
@@ -1817,35 +1817,59 @@ def _read_pref(db, key):
 
 
 def not_right(db, identifiers):
-    """{field: [values]} the owner said "Not right" to on this person, by any of their identifiers (person_edits)."""
+    """{field: {value: the day it was said}} the owner said "Not right" to on this person, by any of their identifiers (person_edits)."""
+    return joined_wrong(json.loads(r[0]).get('not_right') for r in db.execute(
+        'SELECT fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(identifiers)),)))
+
+
+def joined_wrong(all_of):
     out = {}
-    for r in db.execute('SELECT fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(identifiers)),)):
-        for field, values in (json.loads(r[0]).get('not_right') or {}).items():
-            out[field] = list(dict.fromkeys([*out.get(field, ()), *values]))
+    for wrong in all_of:
+        for field, values in (wrong or {}).items():
+            out[field] = {**out.get(field, {}), **values}
     return out
 
 
-def group_of(db, identifier):
-    """Every identifier of the person who has this one (graph_identifiers, machine/store/graph_identifiers.py)."""
+def _held(db, identifiers, source=None):
+    """What keeping these people's facts reads of them, at once: {'own': {identifier: {field: this source's rows}}, 'groups':
+    {identifier: every identifier of that person (graph_identifiers)}, 'wrong': {identifier: not_right's}, 'code'}."""
+    ids = json.dumps(list(identifiers))
+    groups = {i: {i} for i in identifiers}
     try:
-        return {r[0] for r in db.execute('SELECT i.identifier FROM graph_identifiers m JOIN graph_identifiers i ON i.node_id=m.node_id '
-                                         'WHERE m.identifier=?', (identifier,))} | {identifier}
+        for mine, other in db.execute('SELECT m.identifier,i.identifier FROM graph_identifiers m JOIN graph_identifiers i ON i.node_id=m.node_id '
+                                      'WHERE m.identifier IN (SELECT value FROM json_each(?))', (ids,)):
+            groups[mine].add(other)
     except sqlite3.OperationalError:  # no Graph here yet
-        return {identifier}
+        pass
+    edits = {r[0]: json.loads(r[1]).get('not_right') for r in db.execute(
+        'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(set().union(*groups.values()))),))}
+    return {'own': detail_sources.by_person(db, ids, source) if source else {}, 'groups': groups, 'code': own_code(db),
+            'wrong': {i: joined_wrong(edits.get(g) for g in group) for i, group in groups.items() if any(edits.get(g) for g in group)}}
+
+
+def _held_for_write(db, identifiers, source):
+    """_held read before the write begins, so nobody waits for it; read again in the write when another one came between."""
+    if db.in_transaction:
+        return _held(db, identifiers, source)
+    version = db.execute('PRAGMA data_version').fetchone()[0]
+    held = _held(db, identifiers, source)
+    db.execute('BEGIN IMMEDIATE')
+    return held if db.execute('PRAGMA data_version').fetchone()[0] == version else _held(db, identifiers, source)
 
 
 def domains(identifiers):
     return sorted({registrable(i.rsplit('@', 1)[1]) or i.rsplit('@', 1)[1] for i in identifiers if i.startswith('email:') and '@' in i})
 
 
-def settle(db, identifier, fields, now):
+def settle(db, identifier, fields, now, held=None):
     """The value that counts for one identifier, by the rules, from what its own sources say (never another identifier's: a
-    merge can come undone). Returns how many changed."""
-    rows, group, changed = detail_sources.of(db, identifier), group_of(db, identifier), 0
-    wrong, code = not_right(db, group), own_code(db)
+    merge can come undone). held: what _held read of many. Returns how many changed."""
+    fields, changed = [f for f in fields if f in FACT_FIELDS], 0
+    if not fields:
+        return 0
+    rows, held = detail_sources.everyone(db, [identifier], fields), held or _held(db, [identifier])
+    group, wrong, code = held['groups'][identifier], held['wrong'].get(identifier) or {}, held['code']
     for field in fields:
-        if field not in FACT_FIELDS:
-            continue
         row = detail_rules.judge(field, rows.get(field) or [], code, wrong.get(field) or (), domains(group))['row']
         had = db.execute('SELECT value,rank,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
         if (row and (row['value'], row['rank'], row['source'])) == (had and tuple(had)):
@@ -1872,7 +1896,7 @@ def decided(db, code, group, found, wrong):
     out, asked = {}, None
     for field in dict.fromkeys(f for facts in found for f in facts):
         facts = [f[field] for f in found if field in f]
-        if len({f[0] for f in facts}) == 1 and not (field in wrong and detail_rules.not_right(field, facts[0][0], wrong[field], code)):
+        if len({f[0] for f in facts}) == 1 and field not in wrong:
             out[field] = max(facts, key=lambda f: (f[1], f[3]))
             continue
         asked = detail_sources.everyone(db, group) if asked is None else asked
@@ -1890,10 +1914,10 @@ def _forgotten(db):
         return lambda identifier: False
 
 
-def _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event=None):
+def _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event, own):
     """Keeps all one source gives about someone beside other sources' (detail_sources), whichever value counts. Returns the
-    fields it says something else of than before."""
-    own, other = detail_sources.of(db, identifier, source), []
+    fields it says something else of than before. own: its rows of them until now."""
+    other = []
     for name, given in fields.items():
         field = detail_sources.MANY.get(name, name)
         if given is None or (name in FACT_FIELDS and any(many in fields for many, one in detail_sources.MANY.items() if one == name)):
@@ -1952,17 +1976,20 @@ def offer_facts(db, offers, source, now, picked=False, account=None):
     title) goes. People deleted permanently get nothing. Returns how many facts changed."""
     fact_tables(db)
     gone, details, rules = _forgotten(db), details_on(db), rules_on(db)
-    changed = 0
+    changed, held, seen, done = 0, None, [], set()
+    if details:
+        held = _held_for_write(db, dict.fromkeys(i for offer in offers for i in offer[0] if isinstance(i, str)), source)
     for ids, fields, rank, *more in offers:
         ref, event = (*more, None, None)[:2]
         for identifier in dict.fromkeys(ids):
             if not isinstance(identifier, str) or ':' not in identifier or gone(identifier):
                 continue
-            other = _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event) if details else ()
+            own = held['own'].get(identifier, {}) if details and identifier not in done else detail_sources.of(db, identifier, source) if details else {}  # two of its records can say something of one
+            done.add(identifier)
+            other = _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event, own) if details else ()
             if rules:
-                changed += settle(db, identifier, other, now) if other else 0
-                db.execute('UPDATE person_facts SET seen_at=? WHERE identifier=? AND source=? AND field IN (SELECT value FROM json_each(?)) AND seen_at<?',
-                           (now, identifier, source, json.dumps([f for f in fields if f not in other]), now))
+                changed += settle(db, identifier, other, now, held) if other else 0
+                seen += [(now, identifier, f, source, now) for f in fields if f in FACT_FIELDS and f not in other]
                 continue
             for field, raw in fields.items():
                 if field not in FACT_FIELDS:
@@ -1987,6 +2014,7 @@ def offer_facts(db, offers, source, now, picked=False, account=None):
                            'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at',
                            (identifier, field, value, int(rank), source, now))
                 changed += 1
+    db.executemany('UPDATE person_facts SET seen_at=? WHERE identifier=? AND field=? AND source=? AND seen_at<?', seen)
     return changed
 
 

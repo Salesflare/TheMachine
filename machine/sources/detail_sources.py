@@ -77,7 +77,18 @@ def of(db, identifier, source=None):
 
 
 def rows(db, identifier, field):
-    return of(db, identifier).get(field) or []
+    return everyone(db, [identifier], (field,)).get(field) or []
+
+
+def by_person(db, identifiers, source):
+    """{identifier: {field: what this source says of it}} for a JSON list of identifiers."""
+    cursor = db.execute('SELECT id,identifier,field,value,rank,source,account_id,ref,event_id,place,how,first_at,changed_at,seen_at,days FROM detail_sources '
+                        'WHERE identifier IN (SELECT value FROM json_each(?)) AND source=? ORDER BY id', (identifiers, source))
+    names, out = [d[0] for d in cursor.description], {}
+    for r in cursor:
+        row = dict(zip(names, tuple(r)))
+        out.setdefault(row['identifier'], {}).setdefault(row['field'], []).append(row)
+    return out
 
 
 def everyone(db, identifiers, fields=None):

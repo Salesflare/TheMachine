@@ -43,6 +43,7 @@ def read():
             changed = day(then[1:]) if then and then != '-' else None if then else day(first)
             rows.append({'id': len(rows) + 1, 'source': source, 'rank': rank, 'ref': record, 'value': value_of(field, text), 'first_at': day(first), 'changed_at': changed,
                          'seen_at': day(90), 'how': 'picked' if picked else 'field'})
+        wrong = {w: max((detail_rules.said_on(r) for r in rows if detail_rules.same(field, w, r['value'], extra if field == 'phone' else None)), default=day(0)[:10]) for w in wrong}  # said when a source had it, as the page does
         kind, _, value = answer.partition(' ')
         yield number, line, field, rows, wrong, {'code': extra if field == 'phone' else None, 'domains': [extra] if field == 'company' and extra else []}, kind, value
 

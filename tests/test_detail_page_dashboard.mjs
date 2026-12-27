@@ -1,41 +1,49 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // How do you know this? on someone's page (dashboard/graph-details-from.js, machine/people/detail_page.py): nothing extra until a
 // detail is pressed, then one line under it; All sources lists them; Not right takes the value away, with Undo; two
-// values nobody can choose between show both, one press picks. At 390 and 1440, light and dark. SHOT_DIR=… saves
+// values nobody can choose between show both, one press picks; the Picture dialog says who gave it; an organization's page
+// does the same. At 390 and 1440, light and dark. SHOT_DIR=… saves
 // screenshots. Made-up people only.
 const dashboard=await dashboardPage();
 const day=n=>new Date(Date.now()+n*864e5).toISOString(),Y=new Date().getFullYear();
+const PIC='api/person-photo?p='+'0a'.repeat(16);
 const ID='email:sam.rivera@globex.example';
 const fresh=(on=true)=>({id:ID,kind:'person',name:'Sam Rivera',strength:3.4,closeness:'close',last_at:day(-1),signals:40,
  ids:['+32470000001','sam.rivera@globex.example'],usual_gap_days:3,side:'work',edited:[],org:'org:globex.example',org_name:'Globex',
  phones:[{value:'+32470000001',by:'messages'}],emails:[{value:'sam.rivera@globex.example',by:'messages'}],
- profile:{title:'Head of Sales',location:'Ghent, Belgium',linkedin_url:'https://www.linkedin.com/in/sam-rivera-example'},fields:[],tags:[],links:[],recent:[],around:[],open:{},
+ profile:{photo:PIC,title:'Head of Sales',location:'Ghent, Belgium',linkedin_url:'https://www.linkedin.com/in/sam-rivera-example'},fields:[],tags:[],links:[],recent:[],around:[],open:{},
  birthday:{value:'--03-04',month:3,day:4,year:null,source:'google',at:'2026-11-01',...(on?{either:[{value:'--03-04',month:3,day:4,year:null,source:'google'},{value:'--04-03',month:4,day:3,year:null,source:'facebook'}]}:{})},
  ...(on?{details:{on:true,phones:[{value:'+3290000002',place:'work',by:'google'}],places:{'+32470000001':'mobile'},
   addresses:[{value:'{"line":"Kouter 12, 9000 Gent, Belgium"}',line:'Kouter 12, 9000 Gent, Belgium',place:'work'}],either:{}}}:{})});
 const TITLE={field:'title',value:'Head of Sales',own:false,can_say_not_right:true,
- sources:[{source:'linkedin',value:'Head of Sales',agrees:true,at:`${Y}-12-12`,first:`${Y}-11-20`,event_id:null},{source:'google',value:'Head of Sales',agrees:true,at:`${Y}-12-20`,first:`${Y}-12-01`,event_id:null},
-  {source:'salesforce',value:'Account Executive',agrees:false,at:`${Y}-10-02`,first:`${Y}-10-02`,event_id:41}],
+ values:[{value:'Head of Sales',agrees:true,said:[{source:'linkedin',at:`${Y}-12-12`,event_id:null},{source:'google',at:`${Y}-12-20`,event_id:null}]},
+  {value:'Account Executive',agrees:false,said:[{source:'salesforce',at:`${Y}-10-02`,event_id:41}]}],
  before:[{value:'Sales Lead',source:'linkedin',until:`${Y}-11-20`}]};
+const GONE={...TITLE,value:'',can_say_not_right:false,values:[{...TITLE.values[0],agrees:false},TITLE.values[1]]};
+const ORG='org:globex.example';
+const org=on=>({id:ORG,kind:'org',name:'Globex',strength:3,closeness:'close',last_at:day(-1),signals:40,ids:['globex.example'],people:[{id:ID,name:'Sam Rivera'}],side:'work',edited:[],fields:[],tags:[],links:[],recent:[],around:[],open:{},
+ profile:{website:'https://globex.example',linkedin_url:'https://www.linkedin.com/company/globex-example',about:'Globex makes pumps for ships and harbors.',industry:'Machinery',city:'Ghent',country:'Belgium'},...(on?{details:{on:true}}:{})});
 let person=fresh();const calls=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
   locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'auto',hour12:true,auto_hour12:true,date_locale:'en-US',languages:{en:'English'},saveable:true}}));return}
- if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
+ if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')===ORG?org(true):url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action.startsWith('graph_'))calls.push({action,args});
-  if(action==='graph_detail'){res.end(JSON.stringify(args.field==='title'?TITLE:{field:args.field,value:args.value||'x',own:false,can_say_not_right:args.field!=='name',before:[],
-   sources:[{source:args.field==='name'?'messages':'google',value:args.field==='address'?'Kouter 12, 9000 Gent, Belgium':args.value||'Sam Rivera',agrees:true,at:`${Y}-12-20`,first:`${Y}-12-01`,event_id:null}]}));return}
-  if(action==='graph_not_right')person={...person,profile:{...person.profile,title:args.undo?'Head of Sales':'Account Executive'}};
+  if(action==='graph_detail'){res.end(JSON.stringify(args.field==='title'?(person.profile.title?TITLE:GONE):{field:args.field,value:args.value||'x',own:false,can_say_not_right:args.field!=='name',before:[],
+   values:[{value:args.field==='address'?'Kouter 12, 9000 Gent, Belgium':args.value||'Sam Rivera',agrees:true,said:[{source:args.field==='name'?'messages':args.node_id===ORG?'lookup':'google',at:`${Y}-12-20`,event_id:null}]}]}));return}
+  if(action==='graph_not_right')person={...person,profile:{...person.profile,title:args.undo?'Head of Sales':''},details:{...person.details,hidden:args.undo?[]:['title']}};
   if(action==='graph_birthday')person={...person,birthday:{value:'--04-03',month:4,day:3,year:null,source:'owner',at:'2026-12-01'}};
   res.end('{}');return}
- if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
+ if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/webp');res.end(await readFile(new URL('../brand/wave-look.webp',import.meta.url)));return}
+ if(url.pathname.startsWith('/brand/')){try{const data=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').at(-1)]||'application/octet-stream');res.end(data)}catch{res.statusCode=404;res.end()}return}
+ if(url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}');
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -67,7 +75,7 @@ try{
   assert.equal((await card.locator('.person-head').boundingBox()).height,before.height,'opened: nothing in the head moves');
   await wide();await shot('2-line');
   await box.locator('[data-known-all]').click();
-  assert.deepEqual((await box.locator('li').allTextContents()).map(x=>x.replace(/\s+/g,' ')),['Head of Sales LinkedIn, December 12','Head of Sales Google contacts, December 20','Account Executive Salesforce, October 2 · Read','Sales Lead LinkedIn, until November 20']);
+  assert.deepEqual((await box.locator('li').allTextContents()).map(x=>x.replace(/\s+/g,' ')),['Head of Sales LinkedIn, December 12 · Google contacts, December 20','Account Executive Salesforce, October 2 Read','Sales Lead LinkedIn, until November 20']);
   await wide();await shot('3-all');
   // Another detail: the first line goes; the same again: closed
   await card.locator('[data-known=address]').click();await card.locator('.kv+.known-box').waitFor();assert.equal(await box.count(),1);
@@ -75,14 +83,29 @@ try{
   await card.locator('[data-known=address]').click();assert.equal(await box.count(),0);
   // Not right: gone, with Undo
   await card.locator('[data-known=title]').click();await box.locator('[data-known-wrong]').click();
-  await page.locator('#toast',{hasText:'Taken away. It won’t come back here.'}).waitFor();
+  await page.locator('#toast',{hasText:'Removed. It won’t come back.'}).waitFor();
   assert.deepEqual(calls.at(-1),{action:'graph_not_right',args:{node_id:ID,field:'title',value:'Head of Sales'}});
-  await card.locator('[data-known=title]',{hasText:'Account Executive'}).waitFor();await shot('5-not-right');
+  await card.locator('.person-job [data-known=title]').waitFor({state:'detached'});
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#toast')).opacity==='1');await shot('5-not-right');
+  const [said,undo]=await page.evaluate(()=>{const r=document.createRange(),t=document.querySelector('#toast');r.selectNodeContents(t.firstChild);const a=r.getBoundingClientRect(),b=t.querySelector('button').getBoundingClientRect();return [a.top+a.height/2,b.top+b.height/2]});
+  assert.ok(Math.abs(said-undo)<4,'Undo on the same line at '+tag);
+  // What is older is only in Edit, under All sources
+  await card.locator('[data-org-edit]').first().click();await card.locator('.pf-from [data-known=title]').click();await card.locator('.pf-form .known-box li').first().waitFor();
+  assert.deepEqual((await card.locator('.pf-form .known-box li').allTextContents()).map(x=>x.replace(/\s+/g,' '))[1],'Account Executive Salesforce, October 2 Read');
+  await wide();await shot('6-edit');await card.locator('[data-org-cancel]').click();
   await page.locator('#toast button',{hasText:'Undo'}).click();await card.locator('[data-known=title]',{hasText:'Head of Sales'}).waitFor();
   assert.equal(calls.at(-1).args.undo,true);
   // Two dates: one press picks
   await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row .sub',{hasText:'Added by you'}).waitFor();
   assert.deepEqual(calls.at(-1),{action:'graph_birthday',args:{node_id:ID,month:4,day:3,year:''}});
+  // The Picture dialog: one line on who gave it
+  await card.locator('[data-pic-edit]').first().click();await page.locator('#crm-form [data-pic-known]',{hasText:/^Google contacts, December 20$/}).waitFor();
+  assert.ok(calls.some(c=>c.action==='graph_detail'&&c.args.node_id===ID&&c.args.field==='picture'));await wide();await shot('7-picture');
+  await page.keyboard.press('Escape');
+  // An organization's page
+  await page.evaluate(id=>people(id),ORG);const other=page.locator('#people-view .org-page');await other.waitFor();
+  await other.locator('[data-known=website]').click();await other.locator('.known-box',{hasText:'December 20'}).waitFor();
+  assert.equal(calls.at(-1).args.node_id,ORG);await wide();await shot('8-organization');
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('detail page dashboard ok');

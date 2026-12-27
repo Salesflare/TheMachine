@@ -235,7 +235,7 @@ bio | x Boats. @1 ; sl Boats and family. @20 | one Boats and family.
 # --- the owner's word and removals, over everything
 title | me Boss @1 ; me#2 Chair @9 | history Chair
 title | go Sales Lead @1 ; ou Sales Lead @1 ; ld Sales Lead @1 ; not Sales Lead | none
-title | go Sales Lead @1>40 ; ou Head of Sales @1 ; not Sales Lead | same Head of Sales
+title | go Sales Lead @1>40 ; ou Head of Sales @1 ; not Sales Lead | none
 title | go Sales Lead @1 ; ou Head of Sales @1 ; not Sales Lead ; not Head of Sales | none
 title | lu Sales Lead @1 ; not Sales Lead | none
 title | lu Sales Lead @1 ; go Sales Lead @50 ; not Sales Lead | none
@@ -273,3 +273,15 @@ birthday | go --01-01 @1 ; fb 1984-03-04 @1 | undecided
 birthday | go --01-01 @1 ; fb 1984-03-04 @1 ; no --03-04 @2 | one 1984-03-04
 phone 32 | go +32 475 12 34 56 @1 ; ld 0475123456 @1 ; sl +32 475 99 88 77 @1 ; ou 09 234 56 78 @1 | both
 phone 49 | go +49 151 23456789 @1 ; ou 0049 151 23456789 @8 ; ld 0151/23456789 @9 | same
+# --- not right: what is older was replaced elsewhere already
+title | li Head of Sales @1>50 ; sf Account Executive @20 ; not Head of Sales | none
+title | li Head of Sales @1>50 ; sf Account Executive @20 ; go Partner @60 ; not Head of Sales | same Partner
+title | li Head of Sales @1>50 ; sf Account Executive @20>55 ; not Head of Sales | same Account Executive
+title | li Head of Sales @1>50 ; me Partner @2 ; not Head of Sales | same Partner
+title | li Head of Sales @1>50 ; lu Account Executive @60 ; not Head of Sales | none
+company | li Globex @1>50 ; sf Initech @20 ; not Globex | none
+company | li Globex @1 ; sf Initech @1 ; not Globex | same Initech
+location | li Ghent @1>50 ; go Antwerp, Belgium @20 ; not Ghent | none
+phone 32 | li 0475 12 34 56 @1>50 ; go +32 475 99 88 77 @20 ; not 0475123456 | same +32 475 99 88 77
+address | go Kouter 1/9000/BE @1>50 ; ou Meir 5/2000/BE @20 ; not Kouter 1/9000/BE | same
+birthday | go --03-04 @1>50 ; fb --04-03 @20 ; not --03-04 | same --04-03
