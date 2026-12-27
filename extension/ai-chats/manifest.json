@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "The Machine: AI chats",
+  "short_name": "AI chats",
+  "version": "0.2.0",
+  "description": "Keeps the ChatGPT and Claude chats you open on your own Machine, so you can find them there.",
+  "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "permissions": ["storage", "scripting", "alarms"],
+  "host_permissions": ["https://*.app.themachine.computer/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "incognito": "not_allowed",
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "The Machine: AI chats", "default_icon": {"16": "icons/16.png", "32": "icons/32.png"}},
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"},
+  "minimum_chrome_version": "116"
+}

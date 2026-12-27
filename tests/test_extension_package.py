@@ -15,7 +15,7 @@ from plain import comments, plain  # noqa: E402
 
 class ExtensionPackage(unittest.TestCase):
     def test_packages_have_no_comments_and_keep_their_lines(self):
-        for script, count in (('extension/package.py', 3), ('extension/tasks/package.py', 1)):
+        for script, count in (('extension/package.py', 3), ('extension/tasks/package.py', 1), ('extension/ai-chats/package.py', 1)):
             with tempfile.TemporaryDirectory() as out:
                 subprocess.run([sys.executable, str(ROOT / script), out], check=True, capture_output=True)
                 made = sorted(pathlib.Path(out).glob('*.zip'))

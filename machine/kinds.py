@@ -140,6 +140,8 @@ KINDS = {
     'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True, 'notes': True},
     'claude_code.session': {**_NO, 'service': 'claude_code', 'name': 'Claude Code session', 'view': 'card', 'family': CARD, 'mark': 'claude'},
     'codex.session': {**_NO, 'service': 'codex_chat', 'name': 'Codex session', 'view': 'card', 'family': CARD, 'mark': 'codex'},
+    'chatgpt.chat': {**_NO, 'service': 'chatgpt', 'name': 'ChatGPT chat', 'view': 'card', 'family': CARD, 'mark': 'chatgpt'},
+    'claude_ai.chat': {**_NO, 'service': 'claude', 'name': 'Claude chat', 'view': 'card', 'family': CARD, 'mark': 'claude'},
     'owner.card': {**_NO, 'apart': ('files',), 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
     'fleet.request': {**_NO, 'service': None, 'name': 'Fleet', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'fleet.brief': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
@@ -205,8 +207,9 @@ PAGE_FIELDS = ('name', 'messenger', 'receipts')
 
 
 def page():
-    """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only."""
-    return {kind: {name: row[name] for name in PAGE_FIELDS if row[name]} for kind, row in KINDS.items()}
+    """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only, of the messengers and the
+    kinds with receipts. Its scripts ask for no other."""
+    return {kind: {name: row[name] for name in PAGE_FIELDS if row[name]} for kind, row in KINDS.items() if row['messenger'] or row['receipts']}
 
 
 def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=None):
@@ -230,7 +233,8 @@ RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 # The owner's own browsing (machine/sources/browser_history.py): private context, never a
 # to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.
 BROWSING = of(service='browser')
-CODING_SESSIONS = of(service='claude_code') + of(service='codex_chat')
+# The owner's own conversations with an AI: coding sessions, and ChatGPT and Claude chats (machine/sources/ai_chats.py)
+CODING_SESSIONS = of(service='claude_code') + of(service='codex_chat') + of(service='chatgpt') + of(service='claude')
 BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
                     'message. Use the messages it is about.')
 
