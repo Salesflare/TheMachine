@@ -699,8 +699,10 @@ class BatchReviewApp:
                 note_made(saved, todo)
             elif refusal:  # both told back, the promise's refusal first
                 told.insert(max(len(told) - 1, 0), refusal)
+        taken = {}  # {id: title} of the to-dos this answer saved: another entry about the same message is another ask, never new words for it
         for todo in entries(answer, 'todos'):
             args = picked(todo, TODO_KEYS)
+            args['_taken'] = dict(taken)
             if isinstance(args.get('project'), str):
                 args['project'] = project_name(args['project'])
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
@@ -716,6 +718,8 @@ class BatchReviewApp:
             else:
                 saved_ids.update(args['event_ids'])
                 updated.add(str(args.get('card_id')))
+                if isinstance(saved, dict) and saved.get('id'):
+                    taken[str(saved['id'])] = str(args.get('title') or '')
                 note_made(saved, args)
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]

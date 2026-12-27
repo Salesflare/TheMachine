@@ -193,7 +193,8 @@ class ReviewSavesApp:
                                    # the organization the matter is about, in the review's word; none said is none (never from who is on it)
                                    org=str(args.get('org') or ''),
                                    # how much it matters and how time changes that: for its order only (machine/todos/priority.py), never urgency
-                                   importance=args.get('importance'), shape=args.get('shape'))
+                                   importance=args.get('importance'), shape=args.get('shape'),
+                                   same_answer=args.get('_taken') if isinstance(args.get('_taken'), dict) else None)  # the same answer's to-dos (batch_apply)
         if isinstance(saved, dict) and own_note:
             saved['own_todo'] = own_note
         if isinstance(saved, dict) and company_note:

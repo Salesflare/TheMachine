@@ -430,13 +430,37 @@ def owner_card_of(db, rows):
     return db.execute('SELECT * FROM suggestions WHERE id=?', (ids.pop(),)).fetchone() if ids else None
 
 
-def same_thread_card(db, rows, days=60):
+def title_words(title):
+    return set(re.findall(r'\w+', str(title or '').casefold()))
+
+
+def other_ask(title, other, said):
+    """Whether two titles that one review answer gave the same message name two things to do, not one in other words. The model
+    wrote two entries, so they are two unless the titles say otherwise: one holds all of the other's words, or they share
+    most of theirs and don't each name something the message itself (said) speaks of. By which words are shared, never by
+    a list of words."""
+    new, old = title_words(title), title_words(other)
+    only_new, only_old = new - old, old - new
+    if not only_new or not only_old:
+        return False
+    named = {w for w in title_words(said) if len(w) > 3}
+    return bool(only_new & named and only_old & named) or len(new & old) * 2 < min(len(new), len(old))
+
+
+def same_thread_card(db, rows, days=60, title=None, taken=None):
     """The latest card whose evidence is in the same email or Slack thread as these signals: a later message in a
     thread is the same matter, so it updates that card (open, snoozed, waiting) instead of starting another one.
-    Done and dismissed cards count too, after open ones."""
+    Done and dismissed cards count too, after open ones. title: of several open ones, the one whose title is closest.
+    taken: {card id: title} of what the same review answer saved just before (App.batch_apply): such a card is only this
+    one's too when both name the same ask (other_ask)."""
     keys = thread_keys(rows)
     if not keys:
         return None
+    said = ''
+    if taken:
+        said = ' '.join(f"{r['title']} {r['body']}" for r in db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                                        (json.dumps([r['id'] for r in rows]),)))
+    found, passed = [], False  # passed: one of this answer's own was left alone
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
     statuses = CARD_OPEN + todo_states.CLOSED
     # A follow-up to-do (machine/people/follow_ups.py) is about one nudge: it closes by itself when they reply, so their reply is a
@@ -450,8 +474,17 @@ def same_thread_card(db, rows, days=60):
             continue
         evidence = db.execute('SELECT account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),)).fetchall()
         if thread_keys(evidence) & keys:
-            return card
-    return None
+            if taken and card['id'] in taken and other_ask(title, taken[card['id']], said):
+                passed = True
+                continue
+            if passed and card['status'] in todo_states.CLOSED and other_ask(title, card['title'], said):
+                continue  # a new ask is never put away on an older one that is done
+            if title is None:
+                return card
+            if found and card['status'] in todo_states.CLOSED:
+                break  # an open one goes first
+            found.append(card)
+    return max(found, key=lambda card: len(title_words(title) & title_words(card['title'])), default=None)  # the latest of equals
 
 
 def promise_closed_at(db, card, owner=False):
@@ -719,11 +752,12 @@ class CardsStore:
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,
-                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None):
+                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None, same_answer=None):
         """A new card, or with match (the review) the existing card about the same matter brought up to date:
         card_id names the card the reviewer judged to be the same matter, separate says it is a different one.
         waiting_on: the review's word that the owner did their part of that open card and the next step is someone
         else's (the step and who, "Sam to answer the scope question"): it waits on them (wait_on_others).
+        same_answer: {card id: title} of what the same review answer saved just before (same_thread_card's taken).
         suggestion_id: the new card's id, when the caller made its evidence first (owner_card). owner_step: the step is
         one only the owner can do (True), one The Machine can do (False), or unchanged on an update (None).
         expires_at, expires_what: the moment the card's whole point is tied to, and what it is ("the meeting with Sam");
@@ -745,7 +779,7 @@ class CardsStore:
                 return self.suggest(dedupe_key, title, body, event_ids, when, digest_at, work, urgent, due, ahead, awaiting, project,
                                     card_id, separate, reopen, match, _db=db, suggestion_id=suggestion_id, owner_step=owner_step,
                                     expires_at=expires_at, expires_what=expires_what, company=company, personal=personal, waiting_on=waiting_on,
-                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area)
+                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area, same_answer=same_answer)
         importance, shape = priority.clean(importance, shape)
         if not dedupe_key or not title or not body or not event_ids:
             raise ValueError('Evidence, title, body and stable dedupe_key are required')
@@ -833,9 +867,11 @@ class CardsStore:
             elif existing:
                 target = existing  # the same key with new evidence: that card again
             elif match and not separate and awaiting is None:
-                target = same_thread_card(db, rows)
+                target = same_thread_card(db, rows, title=title, taken=same_answer)
                 if not target:
                     alike = same_matter_cards(db, event_ids, project)
+                    if same_answer and thread_keys(rows):  # the same answer's other to-dos of this conversation: two asks, by other_ask
+                        alike = [c for c in alike if c['id'] not in same_answer]
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
                     alike = [c for c in alike if self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
