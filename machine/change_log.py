@@ -333,5 +333,20 @@ def history(db, node_ids, table=None):
     return [dict(zip(names, tuple(r))) for r in cursor]
 
 
+def says_again(db, identifier, field, source, value, rank):
+    """True when `source` brings nothing new with `value` (enrichment.offer_facts): it is what it last had as this
+    person's fact before another source's replaced it, or a value of at least this rank that was replaced since (it
+    agreed with a source that has moved on). A value the source itself cleared is new again."""
+    for r in db.execute("SELECT old,new,old_row FROM changes WHERE node_id=? AND tbl='person_facts' AND field=? ORDER BY id DESC",
+                        (identifier, field)):
+        before = json.loads(r[2])
+        own = before.get('source') == source
+        if r[1] is not None and r[0] == value and (own or before.get('rank', 0) >= rank):
+            return True
+        if own:
+            return False
+    return False
+
+
 def _there(db):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='changes'").fetchone())

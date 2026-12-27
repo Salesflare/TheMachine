@@ -230,7 +230,7 @@ class LinkedInConnections(unittest.TestCase):
         self.step(Reader([[conn('Bo Tamsin', 'Head of Sales at Acme', slug='bo-tamsin')]]), at=self.later(16 * 24 * 60))
         self.assertEqual(len(self.changes(bo)), 1)  # the same again: no new line
 
-    def test_first_seen_notes_another_company_but_not_another_wording(self):
+    def test_first_seen_is_never_a_change_of_job(self):
         with self.store.connect() as db:
             enrichment.offer_facts(db, [(['email:ada@globex.example'], {'title': 'PM'}, enrichment.RECORD)], 'google', NOW)
         self.step(Reader([[conn('Ada Quill', 'Product Manager at Globex', slug='ada-q')]]))
@@ -240,8 +240,12 @@ class LinkedInConnections(unittest.TestCase):
             enrichment.offer_facts(db, [(['email:ada@globex.example'], {'title': 'PM'}, enrichment.RECORD)], 'google', NOW)
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.profile.linkedin_url','https://www.linkedin.com/in/ada-q/') WHERE id='email:ada@globex.example'")
         self.step(Reader([[conn('Ada Quill', 'Product Manager at Hooli', slug='ada-q')]]), at=self.later(8 * 24 * 60))
-        line, = self.changes('email:ada@globex.example')
-        self.assertEqual((line['old'], line['new']['company']), ({'title': 'PM', 'company': 'Globex'}, 'Hooli'))
+        ada = 'email:ada@globex.example'
+        self.assertEqual(self.changes(ada), [])  # another company than the older record: when they moved isn't known
+        self.assertEqual((self.facts(ada)['title'], self.facts(ada)['company']), ('Product Manager', 'Hooli'))  # the details are filled in
+        self.step(Reader([[conn('Ada Quill', 'Product Manager at Initech', slug='ada-q')]]), at=self.later(16 * 24 * 60))
+        line, = self.changes(ada)  # LinkedIn's own changed: a line, against what LinkedIn said
+        self.assertEqual((line['old']['company'], line['new']['company']), ('Hooli', 'Initech'))
 
     def test_pages_through_slowly_and_starts_again_after_a_week(self):
         pages = [[conn('Bo Tamsin', 'VP at Acme', slug='bo-tamsin')]] * 3

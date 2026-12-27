@@ -54,6 +54,47 @@ class PersonFacts(unittest.TestCase):
             enrichment.offer_facts(db, [(['email:lee@globex.com'], {'title': ''}, enrichment.STATED)], 'slack', NOW)
         self.assertNotIn('title', self.facts('email:lee@globex.com'))
 
+    def test_two_sources_that_disagree_dont_take_turns(self):
+        lee = 'email:lee@globex.com'
+
+        def read(source, title, at):
+            with self.store.connect() as db:
+                return enrichment.offer_facts(db, [([lee], {'title': title}, enrichment.RECORD)], source, at)
+
+        def kept():
+            with self.store.connect() as db:
+                return self.facts(lee)['title'][::2], db.execute('SELECT count(*) FROM changes').fetchone()[0]
+
+        for day in range(1, 11):  # both read every day, each saying the same all along
+            read('google', 'Sales Lead', f'2026-10-{day:02d}T08:00:00+00:00')
+            read('leaddelta', 'Head of Sales', f'2026-10-{day:02d}T12:00:00+00:00')
+        self.assertEqual(kept(), (('Head of Sales', 'leaddelta'), 1))
+        self.assertEqual(read('google', 'VP Sales', '2026-10-11T08:00:00+00:00'), 1)  # something new wins
+        self.assertEqual(read('leaddelta', 'Head of Sales', '2026-10-11T12:00:00+00:00'), 0)
+        self.assertEqual(kept(), (('VP Sales', 'google'), 2))
+        self.assertEqual(read('salesflare', 'CRO', '2026-10-12T08:00:00+00:00'), 1)  # so does a source not heard before
+        for source, title in (('google', 'VP Sales'), ('leaddelta', 'Head of Sales')):
+            self.assertEqual(read(source, title, '2026-10-13T08:00:00+00:00'), 0)
+        read('salesflare', '', '2026-10-14T08:00:00+00:00')  # cleared at the source: another's comes back at its next read
+        self.assertEqual(read('google', 'VP Sales', '2026-10-15T08:00:00+00:00'), 1)
+        self.assertEqual(read('salesflare', 'CRO', '2026-10-16T08:00:00+00:00'), 1)  # filled in again there: new again
+        self.assertEqual(kept()[0], ('CRO', 'salesflare'))
+        with self.store.connect() as db:  # the owner's Save on what a source said before: their pick, so it counts
+            self.assertEqual(enrichment.offer_facts(db, [([lee], {'title': 'VP Sales'}, enrichment.RECORD)], 'google', NOW, picked=True), 1)
+        self.assertEqual(kept()[0], ('VP Sales', 'google'))
+
+    def test_a_source_that_agreed_and_is_behind_now_doesnt_bring_the_old_value_back(self):
+        lee = 'email:lee@globex.com'
+        with self.store.connect() as db:
+            for day, source, title, changed in ((1, 'linkedin', 'Sales Lead', 1), (1, 'leaddelta', 'Sales Lead', 0),
+                                                (2, 'linkedin', 'VP Sales', 1), (2, 'leaddelta', 'Sales Lead', 0),
+                                                (3, 'linkedin', 'VP Sales', 0), (3, 'leaddelta', 'Sales Lead', 0),
+                                                (4, 'leaddelta', 'CRO', 1), (4, 'linkedin', 'VP Sales', 0),
+                                                (5, 'linkedin', 'CRO', 0), (6, 'leaddelta', 'CEO', 1), (6, 'linkedin', 'CRO', 0)):
+                self.assertEqual(enrichment.offer_facts(db, [([lee], {'title': title}, enrichment.STATED)], source,
+                                                        f'2026-10-{day:02d}T08:00:00+00:00'), changed, (day, source))
+        self.assertEqual(self.facts(lee)['title'][0], 'CEO')
+
     def test_only_facts_in_their_own_shape_are_kept(self):
         clean = enrichment.clean_fact
         self.assertEqual(clean('title', '  Head\nof\tSales \x07'), 'Head of Sales')
