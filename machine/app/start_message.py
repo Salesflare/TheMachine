@@ -108,7 +108,7 @@ class StartMessage:
 
     def read(self):
         """How the parts read beside the others went, as name:seconds and what each waited on (prep_context.Read.said)."""
-        return ','.join(f'{name}:{read.said()}' for name, read in self.reads.items()) or '-'
+        return ','.join(f'{name}:{read.said()}' for name, read in list(self.reads.items())) or '-'
 
     def base_room(self):
         return self.limit - RESERVE - len(self.tail) - len(self.last)

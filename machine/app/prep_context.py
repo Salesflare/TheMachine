@@ -114,8 +114,7 @@ class PrepContextApp:
         {newer: what came after them, inline: (text, views) of its own with those (prep_reads.inline_block), own: how much of its own
         that is, days: the calendar on the days they name}. One that fails is left out, as if there were none."""
         sid, sources = job['suggestion_id'], start_lookups.on(self.config)
-        out, read = {'newer': [], 'inline': ('', []), 'own': '-', 'days': ''}, Read()
-        start.reads['messages'] = read
+        out = {'newer': [], 'inline': ('', []), 'own': '-', 'days': ''}
 
         def newer():
             with self.store.connect() as db:
@@ -134,12 +133,13 @@ class PrepContextApp:
             if text and not job.get('finish'):
                 out['days'] = days_ahead.lines(self, [v['id'] for v in views], self.lookup_side(sid), dt.datetime.fromisoformat(now()), local_tz())
         with round_connections():
-            for name, part in (('newer activity', newer), ('inline reads', inline), ('days ahead', days)):
+            for part in (newer, inline, days):
+                read = start.reads[part.__name__] = Read()  # each its own time in the service log
                 try:
                     part()
                 except Exception as error:  # noqa: BLE001 - a start without it beats no start
-                    LOG.error('%s error=%s', name, type(error).__name__)
-        read.took = time.monotonic() - read.asked
+                    LOG.error('start %s error=%s', part.__name__, type(error).__name__)
+                read.took = time.monotonic() - read.asked
         return out
 
     @staticmethod
