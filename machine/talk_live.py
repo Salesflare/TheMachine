@@ -558,16 +558,17 @@ def asked_last(voice, question):
 
 
 # A draft's own question in the voice's words, in any of the owner's languages ("Zal ik dit antwoord naar Dana mailen?"): it
-# has a verb of sending (DOES, by how it starts) and nothing but the question's own words, who it goes to and its subject, and
+# has the question's verb (DOES, by how it starts) and nothing but the question's own words, who it goes to and its subject, and
 # these. "Want me to read it again?" and "Shall I send it tomorrow instead?" have a word that isn't here, so they are another question.
 DOES = {
-    'en': 'send sent post reply email text save create', 'nl': 'stuur sturen verstu verzend mailen plaats posten opsla sla maak aanmaken antwoorden',
-    'de': 'send schick abschick absend versend verschick poste veroffentlich speicher erstell anleg', 'fr': 'envo publi poste enregistr cree',
-    'es': 'envi mand publi guard crea creo', 'it': 'invi mand pubbli salv crea creo', 'pt': 'envi mand publi salv guard cria crio',
-    'ru': 'отправ посла послать опублик сохран созда', 'ja': '送 投稿 保存 作成', 'ko': '보내 보낼 전송 게시 저장 만들', 'zh': '发 發 送 保存 创建'}
+    'send': {'en': 'send sent', 'nl': 'stuur sturen verstu verzend mailen', 'de': 'send schick abschick absend versend verschick', 'fr': 'envo', 'es': 'envi mand', 'it': 'invi mand',
+             'pt': 'envi mand', 'ru': 'отправ посла послать', 'ja': '送', 'ko': '보내 보낼 전송', 'zh': '发 發 送'},
+    'post': {'en': 'post', 'nl': 'plaats posten', 'de': 'poste veroffentlich', 'fr': 'publi poste', 'es': 'publi', 'it': 'pubbli', 'pt': 'publi', 'ru': 'опублик', 'ja': '投稿', 'ko': '게시', 'zh': '发布 發布'},
+    'save': {'en': 'save saving', 'nl': 'opsla sla bewa', 'de': 'speicher', 'fr': 'enregistr', 'es': 'guard', 'it': 'salv', 'pt': 'salv guard', 'ru': 'сохран', 'ja': '保存', 'ko': '저장', 'zh': '保存'},
+    'create': {'en': 'create creating', 'nl': 'maak aanmaken', 'de': 'erstell anleg', 'fr': 'cree', 'es': 'crea creo', 'it': 'crea creo', 'pt': 'cria crio', 'ru': 'созда', 'ja': '作成', 'ko': '만들', 'zh': '创建'}}
 SAYS = {
     'en': 'i e cc want wants like would may ready go going ahead now say yes good great alright right off away both message mail note comment doc document '
-          'draft answer changes via over through him her x sending creating saving posting',
+          'draft answer changes via over through him her x reply email',
     'nl': 'zal zullen mag kan wil wilt moet nu zeg ja klaar goed akkoord via per over weg door hem haar hen u beide allebei allemaal alle dus zo oke mail mailtje e '
           'bericht berichtje reactie antwoord opmerking document wijzigingen concept in samen ze is t om',
     'de': 'soll sollen darf kann mochtest mochten willst wollen antwort nachricht mail e kommentar dokument anderungen entwurf per uber jetzt sag sagen ja so also gut '
@@ -594,10 +595,17 @@ def heard_words(text):
     return [w for word in readback.tokens(text) if word not in readback.ADDRESS_WORDS for w in word.split('-') if w]
 
 
-def does_it(words, languages):
-    """Whether one of these words is a verb of sending (or posting, saving) in the owner's languages."""
-    stems = [''.join(answer_words(stem)) for lang in {'en', *languages} for stem in DOES.get(lang, '').split()]
-    unspaced = [''.join(answer_words(stem)) for lang in ('ja', 'ko', 'zh') for stem in DOES[lang].split()]
+def does_it(words, languages, question='send'):
+    """Whether one of these words is the question's own verb (send, post, save or create) in the owner's languages: in "Is this
+    email okay?" nothing is sent."""
+    asks = answer_words(question)
+    asks = [w for w in asks[:1] if w in DOES] or [w for w in dict.fromkeys(asks) if w in DOES]   # "Do these 2 together: Send this reply …"
+    verbs = [DOES[w] for w in asks]
+    stems = [''.join(answer_words(stem)) for verb in verbs for lang in {'en', *languages} for stem in verb[lang].split()]
+    unspaced = [''.join(answer_words(stem)) for verb in verbs for lang in ('ja', 'ko', 'zh') for stem in verb[lang].split()]
+    said = zip(words, words[1:])   # "Shall I email this to Dana?", never "Is this email okay?"
+    if any(a in ('i', 'to') and (b == 'reply' or b == 'email' and b in answer_words(question)) for a, b in said) and 'send' in asks:
+        return True
     return any(w.startswith(stem) for w in words for stem in stems) or any(stem in w for w in words for stem in unspaced)
 
 
@@ -610,7 +618,7 @@ def asked_draft(voice, question, drafts, languages):
     known = {w for text in (question, *(str(d.get('subject') or '') for d in drafts), *(str(x) for d in drafts for k in ('to', 'cc', 'bcc', 'files') for x in d.get(k) or ()))
              for w in heard_words(text)}
     known |= (readback.FUNCTION - ASKS_WHAT) | set().union(*(SAYS[x] for x in languages)) | YES['en'][0]
-    fits = lambda w: w in known or does_it([w], languages) or len(w) > 3 and any(  # noqa: E731 - a name as a transcript spells it
+    fits = lambda w: w in known or does_it([w], languages, question) or len(w) > 3 and any(  # noqa: E731 - a name as a transcript spells it
         difflib.SequenceMatcher(None, w, k, autojunk=False).ratio() >= .8 for k in heard_words(question))
     said = [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[。？！])', voice.strip()) if answer_words(x)]
     while said:
@@ -622,12 +630,12 @@ def asked_draft(voice, question, drafts, languages):
         if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', last):
             if any(x in ''.join(answer_words(last)) for x in ELSE):
                 return False
-            if does_it(answer_words(last), languages):
+            if does_it(answer_words(last), languages, question):
                 return True
             if not chatter(last):
                 return False
         elif all(fits(w) for w in words):
-            if does_it(words, languages):
+            if does_it(words, languages, question):
                 return True   # else "Is that okay?" after it: about the same
         elif not chatter(last) or '?' in last:
             return False
@@ -1538,7 +1546,7 @@ class Talk:
         if judged == 'yes' and any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):
             judged, found['sounds'] = 'unclear', []   # it came with a cough, music or a television's sound: asked again, as with the mark still in it
         langs = found.get('languages')
-        if judged == 'yes' and c.get('drafts') and not asked_draft(voice, c['question'], c['drafts'], langs) and not does_it(answer_words(words), spoken(langs or [])):
+        if judged == 'yes' and c.get('drafts') and not asked_draft(voice, c['question'], c['drafts'], langs) and not does_it(answer_words(words), spoken(langs or []), c['question']):
             judged = 'unclear'   # a yes to "Want me to read it again?"; "send it" is an order of its own, whatever was asked last
         if judged == 'yes' and unfinished(words):   # "Yes, go ahead and…": what comes next can turn it around
             return 'no_answer', None
