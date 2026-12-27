@@ -1381,22 +1381,31 @@ def same_people(db, limit=30):
     return out
 
 
+# For latest_events. ?1 the record, ?2 its kind: an organization stands for the people in it, any other for itself
+LATEST_PAST = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT json_extract(j.value,'$[0]') AS event FROM who CROSS JOIN json_each((SELECT json_group_array(json_array(event_id,at)) FROM (
+    SELECT g.event_id,g.at FROM graph_events g WHERE g.node_id=who.node AND g.at<=?3
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=g.event_id AND e.kind='docs.page') ORDER BY g.at DESC,g.event_id DESC LIMIT ?4))) j
+  GROUP BY event ORDER BY MAX(json_extract(j.value,'$[1]')) DESC,event DESC LIMIT ?4"""
+LATEST_COMING = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT json_extract(j.value,'$[0]') AS event FROM who CROSS JOIN json_each((SELECT json_group_array(json_array(event_id,at)) FROM (
+    SELECT g.event_id,g.at FROM graph_events g WHERE g.node_id=who.node AND g.at>?3
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=g.event_id AND e.kind='docs.page') ORDER BY g.at,g.event_id LIMIT ?4))) j
+  GROUP BY event ORDER BY MAX(json_extract(j.value,'$[1]')),event LIMIT ?4"""
+LATEST_SURE = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT g.event_id FROM json_each(?3) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.probable=0 AND g.node_id IN (SELECT node FROM who)"""
+
+
 def latest_events(db, node_id, kind, limit):
     """[(event_id, probable)] on someone, an organization (the messages and meetings of the people in it) or a project: what happened,
     newest first, then what is still to come, soonest first. Read by time from each of them and no further than limit: a contact of
     years has thousands. Never a document: the owner's page lists it on its side (machine/graph/doc_links.py)."""
-    who = "SELECT a AS node FROM graph_links WHERE b=? AND kind='member'" if kind == 'org' else 'SELECT ? AS node'
-    now, found = timeutil.stamp(), []
-    for when, way in (('<=', 'DESC'), ('>', 'ASC')):
-        found += [r[0] for r in db.execute(
-            f"SELECT json_extract(j.value,'$[0]') AS event FROM ({who}) w CROSS JOIN json_each((SELECT json_group_array(json_array(event_id,at)) FROM "
-            f"(SELECT g.event_id,g.at FROM graph_events g WHERE g.node_id=w.node AND g.at{when}? AND NOT EXISTS "
-            f"(SELECT 1 FROM events e WHERE e.id=g.event_id AND e.kind='docs.page') ORDER BY g.at {way},g.event_id {way} LIMIT ?))) j "
-            f"GROUP BY event ORDER BY MAX(json_extract(j.value,'$[1]')) {way},event {way} LIMIT ?", (node_id, now, limit, limit))] if len(found) < limit else []
-    found = list(dict.fromkeys(found))[:limit]
+    asked = (node_id, kind, timeutil.stamp(), limit)
+    found = [r[0] for r in db.execute(LATEST_PAST, asked)]
+    if len(found) < limit:
+        found = list(dict.fromkeys([*found, *(r[0] for r in db.execute(LATEST_COMING, asked))]))[:limit]
     # Probable only where it is so for each of them that the message is on
-    sure = {r[0] for r in db.execute(f'SELECT g.event_id FROM json_each(?) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.probable=0 AND g.node_id IN ({who})',
-                                     (json.dumps(found), node_id))}
+    sure = {r[0] for r in db.execute(LATEST_SURE, (node_id, kind, json.dumps(found)))}
     return [(i, i not in sure) for i in found]
 
 
