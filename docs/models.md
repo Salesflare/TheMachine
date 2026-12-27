@@ -261,7 +261,7 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
-- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
+- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-helium` and `gemini-helium`
 - OpenRouter: `anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.6`, `deepseek/deepseek-v4.1-flash`, `google/gemini-3.8-flash`, `mistralai/mistral-5-flash`, `moonshotai/kimi-k3.2-flash`, `openai/gpt-6-luna`, `openai/gpt-6.1-terra`, `openai/gpt-6.2-sol`, `qwen/qwen4-35b-a3b`, `x-ai/grok-4.7`, `z-ai/glm-5.3-flash` and `nvidia/nemotron-3-ultra`. With little credit left, OpenRouter refuses
   a call by the longest answer it could give, not by the one it gives: add credit when it says that your usage limit is reached
 

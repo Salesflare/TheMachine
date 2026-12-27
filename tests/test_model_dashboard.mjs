@@ -70,7 +70,7 @@ try{
  await page.locator('#model-panel strong[title="mistral/made-up-1"]').waitFor();
  const tried=await page.locator('#model-panel small').allTextContents(),line=w=>assert.equal(tried.filter(s=>w.test(s)).length,1,w+' in '+tried.join(' | '));
  line(/^Will be tested once while you’re away, for a few cents at most on your key\.$/);line(/^Will be tested once while you’re away, with a small part of your plan\.$/);
- line(/^Tested .+\. It works with The Machine’s own engine\.$/);line(/^Tested .+\. It didn’t pass, so OpenClaw does its work\. It can’t use tools\.$/);line(/^Tested .+ It gave no good answer\.$/);
+ line(/^Tested .+\. It works with The Machine’s own engine\.$/);line(/^Tested .+\. It didn’t pass, so OpenClaw does its work\. It can’t use tools well\.$/);line(/^Tested .+ It gave no good answer\.$/);
  assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().right<=innerWidth));
  if(process.env.SHOT){await page.locator('#model-panel').screenshot({path:process.env.SHOT})}
  trials=undefined;await page.evaluate(()=>refresh());
