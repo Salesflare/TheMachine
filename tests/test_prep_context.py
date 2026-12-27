@@ -65,6 +65,17 @@ class Context(unittest.TestCase):
             self.app.make_ready(self.sid)
             self.assertTrue(asked.wait(10))
 
+    def test_the_messages_are_read_beside_the_other_parts(self):
+        """They were read last and by themselves: every second they took came on top."""
+        both, held = threading.Barrier(2, timeout=10), machine_main.App.messages_held
+        self.app.related_lines = lambda sid: both.wait() and '' or ''
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        sent = []
+        with patch.object(machine_main.App, 'messages_held', lambda app, job, newer: (both.wait(), held(app, job, newer))[1]):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertFalse(both.broken)
+        self.assertEqual([v['id'] for v in sent[0]['_inline_reads']], [1])
+
     def test_a_slow_search_in_email_files_does_not_hold_the_start(self):
         go, sent = threading.Event(), []
         self.addCleanup(go.set)

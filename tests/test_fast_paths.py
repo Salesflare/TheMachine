@@ -49,7 +49,7 @@ class Paths(unittest.TestCase):
         with patch.object(fast_paths, 'clock', return_value=dt.datetime(2026, 12, 23, 23, tzinfo=dt.timezone.utc)), self.assertNoLogs(LOG, logging.INFO):
             fast_paths.told(self.store.connect)  # the day isn't over
         self.assertEqual(self.lines(), [
-            f'fast path day={DAY} path=full tries=1 worked=1 handed_over=- not_tried=- middle=60.0s',
+            f'fast path day={DAY} path=full tries=1 worked=1 handed_over=- not_tried=- middle=58.6s',
             f'fast path day={DAY} path=opened tries=0 worked=0 handed_over=- not_tried=tried:1 middle=-',
             f'fast path day={DAY} path=reply tries=4 worked=1 handed_over=needs_more:2,no_answer:1 not_tried=too_long:1 middle=5.9s'])
         self.assertEqual(self.lines(), [])

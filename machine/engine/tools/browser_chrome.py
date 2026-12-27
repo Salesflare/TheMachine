@@ -517,6 +517,7 @@ class Chrome:
             if where and where not in self.plain and time.monotonic() - when > LASTS:
                 self.lasting.add(where)
                 tab.asked.discard(ident)
+        tab.asked -= {ident for ident in tab.asked if tab.since_asked.get(ident, (0, None))[1] in self.lasting}  # and what this step just asked there
 
     # --- hands
 

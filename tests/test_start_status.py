@@ -60,7 +60,7 @@ class StartStatus(unittest.TestCase):
     def test_history_without_room_or_too_long_is_still_read_first(self):
         for change in ({'room': 3000}, {}):
             sid = self.suggest() if change else self.app.action('suggest', {'dedupe_key': 'other', 'title': 'Slides', 'body': 'b', 'event_ids': [2]})['id']
-            with self.subTest(change=change), patch.object(start_status, 'HISTORY_CHARS', 8000 if change else 10):
+            with self.subTest(change=change), patch.object(start_status, 'SHORT_HISTORY_CHARS', 8000 if change else 10):
                 message = self.again(sid, **change)
                 self.assertNotIn(start_status.HISTORY, message)
                 run = self.run_of(sid)
@@ -70,22 +70,16 @@ class StartStatus(unittest.TestCase):
                 self.app.action('preparation_history', {'job_id': run['job_id']})
                 self.assertTrue(self.write(run['job_id'], 'c2')['active'])
 
-    def test_a_longer_history_goes_where_the_start_has_the_room(self):
-        for limit, whole in ((60000, False), (200000, True)):
-            sid = self.suggest() if whole else self.app.action('suggest', {'dedupe_key': 'other', 'title': 'Slides', 'body': 'b', 'event_ids': [2]})['id']
-            with self.subTest(limit=limit), patch.object(self.app, 'start_limit', return_value=limit), patch.object(start_status, 'CHAT_HISTORY_CHARS', 10):
-                self.assertEqual(start_status.HISTORY in self.again(sid), whole)
-                self.assertEqual(self.run_of(sid)['history_read'], int(whole))
+    def longer(self, limit):
+        sid = self.suggest()
+        with patch.object(self.app, 'start_limit', return_value=limit), patch.object(start_status, 'SHORT_HISTORY_CHARS', 10):
+            return start_status.HISTORY in self.again(sid), self.run_of(sid)['history_read']
 
-    def test_a_chat_turn_has_the_calls_before_it_when_they_are_short(self):
-        sid = self.begun()
-        self.write(self.run_of(sid)['job_id'], 'c1')
-        self.assertIn('update the page', self.chat(sid, 'Go on').split(start_status.HISTORY)[1])
-        run = self.run_of(sid)
-        self.assertEqual(run['history_read'], 1)
-        self.assertTrue(self.write(run['job_id'], 'c2')['active'])
-        with patch.object(start_status, 'CHAT_HISTORY_CHARS', 10):
-            self.assertNotIn(start_status.HISTORY, self.chat(sid, 'And now?'))
+    def test_a_longer_history_goes_where_the_start_has_the_room(self):
+        self.assertEqual(self.longer(200000), (True, 1))
+
+    def test_a_longer_history_stays_out_of_a_start_with_less_room(self):
+        self.assertEqual(self.longer(60000), (False, 0))
 
     def test_a_start_that_did_not_go_marks_nothing(self):
         sid = self.suggest()

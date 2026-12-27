@@ -289,8 +289,8 @@ class ReadLess(unittest.TestCase):
         sid = self.suggest()
         self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
         rooms = []
-        real = prep_reads.inline_block
-        with patch('machine.app.preparation.inline_block', lambda *a, **k: (rooms.append('inline'), real(*a, **k))[1]), \
+        real = start_message.StartMessage.add
+        with patch.object(start_message.StartMessage, 'add', lambda s, name, *a, **k: (rooms.append('inline') if name == 'inline' else None, real(s, name, *a, **k))[1]), \
                 patch.object(start_message.StartMessage, 'room', lambda s, _real=start_message.StartMessage.room: rooms.append('room') or _real(s)):
             self.step({'status': 'admitted'})
         self.assertEqual(rooms[-1], 'inline')  # sized after every block that asks for room, so it never takes the skill's

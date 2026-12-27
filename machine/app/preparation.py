@@ -1208,7 +1208,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         start.base+=self.ready_line(job)
         start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
-        self.add_history(job,request,start,start_status.CHAT_HISTORY_CHARS)
         return memory
 
     @embeddings.preparing()
@@ -1268,7 +1267,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             start.add('draft',self.one_turn_left(job),start_message.BRIEF)
         try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
         except Exception as error:LOG.error('start status error=%s',type(error).__name__)
-        self.add_history(job,request,start,None if start.limit>PROMPT_LIMIT else start_status.CHAT_HISTORY_CHARS)  # a long one only where nothing else has to go for it
+        try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
+            text=self.start_history(job,start_status.HISTORY_CHARS if start.limit>PROMPT_LIMIT else start_status.SHORT_HISTORY_CHARS)  # a long one only where nothing else has to go for it
+            if text:
+                request['_history_read']=True
+                start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))
+        except Exception as error:LOG.error('start history error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
@@ -1337,15 +1341,6 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             start.mark('inline')
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory
-
-    def add_history(self, job, request, start, most=None):
-        """The calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)."""
-        try:
-            text=self.start_history(job,most)
-            if text:
-                request['_history_read']=True
-                start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))
-        except Exception as error:LOG.error('start history error=%s',type(error).__name__)
 
     def messages_beside(self, job):
         """Two futures: what came since in the to-do's conversations, then (with those) what messages_held returns, after the ids it was for."""
