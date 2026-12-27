@@ -30,6 +30,7 @@ TRIED = ('nobody', 'sole')  # and left out: more wrong than they are worth
 FEW_NEAR = .30     # with a sure document beside it
 TEAM_NEAR = .37    # two or more of its people named, and nobody else
 CLEAR = .04        # nearer than another project with two of its people named
+FAIR = 15          # messages a project is compared as having at most
 SURE = .48         # so near that a note that names one person is still the project's
 ALONE = (.50, .08)  # nobody of the project named: nearer, and further ahead
 MARGIN = 21        # days around a project's first and last message
@@ -80,9 +81,14 @@ class World:
         at = 'passages' in signs
         if at not in d.setdefault('near', {}):
             whole, parts = d['vectors']
-            d['near'][at] = {p: max(sum(sorted((embeddings.cosine(v, m) for m in rows), reverse=True)[:NEAREST]) / NEAREST for v in (whole + parts if at else whole))
-                             for p, rows in self.vectors.items()}
+            d['near'][at] = {p: max(self.closest([embeddings.cosine(v, m) for m in rows]) for v in (whole + parts if at else whole)) for p, rows in self.vectors.items()}
         return d['near'][at]
+
+    @staticmethod
+    def closest(cosines):
+        """The average of the nearest NEAREST, as they would be among FAIR messages: a project with hundreds always has three that are near."""
+        found, step = sorted(cosines, reverse=True), max(1, len(cosines) / FAIR)
+        return sum(found[min(len(found) - 1, round(step * (n + 1)) - 1)] for n in range(NEAREST)) / NEAREST
 
     def in_days(self, d, p):
         if not d.get('day') or p not in self.days:
@@ -119,6 +125,8 @@ class World:
         if 'person' in signs:
             if len(given) == 1 and near[best] < SURE and any(self.known.records[i].kind == 'person' and about_rules.key_of(self.known.records[i])[0] in given for i in d['said']):
                 return None  # a note about the one person it names is that person's
+            if any(w.capital and w.text in self.known.given for w in about_rules.words_of(d['title'])):
+                return None  # its title says whose note it is
             if who := self.opens(d):
                 on = [p for p in order if about_rules.key_of(self.known.records[who])[0] in self.projects[p][0]]
                 return None if who in d['said'] or any(near[p] >= NEAR for p in on) else (who, 'person')
@@ -191,9 +199,9 @@ def main():
     p.add_argument('--signs', default='')
     p.add_argument('--each', action='store_true')
     p.add_argument('--show', action='store_true')
-    p.add_argument('--clear', type=float, default=CLEAR)
+    p.add_argument('--fair', type=int, default=FAIR)
     a = p.parse_args()
-    globals()['CLEAR'] = a.clear
+    globals()['FAIR'] = a.fair
     given = tuple(s for s in a.signs.split(',') if s)
     tries = [(), *((s,) for s in SIGNS + TRIED), SIGNS] if a.each else [given]
     for name in a.set:
