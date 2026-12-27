@@ -27,11 +27,13 @@ import json
 import re
 
 from machine.store import review_wait
-from machine import model_reply, todo_states
+from machine import model_reply, said_dates, todo_states
 
 BATCH = 40           # signals per small model call
 SCAN = 400           # waiting signals looked at per step, oldest first
 SNIPPET_CHARS = 400  # of a signal's text in the prompt
+LATER_CHARS = 400    # and of what a long one says further on with a day, a time or an amount in it
+PART_CHARS = 180     # of one such sentence
 KEEP_DAYS = 30
 OWN_ADDRESSES = 6    # of the owner's own addresses named in the prompt
 WHAT = ('newsletter', 'promotion', 'notification', 'receipt', 'social', 'other')
@@ -103,6 +105,38 @@ def quoted(text, chars=SNIPPET_CHARS):
     return '<<<' + (text if len(text) <= chars else text[:chars - 1] + '…') + '>>>'
 
 
+DAY = re.compile(r'(?<!\w)(?:' + '|'.join(sorted((re.escape(w) for w in said_dates.DAYS if len(w) > 4), key=len, reverse=True)) + r')(?!\w)', re.I)
+AMOUNT = re.compile(r'[$€£¥₩₽₹]\s?\d|\d\s?[$€£¥₩₽₹]|\b[A-Z]{3}\s?\d|\d\s?(?:[A-Z]{3}|euros?)\b')
+SENTENCE = re.compile(r'(?<=[.!?。！？])\s+|(?<=[。！？])')
+
+
+def later(text):
+    """What a long message says after its first SNIPPET_CHARS with a day, a date, a time of day or else an amount in it, in its own
+    order and at most LATER_CHARS: a school's newsletter that moves the swimming to Thursday says so in its fourth paragraph.
+    By code, in every language said_dates reads; '' for a message with nothing of the kind."""
+    text = quoted(text, len(str(text or '')) + 1)[3:-3]
+    if len(text) <= SNIPPET_CHARS:
+        return ''
+    dated, priced, at = [], [], 0
+    for part in SENTENCE.split(text):
+        start = text.index(part, at)
+        at = start + len(part)
+        if at <= SNIPPET_CHARS - 1:
+            continue
+        cut = max(0, SNIPPET_CHARS - 1 - start)  # the prompt has it up to here
+        found = next((m for one in (DAY, said_dates.DATE, said_dates.CJK, said_dates.ISO, said_dates.TIME) if (m := one.search(part, cut))), None)
+        shown = found or AMOUNT.search(part, cut)
+        if shown:
+            first = 0 if len(part) <= PART_CHARS else max(0, min(shown.start() - PART_CHARS // 2, len(part) - PART_CHARS))
+            (dated if found else priced).append((start, part[first:first + PART_CHARS]))
+    room, kept = LATER_CHARS, []
+    for start, part in dated + priced:
+        if len(part) + 3 <= room:
+            kept.append((start, part))
+            room -= len(part) + 3
+    return ' … '.join(part for _, part in sorted(kept))
+
+
 def line(row):
     """One signal for the prompt: its id, what it is and who sent it (plain), then its title and text as data."""
     m = meta(row)
@@ -115,9 +149,10 @@ def line(row):
         source = 'email' + (' (mailing list)' if m.get('list_unsubscribe') or m.get('list_id') else '')
     else:
         source = kind.split('.')[0] + ' ' + str(m.get('type') or kind.split('.')[-1])[:60]
-    sender = str(m.get('from') or '')[:160]
+    sender, more = str(m.get('from') or '')[:160], later(row['body'])
     return (f"[{row['id']}] {source}" + (f", from {quoted(sender, 160)}" if sender else '')
-            + f"\ntitle: {quoted(row['title'], 200)}\ntext: {quoted(row['body'])}\n")
+            + f"\ntitle: {quoted(row['title'], 200)}\ntext: {quoted(row['body'])}\n"
+            + (f"further on in it: {quoted(more)}\n" if more else ''))
 
 
 def prompt(rows, own=()):
