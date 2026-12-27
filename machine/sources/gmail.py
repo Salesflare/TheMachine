@@ -57,7 +57,7 @@ class Gmail:
 
 def list_headers(headers):
     """What says a message went to a list: List-Unsubscribe (only that it is there, never its link or address), List-Id
-    and Precedence; X-Original-From (or -Sender), who wrote a mail a list relayed; and Auto-Submitted, that a program
+    and Precedence; X-Original-From (or -Sender), who wrote a mail a list relayed; and Auto-Submitted (or X-Autoreply), that a program
     sent it; X-The-Machine, that The Machine's own mailer sent it (machine_notice). Lowercased header names, as
     message_event reads them."""
     found = {}
@@ -74,7 +74,7 @@ def list_headers(headers):
     for key, header, size in (('google_group', 'x-google-group-id', 40), ('mailing_list', 'mailing-list', 200), ('mailman', 'x-mailman-version', 40)):
         if headers.get(header, '').strip():
             found[key] = ' '.join(headers[header].split())[:size]
-    if headers.get('auto-submitted', '').partition(';')[0].strip().lower() not in ('', 'no'):  # "no" may carry parameters
+    if any(headers.get(h, '').partition(';')[0].strip().lower() not in ('', 'no') for h in ('auto-submitted', 'x-autoreply', 'x-autorespond')):  # "no" may carry parameters
         found['auto_submitted'] = True  # an auto-reply or other mail a program sent (RFC 3834)
     if headers.get(NOTICE_HEADER, '').strip():
         found['machine_notice'] = True  # The Machine's own mailer sent it (machine_notice)

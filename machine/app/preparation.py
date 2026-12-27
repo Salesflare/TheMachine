@@ -26,7 +26,7 @@ from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, thread_chars
 from machine.app.recall import recall
-from machine.app import days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
+from machine.app import booking_link, days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
@@ -411,17 +411,16 @@ def retry_after_update(db, version, held=lambda job: False):
     return job['suggestion_id']
 
 
-def owner_details(config=None):
+def owner_details(config=None, booking=''):
     """Optional owner facts: their name (owner_name.full_name: the config's, else USER.md's, never one a mailbox gives)
-    and config's `booking_links` ({purpose: url})."""
+    and the line on their booking link (machine/app/booking_link.py)."""
     config = config or {}
     lines = []
     owner = owner_name.full_name(config)
     if owner:
         lines.append(f"- The owner is {owner}; sign emails with their first name.")
-    links = config.get('booking_links') or {}
-    if links:
-        lines.append('- Booking links for meeting offers: ' + '; '.join(f'{k}: {v}' for k, v in links.items()))
+    if booking:
+        lines.append(booking)
     return ('\n' + '\n'.join(lines)) if lines else ''
 
 
@@ -492,7 +491,7 @@ PAGE_COPY_RULE = '''- Copy for someone else's page (a listing, an entry in their
 '''
 
 
-def preparation_prompt(job, facts='', config=None, edits='', rules='', style='', gaps='', model=None, tools=None):
+def preparation_prompt(job, facts='', config=None, edits='', rules='', style='', gaps='', model=None, tools=None, booking=''):
     """tools: the names of the tools this run has, for a run in our own engine (machine/engine); None: OpenClaw's, with all of
     them. For ours the rules that are the same for every to-do stand first, so the model's prompt cache holds them, with
     this job after them; and rules for a tool it doesn't have are left out."""
@@ -566,7 +565,7 @@ If what you are about to submit differs from what they reviewed (another amount,
     else:
         text = ('For every to-do, on top of the preparation rules above:' + standing + '\n' + rules_for('<suggestion_id>', '<job_id>', '.')
                 + f'\n\nThis job: suggestion_id={sid}, job_id={j}. For the owner {time_now}\n' + opening + '\n' + authorization + ('\n' + noted.rstrip() if noted else ''))
-    return text + owner_details(config) + (f'''
+    return text + owner_details(config, booking) + (f'''
 
 Facts the owner told you earlier that bear on this card (true unless they say otherwise now; {FACTS_YOU}):
 {facts}''' if facts else '') + gaps + (f'''
@@ -1227,8 +1226,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         briefing=self.briefing_rule(job)
         own_tools=named.result()
         searched=self.search_ahead(job,own_tools,pool)  # what its first memory_search would find (start_lookups.py)
+        booking=booking_link.line(self)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
-        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools)+briefing+explain
+        build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)

@@ -1387,6 +1387,9 @@ Voice and style learn only from what the owner wrote themselves (`machine/author
   the examples a draft matches and the "answered it themselves" lessons skip every message a send job (`action_jobs`)
   produced: matched by the Message-ID the send set or the id the channel returned, or else by the sent text the message
   starts with (20 characters or more, so a short reply the owner typed still counts as theirs).
+- Mail from their mailbox that nobody wrote teaches nothing either (`not_written`): an automatic answer, by its headers
+  (`Auto-Submitted`, `X-Autoreply`, `Precedence`), and mail that only went to the owner's own addresses. Mail read before
+  the app kept those headers (November 2026) carries no such mark.
 - A draft the owner changed before sending teaches only through that change (`draft_edits`, what they cut and added).
 - An agent's rewrite (source `agent`) teaches nothing.
 - A draft they answered themselves teaches only through a message that answers it: anything they write in a direct

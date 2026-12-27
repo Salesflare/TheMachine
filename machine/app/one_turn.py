@@ -33,7 +33,7 @@ from machine.search import languages
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
-from machine.app import days_ahead, one_turn_lookup, start_message
+from machine.app import booking_link, days_ahead, one_turn_lookup, start_message
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
@@ -171,7 +171,7 @@ class OneTurnApp:
             [(i, SENDS[found['kind']]['name'] if found['kind'] != 'email' else 'email', found['name'] or 'them') for i, found in targets.items()],
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
-            options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
+            options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile='\n'.join(filter(None, (profile[:PROFILE_CHARS], booking_link.line(self)))),
             calendar=days_ahead.CALENDAR in days, lookups=more, spoken=languages.named(languages.of_area(self, self.lookup_side(job['suggestion_id']))) if more else '', mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
