@@ -273,6 +273,18 @@ def calendar_edit_times(metadata):
     return start.get('dateTime'), end.get('dateTime'), False
 
 
+def elsewhere(metadata):
+    """Whether an event has a place, and a time zone of its own that isn't the owner's then."""
+    start, name = metadata.get('start') or {}, str((metadata.get('start') or {}).get('timeZone') or '')
+    if not metadata.get('location') or not start.get('dateTime') or '/' not in name or name.startswith('Etc/'):
+        return False
+    try:
+        at = dt.datetime.fromisoformat(calendar_time(start, name))
+        return at.astimezone(ZoneInfo(name)).utcoffset() != at.astimezone(local_tz()).utcoffset()
+    except (ValueError, OSError):   # a name this computer doesn't know
+        return True
+
+
 def calendar_write_events(db, ids, owner=()):
     """What calendar_writes.validate needs about the meetings a change names, by their events id."""
     ids = [i for i in ids if isinstance(i, int) and not isinstance(i, bool)][:20]
@@ -285,7 +297,8 @@ def calendar_write_events(db, ids, owner=()):
         start, end, all_day = calendar_edit_times(m)
         if start and end:
             found[row['id']] = {'account_id': row['account_id'], 'source_id': row['source_id'], 'title': row['title'],
-                                'start': start, 'end': end, 'all_day': all_day, 'guests': calendar_guests(m, owner)}
+                                'start': start, 'end': end, 'all_day': all_day, 'guests': calendar_guests(m, owner),
+                                **({'away': True} if elsewhere(m) else {})}
     return found
 
 

@@ -132,7 +132,9 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds',
                'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'meeting_practice', 'steering')
+               'steering')
+# A feature that went: a config.json that still has its setting, or drops it, changes nothing here
+GONE = {'meeting_practice'}
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
@@ -182,10 +184,10 @@ def live_changes(running, saved):
             or ((added or changed or removed) and covered(accounts) != covered(saved['accounts'])):
         return None
     keys, inside = {}, {}
-    if set(running) - set(saved) - {*LIVE_CONFIG, *LIVE_ENGINE}:
+    if set(running) - set(saved) - {*LIVE_CONFIG, *LIVE_ENGINE, *GONE}:
         return None  # a setting removed
     for key, value in saved.items():
-        if key == 'accounts' or key in LIVE_CONFIG or key in LIVE_ENGINE:
+        if key == 'accounts' or key in LIVE_CONFIG or key in LIVE_ENGINE or key in GONE:
             continue
         if key not in running:
             keys[key] = value

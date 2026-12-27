@@ -1,0 +1,44 @@
+// Next to page.js, in the extension's own world: takes what the page got, keeps it only when it is the conversation in the
+// address bar (never one the site fetched ahead), and hands its words to background.js.
+/* global AiChatSites */
+(function () {
+  'use strict';
+  const service = AiChatSites.serviceOf(location.href);
+  if (!service) return;
+  const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const WAIT = 20;  // half seconds: the address may change just after the page asked
+  const send = message => { try { chrome.runtime.sendMessage(message).catch(() => {}); } catch (e) { /* the extension was reloaded */ } };
+  const opened = id => location.pathname.toLowerCase().includes(id) && !/[?&]temporary-chat=true/.test(location.search);
+
+  // page.js reads nothing without a yes from here. No yes once the switch is off (background.js says so to every open tab),
+  // nor after the extension was removed or loaded again: this script then has no extension any more
+  let live = true;
+  document.addEventListener('the-machine-chat-ask', event => { if (live && chrome.runtime?.id) event.preventDefault(); });
+  chrome.runtime.onMessage.addListener(message => { if (message?.op === 'live' && message.service === service) live = message.on === true; });
+  // A page the browser kept while it was away may have missed that
+  window.addEventListener('pageshow', async event => {
+    if (!event.persisted) return;
+    live = false;
+    live = (await chrome.runtime.sendMessage({op: 'live'}).catch(() => null))?.on === true;
+  });
+
+  // The site refuses, or asks for a sign-in: that ends it until the person turns it on again
+  if ([401, 403, 429].includes(performance.getEntriesByType('navigation')[0]?.responseStatus)) send({op: 'stop', why: 'refused'});
+  else if (/^\/(?:login|auth)(?:\/|$)/.test(location.pathname)) send({op: 'stop', why: 'signin'});
+
+  document.addEventListener('the-machine-chat', async event => {
+    let found;
+    try { found = JSON.parse(event.detail); } catch (e) { return; }
+    if (!ID.test(found?.id || '')) return;
+    if (found.what === 'gone') return send({op: 'gone', id: found.id});
+    if (found.what === 'refused' || found.what === 'signin') return send({op: 'stop', why: found.what});
+    for (let n = 0; !opened(found.id); n++) {
+      if (n >= WAIT) return;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    if (found.what !== 'chat') return;
+    const got = AiChatSites.read(service, found.id, String(found.text || ''));
+    if (got.changed) send({op: 'stop', why: 'changed'});
+    else if (got.chat) send({op: 'chat', chat: got.chat, who: found.who});
+  });
+})();

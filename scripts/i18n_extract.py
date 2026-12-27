@@ -428,6 +428,7 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
                  'dashboard_parts.py', 'machine/ai/reach.py', 'machine/backup/core.py', 'machine/knowledge/page_work.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; machine/backup/core.py: `assistant backup` only; page_work.py: a run's model reads them
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
+    'machine/talk_question.py': ['SENTENCES'],
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['missing', 'WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
     'machine/sources/search_console_setup.py': ['ASKS'],
@@ -438,7 +439,7 @@ SERVER_TEXT = {
     'machine/app/ai_silent.py': ['TEXT', 'LIMIT_TEXT'],  # Needs you's line for an AI that finished no review for days
     'machine/app/tool_sign_ins.py': ['WHY', 'OTHER'],
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
-    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
+    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text', 'again_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING', 'TOKEN_LABELS'],
     'machine/shared_graph/core.py': ['why'],          # why a thread is shared or not, under Sharing

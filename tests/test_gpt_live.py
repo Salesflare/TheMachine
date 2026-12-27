@@ -109,33 +109,6 @@ class Live(unittest.TestCase):
         self.assertEqual((call.full_url, call.get_header('Authorization')), (gpt_live.URL, 'Bearer ' + KEY))
         self.assertEqual([x['name'] for x in json.loads(call.data)['session']['delegation']['responses']['tools']], [x['name'] for x in t.MAIN_TOOLS])
 
-    def practice(self, **more):
-        with patch.object(self.app, 'meeting_practice_body', lambda sid: 'We open two stores.', create=True):
-            return self.act('talk_start', {'suggestion_id': SID, 'practice': True, 'goal': 'Get a date', 'languages': ['en-US'], **more})
-
-    def test_practicing_a_meeting_is_the_voice_alone(self):
-        with patch('machine.locale_prefs.language', return_value='nl'):
-            started = self.practice()
-        self.assertEqual((started['gpt'], 'in Dutch' in started['begin']), (True, True))
-        self.assertNotIn('two stores', json.dumps(started))
-        self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})
-        session = json.loads(self.provider.calls[0].data)['session']
-        self.assertEqual(set(session), {'model', 'store', 'audio', 'instructions'})  # no tools and no backend
-        self.assertFalse(session['store'])
-        for words in ('We open two stores.', 'Get a date', 'Never delegate', 'Dutch'):
-            self.assertIn(words, session['instructions'])
-        with self.assertRaises(ValueError):
-            self.act('talk_line', {'id': started['id'], 'role': 'user', 'text': 'Hello'})  # nothing said is kept
-        self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
-        self.act('talk_end', {'id': started['id']})
-
-    def test_practice_goes_the_other_way_when_it_cannot_start(self):
-        self.provider.fail = TimeoutError()
-        started = self.practice()
-        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'fallback': True})
-        self.assertNotIn('gpt', self.practice(old=True))
-        self.assertEqual(self.gateway.calls[-1]['method'], 'start')
-
     def test_the_watch_waits_for_its_own_switch_or_for_openclaw_to_go(self):
         watch = lambda: self.act('talk_start', {'main': True, 'surface': 'wear'}).get('gpt')  # noqa: E731
         self.assertIsNone(watch())
@@ -226,6 +199,41 @@ class Live(unittest.TestCase):
         self.assertNotIn('tell', again)
         self.assertEqual(len(self.jobs()), 1)
 
+    def test_a_steps_question_counts_only_word_for_word(self):
+        event = {'kind': 'calendar', 'op': 'create', 'account_id': 'cal', 'calendar_name': 'Work', 'title': 'Viewing Elm Street', 'all_day': False,
+                 'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00', 'when': '', 'revision': 'c1'}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(event), SID))
+        self.talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
+        asked = self.act('talk_ask_send', {'id': self.talk})
+        question = asked['question']
+        self.assertEqual(len(asked['readout']), 1)
+        heard = lambda clock: self.act('talk_heard', {'id': self.talk, 'clock': clock})  # noqa: E731
+        self.say('assistant', 'Shall I put it in your calendar?', 1000, 2000)
+        wrong = heard(900)
+        self.assertEqual((wrong['status'], wrong['readout']), ('asked_wrong', asked['readout']))
+        self.assertEqual(heard(900)['status'], 'asked_wrong')   # looked at twice, it is still the first time
+        self.say('user', 'Yes.', 2300, 2600)
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 900})['status'], 'asked_wrong')
+        self.say('assistant', 'So, ' + question, 3000, 6000)
+        self.assertEqual(heard(2900), {'ok': True})
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 2900})['status'], 'no_answer')   # the yes before it isn't kept
+        self.say('user', 'Yes.', 5000, 5200)
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 2900})['status'], 'ask_again')   # over the question
+        self.act('talk_ask_send', {'id': self.talk})
+        self.say('assistant', question.replace('Tuesday', 'Monday'), 7000, 9000)
+        self.assertEqual(heard(6900)['status'], 'asked_wrong')
+        self.say('assistant', question + ' Or later?', 9500, 12000)
+        last = heard(9400)
+        self.assertEqual((last['status'], last['open']), ('approve_on_screen', SID))
+        self.assertIn('Please approve this one on the screen', last['tell'])
+        self.say('user', 'Yes.', 12400, 12700)
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 9400})['status'], 'not_asked')
+        self.assertEqual(self.jobs(), [])
+        again = self.act('talk_ask_send', {'id': self.talk})   # in this talk it stays on the screen
+        self.assertTrue(again['on_screen'])
+        self.assertNotIn('question', again)
+
     def test_words_that_began_before_the_question_ended_never_count_as_a_yes(self):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'ask_again')
         self.assertEqual(self.jobs(), [])
@@ -292,7 +300,7 @@ class Live(unittest.TestCase):
                 ('Zal ik ze samen toevoegen? “Viewing Elm Street” op 5 januari en “Viewing Oak Lane” op 7 januari?', three, True),
                 ('Do these three together? ' + said + ' Shall I read them again?', three, False),
                 (said + ' You also have a call with Kim at four.', three, False),
-                (QUESTION, QUESTION, True), (QUESTION + ' OK?', QUESTION, True), (QUESTION + ' Mm-hm.', QUESTION, True),
+                (QUESTION, QUESTION, True), (QUESTION + ' OK?', QUESTION, False), (QUESTION + ' Or wait?', QUESTION, False),
                 (QUESTION + ' ' + QUESTION, QUESTION, True),
                 (QUESTION + ' Or shall I read the reply again?', QUESTION, False),
                 ('Danaに返信を送りますか。', QUESTION, True), ('Danaに返信を送りますか。もう一度読みますか。', QUESTION, False)):
@@ -307,6 +315,51 @@ class Live(unittest.TestCase):
 
     def test_a_small_sound_of_the_voice_does_not_cut_an_answer(self):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes,', 12400, 12700), ('assistant', 'Mm-hm.', 12700, 12900), ('user', 'but change the day', 13000, 13900)), 'ask_again')
+
+    def test_two_words_after_the_question_end_it(self):
+        for lines in ((('assistant', QUESTION + ' Or wait?', 10200, 12600), ('user', 'Yes.', 12900, 13200)),
+                      (('assistant', QUESTION, 10200, 12000), ('assistant', 'Or wait?', 12100, 12600), ('user', 'Yes.', 12900, 13200)),
+                      (('assistant', QUESTION, 10200, 12000), ('user', 'Um.', 12100, 12300), ('assistant', 'Or wait?', 12400, 12700), ('user', 'Yes.', 12900, 13200)),
+                      (('assistant', QUESTION, 10200, 12000), ('user', 'Um.', 12100, 12300), ('assistant', 'Or wait.', 12400, 12700), ('user', 'Yes.', 12900, 13200))):
+            with self.subTest(lines=lines):
+                self.assertIn(self.asked(*lines), ('ask_again', 'unclear', 'no_answer'))
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': self.talk})
+
+    def test_a_chat_asked_to_send_leads_to_the_drafts_own_question(self):
+        self.ready_draft()
+        self.asked(('assistant', QUESTION, 10200, 12000))
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})   # nobody asked
+        revision = self.app.talk_waiting(base.SID, self.talk)[0]['action']['revision']
+        self.app.talk.want(base.SID, revision)
+        self.assertIn('Dana', self.act('talk_ask_send', {'id': self.talk, 'wanted': True})['question'])
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})   # once
+        self.app.talk.want(base.SID, 'another')   # that draft changed meanwhile
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})
+        self.assertEqual(self.jobs(), [])
+
+    def test_any_question_after_the_drafts_own_ends_it(self):
+        for after in ('Are you ready?', 'Is that okay?', 'Kim?'):
+            with self.subTest(after=after):
+                self.assertEqual(self.asked(('assistant', QUESTION + ' ' + after, 10200, 12600), ('user', 'Yes.', 12900, 13200)), 'ask_again')
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': self.talk})
+
+    def test_what_they_go_on_with_after_an_okay_of_the_voice_belongs_to_the_yes(self):
+        for voice in ('Okay.', 'Sending it now.'):
+            for then, status in (('but not to Kim', 'ask_again'), ('no, wait', 'ask_again')):
+                with self.subTest(voice=voice, then=then):
+                    self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes', 12300, 12600), ('assistant', voice, 12700, 13000), ('user', then, 13100, 13800)), status)
+                    self.assertEqual(self.jobs(), [])
+                    self.act('talk_end', {'id': self.talk})
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes.', 12300, 12600), ('assistant', 'Okay.', 12700, 13000)), 'queued')
+
+    def test_a_yes_that_goes_on_is_no_yes(self):
+        for said in ('Yes, and do that', 'Ja, maar.', 'Stop. Yes.'):
+            with self.subTest(said=said):
+                self.assertNotEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', said, 12400, 13000)), 'queued')
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': self.talk})
 
     def test_a_draft_left_unread_is_not_sent(self):
         self.asked(send=False)
@@ -479,24 +532,6 @@ class Hosted(unittest.TestCase):
         self.assertIn('Answer in Dutch, unless', session['delegation']['responses']['instructions'])
         self.assertNotIn('French', session['instructions'])
         self.assertEqual(session['audio']['output']['voice'], 'cedar')
-
-    def test_practicing_a_meeting_has_the_same_question_and_the_same_minutes(self):
-        practice = lambda **more: Live.practice(self, **more)  # noqa: E731
-        self.agreed = False
-        with self.assertRaises(ValueError) as no:
-            practice()
-        self.assertEqual((str(no.exception), no.exception.field), (gpt_live.CONSENT, 'talk_consent'))
-        started = practice(agreed=True)
-        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER}), {'sdp': ANSWER, 'seconds': 90, 'last': True})
-        asked = self.asked[-1]
-        self.assertEqual((asked['do'], asked['seconds'], asked['agreed'], started['per_use']), ('start', talk_live.LIMIT_SECONDS, True, False))
-        self.assertEqual(set(asked['session']), {'model', 'store', 'audio', 'instructions'})   # the voice alone
-        self.act('talk_end', {'id': started['id']})
-        self.assertEqual(self.asked[-1]['do'], 'end')
-        self.says, self.agreed = (429, 'talk_used_up'), True
-        started = practice()
-        self.assertEqual(self.act('talk_offer', {'id': started['id'], 'sdp': OFFER})['why'], gpt_live.WHY['talk_used_up'])
-        self.assertEqual([c for c in self.gateway.calls if c['method'] != 'status'], [])
 
     def test_a_change_of_the_flag_needs_no_restart(self):
         from machine.app import workers
