@@ -85,7 +85,7 @@
 | `browser_exit_port` | `1056` | Where that listener is, on 127.0.0.1 |
 | `browser_exit_sites` | LinkedIn, Facebook, Messenger, Instagram, X, Twitter, Threads | The sites (a host and its subdomains, such as `linkedin.com`) that go through the owner's computer while its desktop app is connected; otherwise, and other sites always, they go out from the Machine. While an app with it on is away, the sign-in dialog asks to open it first, with a way to sign in without it |
 | `browser_upload_dir` | `/tmp/openclaw/uploads` | Where the files of a step the owner confirmed are copied for the browser's upload, one folder per run |
-| `browser_downloads` | `/tmp/openclaw/downloads` | Where a run on The Machine's own engine finds what the browser downloaded and keeps pages it saves as a PDF. Unset, it also looks in `~/Downloads` |
+| `browser_downloads` | `/tmp/openclaw/downloads` | Where a run on The Machine's own engine finds what the browser downloaded (also as OpenClaw names it there: a number, a dash, the file's name) and keeps pages it saves as a PDF. Unset, it also looks in `~/Downloads` |
 | `browser_lease_script` | `integrations/browser-lease.py` | Lease helper for the shared browser: the service claims it for a Do it run at its first browser step and releases it when the run ends |
 | `delivery_enabled` | `false` | Send to-do notifications (leave off while you test). Snoozes and scheduled checks still run. |
 | `delivery_batch_size` | `5` | To-dos per delivery pass |

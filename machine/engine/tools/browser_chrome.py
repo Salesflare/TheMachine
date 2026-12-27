@@ -61,6 +61,8 @@ class Tab:
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.since = time.time()  # when the run's last step on it began
+        self.told_of = None  # what the run was told of a download that ended since its last step
+        self.resting, self.stood = set(), 0  # what the page still waited for when that step began, and which page (loads) it was
         self.older = set()  # what it had asked for and not got when it was last at rest
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
@@ -140,7 +142,7 @@ class Chrome:
         elif method == 'Page.downloadProgress':
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):
-                    item.update(state=params.get('state'), size=params.get('receivedBytes'))
+                    item.update(state=params.get('state'), size=params.get('receivedBytes'), whole=params.get('totalBytes'))
         elif method == 'Runtime.consoleAPICalled' and tab.wrote is not None:
             tab.wrote.append(f"{params.get('type')}: " + ' '.join(str(a.get('value', a.get('description') or a.get('type'))) for a in params.get('args') or ()))
         elif method == 'Runtime.exceptionThrown' and tab.wrote is not None:
