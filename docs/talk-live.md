@@ -245,6 +245,10 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
 it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only: the delay of
 a real one, and a spoken yes over it, are not measured yet.
 
+In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
+`talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). An end without that line
+means the numbers got lost on the way, and no end means it is still going, or the Machine restarted.
+
 **Not yet.** Showing something to the camera is a video track on the same connection ($0.07 a minute in all).
 
 ## How it sounds

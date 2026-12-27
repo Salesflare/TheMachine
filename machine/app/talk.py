@@ -98,10 +98,10 @@ AUDIO_KEY = re.compile(r'[wpj]_[a-z0-9_]{1,30}')
 
 def talk_audio_summary(raw):
     """The numbers of a watch Talk's audio summary, for one log line: short known-shaped names, finite numbers, at
-    most 80; anything else (text, nesting) is dropped, so nothing said or named reaches the log."""
+    most 120 (the watch, the phone and the page send about 100); anything else (text, nesting) is dropped, so nothing said or named reaches the log."""
     out = {}
     for key, value in list(raw.items())[:200]:
-        if len(out) >= 80:
+        if len(out) >= 120:
             break
         if isinstance(key, str) and AUDIO_KEY.fullmatch(key) and isinstance(value, (int, float)) and not isinstance(value, bool):
             if value == value and abs(value) < 1e9:
@@ -218,7 +218,7 @@ class TalkApp(TalkSteps):
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface)
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
-            LOG.info('talk live start via=%s main=%s', started.get('via'), main)
+            LOG.info('talk live start via=%s main=%s surface=%s', started.get('via'), main, surface or 'page')
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
                     'noise': talk_live.NOISE, 'transcription': talk_live.transcription(spoken), 'transcription_next': talk_live.transcription_next(spoken), 'languages': spoken,
@@ -317,7 +317,7 @@ class TalkApp(TalkSteps):
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
         started = self.talk.start(sid, env, voice, spoken, surface=surface, replace=replace, client=client,
                                   held=self.talk_held(session, limit, {'agreed': agreed}))
-        LOG.info('talk live start via=live main=%s', main)
+        LOG.info('talk live start via=live main=%s surface=%s', main, surface or 'page')
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 **self.talk_after(),
                 'limit': limit, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
