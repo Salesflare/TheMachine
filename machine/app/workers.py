@@ -377,6 +377,8 @@ class WorkersApp:
             wait = 3600
             try:
                 report = run_import.run(self.store, self.config, self.stop)
+                if report is None or report['state'] in ('done', 'waiting'):  # waiting: no OpenClaw here
+                    run_import.old_steps(self.store, self.config, self.stop)
             except Exception as error:  # noqa: BLE001 - tried again in an hour
                 LOG.error('run import error=%s', type(error).__name__)
                 continue

@@ -39,7 +39,10 @@ the chat shows and the model of each try from OpenClaw's own store. Once, in sma
   (store_fixes NAME) when no run is left.
 - A pass that ended before cold archives were read (NAME without COLD) looks once more at the runs it marked
   `unmatched`: they wrote no rows of their own, so their run_imports rows go (once, AGAIN) and the pass goes on for
-  them alone, under the same rules (deletes made meanwhile still win), until COLD."""
+  them alone, under the same rules (deletes made meanwhile still win), until COLD.
+- After the pass the step lines of those runs are worked out once (old_steps, store_fixes STEPS), as for a run that ends
+  today: from The Machine's own journal of their tool calls, nothing from OpenClaw. A run whose reply isn't kept, or that
+  went well with nothing in the journal, keeps none: its chat reads OpenClaw's session while that is there."""
 from __future__ import annotations
 
 import contextlib
@@ -66,6 +69,7 @@ NAME = 'transcript-import'           # store_fixes: the pass is over
 BEGAN = 'transcript-import-began'    # store_fixes: when it began; runs that started later are captured live
 COLD = 'transcript-import-cold'      # store_fixes: a pass that read cold archives is over
 AGAIN = 'transcript-import-again'    # store_fixes: an earlier pass's `unmatched` runs are being looked at again
+STEPS = 'transcript-old-steps'       # store_fixes: old runs have their step lines too (old_steps)
 BATCH = 20                           # runs a batch
 PAUSE = 2.0                          # seconds between batches
 SESSION_EVENTS = 20_000              # events read of one session at most, all its windows and archives together
@@ -526,6 +530,29 @@ def run(store, config, stop=None, now=None, agent_db=None, batch=BATCH, pause=No
         if pause:
             stop.wait(pause) if stop is not None else time.sleep(pause)
     return {'state': state, **progress(store)}
+
+
+def old_steps(store, config, stop=None, batch=BATCH, pause=None):
+    """Once, after the pass: the step lines of to-do runs that ended before those were kept, so their chats need no OpenClaw.
+    How many runs got theirs; None when it was done before, or the record is off."""
+    if store.fix_done(STEPS) or not run_record.on(config):
+        return None
+    after, filled = '', 0
+    while not (stop is not None and stop.is_set()):
+        with store.connect() as db:
+            ids = [row[0] for row in db.execute(
+                "SELECT r.id FROM runs r JOIN preparation_runs p ON p.job_id=r.id WHERE r.id>? AND r.steps IS NULL AND p.finished_at IS NOT NULL AND (p.status!='ok' OR ("
+                "EXISTS(SELECT 1 FROM run_turns t WHERE t.run_id=r.id AND t.role IN ('reply','asked')) AND EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.id))) "
+                'ORDER BY r.id LIMIT ?', (after, batch))]
+            for run_id in ids:
+                run_record.ran(db, run_id)
+        if not ids:
+            store.mark_fix_done(STEPS)
+            return filled
+        after, filled = ids[-1], filled + len(ids)
+        if stop is not None:
+            stop.wait(PAUSE if pause is None else pause)
+    return filled
 
 
 def progress(store):
