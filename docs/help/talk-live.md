@@ -57,7 +57,7 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 
 - It sends exactly the draft it read. If it left out a person, a Cc or Bcc, a file, an amount, a "not" or where a link goes, nothing goes and it says what it missed. Missed twice, the draft waits for you on the screen. If the draft changes, it reads and asks again.
 - A draft too long to read aloud (over 4,000 characters, or over 20 people) waits for you on the screen. A question you don't answer within 3 minutes expires.
-- Anything but a clear yes sends nothing.
+- Anything but a clear yes sends nothing. The yes has to answer the question about sending: a yes to "Want me to read it again?" doesn't send.
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
 - The same works for a to-do's other steps: adding events, inviting people, changing a Linear issue. Talk says what will happen, and one yes can cover several.
 - "What did I send?" reads out the message that went out.

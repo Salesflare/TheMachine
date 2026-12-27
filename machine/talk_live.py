@@ -30,6 +30,7 @@ Realtime session up to 60 minutes). Only the main conversation can recall what t
 (`recall`, knowledge.recall): those can't be cut to one to-do's area, so a to-do's own Talk doesn't have it.
 """
 import datetime as dt
+import difflib
 import hashlib
 import json
 import logging
@@ -554,6 +555,91 @@ def asked_last(voice, question):
     whole, last = (' '.join(answer_words(x)) for x in (voice, parts[-1]))
     said = [w for w in dict.fromkeys(answer_words(question)) if len(w) > 2 and w in whole]
     return len(parts) == 1 or bool(said) and sum(w in last for w in said) * 4 >= len(said) * 3
+
+
+# A draft's own question in the voice's words, in any of the owner's languages ("Zal ik dit antwoord naar Dana mailen?"): it
+# has a verb of sending (DOES, by how it starts) and nothing but the question's own words, who it goes to and its subject, and
+# these. "Want me to read it again?" and "Shall I send it tomorrow instead?" have a word that isn't here, so they are another question.
+DOES = {
+    'en': 'send sent post reply email text save create', 'nl': 'stuur sturen verstu verzend mailen plaats posten opsla sla maak aanmaken antwoorden',
+    'de': 'send schick abschick absend versend verschick poste veroffentlich speicher erstell anleg', 'fr': 'envo publi poste enregistr cree',
+    'es': 'envi mand publi guard crea creo', 'it': 'invi mand pubbli salv crea creo', 'pt': 'envi mand publi salv guard cria crio',
+    'ru': 'отправ посла послать опублик сохран созда', 'ja': '送 投稿 保存 作成', 'ko': '보내 보낼 전송 게시 저장 만들', 'zh': '发 發 送 保存 创建'}
+SAYS = {
+    'en': 'i e cc want wants like would may ready go going ahead now say yes good great alright right off away both message mail note comment doc document '
+          'draft answer changes via over through him her x sending creating saving posting',
+    'nl': 'zal zullen mag kan wil wilt moet nu zeg ja klaar goed akkoord via per over weg door hem haar hen u beide allebei allemaal alle dus zo oke mail mailtje e '
+          'bericht berichtje reactie antwoord opmerking document wijzigingen concept in samen ze is t om',
+    'de': 'soll sollen darf kann mochtest mochten willst wollen antwort nachricht mail e kommentar dokument anderungen entwurf per uber jetzt sag sagen ja so also gut '
+          'beide alle ihm ihnen in ok okay diese diesen dieser dieses eure ihren ab',
+    'fr': 'dois veux veut voulez souhaites souhaitez j l d s a reponse message mail e courriel commentaire document modifications brouillon maintenant dis dites oui lui leur '
+          'via alors bon tout tous deux en sous c ok okay si puis',
+    'es': 'quieres quiere que yo debo puedo respuesta mensaje correo electronico mail e email comentario documento cambios borrador este esta estos estas el la lo le les los '
+          'las un una a al de del por en para ahora di diga si y ambos todos todo bien listo se te como tu su via ok',
+    'it': 'vuoi vuole che posso devo risposta messaggio mail e email posta elettronica commento documento modifiche bozza questo questa queste questi il lo la le l gli i un '
+          'una a al alla ad di del per via in su adesso ora si dica tutti entrambi ok bene come glielo gliela',
+    'pt': 'quer queres que eu posso devo resposta mensagem mail e email correio comentario documento alteracoes mudancas rascunho este esta estas esse essa isso o a os as '
+          'um uma ao para pra por de do da no na via agora diga sim todos ambos tudo bem lhe como ok',
+    'ru': 'ответ ответа ответить сообщение письмо комментарии это этот эту эти по электроннои почте почтои имеил емаил мне ли в на для и сеичас скажите скажи да хотите хочешь '
+          'чтобы я документ изменения ему еи им все оба теперь можно через к ок',
+    'ja': '', 'ko': '', 'zh': ''}
+SAYS = {lang: {w for word in words.split() for w in answer_words(word)} for lang, words in SAYS.items()}
+ASKS_WHAT = {'what', 'which', 'who', 'when', 'how', 'if', 'but', 'than', 'wat', 'wie', 'maar', 'too', 'also', 'ook', 'nog', 'auch', 'noch', 'aussi', 'any', 'some', 'or', 'of', 'oder', 'ou'}
+# Written without spaces, a sentence is another question when it has one of these: read, hear, again, tomorrow
+ELSE = tuple(''.join(answer_words(w)) for w in '読 聞 もう一度 明日 읽 들려 들으 다시 내일 读 讀 听 聽 再 明天'.split())
+
+
+def heard_words(text):
+    """A text's words as they are compared when spoken: numbers, dates and addresses alike however they are said."""
+    return [w for word in readback.tokens(text) if word not in readback.ADDRESS_WORDS for w in word.split('-') if w]
+
+
+def does_it(words, languages):
+    """Whether one of these words is a verb of sending (or posting, saving) in the owner's languages."""
+    stems = [''.join(answer_words(stem)) for lang in {'en', *languages} for stem in DOES.get(lang, '').split()]
+    unspaced = [''.join(answer_words(stem)) for lang in ('ja', 'ko', 'zh') for stem in DOES[lang].split()]
+    return any(w.startswith(stem) for w in words for stem in stems) or any(stem in w for w in words for stem in unspaced)
+
+
+def asked_draft(voice, question, drafts, languages):
+    """Whether the last thing the voice asked is these drafts' own question, in its own words. drafts: as they were handed to it."""
+    languages = {'en', *spoken(languages or [])}
+    for who in {str(x) for d in drafts for k in ('to', 'cc', 'bcc', 'files') for x in d.get(k) or ()} | {str(d.get('subject') or '') for d in drafts}:
+        if '.' in who:   # "Dr. Peeters" is no end of a sentence
+            voice = voice.replace(who, who.replace('. ', ' '))
+    known = {w for text in (question, *(str(d.get('subject') or '') for d in drafts), *(str(x) for d in drafts for k in ('to', 'cc', 'bcc', 'files') for x in d.get(k) or ()))
+             for w in heard_words(text)}
+    known |= (readback.FUNCTION - ASKS_WHAT) | set().union(*(SAYS[x] for x in languages)) | YES['en'][0]
+    fits = lambda w: w in known or does_it([w], languages) or len(w) > 3 and any(  # noqa: E731 - a name as a transcript spells it
+        difflib.SequenceMatcher(None, w, k, autojunk=False).ratio() >= .8 for k in heard_words(question))
+    said = [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[。？！])', voice.strip()) if answer_words(x)]
+    while said:
+        last = said.pop()
+        words = heard_words(last)
+        for d in drafts:   # the draft's last words and its question can be written down as one sentence
+            text = heard_words(d.get('text') or '')
+            words = words[next((n for n in range(min(len(words), len(text)), 0, -1) if words[:n] == text[-n:]), 0):]
+        if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', last):
+            if any(x in ''.join(answer_words(last)) for x in ELSE):
+                return False
+            if does_it(answer_words(last), languages):
+                return True
+            if not chatter(last):
+                return False
+        elif all(fits(w) for w in words):
+            if does_it(words, languages):
+                return True   # else "Is that okay?" after it: about the same
+        elif not chatter(last) or '?' in last:
+            return False
+    return False
+
+
+# An answer that isn't over yet: written down with its trailing off, or ending in a word that needs another one
+OPEN_END = {'and', 'the', 'to', 'so', 'of', 'um', 'uh', 'en', 'eh', 'und', 'et', 'и'}
+
+
+def unfinished(text):
+    return bool(re.search(r'(…|\.\.|[-–—,])\s*$', str(text or ''))) or answer_words(text)[-1:] != [] and answer_words(text)[-1] in OPEN_END
 
 
 def live_answer(spans, clock, question=''):
@@ -1336,13 +1422,14 @@ class Talk:
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
 
-    def ask(self, talk_id, items, asked, name, at, suggestion_id=None, words=()):
+    def ask(self, talk_id, items, asked, name, at, suggestion_id=None, words=(), drafts=None):
         """The voice is about to ask to send these drafts (one, or several at once): the question, kept until the owner's
         next answer. items: {'sid', 'revision', 'digest', 'read'} each; read is the text the voice must read out first
-        (a draft the owner hasn't seen or heard), else None. words: words of the question a yes to it may repeat."""
+        (a draft the owner hasn't seen or heard), else None. words: words of the question a yes to it may repeat.
+        drafts: when they are all messages or docs, as the voice was handed them: a yes counts only right after their own question (asked_draft)."""
         found = self.get(talk_id, suggestion_id)
         with self.lock:
-            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'named': False, 'words': list(words)}
+            found['confirm'] = {'items': items, 'at': at, 'question': asked, 'name': name.split(' and ')[0], 'named': False, 'words': list(words), 'drafts': drafts}
         return asked
 
     def picks(self, talk_id, sid):
@@ -1450,6 +1537,11 @@ class Talk:
         judged = judged or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else []), *c.get('words', ())])
         if judged == 'yes' and any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):
             judged, found['sounds'] = 'unclear', []   # it came with a cough, music or a television's sound: asked again, as with the mark still in it
+        langs = found.get('languages')
+        if judged == 'yes' and c.get('drafts') and not asked_draft(voice, c['question'], c['drafts'], langs) and not does_it(answer_words(words), spoken(langs or [])):
+            judged = 'unclear'   # a yes to "Want me to read it again?"; "send it" is an order of its own, whatever was asked last
+        if judged == 'yes' and unfinished(words):   # "Yes, go ahead and…": what comes next can turn it around
+            return 'no_answer', None
         if judged != 'no' and len(c['items']) > 1 and NARROWED & set(answer_words(words)):
             found.pop('confirm', None)   # "just that one" of several: a new choice, with a question of its own
             return 'some', None
@@ -1483,7 +1575,10 @@ class Talk:
         same = not c.get('again') or 'picks' in c or any(w in ' '.join(answer_words(voice)) for w in about if len(w) > 2 or w.isdigit())
         if not same or not asked_last(voice, c['question']) or any(clear_answer(x) == 'no' for x in later):
             return 'unclear', voice, ''
-        return '', voice, owner[-1]
+        last = owner.pop()
+        while owner and unfinished(owner[-1]):   # "Yes, go ahead and…", "wait, not yet": one answer in two lines
+            last = owner.pop() + ' ' + last
+        return '', voice, last
 
     def end(self, talk_id, env, moved=False, closed=False):
         """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why)."""

@@ -526,7 +526,8 @@ class TalkApp(TalkSteps):
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
-                              self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]))
+                              self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]),
+                              drafts=[draft] if action['kind'] in talk_live.SEND_KINDS else None)
         does = {} if action['kind'] in talk_live.SEND_KINDS and action['kind'] != 'doc_write' else {'does': True}
         if facts or not read:
             return {'question': asked, 'revision': revision, **does, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
@@ -557,7 +558,8 @@ class TalkApp(TalkSteps):
                 drafts.append(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})
         if not items:
             return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
-        asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept))
+        asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept),
+                              drafts=drafts if all(a['kind'] in talk_live.SEND_KINDS for a in kept) else None)
         return {'question': asked, **({'does': True} if any(a['kind'] not in talk_live.SEND_KINDS for a in kept) else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
                 'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
@@ -595,7 +597,7 @@ class TalkApp(TalkSteps):
             asked = talk_live.question(self.talk_draft(items[0]['sid'], items[0]['revision']), names[0])
         else:
             asked = 'Send all %d, to %s?' % (len(items), ', '.join(names[:-1]) + ' and ' + names[-1])
-        self.talk.ask(args.get('id'), items, asked, names[0], at)
+        self.talk.ask(args.get('id'), items, asked, names[0], at, drafts=drafts)
         unseen = any(i['read'] for i in items)
         return {'question': asked, 'drafts': drafts, **({'skipped': skipped} if skipped else {}),
                 'say': (talk_live.SAY['read_some'] if unseen else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}

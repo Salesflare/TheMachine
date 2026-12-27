@@ -590,6 +590,47 @@ class Tools(unittest.TestCase):
 TOKEN = 'test-token'
 
 
+# How a voice asks a draft's own question, and what it asks besides it, in the owner's languages
+OWN_QUESTION = {
+    'en': ('Send this reply to Dana by email?', 'Shall I send it to Dana?', 'Shall I send it?', 'Should I send this email to Dana now?',
+           'Do you want me to send this reply to Dana by email?', 'Would you like me to send it to Dana?', 'Ready to send this to Dana?',
+           'Want me to go ahead and send it to Dana?', 'Say yes to send it to Dana.', 'Send this reply to Dana by e-mail? Is that okay?',
+           'Okay, shall I send this reply about the offsite to Dana, with Kim in cc?', 'Can I send it off to Dana?', 'Send this reply to Danna by email? Mm-hm.',),
+    'nl': ('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Zal ik het naar Dana versturen?', 'Dit antwoord naar Dana mailen?',
+           'Mag ik dit antwoord naar Dana verzenden?', 'Wil je dat ik dit antwoord via e-mail naar Dana stuur?', 'Stuur ik dit antwoord per mail naar Dana?',
+           'Dit antwoord per e-mail aan Dana versturen?', 'Zeg ja om het naar Dana te versturen.', 'Zal ik dit bericht zo naar Dana sturen?',),
+    'de': ('Soll ich diese Antwort per E-Mail an Dana senden?', 'Diese Antwort per E-Mail an Dana senden?', 'Soll ich das an Dana schicken?',
+           'Möchtest du, dass ich diese Antwort an Dana schicke?', 'Soll ich die Antwort jetzt an Dana abschicken?',),
+    'fr': ("J'envoie cette réponse à Dana par e-mail ?", "Est-ce que j'envoie cette réponse à Dana par e-mail ?", 'Voulez-vous que j’envoie cette réponse à Dana ?',
+           'Envoyer cette réponse à Dana par e-mail ?', "Dois-je l'envoyer à Dana ?",),
+    'es': ('¿Envío esta respuesta a Dana por correo electrónico?', '¿Quieres que le envíe esta respuesta a Dana por correo?', '¿Se la mando a Dana?',
+           '¿Enviar esta respuesta a Dana por email?',),
+    'it': ('Invio questa risposta a Dana via email?', 'Vuoi che invii questa risposta a Dana via e-mail?', 'Mando questa risposta a Dana?',),
+    'pt': ('Envio esta resposta para a Dana por e-mail?', 'Quer que eu envie esta resposta para a Dana por e-mail?', 'Posso enviar esta resposta para Dana?',),
+    'ru': ('Отправить этот ответ Dana по электронной почте?', 'Мне отправить этот ответ Dana?',),
+    'ja': ('Danaにこの返信をメールで送りますか？', 'Danaに返信を送信してもよろしいですか？',),
+    'ko': ('Dana에게 이 답장을 이메일로 보낼까요?',),
+    'zh': ('要用电子邮件把这个回复发给Dana吗？',),
+}
+OTHER_QUESTION = {
+    'en': ('Want me to read it again?', 'Shall I read this reply to Dana again?', 'Want me to read it again before I send it to Dana?',
+           'Shall I send it tomorrow instead?', 'Should I send it to Kim instead?', 'Do you want to change anything?',
+           'Send this reply to Dana by email? Or shall I read it again?', 'Read again?', 'I can read it again if you like.', 'Shall I make it shorter?',
+           'Who should I send it to?', 'Should I send it to Sam?',),
+    'nl': ('Wil je dat ik het nog eens voorlees?', 'Zal ik het antwoord aan Dana nog eens voorlezen?', 'Wil je het nog eens horen voor ik het naar Dana stuur?',
+           'Zal ik het morgen versturen?', 'Wil je iets veranderen?', 'Zal ik het korter maken?',),
+    'de': ('Soll ich es noch einmal vorlesen?', 'Soll ich es morgen senden?',),
+    'fr': ('Tu veux que je le relise ?',),
+    'es': ('¿Quieres que lo lea otra vez?',),
+    'it': ('Vuoi che lo rilegga?',),
+    'pt': ('Quer que eu leia de novo?',),
+    'ru': ('Прочитать ещё раз?',),
+    'ja': ('もう一度読みますか？',),
+    'ko': ('다시 읽어 드릴까요?',),
+    'zh': ('要我再读一遍吗？',),
+}
+
+
 class Api(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -658,6 +699,63 @@ class Api(unittest.TestCase):
         # One yes, one draft: the question is used up
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'not_asked')
         self.assertEqual(len(self.jobs()), 1)
+
+    def test_a_yes_counts_only_after_the_drafts_own_question(self):
+        # In place of its question, or after it, in English and Dutch
+        for spoken in ('Want me to read it again?', 'Zal ik het nog eens voorlezen?', 'I can read it again if you like.', 'Shall I send it tomorrow instead?',
+                       'Send this reply to Dana by email? Want me to read it again?', 'Zal ik dit antwoord naar Dana sturen? Of wil je het nog eens horen?'):
+            for answer in ('Yes.', 'Ja, doe maar.'):
+                with self.subTest(spoken=spoken, answer=answer):
+                    talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
+                    self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'unclear')
+                    self.assertEqual(self.jobs(), [])
+                    self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'Say yes to send it to Dana.'})   # asked again, and it goes
+                    self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': answer})
+                    self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
+                    self.again(talk_id)
+
+    def again(self, talk_id):
+        self.act('talk_end', {'id': talk_id})
+        with self.store.connect() as db:
+            db.execute('DELETE FROM action_jobs')
+            db.execute("UPDATE suggestions SET status='prepared' WHERE id=?", (SID,))
+
+    def test_the_usual_ways_to_ask_and_an_order_to_send_go_at_once(self):
+        for spoken, answer in (('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Ja.'), ('Shall I send it to Dana?', 'Yes.'), ('Do you want me to send this reply to Dana by email?', 'Go ahead.'),
+                               ('Want me to read it again?', 'Send it.'), ('Wil je het nog eens horen?', 'Verstuur het maar.')):   # an order about the draft just read out
+            with self.subTest(spoken=spoken, answer=answer):
+                talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
+                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
+                self.assertEqual(len(self.jobs()), 1)
+                self.again(talk_id)
+
+    def test_its_own_question_in_the_owners_languages(self):
+        draft = {'to': ['Dana'], 'cc': ['Kim Peeters'], 'subject': 'Re: Offsite', 'how': 'by email', 'text': 'Hi Dana, Thursday works. See you then. Thanks, Jo'}
+        read = 'To Dana, cc Kim Peeters, re Offsite: ' + draft['text']
+        for own, table in ((True, OWN_QUESTION), (False, OTHER_QUESTION)):
+            for lang, asked in table.items():
+                for text in asked:
+                    for before in ('', read + '. ', read + ' '):   # a transcript can run the draft's last words into it
+                        self.assertIs(t.asked_draft(before + text, 'Send this reply to Dana by email?', [draft], ['en', lang]), own, before[-4:] + text)
+        self.assertEqual(set(t.SPOKEN), set(t.DOES))   # a new spoken language needs its words here too
+        for question, asked in (('Send this message to Dr. An Smith on Slack?', 'Shall I send this message to Dr. An Smith on Slack?'),
+                                ('Send this reply to dana@example.com and 1 more by email?', 'Send this reply to dana at example dot com and one more by email?'),
+                                ('Create this doc?', 'Shall I create this doc?'), ('Post this reply as a comment in the doc?', 'Zal ik dit antwoord als opmerking in het document plaatsen?'),
+                                ('Save these changes to “Budget 2027”?', 'Zal ik deze wijzigingen in “Budget 2027” opslaan?'), ('Send all 2, to Dana and Kim?', 'Send both, to Dana and Kim?')):
+            self.assertTrue(t.asked_draft(asked, question, [{'to': ['Dr. An Smith']}], ['en', 'nl']), asked)
+
+    def test_an_unfinished_yes_waits_for_its_end(self):
+        for start, end, goes in (('Yes, go ahead and…', 'send it.', True), ('Yes, go ahead and', 'change the day.', False), ('Ja, doe maar en…', 'verstuur maar.', True),
+                                 ('Ja, stuur het maar…', 'morgen.', False)):
+            with self.subTest(start=start, end=end):
+                talk_id, _ = self.asked(start)
+                first = self.act('talk_send', {'id': talk_id})['status']
+                self.assertIn(first, ('no_answer', 'unclear'))
+                self.assertEqual(self.jobs(), [])
+                if first == 'no_answer':
+                    self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': end})
+                    self.assertEqual(self.act('talk_send', {'id': talk_id})['status'] == 'queued', goes)
+                self.again(talk_id)
 
     def test_a_yes_with_a_sound_mark_taken_out_is_asked_again(self):
         talk_id, _ = self.asked()   # "[music] Yes" from a television: shown as "Yes", judged as the sound it came with
