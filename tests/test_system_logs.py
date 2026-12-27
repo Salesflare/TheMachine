@@ -308,11 +308,13 @@ class Detection(unittest.TestCase):
         self.assertEqual(s.detect(spread, (), NOW + dt.timedelta(hours=5), uid=UID, running={unit: ago(59)}), [])  # up 5 h since
         # one short burst, up again just now: quiet; the next read decides if it fails again
         self.assertEqual(detect([result(unit, m) for m in (12, 11, 10)], running={unit: ago(9)}), [])
-        # a restart loop that stopped and stayed up: quiet too; out of memory keeps its own rule
+        # a restart loop that stopped and stayed up: quiet too
         loop = [restart('sync-notes.service', m) for m in (55, 50, 45, 40, 35)]
         self.assertEqual(detect(loop, running={'sync-notes.service': ago(34)}), [])
         oom = [result(unit, m, 'oom-kill') for m in (300, 200)]
-        self.assertEqual(detect(oom, running={unit: ago(100)})[0]['kind'], 'out_of_memory')
+        self.assertEqual(detect(oom, running={unit: ago(100)}), [])  # up again and well since: nothing for the owner to do
+        self.assertEqual(detect([*oom, result(unit, 40, 'oom-kill')], running={unit: ago(39)})[0]['kind'], 'out_of_memory')  # it keeps coming back
+        self.assertTrue(detect(oom, failed={unit})[0]['down'])
 
     def test_steady_is_the_longest_gap_between_failures_at_least_healthy(self):
         self.assertEqual(s.steady([ago(3), ago(2), ago(1)]), s.HEALTHY)

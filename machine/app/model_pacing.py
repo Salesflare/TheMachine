@@ -20,7 +20,7 @@ from machine.upkeep import model_discovery
 from machine.models import budget as model_budget
 import model_check
 import model_fallback
-import preparation_state
+from machine.runs import preparation_state
 from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
 from machine.upkeep import pacing
 from timeutil import now

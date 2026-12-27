@@ -47,7 +47,7 @@ import sqlite3
 import zlib
 
 from machine import journal_scrub
-import preparation_state
+from machine.runs import preparation_state
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -55,7 +55,7 @@ FLAG = 'own_transcript'
 READS = 'own_transcript_reads'
 KEEP_DAYS = 60    # with keep_experience off: as memory_use, whose lines link a start to what it read
 SETTLE_DAYS = 2   # a run with no ending receipt after this long reads `unknown`, not `running`
-KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'summary', 'photo', 'voice')  # the last three: direct model calls (run_stamp.direct)
+KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'page', 'summary', 'photo', 'voice')  # the last three: direct model calls (run_stamp.direct)
 SAID_IN = 'said_in'  # in run_inputs, not something the run was given: a message of the owner's that went into it while it worked (said_into), read or not
 ROLES = ('start', 'owner', 'reply', 'asked', 'stopped')
 # Why a turn has no text: the installed plugin doesn't report it; its days passed; a delete took it; nobody knows;
@@ -65,7 +65,7 @@ UNKNOWN = 'unknown'
 # The Gateway session of each kind of run, as the runner names it (preparation-run.mjs): this prefix and the session's job id
 SESSIONS = {'preparation': 'agent:main:assistant-review-preparation-', 'review': 'agent:main:assistant-review-signals-',
             'profile': 'agent:main:assistant-review-profile-', 'skills': 'agent:main:assistant-review-skills-',
-            'routine': 'agent:main:assistant-review-routine-'}
+            'routine': 'agent:main:assistant-review-routine-', 'page': 'agent:main:assistant-review-page-'}
 TEXT_LIMIT = 400_000   # one turn's text at most (a start is under the runner's own limit already)
 EVENTS_LIMIT = 200     # messages of one to-do linked as inputs
 CODE = re.compile(r'[a-z0-9_.:-]{1,60}')

@@ -14,7 +14,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 import machine.main as machine_main
 from machine import timing as request_timing
 

@@ -19,7 +19,7 @@ import json
 import threading
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 
 STRETCH, PARTS = 32, 8
 MOST_KEPT = 4_000_000  # bytes, for all Work Fleets together
@@ -36,7 +36,7 @@ def _digest(*values):
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ('machine/shared_graph/messages.py', 'machine/shared_graph/private.py', 'machine/shared_graph/core.py', 'machine/shared_graph/kept.py',
               'machine/graph/core.py', 'machine/graph_lookups.py', 'machine/slack_names.py', 'machine/mail_senders.py', 'machine/kinds.py',
-              'machine/forgotten_people.py', 'machine/people_names.py', 'machine/timing.py', 'message_seal.py')
+              'machine/forgotten_people.py', 'machine/people_names.py', 'machine/timing.py', 'machine/message_seal.py')
 RULES = _digest(*((ROOT / name).read_bytes() for name in RULE_FILES))
 
 

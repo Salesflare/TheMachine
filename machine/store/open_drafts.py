@@ -7,7 +7,7 @@ ahead in the day's room. No table of its own."""
 import json
 
 from machine.briefings import prep as meeting_prep
-import preparation_state
+from machine.runs import preparation_state
 from machine import todo_states
 from machine.store import ahead_hold, ahead_rank, cards
 

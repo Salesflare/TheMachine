@@ -29,14 +29,14 @@ import re
 import sqlite3
 
 from machine.search import attachment_passages
-from machine.graph import doc_links
+from machine.graph import doc_links, name_starts
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph
 from machine.learning import memory_use
 from machine.search import passages
 from machine.people import person_summary
-from machine import folding, kinds
+from machine import kinds
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
@@ -99,7 +99,7 @@ def _data(text):
 
 
 def _fold(text):
-    return folding.words(str(text or '').replace('_', ' '))
+    return name_starts.words(text)
 
 
 def _marks(values):
@@ -129,7 +129,7 @@ def named(db, question, accounts):
     asked = set(_fold(question))
     if not asked or not accounts:
         return []
-    rows = db.execute("SELECT id,kind,name FROM graph_nodes WHERE kind IN ('org','project') ORDER BY strength DESC,rowid").fetchall()
+    rows = name_starts.beginning(db, asked)  # a name that is all there, or begins there, begins with a word of the question
     found, firsts = [], {}
     for r in rows:
         words = _fold(r['name'])
@@ -148,10 +148,10 @@ def named(db, question, accounts):
     return [{'id': r['id'], 'kind': r['kind'], 'name': r['name']} for r in found if _in_area(db, r['id'], accounts)][:NAMED]
 
 
-def context(app, question, area, scope=None, hits=(), starts=None, days=None, best=()):
+def context(app, question, area, scope=None, hits=(), starts=None, days=None, best=(), vector=None):
     """What the pickers go on, read once per question: the area's connections, the records it is about, the search's
     own hits (event ids, best first, messages or not) and the days asked about. past: it asks about days that are
-    over (or, set later, nothing kept answered it: earlier)."""
+    over (or, set later, nothing kept answered it: earlier). vector: the question's own, asked for already (ask_people.QuestionVector)."""
     accounts = app.search_ask_accounts(area)
     subjects = []
     try:
@@ -164,7 +164,7 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
         LOG.info('ask memory subjects error=%s', type(error).__name__)
     days = days if days and any(days) else None
     return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
-            'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
+            'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
             'keep': lambda rows: app.search_ask_keep(rows, area)}
 
 
@@ -252,10 +252,13 @@ def _closest(app, about, facts):
         return None
     if not facts:
         return {}
+    if about.get('vector') and about['vector'].failed:  # not asked for a second time: by words
+        return None
     try:
-        return {f['id']: score for score, f in app.store.facts_ranked(embeddings.QUERY_PREFIX + about['question'], facts, settings, FACT_TIMEOUT)}
+        wait = min(FACT_TIMEOUT, about['vector'].left()) if about.get('vector') else FACT_TIMEOUT  # that long after it was asked, never as long again
+        return {f['id']: score for score, f in app.store.facts_ranked(embeddings.QUERY_PREFIX + about['question'], facts, settings, wait, keep=True)}
     except Exception as error:  # the embedding server is down or slow: the words instead, the rest of the answer as it was
-        LOG.info('ask memory facts error=%s', type(error).__name__)
+        LOG.info('ask memory facts error=%s', error if isinstance(error, embeddings.EmbeddingError) else type(error).__name__)
         return None
 
 

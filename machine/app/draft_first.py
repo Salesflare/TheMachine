@@ -16,7 +16,7 @@ import re
 from machine.help import chat as help_chat
 import i18n
 import next_actions
-import preparation_state
+from machine.runs import preparation_state
 from machine import model_reply, todo_states
 from machine.config import LOG
 from machine.kinds import SENDS

@@ -187,7 +187,10 @@ impl Answer {
 impl Reader for Answer {
     fn event(&mut self, mut event: Value, hear: Hear) -> Result<Option<Over>, Failed> {
         match event["type"].as_str().unwrap_or_default() {
-            "message_start" => self.used = event["message"]["usage"].take(),
+            "message_start" => {
+                self.used = event["message"]["usage"].take();
+                hear(Event::Began);
+            }
             "content_block_start" => {
                 self.block = event["content_block"].take();
                 self.text = self.block["text"].as_str().or(self.block["thinking"].as_str()).unwrap_or_default().to_string();

@@ -100,7 +100,7 @@ FEATURES = {
     'help-chat': ('dashboard.html', "helpBox.id='help-panel'"),
     'support-access': ('dashboard.html', 'Support access'),
     'chat-model': ('chat_model.py', 'def turn_args'),
-    'ai-connections': ('ai_access.py', 'def handle'),
+    'ai-connections': ('machine/ai_access.py', 'def handle'),
     'gbrain': ('machine/knowledge/gbrain.py', 'def '),
     'voice-input': ('machine/voice/voice_input.py', 'def pcm'),
     'omarchy': ('machine/omarchy.py', 'def theme'),

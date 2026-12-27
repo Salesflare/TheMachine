@@ -195,7 +195,7 @@ def fields(block, op, data):
         block['metrics'] = [m for m in dict.fromkeys(given) if m in metrics] if isinstance(given, list) else []
         if not block['metrics']:
             raise Refused('metrics')
-    elif kind == 'table' and (op.get('found') or block.get('columns')):  # read from messages: living_pages fills it in
+    elif kind == 'table' and (op.get('found') or 'columns' in block):  # read from messages: living_pages fills it in
         block.update(op.get('found') or {})
         if 'cell' in op:
             key, column = op['cell']
@@ -204,7 +204,7 @@ def fields(block, op, data):
             block['fixed'] = [f for f in block.get('fixed', []) if f[:2] != [key, column]] + [[key, column, line(op.get('value'), 300, need=False)]]
         if op.get('sort'):
             block.update(sort=line(op['sort'], 60), order=op['order'] if op.get('order') in ('up', 'down') else None)
-            if sorted_by(block) is None:
+            if sorted_by(block) is None and not block.get('wait'):
                 block.pop('sort')
                 if not op.get('found'):  # one just looked up is shown as it came
                     raise Refused('sort')
@@ -390,11 +390,13 @@ def view(page, data, there=lambda ids: {}):
         b, days = dict(block), block.get('days') or page['days']
         if block['type'] == 'table' and 'columns' in block:
             found = there(block['sources'])
-            if not found:
+            if not found and not block.get('wait') and not block.get('missing'):
                 continue  # the messages it was read from are gone
             messages.update(found)
+            if block.get('rests'):
+                block = dict(block, rows=[r for r, ids in zip(block['rows'], block['rests']) if any(i in found for i in ids)])
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order'):
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -420,13 +422,13 @@ def view(page, data, there=lambda ids: {}):
         out.append(b)
     services = [{k: s.get(k) for k in ('id', 'service', 'name', 'state', 'updated', 'since', 'first', 'last')} for s in used.values()]
     return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
-                messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find')], default=None),
+                messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find') and b['at']], default=None),
                 timed=timed, undo=bool(page.get('past')), wants=page.get('wants'))
 
 
 def outline(page, data):
     """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language')
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},

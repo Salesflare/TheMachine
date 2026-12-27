@@ -24,7 +24,7 @@ import sys
 import tempfile
 import threading
 
-from ai_access import untrusted
+from machine.ai_access import untrusted
 from machine.models import claude_print
 from machine.export import moving
 from machine.experiments import box, repository

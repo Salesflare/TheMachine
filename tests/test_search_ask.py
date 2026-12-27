@@ -645,7 +645,11 @@ class AskMemory(unittest.TestCase):
         with mock.patch.object(embeddings, 'embed', side_effect=lambda settings, texts, timeout=120: [vector(t) for t in texts]) as embed, \
                 mock.patch.object(embeddings, 'related', side_effect=embeddings.EmbeddingError('down')):
             self.ask('how do i book a flight here?', 'work')
-            self.assertEqual(embed.call_count, 1)
+            asked = [t for call in embed.call_args_list for t in call.args[1]]
+            self.assertEqual(len(asked), len(set(asked)))  # nothing twice: the question ahead, with the first turn, then the facts that have no vector yet
+            self.assertEqual(embed.call_count, 2)
+            self.ask('how do i book a flight here?', 'work')
+            self.assertEqual(embed.call_count, 2)  # now they have
         self.assertIn('travel desk', self.memory())
         self.assertNotIn('Initech renews', self.memory())  # far from the question, and it names no Initech
         self.assertNotIn('Tuesdays', self.memory())  # 0.3: under FACT_FLOOR... a fact has to be about the question
@@ -1102,6 +1106,7 @@ class OwnConnections(unittest.TestCase):
         many = [{'name': 'Gmail ' + 'x' * 54, 'side': 'personal', 'mail': True}] * ask_connections.LISTED
         day = search_ask.dt.date(2026, 10, 16)
         small, large = len(search_ask.plan_prompt('a question', day)), len(search_ask.plan_prompt('a question', day, 'en', many))
+        self.assertLess(len(search_ask.plan_prompt('a question', day, feasts=True, spoken=['Dutch', 'English', 'German'])), 3150)
         self.assertLess(small, 3150)  # with how someone is called, and the words that show who someone nobody is known as may be
         self.assertLess(large - small, ask_connections.LISTED * (ask_connections.NAME_CHARS + 20))
 
@@ -1255,9 +1260,10 @@ class OwnConnections(unittest.TestCase):
             self.assertNotIn('found nothing from or with', prompt)
             self.assertLess(prompt.index('The sauna is booked'), prompt.index('Any news on the sauna'))
         self.assertIn('[1] whatsapp from Zoë Quill', prompt)  # first, though the other is older
-        # part of a word, or only in the text, is no name of theirs, and neither is an address
-        for other in ('Zoel', 'Sauna', 'zoe@quill.example'):
+        # part of a word is no name of theirs, and neither is an address
+        for other in ('Zoel', 'zoe@quill.example'):
             self.assertIn(f'found nothing from or with {other}', self.about('the sauna?', person=other, about='sauna'))
+        self.assertIn('messages below name Sauna', self.about('the sauna?', person='Sauna', about='sauna'))  # only in the text: what those say
         # "with the name" never counts what the owner wrote
         with mock.patch.object(self.app, 'search_ask_owner', lambda db: lambda meta: True):
             self.assertIn('found nothing from or with Zoe', self.about('the sauna, said Zoe', person='Zoe', about='sauna'))

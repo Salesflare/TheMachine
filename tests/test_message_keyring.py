@@ -21,10 +21,10 @@ from pathlib import Path
 
 import test_message_seal
 from test_message_seal import CANARY, SOURCES, files
-import browser_login
+from machine.setup import browser_login
 from machine.sources import mail_grants
 from machine import message_keyring
-import message_seal
+from machine import message_seal
 from machine.backup import apart
 from machine.export import moving
 import machine.main as machine_main
@@ -405,7 +405,7 @@ class Keyring(unittest.TestCase):
 SANDBOX = r'''
 import base64, json, os, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
-import message_seal
+from machine import message_seal
 from machine import message_keyring
 data = sys.argv[2]
 db = os.path.join(data, 'events.sqlite')

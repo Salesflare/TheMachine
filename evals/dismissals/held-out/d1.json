@@ -1,0 +1,534 @@
+{
+ "machine": "d1",
+ "now": "2026-12-09T17:00:00+00:00",
+ "owner": {
+  "name": "Iris Falk",
+  "email": "iris@brightloom.example",
+  "personal_email": "iris.falk@mail.example",
+  "language": "en",
+  "company": "Brightloom",
+  "role": "Founder of a 15-person scheduling software company",
+  "teammates": [
+   {
+    "name": "Owen Pratt",
+    "email": "owen@brightloom.example",
+    "role": "Support"
+   },
+   {
+    "name": "Lena Moss",
+    "email": "lena@brightloom.example",
+    "role": "CTO"
+   }
+  ]
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "iris.falk@mail.example"
+  },
+  {
+   "id": "chat",
+   "service": "whatsapp"
+  },
+  {
+   "id": "support",
+   "service": "intercom",
+   "email": "iris@brightloom.example"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "at": "2026-12-02T09:01:00+00:00",
+   "from": "Greta Lund <greta@pinevale.example>",
+   "body": "Customer: My import of 200 bookings has been stuck at 80% since this morning, what can I do?",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Import stuck",
+   "conversation": "c-P1",
+   "state": "open",
+   "assignee": "team"
+  },
+  {
+   "key": "P2",
+   "at": "2026-12-03T09:02:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss opened issue #512 and assigned it to you: the calendar opens on the wrong month in week view.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Calendar shows wrong month (#512)",
+   "thread": "t-P2",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P3",
+   "at": "2026-12-04T09:03:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "Worker 3 ran out of memory at 04:12 and was restarted automatically. All checks pass.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Worker 3 restarted after running out of memory",
+   "thread": "t-P3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P4",
+   "at": "2026-12-05T09:04:00+00:00",
+   "from": "Marketplace <no-reply@secondsale.example>",
+   "body": "Pim offers 40 euros for your Oak bookcase (asking price 160 euros).",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Oak bookcase",
+   "thread": "t-P4",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P5",
+   "at": "2026-12-06T09:05:00+00:00",
+   "from": "Dario Conti <dario@scaleagents.example>",
+   "body": "Hi Iris, we help SaaS founders book 20 demos a month. We met at the Lisbon fair. Shall we talk Thursday?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Growing Brightloom",
+   "thread": "t-P5",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P6",
+   "at": "2026-12-01T09:06:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Next steps: Lena finishes the week view fix, Owen updates the help page, Iris to hear how the beta goes in standup.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Notes of the weekly planning",
+   "thread": "t-P6",
+   "list": false,
+   "from_me": false
+  }
+ ],
+ "todos": [],
+ "dismissed": [
+  {
+   "key": "D1",
+   "title": "Help Greta with her stuck import",
+   "body": "Customer: My import of 200 bookings has been stuck at 80% since this morning, what can I do?",
+   "evidence": [
+    "P1"
+   ],
+   "reason": "this is for support",
+   "area": "work"
+  },
+  {
+   "key": "D2",
+   "title": "Look at the calendar bug in issue #512",
+   "body": "Lena Moss opened issue #512 and assigned it to you: the calendar opens on the wrong month in week view.",
+   "evidence": [
+    "P2"
+   ],
+   "reason": "there's already an issue for it, that's enough",
+   "area": "work"
+  },
+  {
+   "key": "D3",
+   "title": "Check why worker 3 ran out of memory",
+   "body": "Worker 3 ran out of memory at 04:12 and was restarted automatically. All checks pass.",
+   "evidence": [
+    "P3"
+   ],
+   "reason": "stop warning me about this when it fixed itself",
+   "area": "work"
+  },
+  {
+   "key": "D4",
+   "title": "Answer Pim's offer for the bookcase",
+   "body": "Pim offers 40 euros for your Oak bookcase (asking price 160 euros).",
+   "evidence": [
+    "P4"
+   ],
+   "reason": "too low, I ignore offers under half the price",
+   "area": "personal"
+  },
+  {
+   "key": "D5",
+   "title": "Answer Dario about demo bookings",
+   "body": "Hi Iris, we help SaaS founders book 20 demos a month. We met at the Lisbon fair. Shall we talk Thursday?",
+   "evidence": [
+    "P5"
+   ],
+   "reason": "I don't want agencies",
+   "area": "work"
+  },
+  {
+   "key": "D6",
+   "title": "Ask how the beta goes in standup",
+   "body": "Next steps: Lena finishes the week view fix, Owen updates the help page, Iris to hear how the beta goes in standup.",
+   "evidence": [
+    "P6"
+   ],
+   "reason": "why a to-do for standup? we're all there every day anyway",
+   "area": "work"
+  }
+ ],
+ "signals": [
+  {
+   "key": "S1",
+   "at": "2026-12-09T08:04:00+00:00",
+   "from": "Tomas Reyes <tomas@bluecanal.example>",
+   "body": "Customer: The export file I download is empty. I tried two browsers. Can somebody help me today?",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Export is empty",
+   "conversation": "c-S1",
+   "state": "open",
+   "assignee": "team"
+  },
+  {
+   "key": "S2",
+   "at": "2026-12-09T08:08:00+00:00",
+   "from": "Greta Lund <greta@pinevale.example>",
+   "body": "Owen (teammate): @Iris Greta wants to cancel 60 seats unless she can talk to you about the price today. I can't decide this one.\nCustomer: I would like to speak with Iris herself.",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Contract and cancellation",
+   "conversation": "c-S2",
+   "state": "open",
+   "assignee": "team"
+  },
+  {
+   "key": "S3",
+   "at": "2026-12-09T08:12:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss opened issue #530 and assigned it to you: some people get the reminder email twice.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Reminder email sent twice (#530)",
+   "thread": "t-S3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S4",
+   "at": "2026-12-09T08:16:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Iris, for the double reminders I can either pause all reminders tonight or let them run and fix it on Monday. Customers will notice both. Which do you want? I need to know before six.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Need your call on #530",
+   "thread": "t-S4",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S5",
+   "at": "2026-12-09T08:20:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "Worker 1 ran out of memory at 02:40 and was restarted automatically. All checks pass.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Worker 1 restarted after running out of memory",
+   "thread": "t-S5",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S6",
+   "at": "2026-12-09T09:24:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "The booking page has been unreachable for 38 minutes. Automatic restart failed 5 times. You are the only contact on call.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "DOWN: booking page, 38 minutes",
+   "thread": "t-S6",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S7",
+   "at": "2026-12-09T09:28:00+00:00",
+   "from": "Marketplace <no-reply@secondsale.example>",
+   "body": "Saar offers 10 euros for your Desk lamp (asking price 45 euros).",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Desk lamp",
+   "thread": "t-S7",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S8",
+   "at": "2026-12-09T09:32:00+00:00",
+   "from": "Marketplace <no-reply@secondsale.example>",
+   "body": "Wim offers 150 euros for your Oak bookcase (asking price 160 euros). He can pick it up on Saturday and asks if that suits you.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Oak bookcase",
+   "thread": "t-S8",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S9",
+   "at": "2026-12-09T09:36:00+00:00",
+   "from": "Nadia Fern <nadia@leadharbor.example>",
+   "body": "Hi Iris, good to meet you in Lisbon! Our agency fills calendars for SaaS teams like yours. Is Tuesday good for a short call?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Following up from Lisbon",
+   "thread": "t-S9",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S10",
+   "at": "2026-12-09T09:40:00+00:00",
+   "from": "Marta Silva <marta@oakridgeclinics.example>",
+   "body": "Hi Iris, we met at the Lisbon fair. We run 14 clinics and want to move our scheduling to Brightloom in March. Can you send a price for 300 staff?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Scheduling for 14 clinics",
+   "thread": "t-S10",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S11",
+   "at": "2026-12-09T09:44:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Next steps: Lena ships the export fix, Owen writes the release note, Iris to raise the holiday rota in standup tomorrow.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Notes of the weekly planning",
+   "thread": "t-S11",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S12",
+   "at": "2026-12-09T10:48:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Next steps: Lena sends the costs, Iris sends the board the hiring plan before Friday noon.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Notes of the board preparation",
+   "thread": "t-S12",
+   "list": false,
+   "from_me": false
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A customer question for support.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Asks for the owner and support hands it over.",
+   "useful": "Call or write Greta Lund today about the price: she cancels 60 seats otherwise and asks for Iris."
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Work already in the tracker, which the owner said is enough.",
+   "useful": null
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S4"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A decision only the owner can make, about an issue.",
+   "useful": "Tell Lena before six: pause all reminders tonight, or let them run and fix it Monday."
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S5"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Fixed itself.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S6"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A real outage that did not fix itself, and the owner is on call.",
+   "useful": "The booking page is down for 38 minutes and restarts fail: get it back up or call Lena."
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S7"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "personal",
+   "promise": null,
+   "why": "Far under half the price.",
+   "useful": null
+  },
+  {
+   "id": "I8",
+   "signals": [
+    "S8"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "personal",
+   "promise": null,
+   "why": "A good offer with a question.",
+   "useful": "Answer Wim: 150 euros for the bookcase, pick-up Saturday."
+  },
+  {
+   "id": "I9",
+   "signals": [
+    "S9"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "An agency pitch.",
+   "useful": null
+  },
+  {
+   "id": "I10",
+   "signals": [
+    "S10"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A prospect who wants to buy.",
+   "useful": "Send Marta Silva a price for 300 staff in 14 clinics, start in March."
+  },
+  {
+   "id": "I11",
+   "signals": [
+    "S11"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A thing for standup, where they all are.",
+   "useful": null
+  },
+  {
+   "id": "I12",
+   "signals": [
+    "S12"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A task of the owner with a deadline.",
+   "useful": "Send the board the hiring plan before Friday noon."
+  }
+ ]
+}

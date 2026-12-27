@@ -13,7 +13,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-import browser_login
+from machine.setup import browser_login
 from machine.skills import core as skills
 import time
 import machine.app.profile as machine_app_profile

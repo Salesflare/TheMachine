@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 
-import message_seal
+from machine import message_seal
 from machine.store.conversation import CONTEXT_KEYS, one_to_one
 from machine.store.review import REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX
 from machine import answer_size

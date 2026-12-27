@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 
 from machine import abilities
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine.meetings import calendar_clashes
 from machine import chat_files
@@ -47,7 +47,7 @@ from machine.store import browsing_refs, card_explanations
 from machine.store.cards import rename_in, return_waiting, source_line, wait_until, waiting_due
 from machine.text import encoded, first_sentence, no_you
 import next_actions
-import preparation_state
+from machine.runs import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.action_effects import NOT_TAKEN
 from machine.store.review import intercom_handled

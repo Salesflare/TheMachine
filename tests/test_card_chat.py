@@ -378,7 +378,7 @@ class CardChat(unittest.TestCase):
         self.assertEqual(machine_chat.chat_agent_text('Fixed the bug in parser.py.', ['parser.py']), ('Fixed the bug in parser.py.', False))
 
     def test_changes_asked_of_a_coding_agent_show_before_its_answer(self):
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         with self.store.connect() as db:
             db.executescript(agent_jobs.SCHEMA)
             db.execute("INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,asks,summary,files,created_at,updated_at,finished_at) "
@@ -395,7 +395,7 @@ class CardChat(unittest.TestCase):
         return [(i['kind'], i['text']) for i in sorted(owner, key=lambda i: i['at']) if i.get('to') or i['kind'] == 'agent' or i.get('text', '').startswith('Handed')]
 
     def test_each_turn_of_a_coding_agent_gets_its_answer(self):
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         answers = [{'at': '2026-01-01T10:00:05+00:00', 'turn': 1, 'summary': 'Here is the summary.', 'files': []},
                    {'at': '2026-01-01T10:00:30+00:00', 'turn': 2, 'summary': 'Shorter now.', 'files': []},
                    {'at': '2026-01-01T10:09:00+00:00', 'turn': 3, 'summary': 'It checked no shops.', 'files': ['summary.md']}]
@@ -413,7 +413,7 @@ class CardChat(unittest.TestCase):
     def test_an_old_job_reads_each_turns_answer_from_its_transcripts(self):
         """Jobs from before every answer was kept saved only the latest (the summary): the others come from the job
         folder's turn-N.jsonl, for Codex (exec and app server) and Claude Code alike, each after its own message."""
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         folder = Path(self.temp.name) / 'agent-jobs' / 'aj_00000000000000aa'
         (folder / 'work').mkdir(parents=True)
         (folder / 'work' / 'summary.md').write_text('two lines')
@@ -449,7 +449,7 @@ class CardChat(unittest.TestCase):
         self.assertNotIn('full', agent[1])
 
     def test_claude_code_transcripts_and_failed_turns(self):
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         folder = Path(self.temp.name) / 'job'
         folder.mkdir()
         (folder / 'turn-1.jsonl').write_text(json.dumps({'type': 'result', 'subtype': 'success', 'result': 'The price is lower.'}) + '\n')
@@ -790,7 +790,7 @@ class CardChat(unittest.TestCase):
         """A to-do with the owner's notes, a run's question and a coding agent's job with a change asked of it: the
         chat reads (the agent's changes once took the questions' place, and every read failed) and the note that
         answered the run still comes apart from its question."""
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         question = 'Should I invoice October now, or November on December 2?'
         job = self.blocked_on([{'question': question, 'options': ['October now', 'November later']}])
         with self.store.connect() as db:

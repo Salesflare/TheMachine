@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 from machine import talk_live
 import test_graph as tg
 from machine import work_removal

@@ -111,7 +111,7 @@ try{
   assert.ok(await page.locator('#task-q1 .actions').evaluate(a=>[...a.children].every(c=>c.getBoundingClientRect().right<=a.closest('article').getBoundingClientRect().right+1)));
   // Answer opens the answer box under the question
   await page.locator('#task-q1 [data-choice="answer"]').click();
-  assert.equal(await page.locator('#task-q1 .answer-editor label').textContent(),'Your answer');
+  assert.equal(await page.locator('#task-q1 .answer-editor label').textContent(),'Your answer to The Machine');
   assert.ok(await page.locator('#task-q1 .status-line').isVisible());
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'feedback-q1');
   const send=page.locator('#task-q1 [data-choice="other"]');
@@ -126,7 +126,7 @@ try{
   // The same box and path on the blocked, handed-back card
   await page.locator('#task-h1').screenshot({path:`/tmp/answer-blocked-${width}.png`});  // wherever it sits in the list, above or below the screen
   posts.length=0;await page.locator('#task-h1 [data-choice="answer"]').click();
-  assert.equal(await page.locator('#task-h1 .answer-editor label').textContent(),'Your answer');
+  assert.equal(await page.locator('#task-h1 .answer-editor label').textContent(),'Your answer to The Machine');
   await page.locator('#feedback-h1').fill('It is 500 euros, by bank transfer.');await page.locator('#task-h1 [data-choice="other"]').click();
   // The toast from the first answer may still show: wait for this answer's own post
   const decided=await waitForAction(posts,'decide');

@@ -17,7 +17,7 @@ import sys
 import time
 import urllib.request
 
-import ai_access
+from machine import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
 from machine import chat_files

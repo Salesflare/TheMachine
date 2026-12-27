@@ -84,6 +84,17 @@ class BulkMail(unittest.TestCase):
         full = a.event_page([r for r in self.store.events(['work'], limit=10) if r['source_id'] == 'update'])
         self.assertGreater(len(full['events'][0]['body']), 1000)
 
+    def test_the_title_line_carries_what_a_long_one_says_further_on_with_a_day_in_it(self):
+        """A batched review can't open the mail: a daycare's form due next week, under a page of news, looked like a newsletter."""
+        news = 'The autumn fair was a great success thanks to everyone who baked. ' * 4
+        ask = 'Every family gives us the new pick-up form by December 14.'
+        self.ingest(raw('daycare', 'Daycare <info@daycare.example>', 'News', headers=[UNSUB], body=news + ask + ' Until the next letter. ' * 40),
+                    raw('plain', 'Weekly <newsletter@digest.example>', 'This week', headers=[UNSUB], body=news * 9))
+        views = self.reviewed()
+        self.assertNotIn('pick-up form', views['daycare']['snippet'])
+        self.assertEqual(views['daycare']['further_on'], ask)
+        self.assertNotIn('further_on', views['plain'])
+
     def test_a_notice_that_matters_sent_as_bulk_mail_is_judged_and_can_become_a_card(self):
         app = object.__new__(a.App); app.store = self.store
         app.config = {'accounts': [WORK], 'review_worker': {'enabled': False}}

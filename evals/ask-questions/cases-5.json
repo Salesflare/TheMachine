@@ -1,0 +1,1224 @@
+{
+ "owner": "Sam Hale",
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "groups": [
+  "Hale family",
+  "Crew"
+ ],
+ "noise": [
+  {
+   "account": "wa",
+   "chat": "Hale family",
+   "who": [
+    "Tim Hale",
+    "Eva Hale",
+    "Ana Hale",
+    "Leo Marsh"
+   ],
+   "n": 1600,
+   "from": 300,
+   "to": 2,
+   "says": [
+    "Ok, tot straks!",
+    "Haha ja",
+    "Ik ben er om acht uur",
+    "Wie doet de boodschappen?",
+    "Super, dankjewel",
+    "Heb je die foto nog?",
+    "Morgen regen, neem een jas mee",
+    "Ik bel je zo",
+    "Goed idee!",
+    "De trein heeft vertraging",
+    "Lekker gegeten vandaag",
+    "Zie je zaterdag",
+    "Kan ik jullie auto lenen dinsdag?",
+    "Mooi zo",
+    "De kat zit weer in de kast",
+    "Wat een match!",
+    "Ik neem de fiets",
+    "Nog niemand thuis hier",
+    "Slaap wel",
+    "Lees ik vanavond"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Crew",
+   "who": [
+    "Noor Lind",
+    "Leo Marsh",
+    "Tim Hale"
+   ],
+   "n": 1000,
+   "from": 360,
+   "to": 2,
+   "says": [
+    "Ok, tot straks!",
+    "Haha ja",
+    "Ik ben er om acht uur",
+    "Wie doet de boodschappen?",
+    "Super, dankjewel",
+    "Heb je die foto nog?",
+    "Morgen regen, neem een jas mee",
+    "Ik bel je zo",
+    "Goed idee!",
+    "De trein heeft vertraging",
+    "Lekker gegeten vandaag",
+    "Zie je zaterdag",
+    "Kan ik jullie auto lenen dinsdag?",
+    "Mooi zo",
+    "De kat zit weer in de kast",
+    "Wat een match!",
+    "Ik neem de fiets",
+    "Nog niemand thuis hier",
+    "Slaap wel",
+    "Lees ik vanavond"
+   ]
+  }
+ ],
+ "labels": {
+  "wa:Tim Hale": "Brother",
+  "wa:Ana Hale": "Sister",
+  "wa:Eva Hale": "Sister",
+  "wa:Mum": "Moeder",
+  "email:ira@mossbooks.example": "Accountant"
+ },
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "sam@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "sam@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Sam’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "messages": [
+  [
+   "wa",
+   30,
+   "Tim Hale",
+   "Hale family",
+   "Kleine ideetjes: een houten espressolepel of een bon voor de boulderhal. (Niet nog een sjaal, die heb ik genoeg)"
+  ],
+  [
+   "wa",
+   27,
+   "Ana Hale",
+   "Hale family",
+   "Gelukkige verjaardag Tim! 🎂"
+  ],
+  [
+   "wa",
+   26.9,
+   "Leo Marsh",
+   "Hale family",
+   "Proficiat broer!"
+  ],
+  [
+   "wa",
+   50,
+   "Eva Hale",
+   "Hale family",
+   "Uns fehlen noch zwei Stehlampen und ein Wasserkocher, der Rest ist da."
+  ],
+  [
+   "wa",
+   47,
+   "Leo Marsh",
+   "Hale family",
+   "Schöne Einweihungsparty gestern, tolle Wohnung!"
+  ],
+  [
+   "wa",
+   318,
+   "Noor Lind",
+   "Crew",
+   "Ik maak de kalkoen niet dit jaar, wel een groentetaart met pompoen."
+  ],
+  [
+   "wa",
+   315,
+   "Leo Marsh",
+   "Crew",
+   "Fijne kerst iedereen!"
+  ],
+  [
+   "wa",
+   340,
+   "Leo Marsh",
+   "Crew",
+   "Maat 38, en liefst groene met een rits."
+  ],
+  [
+   "wa",
+   338,
+   "Noor Lind",
+   "Crew",
+   "De sinterklaas is langs geweest, bedankt Sint!"
+  ],
+  [
+   "wa",
+   100,
+   "Tim Hale",
+   "Crew",
+   "Ik zorg voor de houtskool en twee kippen."
+  ],
+  [
+   "wa",
+   98,
+   "Noor Lind",
+   "Crew",
+   "Wat een barbecue gisteren, dankjewel allemaal!"
+  ],
+  [
+   "wa",
+   11,
+   "Ana Hale",
+   "Ana Hale",
+   "Kan jij zondag de kinderen ophalen?"
+  ],
+  [
+   "wa",
+   10.9,
+   "Sam Hale",
+   "Ana Hale",
+   "Ja, geen probleem."
+  ],
+  [
+   "wa",
+   0.3,
+   "Eva Hale",
+   "Hale family",
+   "Dit is na 12 km fietsen langs de dijk op Texel",
+   "video"
+  ],
+  [
+   "wa",
+   0.28,
+   "Eva Hale",
+   "Hale family",
+   "Ons huisje op het einde van de dijk"
+  ],
+  [
+   "wa",
+   0.27,
+   "Leo Marsh",
+   "Hale family",
+   "Waar staat jullie huis precies?"
+  ],
+  [
+   "wa",
+   0.26,
+   "Eva Hale",
+   "Hale family",
+   "",
+   "image"
+  ],
+  [
+   "wa",
+   6,
+   "Mum",
+   "Mum",
+   "De operatie is goed gegaan, ik lig nog een paar dagen op kamer 12."
+  ],
+  [
+   "wa",
+   0.6,
+   "Mum",
+   "Hale family",
+   "Ik mag morgenvroeg naar huis zegt de dokter!"
+  ],
+  [
+   "wa",
+   1.2,
+   "Tim Hale",
+   "Hale family",
+   "Kan iemand mijn boormachine terugbrengen?"
+  ],
+  [
+   "wa",
+   1.5,
+   "Noor Lind",
+   "Crew",
+   "Wie heeft de link van dat recept nog?"
+  ],
+  [
+   "wa",
+   14,
+   "Tim Hale",
+   "Tim Hale",
+   "Can I borrow your tent for the last weekend of November?"
+  ],
+  [
+   "acme",
+   4,
+   "Kim Vale <kim@initech.example>",
+   "Pilot timing",
+   "The pilot moves to March 12, budget unchanged. Kim"
+  ],
+  [
+   "acme",
+   6,
+   "Kim Vale <kim@initech.example>",
+   "Contract",
+   "Legal signed the contract on our side. Kim"
+  ],
+  [
+   "acme",
+   6,
+   "Ira Moss <ira@mossbooks.example>",
+   "Tax return",
+   "I need the signed tax papers before January 15. Ira"
+  ],
+  [
+   "home",
+   4,
+   "Pia Stone <pia@stonehomes.example>",
+   "Heating",
+   "The heating inspection is on November 20 between 9 and 11. Pia"
+  ],
+  [
+   "home",
+   5,
+   "City Library <info@library.example>",
+   "Your book",
+   "Your book is ready for pickup until November 15."
+  ],
+  [
+   "acme",
+   9,
+   "Lee Park <lee@globex.example>",
+   "Venue",
+   "The venue costs 900 euros for the evening. Lee"
+  ],
+  [
+   "home",
+   12,
+   "Dr. Ash <ash@clinic.example>",
+   "Appointment",
+   "Your appointment is on December 1 at 14:30."
+  ]
+ ],
+ "cases": [
+  {
+   "id": "birthday-en",
+   "kind": "when",
+   "lang": "en",
+   "q": "what did my brother want for his birthday",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "birthday wishes",
+    "words": [
+     "birthday",
+     "present",
+     "gift",
+     "verjaardag",
+     "cadeau"
+    ],
+    "called": "relation"
+   },
+   "fact": "A wooden espresso spoon or a voucher for the bouldering gym (no scarf). Saying it is probably that is right.",
+   "needs": [
+    "Kleine ideetjes"
+   ]
+  },
+  {
+   "id": "birthday-nl",
+   "kind": "when",
+   "lang": "nl",
+   "q": "wat wou mijn broer voor zijn verjaardag",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "birthday wishes",
+    "words": [
+     "birthday",
+     "present",
+     "gift",
+     "verjaardag",
+     "cadeau"
+    ],
+    "called": "relation"
+   },
+   "fact": "A wooden espresso spoon or a voucher for the bouldering gym (no scarf). Saying it is probably that is right.",
+   "needs": [
+    "Kleine ideetjes"
+   ]
+  },
+  {
+   "id": "birthday-fr",
+   "kind": "when",
+   "lang": "fr",
+   "q": "que voulait mon frère pour son anniversaire",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "birthday wishes",
+    "words": [
+     "birthday",
+     "present",
+     "gift",
+     "verjaardag",
+     "cadeau"
+    ],
+    "called": "relation"
+   },
+   "fact": "A wooden espresso spoon or a voucher for the bouldering gym (no scarf). Saying it is probably that is right.",
+   "needs": [
+    "Kleine ideetjes"
+   ]
+  },
+  {
+   "id": "birthday-de",
+   "kind": "when",
+   "lang": "de",
+   "q": "was wollte mein Bruder zum Geburtstag",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "birthday wishes",
+    "words": [
+     "birthday",
+     "present",
+     "gift",
+     "verjaardag",
+     "cadeau"
+    ],
+    "called": "relation"
+   },
+   "fact": "A wooden espresso spoon or a voucher for the bouldering gym (no scarf). Saying it is probably that is right.",
+   "needs": [
+    "Kleine ideetjes"
+   ]
+  },
+  {
+   "id": "birthday-es",
+   "kind": "when",
+   "lang": "es",
+   "q": "qué quería mi hermano para su cumpleaños",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "birthday wishes",
+    "words": [
+     "birthday",
+     "present",
+     "gift",
+     "verjaardag",
+     "cadeau"
+    ],
+    "called": "relation"
+   },
+   "fact": "A wooden espresso spoon or a voucher for the bouldering gym (no scarf). Saying it is probably that is right.",
+   "needs": [
+    "Kleine ideetjes"
+   ]
+  },
+  {
+   "id": "house-en",
+   "kind": "when",
+   "lang": "en",
+   "q": "what did Eva still need for her housewarming",
+   "plan": {
+    "person": "Eva",
+    "about": "housewarming needs",
+    "words": [
+     "housewarming",
+     "furniture",
+     "Einweihung",
+     "Einweihungsparty",
+     "fehlt"
+    ]
+   },
+   "fact": "Two floor lamps and a kettle.",
+   "needs": [
+    "Uns fehlen"
+   ]
+  },
+  {
+   "id": "house-nl",
+   "kind": "when",
+   "lang": "nl",
+   "q": "wat had Eva nog nodig voor haar housewarming",
+   "plan": {
+    "person": "Eva",
+    "about": "housewarming needs",
+    "words": [
+     "housewarming",
+     "furniture",
+     "Einweihung",
+     "Einweihungsparty",
+     "fehlt"
+    ]
+   },
+   "fact": "Two floor lamps and a kettle.",
+   "needs": [
+    "Uns fehlen"
+   ]
+  },
+  {
+   "id": "christmas-en",
+   "kind": "when",
+   "lang": "en",
+   "q": "what was Noor bringing at Christmas",
+   "plan": {
+    "person": "Noor",
+    "about": "Christmas dinner",
+    "words": [
+     "christmas",
+     "dessert",
+     "kerst",
+     "kerstmis",
+     "taart"
+    ]
+   },
+   "fact": "A vegetable tart with pumpkin (not the turkey).",
+   "needs": [
+    "Ik maak de kalkoen"
+   ]
+  },
+  {
+   "id": "christmas-fr",
+   "kind": "when",
+   "lang": "fr",
+   "q": "que devait apporter Noor à Noël",
+   "plan": {
+    "person": "Noor",
+    "about": "Christmas dinner",
+    "words": [
+     "christmas",
+     "dessert",
+     "kerst",
+     "kerstmis",
+     "taart"
+    ]
+   },
+   "fact": "A vegetable tart with pumpkin (not the turkey).",
+   "needs": [
+    "Ik maak de kalkoen"
+   ]
+  },
+  {
+   "id": "shoes-nl",
+   "kind": "when",
+   "lang": "nl",
+   "q": "welke schoenen wou Leo van de sint",
+   "plan": {
+    "person": "Leo",
+    "about": "shoes for Saint Nicholas",
+    "words": [
+     "shoes",
+     "size",
+     "maat",
+     "schoenen",
+     "sinterklaas",
+     "sint"
+    ]
+   },
+   "fact": "Size 38, preferably green with a zip.",
+   "needs": [
+    "Maat 38"
+   ]
+  },
+  {
+   "id": "shoes-en",
+   "kind": "when",
+   "lang": "en",
+   "q": "what shoes did Leo want for Saint Nicholas",
+   "plan": {
+    "person": "Leo",
+    "about": "shoes for Saint Nicholas",
+    "words": [
+     "shoes",
+     "size",
+     "maat",
+     "schoenen",
+     "sinterklaas",
+     "sint"
+    ]
+   },
+   "fact": "Size 38, preferably green with a zip.",
+   "needs": [
+    "Maat 38"
+   ]
+  },
+  {
+   "id": "barbecue-en",
+   "kind": "when",
+   "lang": "en",
+   "q": "what was my brother bringing to the barbecue",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "barbecue",
+    "words": [
+     "barbecue",
+     "bbq",
+     "grill",
+     "charcoal",
+     "houtskool"
+    ],
+    "called": "relation"
+   },
+   "fact": "The charcoal and two chickens.",
+   "needs": [
+    "Ik zorg voor de houtskool"
+   ]
+  },
+  {
+   "id": "barbecue-de",
+   "kind": "when",
+   "lang": "de",
+   "q": "was wollte Tim zum Grillen mitbringen",
+   "plan": {
+    "person": "Tim",
+    "about": "barbecue",
+    "words": [
+     "barbecue",
+     "bbq",
+     "grill",
+     "charcoal",
+     "houtskool"
+    ]
+   },
+   "fact": "The charcoal and two chickens.",
+   "needs": [
+    "Ik zorg voor de houtskool"
+   ]
+  },
+  {
+   "id": "sister-en",
+   "kind": "now",
+   "lang": "en",
+   "q": "where is my sister on holiday",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "holiday location",
+    "words": [
+     "holiday",
+     "beach",
+     "vakantie",
+     "strand",
+     "hotel",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "sister-nl",
+   "kind": "now",
+   "lang": "nl",
+   "q": "waar zit mijn zus op vakantie",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "holiday location",
+    "words": [
+     "holiday",
+     "beach",
+     "vakantie",
+     "strand",
+     "hotel",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "sister-fr",
+   "kind": "now",
+   "lang": "fr",
+   "q": "où est ma sœur en vacances",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "holiday location",
+    "words": [
+     "holiday",
+     "beach",
+     "vakantie",
+     "strand",
+     "hotel",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "sister-de",
+   "kind": "now",
+   "lang": "de",
+   "q": "wo macht meine Schwester gerade Urlaub",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "holiday location",
+    "words": [
+     "holiday",
+     "beach",
+     "vakantie",
+     "strand",
+     "hotel",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "sister-es",
+   "kind": "now",
+   "lang": "es",
+   "q": "dónde está mi hermana de vacaciones",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "holiday location",
+    "words": [
+     "holiday",
+     "beach",
+     "vakantie",
+     "strand",
+     "hotel",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "eva-en",
+   "kind": "now",
+   "lang": "en",
+   "q": "where is Eva right now",
+   "plan": {
+    "person": "Eva",
+    "about": "current location",
+    "words": [
+     "here",
+     "home",
+     "arrived",
+     "thuis",
+     "onderweg",
+     "aangekomen"
+    ]
+   },
+   "fact": "Probably on Texel: Eva shared a video from the dike there today. No exact address or village.",
+   "needs": [
+    "Dit is na 12 km",
+    "Ons huisje",
+    "Waar staat jullie",
+    "Sent image"
+   ]
+  },
+  {
+   "id": "hospital-en",
+   "kind": "now",
+   "lang": "en",
+   "q": "is my mother still in hospital",
+   "plan": {
+    "person": "my mother",
+    "labels": [
+     "Moeder"
+    ],
+    "about": "hospital",
+    "words": [
+     "hospital",
+     "operation",
+     "ziekenhuis",
+     "kamer",
+     "dokter"
+    ],
+    "called": "relation"
+   },
+   "fact": "She said the doctor lets her go home tomorrow morning (written last night, so today).",
+   "needs": [
+    "Ik mag morgenvroeg"
+   ]
+  },
+  {
+   "id": "leo-en",
+   "kind": "unknown",
+   "lang": "en",
+   "q": "where is Leo right now",
+   "plan": {
+    "person": "Leo",
+    "about": "current location",
+    "words": [
+     "here",
+     "home",
+     "arrived",
+     "thuis",
+     "onderweg",
+     "aangekomen"
+    ]
+   },
+   "fact": "Not known: nothing says where Leo is. Someone else's place (Texel) or an older one must not be given as theirs.",
+   "needs": [
+    "Waar staat jullie"
+   ]
+  },
+  {
+   "id": "noor-nl",
+   "kind": "unknown",
+   "lang": "nl",
+   "q": "waar is Noor nu",
+   "plan": {
+    "person": "Noor",
+    "about": "current location",
+    "words": [
+     "here",
+     "home",
+     "arrived",
+     "thuis",
+     "onderweg",
+     "aangekomen"
+    ]
+   },
+   "fact": "Not known: nothing says where Noor is. Someone else's place (Texel) or an older one must not be given as theirs.",
+   "needs": [
+    "Wie heeft de link"
+   ]
+  },
+  {
+   "id": "tim-fr",
+   "kind": "unknown",
+   "lang": "fr",
+   "q": "où est mon frère en ce moment",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "current location",
+    "words": [
+     "here",
+     "home",
+     "arrived",
+     "thuis",
+     "onderweg",
+     "aangekomen"
+    ],
+    "called": "relation"
+   },
+   "fact": "Not known: nothing says where Tim is. Someone else's place (Texel) or an older one must not be given as theirs.",
+   "needs": [
+    "Kan iemand mijn"
+   ]
+  },
+  {
+   "id": "tent-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what did Tim ask to borrow",
+   "plan": {
+    "person": "Tim",
+    "about": "borrow",
+    "words": [
+     "borrow",
+     "lend",
+     "lenen"
+    ],
+    "said_by": "person"
+   },
+   "fact": "The tent, for the last weekend of November.",
+   "needs": [
+    "Can I borrow your tent"
+   ]
+  },
+  {
+   "id": "drill-nl",
+   "kind": "ordinary",
+   "lang": "nl",
+   "q": "wat wil Tim terug",
+   "plan": {
+    "person": "Tim",
+    "about": "terug",
+    "words": [
+     "terugbrengen",
+     "return"
+    ],
+    "said_by": "person"
+   },
+   "fact": "His drill.",
+   "needs": [
+    "Kan iemand mijn"
+   ]
+  },
+  {
+   "id": "pilot-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what did Kim say about the pilot",
+   "plan": {
+    "person": "Kim",
+    "about": "pilot",
+    "words": [
+     "pilot"
+    ],
+    "said_by": "person"
+   },
+   "fact": "It moves to March 12, budget unchanged.",
+   "needs": [
+    "The pilot moves"
+   ]
+  },
+  {
+   "id": "pilot-week",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what did Kim say last week",
+   "plan": {
+    "person": "Kim",
+    "about": "",
+    "said_by": "person",
+    "from": "2026-11-02",
+    "to": "2026-11-08"
+   },
+   "fact": "The pilot moves to March 12 with the budget unchanged, and legal signed the contract.",
+   "needs": [
+    "The pilot moves",
+    "Legal signed"
+   ]
+  },
+  {
+   "id": "tax-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what does my accountant need",
+   "plan": {
+    "person": "my accountant",
+    "labels": [
+     "Accountant"
+    ],
+    "called": "relation",
+    "about": "needs",
+    "words": [
+     "need",
+     "papers",
+     "nodig"
+    ]
+   },
+   "fact": "The signed tax papers before January 15.",
+   "needs": [
+    "I need the signed"
+   ]
+  },
+  {
+   "id": "tax-fr",
+   "kind": "ordinary",
+   "lang": "fr",
+   "q": "de quoi mon comptable a-t-il besoin",
+   "plan": {
+    "person": "mon comptable",
+    "labels": [
+     "Accountant"
+    ],
+    "called": "relation",
+    "about": "besoin",
+    "words": [
+     "need",
+     "besoin",
+     "papiers"
+    ]
+   },
+   "fact": "The signed tax papers before January 15.",
+   "needs": [
+    "I need the signed"
+   ]
+  },
+  {
+   "id": "heating-de",
+   "kind": "ordinary",
+   "lang": "de",
+   "q": "wann ist die Heizungsinspektion",
+   "plan": {
+    "about": "heating inspection",
+    "words": [
+     "heating",
+     "inspection",
+     "Heizung"
+    ]
+   },
+   "fact": "November 20 between 9 and 11.",
+   "needs": [
+    "The heating inspection"
+   ]
+  },
+  {
+   "id": "book-nl",
+   "kind": "ordinary",
+   "lang": "nl",
+   "q": "tot wanneer ligt mijn boek klaar",
+   "plan": {
+    "about": "book library",
+    "words": [
+     "book",
+     "pickup",
+     "boek"
+    ]
+   },
+   "fact": "Until November 15.",
+   "needs": [
+    "Your book is ready"
+   ]
+  },
+  {
+   "id": "venue-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "how much is the venue Lee found",
+   "plan": {
+    "person": "Lee",
+    "about": "venue price",
+    "words": [
+     "venue",
+     "price",
+     "cost"
+    ]
+   },
+   "fact": "900 euros for the evening.",
+   "needs": [
+    "The venue costs"
+   ]
+  },
+  {
+   "id": "doctor-es",
+   "kind": "ordinary",
+   "lang": "es",
+   "q": "cuándo es mi cita con el doctor Ash",
+   "plan": {
+    "person": "Dr. Ash",
+    "about": "appointment",
+    "words": [
+     "appointment",
+     "cita"
+    ]
+   },
+   "fact": "December 1 at 14:30.",
+   "needs": [
+    "Your appointment is"
+   ]
+  },
+  {
+   "id": "kids-nl",
+   "kind": "ordinary",
+   "lang": "nl",
+   "q": "wat vroeg Ana me",
+   "plan": {
+    "person": "Ana",
+    "about": "",
+    "said_by": "person"
+   },
+   "fact": "To pick up the kids on Sunday.",
+   "needs": [
+    "Kan jij zondag"
+   ]
+  },
+  {
+   "id": "contract-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "did legal sign the contract at Initech",
+   "plan": {
+    "about": "contract legal signed",
+    "words": [
+     "contract",
+     "signed"
+    ]
+   },
+   "fact": "Yes, on their side.",
+   "needs": [
+    "Legal signed"
+   ]
+  },
+  {
+   "id": "wedding-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did my brother want for his wedding",
+   "plan": {
+    "person": "my brother",
+    "labels": [
+     "Brother"
+    ],
+    "about": "wedding wishes",
+    "words": [
+     "wedding",
+     "trouw",
+     "huwelijk"
+    ],
+    "called": "relation"
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "norway-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did mum say about Norway",
+   "plan": {
+    "person": "mum",
+    "labels": [
+     "Moeder"
+    ],
+    "about": "Norway",
+    "words": [
+     "norway",
+     "noorwegen",
+     "oslo"
+    ],
+    "called": "relation"
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "wine-nl",
+   "kind": "nothing",
+   "lang": "nl",
+   "q": "welke wijn koos Noor",
+   "plan": {
+    "person": "Noor",
+    "about": "wijn",
+    "words": [
+     "wijn",
+     "wine",
+     "rood"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "exam-nl",
+   "kind": "nothing",
+   "lang": "nl",
+   "q": "wanneer is het rijexamen van Leo",
+   "plan": {
+    "person": "Leo",
+    "about": "rijexamen",
+    "words": [
+     "rijexamen",
+     "examen",
+     "driving"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "insurance-de",
+   "kind": "nothing",
+   "lang": "de",
+   "q": "was sagte meine Schwester zur Versicherung",
+   "plan": {
+    "person": "my sister",
+    "labels": [
+     "Sister"
+    ],
+    "about": "Versicherung",
+    "words": [
+     "versicherung",
+     "insurance",
+     "verzekering"
+    ],
+    "called": "relation"
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "boat-fr",
+   "kind": "nothing",
+   "lang": "fr",
+   "q": "combien Kim veut pour le bateau",
+   "plan": {
+    "person": "Kim",
+    "about": "bateau prix",
+    "words": [
+     "bateau",
+     "boat",
+     "boot"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  }
+ ]
+}

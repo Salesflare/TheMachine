@@ -1,0 +1,652 @@
+{
+ "machine": "z1",
+ "now": "2026-12-09T17:00:00+00:00",
+ "owner": {
+  "name": "Iris Falk",
+  "email": "iris@brightloom.example",
+  "personal_email": "iris.falk@mail.example",
+  "language": "en",
+  "company": "Brightloom",
+  "role": "Founder and CEO of a 15-person scheduling software company",
+  "teammates": [
+   {
+    "name": "Owen Pratt",
+    "email": "owen@brightloom.example",
+    "role": "Support"
+   },
+   {
+    "name": "Lena Moss",
+    "email": "lena@brightloom.example",
+    "role": "CTO"
+   },
+   {
+    "name": "Tess Arden",
+    "email": "tess@brightloom.example",
+    "role": "Sales"
+   },
+   {
+    "name": "Noah Birk",
+    "email": "noah@brightloom.example",
+    "role": "Office and bookkeeping"
+   }
+  ]
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "iris.falk@mail.example"
+  },
+  {
+   "id": "chat",
+   "service": "whatsapp"
+  },
+  {
+   "id": "support",
+   "service": "intercom",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "phone",
+   "service": "android"
+  },
+  {
+   "id": "calendar",
+   "service": "calendar",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "zoom",
+   "service": "zoom",
+   "email": "iris@brightloom.example"
+  }
+ ],
+ "prior": [],
+ "todos": [],
+ "dismissed": [],
+ "signals": [
+  {
+   "key": "L1",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T06:07:00+00:00",
+   "from": "Willow School <nieuws@willow-school.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Newsletter December",
+   "body": "Dear parents, what a month it has been at the Willow School. The autumn fair was a great success thanks to everyone who baked, built and tidied. The children of group four made a wonderful exhibition about birds, and the choir sang in the hall for a full audience. We are also proud of our new reading corner, which the parents' council furnished with books that families donated. Below you find photos of the fair and some words from the head teacher about the plans for the garden and the new climbing frame. Swimming for group four moves from Tuesday to Thursday from December 10, so your child needs the swimming bag on Thursday this week. After-care closes at 16:30 on Friday, please collect your child before then. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l1",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L2",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T06:14:00+00:00",
+   "from": "Little Oaks Daycare <info@littleoaks.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "News from Little Oaks",
+   "body": "Dear parents, what a month it has been at the Willow School. The autumn fair was a great success thanks to everyone who baked, built and tidied. The children of group four made a wonderful exhibition about birds, and the choir sang in the hall for a full audience. We are also proud of our new reading corner, which the parents' council furnished with books that families donated. Below you find photos of the fair and some words from the head teacher about the plans for the garden and the new climbing frame. Every family with a child in the Squirrels group has to give us the new pick-up form with a signature by December 14; without it we can't let grandparents collect your child. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l2",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L3",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T06:21:00+00:00",
+   "from": "Residents of Quay 12 <board@quay12.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Building news, winter edition",
+   "body": "Dear residents, in this edition of the building's newsletter we look back at the summer party on the roof terrace and introduce our new caretaker, who many of you have already met in the hall. The garden group planted sixty bulbs along the path and is looking for people who enjoy working outdoors. We also share a recipe from the third floor and the story of how the old mosaic by the entrance was found behind a plasterboard wall. The board thanks everyone who helped keep the stairs clear. The water meters in all apartments are replaced on December 15 between 9:00 and 12:00. You have to be at home or leave a key with the caretaker before that day. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l3",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L4",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T07:28:00+00:00",
+   "from": "FC Riverside <news@fcriverside.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Club news December",
+   "body": "Dear members, the season is well under way and the atmosphere around the pitch is better than ever. The under-tens won their first match in the rain, the canteen has a new coffee machine, and the lighting on field two has finally been repaired. We thank the volunteers who painted the changing rooms last weekend. In this letter the chair looks back on forty years of the club, and we introduce the new goalkeeping coach, who played in the second division and now works as a physiotherapist in town. You are on the canteen roster for Saturday December 12 from 10:00 to 13:00. If you can't, find a replacement yourself and tell the canteen before Thursday. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l4",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L5",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T07:35:00+00:00",
+   "from": "Formcast <updates@formcast.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "What's new in Formcast",
+   "body": "Welcome to this month's product update. The team shipped a lot: dashboards load faster, exports now keep their column order, and the mobile app has a dark theme. We also talked with three customers about how they plan their week, and wrote down what we learned about calm teams. Our designers explain why the sidebar moved and how to put it back. There is a new video series for beginners, and the community forum has passed ten thousand members, which we celebrated with cake in all four offices around the world. Your workspace Brightloom still uses the old webhooks, which stop working on December 18. Forms will no longer reach your site after that day until you switch to the new address in the settings. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l5",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T07:42:00+00:00",
+   "from": "Small Teams Summit <hello@smallteams.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Summit letter 7",
+   "body": "The community around our field keeps growing and this letter brings you the best of it. We interview two founders who rebuilt their company after losing their largest customer, list the essays that our readers shared the most, and look at how small teams handle support without burning out. Our editor visited a printing house in Ghent that still uses presses from the fifties. You also find the winners of the photo contest and a long read about why some meetings are worth keeping and most of them are not. To our speakers, and that includes you, Iris: the slides for your talk have to be uploaded by December 13, and we still miss your photo. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l6",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L7",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T07:49:00+00:00",
+   "from": "Norden Insurance <service@norden-insurance.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Your yearly overview",
+   "body": "Thank you for being a customer. In this overview we explain how the past year went, what changed in our conditions and how we handle your data. Our claims team answered ninety percent of the questions within one day, and our repair network grew with forty garages. We also give tips to prevent damage in winter: check your tires, keep some distance and clear the whole windscreen before you leave. On our website you find a calculator, answers to common questions and a map of all garages that work with us. We don't have the mileage of your car yet. Pass it on before December 20, otherwise your premium goes up by 84 euros from January. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l7",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L8",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T08:56:00+00:00",
+   "from": "Halden Bank <info@halden-bank.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Your bank in 2026",
+   "body": "Thank you for being a customer. In this overview we explain how the past year went, what changed in our conditions and how we handle your data. Our claims team answered ninety percent of the questions within one day, and our repair network grew with forty garages. We also give tips to prevent damage in winter: check your tires, keep some distance and clear the whole windscreen before you leave. On our website you find a calculator, answers to common questions and a map of all garages that work with us. Your identity document on file expires on December 22. Upload a new one before that date, or we have to block payments from the business account. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l8",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L9",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T08:03:00+00:00",
+   "from": "Lumen & Loom <hello@lumenloom.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Stories from the workshop",
+   "body": "Hello there, our makers have been busy. In this letter we show the workshop where our lamps are blown by hand, and Rosa tells how she learned the trade from her grandmother. We picked our favorite pieces for a cozy living room, from woven throws to oak side tables, and our stylists share how to combine warm and cool colors without making a room feel small. You also find the story behind our new range of bedding, made from cotton that is grown without irrigation in the hills of Portugal by nine families. Until Sunday December 13 you get 20% off all lamps with the code WARM20. The Alba table lamp is now 79 euros instead of 99 euros, and shipping is free above 50 euros. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l9",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L10",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T08:10:00+00:00",
+   "from": "Nordhem Living <news@nordhem.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Our winter favorites",
+   "body": "Hello there, our makers have been busy. In this letter we show the workshop where our lamps are blown by hand, and Rosa tells how she learned the trade from her grandmother. We picked our favorite pieces for a cozy living room, from woven throws to oak side tables, and our stylists share how to combine warm and cool colors without making a room feel small. You also find the story behind our new range of bedding, made from cotton that is grown without irrigation in the hills of Portugal by nine families. Order before December 18 at 22:00 and it arrives before the holidays. Oak side tables from 149 euros, throws from 39 euros. The sale ends Monday. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l10",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L11",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T08:17:00+00:00",
+   "from": "Paper & Pine <mail@paperpine.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "New notebooks are here",
+   "body": "Hello there, our makers have been busy. In this letter we show the workshop where our lamps are blown by hand, and Rosa tells how she learned the trade from her grandmother. We picked our favorite pieces for a cozy living room, from woven throws to oak side tables, and our stylists share how to combine warm and cool colors without making a room feel small. You also find the story behind our new range of bedding, made from cotton that is grown without irrigation in the hills of Portugal by nine families. Only this Friday: buy two, get one free. The set of three planners costs 24 euros until December 12, afterwards 36 euros. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l11",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L12",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T09:24:00+00:00",
+   "from": "Velostore <news@velostore.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Ready for winter riding",
+   "body": "Hello there, our makers have been busy. In this letter we show the workshop where our lamps are blown by hand, and Rosa tells how she learned the trade from her grandmother. We picked our favorite pieces for a cozy living room, from woven throws to oak side tables, and our stylists share how to combine warm and cool colors without making a room feel small. You also find the story behind our new range of bedding, made from cotton that is grown without irrigation in the hills of Portugal by nine families. Last chance, the offer on winter jackets ends tomorrow at midnight. Jackets from 89 euros, gloves 19 euros, and a free lamp with every order over 120 euros. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l12",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L13",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T09:31:00+00:00",
+   "from": "Tea Cabinet <hello@teacabinet.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "A letter about tea",
+   "body": "Hello there, our makers have been busy. In this letter we show the workshop where our lamps are blown by hand, and Rosa tells how she learned the trade from her grandmother. We picked our favorite pieces for a cozy living room, from woven throws to oak side tables, and our stylists share how to combine warm and cool colors without making a room feel small. You also find the story behind our new range of bedding, made from cotton that is grown without irrigation in the hills of Portugal by nine families. Your 240 points expire on December 31. Use them for a discount of 4 euros on any order, or on the advent box, now 29 euros. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l13",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L14",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T09:38:00+00:00",
+   "from": "Plannery <news@plannery.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Plannery in December",
+   "body": "Welcome to this month's product update. The team shipped a lot: dashboards load faster, exports now keep their column order, and the mobile app has a dark theme. We also talked with three customers about how they plan their week, and wrote down what we learned about calm teams. Our designers explain why the sidebar moved and how to put it back. There is a new video series for beginners, and the community forum has passed ten thousand members, which we celebrated with cake in all four offices around the world. Upgrade to the yearly plan before December 15 and pay 96 euros instead of 144 euros. The offer is for new yearly plans only and you can cancel at any time. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l14",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L15",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T09:45:00+00:00",
+   "from": "Chartkit <updates@chartkit.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Product update",
+   "body": "Welcome to this month's product update. The team shipped a lot: dashboards load faster, exports now keep their column order, and the mobile app has a dark theme. We also talked with three customers about how they plan their week, and wrote down what we learned about calm teams. Our designers explain why the sidebar moved and how to put it back. There is a new video series for beginners, and the community forum has passed ten thousand members, which we celebrated with cake in all four offices around the world. On Wednesday December 16 at 15:00 we show the new charts in a live webinar. You can watch it later as well, the recording will be on our site on Friday. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l15",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L16",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T10:52:00+00:00",
+   "from": "Syncwell <status@syncwell.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Syncwell monthly",
+   "body": "Welcome to this month's product update. The team shipped a lot: dashboards load faster, exports now keep their column order, and the mobile app has a dark theme. We also talked with three customers about how they plan their week, and wrote down what we learned about calm teams. Our designers explain why the sidebar moved and how to put it back. There is a new video series for beginners, and the community forum has passed ten thousand members, which we celebrated with cake in all four offices around the world. We do maintenance on December 13 between 02:00 and 04:00. You don't have to do anything, everything keeps working and changes are picked up afterwards. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l16",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L17",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T10:59:00+00:00",
+   "from": "Maker Weekly <editor@makerweekly.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Maker Weekly 212",
+   "body": "The community around our field keeps growing and this letter brings you the best of it. We interview two founders who rebuilt their company after losing their largest customer, list the essays that our readers shared the most, and look at how small teams handle support without burning out. Our editor visited a printing house in Ghent that still uses presses from the fifties. You also find the winners of the photo contest and a long read about why some meetings are worth keeping and most of them are not. Coming up: a meetup in Ghent on Thursday December 17 at 19:00, tickets 15 euros, and the design fair in Utrecht from January 9 to 11. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l17",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L18",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T10:06:00+00:00",
+   "from": "Founders Digest <digest@foundersdigest.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "What founders read this week",
+   "body": "The community around our field keeps growing and this letter brings you the best of it. We interview two founders who rebuilt their company after losing their largest customer, list the essays that our readers shared the most, and look at how small teams handle support without burning out. Our editor visited a printing house in Ghent that still uses presses from the fifties. You also find the winners of the photo contest and a long read about why some meetings are worth keeping and most of them are not. Our winter conference is on January 21 in Antwerp. Early tickets cost 190 euros until December 15, after that 260 euros. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l18",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L19",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-09T10:13:00+00:00",
+   "from": "City Museum <news@citymuseum.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "See you at the museum",
+   "body": "The community around our field keeps growing and this letter brings you the best of it. We interview two founders who rebuilt their company after losing their largest customer, list the essays that our readers shared the most, and look at how small teams handle support without burning out. Our editor visited a printing house in Ghent that still uses presses from the fifties. You also find the winners of the photo contest and a long read about why some meetings are worth keeping and most of them are not. The exhibition about glass is open until January 31, every day except Monday, from 10:00 to 17:00. Entrance is 14 euros, children go free on Sunday. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l19",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L20",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T11:20:00+00:00",
+   "from": "Riverside Tennis <news@riversidetennis.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Tennis letter",
+   "body": "Dear members, the season is well under way and the atmosphere around the pitch is better than ever. The under-tens won their first match in the rain, the canteen has a new coffee machine, and the lighting on field two has finally been repaired. We thank the volunteers who painted the changing rooms last weekend. In this letter the chair looks back on forty years of the club, and we introduce the new goalkeeping coach, who played in the second division and now works as a physiotherapist in town. The clubhouse is closed from December 24 to January 3. The bar organizes a quiz on Friday December 18 at 20:00, everyone is welcome and entrance is free. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l20",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L21",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T11:27:00+00:00",
+   "from": "Neighborhood Post <post@neighborhood.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "News from around the corner",
+   "body": "Dear residents, in this edition of the building's newsletter we look back at the summer party on the roof terrace and introduce our new caretaker, who many of you have already met in the hall. The garden group planted sixty bulbs along the path and is looking for people who enjoy working outdoors. We also share a recipe from the third floor and the story of how the old mosaic by the entrance was found behind a plasterboard wall. The board thanks everyone who helped keep the stairs clear. The market moves to Saturday during December. On December 19 from 16:00 there are oysters and mulled wine for 5 euros on the square. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l21",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L22",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T11:34:00+00:00",
+   "from": "Halden Bank <news@halden-bank.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Investing in 2027",
+   "body": "Thank you for being a customer. In this overview we explain how the past year went, what changed in our conditions and how we handle your data. Our claims team answered ninety percent of the questions within one day, and our repair network grew with forty garages. We also give tips to prevent damage in winter: check your tires, keep some distance and clear the whole windscreen before you leave. On our website you find a calculator, answers to common questions and a map of all garages that work with us. On December 16 our economists look ahead in an online session at 20:00. Open an investment account before January 31 and pay no fees until April. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l22",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L23",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T11:41:00+00:00",
+   "from": "Voltline Energy <news@voltline.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Your energy news",
+   "body": "Thank you for being a customer. In this overview we explain how the past year went, what changed in our conditions and how we handle your data. Our claims team answered ninety percent of the questions within one day, and our repair network grew with forty garages. We also give tips to prevent damage in winter: check your tires, keep some distance and clear the whole windscreen before you leave. On our website you find a calculator, answers to common questions and a map of all garages that work with us. The new tariffs apply from January 1. For an average home the bill goes down by 6 euros a month. You don't have to do anything, your payment is adjusted by itself. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l23",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "L24",
+   "account": "home",
+   "kind": "gmail.message",
+   "at": "2026-12-09T12:48:00+00:00",
+   "from": "Music School Tempo <news@tempo.example>",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Notes from Tempo",
+   "body": "Dear parents, what a month it has been at the Willow School. The autumn fair was a great success thanks to everyone who baked, built and tidied. The children of group four made a wonderful exhibition about birds, and the choir sang in the hall for a full audience. We are also proud of our new reading corner, which the parents' council furnished with books that families donated. Below you find photos of the fair and some words from the head teacher about the plans for the garden and the new climbing frame. New courses start on January 12. Piano for beginners costs 210 euros for ten lessons, and on Wednesday December 16 at 14:00 there is an open afternoon for everyone who is curious. With kind regards, and until the next letter. Unsubscribe or change what you receive at the bottom of our site.",
+   "thread": "t-l24",
+   "list": true,
+   "from_me": false
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "L1"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "L2"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "L3"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "L4"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "L5"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "L6"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "L7"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I8",
+   "signals": [
+    "L8"
+   ],
+   "outcome": "todo",
+   "group": "long-needed"
+  },
+  {
+   "id": "I9",
+   "signals": [
+    "L9"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I10",
+   "signals": [
+    "L10"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I11",
+   "signals": [
+    "L11"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I12",
+   "signals": [
+    "L12"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I13",
+   "signals": [
+    "L13"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I14",
+   "signals": [
+    "L14"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I15",
+   "signals": [
+    "L15"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I16",
+   "signals": [
+    "L16"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I17",
+   "signals": [
+    "L17"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I18",
+   "signals": [
+    "L18"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I19",
+   "signals": [
+    "L19"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I20",
+   "signals": [
+    "L20"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I21",
+   "signals": [
+    "L21"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I22",
+   "signals": [
+    "L22"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I23",
+   "signals": [
+    "L23"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  },
+  {
+   "id": "I24",
+   "signals": [
+    "L24"
+   ],
+   "outcome": "none",
+   "group": "long-needless"
+  }
+ ]
+}

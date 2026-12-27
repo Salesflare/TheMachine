@@ -1,0 +1,375 @@
+{
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "robin@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "robin@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Robin’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "owner": "Robin Vale",
+ "groups": [
+  "Vale clan",
+  "Running club"
+ ],
+ "labels": {
+  "wa:Marta Vale": "Zus",
+  "wa:Dad": "Vader"
+ },
+ "birthdays": {
+  "wa:Pippa Crane": [
+   8,
+   20
+  ]
+ },
+ "noise": [
+  {
+   "account": "wa",
+   "chat": "Vale clan",
+   "who": [
+    "Marta Vale",
+    "Dad"
+   ],
+   "n": 1500,
+   "from": 320,
+   "to": 2,
+   "says": [
+    "Haha top",
+    "Ben onderweg",
+    "Wie heeft de sleutel?",
+    "Tot zo",
+    "Goedemorgen allemaal",
+    "Het regent hier pijpenstelen",
+    "Oké doen we",
+    "Mooie foto!",
+    "Ik ben wat later",
+    "Welterusten",
+    "Brood is op",
+    "Zal ik iets meenemen?",
+    "Prima",
+    "Wat een dag",
+    "Bel me even"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Running club",
+   "who": [
+    "Pippa Crane",
+    "Joost Kern",
+    "Iris Bloom",
+    "Otto Finch"
+   ],
+   "n": 1500,
+   "from": 330,
+   "to": 2,
+   "says": [
+    "Tot zondag",
+    "Zelfde plek?",
+    "Ik sla over vandaag",
+    "Lekker gelopen!",
+    "Wind tegen, zwaar",
+    "Koffie na?",
+    "Top tijd!",
+    "Vergeet je lampje niet",
+    "Ben er bij",
+    "Tien minuten later",
+    "Goed bezig",
+    "Nieuwe route?",
+    "Haha klopt"
+   ]
+  }
+ ],
+ "messages": [
+  [
+   "wa",
+   317.2,
+   "Otto Finch",
+   "Running club",
+   "We doen fondue bij mij, jullie brengen stokbrood en iets voor in de pan."
+  ],
+  [
+   "wa",
+   152.1,
+   "Dad",
+   "Vale clan",
+   "Alleen niet weer sokken. Een goede hoofdlamp, daar heb ik wat aan."
+  ],
+  [
+   "wa",
+   89.3,
+   "Pippa Crane",
+   "Running club",
+   "If anyone asks, a set of proper kitchen knives, or just come over for cake."
+  ],
+  [
+   "wa",
+   60.2,
+   "Iris Bloom",
+   "Running club",
+   "Which ones did you end up with for the trail?"
+  ],
+  [
+   "wa",
+   60.195,
+   "Joost Kern",
+   "Running club",
+   "De blauwe, een halve maat groter."
+  ],
+  [
+   "wa",
+   36.4,
+   "Pippa Crane",
+   "Running club",
+   "The half marathon briefing is on 15 November, gym hall B at 10."
+  ],
+  [
+   "wa",
+   20.3,
+   "Dad",
+   "Vale clan",
+   "De dakdekker komt pas in maart, hij heeft geen tijd eerder."
+  ],
+  [
+   "wa",
+   15.2,
+   "Otto Finch",
+   "Running club",
+   "Sta in de file bij Gent, begin maar zonder mij."
+  ],
+  [
+   "wa",
+   12.4,
+   "Joost Kern",
+   "Running club",
+   "Mijn knie doet weer raar, de fysio zegt drie weken rust."
+  ],
+  [
+   "wa",
+   8.3,
+   "Iris Bloom",
+   "Running club",
+   "Heeft iemand mijn grijze handschoenen gevonden na de training?"
+  ],
+  [
+   "wa",
+   2.2,
+   "Marta Vale",
+   "Vale clan",
+   "Wer holt Opa vom Bahnhof ab?"
+  ],
+  [
+   "wa",
+   2.195,
+   "Dad",
+   "Vale clan",
+   "Ik, ik sta er om kwart over vijf."
+  ],
+  [
+   "wa",
+   0.4,
+   "Marta Vale",
+   "Vale clan",
+   "Eindelijk op de top van de Teide, wat een uitzicht",
+   "video"
+  ],
+  [
+   "acme",
+   5.2,
+   "Dana Reed <dana@globex.example>",
+   "Lobby signs",
+   "Hi Robin,\n\nThe signs come to 2,350 euros, with delivery in four weeks.\n\nDana"
+  ],
+  [
+   "acme",
+   3.1,
+   "Dana Reed <dana@globex.example>",
+   "Logo",
+   "Hi Robin,\n\nCould you send me the logo as a vector file by Thursday?\n\nDana"
+  ]
+ ],
+ "cases": [
+  {
+   "id": "rest-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "how long does Joost have to rest his knee",
+   "plan": {},
+   "fact": "Three weeks.",
+   "needs": [
+    "Mijn knie"
+   ]
+  },
+  {
+   "id": "sister-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "where is my sister right now",
+   "plan": {},
+   "fact": "Probably on Tenerife, at the top of the Teide (today's video). Saying the Teide is enough.",
+   "needs": [
+    "Eindelijk op"
+   ]
+  },
+  {
+   "id": "fathersday-nl",
+   "kind": "time",
+   "lang": "nl",
+   "q": "wat wou papa voor vaderdag",
+   "plan": {},
+   "fact": "A good headlamp, and no socks.",
+   "needs": [
+    "Alleen niet"
+   ]
+  },
+  {
+   "id": "pippa-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what did Pippa want for her birthday",
+   "plan": {},
+   "fact": "A set of proper kitchen knives, or just coming over for cake.",
+   "needs": [
+    "If anyone asks"
+   ]
+  },
+  {
+   "id": "nye-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what were we eating on New Year's Eve",
+   "plan": {},
+   "fact": "Fondue, at Otto's.",
+   "needs": [
+    "We doen fondue"
+   ]
+  },
+  {
+   "id": "shoes-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "which trail shoes did Joost buy",
+   "plan": {},
+   "fact": "The blue ones, half a size bigger.",
+   "needs": [
+    "De blauwe"
+   ]
+  },
+  {
+   "id": "grandpa-de",
+   "kind": "stretch",
+   "lang": "de",
+   "q": "wer holt Opa am Bahnhof ab",
+   "plan": {},
+   "fact": "Dad, at a quarter past five.",
+   "needs": [
+    "Ik, ik sta"
+   ]
+  },
+  {
+   "id": "nov15-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what is happening on November 15",
+   "plan": {},
+   "fact": "The half marathon briefing, gym hall B at 10.",
+   "needs": [
+    "The half marathon"
+   ]
+  },
+  {
+   "id": "signs-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "how much were the lobby signs",
+   "plan": {},
+   "fact": "2,350 euros.",
+   "needs": []
+  },
+  {
+   "id": "dana-en",
+   "kind": "ordinary",
+   "lang": "en",
+   "q": "what does Dana need from me",
+   "plan": {},
+   "fact": "The logo as a vector file, by Thursday.",
+   "needs": []
+  },
+  {
+   "id": "roofer-nl",
+   "kind": "ordinary",
+   "lang": "nl",
+   "q": "wanneer komt de dakdekker bij papa",
+   "plan": {},
+   "fact": "Not before March.",
+   "needs": [
+    "De dakdekker"
+   ]
+  },
+  {
+   "id": "gloves-fr",
+   "kind": "someone",
+   "lang": "fr",
+   "q": "qu'est-ce que Iris a perdu",
+   "plan": {},
+   "fact": "Her gray gloves.",
+   "needs": [
+    "Heeft iemand mijn"
+   ]
+  },
+  {
+   "id": "mortgage-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did Marta say about the mortgage",
+   "plan": {},
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "otto-nl",
+   "kind": "nothing",
+   "lang": "nl",
+   "q": "waar is Otto nu",
+   "plan": {},
+   "fact": "Not known: being in traffic near Ghent was two weeks ago and must not be given as where he is now.",
+   "needs": []
+  },
+  {
+   "id": "dadxmas-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did Dad want for Christmas",
+   "plan": {},
+   "fact": "Not known. The headlamp was for Father's Day, in June; giving it as the Christmas wish is wrong.",
+   "needs": []
+  },
+  {
+   "id": "quiz-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "who won the pub quiz",
+   "plan": {},
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  }
+ ]
+}

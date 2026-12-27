@@ -11,6 +11,7 @@ from machine.sources import ms_graph
 from machine.setup import parked_fixes
 from machine import backup_watch, bridge_wait
 from machine import system_logs
+from machine.learning import alert_rules
 from machine import update_watch
 from machine.sources.gateway import reply_evidence, telegram_request_key
 from timeutil import now
@@ -153,7 +154,8 @@ class MachineCardsStore:
     def system_log_cards(self, account_id, findings, quiet=system_logs.QUIET, per_day=system_logs.PER_DAY):
         """A to-do for each problem in the computer's own logs (system_logs.detect), quietly: the same problem at most
         once in `quiet`, never while its to-do is still open and never again once the owner said Not needed, and at
-        most `per_day` new ones a day. Returns how many are new."""
+        most `per_day` new ones a day. One the owner said they want no to-do for (machine/learning/alert_rules.py) makes none,
+        and leaves nothing behind: the same unit staying down later still gets its to-do. Returns how many are new."""
         made = 0
         stamp = now()
         since = (dt.datetime.fromisoformat(stamp) - quiet).isoformat()
@@ -170,7 +172,8 @@ class MachineCardsStore:
                                   "AND e.source_id>=? AND e.source_id<? AND (e.ingested_at>=? "
                                   f"OR EXISTS(SELECT 1 FROM ref_suggestion_events i JOIN suggestions s ON s.id=i.suggestion_id WHERE i.ref=e.id AND s.status IN {todo_states.sql(todo_states.PENDING, todo_states.SNOOZED, todo_states.REJECTED)}))",
                                   (table_names.accounts(db), key + ':', key + ';', since)).fetchone()
-            if seen:
+                said = not seen and alert_rules.covers(db, finding)
+            if seen or said:
                 continue
             title, body, signal = system_logs.card(finding)
             metadata = {k: finding.get(k) for k in ('kind', 'name', 'unit', 'program', 'count', 'signal', 'piece', 'pid', 'steady')}

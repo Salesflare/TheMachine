@@ -49,7 +49,15 @@ class FakeModel:
             def log_message(self, *a):
                 pass
 
+            def begins(self):
+                """For a step that is a function: the answer begins, and what was asked counts as read, before the step is over."""
+                self.begun = True
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'data: {"type": "response.output_item.added", "item": {"type": "reasoning"}}\n\n')
+
             def do_POST(self):
+                self.begun = False
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 fake.asked.append(body)
                 step = fake.script.pop(0) if fake.script else [says('Done.')]
@@ -62,8 +70,9 @@ class FakeModel:
                     self.send_header('Retry-After', '0')
                     self.end_headers()
                     return self.wfile.write(text.encode())
-                self.send_response(200)
-                self.end_headers()
+                if not self.begun:
+                    self.send_response(200)
+                    self.end_headers()
                 used = tokens(body) if callable(tokens) else tokens
                 for item in step:
                     self.wfile.write(b'data: ' + json.dumps({'type': 'response.output_item.done', 'item': item}).encode() + b'\n\n')

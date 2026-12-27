@@ -20,9 +20,17 @@ When your words read like a question, the first result is **Ask:** with them. Pr
 
 Ask about someone and a time, like “what did Kim say last week?”, and it reads only the messages from or with that person on those days, in your time zone. If they sent nothing then, it says so and gives their latest message with its date.
 
-Or say what someone is to you, like “what did my accountant ask for?” or “what did our bank say?”, in any language. It finds them by **What they are to you** on their page in the [Graph](graph.md). If up to three people have that, it answers for each by name. If more do, it asks which one you mean.
+It reads what they wrote in group chats too, in any language, and the text under their photos and videos. People seldom use the words you ask with, so it also looks at what someone wrote just before an occasion and at their latest messages. When a message points to the answer without saying it, it says “Probably …” with that message to open. When nothing does, it says it doesn't know.
+
+Ask about a child, a company or a project the same way, like “what day does Mila swim?”: it reads the messages that name them, whoever wrote those. It says it found nothing only when none does.
+
+Before it gives you a bank account to pay on, it compares: one that differs from what that party gave before, or that comes from another address than theirs, may be fraud. It leaves that number out, says so, and gives you the one from before when it has it.
+
+Or say what someone is to you, like “what did my accountant ask for?” or “what did our bank say?”, in any language. It finds them by **What they are to you** on their page in the [Graph](graph.md). If up to three people have that, it answers for the one whose messages fit, or for each by name. If more do, it asks which one you mean.
 
 Nobody has it yet? Then it looks at who your messages point to: “Probably Ann Lee: …” when they make it plain, never as sure. When it can't tell, it says so and asks who that is, with the likely people under the answer. Pick one, and it is kept as **What they are to you** and your question is answered again. Only people with messages in the area you're viewing show.
+
+When someone wrote about that person, it tells you that too, with who wrote it and when: “Dad wrote on October 20 that the roofer won’t come before March. I don’t know yet who the roofer is.” About health, money or law it only does so from what you wrote yourself.
 
 Ask about one of your own mailboxes or chat accounts, like “what's new in my personal mail?”, its address, or “what did Kim send on WhatsApp?”, and it reads only the messages from there, the newest if you ask for nothing more. It knows how that connection is doing, like Needs your help on Connections, when it was last read, and whether that read got to the end. It doesn't read it anew.
 

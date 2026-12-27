@@ -56,6 +56,8 @@ ALWAYS = {
     'test_knowledge_export.py', 'test_i18n.py', 'test_help.py',
     # every config key, command and source the code has, against the reference docs
     'test_docs_match_code.py',
+    # every eval that builds the app, behind the fence
+    'test_eval_fence.py',
     # every fixed error code, against what an error report may say
     'test_error_codes.py',
     # every write to the deliveries table has a label on Connections, Checks

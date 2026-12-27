@@ -130,9 +130,14 @@ def wait_for_result(db, row, who, stamp, decision_id=None, source='assistant'):
     return {'waiting_on': waiting_on, 'until': until}
 
 
-def chat_line(feedback):
-    """The to-do's chat line when it started waiting for its result."""
-    return i18n.t('Waiting for the result: {}', feedback)
+def chat_line(row):
+    """The to-do's chat line when it started waiting for its result; '' when it is closed or waits for none. Where it
+    waits on the result itself, that sentence stands over the message box too for as long as it does (chatStatus), so the
+    line leaves it out: on a phone the two stood right under each other. Where it waits on a person, only this line has it."""
+    result = str(row['done_when'] or '') if row and row['status'] not in todo_states.CLOSED else ''
+    if result and _outcome(row).get('waiting_on') == result[:200]:
+        return i18n.t('Waiting for the result')
+    return i18n.t('Waiting for the result: {}', result) if result else ''
 
 
 def nudge_ask():

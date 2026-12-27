@@ -2,7 +2,7 @@
 flags the rest as unread_address); Do it is the owner's ask and opens anything (SECURITY.md)."""
 import unittest
 
-import preparation_state
+from machine.runs import preparation_state
 import test_preparation
 
 

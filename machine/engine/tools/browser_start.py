@@ -19,9 +19,9 @@ import time
 import urllib.parse
 from pathlib import Path
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 import portable
-from browser_login import browser_cdp
+from machine.setup.browser_login import browser_cdp
 from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.browser_control import private_host

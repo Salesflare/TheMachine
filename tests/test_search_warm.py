@@ -132,6 +132,111 @@ class Warm(unittest.TestCase):
             self.assertTrue(emb.HURRY.is_set())
         emb.BUILDING.clear()
 
+    def waited(self, probe, **patches):
+        """(what a search finds with an index that a thread reads, whether every vector was read, seconds the database was not held for)"""
+        whole, waits = [], []
+        real, real_wait = emb._VECTOR_READ, emb.wait_for_index
+
+        class Reads(tuple):
+            def __getitem__(self, among):
+                whole.append(not among)
+                return real[among]
+
+        def wait(*args):
+            began = time.monotonic()
+            real_wait(*args)
+            waits.append(time.monotonic() - began)
+        with patch.multiple(emb, INLINE=100, _VECTOR_READ=Reads(real), wait_for_index=wait, **patches):
+            found = self.search(probe, 'plan 3')
+        self.wait()
+        return found, any(whole), waits[0]
+
+    def test_a_search_waits_for_an_index_that_is_nearly_there_and_finds_the_same(self):
+        for n in range(5):
+            probe = self.fake.vector()
+            emb.INDEXES.clear()
+            every, whole, _ = self.waited(probe, WAIT=0)
+            self.assertTrue(whole)
+            emb.INDEXES.clear()
+            found, whole, took = self.waited(probe, LOOK=4)  # so few are read in one go: no pace to see
+            self.assertEqual((found, whole), (every, False))
+            self.assertLess(took, emb.WAIT)
+            self.assertEqual(self.waited(probe)[:2], (every, False))  # and once it is there
+
+    def test_with_nothing_close_enough_no_vector_is_read_beside_the_index(self):
+        probe, far = self.fake.vector(), dict(base.SETTINGS, query_floor=1.5)
+        with patch.object(base, 'SETTINGS', far):
+            emb.INDEXES.clear()
+            every, whole, _ = self.waited(probe, WAIT=0)
+            self.assertTrue(whole)
+            self.assertEqual(self.waited(probe)[:2], (every, False))
+
+    def test_one_that_will_not_be_there_in_time_is_not_waited_for(self):
+        probe = self.fake.vector()
+        real = emb.Index.place
+        for pace, looks in ((.02, 3), (None, 3)):  # far too slow; not counting yet
+            emb.INDEXES.clear()
+            go = threading.Event()
+
+            def place(index, key, row):
+                go.wait(pace)
+                return real(index, key, row)
+
+            def end():
+                go.set()
+            with patch.object(emb.Index, 'place', place), patch.object(emb, 'PORTION', 1):
+                threading.Timer(1.5, end).start()
+                began = time.monotonic()
+                found, whole, took = self.waited(probe, WAIT=1, LOOK=.05)
+            self.assertTrue(whole)
+            self.assertLess(took, looks * .05 + .5)
+            emb.INDEXES.clear()
+            self.assertEqual(found, self.waited(probe, WAIT=0)[0])
+
+    def test_nothing_is_held_while_a_search_waits(self):
+        emb.INDEXES.clear()
+        real, held = emb.Build, []
+
+        def connect():
+            held.append(1)
+
+            @contextlib.contextmanager
+            def one():
+                with self.store.connect() as db:
+                    yield db
+                held.pop()
+            return one()
+        go = threading.Event()
+
+        def build(connect, key, *args):
+            go.wait(5)
+            emb.BUILDING.pop(key).over.set()
+        with patch.object(emb, 'build_index', build), patch.object(emb, 'INLINE', 100), patch.object(emb, 'LOOK', 3):
+            thread = threading.Thread(target=emb.wait_for_index, args=(connect, base.SETTINGS))
+            thread.start()
+            until = time.monotonic() + 5
+            while not emb.BUILDING and time.monotonic() < until:
+                PAUSE.wait(.01)
+            while held and time.monotonic() < until:
+                PAUSE.wait(.01)
+            self.assertEqual((held, thread.is_alive(), emb.INDEX_LOCK.locked()), ([], True, False))
+            go.set()
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+        self.assertIs(emb.Build, real)
+
+    def test_only_whether_there_are_many_is_counted(self):
+        emb.INDEXES.clear()
+        with self.store.connect() as db:
+            seen = []
+            db.set_trace_callback(seen.append)
+            with patch.object(emb, 'INLINE', 100), patch.object(emb, 'build_index', lambda connect, key, *args: None), \
+                    emb.held_index(db, self.store.connect, 'm', base.DIMS) as index:
+                self.assertIsNone(index)
+            db.set_trace_callback(None)
+        emb.BUILDING.clear()
+        self.assertTrue(all('LIMIT 101' in sql for sql in seen if 'count(*)' in sql), seen)
+
     def test_off_reads_nothing(self):
         self.searched(0)
         self.app = types.SimpleNamespace(store=self.store)

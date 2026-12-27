@@ -24,7 +24,7 @@ from machine import browser as machine_browser
 from machine.sources import browser_history as bh
 from machine.web.handler import make_handler
 import machine.main as machine_main
-import preparation_state
+from machine.runs import preparation_state
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKEN = 'tmbr1_' + 'A' * 43

@@ -101,7 +101,7 @@ def candidates(db, ids):
     day (when it left) and now_says (what holds now in its place, '' for none), the most lately removed first. A replaced
     one also has next_says: the fact that took its place then, which a later change may have replaced in turn."""
     rows = [dict(r) for r in db.execute(
-        'SELECT id,text,kind,fact_kind,valid_until,created_at,confirmed_at,removed_at,merged_into,source,side,suggestion_id FROM facts '
+        'SELECT id,text,kind,fact_kind,valid_until,created_at,confirmed_at,removed_at,merged_into,source,side,not_private,suggestion_id FROM facts '
         "WHERE id IN (SELECT value FROM json_each(?)) AND kind='fact' AND removed_at IS NOT NULL AND (merged_into='expired:'||id OR merged_into LIKE 'fact:%')", (_ids(ids),))]
     if not rows:
         return []

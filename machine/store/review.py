@@ -143,6 +143,32 @@ def intercom_assignment(metadata, ids, emails):
     return 'team' if metadata.get('team_assignee_id') else 'nobody'
 
 
+def intercom_latest(metadata, ids):
+    """One line on where an Intercom conversation stands, for the review: whether the team answered the customer's last message or
+    closed it, who and when. Its text has all of that, but among up to 500 parts with times as numbers and no word on who is a
+    colleague; an agent turn can look it up, a batched one can't. Only what Intercom says for certain (handled_facts: never a
+    note, a bot, Fin or an automatic message), else None. ids: the owner's admin ids there."""
+    customer, reply, closed = metadata.get('customer_at'), metadata.get('team_reply'), metadata.get('team_closed')
+    if type(customer) is not int:
+        return None
+
+    def by(fact):
+        return 'the owner' if str(fact.get('admin_id') or '') in ids else (clamp(' '.join(str(fact.get('name') or '').split()), 60) or 'someone') + ' (a colleague)'
+
+    def when(at):
+        return local_when(dt.datetime.fromtimestamp(at, dt.timezone.utc).isoformat())
+    reply = reply if isinstance(reply, dict) and type(reply.get('at')) is int else None
+    if metadata.get('state') == 'closed' and isinstance(closed, dict) and type(closed.get('at')) is int and closed['at'] >= customer:
+        return f'Closed by {by(closed)} on {when(closed["at"])}, nothing from the customer since'
+    if reply and reply['at'] >= customer:
+        return f'Answered by {by(reply)} on {when(reply["at"])}, nothing from the customer since'
+    if reply:
+        return f'The customer wrote on {when(customer)}, after the last answer by {by(reply)}: no one on the team answered that yet'
+    # No reply known: none was sent, or Intercom cut parts off (connectors/intercom.py), which says nothing
+    whole = type(metadata.get('parts_reported')) is int and metadata['parts_reported'] <= (metadata.get('parts_returned') or 0) < 500
+    return f'The customer wrote on {when(customer)}: no one on the team answered yet' if whole else None
+
+
 REPLY_ONLY = ('intercom', 'email')  # a to-do whose steps are only a reply to the customer: the team's reply does it
 
 
@@ -220,11 +246,15 @@ def claim_weight(items):
 
 
 def title_view(row, metadata):
-    """A review's title line for bulk mail: who, what, when and a short snippet, and the ids to read the whole signal with."""
+    """A review's title line for bulk mail: who, what, when, a short snippet, what it says further on
+    with a day, a time or an amount in it (first_pass.later), and the ids to read the whole signal with."""
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'],
             'occurred_at': row['occurred_at'], 'title': clamp(row['title']), 'from': clamp(str(metadata.get('from') or ''), 200),
             'snippet': clamp(re.sub(r'\s+', ' ', row.get('body') or '').strip(), BRIEF_SNIPPET_CHARS),
             'title_only': 'bulk mail: judge it from this line; read it with events when it may matter'}
+    more = first_pass.later(row.get('body'), BRIEF_SNIPPET_CHARS)
+    if more:  # a batched review has no events call to read the rest with
+        view['further_on'] = more
     if metadata.get('list_unsubscribe') or metadata.get('list_id'):
         view['list'] = True  # list mail: the review sorts it (LIST_READ_RULE)
     if 'version' in row:
@@ -280,7 +310,7 @@ REVIEW_METADATA_SKIP = {
     'parts_returned', 'message_id', 'chat_id', 'sender_id', 'channel_id', 'message_ts', 'thread_ts', 'user_id',
     'bot_id', 'conversation_id', 'created_at', 'updated_at', 'post_time_ms', 'source_url', 'thread_id',
     'admin_assignee_id', 'team_assignee_id', 'assignee_name', 'assignee_email', 'admin_emails', 'list_id',
-    'team_closed', 'team_reply', 'customer_at', 'delivered_as', 'page_text',
+    'team_closed', 'team_reply', 'customer_at', 'last_admin_id', 'delivered_as', 'page_text',
     doc_shared.DOCUMENTS}  # names and addresses the message's own text doesn't have: for the owner's pages only
 
 
@@ -345,7 +375,7 @@ OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kind
 
 def attachment_evidence(kind, metadata):
     if files := message_view.attachment_notes(kind, metadata):
-        import ai_access
+        from machine import ai_access
         return [ai_access.untrusted(line, 'linkedin') for line in files]
     return []
 
@@ -473,7 +503,7 @@ def note_source(kind):
 def untrusted_note(view, compact, source):
     """A note's view with its title, the part of its body shown and every worded metadata value (its doc title, folder)
     each wrapped after it was cut: a continuation (body_offset) opens with the marker too, never mid-text."""
-    import ai_access
+    from machine import ai_access
     mark = lambda text: ai_access.untrusted(text, source) if text else text  # noqa: E731
     meta = {k: (v if k in NOTE_PLAIN or not isinstance(v, str) else mark(v)) for k, v in (compact or {}).items()} if isinstance(compact, dict) else compact
     return {**view, 'title': mark(view['title']), 'body': mark(view['body'])}, meta
@@ -1395,6 +1425,18 @@ class ReviewStore:
             found[r['id']] = intercom_assignment(metadata, *owners[r['account_id']])
         return found
 
+    def intercom_standing(self, db, rows):
+        """(intercom_assignments, {event id: {'latest': intercom_latest}}) for a claim's rows. No line on one a teammate was
+        assigned: context only, whoever answered."""
+        owners = {}
+        assigned, latest = self.intercom_assignments(db, rows, owners), {}
+        for r in rows:
+            if r['id'] in assigned and not isinstance(assigned[r['id']], tuple):
+                metadata = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+                if line := intercom_latest(metadata, owners[r['account_id']][0]):
+                    latest[r['id']] = {'latest': line}
+        return assigned, latest
+
     CHAT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
 
     def chat_line(self, e):
@@ -1658,8 +1700,9 @@ class ReviewStore:
                               (*graph.OPEN_CARD, since, run_id, people)).fetchall() if cards else []
         off_cards = '' if cards else (f"AND n.id NOT IN (SELECT g.node_id FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g "
                                       f"ON g.event_id=j.value AND g.direct=1 WHERE s.status IN ({marks}))")
-        strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND {live('n')}>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
-                            f'{off_cards} ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, *(() if cards else graph.OPEN_CARD), people)).fetchall() if strongest else []
+        # Close through older history counts too (strength; live: from signals alone): its messages are named, the graph shows none of them
+        strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND strength>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
+                            f'{off_cards} ORDER BY strength DESC,id LIMIT ?', (since, run_id, *(() if cards else graph.OPEN_CARD), people)).fetchall() if strongest else []
         named = list({r['id']: r for r in on_cards + strong}.values())[:people]
         # An organization is asked again as soon as one of its people got a role after the last ask,
         # or when the last ask didn't show its people with their roles yet.
@@ -1669,8 +1712,10 @@ class ReviewStore:
         firms = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='org' AND {live('n')}>=1 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' "
                            f"AND ({asked[4:]} OR {news}) ORDER BY {news} DESC,{live('n')} DESC LIMIT ?", (since, run_id, orgs)).fetchall() if orgs else []
         dated = [r for r in graph.stale_roles(db, now(), limit=stale) if not db.execute(ROLE_ASKED + ' AND o.identifier=?', (since, run_id, r['id'])).fetchone()] if stale else []
+        older = {r['id']: graph.older_messages(db, r['id']) for r in named if json.loads(r['info'] or '{}').get('live', r['strength']) < 0.5} if strongest else {}
         if named:
-            parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '') for r in named))
+            parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '')
+                                   + (f'; older messages, open them with events: event_ids {older[r["id"]]}' if older.get(r['id']) else '') for r in named))
         if firms:
             parts.append('Organizations with no role yet: what each is to the owner ("accounting firm", "customer", "trial customer", "supplier", "possible acquirer"). '
                          'Judge it from what goes on with its people and in its projects, not from its name or where it shows up; open graph with its node_id and its people, '
@@ -1681,7 +1726,7 @@ class ReviewStore:
                          + '\n'.join(f"- {r['name']} (node_id {r['id']}): \"{r['role']}\" from {r['set_at']}" + (f" (\"{r['quote']}\")" if r['quote'] else '')
                                       + f"; {r['why']}" for r in dated))
         if counts is not None:
-            counts.update(people=len(named), orgs=len(firms), stale=len(dated))
+            counts.update(people=len(named), recent=len(named) - len(older), orgs=len(firms), stale=len(dated))
         for r in named + firms + dated:
             db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
         # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline.
@@ -1720,7 +1765,7 @@ class ReviewStore:
         self.meeting_hints(hints, rows)
         owned, teams = self.owner_threads(rows), self.team_inboxes(rows)
         with self.connect() as db:
-            assigned = self.intercom_assignments(db, rows)
+            assigned, latest = self.intercom_standing(db, rows)
             waits = waiting_cards(db, rows, self.owner_user_ids)
             changed = changed_notes(db, rows)
         # A chat's earlier message that a newer one here shows in full: one line next to it (in_conversation)
@@ -1731,7 +1776,7 @@ class ReviewStore:
                                              assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids, later=later.get(r['id']), changed=changed.get(r['id'])),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
-                               **hints.get(r['id'], {})} for r in rows]
+                               **latest.get(r['id'], {}), **hints.get(r['id'], {})} for r in rows]
         add_review_evidence(self.config, rows, views)
         payment_accounts(self.accounts, views)
         pages = review_pages(views)
@@ -1762,7 +1807,7 @@ class ReviewStore:
         self.meeting_hints(hints, [rows[i] for i in ids if i in rows])
         owned, teams = self.owner_threads([rows[i] for i in ids if i in rows]), self.team_inboxes([rows[i] for i in ids if i in rows])
         with self.connect() as db:
-            assigned = self.intercom_assignments(db, [rows[i] for i in ids if i in rows])
+            assigned, latest = self.intercom_standing(db, [rows[i] for i in ids if i in rows])
             waits = waiting_cards(db, [rows[i] for i in ids if i in rows], self.owner_user_ids)
             changed = changed_notes(db, [rows[i] for i in ids if i in rows])
         within = {i['id']: i['with'] for i in items if i.get('with')}  # as review_claim offered them (in_conversation)
@@ -1770,7 +1815,7 @@ class ReviewStore:
                  {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i),
                                 owner_ids=self.owner_user_ids, later=later.get(i), changed=changed.get(i)),
                   **({'answers_your_card': replies[i]} if i in replies else {}),
-                  **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
+                  **({'waiting_card': waits[i]} if i in waits else {}), **latest.get(i, {}), **hints.get(i, {})}
                  for i in ids if i in rows]
         add_review_evidence(self.config, rows.values(), views)
         payment_accounts(self.accounts, views)

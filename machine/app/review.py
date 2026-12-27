@@ -42,7 +42,7 @@ from machine.app.first_look import (
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
-from preparation_state import NAMED_REASONS, REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
+from machine.runs.preparation_state import NAMED_REASONS, REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats, doc_shared
@@ -389,7 +389,7 @@ def metadata_page(row, offset):
     if note_source(row['kind']):
         metadata = untrusted_note({'title': '', 'body': ''}, metadata, note_source(row['kind']))[1]
     if row['kind'] == 'linkedin.message' and metadata.get('attachments'):
-        import ai_access
+        from machine import ai_access
         metadata = {**metadata, 'attachments': [{**a, 'name': ai_access.untrusted(a['name'], 'linkedin')} if 'name' in a else a
                                                 for a in metadata['attachments']]}
     text = encoded(metadata)
@@ -1493,7 +1493,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
-            rows = self.meetings_for_run(rows, args)
+            rows = self.for_a_page(self.meetings_for_run(rows, args), args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
@@ -1555,7 +1555,7 @@ class ReviewApp:
             rows = held if held is not None else self.store.events(selected, args.get('query', ''), int(args.get('limit', 40)) + plain, event_ids=args.get('event_ids'), kinds=kinds)
 
             def readable(rows):
-                rows = self.meetings_for_run(marked(rows, args.get('_prep_run'), owner=owner_dashboard), args)
+                rows = self.for_a_page(self.meetings_for_run(marked(rows, args.get('_prep_run'), owner=owner_dashboard), args), args)
                 return coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows = readable(rows)
             if args.get('semantic') and args.get('event_ids') is not None:

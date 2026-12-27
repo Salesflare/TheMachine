@@ -13,7 +13,7 @@ from machine.sources import enrichment
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
-import message_seal
+from machine import message_seal
 from machine.sources.reading import SourceError
 from timeutil import now
 from machine.owner_error import OwnerError

@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.chat import AGENT_DO_IT_NOTE
 import machine.app.status as machine_app_status
 import machine.main as machine_main

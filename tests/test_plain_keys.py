@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from seams import patch_everywhere
 from machine.sources import enrichment
-import message_seal
+from machine import message_seal
 from machine.store import plain_keys
 from machine.text import encoded
 

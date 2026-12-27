@@ -12,7 +12,7 @@ other strings of the same statement to tell which table a column belongs to. Wha
 import ast
 import re
 
-import message_seal
+from machine import message_seal
 
 SLOT = '\x00'  # where an f-string puts a value in
 JSON_CALL = re.compile(r'\bjson_(?:extract|each|tree|type|array_length)\s*\(', re.I)

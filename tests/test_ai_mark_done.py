@@ -4,7 +4,7 @@ connection, and Undo in Activity that reopens the to-do."""
 import unittest
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.learning import team_learnings
 from machine.store import decision_rows, todo_moves
 from test_ai_access import Base, a

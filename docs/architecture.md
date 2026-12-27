@@ -28,7 +28,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `dashboard.html` (its main script in parts in `dashboard/`, served as one page), `sw.js`, `manifest.webmanifest`, `brand/` | Owner dashboard and installable web app |
 | `cli.py` | The `assistant` command line |
 | `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `machine/sending/smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `machine/sending/teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `machine/sending/whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `machine/sending/calendar_writes.py` and `machine/sending/doc_writes.py` |
-| `preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
+| `machine/runs/preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
 | `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, `assistant_routines`, which lists, adds and changes their routines, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
 | `openclaw-plugin/keep/` | `the-machine-keep`: what stays in an OpenClaw that is the owner's alone (`assistant openclaw unused`): blanks keys in its saved chats and keeps runs off key files, with the code of `openclaw-plugin/` |
@@ -38,7 +38,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `integrations/browser-lease.py` | Shares the OpenClaw browser between concurrent Do it runs; the service claims and releases it for them (`hold_browser_lease` in `machine/app/browser.py`) |
 | `browser_viewer.py`, `deploy/browser/` | Optional: a browser of its own on a virtual display that you watch and use from yours (noVNC, 127.0.0.1 only), and bringing a tab to the front on a desktop |
 | `machine/sources/mail_attachments.py` | Email attachments a preparation saves: encrypted on disk with the message key, a private readable copy for the run, encrypted in place after runs that saved them with `gog` |
-| `browser_login.py` | The sign-in dialog: fills a sign-in page in the assistant's browser with what you type on the dashboard, and keeps saved sign-ins encrypted, several accounts per site, each bound to its exact origins |
+| `machine/setup/browser_login.py` | The sign-in dialog: fills a sign-in page in the assistant's browser with what you type on the dashboard, and keeps saved sign-ins encrypted, several accounts per site, each bound to its exact origins |
 | `machine/setup/login_import.py` | Import sign-ins from a password manager: reads a CSV export (1Password, LastPass, Bitwarden, Chrome), the download from a manager's export page in the Machine's browser (read once, then deleted) or a signed-in `op` or `lpass`, then keeps only what the owner ticks |
 | `machine/sources/login_export_mail.py` | The link in a password manager's "verify export" mail, for an export the Machine is running: only mail since its click, from the manager's own domain, its https link on the manager's own hosts |
 | `machine/setup/login_export_guide.py` | Clicks a password manager's export page on to its export step once the owner signed in, with a fixed script (never the model); sign-in, 2FA and the master password stay the owner's, and nothing from the page leaves it |
@@ -203,6 +203,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **A review sees where an Intercom conversation stands.** One line (`latest`) says whether the team answered the
+  customer's last message or closed it, who (the owner or a colleague) and when. It comes only from what Intercom says for
+  certain: a note, a bot or an automatic message is no answer, and a conversation Intercom cut off gets no line. A
+  batched review can't look that up; before, it had to find it among the conversation's parts (`intercom_latest` in
+  `machine/store/review.py`).
 - **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
   names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
   amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
@@ -217,7 +222,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The same holds the other way: words about somebody in another open to-do never go over a to-do that is already right for these messages (`whose_matter.words_of_another`). The next payment or message of the same customer still updates theirs.
   A review that marks a to-do done on a message, while it says that to-do covers the message or put the message on it, is asked once; said again, the mark comes off.
   A review that gives a message no to-do because an open one covers it is asked once more when that one is about someone else, or, in our own engine, lacks an amount, date, time or number the message gives (`review_who_next`, on).
-- **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
+- **A first pass sets the clear ones aside.** It reads the first 400 characters of each, and of a long one also what it says further on
+  with a day, a time or an amount in it (at most 400 more, picked by code); a review's title line for bulk mail (its first 200 characters) carries the same. While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
   new signals. What clearly needs nothing (a newsletter, marketing, a digest, a social network's activity, a routine
@@ -309,6 +315,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   The run record has what the calls used, as for an agent turn (the model that answered, tokens in without cache
   reads, tokens out), from what the model helper or the sign-in service says each answered call used. A call through
   the CLI says nothing.
+  The calls of one review share the to-do list read at its start; each later call also gets the id and title of the to-dos
+  made before it in that review, so a mail and the phone's notification of it in two calls stay one to-do.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the

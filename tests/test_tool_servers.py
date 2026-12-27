@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.sending import github_route
-import preparation_state
+from machine.runs import preparation_state
 from machine.app import tool_servers
 from machine.store import tool_server_use
 from tests import test_prep_reads
