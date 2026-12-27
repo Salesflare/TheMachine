@@ -50,7 +50,7 @@
 .card .change-editor{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border)}
 /* A Change or Answer box opens on purpose: it stays open, so its button doesn't jump away when the box loses focus. */
 .card .change-editor:not(.dismiss-editor) textarea{height:84px}
-.card .redo-box label{margin:0}.card .redo-box .prep{margin-top:6px}.card .redo-asked{margin:4px 0 0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.card .redo-box label{margin:0}.card .redo-box .redo-asked+.prep{margin-top:8px}.card .redo-asked{margin:0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.card .redo-box>:not(.redo-asked)+.redo-asked{margin-top:4px}
 /* More: the rarer actions, in a small menu under the last tile. A to-do's and a routine's ⋯ alike: the row's full
    height, so it shares the buttons' center line (no details{margin-top} from todos-cards.css) */
 :is(.card,.rt) .actions>.more-actions{position:relative;display:flex;align-self:stretch;margin:0}.card .more-actions>summary::before{content:none}
