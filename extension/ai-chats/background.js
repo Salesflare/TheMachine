@@ -2,10 +2,11 @@
 //  - a site's switch asks the browser for that one site and puts page.js and relay.js in its pages; off takes both back
 //  - a conversation the person opened waits here (chrome.storage.local) until it has been quiet for half an hour and the
 //    Machine took it; a newer copy of it replaces the older one
-//  - it never asks the sites for anything and opens nothing (docs/agents.md, ChatGPT and Claude chats)
+//  - it never asks the sites for anything and opens nothing, except the person's older chats once they turn that on
+//    (older.js; docs/agents.md, ChatGPT and Claude chats)
 //  - an answer it can't read, or a refusal, stops that site for a day, then for a week at a time
-/* global importScripts, Address, AiChatSites */
-if (typeof importScripts === 'function') importScripts('address.js', 'sites.js');
+/* global importScripts, Address, AiChatSites, turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder */
+if (typeof importScripts === 'function') importScripts('address.js', 'sites.js', 'older.js');
 
 const {SITES} = AiChatSites;
 const KEY = /^tmac1_[0-9a-f]{64}$/;
@@ -25,18 +26,24 @@ function alone(work) {
 }
 
 async function load() {
-  const got = await chrome.storage.local.get(['machine', 'key', 'sites', 'waiting', 'signedOut']);
+  const got = await chrome.storage.local.get(['machine', 'key', 'sites', 'waiting', 'signedOut', 'older']);
   const paired = Address.machineAddress(got.machine) && KEY.test(got.key || '');
-  return {machine: paired ? got.machine : null, key: paired ? got.key : null, sites: got.sites || {}, waiting: got.waiting || {}, signedOut: !!got.signedOut};
+  return {machine: paired ? got.machine : null, key: paired ? got.key : null, sites: got.sites || {}, waiting: got.waiting || {}, older: got.older || {}, signedOut: !!got.signedOut};
+}
+
+// An alarm goes on as it was: making it again would start its wait over
+async function ring(name, minutes, on) {
+  if (!on) await chrome.alarms.clear(name);
+  else if (!await chrome.alarms.get(name)) await chrome.alarms.create(name, {periodInMinutes: minutes});
 }
 
 async function save(state) {
-  const {sites, waiting, signedOut} = state;
-  await chrome.storage.local.set({sites, waiting, signedOut});
-  const stopped = Object.values(sites).some(s => s.on && s.until > Date.now());
+  const {sites, waiting, signedOut, older} = state;
+  await chrome.storage.local.set({sites, waiting, signedOut, older});
+  const stopped = Object.values(sites).some(s => s.on && s.until > Date.now()) || Object.values(older).some(o => o.why);
   chrome.action.setBadgeText({text: signedOut || stopped ? '!' : ''}).catch(() => {});
-  if (Object.keys(waiting).length) await chrome.alarms.create('send', {periodInMinutes: 10});
-  else await chrome.alarms.clear('send');
+  await ring('send', 10, Object.keys(waiting).length > 0);
+  for (const service of Object.keys(SITES)) await ring('older:' + service, 3, !!older[service]?.on);
 }
 
 // One request to the Machine: {status, data}, or {status: 0} offline (a redirect is never followed)
@@ -73,12 +80,18 @@ async function place(state) {
   for (const [service, site] of Object.entries(SITES)) {
     const on = !!state.sites[service]?.on && await chrome.permissions.contains({origins: [site.origin]});
     const ids = [service + '-page', service + '-relay'];
+    const older = service + '-older';
     if (!on && ids.some(id => have.has(id))) await chrome.scripting.unregisterContentScripts({ids: ids.filter(id => have.has(id))});
     if (on && !ids.every(id => have.has(id))) {
       const both = {matches: [site.origin], runAt: 'document_start', persistAcrossSessions: true};
       await chrome.scripting.registerContentScripts([
         {...both, id: ids[0], js: ['page.js'], world: 'MAIN'}, {...both, id: ids[1], js: ['sites.js', 'relay.js'], world: 'ISOLATED'},
       ].filter(s => !have.has(s.id)));
+    }
+    const reads = on && !!state.older[service]?.on;
+    if (!reads && have.has(older)) await chrome.scripting.unregisterContentScripts({ids: [older]});
+    if (reads && !have.has(older)) {
+      await chrome.scripting.registerContentScripts([{id: older, matches: [site.origin], runAt: 'document_start', persistAcrossSessions: true, js: ['sites.js', 'older-page.js'], world: 'ISOLATED'}]);
     }
   }
 }
@@ -91,7 +104,11 @@ async function turnSite(service, on) {
   const state = await load();
   if (!state.machine || (on && !await chrome.permissions.contains({origins: [SITES[service].origin]}))) return {};
   state.sites[service] = {last: state.sites[service]?.last, on};
-  if (!on) drop(state, service);
+  if (!on) {
+    drop(state, service);
+    await turnOlder(service, false);
+    if (state.older[service]) state.older[service].on = false;
+  }
   await save(state);
   await place(state);
   if (!on) await chrome.permissions.remove({origins: [SITES[service].origin]}).catch(() => false);
@@ -115,7 +132,10 @@ async function forget(service) {
   if (!state.machine) return {error: true};
   const got = await ask(state.machine, {op: 'forget', service}, state.key);
   if (got.status !== 200) return {error: true};
+  await turnOlder(service, false);
   drop(state, service);
+  resetOlder(state, service);
+  if (state.older[service].offered) state.older[service].cleared = true;
   if (state.sites[service]) delete state.sites[service].last;
   await save(state);
   return {forgotten: true};
@@ -125,6 +145,7 @@ async function forget(service) {
 async function gone(service, id) {
   const state = await load();
   if (!state.sites[service]?.on) return;
+  wasRead(state, service, id);
   state.waiting[service + ':' + id] = {gone: true, since: Date.now(), next: 0};
   await save(state);
   await send(state);
@@ -138,6 +159,7 @@ async function stop(service, why) {
   site.until = Date.now() + (site.times === 1 ? DAY : 7 * DAY);
   site.why = why;
   await save(state);
+  await halt(service, why);
 }
 
 // The newest messages that fit in one request
@@ -153,6 +175,7 @@ async function keep(service, chat) {
   const site = state.sites[service];
   if (!site?.on || site.until > Date.now()) return;
   state.sites[service] = {on: true, last: site.last};  // it reads again: a stop is over
+  wasRead(state, service, chat.id);
   const small = sized(chat);
   if (!small.messages.length) return;
   const quiet = Date.parse(small.messages[small.messages.length - 1][0]) + QUIET;
@@ -189,7 +212,7 @@ async function status() {
   for (const service of Object.keys(SITES)) {
     const site = state.sites[service] || {};
     sites[service] = {on: !!site.on, last: site.last || 0, until: site.until > Date.now() ? site.until : 0, why: site.why,
-      waiting: Object.keys(state.waiting).filter(k => k.startsWith(service + ':')).length};
+      waiting: Object.keys(state.waiting).filter(k => k.startsWith(service + ':')).length, older: olderStatus(state, service)};
   }
   return {machine: state.machine, signedOut: state.signedOut, sites};
 }
@@ -200,9 +223,12 @@ async function handle(message, sender) {
     if (message.op === 'status') return status();
     if (message.op === 'pair') return pair(message.address);
     if (message.op === 'disconnect') return disconnect();
+    if (message.op === 'offer') return {reached: await offer(await load())};
     if (!Object.hasOwn(SITES, message.service)) return {};
     if (message.op === 'turn') return turnSite(message.service, message.on === true);
     if (message.op === 'forget') return forget(message.service);
+    if (message.op === 'older') return turnOlder(message.service, message.on === true, sender.tab?.id);
+    if (message.op === 'pause') return pauseOlder(message.service, message.on === true);
     return {};
   }
   // A site's page only gives what it holds; which site comes from the tab's address, never from the page
@@ -211,6 +237,7 @@ async function handle(message, sender) {
   if (message.op === 'chat' && message.chat) await keep(service, message.chat);
   if (message.op === 'gone') await gone(service, message.id);
   if (message.op === 'stop') await stop(service, message.why === 'refused' ? 'refused' : 'changed');
+  if (['here', 'read', 'found', 'halt'].includes(message.op)) return olderMessage(service, message, sender.tab.id);
   return {};
 }
 
@@ -218,7 +245,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   alone(() => handle(message || {}, sender)).then(reply, () => reply({}));
   return true;
 });
-chrome.alarms.onAlarm.addListener(() => { alone(async () => send(await load())); });
+chrome.alarms.onAlarm.addListener(alarm => {
+  const [name, service] = alarm.name.split(':');
+  alone(async () => (name === 'older' && Object.hasOwn(SITES, service) ? olderStep(service) : send(await load())));
+});
 // A site taken back in the browser's own settings is off here too
 chrome.permissions.onRemoved.addListener(() => {
   alone(async () => {
@@ -227,6 +257,7 @@ chrome.permissions.onRemoved.addListener(() => {
       if (state.sites[service]?.on && !await chrome.permissions.contains({origins: [site.origin]})) {
         state.sites[service] = {last: state.sites[service].last, on: false};
         drop(state, service);
+        if (state.older[service]) state.older[service].on = false;
       }
     }
     await save(state);

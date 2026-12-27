@@ -1,6 +1,6 @@
 // The AI chats extension in a real browser, on made-up pages under the two sites' names: every name resolves to a server
 // in this test, nothing leaves the computer. What the person opens comes in; what the page fetches ahead does not; the
-// extension asks the sites for nothing. SHOTS=<folder> writes pictures of its settings page.
+// extension asks the sites for nothing. Older chats, once turned on: the list in front, then one at a time behind it. SHOTS=<folder> writes pictures of its settings page.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -28,11 +28,24 @@ await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
 
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', join(work, 'k.pem'), '-out', join(work, 'c.pem')], {stdio: 'ignore'});
 const asked = [], got = [];
-let broken = false;
+let broken = false, sent = '', older = 60;
+const idOf = n => ID.slice(0, -4) + String(n).padStart(4, '0');
 const page = `<!doctype html><title>Made-up site</title><h1>Made-up site</h1><script>
 const api = id => location.host === 'claude.ai' ? '/api/organizations/${ORG}/chat_conversations/' + id + '?tree=True' : '/backend-api/conversation/' + id;
 window.show = async (id, go = true) => { if (go) history.pushState({}, '', (location.host === 'claude.ai' ? '/chat/' : '/c/') + id); const r = await fetch(api(id)); return (await r.text()).length; };
 window.remove = id => location.host === 'claude.ai' ? fetch(api(id), {method: 'DELETE'}) : fetch(api(id), {method: 'PATCH', body: JSON.stringify({is_visible: false})});
+// The site's own list, that loads more as it is scrolled, and the page of one conversation, that asks for it itself
+if (location.pathname === '/' || location.pathname === '/recents') {
+  const box = document.body.appendChild(Object.assign(document.createElement('nav'), {style: 'height:300px;overflow:auto'}));
+  let shown = 0;
+  const more = () => { for (const end = Math.min(shown + 28, OLDER); shown < end; shown++) box.append(Object.assign(document.createElement('a'), {textContent: 'Made-up chat ' + shown, style: 'display:block;height:30px',
+    href: (location.host === 'claude.ai' ? '/chat/' : '/c/') + '${ID.slice(0, -4)}' + String(shown).padStart(4, '0')})); };
+  more();
+  box.addEventListener('scroll', () => { if (box.scrollTop + box.clientHeight > box.scrollHeight - 60) more(); });
+}
+const one = /^\\/(?:c|chat)\\/(.{36})$/.exec(location.pathname);
+if (one) setTimeout(() => window.show(one[1], false), 300);
+if (location.search === '?message') document.body.append(Object.assign(document.createElement('div'), {role: 'dialog', textContent: 'A message', style: 'position:fixed;inset:80px;background:#ccc'}));
 </script>`;
 const server = https.createServer({key: await readFile(join(work, 'k.pem')), cert: await readFile(join(work, 'c.pem'))}, async (request, response) => {
   const host = request.headers.host;
@@ -42,15 +55,19 @@ const server = https.createServer({key: await readFile(join(work, 'k.pem')), cer
   if (host === 'example.app.themachine.computer') {
     const message = JSON.parse(body);
     got.push(message);
-    return json(message.op === 'pair' ? {key: KEY} : message.op === 'chat' ? {outcome: 'stored'} : {removed: 1});
+    return json(message.op === 'pair' ? {key: KEY} : message.op === 'chat' ? {outcome: 'stored'} : message.op === 'older' ? {on: true, cleared: false} : {removed: 1});
   }
   if (/\/(conversation|chat_conversations)\//.test(request.url)) {
     asked.push([request.method, host, request.url]);
     if (request.method !== 'GET') return json({});
     return json(broken ? {new_format: true} : host === 'claude.ai' ? claude() : chatgpt());
   }
+  if (sent && /^\/(c|chat)\//.test(request.url)) {
+    response.writeHead(sent === 'refused' ? 403 : 302, sent === 'refused' ? {'content-type': 'text/html'} : {location: sent});
+    return response.end(sent === 'refused' ? '<!doctype html>No' : '');
+  }
   response.writeHead(200, {'content-type': 'text/html'});
-  response.end(page);
+  response.end(page.replace('OLDER', older));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 
@@ -60,7 +77,7 @@ const context = await chromium.launchPersistentContext(join(work, 'profile'), {
     `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`, '--ignore-certificate-errors'],
 });
 const until = async (what, check) => {
-  for (let n = 0; n < 60; n++) { if (await check()) return; await new Promise(r => setTimeout(r, 250)); }
+  for (let n = 0; n < 160; n++) { if (await check()) return; await new Promise(r => setTimeout(r, 250)); }
   assert.fail('never: ' + what);
 };
 try {
@@ -81,7 +98,7 @@ try {
       await settings.emulateMedia({colorScheme: theme});
       await settings.setViewportSize({width, height: width === 390 ? 844 : 900});
       assert.ok(await settings.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), name + ' fits ' + width);
-      await settings.screenshot({path: join(shots, `switch-${name}-${width}-${theme}.png`)});
+      await settings.screenshot({path: join(shots, `switch-${name}-${width}-${theme}.png`), fullPage: true});
     }
     await settings.setViewportSize({width: 1440, height: 900});
   };
@@ -91,7 +108,7 @@ try {
   await site.goto('https://chatgpt.com/');
   assert.ok(await site.evaluate(id => window.show(id), ID) > 100);
   await new Promise(r => setTimeout(r, 1000));
-  assert.deepEqual(got.map(m => m.op), ['pair'], 'off: nothing comes in');
+  assert.deepEqual(got.map(m => m.op).filter(op => op !== 'older'), ['pair'], 'off: nothing comes in');
 
   for (const name of ['ChatGPT', 'Claude']) {
     await settings.getByRole('switch', {name: `Keep my ${name} chats`}).click();
@@ -105,14 +122,78 @@ try {
     const length = await site.evaluate(id => window.show(id), ID);
     assert.ok(length > 100);  // the page has its own answer
     await until(service + ' comes in', () => got.some(m => m.op === 'chat'));
-    assert.deepEqual(got.map(m => [m.op, m.service, m.chat.id, m.chat.title, m.chat.messages.length]), [['chat', service, ID, title, 4]]);
+    assert.deepEqual(got.filter(m => m.op !== 'older').map(m => [m.op, m.service, m.chat.id, m.chat.title, m.chat.messages.length]), [['chat', service, ID, title, 4]]);
     assert.equal(asked.length, 2, 'only the page itself asked the site');
     await site.evaluate(id => window.remove(id), ID);
     await until(service + ' deletion', () => got.some(m => m.op === 'gone' && m.id === ID));
   }
   await settings.reload();
   await settings.waitForSelector('.site');
+  await settings.waitForSelector('.older');
   await shoot('on');
+
+  // Older chats: both switches off, the list in front after the press, then one chat at a time in the background
+  const line = n => settings.locator('.older [role=status]').nth(n).innerText();
+  const says = async (n, what) => {
+    try { await until(String(what), async () => what.test(await line(n))); } catch (e) { assert.fail(`${e.message}, but ${await line(n)}`); }
+  };
+  const step = service => worker.evaluate(s => alone(() => olderStep(s)), service);
+  const pages = () => context.pages().length;
+  const before = pages();
+  got.length = asked.length = 0;
+  await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+  await until('the list opens', () => pages() === before + 1);
+  await says(0, /Finding your chats: [1-9]/);
+  await shoot('older-finding');
+  await context.pages().at(-1).bringToFront();
+  // the one the person opened above counts as read
+  await says(0, /^1 of 61 read\./);
+  assert.equal(pages(), before, 'the list closes');
+  assert.deepEqual(asked, [], 'no conversation asked for yet');
+  assert.equal(await settings.getByRole('switch', {name: 'Open my older Claude chats by itself'}).isChecked(), false);
+  await settings.bringToFront();
+  for (const n of [0, 1]) {
+    await step('chatgpt');
+    assert.deepEqual(await worker.evaluate(async () => (await chrome.tabs.query({url: 'https://chatgpt.com/c/*'})).map(t => t.active)), [false], 'the tab stays behind');
+    await until('chat ' + n, () => got.some(m => m.op === 'chat' && m.chat.id === idOf(n)));
+    await says(0, new RegExp(`^${n + 2} of 61 read`));
+    await until('its tab closes', () => pages() === before);
+  }
+  assert.deepEqual(asked.map(a => a[2]), [0, 1].map(n => '/backend-api/conversation/' + idOf(n)), 'only the page itself asked, once a chat');
+  await shoot('older-reading');
+  await settings.locator('.older button', {hasText: 'Pause'}).click();
+  await says(0, /Paused/);
+  await step('chatgpt');
+  assert.equal(pages(), before, 'paused: nothing opens');
+  await settings.locator('.older button', {hasText: 'Continue'}).click();
+  await says(0, /to go/);
+
+  // The first refusal, message or sign-in page ends it, and nothing opens after that
+  for (const [how, what] of [['refused', /refused a page/], ['https://chatgpt.com/auth/login', /another page, such as its sign-in/],
+    ['https://auth.example.com/', /another page/], ['https://chatgpt.com/?message', /message over the page/]]) {
+    sent = how;
+    await step('chatgpt');
+    if (how === 'https://auth.example.com/') {
+      await until('the other address', () => context.pages().some(p => p.url() === how));
+      await worker.evaluate(async () => { const {tabs} = await chrome.storage.session.get('tabs'); tabs.chatgpt.since -= 200000; await chrome.storage.session.set({tabs}); });
+      await step('chatgpt');
+    }
+    await says(0, what);
+    await until('its tab closes', () => pages() === before);
+    await step('chatgpt');
+    assert.equal(pages(), before, 'nothing opens after ' + how);
+    assert.equal(await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).isChecked(), false);
+    if (how === 'refused') await shoot('older-stopped');
+    sent = '';
+    older = 3;  // two of them were read, and one the person opened
+    await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+    await until('the list opens', () => pages() === before + 1);
+    await context.pages().at(-1).bringToFront();
+    await says(0, /^3 of 4 read/);
+    await until('the list closes', () => pages() === before);
+    await settings.bringToFront();
+  }
+  await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
 
   got.length = 0;
   broken = true;
@@ -122,12 +203,13 @@ try {
   broken = false;
   await site.evaluate(id => window.show(id), ID);
   await new Promise(r => setTimeout(r, 1000));
-  assert.deepEqual(got, [], 'nothing until it tries again');
+  assert.deepEqual(got.filter(m => m.op !== 'older'), [], 'nothing until it tries again');
   await shoot('stopped');
 
-  await settings.getByRole('button', {name: 'Forget what came in'}).last().click();
+  settings.on('dialog', d => d.accept());
+  await settings.getByRole('button', {name: 'Delete what was read'}).last().click();
   await until('forget', () => got.some(m => m.op === 'forget' && m.service === 'claude'));
-  await settings.getByText('Forgotten.').waitFor();
+  await settings.getByText('Deleted.').waitFor();
   await settings.getByRole('switch', {name: 'Keep my Claude chats'}).click();
   await until('Claude is off', () => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).every(s => !s.id.startsWith('claude'))));
   assert.deepEqual(errors, []);

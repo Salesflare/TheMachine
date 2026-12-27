@@ -168,6 +168,17 @@ class AiChats(unittest.TestCase):
         self.assertEqual(set(coding_chats.SERVICES), {'claude', 'codex'})
         self.assertEqual(set(coding_chats.policy(self.store, self.config, NOW)['on']), {'claude', 'codex'})
 
+    def test_older_chats_have_a_flag_of_their_own_and_stay_out_after_a_deletion(self):
+        app = types.SimpleNamespace(store=self.store, config=self.config)
+        ask = lambda service='chatgpt': ai_chats.answer(app, {'op': 'older', 'service': service}, NOW)
+        self.assertEqual(ask(), {'on': False, 'cleared': False})
+        self.config['ai_chats_older'] = True
+        self.assertEqual(ask(), {'on': True, 'cleared': False})
+        ai_chats.answer(app, {'op': 'forget', 'service': 'chatgpt'}, NOW)
+        self.assertEqual((ask(), ask('claude')), ({'on': True, 'cleared': True}, {'on': True, 'cleared': False}))
+        self.config['ai_chats'] = False
+        self.assertFalse(ask('claude')['on'])
+
     def post(self, body, owner=True, origin=EXTENSION, key=None):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode()
         got, headers = [], email.message.Message()
@@ -228,6 +239,14 @@ class Extension(unittest.TestCase):
         self.assertIn("fetch(machine + 'api/ai-chats/extension'", background)
         self.assertNotRegex(background, r'chrome\.(?:tabs|cookies|debugger|webRequest|windows)\b')
 
+    def test_only_the_older_chats_part_opens_a_tab_and_it_only_reads(self):
+        code = {f: '\n'.join(line for line in (HERE / f).read_text().splitlines() if not line.lstrip().startswith('//')) for f in ('older.js', 'older-page.js')}
+        for text in code.values():
+            self.assertNotRegex(text, r'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|cookie|[Aa]uthorization|localStorage|indexedDB|\.click\(|\.focus\(|dispatchEvent|'
+                                      r'\.submit\(|\.value\s*=|innerHTML|eval\(|location\s*=|\.open\(|history\.|Math\.random|navigator\.(?!onLine)')
+        self.assertEqual(set(re.findall(r'chrome\.tabs\.(\w+)', code['older.js'])), {'get', 'create', 'remove'})
+        self.assertNotIn('chrome.tabs', code['older-page.js'])
+
     def test_the_zip_holds_what_it_runs(self):
         import zipfile
         with TemporaryDirectory() as out:
@@ -235,7 +254,7 @@ class Extension(unittest.TestCase):
             path, = Path(out).glob('*.zip')
             with zipfile.ZipFile(path) as box:
                 names = set(box.namelist())
-        self.assertEqual({n for n in names if '/' not in n}, {'manifest.json', 'background.js', 'page.js', 'sites.js', 'relay.js', 'address.js',
+        self.assertEqual({n for n in names if '/' not in n}, {'manifest.json', 'background.js', 'older.js', 'older-page.js', 'page.js', 'sites.js', 'relay.js', 'address.js',
                                                               'options.html', 'options.js', 'options.css', 'page.css'})
 
 

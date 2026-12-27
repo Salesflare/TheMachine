@@ -16,10 +16,67 @@ const RISK = {
   chatgpt: 'OpenAI’s terms restrict this, even for chats you open yourself. OpenAI could suspend your account.',
   claude: 'Anthropic’s terms restrict this, even for chats you open yourself. Anthropic could suspend your account, also for Claude Code.',
 };
+const OLDER_RISK = {
+  chatgpt: 'OpenAI’s terms forbid reading chats out by a program. OpenAI may suspend your account.',
+  claude: 'Anthropic’s terms forbid reading chats out by a program. Anthropic may suspend your account. Claude Code runs on that same account and would stop too.',
+};
+const WHY = {
+  refused: name => name + ' refused a page.',
+  check: name => name + ' wanted to check that you’re a person.',
+  notice: name => name + ' showed a message over the page.',
+  elsewhere: name => name + ' showed another page, such as its sign-in.',
+  silent: () => 'A chat didn’t load.',
+  changed: name => name + ' changed its pages.',
+  nolist: () => 'Your list of chats wasn’t there. You may be signed out.',
+};
 const said = {};
 
 const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), {textContent: text || '', ...props});
 const day = at => new Date(at).toLocaleDateString('en-US', {month: 'long', day: 'numeric'});
+
+const count = n => n.toLocaleString('en-US');
+const chats = n => (n === 1 ? '1 chat' : count(n) + ' chats');
+const hours = ms => (ms < 5400000 ? Math.max(1, Math.round(ms / 60000)) + ' minutes' : Math.round(ms / 3600000) + ' hours');
+
+function olderState(name, older) {
+  if (older.cleared) return 'You deleted what was read, so older chats stay out.';
+  if (older.why) return `Stopped on ${day(older.at)}. ${WHY[older.why](name)} It opens nothing until you turn it on again.`;
+  const missing = older.full ? '' : ' It didn’t reach the end of your list, so older ones may be missing.';
+  if (older.done) return `Done: ${chats(older.read)} read.${missing}`;
+  if (!older.on) return `It scrolls your list in front once, then opens one chat every 3 minutes in a background tab. Keep this browser open.`;
+  if (!older.listed) return `Finding your chats: ${count(older.total)} so far. Keep the ${name} tab in front.`;
+  const far = `${count(older.read)} of ${count(older.total)} read.`;
+  return far + (older.paused ? ' Paused.' : ` About ${hours(older.left)} to go.`) + missing;
+}
+
+function olderPart(service, name, older) {
+  const box = make('div', '', {className: 'older'});
+  const head = make('header');
+  const press = make('input', '', {type: 'checkbox', className: 'switch', checked: older.on, disabled: older.cleared});
+  press.setAttribute('role', 'switch');
+  press.setAttribute('aria-label', 'Open my older ' + name + ' chats by itself');
+  press.addEventListener('change', async () => {
+    delete said[service + '-older'];
+    const got = await send({op: 'older', service, on: press.checked});
+    if (got.error) said[service + '-older'] = got.error === 'offline' ? 'Your Machine couldn’t be reached. Try again.' : 'Your Machine doesn’t take older chats.';
+    show();
+  });
+  head.append(make('h3', 'Open older chats by itself'), press);
+  const foot = make('footer');
+  const state = make('p', said[service + '-older'] || olderState(name, older), {className: older.why ? 'stopped' : ''});
+  state.setAttribute('role', 'status');
+  foot.append(state);
+  if (older.on && older.listed) {
+    const pause = make('button', older.paused ? 'Continue' : 'Pause');
+    pause.addEventListener('click', async () => {
+      await send({op: 'pause', service, on: !older.paused});
+      show();
+    });
+    foot.append(pause);
+  }
+  box.append(head, make('p', OLDER_RISK[service], {className: 'note'}), foot);
+  return box;
+}
 
 function stateOf(name, site) {
   if (site.until) return (site.why === 'refused' ? name + ' refused a page.' : name + ' changed its pages.') + ' It tries again after ' + day(site.until) + '.';
@@ -45,14 +102,15 @@ function card(service, site) {
   const foot = make('footer');
   const state = make('p', said[service] || stateOf(name, site));
   state.setAttribute('role', 'status');
-  const forget = make('button', 'Forget what came in');
+  const forget = make('button', 'Delete what was read');
   forget.addEventListener('click', async () => {
+    if (!confirm(`Delete every ${name} chat that came in from your Machine? They won’t come in again.`)) return;
     const got = await send({op: 'forget', service});
-    said[service] = got.forgotten ? 'Forgotten. Those chats won’t come in again.' : 'Your Machine couldn’t be reached. Try again.';
+    said[service] = got.forgotten ? 'Deleted. Those chats won’t come in again.' : 'Your Machine couldn’t be reached. Try again.';
     show();
   });
-  foot.append(state, ...(site.on || site.last ? [forget] : []));  // off and nothing came in: nothing to forget
-  box.append(head, make('p', RISK[service], {className: 'note'}), foot);
+  foot.append(state, ...(site.on || site.last ? [forget] : []));  // off and nothing came in: nothing to delete
+  box.append(head, make('p', RISK[service], {className: 'note'}), foot, ...(site.on && site.older.offered ? [olderPart(service, name, site.older)] : []));
   return box;
 }
 
@@ -91,4 +149,6 @@ $('disconnect').addEventListener('click', async () => {
   show();
 });
 
-show();
+// What is on the page stays true while it is open: how far it is, and whether the Machine takes older chats
+chrome.storage.local.onChanged.addListener(() => show());
+show().then(() => send({op: 'offer'}));

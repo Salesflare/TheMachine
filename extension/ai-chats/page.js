@@ -22,6 +22,8 @@
     if (method === 'GET') {
       const response = await answer;
       if (response.status === 403 || response.status === 429) return pass({what: 'refused', id});
+      if (response.status === 401) return pass({what: 'signin', id});
+      if (response.status === 404 || response.status === 410) return pass({what: 'missing', id});
       if (!response.ok || Number(response.headers.get('content-length')) > MOST) return;
       const text = await response.clone().text();
       if (text.length <= MOST) pass({what: 'chat', id, text});

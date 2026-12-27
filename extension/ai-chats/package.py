@@ -12,7 +12,7 @@ import zipfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from plain import plain  # noqa: E402
-FILES = {name: HERE / name for name in ('manifest.json', 'background.js', 'page.js', 'sites.js', 'relay.js', 'options.html', 'options.css', 'options.js')}
+FILES = {name: HERE / name for name in ('manifest.json', 'background.js', 'older.js', 'older-page.js', 'page.js', 'sites.js', 'relay.js', 'options.html', 'options.css', 'options.js')}
 FILES.update({name: HERE.parent / name for name in ('address.js', 'page.css', 'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png')})
 STAMP = (2026, 1, 1, 0, 0, 0)  # fixed time for every entry, so the same files give the same zip
 

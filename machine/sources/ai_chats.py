@@ -5,6 +5,7 @@ own page; this keeps only what is newer than what it has, as the same private no
 import datetime as dt
 import json
 
+from machine import feature_flags
 from machine.sources import coding_chat_reader as reader, coding_chats
 
 SERVICES = {'chatgpt': 'chatgpt', 'claude': 'claude_ai'}  # the extension's word: the tool in coding_chats.CHAT_KINDS
@@ -104,7 +105,7 @@ def gone(store, service, sid):
 
 
 def answer(app, request, current):
-    """One request of the paired extension: {'op': 'chat'|'gone'|'forget', 'service', ...}."""
+    """One request of the paired extension: {'op': 'chat'|'gone'|'forget'|'older', 'service', ...}."""
     op, service = request.get('op'), request.get('service')
     if service not in SERVICES:
         raise ValueError('ai_chat')
@@ -112,6 +113,11 @@ def answer(app, request, current):
         return {'outcome': take(app.store, app.config, service, request.get('chat'), current)}
     if op == 'gone':
         return {'removed': gone(app.store, service, request.get('id'))}
+    if op == 'older':  # may the extension open older chats? After Delete what was read, those stay out (coding_chats.erased)
+        tool = SERVICES[service]
+        state = coding_chats.checkpoint_state(app.store.checkpoint('coding-' + tool))
+        return {'on': coding_chats.enabled(app.config, tool) and feature_flags.on(app.config, 'ai_chats_older'),
+                'cleared': bool(state.get('cleared_at'))}
     if op == 'forget':
         return {'removed': app.store.clear_coding_chats('coding-' + SERVICES[service])}
     raise ValueError('ai_chat')

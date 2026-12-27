@@ -6,8 +6,8 @@
   'use strict';
 
   const SITES = {
-    chatgpt: {name: 'ChatGPT', host: 'chatgpt.com', origin: 'https://chatgpt.com/*'},
-    claude: {name: 'Claude', host: 'claude.ai', origin: 'https://claude.ai/*'},
+    chatgpt: {name: 'ChatGPT', host: 'chatgpt.com', origin: 'https://chatgpt.com/*', list: 'https://chatgpt.com/', chat: 'https://chatgpt.com/c/'},
+    claude: {name: 'Claude', host: 'claude.ai', origin: 'https://claude.ai/*', list: 'https://claude.ai/recents', chat: 'https://claude.ai/chat/'},
   };
   const OURS = /the[ _-]?machine\b/i;  // The Machine's own app in ChatGPT or Claude: that conversation is on the Machine already
   const STEPS = 20000;
@@ -25,6 +25,12 @@
     } catch (e) {
       return null;
     }
+  }
+
+  // The conversation an address of the site is about, also one inside a project
+  function chatOf(service, path) {
+    const found = /\/(c|chat)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(path);
+    return found && found[1].toLowerCase() === {chatgpt: 'c', claude: 'chat'}[service] ? found[2].toLowerCase() : null;
   }
 
   // The chain of messages from the newest shown one up to the first, oldest first
@@ -104,7 +110,7 @@
     }
   }
 
-  const api = {SITES, serviceOf, read};
+  const api = {SITES, serviceOf, chatOf, read};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AiChatSites = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -185,10 +185,10 @@ checkpoints. The seven days say which files are read, not how long notes are kep
 extension of its own, `extension/ai-chats/`. It is in no store: `python3 extension/ai-chats/package.py` makes a zip to unpack
 and load by hand in Chrome or Edge.
 
-**It only watches.** When the owner opens a conversation, the site's page asks its own server for it, and the extension
-keeps a copy of that answer (`page.js`). It makes no request to either site, opens no tab, doesn't click or scroll, and reads
-no cookie or sign-in. What the page fetched ahead, without the owner opening it, is left out: the conversation has to be
-the one in the address bar (`relay.js`). So older conversations come in only as they are opened, and what is written in an
+**By itself it only watches.** When the owner opens a conversation, the site's page asks its own server for it, and the extension
+keeps a copy of that answer (`page.js`). It makes no request to either site and reads no cookie or sign-in. It opens no tab,
+doesn't click and doesn't scroll. What the page fetched ahead, without the owner opening it, is left out: the conversation has to be
+the one in the address bar (`relay.js`). So older conversations come in as they are opened, or with the switch below, and what is written in an
 open chat comes in the next time the page loads that chat whole.
 
 **The terms of both services restrict this**, also when it only keeps what the owner opens. OpenAI's bar extracting data by
@@ -196,7 +196,7 @@ a program, Anthropic's bar scraping and automated access, and both companies may
 site says so next to it. A suspended Claude account also stops Claude Code on that account.
 
 - **One switch per site**, off at first. It asks the browser for that one site (`permissions.request`). Off removes the
-  scripts, the permission and what still waited. Forget what came in erases that site's notes here, and a chat that
+  scripts, the permission and what still waited. Delete what was read erases that site's notes here, and a chat that
   began before that moment never comes in again.
 - **Pairing** goes over the owner's sign-in to their Machine, as the Tasks extension's (`POST /api/ai-chats/extension`, header
   `X-Ai-Chats-Key`). The site's pages can't reach the key or what waits.
@@ -213,9 +213,30 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
 - **Deleting.** A conversation the owner deletes on the site while its switch is on is erased here too. One deleted elsewhere,
   such as on a phone, stays here.
 
+**Opening older chats by itself** (`older.js`, `older-page.js`) needs a flag of its own on the Machine, `ai_chats_older`, off by
+default, and then a second switch per site, off too. Only the owner's press on the extension's page turns it on, next to the
+words that the terms forbid it and that the account may be suspended. Nothing on the Machine can turn it on.
+
+- **The list, once, in front.** The press opens the site's own list of chats and scrolls it until nothing more appears. It
+  has to be in front because a page in the background loads no more of its list. It takes the addresses of the chats, not
+  their titles, up to 10,000, in the list's order: newest first, except that pinned ones come where the site puts them.
+- **Then one chat every 3 minutes per site**, in a tab in the background, closed about 5 seconds after its text was there. 1,000 chats
+  take about 50 hours of an open browser. The site's page asks its own server as always, and `page.js` copies the answer.
+  The extension presses nothing, types nothing and sends the sites nothing.
+- **It stops for good** at the first refusal (400 or higher), check for a person, dialog over the page, other page such as a
+  sign-in, chat that doesn't load, or answer it can't read. It switches itself off, says why on the extension's page and puts
+  "!" on its icon. There is no retry: only the owner turns it on again. A computer that slept or a tab the owner closed isn't a stop:
+  the same chat comes again later.
+- **It waits** while it is paused, while the computer is offline, while the Machine can't be reached or its flag is off, and while three chats of that site
+  wait to be taken in.
+- **Never twice.** A chat it opened, or one the owner opened while the extension was on, isn't opened again. Turning the
+  switch off and on reads the list again for what is new. A chat that went on elsewhere comes in when the owner opens it.
+- **No review tokens.** A message older than a day is for search only, so old chats take nothing from the 8,000 a day.
+- **Delete what was read** erases all of that site's notes here, also of chats the owner opened, and the extension's own list.
+  Older chats then stay out, so the switch can't be turned on again.
+
 The formats were taken from what other public exporters describe and are tested on made-up pages only
 (`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`), not yet on either real site.
-Opening older conversations by itself is not built.
 
 ## Getting there from other computers
 
