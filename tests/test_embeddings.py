@@ -3,6 +3,8 @@ import json
 import math
 import re
 import tempfile
+import threading
+import time
 import unittest
 import zlib
 from pathlib import Path
@@ -392,7 +394,6 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(self.run_worker([ValueError('x')], [1000.0]), ([300], ['embeddings error=ValueError']))  # any other failure: an error, as before
 
     def test_one_request_at_a_time_and_a_waiting_search_goes_first(self):
-        import threading
         order, release, running = [], threading.Event(), threading.Event()
         def slow(settings, texts, timeout=120):
             order.append((texts[0], round(timeout)))
@@ -425,15 +426,49 @@ class Embeddings(unittest.TestCase):
             emb.TURNS.busy = False
         self.assertTrue(emb.waiting(error.exception)); self.assertEqual(emb.TURNS.searches, 0)
 
-    def test_background_work_gives_way_after_a_few_texts(self):
+    def test_background_work_leaves_the_server_free_around_a_press(self):
+        turns, order = emb.Turns(), []
+
+        def work():
+            with turns.turn(False, 120):
+                order.append('background')
+
+        def ask(name):
+            with turns.turn(True, 5):
+                order.append(name)
+        with patch.object(emb, 'QUIET', 0.4):
+            turns.coming()  # a start begins: its first question is there in a moment
+            background = threading.Thread(target=work)
+            background.start()
+            for name in ('rules', 'facts', 'messages'):
+                time.sleep(0.2)
+                ask(name)
+            self.assertEqual(order, ['rules', 'facts', 'messages'])
+            background.join(5)
+            self.assertEqual(order[3:], ['background'])  # and after it, by itself
+            with patch.object(emb, 'QUIET_MOST', 0.3):  # searches all day: it still gets on
+                began, background = time.monotonic(), threading.Thread(target=work)
+                turns.coming()
+                background.start()
+                while background.is_alive():
+                    turns.coming()
+                    time.sleep(0.02)
+            self.assertLess(time.monotonic() - began, 3)
+
+    def test_a_start_says_that_its_searches_come(self):
+        with patch.object(emb, 'TURNS', emb.Turns()):
+            with emb.preparing():
+                self.assertGreater(emb.TURNS.quiet, time.monotonic())
+
+    def test_background_work_gives_way_a_text_at_a_time(self):
         sizes = []
         self.calls.side_effect = lambda settings, texts, timeout=120: sizes.append(len(texts)) or fake_request(settings, texts, timeout)
         texts = [f'message {n}' for n in range(5)]
         with emb.background():
             slowly = emb.embed(SETTINGS, texts)
-        self.assertEqual((sizes, len(slowly)), ([2, 2, 1], 5))
+        self.assertEqual((sizes, len(slowly)), ([1] * 5, 5))
         self.assertEqual(slowly, emb.embed(SETTINGS, texts))  # the same vectors, in the same order
-        self.assertEqual(sizes[3:], [5])  # a search's own goes whole
+        self.assertEqual(sizes[5:], [5])  # a search's own goes whole
 
     def test_only_an_http_server_address_is_ever_opened(self):
         opened = []

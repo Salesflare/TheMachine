@@ -1086,7 +1086,8 @@ differently, the same topic in another source, an answer that already came in.
 - **One request at a time.** The service sends the server one request at a time from all its parts, and a search
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
-  nears its 2-minute timeout while the server also serves OpenClaw.
+  nears its 2-minute timeout while the server also serves OpenClaw. A request that runs can't be stopped, so background work sends one
+  text at a time and leaves the server free for 4 seconds after each search and once a Do it starts (30 seconds at most for one request).
 - **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB
   (less with the search program).
   Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
