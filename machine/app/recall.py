@@ -80,8 +80,9 @@ def recall(app, purpose, about=None, budget=0):
         memory.add('retained', lambda: retained_facts.for_review(app))
     elif purpose == 'preparation':
         known = embeddings.settings(app.config)  # what was learned that this to-do needs, not all of it
-        memory.add('rules', lambda: store.facts_for(todo, 'draft', known, accounts=app.config.get('accounts', [])))
-        memory.add('facts', lambda: store.facts_for(todo, 'fact', known, accounts=app.config.get('accounts', [])))
+        first = about.get('first') or {}  # {block: ids picked before the owner's latest words} (prep_context.start_memory)
+        memory.add('rules', lambda: store.facts_for(todo, 'draft', known, accounts=app.config.get('accounts', []), first=first.get('rules', ())))
+        memory.add('facts', lambda: store.facts_for(todo, 'fact', known, accounts=app.config.get('accounts', []), first=first.get('facts', ())))
         memory.add('retained', lambda: retained_facts.for_todo(app, todo))
         # a fact about a record on the to-do is in the facts block (picked by record): the record's line doesn't say it again
         memory.add('records', lambda: app.graph_lines(todo, {int(i.row_id) for i in memory.blocks.get('facts', ()) if i.kind == 'fact'}))

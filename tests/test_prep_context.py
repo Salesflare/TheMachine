@@ -310,6 +310,46 @@ class Context(unittest.TestCase):
         self.app.make_ready(self.sid)
         self.assertEqual(set(self.app.ready_parts(self.sid)), set(prep_context.READY))
 
+    def noted(self, server):
+        """The rules at a press after new words of the owner, with this embedding server; and how long it waited at most."""
+        for n in range(40):
+            self.do("INSERT INTO facts(text,decision_id,created_at,kind) VALUES(?,?,?,'draft')", f'Rule {n}: ' + 'x' * 120, f'd{n}', timeutil.now())
+        waits = []
+
+        def ranked(asked, facts, settings, **k):
+            waits.append(getattr(embeddings.LANE, 'preparation', None))  # none while it is read ahead
+            return server(asked, facts)
+        with patch.object(embeddings, 'settings', lambda config: {'url': 'http://127.0.0.1:9', 'model': 'm'}), patch.object(self.store, 'facts_ranked', ranked):
+            self.app.make_ready(self.sid)
+            self.do("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Say it shorter','dashboard','2026-12-01')", self.sid)
+            waits.clear()
+            message = self.press()
+        return message, waits
+
+    def test_rules_read_ahead_go_first_when_the_embedding_server_is_slow_after_new_words(self):
+        calls = []
+
+        def slow_later(asked, facts):
+            if 'shorter' in asked:
+                embeddings.LANE.failures.append('timeout')
+                raise embeddings.EmbeddingError('timeout')
+            calls.append(asked)
+            return [(0.9 if f['text'].startswith(('Rule 3:', 'Rule 17:')) else 0.0, f) for f in facts]
+        message, waits = self.noted(slow_later)
+        self.assertTrue(calls)
+        first = [line for line in message.splitlines() if 'Rule ' in line]
+        self.assertEqual({w for line in first[:2] for w in ('Rule 3:', 'Rule 17:') if w in line}, {'Rule 3:', 'Rule 17:'}, first[:3])
+        self.assertGreater(len(first), 2)  # and those that count most after them
+        self.assertTrue(waits and max(waits) <= prep_context.NOTED_WAIT, waits)
+
+    def test_a_short_wait_does_not_keep_the_others_from_the_embedding_server(self):
+        settings = {'url': 'http://127.0.0.1:9/v1/embeddings', 'model': 'short'}
+        with patch.object(embeddings, '_PREPARATION_FAILURE', (None, 0.0)), patch.object(embeddings, 'request', side_effect=embeddings.EmbeddingError('timeout')):
+            for most, kept in ((1.0, None), (None, 'short')):
+                with self.subTest(most=most), embeddings.preparing(most), self.assertRaises(embeddings.EmbeddingError):
+                    embeddings.preparation_vectors(settings, ['x'], 5, True)
+                self.assertEqual((embeddings._PREPARATION_FAILURE[0] or (None, None))[1], kept)
+
     def press(self):
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
         sent = []

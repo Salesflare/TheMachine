@@ -1286,15 +1286,16 @@ class FactsStore:
         note_facts(out, 'always', ids)
         return cls.facts_block(out, ids)
 
-    def facts_for(self, suggestion_id, kind='fact', settings=None, limit=3000, all_under=FACTS_ALL_UNDER, top=FACTS_TOP, floor=FACTS_FLOOR, accounts=None):
+    def facts_for(self, suggestion_id, kind='fact', settings=None, limit=3000, all_under=FACTS_ALL_UNDER, top=FACTS_TOP, floor=FACTS_FLOOR, accounts=None, first=()):
         """The facts (or draft rules) a preparation needs, not everything learned (facts_picked, for this to-do: its
         title, text and latest note, its own facts and those about the records on its signals). accounts (the
-        configured ones): the to-do's area (suggestion_scope) keeps the other area's out."""
+        configured ones): the to-do's area (suggestion_scope) keeps the other area's out. first: ids picked for it by meaning a moment
+        ago, before the owner's latest words on it, which go first when there is no meaning search now."""
         with self.connect() as db:
             card, text = self.asked_of(db, suggestion_id)
             channels = [voice_channel(EVENT_CHANNELS[k]) for k in card_channels(db, suggestion_id)[0] if k in EVENT_CHANNELS]
         area = None if accounts is None else suggestion_scope(card['account_ids'] if card else '[]', accounts, card['area'] if card else None)
-        asked = {'todo': suggestion_id, 'area': area, 'accounts': accounts, 'channels': channels, 'title': card['title'] if card else '', 'text': text}
+        asked = {'todo': suggestion_id, 'area': area, 'accounts': accounts, 'channels': channels, 'title': card['title'] if card else '', 'text': text, 'first': first}
         return self.facts_picked(asked, kind, settings, limit, all_under, top, floor)
 
     @staticmethod
@@ -1379,7 +1380,8 @@ class FactsStore:
             for f in facts:
                 f['names'] = ' '.join(who[n]['name'] for n in f['about'] if n in who and who[n].get('name'))
             shared = word_scores(rest, about, facts)
-            picked = own + tied + sorted(reversed(rest), key=lambda f: (-said.get(f['id'], 0), -shared.get(f['id'], 0), -weight[f['id']]))
+            before = {str(i) for i in asked.get('first') or ()}
+            picked = own + tied + sorted(reversed(rest), key=lambda f: (str(f['id']) not in before, -said.get(f['id'], 0), -shared.get(f['id'], 0), -weight[f['id']]))
         else:
             close = sorted(((score * (0.5 + 0.5 * weight[f['id']]), f) for score, f in ranked if score >= floor and f not in own and f not in tied), key=lambda x: -x[0])
             picked = own + (tied + [f for _, f in close])[:top]
