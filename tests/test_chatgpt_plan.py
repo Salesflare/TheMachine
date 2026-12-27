@@ -21,6 +21,7 @@ from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnAp
 from machine.credentials import own_chatgpt as own
 from machine.engine import own_ai
 from machine.owner_error import OwnerError
+from machine.prompts.cut import Cut
 from machine.models.direct import Down
 from test_architecture import MODEL_RUN_SITES, ROOT
 
@@ -232,6 +233,52 @@ class Plan(unittest.TestCase):
 
     def asked_of(self):
         return [json.loads(raw)['model'] for raw, _ in self.sent()]
+
+    def two_parts(self, ask=None):
+        """One turn whose prompt says how much of its start stays the same; the texts of each call, and their cache settings."""
+        self.openai.calls.clear()
+        self.assertEqual(chatgpt_plan.run(self.config, ask or Cut('The rules. ', 'A mail.') + ' Again.', timeout=10, purpose='batch_review', asked=True), 'Ready')
+        bodies = [json.loads(raw) for raw, _ in self.sent()]
+        return [([part['text'] for part in b['input'][0]['content']], b.get('prompt_cache_options')) for b in bodies]
+
+    def test_a_prompt_in_two_parts_keeps_the_same_words(self):
+        whole = (['The rules. A mail. Again.'], None)
+        self.assertEqual(self.two_parts(), [whole])  # off by default
+        self.config['prompt_cut'] = True
+        self.assertEqual(self.two_parts(), [(['The rules. ', 'A mail. Again.'], {'mode': 'explicit', 'ttl': '12h'})])
+        first, second = json.loads(self.sent()[0][0])['input'][0]['content']
+        self.assertEqual((first['prompt_cache_breakpoint'], set(second)), ({'mode': 'explicit'}, {'type', 'text'}))
+        self.assertEqual(self.two_parts('Any other prompt.'), [(['Any other prompt.'], None)])
+
+    def test_a_refused_cut_goes_once_more_in_one_part_and_stays_so(self):
+        self.config['prompt_cut'] = True
+        whole, cut = (['The rules. A mail. Again.'], None), (['The rules. ', 'A mail. Again.'], {'mode': 'explicit', 'ttl': '12h'})
+        for status, said in ((400, {'error': {'code': chatgpt_plan.UNSUPPORTED, 'param': 'prompt_cache_options'}}), (400, {'error': {'code': 'unknown_parameter', 'param': 'input[0].content[0]'}}), (422, {})):
+            with self.subTest(said=said):
+                chatgpt_plan.forget()
+                self.openai.fail[CALL] = lambda raw: (status, said) if b'prompt_cache_breakpoint' in raw else None
+                with self.assertLogs('personal-assistant', 'WARNING') as log:
+                    self.assertEqual(self.two_parts(), [cut, whole])
+                self.assertEqual(len(log.output), 1)
+                with self.assertNoLogs('personal-assistant', 'WARNING'):
+                    self.assertEqual(self.two_parts(), [whole])
+        chatgpt_plan.forget()  # the app starts again
+        self.openai.fail.clear()
+        self.assertEqual(self.two_parts(), [cut])
+
+    def test_what_is_wrong_with_the_whole_call_does_not_end_the_cut(self):
+        self.config['prompt_cut'] = True
+        self.openai.fail[CALL] = (400, {})
+        with self.assertRaises(Down):
+            chatgpt_plan.run(self.config, Cut('The rules. ', 'A mail.'), timeout=10, purpose='batch_review', asked=True)
+        self.assertEqual(len(self.sent()), 2)
+        self.assertNotIn('whole', chatgpt_plan._state)
+        chatgpt_plan.forget()
+        self.openai.fail[CALL] = (429, {'error': {'code': chatgpt_plan.LIMIT}})
+        self.openai.calls.clear()
+        with self.assertRaises(help_chat.Unavailable):
+            chatgpt_plan.run(self.config, Cut('The rules. ', 'A mail.'), timeout=10, purpose='batch_review', asked=True)
+        self.assertEqual(len(self.sent()), 1)  # a limit is never asked twice
 
     def test_a_model_the_plan_lacks_goes_on_with_the_next_it_has_where_no_openclaw_can(self):
         self.config['openclaw_off'] = 'never'
