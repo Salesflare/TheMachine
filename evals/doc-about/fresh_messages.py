@@ -1,0 +1,71 @@
+"""Made-up messages on the projects of fresh_world.json, by hand, after the documents of fresh.jsonl and before any of them was scored:
+from each project's one line and its people, without looking a document up. {project: [(day, who wrote it, title, text)]}"""
+OF = {
+    'solar': [
+        ('2026-01-26', 'nadia', 'Ten shops', 'We chose ten shops for the pilot, from small to large. Can you put a meter in each of them in February?'),
+        ('2026-02-05', '', 'Re: Ten shops', 'The meters are ordered. Hugo installs them, half an hour per shop, the power stays on.'),
+        ('2026-02-19', 'victor', 'Access to the data', 'We only need daily totals per shop. Please no personal data of the shopkeepers in the export.'),
+        ('2026-03-12', 'hugo', 'Meter offline', 'The meter in the flower shop stopped sending on Tuesday. I go by tomorrow, probably the network.'),
+        ('2026-04-02', 'nadia', 'First figures', 'Our director was surprised how much electricity the shops use at night. Can you show that in one picture?'),
+        ('2026-04-23', 'sam', 'Voorstel vervolg', 'Als de proef goed uitpakt, willen ze naar honderd winkels. Ik reken uit wat de meters dan kosten.'),
+        ('2026-05-21', 'nadia', 'End of the pilot', 'Let us close the pilot at the end of May with a short report on consumption per shop.')],
+    'hotel': [
+        ('2026-01-29', 'rosa', 'Moving our bookings', 'We want all nine hotels on the new reservation system before summer. When can we start?'),
+        ('2026-02-12', 'theo', 'Export from the old system', 'I can export reservations as a file per hotel. Guest notes are in a separate one.'),
+        ('2026-03-05', 'marta', 'Room types', 'The old system has 41 room types, the new one accepts 20. Which may we put together?'),
+        ('2026-03-19', '', 'Re: Room types', 'Let us start the test import with the smallest hotel and compare the reservations one by one.'),
+        ('2026-04-16', 'rosa', 'Double bookings', 'After the import two rooms were booked twice for the same night. Please find out why before we go on.'),
+        ('2026-05-07', 'theo', 'Schulung Rezeption', 'Die Rezeption braucht eine Schulung von einem halben Tag, bevor das neue System live geht.'),
+        ('2026-06-11', 'rosa', 'Last hotel', 'The last hotel is over. The old reservation system can be switched off at the end of the month.')],
+    'spa': [
+        ('2026-10-08', 'theo', 'Booking the spa', 'Guests now phone the reception for a massage. We would like them to book a treatment themselves.'),
+        ('2026-10-15', 'rosa', 'Re: Booking the spa', 'Three hotels have a spa. Each has its own list of treatments and prices.'),
+        ('2026-10-29', 'sam', 'First version', 'Here is a first version of the page: choose a treatment, a therapist and a time.'),
+        ('2026-11-05', 'theo', 'Cancel', 'A guest must be able to cancel a treatment until the evening before, after that we charge half.'),
+        ('2026-11-19', 'rosa', 'Therapeuten', 'Die Therapeuten arbeiten in Schichten, der Kalender muss ihre Pausen kennen.'),
+        ('2026-12-10', 'theo', 'Start in January', 'We open online booking of the spa on 11 January, first for hotel guests only.')],
+    'barn': [
+        ('2026-01-09', 'ines', 'First sketch', 'Here is the first sketch of the barn as a house: living downstairs, three bedrooms under the roof.'),
+        ('2026-01-23', '', 'Re: First sketch', 'Lovely. We would like the big doors to become windows. Do we need a permit for that?'),
+        ('2026-02-12', 'bert', 'Offerte afbraak', 'In bijlage de offerte voor de afbraak binnen in de schuur en de stelling.'),
+        ('2026-03-12', 'ines', 'Permit', 'The town approved the building permit for the barn, on condition that the facade keeps its bricks.'),
+        ('2026-04-17', 'bert', 'Fundering', 'De vloer van de schuur ligt lager dan gedacht, we moeten dieper graven voor de fundering.'),
+        ('2026-06-05', 'maud', 'Bathroom', 'I would put the bathroom on the north side, then the bedrooms get the morning sun.'),
+        ('2026-09-10', 'bert', 'Windows', 'The windows for the barn are delivered in week 39, we need two days to place them.')],
+    'shed': [
+        ('2025-06-05', 'maud', 'Little house in the garden', 'I would love a small wooden house at the back of the garden, to read and to work.'),
+        ('2025-06-12', 'ines', 'Re: Little house in the garden', 'Up to a certain size you need no permit for a garden house. I will draw something simple.'),
+        ('2025-07-03', 'bert', 'Hout besteld', 'Het hout voor het tuinhuis is besteld, ik begin maandag met de vloerplaat.'),
+        ('2025-07-24', 'bert', 'Roof', 'The roof of the garden house is on. The window comes after the holidays.'),
+        ('2025-08-21', 'maud', 'Color', 'Shall we leave the wood of the garden house as it is, or paint it dark green?'),
+        ('2025-09-04', '', 'Finished', 'The garden house is finished and we drank the first coffee in it. Thank you both.')],
+    'merger': [
+        ('2026-01-19', 'karel', 'Confidentiality agreement', 'Attached is the confidentiality agreement, signed by both sides. Now they can send their books.'),
+        ('2026-02-05', 'yuki', 'Our numbers', 'Attached are the annual accounts of the last three years and the list of customers.'),
+        ('2026-02-19', 'hugo', 'Technical look', 'I looked at their software. It is small and clean, one developer wrote most of it and he wants to stay.'),
+        ('2026-03-12', 'karel', 'Prijs', 'Ik zou een deel van de overnameprijs pas betalen als de klanten na een jaar gebleven zijn.'),
+        ('2026-03-26', 'yuki', 'Our team', 'What matters most to me is that everybody in my team keeps their job after the sale.'),
+        ('2026-04-16', 'karel', 'Share purchase agreement', 'The notary has the draft of the purchase agreement. Signing can be on the 30th.'),
+        ('2026-05-13', '', 'Welcome', 'Since this morning we are one company. Yuki and her team move into our office next month.')],
+    'reunion': [
+        ('2026-02-15', 'julie', 'All together again', 'It has been six years. Shall we get the whole family together this summer?'),
+        ('2026-03-08', 'maud', 'Place', 'The farm of our cousin has room for sixty people and a field for the children.'),
+        ('2026-04-26', 'julie', 'Old photos', 'I scanned the old photos of our grandparents, here is the first lot with a list.'),
+        ('2026-05-17', 'lena', 'Food for sixty', 'I can cook for sixty: a buffet with two warm dishes, one without meat. What about the children?'),
+        ('2026-06-14', 'maud', 'Wie brengt wat', 'Wie brengt stoelen mee? Tante Greet doet de taarten en nonkel Jos de muziek.'),
+        ('2026-07-05', '', 'Thank you', 'What a day. The photos of the family party are in the shared album.')],
+    'pricing': [
+        ('2026-08-20', 'marta', 'New prices next year', 'Our costs went up by eleven percent. I propose to raise the prices for all customers from January.'),
+        ('2026-09-14', 'marta', 'Price table', 'Attached is the new table with the plans and their prices, third version.'),
+        ('2026-09-24', 'hugo', 'Old customers', 'Customers from before 2023 pay half of what new ones pay. Do we raise them in one step or in two?'),
+        ('2026-10-08', '', 'Re: Old customers', 'In two steps, and we tell them three months ahead. Nobody gets a surprise on the invoice.'),
+        ('2026-11-02', 'sam', 'Letter to customers', 'Here is the text of the letter about the price increase. Short, and with the reason in the first line.'),
+        ('2026-12-03', 'marta', 'Reactions', 'Of the customers we wrote to, two percent cancelled and nine asked for a yearly plan.')],
+    'summit': [
+        ('2026-05-20', 'marta', 'A day with customers', 'I would like to invite customers for a day in September, with talks in the morning and workshops after lunch.'),
+        ('2026-06-30', 'sam', 'The venue', 'The hall is booked for the 24th. The plan of the building is attached.'),
+        ('2026-07-09', 'rosa', 'Talk', 'I am happy to give a talk about how our hotels changed the way they work. Twenty minutes is enough.'),
+        ('2026-07-23', 'lena', 'Lunch for 180', 'For lunch I propose bowls, easy to eat standing up. Please send me the allergies two weeks before.'),
+        ('2026-08-27', 'marta', 'Registrations', 'We have 164 registrations for the customer day, 16 places left. The badges go to the printer on Friday.'),
+        ('2026-09-28', '', 'Thank you all', 'The customer day went very well. People liked the workshops most, we do it again next year.')],
+}

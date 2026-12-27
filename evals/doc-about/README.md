@@ -69,3 +69,10 @@ With 15,000 notes that is some 50 minutes of computing once, and then 0.2 s for 
 In `held`, 6 of the 9 unnamed documents it still missed name two or three people of the right project, the other 3 its only one. Two people of
 one project may say more than the vectors do; that was seen after the score, and these documents were written with at least two in each where
 a project has them, so it needs new documents to test.
+
+`fresh.jsonl` (117 documents, 90 links: 68 projects, 14 people, 8 organizations; its records in `fresh_world.json`, its projects' messages with
+their days in `fresh_messages.py`) has what the other sets lack: documents that name nobody or one person, family and colleagues who are on
+everything, attendance lists, notes about a person, two pairs of projects with the same people (`look-alike projects`), and documents only their
+day, folder, links, title pattern or the message they came with can place (`day`, `folder`, `links`, `came`). Written by hand and committed before
+any of it was scored. It isn't independent: one author wrote the documents, the messages and the rules, after seeing why `held` missed what it
+missed. It has no project with hundreds of messages.

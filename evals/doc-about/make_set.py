@@ -101,6 +101,7 @@ WORLDS = {
         'boat': (J, 'Boat restoration', {'people': ['george'], 'orgs': ['boats'], 'what': 'making an old wooden sailing boat ready for summer'}),
     },
 }
+WORLDS['fresh'] = {i: tuple(r) for i, r in json.loads((HERE / 'fresh_world.json').read_text()).items()}  # fresh.jsonl: by hand, not by a model
 SIZES = {'tune': 1, 'held': 3}
 LANGS = ('English', 'English', 'English', 'Dutch', 'French', 'German', 'Dutch and English mixed')
 STYLES = ('half sentences typed fast on a phone', 'loose bullets with some empty ones', 'a few full paragraphs', 'Markdown with headings and checkboxes',
