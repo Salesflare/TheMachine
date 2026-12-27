@@ -180,6 +180,13 @@ class Notifications(unittest.TestCase):
         self.assertEqual(self.step(t0 + notify.EMAIL_AFTER + notify.EMAIL_EVERY), ['email'])
         self.assertEqual(self.mails[1][0], 'Waiting for you: Answer the school')
 
+    def test_the_subject_says_once_why_it_waits(self):
+        line = {'show': True, 'ref': 'suggestion:' + 'a' * 16}
+        subject = lambda title: notify.waiting_mail([{**line, 'title': title}])['subject']
+        self.assertEqual(subject('Needs you: Send Pia the screens'), 'Needs you: Send Pia the screens')
+        self.assertEqual(subject('Ready: Reply to Hana'), 'Ready: Reply to Hana')
+        self.assertEqual(subject('Call Hana'), 'Waiting for you: Call Hana')
+
     def test_email_follows_its_switch_the_security_level_and_the_hours(self):
         self.held()
         t0 = a.dt.datetime(2026, 10, 12, 10, 0, tzinfo=UTC).timestamp()
