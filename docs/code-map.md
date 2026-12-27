@@ -463,7 +463,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   Telegram sources), `machine/sources/gmail.py` and `calendar.py` (the Gmail and Calendar sources with their sync,
   rooms, guests, owners and write helpers), `machine/model_usage.py` (the model's usage and resets, the Codex app
   server, Node and Telegram environment helpers), `machine/work_report.py` (how the background jobs went in the last
-  24 hours, counts only, for the hosted health report), `machine/ai_training.py` (whether the owner's AI plan trains on
+  24 hours, counts only, for the hosted health report), `machine/runs/todo_worth.py` (Worth it per week, by
+  source and by what made the to-do, counts only, for the same report and `assistant activity`), `machine/ai_training.py` (whether the owner's AI plan trains on
   chats by default, the provider's setting to turn it off, and Done), `machine/sources/android.py` and `gateway.py` (the Android
   notification feed and the Gateway journal source), `machine/sources/phone_app.py`, `phone_words.py` and `machine/app/phone_notifications.py`
   (Android notifications from The Machine app: device tokens, the upload, its sync, its own setup words), `machine/sources/obsidian.py` and `machine/app/obsidian.py` (Obsidian notes the desktop app reads from a vault), `machine/sources/obsidian_local.py` (Obsidian from a folder on the Machine, or Obsidian Sync), `machine/sources/browser_history.py` and `machine/app/browser_history.py` (Browser history from The Machine's browser extension: pairing codes, browser tokens, the upload, its rules, its sync), `machine/sources/connectors.py` (connector plugins and helpers,

@@ -88,9 +88,9 @@ class ActivityCounts(unittest.TestCase):
    real,opened=cli.sqlite3.connect,[]
    with patch.object(cli.sqlite3,'connect',side_effect=lambda *a,**k:(opened.append(a[0]),real(*a,**k))[1]):said=json.loads(run('--json'))
    self.assertTrue(opened and all(str(o).endswith('?mode=ro') for o in opened),opened)
-   self.assertEqual((set(said),len(said['days']),said['days'][-1]['done']),({'days'},7,1))
+   self.assertEqual((set(said),len(said['days']),said['days'][-1]['done']),({'days','worth','fell'},7,1))
    self.assertTrue(all(set(day)=={'day',*activity.KINDS} and all(type(v) is int for k,v in day.items() if k!='day') for day in said['days']))
-   text=run();self.assertIn('done after writing',text);self.assertEqual(len(text.splitlines()),1+len(activity.KINDS))
+   text=run();self.assertIn('done after writing',text);self.assertEqual(len(text.split('\nWorth it')[0].strip('\n').splitlines()),1+len(activity.KINDS))
    for secret in ('Sam','Private','secret','aaa111'):self.assertNotIn(secret,text+json.dumps(said))
    with self.assertRaises(SystemExit),contextlib.redirect_stderr(io.StringIO()),patch.object(cli,'load_config',return_value={**config,'database':str(Path(d)/'none.sqlite')}):cli.main(['activity'])
    self.assertFalse(os.path.exists(Path(d)/'none.sqlite'))

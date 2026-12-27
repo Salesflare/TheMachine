@@ -43,7 +43,7 @@ from machine.setup import support  # noqa: E402
 from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
-from machine.runs import activity, going
+from machine.runs import activity, going, todo_worth
 from machine.web import local_sign_in, passkey
 import timeutil
 
@@ -1427,19 +1427,21 @@ def cmd_busy(config, args):
 
 
 def cmd_activity(config, args):
-    """The daily counts a hosted Machine's health report carries (machine/runs/activity.py), for this Machine: numbers per
-    day only. Read straight from the database, read-only and without the message key."""
+    """The counts a hosted Machine's health report carries (machine/runs/activity.py, todo_worth.py), for this Machine: numbers per
+    day and per week only. Read straight from the database, read-only and without the message key."""
     path = Path(config['database']).expanduser()
     try:
         with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=15)) as db:
             days = activity.report(db, TZ, timeutil.now())['days']
+            worth = todo_worth.report(db, TZ, timeutil.now())
     except sqlite3.Error as error:
         raise CliError(f'Cannot read {path}: {error}') from None
     if args.json:
-        return out_json({'days': days})
+        return out_json({'days': days, 'worth': worth, 'fell': todo_worth.fell(worth, timeutil.today())})
     print(' ' * 20 + ''.join(f"{day['day'][5:]:>7}" for day in days))
     for kind in activity.KINDS:
         print(f"{kind.replace('_', ' '):<20}" + ''.join(f'{day[kind]:>7}' for day in days))
+    print('\n'.join(todo_worth.lines(worth, timeutil.today())))
 
 
 def _experience_db(config, as_of):
