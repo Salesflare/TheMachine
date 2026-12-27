@@ -167,9 +167,10 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         "Someone typed this into the search box of their assistant, which can answer from their own mail and chats"
         + (" and their own browser history" if browsing else "") + ". "
         "Read what the words mean (in any language) and reply with one JSON object only:",
-        '{"question": true or false, "person": string or null, "said_by": "person" or "owner" or "both", '
-        '"from": "YYYY-MM-DD" or null, "to": the same, "ago": number or null, "about": string, "words": list, "app": true or false, "where": string or null, "connections": list'
-        + (', "day": date, "birthday" or null' if feasts else '') + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object, "closest": true or false' if labels else '') + ', "signs": list}',
+        '{"question": true or false, "person": string, "said_by": "person" or "owner", '
+        '"from": "YYYY-MM-DD", "to": the same, "ago": number, "about": string, "words": list, "app": true, "where": string, "connections": list'
+        + (', "day": date or "birthday"' if feasts else '') + (', "web": "searches" or "pages"' if browsing else '') + ', "called": "relation"' + (', "means": string, "labels": object, "closest": true' if labels else '') + ', "signs": list}',
+        'On one line, without spaces. Always with question; leave out other keys that are null, false or empty.',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
         'only names someone or something, is a few keywords, or asks '
@@ -178,33 +179,33 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         '"our bank", "the plumber"); null for '
         'no one in particular, or only the one asking. A mailbox of their own is never a person.',
         "- said_by: \"person\" when it asks what that person said or sent; \"owner\" when it asks what "
-        "the one asking said or promised them; else \"both\".",
+        "the one asking said or promised them.",
         f'- from and to: the first and last day it asks about. Today is {today:%A} {today.isoformat()}. '
         f'"Last week" is {last_week(today)[0]} to {last_week(today)[1]}, "this week" Monday to today, "this month" '
         'the 1st to today. null for both without a time'
-        + (' or for a feast or birthday ("for Christmas"): day is then its date, or "birthday".' if feasts else '.'),
-        '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30), or null.',
-        '- about: the subject to look for, in a few words, without person or time; "" when '
+        + (' or for a feast or birthday ("for Christmas"): day is then its date (for what was: the last one), or "birthday".' if feasts else '.'),
+        '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30).',
+        '- about: the subject to look for, in a few words, without person or time; null when '
         'it asks generally (what they said, is new, came in or matters, whether one works or is up to date).',
         f"- words: up to 8 words likely in a message about it, in the question's language, {', '.join(dict.fromkeys(['English', *spoken]))}.",
         '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
         'false for what someone may have written to them: an appointment, a price, a yes or no.',
         '- where: the words that say which of their own mailboxes or chat accounts to look in or check. '
-        'null when none, or one is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
+        'Not one that is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
         '"who has my sam@x.example").',
-        f'- connections: where as numbers, [] for null. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
+        f'- connections: where as numbers. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
         'mailboxes, no chat account, for their mail as a whole ("check my mail"); all of a kind for that kind. For one not '
         'here: their words, as written.',
-        '- called: "relation" when person is who they are to the one asking, also one organization, else "name". '
+        '- called: "relation" when person is who they are to the one asking, also one organization. '
         'A whole kind ("my customers") is no person.',
-        *(['- means, with "relation": what they are to them, in English ("my doctor": doctor). null else.',
+        *(['- means, with "relation": what they are to them, in English ("my doctor": doctor).',
            '- labels, with "relation": every one of this list that means that relation, in another language or another word for it too (doctor: "GP", '
-           '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. {} when none does. Never one that is only near it: a nurse is no doctor, '
+           '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. Never one that is only near it: a nurse is no doctor, '
            'a sister no brother or sister-in-law, and "Ann\'s doctor" is not theirs. The list: ' + '; '.join(map(_data, labels)) + '.',
-           '- closest, with "relation": true when it asks for the one of several they are closest to ("my best friend", "my closest colleague"). false for the relation alone ("my friend"), several, '
+           '- closest, with "relation": true when it asks for the one of several they are closest to ("my best friend", "my closest colleague"). null for the relation alone ("my friend"), several, '
            'or one told apart by anything else ("my friend who moved", "my older sister", "my best customer" by what they buy).'] if labels else []),
-        '- signs, with "relation"' + (' and labels {}' if labels else '') + ': 4 to 6 single words, one likely in a message that shows who that is: the relation in the question\'s language and '
-        'in English, what one calls them, and their work ("my tailor": tailor, tailoring, alterations, hem). Else [].',
+        '- signs, with "relation"' + (' and no labels' if labels else '') + ': 4 to 6 single words, one likely in a message that shows who that is: the relation in the question\'s language and '
+        'in English, what one calls them, and their work ("my tailor": tailor, tailoring, alterations, hem).',
         *(['- web: "searches" when it asks what they searched for, looked up or researched on the web themselves; "pages" when '
            'it asks which web pages or sites they opened or read; null otherwise (also for what mail and chats say about a '
            'website or company). With web, about is only the subject they looked into, never the search engine, browser or '

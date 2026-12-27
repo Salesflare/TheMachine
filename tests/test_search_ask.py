@@ -359,7 +359,7 @@ class WebHistory(unittest.TestCase):
 
     def test_the_first_turn_asks_about_web_only_with_browser_history(self):
         self.asked()
-        self.assertIn('"web": "searches" or "pages" or null', self.plans[-1])
+        self.assertIn('"web": "searches" or "pages"', self.plans[-1])
         self.assertIn('never the search engine, browser or website it was on', self.plans[-1])
         day = search_ask.dt.date(2026, 10, 16)
         self.assertNotIn('web', search_ask.plan_prompt('a question', day).split('Typed:')[0].replace('website', ''))
@@ -1101,6 +1101,19 @@ class OwnConnections(unittest.TestCase):
         self.assertNotIn('days.example', self.plans[-1])  # a calendar brings in no messages
         self.about("what's new in my birch mail?", 'work')
         self.assertNotIn('home.example', self.plans[-1])  # only the area in view
+
+    def test_what_the_first_turn_leaves_out_reads_as_empty(self):
+        """It is asked to leave out what is null, false or empty, as its reply is most of the wait: a short reply means the same as a full one."""
+        day = search_ask.dt.date(2026, 10, 16)
+        self.assertIn('leave out other keys that are null, false or empty', search_ask.plan_prompt('a question', day))
+        empty = {'person': None, 'said_by': 'both', 'from': None, 'to': None, 'ago': None, 'about': '', 'words': [], 'app': False, 'where': None, 'connections': [], 'day': None,
+                 'web': None, 'called': 'name', 'means': None, 'labels': {}, 'closest': False, 'signs': []}
+        for said in ({}, {'person': 'Kim Vale', 'said_by': 'person', 'about': 'pilot', 'words': ['launch']}, {'where': 'my work mail', 'connections': [1], 'ago': 8}, {'app': True},
+                     {'person': 'my sister', 'called': 'relation', 'means': 'sister', 'labels': {'Zus': 'sister'}, 'closest': True}, {'from': '2026-10-05', 'to': '2026-10-11'}, {'day': '2025-12-25'}):
+            for question in (True, False):
+                short = {'question': question, **said}
+                with self.subTest(short):
+                    self.assertEqual(search_ask.parse_plan(json.dumps(short, separators=(',', ':')), day), search_ask.parse_plan(json.dumps({**empty, **short}), day))
 
     def test_the_first_turn_stays_small(self):
         many = [{'name': 'Gmail ' + 'x' * 54, 'side': 'personal', 'mail': True}] * ask_connections.LISTED
