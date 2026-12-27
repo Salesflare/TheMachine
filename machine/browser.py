@@ -330,10 +330,43 @@ def browser_result(call):
     try:
         content = json.loads(call['result'] or '{}').get('content') or []
         text = next(c['text'] for c in content if isinstance(c, dict) and isinstance(c.get('text'), str) and '---\n' in c['text'])
-        found = json.loads(text.split('---\n', 1)[1].rsplit('\n<<<END', 1)[0])
+        found = json.JSONDecoder().raw_decode(text.split('---\n', 1)[1].lstrip())[0]  # of several (a step that opened a tab) the first: where the run went
     except (ValueError, TypeError, AttributeError, StopIteration, IndexError, KeyError):
         return {}
     return found if isinstance(found, dict) else {}
+
+
+def stands(call):
+    """Where our own engine said this step left the run (Browser.stands in machine/engine/tools/browser.py): {tab, open}, or None for
+    another step, one without an answer yet, or one from before it said so. Its tabs are the task's own: the engine uses no other."""
+    try:
+        found = json.loads(call['result'] or '{}').get('stands') if call['tool'] == 'browser' else None
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return found if isinstance(found, dict) and isinstance(found.get('open'), list) else None
+
+
+def web_address(url):
+    return isinstance(url, str) and urllib.parse.urlsplit(url).scheme in ('http', 'https')
+
+
+def stood(calls, ended):
+    """task_page of a run whose steps say where they stood (`calls` newest first). ended: it is over and not stuck, so the tabs it only
+    read in are closed: then the last one that stayed, for the owner to go on in. None when it had none."""
+    seen = [s for s in map(stands, calls) if s]
+    tabs = [s['tab'] for s in seen if s.get('tab')]
+    if not tabs:
+        return None
+    there = seen[0]['open']
+    last = (ended and next((t for t in tabs if t.get('stays') and t.get('targetId') in there), None)) or tabs[0]
+    mine = [t for t in tabs if t.get('targetId') == last.get('targetId')]
+    page = next((t for t in mine + tabs if web_address(t.get('url'))), None)
+    if not page:
+        return None
+    title = page.get('title')
+    return {'url': page['url'], 'target': page['targetId'] if page.get('targetId') in there else None, 'port': None,
+            'title': ' '.join(title.split())[:80] if isinstance(title, str) and title.strip() else None,
+            'worked': any(t.get('worked') for t in tabs if t.get('targetId') == page.get('targetId'))}
 
 
 def opened_tab(call):
@@ -371,6 +404,8 @@ def run_tab(db, job_id):
                            (job_id,)).fetchall()
     except sqlite3.OperationalError:
         return None
+    if at := next((s for s in map(stands, calls) if s), None):
+        return (at['tab']['targetId'], None) if at.get('tab') else None
     for call in calls:
         last = step_params(call)
         if last:
@@ -425,7 +460,8 @@ def own_tab(db, job_id, calls, want):
 
 def task_tabs(db, job_id):
     """The DevTools target IDs of the tabs a task's runs opened: this run's and the earlier runs' of the same task (a
-    retry, after a sign-in or a Change), from the answers of their own open steps (opened_tab, as own_tab reads them).
+    retry, after a sign-in or a Change), from the answers of their own open steps (opened_tab, as own_tab reads them),
+    and for our own engine all it had open, also those a page opened (stands).
     Never another task's tab: only this task's runs."""
     try:
         session = db.execute('SELECT session_job_id FROM preparation_runs WHERE job_id=?', (job_id,)).fetchone()
@@ -434,7 +470,7 @@ def task_tabs(db, job_id):
         calls = [c for j in jobs for c in db.execute("SELECT tool,params,result FROM preparation_calls WHERE job_id=? AND tool='browser' ORDER BY started_at DESC,rowid DESC LIMIT 200", (j,))]
     except sqlite3.OperationalError:
         return set()
-    found = set()
+    found = {t for call in calls for t in (stands(call) or {}).get('open', ()) if isinstance(t, str)}
     for call in calls:
         try:
             given = json.loads(call['params'] or '{}')
@@ -495,11 +531,19 @@ def task_page(db, suggestion_id):
         if current and current[0] not in jobs:
             jobs.insert(0, current[0])
         used = {r[0] for r in db.execute(f"SELECT DISTINCT job_id FROM preparation_calls WHERE tool IN {run_calls.BROWSER_TOOLS} AND job_id IN ({','.join('?' * len(jobs))})", jobs)} if jobs else set()
-        job = next((j for j in jobs if j in used), None)
-        calls = db.execute('SELECT tool,params,result FROM preparation_calls WHERE job_id=? ORDER BY started_at DESC,rowid DESC LIMIT 200',
-                           (job,)).fetchall() if job else []
+        for job in [j for j in jobs if j in used]:  # one that only just began, or never got to a page, has none: then the one before it
+            run = db.execute('SELECT status,finished_at FROM preparation_runs WHERE job_id=?', (job,)).fetchone()
+            calls = db.execute('SELECT tool,params,result FROM preparation_calls WHERE job_id=? ORDER BY started_at DESC,rowid DESC LIMIT 200', (job,)).fetchall()
+            page = stood(calls, bool(run and run[1] and run[0] != 'blocked')) if any(map(stands, calls)) else left_off(db, job, calls)
+            if page:
+                return page
     except sqlite3.OperationalError:
-        return None
+        pass
+    return None
+
+
+def left_off(db, job, calls):
+    """task_page of one run by the tabs its steps and their answers name: through OpenClaw, or from before the engine said where it stood."""
     steps = [(step_params(c), c) for c in calls if c['tool'] in run_calls.BROWSER_TOOLS]
     if not steps:
         return None
@@ -517,11 +561,18 @@ def task_page(db, suggestion_id):
         for found, named in ((answer.get('url'), found_names), (given.get('url') or given.get('targetUrl'), {str(given.get('targetId')), str(given.get('label'))})):
             if isinstance(found, str) and urllib.parse.urlsplit(found).scheme in ('http', 'https') and (want is None or names & named):
                 url, title = found, answer.get('title') if found == answer.get('url') else None
+                if tab and want == answer.get('tabId') and answer.get('targetId') in task_tabs(db, job) - {tab[0]}:  # the same short name, for another tab in an earlier run
+                    tab = answer['targetId'], None
                 break
         if url:
             break
     url = url or run_page(db, job, calls)
-    if not url:
+    if not url:  # no step said where the tab it named was: the last page it opened itself, in the tab that open made
+        for given, call in steps:
+            answer, own = browser_result(call), opened_tab(call)
+            if given.get('action') == 'open' and web_address(found := answer.get('url') or given.get('url') or given.get('targetUrl')):
+                gone = own and any(p.get('action') == 'close' and own[0] == p.get('targetId') for p, _ in steps)
+                return {'url': found, 'target': own[0] if own and not gone else None, 'port': own[1] if own else None, 'title': None, 'worked': False}
         return None
     return {'url': url, 'target': tab[0] if tab else None, 'port': tab[1] if tab else None,
             'title': ' '.join(str(title).split())[:80] if isinstance(title, str) and title.strip() else None,

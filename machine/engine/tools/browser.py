@@ -88,8 +88,8 @@ LOOKING = {'name': NAME, 'description': (  # for a run that only reads: what pol
 
 
 class Said(str):
-    """An answer, with a picture beside its words when there is one."""
-    image = None
+    """An answer, with a picture beside its words when there is one, and where it left the run in the browser (Browser.stands)."""
+    image = stands = None
 
 
 def safe(text):
@@ -180,6 +180,21 @@ class Browser:
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
+        with self.lock:
+            said = self.answer(args)
+            said.stands = self.stands()
+            return said
+
+    def stands(self):
+        """Where the run is now, kept with each step for View in browser, the live picture and the to-do's next run (machine/browser.py
+        stands), as few answers name their tab: the tab last used, and all it has open. stays: whether that one stays when the run ends."""
+        if self.chrome is None:
+            return None
+        tab = self.tab
+        return {'tab': tab and {'targetId': tab.target, 'url': tab.url[:1000], 'title': tab.title[:200], 'worked': tab.acted, 'stays': tab.acted or tab.keep},
+                'open': [t.target for t in self.chrome.tabs.values()]}
+
+    def answer(self, args):
         with self.lock:
             if self.ended:
                 return Said('This run is over.')
