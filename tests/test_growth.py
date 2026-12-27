@@ -72,8 +72,6 @@ KNOWN = {
     'tool: graph, project',
     'tool: graph, search',
     'tool: graph, top',
-    'tool: related, message',
-    'tool: related, words',
     'tool: status',
     'worker: bounce_step',
     'worker: digest_step',
@@ -174,6 +172,9 @@ def sweep(folder, size):
 if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] in SIZES:  # a store of its own process: HOME, clock and caches
     data.SIZES.update(SIZES)
     data.SHARES.update({size: data.SHARES['large'] for size in SIZES})
+    # A Machine's words are in more messages than these stores hold: the ranking's own limits, as much smaller
+    from machine.search import word_ranking
+    word_ranking.SMALL, word_ranking.CHOOSE, word_ranking.ALL, word_ranking.KEEP, word_ranking.ENOUGH = 40, 150, 300, 100, 45
     where = Path(sys.argv[2])
     data.make(where, sys.argv[1])
     (where / 'steps.json').write_text(json.dumps(sweep(where, sys.argv[1])))

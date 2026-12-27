@@ -291,7 +291,7 @@ class SearchAskApp:
             more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
         return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
-    def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
+    def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False, quick=False):
         """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
         match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts).
         A question about some days ("what did I look up last week?") also reads what they searched and opened in those
@@ -302,7 +302,7 @@ class SearchAskApp:
             return []
         kinds = list(browser_history.KINDS)
         with self.store.connect() as db:
-            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3,
+            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3, quick=quick,
                                      **({'kinds': kinds, 'browsing_days': days} if matches_only else {}))
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
                 "SELECT id,kind FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "
@@ -363,7 +363,7 @@ class SearchAskApp:
         for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words; a page
         that repeats is listed once (search_ask.collapse). Only the owner's dashboard asks: the events action that
         connected AIs, the agent and Fleets read leaves them out."""
-        rows = self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
+        rows = self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING, quick=True)
         with self.store.connect() as db:
             far = embeddings.weak(db, query, rows) if rows else ()  # one word in common is no match
         return [r for r in rows if r['id'] not in far]

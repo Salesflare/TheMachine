@@ -67,6 +67,14 @@ def ask_about(app, about, name='Wilma Fennick', **plan):
     return ask
 
 
+def with_meaning(app, call):
+    """call() on a Machine that searches by meaning, as most do: its keyword step, which asks no model."""
+    def run():
+        with mock.patch.dict(app.config, embeddings={'url': 'http://127.0.0.1:1', 'model': 'made-up', 'dims': 2}):
+            return call()
+    return run
+
+
 def files_search(app, common):
     """A Personal to-do's run looks for a file: the same few there on every store, one on every Work email."""
     from machine.search import attachment_passages, passages
@@ -114,6 +122,7 @@ def operations(app, ask, at):
     from urllib.parse import quote
     word = data.Text(7).words
     common, rare = word[30], word[3000]
+    question = '+'.join([*word[2:7], word[300], word[31], word[9]])  # a whole one, half typed: mostly words every message has
     week = f'from={data.NOW:%Y-%m-%dT00:00:00Z}&to={data.NOW + data.dt.timedelta(days=7):%Y-%m-%dT00:00:00Z}'
     month = f'from={data.NOW - data.dt.timedelta(days=20):%Y-%m-%dT00:00:00Z}&to={data.NOW + data.dt.timedelta(days=20):%Y-%m-%dT00:00:00Z}'
     pages = {
@@ -139,6 +148,8 @@ def operations(app, ask, at):
         'to-do sources': f'/api/originals?id={at["todo"]}', 'photo': '/api/person-photo?p=nobody',
     }
     out = [('page', name, lambda p=p: ask(p)) for name, p in pages.items()]
+    typed = {'a whole question': question, 'only common words': '+'.join(word[2:6])}
+    out += [('page', f'messages, {name}', with_meaning(app, lambda q=q: ask(f'/api/events?account=all&words=1&q={q}'))) for name, q in typed.items()]
     owner = lambda name, **args: (lambda: app.action(name, args, True))
     agent = lambda name, **args: (lambda: app.action(name, args, False))
     allof = ['all']
