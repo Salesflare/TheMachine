@@ -105,7 +105,7 @@ Learning shows what The Machine learned from you and how well its to-dos work. E
 - **Decisions**: a timeline of your choices on to-dos.
 - **Shared**: learnings to share with The Machine team, and votes waiting for you, when there are any. See [Share learnings](share-learnings.md).
 - **How it's going**: four numbers for the last 30 days. Higher is better. They start after 3 decided to-dos (acted on or dismissed); until then it shows how many you've decided so far.
-  - **Worth it**: of the to-dos you decided, how many you acted on (**Do it**, sent or done) instead of dismissing.
+  - **Worth it**: of the to-dos you decided, how many you acted on (**Do it**, sent or done) instead of dismissing. Only your own **Not needed** counts as dismissing, not a to-do that was merged or that closed by itself.
   - **Done**: of the to-dos you started with **Do it** that have closed, how many ended done: its step went out, you marked it done, or it closed as done by itself. Dismissed or expired ones count as not done. Ones still open aren't counted yet and show as **still open**.
   - **First try**: of those done, how many needed no correction after **Do it**.
   - **Done** and **First try** show a number from 3 to-dos on.

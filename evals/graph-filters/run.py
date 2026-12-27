@@ -78,6 +78,9 @@ def wrong(case, got):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import fence
+    fence.close()
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--model', default='gpt-6-luna')
     parser.add_argument('--effort', default='none')

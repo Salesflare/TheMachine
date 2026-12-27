@@ -3,7 +3,7 @@ title: Pages
 area: graph
 summary: Private pages you shape yourself, with your boards, to-dos and calendar, the numbers of your connected services, tables from your messages and your own words.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.
@@ -23,6 +23,12 @@ A page looks first at what your Machine keeps itself: your boards, projects, peo
 
 With more boards, pick another one next to the period, and the whole page is about that one. A name the page gave itself changes along; one you gave it stays. A project's name opens the project.
 
+What it knows already is on the page at once. What it has to look up in your messages, notes and meetings takes longer, up to a few minutes. The page shows its name and its parts right away, and each part fills in as soon as it's ready. Above the field you see what it's doing, with **Stop**.
+
+Leave the page if you like, close the app or go on changing it meanwhile. Say something else in the field, and it takes that along. In the list, the page says **Being made**, and you get a notification when it's ready and you aren't looking at it. One page is made at a time.
+
+When something can't be found, the page says what is missing, and when there may be more than it found, it says that too. Under each table it says how many messages it read for it, and from when to when. If it stops with parts still to fill, what it found stays and **Go on** continues with the rest. At your AI plan's limit it waits and goes on by itself afterwards; changes that need no looking up still work.
+
 The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
 
 ## Change it
@@ -40,13 +46,15 @@ Say what to change in the same field: "last 90 days", "put the table first", "dr
 
 When nothing changes, the field says why: the page shows it already, a page can't do that (and what it can do), or what it found nothing about.
 
-Every change has **Undo**. If something takes too long or fails, nothing changes and your sentence stays in the field, so you can try again.
+Every change has **Undo**. If your sentence can't be read just then, nothing changes and it stays in the field, so you can try again.
 
 ## Where it comes from
 
 What your Machine keeps itself is counted from your own data each time you open the page, without AI. Moves on a board are known from the first one that was kept: the line under the page's name says since when. A period that goes back further has nothing to compare with, so it says no more than what was kept.
 
-Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages and meetings, found by their words and by meaning, and read again when those messages change.
+Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages, notes and meetings, found by their words and by meaning.
+
+Each row comes from messages your Machine can find again, and a number that isn't in them is left out. When you open a page, a table older than a day is read again if its messages changed. Making a page only reads: it never sends, changes or opens anything else.
 
 Tap the line under the page's name to see its sources and how fresh they are. Your browser history is never used.
 

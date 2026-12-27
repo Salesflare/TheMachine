@@ -271,7 +271,7 @@ def backup(config_path, config):
         with contextlib.closing(sqlite3.connect(db_path, timeout=60)) as source, \
                 contextlib.closing(sqlite3.connect(folder / db_path.name)) as target:
             source.backup(target)  # a consistent copy while the service keeps writing
-        import message_seal
+        from machine import message_seal
         key = message_seal.key_path(db_path)
         if Path(key).is_file() and not message_seal.held_elsewhere(db_path):  # a hosted key stays off the disk
             shutil.copy2(key, folder / Path(key).name)
@@ -319,7 +319,7 @@ def _leaving(db, account_ids):
 def _file_folders():
     """{table: (its key column, folder(config), the file or folder name of a key, None for one that is not a name)}:
     rows whose file or folder on disk is named by the row, which their sweepers find only by that row."""
-    import agent_jobs  # noqa: PLC0415
+    from machine.agents import jobs as agent_jobs  # noqa: PLC0415
     from machine import chat_files  # noqa: PLC0415
     from machine.sources import whatsapp_images  # noqa: PLC0415
     from machine.app import feedback  # noqa: PLC0415

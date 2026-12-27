@@ -10,6 +10,7 @@ from pathlib import Path
 import machine.main as machine_main
 from machine.learning import team_learnings as tl
 import timeutil
+from machine.learning import loop as learning_loop
 from machine.private_life import reads_private
 from machine.projects import about as project_about
 from machine.prompts import batch_review
@@ -112,6 +113,51 @@ class PrivateFacts(unittest.TestCase):
         self.assertTrue(personal)
         self.assertNotIn(lee, facts)
 
+    def test_one_read_by_its_meaning_is_no_longer_judged_by_its_words(self):
+        parent = "Kim's parent company moved to Lyon."
+        said = self.told(parent, 'Kim handles their billing')
+        self.assertNotIn(parent, self.in_prompt('w2'))  # nobody read it yet: its words decide, so it stays out
+        with self.store.connect() as db:
+            self.assertEqual([f['id'] for f in store_facts.unread_private(db, 10)], [said])
+        self.told(parent, 'Kim handles their billing', private=False)
+        self.assertIn(parent, self.in_prompt('w2'))
+        with self.store.connect() as db:
+            self.assertEqual(store_facts.unread_private(db, 10), [])
+        self.store.edit_fact(said, "Kim's parent moved to Lyon.")  # other words: read again
+        with self.store.connect() as db:
+            self.assertEqual([f['id'] for f in store_facts.unread_private(db, 10)], [said])
+
+    def test_the_learning_pass_reads_a_few_that_have_no_mark(self):
+        ill, parent = self.told(PRIVATE, 'Her son Robin has been ill'), self.told("Kim's parent company moved to Lyon.", 'Kim handles their billing')
+        with self.store.connect() as db:
+            given = learning_loop.evidence(db, [])
+            self.assertEqual([f['id'] for f in learning_loop.page(given)['unread']], [parent, ill])
+            self.assertIn('"private"', learning_loop.prompt('t1', given))
+            self.assertNotIn('unread', learning_loop.evidence(db, []))  # once a day, however often a pass goes
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES('t1','running',?,?,?,'tune',1)", (timeutil.now(), timeutil.now(), json.dumps(given)))
+            learning_loop.save_draft(db, 't1', {'changes': [], 'private': {str(ill): True, str(parent): False, '999': True, 'x': True}})
+            db.execute("UPDATE profile_runs SET status='ok' WHERE run_id='t1'")
+            learning_loop.apply(db, 't1', None)
+            self.assertEqual([tuple(r) for r in db.execute('SELECT id,side,not_private FROM facts ORDER BY id')], [(ill, 'personal', None), (parent, None, 1)])
+            again = learning_loop.evidence(db, [], timeutil.clock() + dt.timedelta(days=2))
+        self.assertNotIn('unread', learning_loop.page(again))  # none left: the pass is as it was, and no word is looked at
+        self.assertNotIn('"private"', learning_loop.prompt('t2', again))
+
+    def test_a_fact_edited_while_it_was_read_gets_no_mark(self):
+        """The owner's new words were never read: a late "not private" let them into Work."""
+        pay, son = self.told('Kim handles payroll.', 'Kim handles their billing'), self.told('Kim sings.', 'Kim handles their billing')
+        with self.store.connect() as db:
+            given = learning_loop.evidence(db, [])
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES('t1','running',?,?,?,'tune',1)", (timeutil.now(), timeutil.now(), json.dumps(given)))
+        self.store.edit_fact(pay, 'Kim is seriously ill.')
+        self.store.edit_fact(son, 'Kim sings in the office band.')
+        with self.store.connect() as db:
+            learning_loop.save_draft(db, 't1', {'changes': [], 'private': {str(pay): False, str(son): True}})
+            db.execute("UPDATE profile_runs SET status='ok' WHERE run_id='t1'")
+            learning_loop.apply(db, 't1', None)
+            self.assertEqual([tuple(r) for r in db.execute('SELECT side,not_private FROM facts ORDER BY id')], [(None, None)] * 2)
+            self.assertEqual({f['id'] for f in store_facts.unread_private(db, 10)}, {pay, son})  # read again later
+
     def test_what_reads_as_private_life(self):
         for text in ("Pat's birthday is June 3.", 'Peter lives in Ghent.', 'Noor is pregnant.', 'Kim has two kids.', 'Zijn vrouw heet An.', 'Seine Tochter ist krank.',
                      'Kim is verhuisd.', '彼は結婚しています', '他的女儿十岁', 'Его жена врач', 'Ha comprato casa: si è sposato.'):
@@ -133,7 +179,7 @@ class PrivateFacts(unittest.TestCase):
         self.assertEqual(side(again), 'personal')  # said again without it: still private
 
     def test_the_review_is_asked_for_it(self):
-        self.assertIn('private:true', batch_review.instructions())
+        self.assertIn('private: true for anyone’s private life'.replace('’', "'"), batch_review.instructions())
 
 
 if __name__ == '__main__':

@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest import mock
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine import key_files
 
 CASES = Path(__file__).parent / 'key_files_cases.json'

@@ -23,21 +23,23 @@ import sqlite3
 import threading
 import time
 
-from machine import kinds as event_kinds
-from machine.search import compare_orders, embeddings
-from machine.graph import core as graph, labels as graph_labels
+from machine import feature_flags, kinds as event_kinds
+from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
+from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
 import timeutil
-from machine.app import ask_connections, ask_memory
+from machine.app import ask_connections, ask_joined, ask_memory, ask_people, ask_time
 from machine.app.recall import recall
 from machine.text import shown_body
 from machine.learning import memory_use
+from machine.people import crm_fixes, person_birthday
 from timeutil import now
 from models import background_model, has_model
 from machine.search import ask as search_ask
 from machine.shared_graph import core as shared_graph
+from machine.store import review
 from machine import owner_name
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
@@ -45,8 +47,12 @@ from machine.app.graph_actions import related_noise
 from machine.sources import browser_history, coding_chats
 
 LOG = logging.getLogger('personal-assistant')
+ASKED = ask_joined.Joined()  # this service's questions under way
+UNSPACED = re.compile('[\u3040-\u30ff\u4e00-\u9fff]')  # Japanese and Chinese, with no spaces between words: three characters count as one
+TALK = 'chat_stretches'  # the flag for reading what was said around a chat's message that a search finds (search_ask_talk)
 AREAS = (None, 'work', 'personal')
 FOUND = 16          # messages the search brings back before the best SOURCES go in
+TYPED = 4           # messages beside those that only the question as they typed it finds (search_ask_typed)
 FOUND_IN_DAYS = 400  # keyword matches looked at for a question about a time, before only those days are kept
 PEOPLE = 8          # people with the name asked about that are weighed
 SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
@@ -66,6 +72,7 @@ MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
 MAYBE, NAMESAKES, MAYBE_REST = 5, 4, 6  # people someone asked about may be, those by last name alone, and other messages read with theirs
+NAMING, BY_NAMING = 4, 4  # messages that name what someone nobody knows is, and those right beside them in a chat (search_ask_naming)
 SIGN_ROWS, SIGNS_EACH, THEIRS_EACH = 40, 2, 3  # messages looked at for who that is; of each one, those that may show it and those about the subject
 WAITING = 8           # first answers whose mailbox search still runs, kept for the page to ask on
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
@@ -101,6 +108,12 @@ def name_words(name):
     """The whole words of a name, without accents and case, in any alphabet."""
     words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', str(name or ''))}
     return words if '@' not in str(name or '') and any(len(w) > 1 for w in words) else set()
+
+
+def names(asked, row):
+    """Whether a message's own words have each word of a name, with a short ending too (Milas). A chat's title is who it is with, no words of theirs."""
+    words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', f"{'' if ask_people.chat_of(row) else row['title'] or ''} {row['body'] or ''}")}
+    return bool(asked) and all(a in words or len(a) > 2 and any(w.startswith(a) and len(w) <= len(a) + 2 for w in words) for a in asked)
 
 
 def sender_name(meta):
@@ -173,7 +186,17 @@ class SearchAskApp:
         try:
             if args.get('more'):
                 return self.search_ask_more(args['more'])
-            return self.search_ask(args.get('query'), self.search_ask_area(args), args.get('plan'), args.get('before'), staged=args.get('staged') is True)
+            area, staged = self.search_ask_area(args), args.get('staged') is True
+            work = lambda over: self.search_ask(args.get('query'), area, args.get('plan'), args.get('before'), staged=staged, over=over)
+            found, joined = ASKED.run(ASKED.key(args.get('query'), id(self), area, args.get('plan'), args.get('before')), args.get('turn'), work, self.search_ask_waited)
+            if joined:
+                LOG.info('search ask joined the same question under way')
+            if joined and not staged and found.get('more'):  # the one under way came in two parts, and this page takes one
+                rest = self.search_ask_more(found['more'])
+                found = {k: v for k, v in found.items() if k != 'more'} if rest.get('same') and not found.get('looking') else {'none': True} if rest.get('same') else rest
+            return found
+        except ask_joined.Over:
+            return {'none': True}
         finally:
             asks.discard(request)
 
@@ -203,16 +226,17 @@ class SearchAskApp:
         return accounts if only is None else [a for a in accounts if a in only]
 
     def search_ask_keep(self, rows, area):
-        """Rows without the threads the review judged to be about the owner's own life, with Work (machine/todo_areas.py,
-        knowledge.held)."""
-        if area != 'work' or not rows:
+        """Rows without the threads the review judged to be the other side's: about the owner's own life with Work, with a client or
+        the team with Personal (machine/todo_areas.py, knowledge.held)."""
+        others = {'work': ('personal',), 'personal': ('client', 'internal')}.get(area)
+        if not others or not rows:
             return rows
         try:
             with self.store.connect() as db:
                 calls = {r[0]: r[1] for r in db.execute('SELECT thread,verdict FROM share_threads')}
         except sqlite3.OperationalError:
             calls = {}  # no Shared Graph here
-        return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) != 'personal']
+        return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) not in others]
 
     def search_ask_rows(self, question, area, days=None, hits=None, only=None):
         """The messages the palette's search finds for the question (by meaning and keywords where local embeddings run,
@@ -254,6 +278,18 @@ class SearchAskApp:
             overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
+
+    def search_ask_typed(self, question, plan, area, rows, days=None, only=None):
+        """The rows the search found for the question's subject and, in at most TYPED places of their own after them, what it finds only for the
+        question as they typed it or with the words the first turn gave in other languages: a subject taken too narrowly, or a message
+        in another language, is still found, and nothing the subject found gives way for it."""
+        about = plan.get('about') or ''
+        if not about:
+            return rows  # the question itself was searched
+        have = {r['id'] for r in rows}
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:  # side by side: the answer waits for them
+            more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
+        return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
         """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
@@ -361,13 +397,21 @@ class SearchAskApp:
         if not accounts:
             return []
         with self.store.connect() as db:
-            ids = [r[0] for r in db.execute(
-                "SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "
-                'AND deleted=0 AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?',
-                (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0] if days else '', min(now(), days[1] or now()) if days else now(), limit))]
+            until = min(now(), days[1] or now()) if days else now()
+            ids = newest.first_ids(db, accounts, graph.MESSAGE_KINDS, limit, after=days[0] if days else None, before=until + ' ')  # that moment too
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)
+
+    def search_ask_spoken(self, area):
+        """The languages the newest messages here are in ('Dutch'), so the first turn gives words for the subject in each. Told on
+        the Machine from small words, kept until tomorrow in memory only."""
+        accounts, today = sorted(self.search_ask_accounts(area)), now()[:10]
+        kept = self.__dict__.setdefault('_ask_spoken', {})
+        if kept.get(area, ('',))[0] != [today, accounts]:
+            rows = self.search_ask_recent(area, None, limit=languages.SAMPLE)
+            kept[area] = [today, accounts], languages.spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], _meta(r), r['title']))
+        return kept[area][1]
 
     def search_ask_newest(self, area, only, mine, said_by, days=None):
         """The newest messages of the connections a question is about, when it asks for nothing more: what came in, or
@@ -404,7 +448,9 @@ class SearchAskApp:
         their name (so "Andrea" is never "Andreas"), or it is one of their addresses."""
         words = name_words(name)
         found = []
-        for r in graph.find(db, name, 200, kinds=('person',)):
+        every = lambda name, node: set(graph.name_words(name, node)) | name_words(name)
+        among = name_starts.people(db, words, [name.lower(), 'email:' + name.lower()], every)
+        for r in graph.find(db, name, 200, kinds=('person',), among=among):
             info = json.loads(r['info'] or '{}')
             ids = {str(i).lower() for i in [r['id'], *(info.get('ids') or ())]}
             theirs = graph.name_words(r['name'], r['id'])
@@ -413,18 +459,8 @@ class SearchAskApp:
         return found[:PEOPLE * 4]
 
     def search_ask_person_ids(self, db, node, days, accounts, limit=PERSON_ROWS):
-        """Event ids of their messages (the Graph has them directly on it, not a guess), newest first, in the days."""
-        marks, kinds = ','.join('?' * len(accounts)), ','.join('?' * len(graph.MESSAGE_KINDS))
-        sql = (f'SELECT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND g.direct=1 AND g.probable=0 '
-               f'AND e.deleted=0 AND e.account_id IN ({marks}) AND e.kind IN ({kinds})')
-        args = [node, *accounts, *graph.MESSAGE_KINDS]
-        if days and days[0]:
-            sql += ' AND e.occurred_at>=?'
-            args.append(days[0])
-        if days and days[1]:
-            sql += ' AND e.occurred_at<?'
-            args.append(days[1])
-        return [r[0] for r in db.execute(sql + ' ORDER BY e.occurred_at DESC LIMIT ?', (*args, limit))]
+        """Event ids of their messages (the Graph has them directly on it, or they wrote it in a group; not a guess), newest first, in the days."""
+        return [i for i, _, _ in ask_people.ids(db, node, days, accounts, limit)]
 
     def search_ask_person_rows(self, node, words, ids, days, area, said_by, mine, limit=PERSON_ROWS, only=None, recent=()):
         """Their messages in the days (newest first): with said_by 'person' only the ones they wrote, with 'owner' only
@@ -434,7 +470,8 @@ class SearchAskApp:
         if not accounts:
             return []
         with self.store.connect() as db:
-            order = self.search_ask_person_ids(db, node, days, accounts, limit)
+            found = ask_people.ids(db, node, days, accounts, limit)
+        order, group = [i for i, _, _ in found], {i for i, _, direct in found if not direct}  # what they wrote in a group
         order += [r['id'] for r in recent if r['account_id'] in accounts and r['id'] not in order and self.search_ask_with(_meta(r), words, ids, mine)]
         if not order:
             return []
@@ -442,7 +479,7 @@ class SearchAskApp:
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         rows = self.search_ask_keep(rows, area)
         if said_by == 'person':
-            rows = [r for r in rows if self.search_ask_theirs(_meta(r), words, ids, mine)]
+            rows = [r for r in rows if r['id'] in group or self.search_ask_theirs(_meta(r), words, ids, mine)]
         elif said_by == 'owner':
             rows = [r for r in rows if mine(_meta(r))]
         return rows
@@ -454,7 +491,7 @@ class SearchAskApp:
         known = lambda field: any('email:' + a in ids or a in ids for _, a in graph.addresses(m.get(field)))
         if mine(m):
             return known('to') or known('cc')
-        if known('from') or str(m.get('sender_id') or '').lower() in ids:
+        if known('from') or ask_people.known_sender(m, ids):
             return True
         return not graph.addresses(m.get('from')) and graph.name_match(graph.name_words(sender_name(m)), words) == 'same'
 
@@ -465,7 +502,7 @@ class SearchAskApp:
         if mine(m):
             return False
         sender = graph.addresses(m.get('from'))[:1]
-        if sender and ('email:' + sender[0][1] in ids or sender[0][1] in ids):
+        if sender and ('email:' + sender[0][1] in ids or sender[0][1] in ids) or ask_people.known_sender(m, ids):
             return True
         said = search_ask._who({k: m.get(k) for k in ('sender_display', 'from')})
         if said and words and graph.name_match(graph.name_words(said), words):
@@ -473,7 +510,25 @@ class SearchAskApp:
         one_to_one = m.get('conversation_type') in ('dm', 'im') or str(m.get('chat_id') or '').endswith('@s.whatsapp.net')
         return one_to_one and not said
 
-    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=()):
+    def search_ask_about(self, people, about, area, days, only, said_by, mine, recent, vector=None, also='', **time):
+        """(rows, the ones beside theirs) for a question about a subject and these people ([(node, name words, ids)]): what they wrote that is
+        about it, just before it was named, and lately (ask_people.pick), best first. also: more words for the subject. time: pick's own words for the time it is about."""
+        accounts = self.search_ask_within(area, only)
+        if not accounts or not people:
+            return [], []
+        with self.store.connect() as db:
+            found = [ask_people.ids(db, node, days, accounts) for node, _, _ in people]
+        groups = [{i for i, _, direct in one if not direct} for one in found]
+
+        def wrote(row, who):
+            m, (_, words, ids) = _meta(row), people[who]
+            return mine(m) if said_by == 'owner' else said_by != 'person' or row['id'] in groups[who] or self.search_ask_theirs(m, words, ids, mine)
+        fresh = [[r for r in recent if r['account_id'] in accounts and self.search_ask_with(_meta(r), words, ids, mine)] for _, words, ids in people]
+        settings = embeddings.settings(self.config)
+        return ask_people.pick(self.store, list(zip(found, fresh)), ' '.join([about, *also]) if about else '', accounts, lambda rows: self.search_ask_keep(rows, area), wrote,
+                               search_ask.SCOPED_SOURCES, settings, vector.get() if vector and about and settings else None, days, **time)
+
+    def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None):
         """(rows, scope) for a question the first turn read: about a person, a time, their own mailbox or chat account,
         or several of these. (None, None) when it is about none: the search answers it as before. hits: as for
         search_ask_rows. listed: the connections the first turn could pick from."""
@@ -496,6 +551,7 @@ class SearchAskApp:
         if got and not only:  # not connected, or not in view: nothing to read
             return [], scope
         about = plan.get('about') or ''
+        timed = ask_time.on(self.config)
         web_in = browsers(self.config, self.search_ask_accounts(area)) if plan.get('web') and not got else []
         someone = plan.get('person') or plan.get('node') or plan.get('nodes')
         if web_in and not someone:  # about their own web searches or pages: those only
@@ -503,6 +559,12 @@ class SearchAskApp:
             scope.update(web=plan['web'], web_about=about, web_nomatch=nomatch, none=not rows)
             return rows, scope
         if not someone:
+            around = ask_time.around(plan, tz, today) if timed and about and not got else []
+            if around and not days:  # "for Christmas": what the search finds, and next to it what it finds in the weeks before
+                with self.store.connect() as db:
+                    telling = ask_time.telling(db, self.search_ask_within(area), *around[0])
+                rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), self.search_ask_rows(about, area, around[0]), self.search_ask_event_rows(telling, area))
+                return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.when(plan['day'], today) == plan['day'] else {}), 'none': not rows}
             if not days and not got:
                 return None, None
             if ago:  # all that came in since, whatever words it has
@@ -523,13 +585,18 @@ class SearchAskApp:
                     scope['nomatch'] = about
                     rows = self.search_ask_beyond(scope, rows, about and readable, area, only, lambda others: self.search_ask_rows(about, area, days, None, others))
                 rows = rows + browsing
+            if timed and days and not got:
+                with self.store.connect() as db:
+                    named = ask_time.naming(db, self.search_ask_within(area), plan['start'], plan['end'])
+                rows, scope['outside'] = self.search_ask_outside(rows, self.search_ask_event_rows(named, area), self.search_ask_rows(about, area) if about else [])
+                scope['none'] = not rows
             return rows, scope
         accounts = self.search_ask_within(area, only)
         if plan.get('called'):
             scope.update(called=plan['called'], labeled=plan.get('labeled') or '')
         recent = self.search_ask_recent(area, only, days)
         if plan.get('nodes'):  # several with the label asked about, or an organization's people: each one's messages
-            return self.search_ask_each(scope, plan, about, area, days, only, mine, recent)
+            return self.search_ask_each(scope, plan, about, area, days, only, mine, recent, vector)
         with self.store.connect() as db:
             if plan.get('node'):
                 row = graph.resolve(db, plan['node'])
@@ -541,8 +608,8 @@ class SearchAskApp:
             weighed = [((len(self.search_ask_person_ids(db, r['id'], days, accounts, 50)) if accounts else 0)
                         or sum(self.search_ask_with(_meta(m), words, ids, mine) for m in recent), r['strength'] or 0, n)
                        for n, (r, words, ids) in enumerate(people[:PEOPLE])]
-        if not people:
-            return self.search_ask_unknown(scope, question, about, area, days, hits, only, got and readable, mine, plan, recent)
+        if all(json.loads(r['info'] or '{}').get('lookalike') for r, _, _ in people):  # nobody, or only someone at an address that imitates another's
+            return self.search_ask_unknown(scope, question, about, area, days, hits, only, got and readable, mine, plan, recent, {i for _, _, ids in people for i in ids})
         weighed.sort(key=lambda w: (w[0] > 0, w[1]), reverse=True)
         row, words, ids = people[weighed[0][2]]
         scope['name'] = row['name'] or graph.handle_shown(row['id'])
@@ -558,8 +625,21 @@ class SearchAskApp:
             with self.store.connect() as db:
                 place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))}
             return sorted(rows, key=lambda r: place.get(r['id'], len(place))), any(r['id'] in place for r in rows)
-        rows, matched, none = theirs(only), False, False
-        if about and accounts:
+        rows, matched, none = [], False, False
+        around = []
+        if timed and plan.get('day') and not got:
+            with self.store.connect() as db:
+                around = ask_time.around(plan, tz, today, person_birthday.get(db, row['id'], crm_fixes.calling_code(self.config)))
+        if got or not (about or around):
+            rows = theirs(only)
+        else:
+            asked = lambda days, **time: self.search_ask_about([(row['id'], words, ids)], about, area, days, only, plan['said_by'], mine, recent, vector, plan.get('words') or (), **time)
+            rows, scope['beside'] = asked(days, windows=around)
+            if timed and days and plan.get('start'):
+                with self.store.connect() as db:
+                    named = ask_time.naming(db, accounts, plan['start'], plan['end'])
+                rows, scope['outside'] = self.search_ask_outside(rows, [], asked(None, named_ids=named, subject_only=True)[0])
+        if got and about and accounts:
             rows, matched = matching(rows, accounts)
             rows = rows[:search_ask.SCOPED_SOURCES]
         if got and about and not matched:
@@ -571,7 +651,7 @@ class SearchAskApp:
             scope.update(name='', node='', others=[], unknown=plan['person'], named={r['id']: sender_name(_meta(r)) for r in later}, none=False)
             return later, scope
         if rows:
-            rows = rows if about else spread(rows, search_ask.SCOPED_SOURCES)
+            rows = rows if about or around else self.search_ask_spread(rows, days, search_ask.SCOPED_SOURCES)
         elif days:
             scope['empty'] = True  # nothing in those days: their latest messages from another day
             rows = self.search_ask_person_rows(row['id'], words, ids, None, area, plan['said_by'], mine, 40, only, self.search_ask_recent(area, only))
@@ -580,6 +660,84 @@ class SearchAskApp:
         rows = rows[:search_ask.SCOPED_SOURCES - len(later)] + later
         scope['none'] = none or not rows
         return rows, scope
+
+    @staticmethod
+    def search_ask_spread(rows, days, limit):
+        """At most limit of someone's messages (newest first) for a question with no subject: over the days asked about; without days, half of
+        them the newest, as it may be about now."""
+        rows = [r for r in rows if not ask_people.says_nothing(r)] or rows
+        first = 0 if days else limit // 2
+        return rows[:first] + spread(rows[first:], limit - first)
+
+    @staticmethod
+    def search_ask_fused(*lists):
+        """Lists of messages as one, each one's best in turn."""
+        rows = {r['id']: r for one in lists for r in one}
+        return [rows[i] for i in ask_people.in_turn(*((1, [r['id'] for r in one]) for one in lists))]
+
+    @staticmethod
+    def search_ask_outside(rows, naming, best):
+        """(rows with a few from another time than the days asked about, those few's ids): the ones that name a day of those, then the best on the subject."""
+        have = {r['id'] for r in rows}
+        more = [r for r in naming if r['id'] not in have][:ask_time.OUTSIDE]
+        more += [r for r in best if r['id'] not in have | {m['id'] for m in more} and r['kind'] in graph.MESSAGE_KINDS][:ask_time.OUTSIDE]
+        return rows[:search_ask.SCOPED_SOURCES - len(more)] + more, [r['id'] for r in more]
+
+    def search_ask_talk(self, rows, area, words='', days=None):
+        """The rows with, for the best few of a chat, the messages right around each in it (ask_people.beside), marked `near`: a line that answers
+        seldom says what it answers, and the one that asked is what the search finds. words: the subject in the languages here, as chats are seldom in
+        the question's: what matches those goes in too, a place for each two, of the days asked about only (days: UTC bounds)."""
+        with self.store.connect() as db:
+            also = embeddings.fts_ids(db, self.search_ask_within(area), words, search_ask.SOURCES, kinds=list(graph.MESSAGE_KINDS), days=days) if words else []
+        known = {r['id']: r for r in [*self.search_ask_event_rows([i for i in also if i not in {r['id'] for r in rows}], area), *rows]}
+        rows = [known[i] for i in ask_people.in_turn((2, [r['id'] for r in rows]), (1, [i for i in also if i in known]))]
+        have = {r['id'] for r in rows}
+        anchors = [r for r in rows[:search_ask.SOURCES] if ask_people.chat_of(r)]
+        if not anchors:
+            return rows
+        with self.store.connect() as db:
+            near = [{**r, 'near': True} for r in ask_people.beside(db, lambda ids: self.search_ask_event_rows(ids, area), anchors, have) if not ask_people.says_nothing(r)]
+        out = []
+        for row in rows:  # each chat's own with the hit they stand around, in the order they were said
+            chat = ask_people.chat_of(row)
+            mine = [r for r in near if chat and ask_people.chat_of(r) == chat and abs(ask_people.apart(r, row)) <= ask_people.NEAR]
+            near = [r for r in near if r not in mine]
+            out += sorted([row, *mine], key=lambda r: r['occurred_at'])
+        return out
+
+    def search_ask_event_rows(self, ids, area):
+        """Those messages, in that order, that Ask may read."""
+        rows = {r['id']: r for r in self.search_ask_keep(self.store.events(self.search_ask_within(area), event_ids=ids, kinds=list(graph.MESSAGE_KINDS)), area)} if ids else {}
+        return [rows[i] for i in ids if i in rows]
+
+    def search_ask_accounts_held(self, rows, area, mine):
+        """The bank accounts in these messages that no answer may pass on, and those nothing confirms (machine/search/changed_accounts.py). What the same party
+        gave before is read from the Graph: their own messages, their organization's, and those of the domain theirs imitates."""
+        accounts, seen = self.search_ask_within(area), {}
+
+        def sender(db, m):
+            """(their id in the Graph or None, what it has of them)"""
+            address = next((a for _, a in graph.addresses(m.get('from'))), '')
+            if address not in seen:
+                node = graph.resolve(db, 'email:' + address) if address else None
+                seen[address] = (node['id'], json.loads(node['info'] or '{}')) if node else (None, {})
+            return seen[address]
+
+        def imitates(m):
+            with self.store.connect() as db:
+                return bool(sender(db, m)[1].get('lookalike'))
+
+        def party(row):
+            with self.store.connect() as db:
+                node, info = sender(db, _meta(row))
+                like = info.get('lookalike') or {}
+                nodes = ask_memory._on(db, [n for n in (node, info.get('org'), like.get('node'), like.get('domain') and 'org:' + like['domain']) if n])
+                found = {i: at for n in nodes[:PEOPLE * 4] for i, at, _ in ask_people.ids(db, n, None, accounts, changed_accounts.READ)}
+                named = sorted(changed_accounts.domain_words(next((a for _, a in graph.addresses(_meta(row).get('from'))), '').rsplit('@', 1)[-1]))
+                others = embeddings.fts_ids(db, accounts, ' '.join(named), FOUND * 2, kinds=list(graph.MESSAGE_KINDS)) if named else []  # who else goes by that name
+            theirs = sorted(found, key=found.get, reverse=True)[:changed_accounts.READ]
+            return self.search_ask_event_rows([*theirs, *(i for i in others if i not in found)], area)
+        return changed_accounts.unconfirmed(rows, _meta, mine, party, imitates, lambda r: shown_body(r['body'] or '')[0])
 
     def search_ask_labeled(self, plan, groups, question, area):
         """A plan whose person is said by what they are to the owner ("my accountant"), with who that is (machine/graph/labels.py):
@@ -600,7 +758,7 @@ class SearchAskApp:
             return {**plan, 'which': [r['name'] for r in found]}
         return {**plan, 'node': found[0]['id']} if len(found) == 1 and found[0]['kind'] == 'person' else {**plan, 'nodes': found}
 
-    def search_ask_each(self, scope, plan, about, area, days, only, mine, recent):
+    def search_ask_each(self, scope, plan, about, area, days, only, mine, recent, vector=None):
         """(rows, scope) for a question about several people, or an organization's: the newest of each one's messages in the
         days, those with the subject's words first, with the room shared between them (plan['nodes'], search_ask_labeled)."""
         rows, room = {}, max(1, search_ask.SCOPED_SOURCES // len(plan['nodes']))
@@ -608,14 +766,22 @@ class SearchAskApp:
         with self.store.connect() as db:
             place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about and accounts else {}
             people = [[r for p in one['people'] if (r := graph.resolve(db, p)) and r['kind'] in ('person', 'org')][:PEOPLE * 4] for one in plan['nodes']]
-        for one in people:
+        alone = about and not only and all(len(one) == 1 and one[0]['kind'] == 'person' for one in people)
+        if alone:  # which of them is meant shows in what each wrote about it, and lately
+            got, scope['beside'] = self.search_ask_about(
+                [(r['id'], graph.name_words(r['name'], r['id']), {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}) for (r,) in people],
+                about, area, days, only, plan['said_by'], mine, recent, vector, plan.get('words') or (),
+                windows=ask_time.around(plan, timeutil.local_tz(), self.search_ask_today()) if ask_time.on(self.config) else ())
+            rows = {m['id']: m for m in got}
+        for one in () if alone else people:
             theirs = {}
             for r in one:
                 ids = {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}
                 theirs.update((m['id'], m) for m in self.search_ask_person_rows(r['id'], graph.name_words(r['name'], r['id']) if r['kind'] == 'person' else [], ids,
                                                                               days, area, plan['said_by'], mine, 50, only, recent if r['kind'] == 'person' else ()))
             newest = sorted(theirs.values(), key=lambda m: m['occurred_at'], reverse=True)
-            rows.update((m['id'], m) for m in sorted(newest, key=lambda m: place.get(m['id'], len(place)))[:room])
+            newest = sorted(newest, key=lambda m: place.get(m['id'], len(place))) if about else self.search_ask_spread(newest, days, room)
+            rows.update((m['id'], m) for m in newest[:room])
         names = [n['name'] for n in plan['nodes']]
         scope.update(name=' and '.join(names), others=[], none=not rows, **({'node': plan['nodes'][0]['id']} if len(names) == 1 else {'each': names}))
         if not rows and days and not scope.get('connections'):
@@ -631,24 +797,27 @@ class SearchAskApp:
         return [r for r in recent if asked and r['id'] not in have and self.search_ask_in(r, lately) and not mine(_meta(r))
                 and asked <= name_words(sender_name(_meta(r))) and not self.search_ask_with(_meta(r), words, ids, mine)][:LATER]
 
-    def search_ask_unknown(self, scope, question, about, area, days, hits, only, readable, mine, plan, recent=()):
-        """(rows, scope) for a question about someone who isn't in the Graph: what the search finds, first what is from
-        someone with that name (scope['named']: their name on each of those). recent: the newest messages there in the
-        days, looked at for that name too, as words in a message seldom say who sent it. only, readable: the connections
-        it names; with a subject and nothing from them found there, the rest of the area in view too (search_ask_beyond)."""
+    def search_ask_unknown(self, scope, question, about, area, days, hits, only, readable, mine, plan, recent=(), imitating=frozenset()):
+        """(rows, scope) for a question about someone who isn't in the Graph, or about a child, a company or a project the first
+        turn took for a person: what the search finds for the whole question, the name in it too, first what is from someone with
+        that name (scope['named']: their name on each of those). recent: the newest messages there in the days, looked at for
+        that name too, as words in a message seldom say who sent it. scope['mentioned']: others' messages name them. only,
+        readable: the connections it names; with a subject and nothing from them found there, the rest of the area in view too
+        (search_ask_beyond). imitating: addresses that only look like theirs."""
         scope['unknown'], scope['relation'] = plan['person'] or '', bool(plan.get('relation'))
         scope['means'] = (plan.get('labels') or [''])[-1]
         asked = name_words(scope['unknown'])
 
         def theirs(rows):
-            return [r for r in rows if not mine(_meta(r)) and (asked <= name_words(sender_name(_meta(r))) if asked else
+            return [r for r in rows if not mine(_meta(r)) and not imitating & {a for _, a in graph.addresses(_meta(r).get('from'))[:1]} and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
-        rows = self.search_ask_rows(about or question, area, days, hits, only)
+        rows = self.search_ask_typed(question, plan, area, self.search_ask_rows(about or question, area, days, hits, only), days, only)
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
-            scope.update(named={}, none=False, weighed=have - {r['id'] for r in rows})  # weighed: read only to see who it is
-            return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
+            on = {r['id'] for r in rows if not about or any(names({w}, r) for w in name_words(about))}
+            scope.update(named={}, none=False, weighed=(have | {r['id'] for r in rows}) - on)  # weighed: read only to see who it is
+            return self.search_ask_naming(scope, plan, about, area, days, only, shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], rows), scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
             scope['newest'] = bool(latest and not days)
@@ -661,8 +830,41 @@ class SearchAskApp:
             have = {r['id'] for r in rows}
             rows = [r for r in theirs(recent)[:search_ask.SOURCES] if r['id'] not in have] + rows
         scope['named'] = {r['id']: sender_name(_meta(r)) for r in theirs(rows)}
+        scope['mentioned'] = any(names(asked, r) for r in rows if r['id'] not in scope['named'])
         scope.setdefault('none', not rows)
+        if scope['relation'] and not scope['named']:
+            rows = self.search_ask_naming(scope, plan, about, area, days, only, rows, rows)
         return rows, scope
+
+    def search_ask_naming(self, scope, plan, about, area, days, only, rows, searched=()):
+        """The rows with the messages that have a word for what someone nobody knows is (plan['signs']: "roofer", in the question's language and in
+        English), at most NAMING of them, and what was said right beside those in the same chat: the only ones the answer may pass
+        something on from (scope['naming'], scope['by_naming']: their ids; machine/search/passed_on.py). Bulk mail is none. searched: what the
+        search found for the question, which counts when none has such a word: it may say it in another language, for the turn to judge."""
+        accounts, signs = self.search_ask_within(area, only), [w for s in (*(plan.get('signs') or ()), scope['means']) for w in [name_words(s)] if w]
+        if not accounts or not signs:
+            return rows
+        words = ' '.join([about, *(plan.get('words') or ())]).strip()
+        with self.store.connect() as db:
+            found = embeddings.fts_ids(db, accounts, ' '.join(w for s in signs for w in s), SIGN_ROWS, kinds=list(graph.MESSAGE_KINDS))
+            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, words, FOUND_IN_DAYS))} if words else {}
+        have = {r['id']: r for r in rows}
+        naming = [r for r in {**{r['id']: r for r in self.search_ask_event_rows(found, area)}, **have}.values()
+                  if r['kind'] in graph.MESSAGE_KINDS and any(names(s, r) for s in signs) and not related_noise(r) and (not days or self.search_ask_in(r, days))]
+        naming.sort(key=lambda r: r['occurred_at'], reverse=True)
+        naming.sort(key=lambda r: r['id'] not in place)  # about the subject first, then the newest
+        chats = [r for r in naming[:NAMING] if ask_people.chat_of(r)]
+        naming = (naming or [r for r in searched if r['kind'] in graph.MESSAGE_KINDS and not related_noise(r)])[:NAMING]
+        with self.store.connect() as db:
+            beside = [r for r in ask_people.beside(db, lambda ids: self.search_ask_event_rows(ids, area), chats, {r['id'] for r in naming})
+                      if not ask_people.says_nothing(r)][:BY_NAMING]
+        scope.update(naming=[r['id'] for r in naming], by_naming=[r['id'] for r in beside])
+        more = {r['id'] for r in [*naming, *beside]} - set(have)
+        if more:
+            scope['none'] = False
+        if 'weighed' in scope:
+            scope['weighed'] |= {i for i in more if i not in place}
+        return rows + [r for r in naming if r['id'] not in have] + [{**r, 'near': True} for r in beside if r['id'] not in have]
 
     def search_ask_maybe(self, plan, about, area, days, only, mine):
         """([{'id', 'name', 'ids', 'label', 'namesake'}], rows): who a relation nobody has a label for may be, for the answer's turn to weigh, and
@@ -732,19 +934,28 @@ class SearchAskApp:
         model = '/'.join(swap) if swap else None
         return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
+    def search_ask_waited(self, found, pages):
+        """The rest of this answer is given as often as pages wait for it (ask_joined.py)."""
+        waiting, token = self.__dict__.setdefault('_ask_rest', {}), found.get('more')
+        if pages > 1 and token in waiting:
+            waiting[token] = *waiting[token][:2], pages
+
     def search_ask_more(self, token):
         """The rest of an answer search_ask gave in two parts (staged): the answer with what the mailboxes had, or {'same': True}
         when that adds nothing to the one shown."""
-        rest = self.__dict__.setdefault('_ask_rest', {}).pop(str(token), None)
+        waiting = self.__dict__.setdefault('_ask_rest', {})
+        rest = waiting.pop(str(token), None)
+        if rest and rest[2] > 1:  # another page waits for the same
+            waiting[str(token)] = *rest[:2], rest[2] - 1
         return rest[0]() if rest else {'same': True}
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False):
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
-        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). Never sends, drafts
+        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). over: raises when nobody waits for it any more (ask_joined.py). Never sends, drafts
         or makes a to-do."""
         from machine.help import chat as help_chat
         import model_service
@@ -753,7 +964,7 @@ class SearchAskApp:
             return {'off': True}
         question = search_ask.clean_question(question)
         before = search_ask.earlier(before)
-        if len(question.split()) < 2 and not (before and question):
+        if len(question.split()) + len(UNSPACED.findall(question)) // 3 < 2 and not (before and question):
             return {'none': True}
         if stand_in:
             run = plan_run = lambda text: stand_in(self.config, text)
@@ -767,11 +978,13 @@ class SearchAskApp:
         read = search_ask.given_plan(plan, today)
         counted = False
         listed = ask_connections.listed(self, area) if read is None else []
+        settings = embeddings.settings(self.config)
+        vector = ask_people.QuestionVector(self.store, settings, question) if settings else None  # it comes while the first turn runs
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
         try:
             if read is None:
                 groups = self.search_ask_labels(question)
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups])
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), self.search_ask_spoken(area))
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -783,14 +996,22 @@ class SearchAskApp:
                 return {'answer': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': []}
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('planned', error)
+        over()
         try:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
             hits = {}
             with compare_orders.question(embeddings.settings(self.config)) as orders:
-                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before) if read else (None, None)
+                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
                 if scope is None:
                     rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
+                if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown', 'ago'}):
+                    asked = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None
+                    rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]), asked)
+                    if late := [r['id'] for r in rows if asked and r.get('near') and not self.search_ask_in(r, asked)]:
+                        scope['outside'] = [*(scope.get('outside') or ()), *late]
+                if scope is None:
+                    rows = self.search_ask_typed(question, read or {}, area, rows)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}
@@ -805,9 +1026,11 @@ class SearchAskApp:
             # what the Machine keeps that matches it: on the question's records, or on what the search found for it
             if not (scope and (scope.get('connections') or scope.get('web'))):  # one about their own mailbox or browsing is answered from it alone
                 about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
-                                           [r['id'] for r in rows or ()])
+                                           [r['id'] for r in rows or ()], vector)
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
-            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
+            over()
+            held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
+            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
         except BaseException as error:
@@ -833,7 +1056,8 @@ class SearchAskApp:
                         if more:
                             scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                         rows = more + list(rows or [])
-                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
+                        held, first_known = self.search_ask_accounts_held(rows, area, mine)
+                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=True, mine=mine,
                                             memory=kept, kept=tags, before=before, refers=refers)
                         if found:
                             found.pop('short', None)
@@ -859,10 +1083,10 @@ class SearchAskApp:
             if gone:
                 gone[1]()  # its search stops: nobody waits for it
         if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
-            waiting[token] = finish, let_go
+            waiting[token] = ask_joined.Once(finish), let_go, 1
             return {'looking': True, 'more': token}
         shown = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
-        waiting[token] = lambda: finish(shown), let_go
+        waiting[token] = ask_joined.Once(lambda: finish(shown)), let_go, 1
         return {**shown, 'more': token}
 
     @staticmethod
@@ -876,6 +1100,7 @@ class SearchAskApp:
         a whole, all of those; with a subject, or found by words or meaning only, just the ones its turn said are about the
         question ('about'), so a page never lists what only shares a word with it. Without 'messages' when the turn didn't say: the
         page's own search stays."""
+        subject_of = 'beside' in (scope or {})  # about someone and a subject: what is about it, or else their newest
         about, who, found = found.get('about'), found.get('who'), {k: v for k, v in found.items() if k not in ('about', 'who')}
         maybe = (scope or {}).get('maybe') or ()
         if maybe and about and not (who and who['may']):  # it is none of them: what they wrote is no result
@@ -891,6 +1116,8 @@ class SearchAskApp:
         if searched:
             only = {*about, *((scope or {}).get('named') or ())}
             rows = [r for r in rows or () if r['id'] in only]
+        elif subject_of:
+            rows = [r for r in rows or () if r['id'] in about] if about else [r for r in rows or () if r['id'] not in scope['beside']]
         return {**found, 'messages': self.search_ask_rest(found, rows, scope or {}, mine)}
 
     @staticmethod

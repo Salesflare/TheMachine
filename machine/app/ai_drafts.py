@@ -3,7 +3,7 @@ import datetime as dt
 import json
 import logging
 
-import ai_access
+from machine import ai_access
 import i18n
 import next_actions
 from machine import talk_live

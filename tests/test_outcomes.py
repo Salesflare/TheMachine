@@ -123,7 +123,7 @@ class Outcomes(unittest.TestCase):
         def chat():
             with self.store.connect() as db:
                 return json.dumps(self.app().card_chat_service(db, self.sid), ensure_ascii=False)
-        self.assertIn('Waiting for the result: ' + RESULT, chat())
+        self.assertIn('Waiting for the result', chat())
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.sid,))
         self.assertNotIn('Waiting for the result', chat())
@@ -135,8 +135,14 @@ class Outcomes(unittest.TestCase):
         self.assertEqual((row['status'], outcome['state'], outcome['waiting_on']), ('prepared', 'waiting', RESULT))  # no name on a plain send: it waits on the result itself
         self.assertTrue(outcome['until'])
         self.assertTrue(outcomes.waits_for_result(row))
-        with self.store.connect() as db:  # its chat says what it waits for
-            self.assertIn('Waiting for the result: ' + RESULT, json.dumps(self.app().card_chat_service(db, self.sid), ensure_ascii=False))
+        # Its chat says so. The sentence itself is over the message box, from the same outcome: not in the chat a second
+        # time, unless what is said there is only who it waits on.
+        with self.store.connect() as db:
+            lines = lambda: [i['text'] for i in self.app().card_chat_service(db, self.sid)[0] if 'Waiting for' in str(i.get('text'))]
+            self.assertEqual(lines(), ['Waiting for the result'])
+            db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (json.dumps({**outcome, 'waiting_on': 'Sam'}), self.sid))
+            self.assertEqual(lines(), ['Waiting for the result: ' + RESULT])
+            db.execute('UPDATE suggestions SET outcome=? WHERE id=?', (row['outcome'], self.sid))
         # Stalled: back as Still waiting, with a nudge one tap away in its chat
         with self.store.connect() as db, patch_everywhere(timeutil, 'now', return_value='2026-12-01T09:00:00+00:00'):
             self.assertEqual(return_waiting(db), 1)

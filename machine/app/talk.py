@@ -12,7 +12,7 @@ import time
 import uuid
 from types import SimpleNamespace
 
-import ai_access
+from machine import ai_access
 from machine.sending import doc_writes
 from machine.sources import enrichment
 from machine.graph import core as graph, labels

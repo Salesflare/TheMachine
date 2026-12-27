@@ -359,14 +359,15 @@ _FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_ABOUT_NO_PERSON 
 _PRIVATE_NOTE = ("SELECT 1 FROM facts f JOIN decisions d ON d.id=f.decision_id WHERE f.side='personal' AND d.source IN ('telegram','dashboard') "
                  'AND d.created_at>=? LIMIT 1')
 _TAUGHT_SINCE = {form: f'SELECT * FROM facts WHERE removed_at IS NULL AND created_at>=? {only} ORDER BY created_at DESC LIMIT 40' for form, only in _FACT_FORMS.items()}
-_TAUGHT_FACTS = {form: f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {only} ORDER BY created_at DESC LIMIT ?" for form, only in _FACT_FORMS.items()}
+_TAUGHT_FACTS = {form: f"SELECT * FROM facts WHERE removed_at IS NULL AND kind='fact' {only} ORDER BY created_at DESC LIMIT ?" for form, only in _FACT_FORMS.items()}
 
 
 def _not_private(rows):
     """Without the facts that read as someone's private life (machine/private_life.py): one that names a person the Graph
-    doesn't know is tied to nobody, so _ABOUT_NO_PERSON can't tell."""
+    doesn't know is tied to nobody, so _ABOUT_NO_PERSON can't tell. One marked Work or read as not private
+    (facts.not_private) isn't judged by its words."""
     from machine.private_life import reads_private
-    return [r for r in rows if not reads_private(r['text'])]
+    return [r for r in rows if r.get('not_private') or r.get('side') == 'work' or not reads_private(r['text'])]
 
 
 def _fact_form(db):

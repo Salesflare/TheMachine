@@ -1,4 +1,4 @@
-"""Hand to Claude Code / Hand to Codex where the CLI isn't the owner's own computer (agent_jobs.py, docs/agents.md).
+"""Hand to Claude Code / Hand to Codex where the CLI isn't the owner's own computer (machine/agents/jobs.py, docs/agents.md).
 
 - Claude (`remote`): the brief goes as a message to the owner's own Claude Code session, `claude -p <message> --cloud
   <session id>`. That session runs on their paired computer or in Anthropic's cloud, under their own Claude sign-in.
@@ -31,7 +31,7 @@ import subprocess
 import threading
 import time
 
-import agent_jobs as aj
+from machine.agents import jobs as aj
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 import timeutil

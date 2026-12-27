@@ -71,7 +71,7 @@ class Lists(unittest.TestCase):
         self.assertEqual(unaccounted('preparation', ('read', 'brand_new_tool')), ['brand_new_tool'])
 
     def test_each_kind_is_looked_at(self):
-        self.assertEqual(set(INSTEAD) | {'once'}, set(kinds.KINDS))  # once: one call with everything in it, no tools there either
+        self.assertEqual(set(INSTEAD) | {'once', *kinds.ALWAYS}, set(kinds.KINDS))  # once: one call with everything in it, no tools there either. ALWAYS: OpenClaw never had these
 
     def test_what_a_kind_names_is_there(self):
         """A name in a kind that no module has would only be words to the model; and nothing is both ours and missing."""

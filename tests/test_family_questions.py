@@ -16,7 +16,7 @@ from machine.fleet import family_questions
 from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 from machine.fleet import network
 from machine import timing
 from machine.sources import verified_sender

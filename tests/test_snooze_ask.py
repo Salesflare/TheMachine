@@ -12,7 +12,7 @@ import unittest
 from contextlib import closing
 from unittest.mock import Mock, patch
 import dashboard_parts
-import message_seal
+from machine import message_seal
 import timeutil
 from machine.store.cards import wait_until
 from seams import patch_everywhere  # noqa: E402

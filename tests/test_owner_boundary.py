@@ -373,7 +373,7 @@ class OwnerBoundary(unittest.TestCase):
         # included) would escape the sorted-lists check above and the review that file gets.
         root = Path(a.__file__).parent
         # Lists named *_ACTIONS that are not about who may call an action
-        other = {('preparation_state.py', 'FINISH_ACTIONS'),  # what a continuation may always save
+        other = {('machine/runs/preparation_state.py', 'FINISH_ACTIONS'),  # what a continuation may always save
                  ('machine/talk_live.py', 'TODO_ACTIONS')}  # the to-do buttons Talk live can press, each still an owner action
         found, seen, checked = [], set(), 0
         for path in sorted(root.rglob('*.py')):

@@ -37,7 +37,10 @@ EXEC = {'type': 'function', 'name': 'exec', 'description': 'Run a shell command 
         'parameters': {'type': 'object', 'required': ['command'], 'properties': {'command': {'type': 'string'}}}}
 
 
-def load(root):
+def load(root, also=()):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import fence  # this checkout's, also for an older root
+    fence.close(also)
     sys.path.insert(0, str(root))
     sys.path.insert(0, str(root / 'tests'))
     spec = importlib.util.spec_from_file_location('review_batch_run', root / 'evals/review-batch/run.py')
@@ -287,7 +290,7 @@ def main():
     p.add_argument('--backfill', action='store_true', help='the older Notion pages in as history (the third arm)')
     a = p.parse_args()
     root = Path(a.root).resolve()
-    rb, A = load(root)
+    rb, A = load(root, [a.embeddings] if a.embeddings else ())
     from seams import patch_everywhere
     machine = json.loads((HERE / 'cases.json').read_text())
     want = set(filter(None, a.todos.split(',')))

@@ -3,14 +3,14 @@ import json
 import logging
 import re
 
-import ai_access
+from machine import ai_access
 from machine.ai import meetings as ai_meetings
 from machine.search import attachment_passages
 from machine.search import embeddings
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
-import message_seal
+from machine import message_seal
 from machine.search import passages
 from machine.shared_graph import core as shared_graph
 import timeutil
@@ -458,6 +458,8 @@ def search(app, connection, args, limit, untrusted):
             vector = embeddings.embed(settings, [embeddings.QUERY_PREFIX + query], timeout=timeout)[0]
         except embeddings.EmbeddingError:
             logging.getLogger('personal-assistant').info('connected AI search by meaning did not complete')
+        if vector:
+            embeddings.wait_for_index(app.store.connect, settings)  # before the database is held for the whole search
         _, result = snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, settings, vector, False, scans)
     accounts, order, note, rows, found, files, carriers, covered, person, filters = result
     seen = {r['id'] for r in rows}

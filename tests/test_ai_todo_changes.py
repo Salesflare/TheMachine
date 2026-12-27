@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import ai_access
+from machine import ai_access
 import timeutil
 from seams import patch_everywhere
 from test_ai_access import Base

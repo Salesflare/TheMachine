@@ -46,6 +46,7 @@
 .summary-proposal{margin:10px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px}.summary-proposal>p{margin:0;white-space:normal}.summary-proposal .summary-lines{color:var(--muted)}.summary-proposal .role-row{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
 .summary-form{margin:8px 0 0}.summary-form textarea{display:block;width:100%;box-sizing:border-box;min-height:7.5em;margin:0;padding:8px 12px;font:inherit;line-height:1.5;resize:vertical;field-sizing:content}.summary-form .role-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.summary-form .field-error{color:var(--orange)}
 .detail-section{margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--border)}.detail-section>h4{margin:0 0 4px;font-size:var(--fs-sm);font-weight:var(--fw-strong);color:var(--faint);letter-spacing:.01em}
+.near-row{padding:5px 0;font-size:var(--fs-md);line-height:1.45;overflow-wrap:anywhere}.near-row .sub{display:block;margin-top:2px;color:var(--faint);font-size:var(--fs-sm)}.near-note{margin:var(--sp-1) 0 0}
 .detail-section .graph-links{margin-top:6px}.detail-section .relations .relation{margin-top:2px}
 /*@eager*/
 .bounce-note{display:inline-block;margin-left:6px;font-size:var(--fs-xs);font-weight:500;color:var(--amber);white-space:nowrap}
@@ -57,11 +58,14 @@
 .kv .v .sub{display:block;margin-top:2px;color:var(--faint);font-size:var(--fs-sm);overflow-wrap:anywhere}.kv .v .sub .role-why{color:inherit}
 .kv>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-1)}.kv>.acts button{margin:0;padding:3px var(--sp-2);min-height:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap}
 .kv>.acts button:last-child,.graph-known-head .known-add{padding-inline-end:0;border-inline-end:0}
+.kv-role{align-items:baseline}.kv-role:has([data-role-tap])>.acts{grid-column:2;justify-content:flex-start;gap:var(--sp-2);margin-top:var(--sp-1)}
+.kv-role>.acts button[data-role-tap]{min-height:28px;padding:0 12px;border:1px solid var(--border-strong);border-radius:999px}
 @media (max-width:480px){
  /* Keep the value in its column and give long or multiple actions their own line. */
  .kv:has(.acts>:nth-child(2)),.kv-under:has(.acts){grid-template-columns:5.2rem minmax(0,1fr)}
  .kv:has(.acts>:nth-child(2))>.acts,.kv-under>.acts{grid-column:2}
  .kv-under>.acts button{white-space:normal;text-align:end}
+ .kv-role>.acts button[data-role-tap]{min-height:40px;padding:0 10px}
 }
 .person-page .joined{margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}.person-page .joined summary{cursor:pointer;color:var(--faint)}
 .person-page .same-ask{margin-top:18px}.person-page .person-bio{margin:10px 0 0;color:var(--muted)}.person-page .person-career{margin:6px 0 0;color:var(--muted)}.org-specialties{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.org-specialties .chip{white-space:normal}
@@ -148,6 +152,7 @@ body.m-person-trail #page-head{display:none}
 #people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}  /* no crumb to show a long name whole: it wraps */
 @media(max-width:560px){#people-view .person-crumbs+.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}
 /* Known about them: plain lines, each with a small menu (Edit, Not about them, Remove), and Add in the head. */
+.known-rules{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);color:var(--faint)}
 .graph-known{list-style:none;margin:0;padding:0}
 .graph-known li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--border);font-size:var(--fs-sm);line-height:1.45}
 .graph-known .fact-meta{display:block;color:var(--faint);font-size:var(--fs-xs);margin-top:2px}.graph-known li:first-child{border-top:0}.graph-known li>span{flex:1;min-width:0;overflow-wrap:anywhere;padding-top:4px}

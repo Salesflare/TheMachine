@@ -238,10 +238,17 @@ class Context(unittest.TestCase):
     def test_a_press_while_a_part_is_read_ahead_waits_for_that_one(self):
         reading, go = threading.Event(), threading.Event()
         read = self.app.related_lines
-        self.app.related_lines = lambda sid: (reading.set(), go.wait(10), read(sid))[-1]
+        self.app.related_lines = lambda sid: (reading.set(), go.wait(25), read(sid))[-1]
         ahead = threading.Thread(target=self.app.make_ready, args=(self.sid,))
         ahead.start(); self.assertTrue(reading.wait(20))
-        threading.Timer(0.3, go.set).start()
+        entry = self.app._ready()['kept'][self.sid]
+
+        def once_pressed():   # not after a fixed time: on a busy computer the press may come later than that
+            end = time.monotonic() + 20
+            while not entry['pressed'] and time.monotonic() < end:
+                time.sleep(0.005)
+            go.set()
+        threading.Thread(target=once_pressed).start()
         self.assertIn('RELATED', self.press())
         ahead.join(20)
         self.assertEqual(self.reads, [self.sid], 'read once')

@@ -305,7 +305,7 @@ def main():
         route.Route.checked = lambda way: True  # in this program only: the relay's address is none the engine knows
     service = run.Service()
     (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(run.ROOT)}))
-    A = rb.load_app()
+    A = rb.load_app(fenced=False)  # it starts a Gateway and the engine, in the home set above
     proc = run.gateway(a, work)[0] if a.arm == 'openclaw' else None
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []

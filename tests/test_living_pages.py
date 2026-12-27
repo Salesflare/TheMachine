@@ -166,7 +166,7 @@ class Living(unittest.TestCase):
         got = self.say(node, 'what is the best CRM?', dict(ops=[], cannot=dict(why='chat')))
         self.assertEqual((got['done'], got['cannot']['why']), ([], 'chat'))
         self.assertEqual(self.say(node, 'payments', dict(cannot=dict(why='connect', what='stripe')))['cannot'], dict(why='connect', service='stripe', name='Stripe'))
-        self.assertEqual(self.say(node, 'my Salesforce deals', dict(ops=[FIND]))['cannot']['service'], 'salesforce')  # named, and nothing in the messages
+        self.assertEqual(self.say(node, 'my Salesforce deals', dict(ops=[FIND]))['page']['blocks'][-1]['service'], 'salesforce')  # named, and nothing in the messages
         self.assertEqual(self.say(node, 'x', dict(cannot=dict(why='connect', what='nothing-like-it')))['cannot'], dict(why='data'))
 
     def test_a_question_back_is_answered_by_the_next_sentence(self):
@@ -213,24 +213,33 @@ class Living(unittest.TestCase):
     # --- tables from messages ---
 
     def test_a_table_from_messages_never_from_visited_pages(self):
-        self.mail(1)
+        self.mail(1, body='Our price is $3,200, and the first plan by 8 May 2027')
         self.mail(2, 'Quote from Fern', 'We ask $3,850')
         self.mail(3, 'Garden quote ideas', 'https://garden.example', kind='browser.visit', account='browser')
         got = self.say(self.new(), 'compare the garden quotes', dict(ops=[dict(op='rename', title='Garden'), FIND]))
         [table] = got['page']['blocks']
         self.assertEqual((table['columns'], table['rows']), (QUOTES['columns'], [['Oak', '$3,200', '2027-05-08'], ['Fern', '$3,850', '']]))
         self.assertNotIn('garden.example', self.asked[1])
+        self.found = dict(QUOTES, rows=QUOTES['rows'][:1], sources=[1])
+        got = self.say(self.new(), 'compare the garden quotes', dict(ops=[FIND]))
+        self.assertEqual(got['page']['blocks'][0]['read']['n'], 1)  # what its rows rest on, not the two it looked at
+        self.found = dict(QUOTES, rows=[['Oak', '$3,900', '2027-06-08'], ['Fern 7', '$3,850', None]])  # numbers no message has are not shown
+        got = self.say(self.new(), 'compare the garden quotes', dict(ops=[FIND]))
+        self.assertEqual(got['page']['blocks'][0]['rows'], [['Oak', '', '']])
         self.assertEqual({m['title'] for m in got['page']['messages']}, {'Quote from Oak', 'Quote from Fern'})
 
     def test_no_messages_no_table_and_no_page_about_it(self):
         node = self.new()
         got = self.say(node, 'compare the garden quotes', dict(ops=[dict(op='rename', title='Garden'), FIND]))
-        self.assertEqual((got['done'], got['cannot'], got['page']['title']), ([], dict(why='data', what='Garden quotes'), ''))
+        self.assertEqual((got['cannot'], got['page']['title'], got['page']['work']), (None, 'Garden', None))
+        self.assertEqual([(b['missing'], b['rows']) for b in got['page']['blocks']], [('Garden quotes', [])])  # the page says what it couldn't find
         self.assertEqual(len(self.asked), 1)
         self.mail(1)
         self.found = dict(missing=True)
-        self.assertEqual(self.say(node, 'compare', dict(ops=[FIND]))['cannot']['why'], 'data')
-        self.assertEqual(self.act('list')['items'], [])
+        got = self.act('go', id=node)  # Look again: the messages there are now, and still nothing
+        self.assertEqual((len(self.asked), got['page']['blocks'][0]['missing']), (2, 'Garden quotes'))
+        self.found = dict(QUOTES, sources=[1])
+        self.assertEqual(len(self.act('go', id=node)['page']['blocks'][0]['rows']), 2)
 
     def test_a_named_app_is_read_and_two_rows_of_one_name_both_stay(self):
         self.mail(1, 'Lunch?', 'Are you in on Friday')
@@ -245,7 +254,7 @@ class Living(unittest.TestCase):
         self.assertEqual(self.blocks(got['page']['id'])[0]['rows'], [['Oak', 'a'], ['Oak', 'mine'], ['Oak', 'c']])
 
     def test_sorted_in_code_newest_first_or_soonest_first(self):
-        self.mail(1)
+        self.mail(1, body='a 2026-11-02 $900, c 2026-11-09 10:00 $1,200, d 2026-11-14 $80')
         self.found = dict(title='Open', columns=['What', 'Date', 'Price'], sources=[1],
                           rows=[['a', '2026-11-02', '$900'], ['b', '', ''], ['c', 'Sent 2026-11-09 10:00', '$1,200'], ['d', '2026-11-14', '$80']])
         node = self.new()
@@ -294,13 +303,15 @@ class Living(unittest.TestCase):
         node = self.new()
         self.say(node, 'customers who complained', dict(ops=[FIND]))
         self.say(node, 'with name and date', dict(ops=[FIND]))
-        self.assertIn('BEFORE [{"said": "customers who complained"', self.asked[1])
+        self.assertIn('"missing": "Garden quotes"', self.asked[1])
 
     def test_a_table_that_finds_nothing_leaves_the_one_it_was_to_replace(self):
         node, key = self.quotes()
         self.found = dict(missing=True)
         got = self.say(node, 'only the cheap ones', dict(ops=[dict(op='remove', key=key), FIND]))
-        self.assertEqual((got['done'], got['cannot']['why'], len(self.blocks(node))), ([], 'data', 1))
+        self.assertEqual([(bool(b['rows']), b.get('missing') or '') for b in got['page']['blocks']], [(True, ''), (False, 'Garden quotes')])
+        got = self.say(node, 'only the very cheap ones', dict(ops=[dict(op='set', key=key, find='the cheapest')]))
+        self.assertEqual((len(got['page']['blocks'][0]['rows']), got['page']['blocks'][0]['find']), (2, True))  # what it showed stays
 
     def test_titles_in_sentence_case_with_names_as_they_are(self):
         self.mail(1, 'Customer Complaints', 'We met Kestrel Energy and they were unhappy')
@@ -328,7 +339,7 @@ class Living(unittest.TestCase):
         self.assertEqual(self.asked, [])
         with patch.object(embeddings, 'related', side_effect=AssertionError):  # a service named but not connected: Connect, nothing that is like it
             self.found, got = dict(missing=True), self.say(self.new(), 'our Stripe payments', dict(ops=[dict(FIND, find='Stripe payments', terms=['quote'])]))
-            self.assertEqual(got['cannot']['why'], 'connect')
+            self.assertEqual(got['page']['wants']['why'], 'connect')
         self.found = dict(QUOTES, sources=[1])
         self.asked.clear()
         with patch.object(embeddings, 'related', side_effect=embeddings.EmbeddingError('timeout')):
@@ -343,30 +354,24 @@ class Living(unittest.TestCase):
         self.asked.clear()
         return node, self.blocks(node)[0]['key']
 
-    def test_read_again_when_its_messages_change_and_corrections_stay(self):
+    def test_read_again_when_opened_a_day_later_and_corrections_stay(self):
         node, key = self.quotes()
         self.act('shape', id=node, ops=[dict(op='set', key=key, cell=['Oak', 'Price'], value='$3,000')])
-        self.app.living_tick('')
-        self.assertEqual(self.asked, [])
         self.mail(4, 'Re: Quote', 'Make that $3,500', thread=2)
         self.found = dict(QUOTES, rows=[['Oak', '$3,200', ''], ['Fern', '$3,500', '']], columns=['Company', 'Cost', 'Plan'])
+        self.act('read', id=node)
+        self.assertEqual(self.asked, [])  # not a day old
+        self.clock.move(hours=25)
         self.app.living_tick('')
-        self.assertEqual(self.asked, [])  # not before ten quiet minutes
-        self.clock.move(minutes=11)
-        self.app.living_tick('')
-        self.app.living_tick('')
+        self.assertEqual(self.asked, [])  # never for a page nobody opens
+        self.act('read', id=node)
+        self.act('read', id=node)
         self.assertEqual(len(self.asked), 1)
         [table] = self.blocks(node)
         self.assertEqual((table['columns'][1], table['rows']), ('Price', [['Oak', '$3,000', ''], ['Fern', '$3,500', '']]))
-
-    def test_no_more_than_four_times_a_day(self):
-        node, _ = self.quotes()
-        for i in range(6):
-            self.mail(10 + i, f'Another quote {i}')
-            self.app.living_tick('')
-            self.clock.move(minutes=11)
-            self.app.living_tick('')
-        self.assertEqual(len(self.asked), living_pages.CAP)
+        self.clock.move(hours=25)
+        self.act('read', id=node)  # nothing came in since
+        self.assertEqual(len(self.asked), 1)
 
     def test_a_table_goes_with_its_messages(self):
         node, _ = self.quotes()
@@ -391,8 +396,8 @@ class Living(unittest.TestCase):
         self.replies = [dict(ops=[FIND])]
         self.app.page_request_action('page_request', dict(request='The garden quotes'), False)
         [page] = self.act('list')['items']
-        self.assertEqual(page['name'], 'The garden quotes')
-        self.assertEqual(self.act('read', id=page['id'])['page']['wants']['why'], 'data')
+        self.assertEqual(page['name'], 'Garden quotes')
+        self.assertEqual(self.act('read', id=page['id'])['page']['blocks'][0]['missing'], 'Garden quotes')
         self.app.living_tick('')
         self.assertEqual(len(self.asked), 1)
 

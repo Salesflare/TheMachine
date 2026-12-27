@@ -546,7 +546,7 @@ class PhoneApp(unittest.TestCase):
             phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
         lines = sorted(str(e['metadata'].get('account_line')) for e in self.store.events([ACCOUNT['id']]))
         self.assertEqual(lines, ['None', 'sam@example.com'])
-        import message_seal
+        from machine import message_seal
         self.assertNotIn('account_line', message_seal.PLAIN_METADATA)  # sealed at rest with the rest of the notification
 
     def test_androids_category_is_kept_when_it_is_one_of_androids_else_none(self):

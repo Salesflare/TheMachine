@@ -159,7 +159,7 @@ class Machine:
     """The made-up Machine behind the real MCP endpoint."""
 
     def __init__(self, messages=True, level='draft', story=''):
-        import ai_access
+        from machine import ai_access
         import test_ai_access
         self.case = test_ai_access.Base('run')
         self.case.setUp()

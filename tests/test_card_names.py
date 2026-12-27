@@ -348,7 +348,7 @@ class ConnectedAiNames(unittest.TestCase):
              'cursor://anysphere.cursor-mcp/oauth/callback', 'http://127.0.0.1:33418/callback', 'https://agents.example/cb')
 
     def test_every_card_reads_as_a_name(self):
-        import ai_access
+        from machine import ai_access
         uris = [f'https://app.{domain}/cb' for domain, _ in ai_access.KNOWN] + [f'{scheme}://cb' for scheme, _ in ai_access.KNOWN_SCHEMES]
         for given in self.GIVEN:
             for uri in (*self.WHERE, *uris, ai_access.OFFICIAL_CALLBACK + 'other'):
@@ -358,7 +358,7 @@ class ConnectedAiNames(unittest.TestCase):
                     self.assertFalse(re.fullmatch(r'[a-z0-9]+(?:[-_.][a-z0-9]+)*', name), f'{name!r} reads as an id')
 
     def test_known_ais_by_their_product_names(self):
-        import ai_access
+        from machine import ai_access
         label = lambda given, uri='https://agents.example/cb': ai_access.label({'name': given}, uri)[:2]  # noqa: E731
         self.assertEqual(label('mistral-mcp-client', 'https://chat.mistral.ai/oauth/callback'), ('Le Chat', True))
         self.assertEqual(label('anything', 'https://chat.mistral.ai.evil.example/cb'), ('Anything', False))
@@ -370,7 +370,7 @@ class ConnectedAiNames(unittest.TestCase):
 
     def test_a_connection_made_before_reads_as_its_ai(self):
         import tempfile
-        import ai_access
+        from machine import ai_access
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         store = machine_main.Store(Path(temp.name) / 'events.sqlite')
         with store.connect() as db:

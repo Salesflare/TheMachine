@@ -82,7 +82,7 @@ def _child(store, request):
 
 def _connect(path, key, protected):
     """A connection as Store.connect makes one (machine/store/core.py), for writing."""
-    import message_seal
+    from machine import message_seal
     from machine.timing import StoreConnection
     db = sqlite3.connect(path, timeout=20, factory=StoreConnection)
     db.row_factory = sqlite3.Row

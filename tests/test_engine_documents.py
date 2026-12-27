@@ -12,7 +12,7 @@ import zlib
 from unittest import mock
 
 from machine import chat_files
-import message_seal
+from machine import message_seal
 import models
 from machine.engine import runner
 from machine.engine.tools import documents, file_work

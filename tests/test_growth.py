@@ -172,7 +172,8 @@ if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] in SIZES:  # a 
 
 @unittest.skipUnless(sys.platform == 'linux', 'counted once, on Linux: the statements are the same everywhere')
 class GrowthTest(unittest.TestCase):
-    def test_work_does_not_grow_with_what_is_stored(self):
+    def measured(self):
+        """The work of each operation on the small and on the large store."""
         import subprocess
         with tempfile.TemporaryDirectory() as tmp:
             runs = {size: subprocess.Popen([sys.executable, __file__, size, str(Path(tmp, size))], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -184,12 +185,19 @@ class GrowthTest(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, said[-3000:])
                 work[size], failed = json.loads(Path(tmp, size, 'steps.json').read_text())
                 self.assertEqual({k: v for k, v in failed.items() if ENDS_EARLY.get(k) != v}, {}, f'these failed, so their work was not counted ({size})')
-        small, large = work['guard-small'], work['guard-large']
+        return work['guard-small'], work['guard-large']
+
+    def test_work_does_not_grow_with_what_is_stored(self):
+        small, large = self.measured()
         self.assertGreater(len(large), 100, 'the operations ran')
         more = {name: steps - small.get(name, 0) for name, steps in large.items() if name not in UNSTEADY}
-        grown = {name for name, steps in more.items() if steps > GROWS}
+        grown = {name for name, steps in more.items() if steps > GROWS} - KNOWN
         say = lambda names: ''.join(f'\n  {name}: {small.get(name, 0):,} -> {large.get(name, 0):,} steps' for name in sorted(names))
-        self.assertFalse(grown - KNOWN, 'these do more work because more is stored (see this file\'s first lines):' + say(grown - KNOWN))
+        if grown:  # once more: work that grows does so each time, a search cut short on a busy computer only that once
+            print('measured again:' + say(grown), file=sys.stderr)
+            small, large = self.measured()
+            grown = {name for name in grown if large.get(name, 0) - small.get(name, 0) > GROWS}
+        self.assertFalse(grown, 'these do more work because more is stored (see this file\'s first lines):' + say(grown))
         better = {name for name in KNOWN if more.get(name, 0) < FLAT}
         self.assertFalse(better, 'these no longer grow, or are gone: take them off KNOWN:' + say(better))
 

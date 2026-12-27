@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.ai import apps as ai_apps
 from machine.ai import skill_serve as ai_skill_serve
 from test_ai_access import LISTED, Base

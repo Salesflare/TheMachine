@@ -89,7 +89,7 @@ try{
   needs=[need('claude')];posts=[];state={state:'none'};next={state:'link',url:CLAUDE};await page.evaluate(()=>refresh());await line.click();const claude=sheet.getByRole('link',{name:T('Open Claude'),exact:true});await claude.waitFor();await shot('10-claude');
   assert.deepEqual(posts,[{provider:'claude',do:'start',renew:true}]);const [two]=await Promise.all([context.waitForEvent('page'),claude.click()]);await two.close();
   const field=sheet.locator('input[name=code]');await field.waitFor();await shot('11-claude-code');next={state:'link',url:CLAUDE,refused:true};await field.fill('nope');await press('Sign in').click();await sheet.getByRole('alert').waitFor();
-  state={state:'link',url:CLAUDE};next={state:'checking'};await field.fill('one-time-7391#stand-in');await press('Sign in').click();await says('Checking the code…');assert.deepEqual(posts.at(-1),{provider:'claude',do:'code',code:'one-time-7391#stand-in',mark});
+  state={state:'link',url:CLAUDE};next={state:'checking'};await field.fill('one-time-7391#stand-in');await press('Sign in').click();await says('Checking the code…');await settled(()=>posts.at(-1),{provider:'claude',do:'code',code:'one-time-7391#stand-in',mark},'the code goes on');
   assert.ok(!await page.evaluate(()=>(document.documentElement.outerHTML+JSON.stringify(localStorage)).includes('one-time-7391')));
   // another tab started a newer one: this sheet shows that one's page first, and Not now names the one it shows
   mark='second';state={state:'link',url:CLAUDE};await claude.waitFor();assert.equal(await field.count(),0);

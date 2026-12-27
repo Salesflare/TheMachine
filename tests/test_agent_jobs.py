@@ -1,4 +1,4 @@
-"""Hand to Claude Code / Hand to Codex (agent_jobs.py): with stand-in `claude` and `codex` commands that do what the
+"""Hand to Claude Code / Hand to Codex (machine/agents/jobs.py): with stand-in `claude` and `codex` commands that do what the
 real ones do (a background session with `claude agents --json`, the Codex app server's JSON-RPC, and the plain
 stream-json / exec --json runs they fall back to). No real CLI, no network."""
 import datetime as dt
@@ -15,7 +15,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 import test_ux as ux
 import machine.actions as machine_actions
 import machine.app.action_runs as machine_app_action_runs
@@ -1160,7 +1160,7 @@ class AgentJobs(unittest.TestCase):
                 self.assertIn(shown, job['error'])
                 with self.store.connect() as db:  # the feed gets the code and our own words: never empty, never the CLI's
                     self.assertEqual([tuple(r) for r in db.execute('SELECT kind,message,location FROM error_feed')],
-                                     [(kind, feed, 'agent_jobs.py:' + tool)])
+                                     [(kind, feed, 'machine/agents/jobs.py:' + tool)])
         # A code a runner already gave (timeout, missing, ...) stays as it was
         job_id = jobs.start(self.sid, 'claude', 'sleep then stop')['id']
         jobs.cancel(job_id)

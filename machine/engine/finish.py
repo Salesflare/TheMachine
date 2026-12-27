@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-import preparation_state
+from machine.runs import preparation_state
+from machine.knowledge import page_work
 
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
 # not applied, words the owner must be told, a check's remark) goes to the model, as in OpenClaw.
@@ -31,6 +32,9 @@ def left_open(kind, db, job):
         return ''
     if kind.name == 'preparation':
         return kind.must_end if preparation_state.waits_for_result(db, job) else ''
+    if kind.name == 'page':
+        page = page_work.of_job(db, job)
+        return kind.must_end.format(ids=', '.join(b['key'] for b in page_work.waits(page))) if page and page_work.waits(page) else ''
     row = db.execute("SELECT id,items FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (job,)).fetchone()
     return row and kind.must_end.format(id=row[0], ids=', '.join(str(i['id']) for i in json.loads(row[1] or '[]') if not i.get('excluded'))) or ''
 
@@ -49,6 +53,8 @@ def ends(kind, arguments, output):
         return False  # words after the answer: a remark, or cut
     if not isinstance(answer, dict) or answer.get('error'):
         return False
+    if kind.name == 'page':  # a tool of its own: with rows left out it can give them better, and a table that waits is still to do
+        return answer == {'saved': True, 'left': []} if 'saved' in answer and 'left' in answer else None
     if action(arguments) not in kind.ends_with:
         return None
     if kind.name == 'review':

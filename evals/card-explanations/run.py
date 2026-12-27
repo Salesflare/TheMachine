@@ -22,7 +22,7 @@ spec.loader.exec_module(rb)
 from machine.main import App, Store  # noqa: E402
 from machine.app.preparation import preparation_prompt  # noqa: E402
 from machine.store import card_explanations  # noqa: E402
-import preparation_state  # noqa: E402
+from machine.runs import preparation_state  # noqa: E402
 from timeutil import now  # noqa: E402
 
 TOOLS = [{'type': 'function', 'name': 'assistant_signals', 'description': 'Read private account-scoped signals and save your result.',
@@ -81,6 +81,9 @@ def trial(case, after, model, base, key):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import fence
+    fence.close()
     p = argparse.ArgumentParser()
     p.add_argument('--model', default='gpt-6-luna')
     p.add_argument('--out', type=Path, required=True)

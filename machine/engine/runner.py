@@ -20,11 +20,13 @@ from machine.engine import checks, claude_program, codes, finish, host, kinds, s
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
+from machine.knowledge import page_work
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items, steering
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'own_loop'
+TOLD = {'preparation': steering, 'page': page_work}  # the runs that hear what the owner says while they work, and who keeps it
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
@@ -37,7 +39,7 @@ PICTURES_AGAIN = '\n(The pictures that came with the start are with this message
 WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
-WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
@@ -82,6 +84,7 @@ class Run:
         self.telling, self.told_now, self.hears = threading.RLock(), {}, False  # the owner's messages it was told while it worked and hasn't read: id -> words
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
+        self.spent = False  # it used what its kind may (Kind.tokens): it only saves now
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.turns = turn_log.Turns()
         self.writing = writing.Writing()  # the draft in the save it is writing
@@ -265,7 +268,7 @@ class Runner:
         engine = self.engine_of(run)
         if engine is self.claude:
             told['goes_on'] = kind.name == 'preparation'  # its chat can go on in the same session; no other kind's does
-        run.hears = run.hears or kind.name == 'preparation' and (steering.on(self.app.config) or self.left_waiting(run))  # also asked once more after it was switched off
+        run.hears = run.hears or kind.name in TOLD and (steering.on(self.app.config) or self.left_waiting(run))  # also asked once more after it was switched off
         if run.hears:
             told['hears'] = True
         with run.telling:
@@ -277,7 +280,7 @@ class Runner:
     def left_waiting(self, run):
         """Whether a message went into it before the app started again: it hears that one also when steering is off by now."""
         with self.app.store.connect() as db:
-            return bool(steering.waiting(db, run.job))
+            return bool(TOLD[run.kind.name].waiting(db, run.job))
 
     def tell_runs(self):
         for run in list(self.runs.values()):
@@ -296,10 +299,14 @@ class Runner:
         if not run.hears:
             return []
         with self.app.store.connect() as db:
-            left = [one for one in steering.waiting(db, run.job) if one[0] not in run.told_now]
-            out = steering.gone_out(db, run.job) if left else ()
+            left = [one for one in TOLD[run.kind.name].waiting(db, run.job) if one[0] not in run.told_now]
+            out = steering.gone_out(db, run.job) if left and run.kind.name == 'preparation' else ()
         if not left:
             return []
+        if run.kind.name == 'page':
+            new = {ident: codes.clean(run, page_work.words(self.app, run.job, text)) for ident, text in left}
+            run.told_now.update(new)
+            return list(new.values())
         had = '\n'.join(i.get('text') or '' for i in run.kept.items() if i.get('role') == 'user')
         rules, new = self.app.rules_for_a_note('\n'.join([run.message, *run.told_now.values(), had])), {}
         if there := [ident for ident, _ in left if steering.ID.format(ident) in had]:  # asked with it, and ended before that was written down
@@ -323,7 +330,7 @@ class Runner:
         run.held = None  # a save held back from before is not what they asked for any more
         with self.app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            taken = all([steering.read(db, run.job, ident, self.now().isoformat()) for ident in read])
+            taken = all([page_work.read(db, run.job, ident) if run.kind.name == 'page' else steering.read(db, run.job, ident, self.now().isoformat()) for ident in read])
         for ident in read:
             run.told_now.pop(ident, None)
         if not taken:
@@ -333,7 +340,7 @@ class Runner:
 
     def unheard(self, run):
         """Why this run changes nothing more now, asked between the steps of one call; '' for one that hears nothing or has read it all."""
-        if not run.hears:
+        if not run.hears or run.kind.name != 'preparation':  # a page's save says so itself
             return ''
         with self.app.store.connect() as db:
             return steering.refusal(db, run.job, True, False)
@@ -425,7 +432,7 @@ class Runner:
         return said if run.kind.name == 'preparation' else NOT_FINISHED
 
     def left_open(self, run):
-        if not run.kind.must_end or run.held:  # held: that save goes through at the end (save_held)
+        if not run.kind.must_end or run.held or self.used_up(run):  # held: that save goes through at the end (save_held)
             return ''
         try:
             with self.app.store.connect() as db:
@@ -509,6 +516,8 @@ class Runner:
             elif said['type'] == 'asked':
                 run.asked.append(said)
                 run.turns.asked(said)
+                if run.kind.tokens:
+                    run.spent = self.used(run) >= run.kind.tokens[0]
                 with self.app.store.connect() as db:
                     model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
                 told = getattr(self.app, 'preparation_model_call_action', None) if run.kind.name == 'preparation' else None
@@ -577,7 +586,7 @@ class Runner:
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
-        if run.kind.name == 'preparation':
+        if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
         run.attached = ()  # a run that is over stays in the list; its pictures needn't
         said = codes.clean(run, said)
@@ -585,6 +594,8 @@ class Runner:
         self.said(run, said)
         if run.kind.name == 'preparation' and (ended := getattr(self.app, 'preparation_ended', None)):
             ended(run.job)
+        if run.kind.name == 'page':
+            page_work.go(self.app)
 
     def call(self, run, said):
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""
@@ -610,6 +621,8 @@ class Runner:
         if run.handed:
             run.held = None  # a save a check held back is in its notes, not on the to-do
         end = run.handed or finish.ends(run.kind, said['arguments'], output)
+        if self.used_up(run):  # what it saved stays; the rest is for a next run
+            end = True
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         if self.stopped_by_owner(run):
@@ -617,6 +630,14 @@ class Runner:
         if steering.READ_FIRST in output:
             self.steer(run)  # so it is there before this answer
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+
+    @staticmethod
+    def used(run):
+        """The tokens of this run so far, in and out, as its provider counts them."""
+        return sum((a['usage'].get('input') or 0) + (a['usage'].get('output') or 0) for a in run.asked if a.get('usage'))
+
+    def used_up(self, run):
+        return bool(run.kind.tokens) and self.used(run) >= run.kind.tokens[1]
 
     def theirs(self, run, action):
         """The texts of the to-do's messages a draft may answer: an email's only when it goes to someone on them, as another person may have another

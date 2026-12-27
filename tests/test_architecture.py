@@ -322,7 +322,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
                             'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -386,7 +386,7 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 SHARED_SCHEMA = {
     'contact_photo_links': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'enrich_prefs': ('machine/sources/enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
-    'event_search': ('message_seal.py', {'assistant.py'}),
+    'event_search': ('machine/message_seal.py', {'assistant.py'}),
     'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'team_learning_prefs': ('machine/learning/team_learnings.py', {'machine/security_levels.py'}),
@@ -412,7 +412,7 @@ OTHER_WRITERS = {
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
-    'decisions': {'machine/graph/core.py', 'machine/work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
+    'decisions': {'machine/graph/core.py', 'machine/work_removal.py', 'evals/dismissals/run.py'},  # the eval: what its made-up owner decided before; they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
@@ -428,6 +428,7 @@ OTHER_WRITERS = {
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
     'facts': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/skills.py',
+              'evals/dismissals/run.py',  # the eval's made-up Machine: reasons from twelve days ago, beside notes from old messages
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
@@ -482,7 +483,7 @@ OTHER_WRITERS = {
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
-                     'preparation_state.py'},
+                     'machine/runs/preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'machine/learning/team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},
@@ -503,7 +504,7 @@ OTHER_WRITERS = {
     'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
-                    'machine/work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
+                    'machine/work_removal.py', 'evals/dismissals/run.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
@@ -1129,7 +1130,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # The only files that may name event_versions (machine/store/event_versions.py): the store, sealing, the full export's
 # inventory, the portable copy's list of what it leaves out, Delete permanently's list. A new reader of earlier
 # readings is added here on purpose, with its deletion and sharing rules.
-EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
+EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'machine/message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
                         'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
@@ -1277,7 +1278,7 @@ class ChangesKept(unittest.TestCase):
 class ProposalLog(unittest.TestCase):
     """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
     connected AI, because nothing names its tables but its own module and the lists that register them."""
-    REGISTERS = {'machine/store/proposals.py', 'message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
+    REGISTERS = {'machine/store/proposals.py', 'machine/message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
                  'machine/graph/core.py', 'evals/regeneration/allowlist.py'}  # machine/graph/core.py: Delete permanently's list of tables to delete from by message;
     # evals/regeneration/allowlist.py: the R0b eval's list of what each part may read (arm C, sealed in its run folder)
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still

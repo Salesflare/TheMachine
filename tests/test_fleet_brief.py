@@ -97,7 +97,7 @@ class Brief(unittest.TestCase):
             self.store.commit_page(e['account_id'], {}, [e])
         with self.store.connect() as db:
             db.isolation_level = None
-            # matched in Python: the metadata may be sealed in the database (message_seal.py)
+            # matched in Python: the metadata may be sealed in the database (machine/message_seal.py)
             metadata = {r['id']: r['metadata'] for r in db.execute('SELECT id,metadata FROM events')}
             find = lambda text: next(i for i, m in metadata.items() if text in m)
             for n, found in enumerate(('lead-1@prospect', 'both-1@client', 'shared-1@inbound', 'cust-1@customer', 'alias-1@alias')):

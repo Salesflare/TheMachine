@@ -54,6 +54,34 @@ class Connector(unittest.TestCase):
         self.assertEqual(intercom.event(OWN, conversation(None, team=9), HELPERS)['metadata']['team_assignee_id'], '9')
 
 
+class Latest(unittest.TestCase):
+    """intercom_latest: who answered or closed it, in one line, only when Intercom says so for certain."""
+
+    def line(self, *parts, state='open', cut=0, ids=('42',)):
+        raw = {**conversation('42', parts=parts), 'state': state}
+        raw['conversation_parts']['total_count'] = len(parts) + cut
+        with patch.object(machine_store_review, 'local_when', lambda v: 'at ' + v[14:19]):
+            return machine_store_review.intercom_latest(intercom.event(OWN, raw, HELPERS)['metadata'], set(ids))
+
+    def test_who_answered_or_closed_it(self):
+        sam, me = said('51', 'Sam Lee', 'sam@example.com', 90), said('42', 'Robin', 'owner@example.com', 95)
+        again = {'id': 'c2', 'created_at': 120, 'part_type': 'comment', 'body': '<p>Still not</p>', 'author': {'type': 'user', 'name': 'Casey'}}
+        shut = {**said('51', 'Sam Lee', 'sam@example.com', 130), 'part_type': 'close', 'body': None}
+        self.assertEqual(self.line(), 'The customer wrote on at 00:50: no one on the team answered yet')
+        self.assertEqual(self.line(sam), 'Answered by Sam Lee (a colleague) on at 01:30, nothing from the customer since')
+        self.assertEqual(self.line(sam, me), 'Answered by the owner on at 01:35, nothing from the customer since')
+        self.assertEqual(self.line(sam, again), 'The customer wrote on at 02:00, after the last answer by Sam Lee (a colleague): no one on the team answered that yet')
+        self.assertEqual(self.line(sam, again, shut, state='closed'), 'Closed by Sam Lee (a colleague) on at 02:10, nothing from the customer since')
+        self.assertIn('no one on the team answered that yet', self.line(sam, again, shut))  # open again
+
+    def test_a_note_or_a_bot_is_no_answer_and_what_was_cut_off_says_nothing(self):
+        note = {**said('51', 'Sam Lee', 'sam@example.com'), 'part_type': 'note'}
+        bot = {'id': 'b', 'created_at': 95, 'part_type': 'comment', 'body': '<p>Hi</p>', 'author': {'type': 'bot', 'name': 'Fin'}}
+        self.assertIn('no one on the team answered yet', self.line(note, bot))
+        self.assertIsNone(self.line(note, cut=3))
+        self.assertIsNone(machine_store_review.intercom_latest({}, {'42'}))  # kept before these were
+
+
 class Assignment(unittest.TestCase):
     def test_owner_nobody_team_or_a_teammate(self):
         mine = ({'42'}, {'owner@example.com'})
@@ -103,6 +131,17 @@ class Store(unittest.TestCase):
             view = machine_store_review.review_view(row, assigned=self.store.intercom_assignments(db, [row])[1])
         self.assertIn('Assigned in Intercom to Sam, not the owner', view['assigned'])
         self.assertFalse({'admin_assignee_id', 'assignee_email', 'admin_emails', 'assignee_name'} & set(view.get('metadata', {})))
+
+    def test_a_review_reads_where_each_conversation_stands_but_not_on_a_colleagues(self):
+        theirs = {**conversation('51', parts=[said('51', 'Sam', 'sam@example.com')]), 'id': '8'}
+        self.sync(conversation('42', parts=[said('51', 'Sam', 'sam@example.com')]), theirs)
+        claim = self.store.begin_analysis(['ic'])
+        pages = claim['events'], self.store.analysis_page(claim['analysis_id'], 0)['events']
+        for views in pages:
+            shown = {v['id']: v.get('latest', '') for v in views}
+            self.assertRegex(shown[1], r'^Answered by Sam \(a colleague\) on .+, nothing from the customer since$')
+            self.assertEqual(shown[2], '')
+            self.assertNotIn('last_admin_id', str(views))
 
     def test_two_customers_of_one_inbox_are_two_matters_whatever_project_the_review_names(self):
         other = conversation('42')

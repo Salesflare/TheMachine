@@ -13,7 +13,7 @@ from pathlib import Path
 from pinned import pinned
 from test_assistant import event
 
-import ai_access
+from machine import ai_access
 from machine.owner_error import OwnerError
 from machine.backup import core as backup
 from machine.backup import review as backup_review

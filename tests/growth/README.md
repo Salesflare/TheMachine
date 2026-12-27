@@ -30,7 +30,7 @@ says nothing about it.
 
 - The answers are the same as before on the same store, on more than one size.
 - **The same on a store with sealed messages**, in a test. There SQL sees only the plain fields of a message
-  (`PLAIN_METADATA` in `message_seal.py`) and gets nothing for the others, without an error: a condition on one of them is
+  (`PLAIN_METADATA` in `machine/message_seal.py`) and gets nothing for the others, without an error: a condition on one of them is
   quietly never true. Read the rows and decide in Python. The made-up stores here are sealed.
 - Steps and pages at two sizes, before and after, and also after one new mail.
 - What is not there: a person with no messages, a kind the account never had, a word nobody wrote. Looking for something

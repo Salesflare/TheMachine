@@ -162,7 +162,8 @@ def _share(part, whole):
 def _quality_of(rows, days, since, end):
     """quality() from _quality_rows read for this period or a longer one around it."""
     made_in = [c for c in rows[0] if since <= c['created_at'] < end and c['kind'] != 'assistant.test']
-    # Worth it leaves out the to-dos that closed by themselves (a follow-up that arrived, a moment that passed)
+    # Worth it leaves out the to-dos that closed by themselves (a follow-up that arrived, a moment that passed) and those
+    # that ended as Not needed without the owner saying so (a merge, a follow-up nobody needs now, a teammate, a connected AI)
     cards = [c for c in made_in if not c['by_itself']]
     choices = collections.defaultdict(list)
     for d in rows[1]:
@@ -673,11 +674,13 @@ class ProfileStore:
         """The to-dos made from since until end, and the owner's decisions from since on (quality reads both): one read
         for every period inside, as quality_trend counts 22 of them and quality_report two more."""
         with self.connect() as db:
-            # by_itself: closed by itself as a follow-up or past its moment (not in Worth it); closed_by: the source of the
+            # by_itself: closed by itself as a follow-up or past its moment, or Not needed without the owner's own Not needed
+            # (none of them in Worth it; machine/runs/todo_worth.py counts the same way); closed_by: the source of the
             # decision that closed it; stepped: a step of it went out (a sent message, a verified receipt)
             cards = [dict(r) for r in db.execute(
                 "SELECT s.id,s.status,s.created_at,s.expired_at,(SELECT e.kind FROM events e WHERE e.id=json_extract(s.event_ids,'$[0]')) kind,"
-                "EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND (d.id LIKE 'followed-up:%' OR d.id LIKE 'expired:%')) by_itself,"
+                "EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND (d.id LIKE 'followed-up:%' OR d.id LIKE 'expired:%')) OR (s.status='rejected' AND NOT EXISTS("
+                "SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND d.choice='reject' AND d.actor='owner')) by_itself,"
                 "EXISTS(SELECT 1 FROM decisions d WHERE d.suggestion_id=s.id AND d.choice='merge') merged,"
                 "(SELECT d.source FROM decisions d WHERE d.id=s.closed_decision_id) closed_by,"
                 "EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status IN ('sent','done')) stepped FROM suggestions s "

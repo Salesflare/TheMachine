@@ -17,7 +17,7 @@ from pathlib import Path
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.fleet import trust as ft
-import message_seal
+from machine import message_seal
 from machine.fleet import network_crypto as nc
 from machine.shared_graph import core as sg
 from machine.shared_graph import kept as sg_kept

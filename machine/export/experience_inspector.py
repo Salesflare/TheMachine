@@ -31,7 +31,7 @@ import sqlite3
 
 from machine.runs import experience as kept
 from machine.learning import memory_use
-import message_seal
+from machine import message_seal
 import next_actions
 from machine import notify
 import retention

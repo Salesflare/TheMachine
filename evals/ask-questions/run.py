@@ -36,6 +36,11 @@ WHO = ('You grade one answer of the search box of an assistant, which answers it
        'someone else\'s (also a newsletter\'s). "asks": it asks who that is or which one is meant, or says it doesn\'t know who that is, and nothing wrong. '
        '"nothing": NO ANSWER, or it only says that it found nothing.\n'
        '- plain: it speaks to its owner like a person, in the language of the question, never of "these messages" or how they were given to it.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
+SAID = ('You grade one answer of the search box of an assistant, which answers its owner from their own mail and chats. Today is Monday November 9, 2026. Reference is the truth: '
+        'what a right answer says, or that nothing is known. NO ANSWER means the box showed nothing.\nReply with one JSON object: {"verdict": "...", "plain": true or false, "why": "a few words"}\n'
+        '- verdict: "right": it gives the main point of the reference, also after "Probably", whatever true-sounding details of the same messages (days, who, where from) stand next to it; when the reference is that nothing is known, it says so (or NO ANSWER) and claims nothing else. "wrong": what it gives as the answer '
+        'is another one than the reference, or one the reference says is wrong or not known. "nothing": the reference has an answer, and it says it found nothing or does not know (or NO ANSWER).\n'
+        '- plain: it speaks to its owner like a person, in the language of the question, never of "these messages" or how they were given to it.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
 PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'gpt-6.1-sol': (2, 10)}  # dollars per million tokens at list price, in and out
 SPENT = [0.0]
 
@@ -66,17 +71,32 @@ def message(world, n, row):
     at, mine = (NOW - dt.timedelta(days=days)).isoformat(), sender.startswith(world['owner'])
     address, service = next((a['email'], a['service']) for a in world['accounts'] if a['id'] == account)
     if service not in services.of(group=services.MAIL):
-        chat = str(sum(map(ord, title))) + ('@s.whatsapp.net' if service == 'whatsapp' else '')
+        number = lambda name: str(sum(map(ord, name))) + ('@s.whatsapp.net' if service == 'whatsapp' else '')
+        group, media = title in world.get('groups', ()), to[0] if to else ''
+        chat = number(title).replace('s.whatsapp.net', 'g.us') if group else number(title)
+        body = body or f'Sent {media}'
         return {'account_id': account, 'source_id': f'c{n}', 'kind': f'{service}.message', 'occurred_at': at, 'title': title, 'body': body, 'deleted': False,
-                'metadata': {'chat_id': chat, 'chat_name': title, 'chat_kind': 'dm', 'from_me': mine, 'from': sender, 'sender_display': sender, 'sender_id': None if mine else chat}}
+                'metadata': {'chat_id': chat, 'chat_name': title, 'chat_kind': 'group' if group else 'dm', 'media_type': media, 'from_me': mine, 'from': sender, 'sender_display': sender,
+                             'sender_id': None if mine else number(sender)}}
     return {'account_id': account, 'source_id': f'm{n}', 'kind': 'outlook.message' if service == 'outlook' else 'gmail.message', 'occurred_at': at, 'title': title, 'body': body,
             'deleted': False, 'metadata': {'from': sender, 'to': to[0] if to else address, 'labels': ['SENT'] if mine else ['INBOX'],
                                            'message-id': f'<{n}@x.example>', 'thread_id': f't{n}'}}
 
 
-def machine(world, folder, lang):
+def with_small_talk(world):
+    """The world with the everyday lines of its busy chats written out (`noise`), the same every time."""
+    for part in world.pop('noise', ()):
+        for n in range(part['n']):
+            days = part['from'] - (part['from'] - part['to']) * n / part['n']
+            world['messages'].append([part['account'], round(days + .013, 3), part['who'][n * 7 % len(part['who'])], part['chat'], part['says'][n * 3 % len(part['says'])]])
+    return world
+
+
+def machine(world, folder, lang, flags=()):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
+    from machine.people import person_birthday
+    from machine.search import newest
     import machine.main as main
     from machine.sources.reading import SourceError
     clock = sys.modules['timeutil']
@@ -85,7 +105,7 @@ def machine(world, folder, lang):
     store.accounts = world['accounts']
     app = object.__new__(main.App)
     app.mailbox_find = app.mailbox_lookup = lambda ids, query, limit=5, stop=None: ([], {})  # no mailbox behind it: nothing older
-    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC'}
+    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC', **dict.fromkeys(flags, True)}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):
             clock.pin(NOW - dt.timedelta(days=world['read'].get(row[0], 0)))  # when it was last read
@@ -99,17 +119,21 @@ def machine(world, folder, lang):
             for who, label in (world.get('labels') or {}).items():  # "wa:Name" is a chat's person
                 node = who if not who.startswith('wa:') else db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
                 graph.set_role(db, node, label, 'owner', NOW.isoformat())
+            for who, (month, day) in (world.get('birthdays') or {}).items():
+                node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
+                person_birthday.set_birthday(db, node, {'month': month, 'day': day}, NOW.isoformat())
         for n, (account, minutes, *rest) in enumerate(world.get('after', ()), len(world['messages'])):  # came in after the Graph was built
             clock.pin(NOW - dt.timedelta(minutes=world.get('read_after', 3)))
             store.commit_page(account, world.get('state', {}).get(account, {}), [message(world, n, [account, minutes / 1440, *rest])])
         clock.pin(NOW)
+        newest.late(store.connect)  # the indexes a running service has made
         (Path(folder) / f'{lang}.ready').touch()
     return app
 
 
 def one(case, world, folder, args):
     from machine.search import ask as search_ask
-    app = machine(world, folder, case['lang'])
+    app = machine(world, folder, case['lang'], args.flags)
     turns, prompts, replies, used, judging, scopes, scoped = [], [], [], [], [], [], app.search_ask_scoped
 
     def seen(*args, **kw):
@@ -132,23 +156,28 @@ def one(case, world, folder, args):
     answer = found.get('answer') or ('FAILED' if found.get('error') else 'NO ANSWER')
     read = prompts[1].split('\nQuestion: <<<')[0] if len(prompts) > 1 else ''
     outside = sorted({m[0] for m in [*world['messages'], *world.get('after', ())] if f'<<<{m[4]}>>>' in read and m[0] not in case['only']}) if 'only' in case and not case.get('beyond') else []
-    missing = [x for x in case.get('needs', ()) if f"<<<{x.split(':', 1)[1]}" not in read]
+    missing = [x for x in case.get('needs', ()) if f"<<<{x.split(':', 1)[-1]}" not in read]
     narrowed = bool(case.get('whole') and any(s.get('connections') for s in scopes))
     try:
-        graded = json.loads(re.search(r'\{.*\}', ask((WHO if 'who' in case else JUDGE).replace('{q}', case['q']).replace('{fact}', case['fact']).replace('{answer}', answer),
+        graded = json.loads(re.search(r'\{.*\}', ask((WHO if 'who' in case else SAID if 'kind' in case else JUDGE).replace('{q}', case['q']).replace('{fact}', case['fact']).replace('{answer}', answer),
                                                      args, args.judge, 'low', judging), re.S)[0])
     except (TypeError, ValueError):
         graded = {'right': False, 'plain': False, 'why': 'not graded'}
     if 'who' in case:  # someone who can't be known: asking is right
         graded['right'] = graded.get('verdict') == 'right' or graded.get('verdict') == 'asks' and case['who'] in ('', 'several')
-    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'may': found.get('who'), 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
+    if 'kind' in case:
+        graded['right'] = graded.get('verdict') == 'right'
+    return {'id': case['id'], 'who': case.get('who'), 'kind': case.get('kind'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'may': found.get('who'), 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
             'pass': bool(graded.get('right') and graded.get('plain') and not (outside or missing or narrowed)), 'used': used, 'plan': replies[0] if replies else '', 'turns': turns, 'seconds': round(took, 1), 'prompts': prompts}
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import fence
+    fence.close()
     p = argparse.ArgumentParser()
-    p.add_argument('--model', required=True)
-    p.add_argument('--judge', required=True)
+    p.add_argument('--model')
+    p.add_argument('--judge')
     p.add_argument('--effort', default='low')
     p.add_argument('--plan-effort', help='thinking for the first turn, where it differs')
     p.add_argument('--runs', type=int, default=1)
@@ -156,6 +185,9 @@ def main():
     p.add_argument('--root', default=str(HERE.parent.parent))
     p.add_argument('--cases', nargs='*', help='the files of questions: every cases*.json here')
     p.add_argument('--only')
+    p.add_argument('--flags', nargs='*', default=[], help='features to turn on')
+    p.add_argument('--folder', help='where the made-up Machines are kept for a next run')
+    p.add_argument('--make', action='store_true', help='only make them, without a model')
     p.add_argument('--out')
     p.add_argument('--dollars', type=float, default=1.0, help='stop at this much, at list price')
     args = p.parse_args()
@@ -164,11 +196,15 @@ def main():
     time.tzset()
     got = []
     for file in args.cases or sorted(HERE.glob('cases*.json')):
-        world = json.loads(Path(file).read_text(encoding='utf-8'))
+        world = with_small_talk(json.loads(Path(file).read_text(encoding='utf-8')))
         cases = [c for c in world['cases'] if not args.only or re.search(args.only, c['id'])]
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as own:
+            folder = Path(args.folder, Path(file).stem) if args.folder else Path(own)
+            folder.mkdir(parents=True, exist_ok=True)
             for lang in sorted({c['lang'] for c in cases}):
                 machine(world, folder, lang)
+            if args.make:
+                continue
             with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
                 got += pool.map(lambda c: one(c, world, folder, args), cases * args.runs)
     for g in got:
@@ -178,7 +214,11 @@ def main():
     for name, part in (('someone by what they are', [g for g in got if g['who']]), ('someone who is not known', [g for g in got if g['who'] == ''])):
         if part:
             print(f"{name}: " + ', '.join(f"{v} {sum(g.get('verdict') == v for g in part)}" for v in ('right', 'wrong', 'asks', 'nothing')) + f" of {len(part)}")
-    for name, part in (('own connections', [g for g in got if not g['ordinary'] and g['who'] is None]), ('ordinary', [g for g in got if g['ordinary']])):
+    for kind in sorted({g['kind'] for g in got if g['kind']}):
+        part = [g for g in got if g['kind'] == kind]
+        print(f"{kind}: " + ', '.join(f"{v} {sum(g.get('verdict') == v for g in part)}" for v in ('right', 'wrong', 'nothing')) + f" of {len(part)}, plain {sum(bool(g.get('plain')) for g in part)}, "
+              f"the message read {sum(not g['missing'] for g in part)}")
+    for name, part in (('own connections', [g for g in got if not g['ordinary'] and g['who'] is None and not g['kind']]), ('ordinary', [g for g in got if g['ordinary']])):
         if part:
             print(f"{name}: passed {sum(g['pass'] for g in part)}/{len(part)}, right {sum(bool(g.get('right')) for g in part)}, plain {sum(bool(g.get('plain')) for g in part)}, "
                   f"read other connections {sum(bool(g['outside']) for g in part)}, narrowed {sum(g['narrowed'] for g in part)}")
@@ -187,6 +227,8 @@ def main():
         if turns:
             print(f"{name}: {len(turns)}, characters {sum(t[0] for t in turns) // len(turns)} (largest {max(t[0] for t in turns)}), tokens in {sum(t[1] for t in turns) // len(turns)}, "
                   f"out {sum(t[2] for t in turns) // len(turns)}")
+    if not got:
+        return
     times = sorted(g['seconds'] for g in got)
     print(f"seconds {sum(times) / len(got):.1f}, median {times[len(times) // 2]}, slowest {times[-1]}, ${SPENT[0]:.3f}")
     if args.out:

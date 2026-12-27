@@ -12,9 +12,9 @@ import subprocess
 import threading
 import time
 
-import agent_jobs
-import ai_access
-import browser_login
+from machine.agents import jobs as agent_jobs
+from machine import ai_access
+from machine.setup import browser_login
 from machine import chat_files
 import chat_model
 from machine.people import contact_facts
@@ -24,7 +24,7 @@ from machine.fleet import reviews as fleet_reviews
 from machine import grant_history
 import i18n
 from machine.briefings import prep as meeting_prep
-from preparation_state import provider_wait_note
+from machine.runs.preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
 from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
@@ -400,8 +400,8 @@ class CardChatApp:
             ids = []
         ids = browsing_refs.kept(db, ids)  # the owner's browsing is never a card's source
         names, owner, kinds, metas = {}, [], {}, {}
-        card = db.execute('SELECT title,owner_step,origin,done_when,status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-        waits_for = card['done_when'] if card and card['status'] not in todo_states.CLOSED else ''  # a closed one waits for nothing
+        card = db.execute('SELECT title,owner_step,origin,done_when,status,outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        waits_line = outcomes.chat_line(card)
         own_files = chat_files.of_cards(db, [suggestion_id])
         # planned: only the owner can do its step; one of The Machine's own (origin machine) has Do it, never Plan it
         title, planned = (card['title'] or '', bool(card['owner_step']) and card['origin'] != 'machine') if card else ('', False)
@@ -509,8 +509,8 @@ class CardChatApp:
                 owner.append({'kind': 'event', 'text': i18n.t('Done, now that the skill is saved'), 'choice': 'complete', 'at': at})
                 continue
             if r['id'].startswith('outcome-wait:'):  # its part went out, the result it is for hasn't come yet (outcomes.wait_for_result)
-                if waits_for:
-                    owner.append({'kind': 'event', 'text': outcomes.chat_line(waits_for), 'at': at})
+                if waits_line:
+                    owner.append({'kind': 'event', 'text': waits_line, 'at': at})
                 continue
             if result_checks.chat_line(r):  # what came was checked against what was agreed; the verdict is its text (result_checks.py)
                 owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'at': at})
@@ -574,8 +574,8 @@ class CardChatApp:
                 was, waiting = waiting, r['source'] == 'fleet' and r['id'].startswith('fleet-handoff-wait-')
                 if r['source'] == 'fleet':
                     if r['id'].startswith('fleet-handoff-result-'):  # they took it on; the result isn't there yet (outcomes.py)
-                        if waits_for:
-                            owner.append({'kind': 'event', 'text': outcomes.chat_line(waits_for), 'at': at})
+                        if waits_line:
+                            owner.append({'kind': 'event', 'text': waits_line, 'at': at})
                     elif r['choice'] == 'complete' and ' is on it · ' in (r['feedback'] or ''):  # a teammate took it on (silent acceptance)
                         owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'choice': 'complete', 'at': at})
                     elif r['choice'] == 'reject' and r['id'].startswith('fleet-withdrawn-'):  # the teammate who handed it took it back

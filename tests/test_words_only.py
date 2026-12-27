@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest import mock
 
-import preparation_state
+from machine.runs import preparation_state
 from machine.app import words_only
 from machine.prompts.words_only import words_only_answer, words_only_prompt
 from models import SMALL_MODELS

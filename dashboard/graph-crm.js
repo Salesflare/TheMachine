@@ -273,6 +273,9 @@ $('#people-view').onclick=async e=>{const tab=e.target.closest('[data-graph-pane
  const add=e.target.closest('[data-pf-add]');if(add){const list=add.previousElementSibling;list.append(htmlNodes(pfItem(add.dataset.pfAdd,'')));list.lastElementChild.querySelector('input').focus();return}
  const rm=e.target.closest('[data-pf-remove]');if(rm){if(rm.closest('.pf-list-field')?.querySelector('[aria-invalid]'))pfErrClear(rm);const item=rm.closest('.pf-item'),next=item.nextElementSibling||item.previousElementSibling;item.remove();(next?.querySelector('input')||e.target.closest('.pf-list-field')?.querySelector('[data-pf-add]'))?.focus();return}
  if(e.target.closest('[data-org-cancel]')){const f=$('#people-view .org-form');orgOpen(f,false);if(f.matches('.person-form'))people(graphNode,true);return}
+ const tap=e.target.closest('[data-role-tap]');if(tap){  // To you, not known yet: Friend or Family in one tap, Other in the form
+  if(!tap.dataset.roleTap){const f=$('#people-view .person-form');orgOpen(f,true);f.elements.role.focus();return}
+  tap.disabled=true;try{await graphPost('graph_role',{node_id:graphNode,role:tap.dataset.roleTap});toast('Saved.');await people(graphNode,true)}catch(err){errCaught(err);tap.disabled=false;toast(err.message,true)}return}
  if(e.target.closest('[data-org-edit]')){const f=$('#people-view .org-form');orgOpen(f,true);f.querySelector('input,textarea').focus({preventScroll:true});return}
  if(e.target.closest('[data-name-edit]')){const f=$('#people-view .name-form');f.hidden=!f.hidden;if(!f.hidden){f.elements[0].focus();f.elements[0].select()}return}const crumb=e.target.closest('[data-crumb]');if(crumb){e.preventDefault();  /* a phone's ‹ People: back to the list it came from (graphOpen), so its back gesture goes on from there */
   if(crumb.dataset.crumb&&history.state?.graphFrom===crumb.dataset.crumb)history.go(-(history.state.graphAt||1));else graphBack(crumb.dataset.crumb);return}

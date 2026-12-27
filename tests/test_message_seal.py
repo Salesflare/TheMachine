@@ -1,4 +1,4 @@
-"""Message contents sealed at rest (message_seal.py): every source's text is unreadable without the owner's key, the
+"""Message contents sealed at rest (machine/message_seal.py): every source's text is unreadable without the owner's key, the
 app reads, searches and exports as before, and support's learnings export never holds it."""
 import base64
 import contextlib
@@ -18,7 +18,8 @@ import unittest.mock
 
 ROOT = Path(__file__).resolve().parent.parent
 import learnings
-import message_seal
+from machine import message_seal
+from machine.store import seal_all
 from machine.export import moving
 import plain_columns
 from machine.store import review_whys
@@ -755,7 +756,7 @@ class Protected(unittest.TestCase):
             before = [tuple(r) for r in db.execute(everything)]
             message_seal.attach(db, message_seal.Sealer(os.urandom(32)))
             with unittest.mock.patch.object(message_seal, 'COLUMN_ROWS', 4):
-                for work in (message_seal.protect, message_seal.unprotect):
+                for work in (seal_all.protect, seal_all.unprotect):
                     tracemalloc.start()
                     try:
                         with db:
@@ -765,19 +766,19 @@ class Protected(unittest.TestCase):
                         tracemalloc.stop()
                     self.assertLess(most, 4_000_000, f'{work.__name__}: the bodies together are over 10 MB')
                     sealed = db.execute("SELECT count(*) FROM events WHERE typeof(CAST(title AS BLOB))='blob' AND substr(CAST(body AS BLOB),1,4)=?", (message_seal.MAGIC[:4],)).fetchone()[0]
-                    self.assertEqual(sealed, len(before) if work is message_seal.protect else 0)
+                    self.assertEqual(sealed, len(before) if work is seal_all.protect else 0)
             self.assertEqual([tuple(r) for r in db.execute(everything)], before)
 
     def test_a_failed_migration_changes_nothing(self):
         plain = machine_main.Store(self.path)
         self.fill(plain)
-        original = message_seal.protect
-        message_seal.protect = lambda db: (original(db), (_ for _ in ()).throw(RuntimeError('power cut')))
+        original = seal_all.protect
+        seal_all.protect = lambda db: (original(db), (_ for _ in ()).throw(RuntimeError('power cut')))
         try:
             with self.assertLogs(machine_config.LOG, 'ERROR'):  # logged; the app starts as it was
                 self.assertFalse(machine_main.Store(self.path, protect=True).protected)
         finally:
-            message_seal.protect = original
+            seal_all.protect = original
         self.assertFalse(message_seal.is_protected(sqlite3.connect(self.path)))
         self.assertEqual(sorted(p.name for p in self.path.parent.iterdir() if 'protection' in p.name), [])  # no copy stays behind
         self.assertEqual(len(machine_main.Store(self.path).events(['acct'], query=CANARY.lower())), len(SOURCES))
@@ -788,18 +789,18 @@ class Protected(unittest.TestCase):
     def test_the_copy_while_switching_is_encrypted(self):
         self.fill(machine_main.Store(self.path))
         seen = []
-        original = message_seal.protect
+        original = seal_all.protect
         def look(db):
             seen.append(self.everything_but_the_database())
             safety = self.path.with_name('.events.sqlite.before-protection.d')
             seen.append(sorted(p.name for p in safety.iterdir()))
             seen.append(oct(safety.stat().st_mode & 0o777))
             return original(db)
-        message_seal.protect = look
+        seal_all.protect = look
         try:
             machine_main.Store(self.path, protect=True)
         finally:
-            message_seal.protect = original
+            seal_all.protect = original
         self.assertNotIn(CANARY.encode(), seen[0])
         self.assertEqual(seen[1:], [['events.sqlite.before-protection.sealed'], '0o700'])
         self.assertFalse(self.path.with_name('.events.sqlite.before-protection.d').exists())
@@ -1022,7 +1023,7 @@ ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
-    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
+    'machine.ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
     'machine.projects.success',
     'machine.routines.core', 'machine.todos.recurring', 'machine.learning.team_learnings')}
 ENSURED['machine/run_call.py'] = 'machine.runs.run_stamp'  # its columns(), on the tables run_stamp.ensure names

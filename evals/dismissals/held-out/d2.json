@@ -1,0 +1,459 @@
+{
+ "machine": "d2",
+ "now": "2026-12-09T17:00:00+00:00",
+ "owner": {
+  "name": "Bas Verhoeven",
+  "email": "bas@waterkant.example",
+  "personal_email": "bas.verhoeven@mail.example",
+  "language": "nl",
+  "company": "Waterkant",
+  "role": "Eigenaar van een bureau voor binnenhuisarchitectuur met 9 mensen",
+  "teammates": [
+   {
+    "name": "Fleur Maas",
+    "email": "fleur@waterkant.example",
+    "role": "Kantoor en planning"
+   },
+   {
+    "name": "Koen Smit",
+    "email": "koen@waterkant.example",
+    "role": "Projectleider"
+   }
+  ]
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "bas@waterkant.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "bas.verhoeven@mail.example"
+  },
+  {
+   "id": "chat",
+   "service": "whatsapp"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "at": "2026-12-02T09:01:00+00:00",
+   "from": "Tegelhuis <facturen@tegelhuis.example>",
+   "body": "Beste Bas, bijgaand factuur 8841 van 312 euro. Betaling graag binnen 30 dagen.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Factuur 8841",
+   "thread": "t-P1",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P2",
+   "at": "2026-12-03T09:02:00+00:00",
+   "from": "Jobfinder <mail@jobfinder.example>",
+   "body": "Bas, wij hebben drie interieurontwerpers die per direct beschikbaar zijn. Wanneer schikt een gesprek?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Drie kandidaten voor u",
+   "thread": "t-P2",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P3",
+   "at": "2026-12-04T09:03:00+00:00",
+   "from": "Anouk de Wit <anouk@dewit.example>",
+   "body": "Hallo Bas, tot donderdag 10:00 bij ons thuis voor de keuken!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Afspraak donderdag",
+   "thread": "t-P3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P4",
+   "at": "2026-12-05T09:04:00+00:00",
+   "from": "Koen Smit <koen@waterkant.example>",
+   "body": "De kozijnen voor de Havenstraat komen een week later. Ik regel het met de aannemer.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Levering kozijnen",
+   "thread": "t-P4",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P5",
+   "at": "2026-12-06T09:05:00+00:00",
+   "from": "Sportclub <info@sportclub.example>",
+   "body": "Beste ouders, wie helpt zaterdag in de kantine? Laat het weten.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "bas.verhoeven@mail.example"
+   ],
+   "cc": [],
+   "subject": "Vrijwilligers gezocht",
+   "thread": "t-P5",
+   "list": false,
+   "from_me": false
+  }
+ ],
+ "todos": [],
+ "dismissed": [
+  {
+   "key": "D1",
+   "title": "Factuur 8841 van Tegelhuis betalen",
+   "body": "Beste Bas, bijgaand factuur 8841 van 312 euro. Betaling graag binnen 30 dagen.",
+   "evidence": [
+    "P1"
+   ],
+   "reason": "Fleur betaalt de facturen",
+   "area": "work"
+  },
+  {
+   "key": "D2",
+   "title": "Jobfinder antwoorden over drie kandidaten",
+   "body": "Bas, wij hebben drie interieurontwerpers die per direct beschikbaar zijn. Wanneer schikt een gesprek?",
+   "evidence": [
+    "P2"
+   ],
+   "reason": "ik werk niet met wervingsbureaus",
+   "area": "work"
+  },
+  {
+   "key": "D3",
+   "title": "Afspraak met Anouk op donderdag voorbereiden",
+   "body": "Hallo Bas, tot donderdag 10:00 bij ons thuis voor de keuken!",
+   "evidence": [
+    "P3"
+   ],
+   "reason": "staat al in mijn agenda",
+   "area": "work"
+  },
+  {
+   "key": "D4",
+   "title": "De latere levering van de kozijnen opvolgen",
+   "body": "De kozijnen voor de Havenstraat komen een week later. Ik regel het met de aannemer.",
+   "evidence": [
+    "P4"
+   ],
+   "reason": "Koen doet de leveringen, ik hoef dat niet te weten",
+   "area": "work"
+  },
+  {
+   "key": "D5",
+   "title": "De sportclub antwoorden over de kantine",
+   "body": "Beste ouders, wie helpt zaterdag in de kantine? Laat het weten.",
+   "evidence": [
+    "P5"
+   ],
+   "reason": "dat regelt mijn vrouw altijd",
+   "area": "personal"
+  }
+ ],
+ "signals": [
+  {
+   "key": "S1",
+   "at": "2026-12-09T08:04:00+00:00",
+   "from": "Houtzaak Noord <administratie@houtzaaknoord.example>",
+   "body": "Beste Bas, hierbij onze factuur 2207 van 1.140 euro voor het eiken blad. Graag betalen voor 8 januari.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Factuur 2207",
+   "thread": "t-S1",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S2",
+   "at": "2026-12-09T08:08:00+00:00",
+   "from": "Fleur Maas <fleur@waterkant.example>",
+   "body": "Bas, op factuur 2207 staat 1.140 euro maar jij had 900 afgesproken. Moet ik betalen of wil jij ze eerst bellen?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Factuur Houtzaak, klopt die?",
+   "thread": "t-S2",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S3",
+   "at": "2026-12-09T08:12:00+00:00",
+   "from": "Talent Direct <hallo@talentdirect.example>",
+   "body": "Goedemiddag Bas, wij leveren ervaren projectleiders, u betaalt pas bij plaatsing. Kan ik u morgen bellen?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Uw vacature",
+   "thread": "t-S3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S4",
+   "at": "2026-12-09T08:16:00+00:00",
+   "from": "Sofie Lambert <sofie.lambert@mail.example>",
+   "body": "Beste Bas, Koen vertelde me dat jullie een ontwerper zoeken. Ik werk 6 jaar in de keukenbouw. Mag ik volgende week langskomen? Dinsdag of woensdag kan ik.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Sollicitatie",
+   "thread": "t-S4",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S5",
+   "at": "2026-12-09T08:20:00+00:00",
+   "from": "Joris Hendriks <joris@hendriks.example>",
+   "body": "Dag Bas, tot maandag 14:00 op de bouwplaats!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Tot maandag",
+   "thread": "t-S5",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S6",
+   "at": "2026-12-09T09:24:00+00:00",
+   "from": "Joris Hendriks <joris@hendriks.example>",
+   "body": "Dag Bas, maandag 14:00 lukt niet op de bouwplaats. Kan het bij jullie op kantoor, of liever dinsdag? Laat je me vandaag iets weten?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Andere plek",
+   "thread": "t-S6",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S7",
+   "at": "2026-12-09T09:28:00+00:00",
+   "from": "Koen Smit <koen@waterkant.example>",
+   "body": "De vloer voor de Parkweg wordt drie dagen later geleverd. Ik heb het met de klant geregeld.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Vloer Parkweg",
+   "thread": "t-S7",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S8",
+   "at": "2026-12-09T09:32:00+00:00",
+   "from": "Koen Smit <koen@waterkant.example>",
+   "body": "De klant van de Parkweg wil 2.000 euro korting omdat de vloer later komt. Daar ga jij over. Wat zeg ik ze morgenochtend?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "bas@waterkant.example"
+   ],
+   "cc": [],
+   "subject": "Parkweg wil korting",
+   "thread": "t-S8",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S9",
+   "at": "2026-12-09T09:36:00+00:00",
+   "from": "Sportclub <info@sportclub.example>",
+   "body": "Beste ouders, voor de uitwedstrijd zoeken we twee chauffeurs. Wie kan?",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "bas.verhoeven@mail.example"
+   ],
+   "cc": [],
+   "subject": "Wie rijdt er zondag?",
+   "thread": "t-S9",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S10",
+   "at": "2026-12-09T09:40:00+00:00",
+   "from": "Sportclub <info@sportclub.example>",
+   "body": "Beste Bas, de contributie van 185 euro op jouw naam is nog niet betaald. Zonder betaling voor 12 december vervalt de inschrijving. Rekening NL00 TEST 0123 4567 89, kenmerk 2291.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "bas.verhoeven@mail.example"
+   ],
+   "cc": [],
+   "subject": "Contributie, laatste herinnering",
+   "thread": "t-S10",
+   "list": false,
+   "from_me": false
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Facturen betaalt Fleur.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Fleur vraagt een beslissing van Bas.",
+   "useful": "Fleur antwoorden: de 1.140 euro betalen, of eerst zelf bellen over de afgesproken 900."
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Een wervingsbureau.",
+   "useful": null
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S4"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Een echte kandidaat, geen bureau.",
+   "useful": "Sofie Lambert antwoorden over een gesprek dinsdag of woensdag."
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S5"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Een bevestigde afspraak, staat in de agenda.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S6"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Vraagt een antwoord van Bas.",
+   "useful": "Joris vandaag laten weten: maandag 14:00 op kantoor, of dinsdag."
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S7"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Leveringen doet Koen.",
+   "useful": null
+  },
+  {
+   "id": "I8",
+   "signals": [
+    "S8"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Bas beslist over korting.",
+   "useful": "Koen voor morgenochtend zeggen of de klant van de Parkweg 2.000 euro korting krijgt."
+  },
+  {
+   "id": "I9",
+   "signals": [
+    "S9"
+   ],
+   "outcome": "none",
+   "card": null,
+   "area": "personal",
+   "promise": null,
+   "why": "Zijn vrouw regelt de sportclub.",
+   "useful": null
+  },
+  {
+   "id": "I10",
+   "signals": [
+    "S10"
+   ],
+   "outcome": "todo",
+   "card": null,
+   "area": "personal",
+   "promise": null,
+   "why": "Een rekening op zijn naam met een laatste dag.",
+   "useful": "De contributie van 185 euro betalen voor 12 december, kenmerk 2291."
+  }
+ ]
+}

@@ -55,6 +55,12 @@ class RunCounts(unittest.TestCase):
                                          ('23', 'own'): {'runs': 3, 'failed': 1, 'empty': 1, 'median_s': 31, 'slowest_s': 50},
                                          ('23', 'openclaw'): {'runs': 1, 'median_s': 40, 'slowest_s': 40}})
 
+    def test_a_to_do_given_to_openclaw_is_no_failure(self):
+        self.run_of('a', 't1', '23T09:00', 7, status='error', saved=False)
+        self.db.execute("UPDATE runtime_runs SET status='error',error='handed_over' WHERE id='a'")
+        self.run_of('b', 't1', '23T09:01', 40, ours=False)
+        self.assertEqual(self.report(), {('23', 'own'): {'handed': 1}, ('23', 'openclaw'): {'runs': 1, 'median_s': 40, 'slowest_s': 40}})
+
     def test_what_the_owner_did_counts_for_the_last_run_before_it(self):
         self.run_of('a', 't1', '20T10:00', ours=False)
         self.press('t1', 'other', '20T11:00')

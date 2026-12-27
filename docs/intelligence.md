@@ -235,6 +235,18 @@ window read never pushes the real contact aside once the owner has dealt with th
   and nothing but the owner's own merge makes one person of an address and one at a domain imitating it: not a shared
   name in one message or thread, the same name on another channel, a review's merge, nor a third identity joined to
   both.
+- Ask never passes on a bank account (an IBAN, by its shape) that differs from the one the same party gave before, or that came from a
+  lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
+  reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that
+  names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
+  With no earlier account to compare with (a notice of a change is all there is, or a first invoice), the turn judges by what the sender says: a changed one is not given, an ordinary invoice's is.
+- With Personal picked, Ask leaves out threads the review judged to be with a client or the team, as with Work those of the owner's own life (`search_ask_keep`).
+- Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
+  subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
+- Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it
+  doesn't know who that is, and with who wrote it and when (`machine/search/passed_on.py`). Code keeps it only from a message that names what they
+  are (or, when none does, one the search found, as it may be in another language) or one right beside it in the same chat, and what has to do with health, money or law only from the owner's own messages. Nothing of it is kept.
+- A name that only a lookalike has is not read as that person: Ask looks for it in everyone's messages.
 - A prepared email to a lookalike address is checked before it is saved (`lookalike.problems`): a check about their
   message goes to the person at the address on record instead.
 - A to-do about their message says plainly that it isn't who it seems ("This isn't Sam Lee. It came from
@@ -269,6 +281,34 @@ the same rule ("last seen" for someone never in direct contact).
 - Someone you wrote to on at least two days has **gone quiet** when the silence is longer than three times their usual
   gap and at least two weeks (and under a year).
 - Future meetings show as "next meeting" on people and projects. A project's "last signal" is never in the future.
+
+### People around them
+
+With `people_relations` on (off by default), a person's page says a little about the people around them
+(`machine/graph/together.py`): plain code, no model, nothing stored. The page reads that person's own rows of the last year from the
+incremental lists (`machine/graph/lists.py`), so a new message counts at once and nothing is ever counted again.
+
+- **Seen together on N days**: days on which one answered the other in a mail thread with at most 7 others, both were in a
+  meeting with at most 5 others, or, only on top of those, both wrote in a WhatsApp or Telegram group with at most 11 others writing. From 3 days on, the
+  strongest 3 (a day counts half as much after 180 days). A meeting series counts once a week.
+- Being copied on the same mail counts nothing, nor do both answering you, mailing lists, large threads, meetings and groups. So two addresses
+  that are always copied together don't show, and a mailing list makes nobody close.
+- **What it can't know**: contact between them that you weren't part of. The page says so under the list, and never says
+  two people are close.
+- **You also know them at**: others you're in touch with at the same organization, not your own. **Groups you share**: by name, up to 30 members.
+- **To you**, worked out: a colleague (same organization as yours), or the role of their organization ("At Northwind (customer)").
+  Also when their role is only their job title there. Only on the page: no role is saved, and one you or a message gave wins.
+- **Friend, Family, Other** in one tap: only for someone close whom you know from personal chats alone, with no organization and no role.
+
+A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
+prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
+
+**Known about them** then has two groups: about them, and **How you work with them** (terms, tone, who handles what). An
+arrangement read in your own messages goes there by itself. With `people_facts_sorted` on (off by default), the other
+facts kept before are read once by the background model (`machine/people/fact_sort.py`, about 7,000 tokens for 100 facts):
+those that were only for one to-do leave the page and stay in Learning, Facts, and each without a mark is read for
+whether it is about private life. What you added or edited yourself never leaves a page. One entry under Learning,
+Changes puts it all back.
 
 ### Filtering a list by describing it
 
@@ -482,8 +522,9 @@ Sources don't set one: being in the CRM, paying through Stripe or sharing a surn
 
 - A review gets up to five people on open to-dos with no role. Everyone else waits for the roles run (`profile_runs`
   kind `roles_backlog`, `App.roles_backlog_step`): one agent turn every six hours, an hour after one that came back
-  full, with the review's own roles text for up to ten people (the strongest, closeness 0.5 and up, never those on
-  open to-dos: those are the review's), four organizations, three roles to recheck and five people with no organization. It goes last: only in a
+  full, with the review's own roles text for up to ten people (the closest first, closeness 0.5 and up, older history
+  included, never those on open to-dos: those are the review's; someone close through history alone comes with up to five
+  of their older messages, and never makes a run count as full, so history adds no runs), four organizations, three roles to recheck and five people with no organization. It goes last: only in a
   free background gap, with no other profile turn queued or going, and it is started as it is made, so it never waits
   in line. A turn you start (a CSV import's check, Find my skills, `assistant profile`) stops it and goes first; one a
   Gateway restart ended is noticed within minutes. It never holds a review or Do it: while a review runs or is due
@@ -545,9 +586,12 @@ one organization; the next build files them apart, and what you put on the share
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
-  Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
+  Fleet). A fact about someone's private life (family, health, home, birthday) is Personal, also about a work
   contact (`remember_fact` `private`, kept as `facts.side`). One with no mark yet, as from before it existed, counts as Personal
-  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. Else a fact goes where the people it is about are when
+  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. That is only until it is read: a review says it with each fact it
+  saves (`private` true or false; false is kept as `facts.not_private`), and once a day a learning pass that goes anyway reads up to 10
+  unread ones by their meaning (`learning_loop.PRIVATE_MAX`, some 500 tokens a day, nothing once all are read); a batched
+  review's first call takes them when no pass did for a day (`batch_unread_facts`). Else a fact goes where the people it is about are when
   they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
@@ -1567,7 +1611,13 @@ nothing, and a log write that fails never fails the prompt.
 - A skill in a prompt's list says nothing about its use. When a run saves, each of The Machine's skills it opened, as its
   recorded calls show, is a row of its own (purpose `run`): `opened`, or `failed` for a learned one whose steps it says no longer work
   ([learned skills](skills.md#learned-from-a-task)).
-- A review gets every fact while they fit its cap (3,000 characters), of its area: when every account it reads is in
+- A reason the owner gives for Not needed becomes a fact in the next review when it would hold for another message of that kind (the
+  work is someone else's, they follow it elsewhere, it's too small); a reason about that one to-do only is left out
+  (`NOTES_RULE`, `machine/prompts/batch_review.py`). These facts go first in every review, in room of their own (2,400 characters,
+  about 25 of them), so notes from old messages never crowd them out. When the to-do was one the app made of a problem in the
+  computer's own logs, the review also says which kind and which service the reason is about, and plain code keeps the next ones quiet
+  (`machine/learning/alert_rules.py`). One that stays down still comes up unless the owner said they don't want that either.
+- A review gets every other fact while they fit its cap (3,000 characters), of its area: when every account it reads is in
   one area, a fact of the other area stays out by the same rule as a preparation (`area_facts`), so a Personal fact
   never reaches a Work-only review. Past the cap, the same room is shared out
   (`machine/app/review_facts.py`) instead of cut in one order, which left the same facts out of every review:

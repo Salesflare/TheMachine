@@ -6,7 +6,7 @@ import datetime as dt
 import json
 import re
 
-import ai_access
+from machine import ai_access
 from machine.store.first_look import note_model_check
 import machine.store.review as store_review
 import models

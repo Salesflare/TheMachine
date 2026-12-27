@@ -39,7 +39,7 @@ from pathlib import Path
 import re
 import urllib.parse
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine import todo_areas
 from machine import model_reply, todo_states
@@ -133,7 +133,7 @@ def context(db, accounts, now):
             ids = []
         lines.append({'kind': 'open to-do', 'text': _flat(r['title']), 'area': suggestion_scope(r['account_ids'], accounts, r['area']),
                       'accounts': ids, 'company': todo_areas.current(ids, accounts, r['area'])})
-    facts = [dict(r) for r in db.execute("SELECT id,text,side,source,kept_at,suggestion_id FROM facts WHERE removed_at IS NULL AND kind='fact' "
+    facts = [dict(r) for r in db.execute("SELECT id,text,side,not_private,source,kept_at,suggestion_id FROM facts WHERE removed_at IS NULL AND kind='fact' "
                                          'AND merged_into IS NULL AND (valid_until IS NULL OR valid_until>=?) '
                                          'AND NOT EXISTS(SELECT 1 FROM fact_about a WHERE a.fact_id=facts.id AND a.removed_at IS NULL) ORDER BY created_at DESC LIMIT ?',
                                          (now.date().isoformat(), FACTS * 2))]

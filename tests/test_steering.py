@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_unread_words
-import preparation_state
+from machine.runs import preparation_state
 from machine import chat_files, talk_live
 from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft

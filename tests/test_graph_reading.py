@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import message_seal
+from machine import message_seal
 from machine.graph import core as graph
 from machine.graph import apart, publish, reading
 from machine.graph.relations import relation_links
@@ -85,7 +85,7 @@ class Reading(unittest.TestCase):
 # Fields only other kinds than mail have (chats, calls, calendar, CRM, payments, notes, kept documents), and columns read by
 # the same names (event_id)
 OTHER = """about attendees author_id bot_id calendar_event_id channel_name chat_kind chat_name contact_email contact_name contacts
-conversation_type customer_name doc_title event_id folder from_email from_me from_name group host id meeting name organizer package_name provider reply_to_account
+conversation_type customer_name doc_title event_id folder from_email from_me from_name group host id identifier meeting name node organizer package_name provider reply_to_account
 screen_name sender_display sender_id source_url status subtype user_id"""
 
 

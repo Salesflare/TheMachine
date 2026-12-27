@@ -6,7 +6,7 @@ history or the Machine's own log. A connection limited to Work or Personal isn't
 it sees, and `available` is the same list for everyone. Never an error code, a path or a setting."""
 import datetime as dt
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 import i18n
 from machine import own_addresses

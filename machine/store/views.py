@@ -10,9 +10,9 @@ import sqlite3
 import time
 import urllib.request
 
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.people import bounces
-import browser_login
+from machine.setup import browser_login
 from machine.meetings import calendar_clashes
 from machine.busy_threads import part
 from machine import chat_files
@@ -26,7 +26,7 @@ from machine.people import lookalike
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine import mail_senders
-import preparation_state
+from machine.runs import preparation_state
 from machine.browser import (
     browser_link,
     browser_view_link,
@@ -304,7 +304,7 @@ def legacy_reaction_targets(db, rows):
         if not words or reactions.KEY in m or m.get('media_type') or not m.get('chat_id'):
             continue
         said = reactions.words_key(words)
-        # bodies may be sealed (message_seal.py): compared once read, never in SQL
+        # bodies may be sealed (machine/message_seal.py): compared once read, never in SQL
         for o in db.execute("SELECT body,metadata FROM events WHERE account_id=? AND kind='whatsapp.message' AND deleted=0 AND id!=? "
                             "AND json_extract(metadata,'$.chat_id')=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?",
                             (r['account_id'], r['id'], m['chat_id'], r['occurred_at'], LEGACY_REACTION_LOOKBACK)):
