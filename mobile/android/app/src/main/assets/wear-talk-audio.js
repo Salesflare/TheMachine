@@ -8,32 +8,38 @@
   // The watch's audio arrives in bursts over Bluetooth: measured, 40 ms packets ~45 ms apart typically, ~100 ms at
   // p95 and up to ~600 ms apart now and then. It plays out of a buffer that starts once its target is queued, and again
   // after running dry:
-  // - running dry mid-speech (the voice back within MID_DRY_MS) raises the target by STEP_UP_MS up to MAX_MS;
-  //   CALM_SECONDS without one lowers it by STEP_DOWN_MS to MIN_MS;
+  // - the target follows how late packets come (late(), from the page): what the latest one lately was, and ROOM_MS more, up to
+  //   MAX_MS; it comes down CALM_MS_A_SECOND a second, to MIN_MS. So the buffer grows before it runs dry, not only after;
+  // - running dry mid-speech (the voice back within MID_DRY_MS) raises it by STEP_UP_MS too;
+  // - with more than GROW_UNDER_MS below the target waiting, silences play longer (every other block of one twice);
   // - a gap fades out and the next stretch fades in from the last sample played (FADE, 10 ms): no click;
   // - only a backlog past MAX_MS + SKIP_OVER_MS (a stuck link) skips back to the target, spliced the same way;
   // - with more than DRAIN_OVER_MS above the target waiting, silences play shorter: 10 ms of one goes for every 20 ms played.
   //   The microphone never pauses, so without this a late packet's delay stayed for the rest of the Talk.
   const MIN_MS = 160;
-  const START_MS = 200;
+  const START_MS = 300;
   const MAX_MS = 500;
   const STEP_UP_MS = 100;
-  const STEP_DOWN_MS = 20;
+  const ROOM_MS = 40;
+  const GROW_UNDER_MS = 20;
   const MID_DRY_MS = 800;
   const SKIP_OVER_MS = 800;
-  const CALM_SECONDS = 20;
+  const CALM_MS_A_SECOND = 5; // stalls come every 8 to 12 s on a bad link: the next one still fits
   const FADE = 160;
   const DRAIN_OVER_MS = 40;
   const QUIET_MOST = 0.02; // never taken for silence above this, however loud the room (full scale is 1)
 
   // The playout buffer for the watch's microphone: push() as packets arrive, pull() fills each audio block.
-  function playoutBuffer(rate, block) {
+  function playoutBuffer(rate, block, start = START_MS) {
     const samples = ms => Math.ceil((rate * ms) / 1000);
     const cap = samples(MAX_MS + SKIP_OVER_MS) + block + rate; // room for a burst of a second past the skip line
     const ring = new Float32Array(cap);
-    let head = 0, len = 0, playing = false, last = 0, underruns = 0, mid = 0, skips = 0, drops = 0, drained = 0;
+    let head = 0, len = 0, playing = false, last = 0, underruns = 0, mid = 0, skips = 0, drops = 0, drained = 0, grown = 0, held = false;
     let floor = QUIET_MOST, since = 0; // floor: how loud its silence is; since: samples played since the last 10 ms that went
-    let target = START_MS, calm = 0, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
+    let lately = Math.max(MIN_MS, Math.min(MAX_MS, start)) - ROOM_MS, dry = Infinity; // dry: silence played since running dry (Infinity: not dry)
+    const target = () => Math.max(MIN_MS, Math.min(MAX_MS, lately + ROOM_MS));
+    // A packet of so many ms came so many ms after the quickest ones would have
+    function late(ms, long) { lately = Math.max(Math.min(ms, MAX_MS - ROOM_MS), lately - (CALM_MS_A_SECOND * long) / 1000); }
     function push(sample) {
       if (len >= cap) { head = (head + 1) % cap; len--; drops++; }
       ring[(head + len) % cap] = sample;
@@ -47,15 +53,15 @@
       return peak <= Math.min(QUIET_MOST, floor * 2.5);
     }
     function pull(out) {
-      let i = 0, splice = false;
-      if (!playing && len >= samples(target) + block) {
-        if (dry < samples(MID_DRY_MS)) { mid++; target = Math.min(MAX_MS, target + STEP_UP_MS); calm = 0; }
+      let i = 0, splice = held;
+      if (!playing && len >= samples(target()) + block) {
+        if (dry < samples(MID_DRY_MS)) { mid++; lately = Math.min(MAX_MS, target() + STEP_UP_MS) - ROOM_MS; }
         playing = splice = true;
         dry = Infinity;
       }
       if (playing) {
         if (len > samples(MAX_MS + SKIP_OVER_MS) + block) { // a stuck link: back to the target, spliced
-          const drop = len - samples(target) - block;
+          const drop = len - samples(target()) - block;
           head = (head + drop) % cap;
           len -= drop;
           splice = true;
@@ -63,7 +69,9 @@
         }
         since += out.length;
         const ten = samples(10);
-        if (len > ten && quiet(ten) && since >= 2 * ten && len > samples(target + DRAIN_OVER_MS) + block) {
+        const silent = len > Math.max(ten, out.length) && quiet(Math.max(ten, out.length));
+        held = silent && !held && len < samples(target() - GROW_UNDER_MS);
+        if (silent && since >= 2 * ten && len > samples(target() + DRAIN_OVER_MS) + block) {
           head = (head + ten) % cap;
           len -= ten;
           splice = true;
@@ -72,20 +80,19 @@
         }
         const take = Math.min(out.length, len);
         const jump = splice && take ? last - ring[head] : 0; // a new stretch starts from the last sample played
+        let at = head;
         for (; i < take; i++) {
-          const s = ring[head];
-          head = (head + 1) % cap;
+          const s = ring[at];
+          at = (at + 1) % cap;
           out[i] = i < FADE ? s + jump * (1 - i / FADE) : s;
         }
-        len -= take;
+        if (held) grown += take; // it plays once more
+        else { head = at; len -= take; }
         if (take) last = out[take - 1];
         if (take < out.length) {
           playing = false;
           underruns++;
           dry = 0;
-        } else if ((calm += take) >= rate * CALM_SECONDS && target > MIN_MS) {
-          target = Math.max(MIN_MS, target - STEP_DOWN_MS);
-          calm = 0;
         }
       }
       // dry: fade from the last sample to silence, then silence until the target is queued again
@@ -97,10 +104,10 @@
     // barge-in or mute: not a late link, so the target stays
     function clear() { head = len = 0; playing = false; dry = Infinity; }
     return {
-      push, pull, clear,
-      get queued() { return len; }, get target() { return target; }, get underruns() { return underruns; },
+      push, pull, clear, late,
+      get queued() { return len; }, get target() { return Math.round(target()); }, get underruns() { return underruns; },
       get midUnderruns() { return mid; }, get skips() { return skips; }, get drops() { return drops; },
-      get drainedMs() { return drained * 10; },
+      get drainedMs() { return drained * 10; }, get grownMs() { return Math.round((grown * 1000) / rate); },
     };
   }
 
@@ -130,9 +137,9 @@
     // The watch's microphone into the Talk: the page posts each packet (Float32Array at this rate) as it arrives, and
     // {muted}; the audio thread plays them out of the buffer, so a late main thread only delays a packet.
     registerProcessor('wear-talk-up', class extends AudioWorkletProcessor {
-      constructor() {
+      constructor(options) {
         super();
-        this.buf = playoutBuffer(sampleRate, 128);
+        this.buf = playoutBuffer(sampleRate, 128, options?.processorOptions?.start);
         this.fill = msHist();
         this.muted = false;
         this.blocks = 0;
@@ -140,6 +147,8 @@
           const d = e.data;
           if (d instanceof Float32Array) {
             for (let i = 0; i < d.length; i++) this.buf.push(d[i]);
+          } else if (d && Number.isFinite(d.late)) {
+            this.buf.late(d.late, d.long);
           } else if (d && typeof d.muted === 'boolean') {
             this.muted = d.muted;
           }
@@ -158,7 +167,7 @@
         // its numbers for the summary: at once, then about once a second
         if (this.blocks++ % Math.round(sampleRate / 128) === 0) {
           const b = this.buf;
-          this.port.postMessage({under: b.underruns, mid: b.midUnderruns, target: b.target, skip: b.skips, drop: b.drops, drain: b.drainedMs,
+          this.port.postMessage({under: b.underruns, mid: b.midUnderruns, target: b.target, skip: b.skips, drop: b.drops, drain: b.drainedMs, grow: b.grownMs,
             queue: Math.round((b.queued * 1000) / sampleRate),
             fill50: this.fill.p(0.5), fill95: this.fill.p(0.95)});
         }

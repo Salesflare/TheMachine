@@ -328,6 +328,7 @@ try {
   assert.ok(await page.evaluate(() => talk.wear.lag()) < 1800, 'no round trip measured: not a number to go by');
   // The phone app sends the sound's numbers to the Machine itself: it hears which Talk this is at once, and the page's own with
   // each of the watch's
+  await page.waitForFunction(() => window.__watchEvents.filter(e => e.type === 'numbers').length === 3);
   const numbers = await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'numbers'));
   assert.ok(numbers.length === 3 && numbers.every(e => e.id === 'feedfeedfeedfeed') && numbers.at(-1).audio.j_rate === 16000, JSON.stringify(numbers));
   const words = (who, delta, at) => page.evaluate(([who, delta, at]) => __say({type: `session.${who}_transcript.delta`, delta, start_ms: at, end_ms: at + 300}), [who, delta, at]);
@@ -389,7 +390,8 @@ try {
     for (let f = 0; f < 15; f++) { __fromWatch(tone.buffer.slice(0)); await new Promise(r => setTimeout(r, 40)); }
     await new Promise(r => setTimeout(r, 300));
   });
-  await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: 90}}));
+  const told = await page.evaluate(() => { const n = window.__watchEvents.filter(e => e.type === 'numbers').length; __fromWatch({op: 'stats', stats: {w_rtt: 90}}); return n; });
+  await page.waitForFunction(n => window.__watchEvents.filter(e => e.type === 'numbers').length > n, told);
   const summary = await page.evaluate(() => window.__watchEvents.filter(e => e.type === 'numbers').at(-1).audio);
   await page.evaluate(() => __fromWatch({op: 'release'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
@@ -399,6 +401,7 @@ try {
   assert.equal(summary.j_wk, 1, `the audio ran in the AudioWorklet: ${JSON.stringify(summary)}`);
   assert.ok(summary.j_up_lost === 0 && summary.j_dn_lost === 0, JSON.stringify(summary));
   for (const [k, v] of Object.entries(summary)) assert.ok(/^[wpj]_[a-z0-9_]+$/.test(k) && Number.isFinite(v), `${k}=${v}`);
+  assert.ok('j_up_late95' in summary && 'j_dn_gapmax' in summary && Object.keys(summary).length <= 58, `${Object.keys(summary).length} numbers`);
   assert.ok(summary.j_up_pps > 0 && summary.j_dn_in_hz > 0, `the page counted both directions: ${JSON.stringify(summary)}`);
   assert.ok(summary.j_up_target >= 160 && 'j_dn_gated_hz' in summary && 'j_dn_secs' in summary, JSON.stringify(summary));
 
@@ -457,6 +460,36 @@ try {
   assert.ok(drained.burst > 800 && drained.inWords === 0, `words are never shortened: ${JSON.stringify(drained)}`);
   assert.ok(drained.left <= drained.target + 90 && drained.drained >= 500, `the delay goes: ${JSON.stringify(drained)}`);
   assert.ok(drained.underruns === 0 && drained.maxStep < 0.06, `without a gap or a click: ${JSON.stringify(drained)}`); // the tone's own step: 0.047
+
+  // --- 5a2. How late packets come is known: the buffer grows in the pauses, not only after a break in the words ---
+  const stalls = await page.evaluate(() => {
+    const talk = known => {
+      const rate = 16000, block = 128, buf = window.__wearTalkPlayout(rate, block), chunk = new Float32Array(block);
+      let next = 0, phase = 0, last = 0, maxStep = 0;
+      for (let t = 0; t < 40000; t += 8) {
+        for (; next < 1000; next++) {
+          const at = next * 40, stall = at % 8000;
+          const arrives = stall >= 3000 && stall < 3450 ? at - stall + 3450 : at;
+          if (arrives > t) break;
+          if (known) buf.late(arrives - at, 40);
+          for (let i = 0; i < 640; i++) buf.push(next % 40 >= 32 ? 0 : 0.4 * Math.sin((2 * Math.PI * 300 * phase++) / rate));
+        }
+        buf.pull(chunk);
+        for (const x of chunk) { maxStep = Math.max(maxStep, Math.abs(x - last)); last = x; }
+      }
+      return {mid: buf.midUnderruns, grown: buf.grownMs, target: buf.target, maxStep};
+    };
+    return {blind: talk(false), knowing: talk(true), start: window.__wearTalkPlayout(16000, 128, 460).target, most: window.__wearTalkPlayout(16000, 128, 9999).target};
+  });
+  assert.ok(stalls.knowing.mid <= 1 && stalls.knowing.mid <= stalls.blind.mid && stalls.knowing.grown > 0, JSON.stringify(stalls));
+  const grew = await page.evaluate(() => {
+    const buf = window.__wearTalkPlayout(16000, 128, 200), chunk = new Float32Array(128);
+    let fed = 0;
+    const run = (from, to) => { for (let t = from; t < to; t += 8) { if (t % 40 === 0) { buf.late(t === 1000 ? 400 : 0, 40); for (let i = 0; i < 640; i++, fed++) buf.push(fed % 16000 < 12000 ? 0.4 * Math.sin(fed / 9) : 0); } buf.pull(chunk); } return Math.round(buf.queued / 16); };
+    return {before: run(0, 1000), after: run(1000, 6000), underruns: buf.underruns, target: buf.target};
+  });
+  assert.ok(grew.before < 280 && grew.after > 330 && grew.underruns === 0, `one late packet, and no break needed: ${JSON.stringify(grew)}`);
+  assert.ok(stalls.knowing.maxStep < 0.1 && stalls.start === 460 && stalls.most === 500, JSON.stringify(stalls));
 
   // --- 5b. Delivery as measured from a watch (~45 ms apart, ~100 ms at p95, a 600 ms stall every 12 s): the target
   // grows to cover it and then plays on, without skipping words or clicking; a lost page block is blended over ---
