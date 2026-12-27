@@ -267,6 +267,33 @@ def edited_news(db, card, title, body, event_ids):
     return edited and (body[:5000] != card['body'] or title[:300] not in (card['title'], card['title_suggested']))
 
 
+def keeps_snooze(db, card, rows, added, when, urgent, due, importance=None, shape=None):
+    """Whether what came in about a to-do the owner snoozed leaves it snoozed: only automated mail (review_wait.mail_wait: by
+    its headers and sender, never someone the owner knows or a reply, nor a title that can't wait such as a failed payment),
+    and in the review's word nothing that can't wait: not urgent or for now, no other due date, no more important or pressing than before.
+    One that waits for someone's answer (awaiting, waiting, a check-in, a send that is planned) isn't the owner's snooze."""
+    from machine.store import review_wait  # here: it reads the Graph and the store's events
+    if card['status'] != 'snoozed' or card['awaiting'] or str(card['snoozed_until'] or '') <= now() or not added:
+        return False
+    snoozed = db.execute("SELECT id,source FROM decisions WHERE suggestion_id=? AND choice='snooze' ORDER BY created_at DESC,rowid DESC LIMIT 1", (card['id'],)).fetchone()
+    if not snoozed or snoozed['source'] == 'fleet' or snoozed['source'] == 'assistant' and not snoozed['id'].startswith('snooze-ask:'):
+        return False  # the app's own (their taps, and a run they asked for it, are theirs)
+    if urgent and not card['urgent'] or when == 'now' or due and due != card['due']:
+        return False
+    if importance == 'high' and card['importance'] != 'high' or shape == 'rising' and card['shape'] != 'rising':
+        return False
+    if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending') LIMIT 1", (card['id'],)).fetchone():
+        return False
+    people, new = review_wait.People(db), [r for r in rows if r['id'] in added]
+    for r in new:
+        m = review_wait.meta(r)
+        # Not by Gmail's category alone, and never what a list passed on: a person may have written those
+        if r['kind'] != 'gmail.message' or review_wait.mail_wait(m, r['title'], people) in (None, 'category') or \
+                any(m.get(k) for k in ('original_from', 'google_group', 'mailing_list', 'mailman')):
+            return False
+    return bool(new)
+
+
 def wait_until(due, digest_at='08:30', current=None, due_at=None):
     """When a to-do that waits on someone else comes back by itself so the owner can chase them: the morning before its
     deadline, or the deadline's own morning when that one is too soon (less than three hours away). A deadline later
@@ -810,7 +837,7 @@ class CardsStore:
             if existing and (not match or set(event_ids) <= set(json.loads(existing['event_ids'] or '[]'))
                              and not edited_news(db, existing, title, body, event_ids)):
                 return {'id': existing['id'], 'status': existing['status'], 'duplicate': True}
-            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events '
+            rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,title,metadata FROM events '
                               'WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (encoded(event_ids),)).fetchall()
             if {r['id'] for r in rows} != set(event_ids):
                 raise OwnerError('Every evidence event must exist and be live')
@@ -889,7 +916,7 @@ class CardsStore:
                     self.own_words(db, target, event_ids, title, body)
                 proposals.keep(db, target['id'])  # as it read before this signal
                 saved = self.update_card(db, target, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen,
-                                         waiting_on=waiting_on, hold=hold)
+                                         waiting_on=waiting_on, hold=hold, importance=importance, shape=shape)
                 proposals.note(db, target['id'], 'review' if match else 'feature')
                 taken_in(db, target['id'])
                 # The review places it; the owner's own choice stands. Personal only from who is on it (own_life_evidence)
@@ -1019,9 +1046,10 @@ class CardsStore:
             raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than the title and body, which are about to-do {other['id']}'s. These are on to-do {card['id']} "
                              f"\"{card['title']}\" already, and it stays as it is: leave both. Only when these messages change it, suggest in words about them.")
 
-    def update_card(self, db, card, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen, waiting_on=None, hold=False):
+    def update_card(self, db, card, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen, waiting_on=None, hold=False, importance=None, shape=None):
         """A new signal about a matter that already has a card. An open card gets the new evidence, title and body,
-        and one that was snoozed or waiting for a reply comes back. A done or dismissed card only reopens when the
+        and one that was snoozed or waiting for a reply comes back; one the owner snoozed stays there when only automated
+        mail came in (keeps_snooze). A done or dismissed card only reopens when the
         reviewer says the matter needs the owner again (reopen) and a message from someone else arrived after it was
         closed, or a promise on it came due (reopen='due'); otherwise the signal is kept on it as evidence. With
         waiting_on an open card waits on someone else instead (wait_on_others)."""
@@ -1054,6 +1082,14 @@ class CardsStore:
             return {'id': sid, 'status': card['status'], 'duplicate': False, 'attached': True,
                     'note': 'The same meeting\'s notes were already on this to-do another way: added as evidence, and the meeting '
                             'leads its source. Nothing new went to the owner.'}
+        if not waiting_on and keeps_snooze(db, card, rows, added, when, urgent, due, importance, shape):
+            # The mail is kept with it, and its words too unless a result or the owner's own text stands there: both are there when it comes back
+            text = body[:5000] if card['resume_status'] == todo_states.PENDING and not own else card['body']
+            db.execute('UPDATE suggestions SET event_ids=?,account_ids=?,body=? WHERE id=?', (encoded(ids), encoded(accounts), text, sid))
+            decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', f'An automated mail was added while snoozed: {suggested[:150]}', 'assistant', stamp, who=decision_rows.BY_MACHINE)
+            return {'id': sid, 'status': card['status'], 'duplicate': False, 'attached': True,
+                    'note': 'Kept with the to-do, which stays snoozed as the owner asked: only automated mail came in, nothing that can\'t wait. '
+                            'It is there when the to-do comes back.'}
         if closed and reopen is True:
             # Done stays done unless something new happened after it was closed: a message from someone else that came
             # in later. Older signals the review only now reaches, and the owner's own sent reply, are kept as evidence.
