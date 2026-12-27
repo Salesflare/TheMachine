@@ -1110,6 +1110,7 @@
  "Bumped into {} so far.": "Bumped into {} so far.",
  "Bundled with The Machine": "Bundled with The Machine",
  "Bus": "Bus",
+ "Bus to {}": "Bus to {}",
  "Busier lately": "Busier lately",
  "Busier lately: {}": "Busier lately: {}",
  "Business and Enterprise: an admin may have to allow it first.": "Business and Enterprise: an admin may have to allow it first.",
@@ -2407,6 +2408,7 @@
  "Feedback is available only in the owner’s private Telegram conversation.": "Feedback is available only in the owner’s private Telegram conversation.",
  "Feedback: {}": "Feedback: {}",
  "Ferry": "Ferry",
+ "Ferry to {}": "Ferry to {}",
  "Few": "Few",
  "Fewer messages and meetings than two weeks ago": "Fewer messages and meetings than two weeks ago",
  "Fewer needless to-dos": "Fewer needless to-dos",
@@ -2539,6 +2541,7 @@
  "Fleet, Network and sharing": "Fleet, Network and sharing",
  "Fleets": "Fleets",
  "Flight": "Flight",
+ "Flight to {}": "Flight to {}",
  "Fold it again": "Fold it again",
  "Folder": "Folder",
  "Follow the skill {}": "Follow the skill {}",
@@ -2687,6 +2690,7 @@
  "From Teams": "From Teams",
  "From Zoom": "From Zoom",
  "From a message that is gone": "From a message that is gone",
+ "From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.": "From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.",
  "From an app in Intercom’s Developer Hub.": "From an app in Intercom’s Developer Hub.",
  "From an export file": "From an export file",
  "From its people": "From its people",
@@ -4673,6 +4677,7 @@
  "No snoozed conversations.": "No snoozed conversations.",
  "No spam": "No spam",
  "No specific reason": "No specific reason",
+ "No stay found in your mail": "No stay found in your mail",
  "No subscriptions to look at": "No subscriptions to look at",
  "No such connection here": "No such connection here",
  "No such example": "No such example",
@@ -5376,6 +5381,7 @@
  "Only the owner edits an organization's details, on the dashboard": "Only the owner edits an organization's details, on the dashboard",
  "Only the owner edits how they write, in Settings": "Only the owner edits how they write, in Settings",
  "Only the owner filters the Graph this way, on the dashboard": "Only the owner filters the Graph this way, on the dashboard",
+ "Only the owner hides a trip’s line, on the dashboard": "Only the owner hides a trip’s line, on the dashboard",
  "Only the owner imports birthdays, on the dashboard": "Only the owner imports birthdays, on the dashboard",
  "Only the owner imports memory, on the dashboard": "Only the owner imports memory, on the dashboard",
  "Only the owner imports sign-ins, from the dashboard": "Only the owner imports sign-ins, from the dashboard",
@@ -6889,6 +6895,7 @@
  "Searching memory": "Searching memory",
  "Searching the web": "Searching the web",
  "Searching…": "Searching…",
+ "Seat {}": "Seat {}",
  "Seats, invites and billing.": "Seats, invites and billing.",
  "Second brain": "Second brain",
  "Second message next": "Second message next",
@@ -9074,6 +9081,7 @@
  "Total": "Total",
  "Total value": "Total value",
  "Train": "Train",
+ "Train to {}": "Train to {}",
  "Trakkr": "Trakkr",
  "Trakkr API key": "Trakkr API key",
  "Trakkr asks for a new API key": "Trakkr asks for a new API key",
@@ -10250,6 +10258,7 @@
  "Your morning: {}": "Your morning: {}",
  "Your name": "Your name",
  "Your new key": "Your new key",
+ "Your next trip, above your to-dos": "Your next trip, above your to-dos",
  "Your note": "Your note",
  "Your note sends when you’re back online.": "Your note sends when you’re back online.",
  "Your notes steer the next checks.": "Your notes steer the next checks.",
@@ -11498,6 +11507,10 @@
   "one": "{} more to-do is still being prepared.",
   "other": "{} more to-dos are still being prepared."
  },
+ "{} more trips": {
+  "one": "{} more trip",
+  "other": "{} more trips"
+ },
  "{} more waiting.": {
   "one": "{} more waiting.",
   "other": "{} more waiting."
@@ -11549,6 +11562,10 @@
  "{} nights": {
   "one": "{} night",
   "other": "{} nights"
+ },
+ "{} nights without a stay": {
+  "one": "{} night without a stay",
+  "other": "{} nights without a stay"
  },
  "{} no longer follows a brand of yours.": "{} no longer follows a brand of yours.",
  "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} no longer follows a brand of yours. Choose one there, or connect again.",
@@ -12027,6 +12044,7 @@
  "{}, last 30 days": "{}, last 30 days",
  "{}, paid by its owner, who confirms it first.": "{}, paid by its owner, who confirms it first.",
  "{}, paid by its owner.": "{}, paid by its owner.",
+ "{}, was {}": "{}, was {}",
  "{}, {}, {} and {} more": "{}, {}, {} and {} more",
  "{}-hour limit": "{}-hour limit",
  "{}. Your part: {}": "{}. Your part: {}",

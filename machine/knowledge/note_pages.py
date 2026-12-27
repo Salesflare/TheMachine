@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS note_pages(id INTEGER PRIMARY KEY,kind TEXT NOT NULL,
   area TEXT NOT NULL,starts TEXT,ends TEXT,owner_dates INTEGER NOT NULL DEFAULT 0,parent_id INTEGER,owner_parent INTEGER NOT NULL DEFAULT 0,
   merged_into INTEGER,moved_from INTEGER,by TEXT NOT NULL,data TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,removed_at TEXT);
 CREATE INDEX IF NOT EXISTS note_pages_parent ON note_pages(parent_id);
+CREATE INDEX IF NOT EXISTS note_pages_ends ON note_pages(kind,ends);
 CREATE TABLE IF NOT EXISTS note_page_lines(id INTEGER PRIMARY KEY,note_id INTEGER NOT NULL,key TEXT,pos REAL NOT NULL,at TEXT,item TEXT,
   text TEXT NOT NULL,owner_text TEXT,links TEXT,moved_from INTEGER,event_id INTEGER,fact_id INTEGER,data TEXT,by TEXT NOT NULL,created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,removed_at TEXT,UNIQUE(note_id,key));
@@ -185,7 +186,7 @@ def dated(db, start, end):
     """The trips and events that touch the days start..end (ISO dates, end included): the Calendar's bands."""
     rows = db.execute(f"SELECT * FROM note_pages WHERE kind IN ({','.join('?' * len(SHOWN))}) AND removed_at IS NULL AND starts IS NOT NULL "
                       'AND starts<=? AND ends>=? ORDER BY starts,id', (*SHOWN, end, start)).fetchall()
-    return [_item(r, None) for r in rows]
+    return [{**_item(r, None), 'data': json.loads(r['data'] or '{}')} for r in rows]
 
 
 def _line(r):

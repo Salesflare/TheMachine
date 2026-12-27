@@ -136,6 +136,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-mday .cal-band{--bl:5px;--br:4px}
 .cal-band.b-head{margin-left:0;border-top-left-radius:var(--r-xs);border-bottom-left-radius:var(--r-xs);box-shadow:inset 3px 0 0 var(--tone)}
 .cal-band.b-tail{margin-right:0;border-top-right-radius:var(--r-xs);border-bottom-right-radius:var(--r-xs)}
+.cal-band.b-long{position:relative;z-index:1;overflow:visible}.b-long .n{flex:none;width:calc(var(--days)*100%)}
 .cal-band .n:empty::before{content:"\00a0"}
 @media(hover:hover){a.cal-band:hover{background:color-mix(in srgb,var(--tone) 55%,var(--c-sunken))}}
 .cal-chip .t{flex:none}.cal-chip .n{min-width:0;overflow:hidden;text-overflow:ellipsis}

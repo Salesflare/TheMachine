@@ -864,6 +864,10 @@ class StatusApp:
             result['done_tally'] = self.store.done_tally()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done tally error=%s', type(error).__name__); result['done_tally'] = None
+        try:  # the trips ahead, one line each above the to-dos (trip_notes.ahead)
+            result['trips'] = self.trip_line_view()
+        except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+            LOG.warning('trip line error=%s', type(error).__name__); result['trips'] = []
         busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss
