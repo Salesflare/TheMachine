@@ -59,6 +59,12 @@ try{
   await page.evaluate(()=>showTab('inbox'));await card.getByText('Your Machine switches over in a few minutes.').waitFor();assert.equal(await card.getByRole('button').count(),0);await fits('switching');await shot('5-switching');
   own={...own,move:null,done:true};await read();await page.getByText('Done. Your Machine now works').waitFor();assert.deepEqual(posts.at(-1),{do:'told'});await shot('6-done');
   own={...OUT,ended:true};await page.reload();await card.getByText('ChatGPT ended your sign-in.').waitFor();await fits('ended');await shot('7-ended');
+  // a restart cut the sign-in off and the page was loaded again: the card says so under the same button, until they start again or sign in
+  own={...OUT,problem:'restarted'};await page.reload();const cut=card.locator('.cg-cut');await cut.waitFor();if(ui==='en')assert.equal(await cut.textContent(),'Your Machine restarted before the sign-in was done. Try again.');
+  assert.equal(await card.locator('.cg-go').count(),1);assert.equal(await card.getByRole('button').count(),2);await fits('cut off');await shot('7b-cut-off');
+  {const [again]=await Promise.all([context.waitForEvent('page'),act('go').click()]);await again.close();await sheet.locator('.snooze-heading button').waitFor();assert.ok(await card.isHidden());
+   own={...OUT};await sheet.locator('.snooze-heading button').click();await read();await act('go').waitFor();assert.equal(await cut.count(),0)}
+  own={...OUT,problem:'restarted'};await read();await cut.waitFor();own=IN;await read();await cut.waitFor({state:'detached'});
   own=OUT;await read();await act('later').click();await card.waitFor({state:'hidden'});assert.deepEqual(posts.at(-1),{do:'later'});
   own={...OUT,stands_in:true};await read();await card.getByText('Included AI does the work until you sign in again.').waitFor();await fits('stands in');await shot('8-stands-in');
   own={...OUT,backup:true};ai={model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:ago(1)};await page.reload();await card.getByText('Keep ChatGPT as your backup').waitFor();
