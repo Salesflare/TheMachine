@@ -50,7 +50,7 @@ class Builds(test_own_loop.Base):
             subprocess.run(['git', *line], cwd=self.live, check=True)
         builds.save(self.live / '.env', None, 'KEY=made-up')
         for what in (mock.patch.dict(os.environ, {'XDG_CACHE_HOME': str(self.folder / 'cache')}), mock.patch.object(connector_files, 'groups', lambda service: [
-                ('its own tests', [f'test_connector_{service}']), ('the checks every connector must pass', ['test_connectors'])]),
+                ('its own tests', ['-m', 'unittest', f'test_connector_{service}']), ('the checks every connector must pass', ['-m', 'unittest', 'test_connectors'])]),
                 mock.patch.object(connector_files.commands, '_owner', lambda: None),  # held without systemd, whoever runs this
                 mock.patch.object(builds, 'prepare', lambda job, really=builds.prepare: really(job, self.live)),
                 mock.patch.object(builds, 'put_in_place', lambda job, really=builds.put_in_place: really(job, self.live))):

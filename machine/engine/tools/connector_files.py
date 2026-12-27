@@ -142,8 +142,10 @@ def _texts(run, params, name):
 # ------------------------------------------------------------------ the checks
 
 def groups(service):
-    return [('its own tests', [f'test_connector_{service}']), ('the checks every connector must pass', ['test_connectors', 'test_new_connectors']),
-            ('its texts and help article', ['test_i18n', 'test_help', 'test_us_english'])]
+    # First what takes seconds: nearly every connector misses a text at first, and test_i18n would say so minutes later
+    return [('its texts (add with add_texts what is missing here)', ['scripts/i18n_extract.py', '--check']), ('its own tests', ['-m', 'unittest', f'test_connector_{service}']),
+            ('the checks every connector must pass', ['-m', 'unittest', 'test_connectors', 'test_new_connectors']),
+            ('its texts and help article', ['-m', 'unittest', 'test_i18n', 'test_help', 'test_us_english'])]
 
 
 def _start(run, service):
@@ -156,8 +158,8 @@ def _start(run, service):
            'ASSISTANT_CONFIG': str(home / 'none.json'),
            'MESSAGE_SEAL_AUDIT': '1'}  # a message's text in a field that is not sealed fails here too, as in scripts/test.py
     clean = 'env -i ' + ' '.join(f'{k}={shlex.quote(v)}' for k, v in env.items())
-    lines = [f'echo "== {about}"; {clean} nice -n 15 {"timeout -k 5 " + str(GROUP_SECONDS) + " " if shutil.which("timeout") else ""}{shlex.quote(sys.executable)} -W ignore -m unittest {" ".join(modules)} '
-             f'|| {{ r=$?; [ $r = 124 ] && echo "This took over {GROUP_SECONDS} seconds and was stopped."; exit 1; }}' for about, modules in groups(service)]
+    lines = [f'echo "== {about}"; {clean} nice -n 15 {"timeout -k 5 " + str(GROUP_SECONDS) + " " if shutil.which("timeout") else ""}{shlex.quote(sys.executable)} -W ignore {" ".join(run_this)} '
+             f'|| {{ r=$?; [ $r = 124 ] && echo "This took over {GROUP_SECONDS} seconds and was stopped."; exit 1; }}' for about, run_this in groups(service)]
     return commands.Command('\n'.join(lines), str(copy), {}, GROUP_SECONDS * len(lines) + 60, run.job)
 
 
