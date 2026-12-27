@@ -59,7 +59,7 @@ class TalkSteps:
         if not thread or time.monotonic() - at > 60:
             def ask():
                 try:
-                    got.append(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='own_question'))
+                    got.append(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='own_question', asked=True))
                 except Exception as error:  # noqa: BLE001 - no answer is no yes
                     LOG.info('own question error=%s', type(error).__name__)
             thread, got, at = threading.Thread(target=ask, name='own-question', daemon=True), [], time.monotonic()
