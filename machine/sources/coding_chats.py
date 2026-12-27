@@ -7,9 +7,8 @@ import json
 import os
 from pathlib import Path
 
-import agent_jobs
 import timeutil
-from machine import kinds
+from machine import agent_folders, kinds
 from machine.config import LOG, WORKSPACE
 from machine.sources import coding_chat_reader as reader
 
@@ -343,10 +342,10 @@ def _scan_page(scan, key, cursor, mtime, sid):
 def claude_config_dirs(config, home=None):
     """Claude Code config folders: the defaults, `.claude*` siblings in the home folder and `claude_dirs`."""
     home = Path(home) if home else Path.home()
-    claude = (agent_jobs.settings(config) or {}).get('claude')
+    claude = (agent_folders.settings(config) or {}).get('claude')
     configured = claude.get('config_dir') if isinstance(claude, dict) else None
-    found = [home / '.claude', agent_jobs.claude_dir(),
-             *([agent_jobs.claude_dir(configured)] if isinstance(configured, str) and configured else [])]
+    found = [home / '.claude', agent_folders.claude_dir(),
+             *([agent_folders.claude_dir(configured)] if isinstance(configured, str) and configured else [])]
     # A shell's CLAUDE_CONFIG_DIR (such as ~/.claude-work) is invisible to the service.
     try:
         with os.scandir(home) as entries:
@@ -372,7 +371,7 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
     if codex_home is None:
         codex_home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
     left_out = leave_out(config)
-    private_roots = (agent_jobs.root(config), Path(config.get('openclaw_workspace') or WORKSPACE).expanduser(),
+    private_roots = (agent_folders.root(config), Path(config.get('openclaw_workspace') or WORKSPACE).expanduser(),
                      Path(config.get('openclaw_config') or WORKSPACE.parent / 'openclaw.json').expanduser().parent)
     account = 'coding-' + tool
     previous = store.checkpoint(account)

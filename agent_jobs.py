@@ -53,6 +53,7 @@ import threading
 import time
 import urllib.parse
 
+from machine.agent_folders import claude_dir, root, settings  # noqa: F401 (handed out as agent_jobs.<name> too)
 from machine import error_feed
 import i18n
 import timeutil
@@ -100,9 +101,6 @@ URL = re.compile(r'https?://[^\s<>()"\'`\]]+')
 JOB_ID = re.compile(r'aj_[0-9a-f]{16}')  # a job's id, and its folder's name under root()
 
 
-def root(config):
-    """<database folder>/agent-jobs: one folder per job (its id), the work folder in it."""
-    return Path(config['database']).expanduser().parent / 'agent-jobs'
 SCHEMA = '''CREATE TABLE IF NOT EXISTS agent_jobs(id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,tool TEXT NOT NULL,place TEXT NOT NULL,
   status TEXT NOT NULL,brief TEXT NOT NULL,asks TEXT,session_id TEXT,url TEXT,progress TEXT,summary TEXT,diff TEXT,files TEXT,
   error TEXT,error_kind TEXT,turns INTEGER NOT NULL DEFAULT 1,outcome TEXT,token_hash TEXT,created_at TEXT NOT NULL,
@@ -146,11 +144,6 @@ def shown_sql(handing, prep='p', card='p.suggestion_id'):
     return (f"CASE WHEN {prep}.status='blocked' THEN coalesce((SELECT CASE WHEN coalesce(j.started_at,j.updated_at)<={prep}.updated_at THEN NULL "
             f"WHEN j.status IN ({','.join(repr(s) for s in ACTIVE)}) THEN '{WORKING}' WHEN j.status='result' THEN '{HANDED_BACK}' END "
             f"FROM agent_jobs j WHERE j.suggestion_id={card} ORDER BY j.created_at DESC LIMIT 1),{prep}.status) ELSE {prep}.status END")
-
-
-def settings(config):
-    value = config.get('agents')
-    return value if isinstance(value, dict) else ({} if value is None else None)
 
 
 def find(name, command=None):
@@ -428,12 +421,6 @@ def job_name(job):
     """What the job is called in the owner's Claude and Codex apps: the card's title, else the brief's first line."""
     title = re.sub(r'\s+', ' ', str(job.get('card_title') or '')).strip()
     return (title or (str(job.get('brief') or '').strip().splitlines() or ['A job from The Machine'])[0])[:80]
-
-
-def claude_dir(config_dir=None):
-    """Claude Code's config folder: the jobs' own `config_dir`, else CLAUDE_CONFIG_DIR, else ~/.claude."""
-    found = config_dir or os.environ.get('CLAUDE_CONFIG_DIR')
-    return Path(os.path.expanduser(str(found))) if found else Path.home() / '.claude'
 
 
 def run_env(config_dir=None):
