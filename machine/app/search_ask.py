@@ -23,7 +23,7 @@ import sqlite3
 import threading
 import time
 
-from machine import feature_flags, kinds as event_kinds
+from machine import feature_flags, kinds as event_kinds, timing
 from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
@@ -516,7 +516,7 @@ class SearchAskApp:
         accounts = self.search_ask_within(area, only)
         if not accounts or not people:
             return [], []
-        with self.store.connect() as db:
+        with timing.phase('ask_people'), self.store.connect() as db:
             found = [ask_people.ids(db, node, days, accounts) for node, _, _ in people]
         groups = [{i for i, _, direct in one if not direct} for one in found]
 
@@ -525,8 +525,10 @@ class SearchAskApp:
             return mine(m) if said_by == 'owner' else said_by != 'person' or row['id'] in groups[who] or self.search_ask_theirs(m, words, ids, mine)
         fresh = [[r for r in recent if r['account_id'] in accounts and self.search_ask_with(_meta(r), words, ids, mine)] for _, words, ids in people]
         settings = embeddings.settings(self.config)
+        with timing.phase('ask_vector'):  # what is left of its wait: it was asked for before the first turn
+            asked = vector.get() if vector and about and settings else None
         return ask_people.pick(self.store, list(zip(found, fresh)), ' '.join([about, *also]) if about else '', accounts, lambda rows: self.search_ask_keep(rows, area), wrote,
-                               search_ask.SCOPED_SOURCES, settings, vector.get() if vector and about and settings else None, days, **time)
+                               search_ask.SCOPED_SOURCES, settings, asked, days, **time)
 
     def search_ask_scoped(self, question, area, plan, mine, hits=None, listed=(), lang='en', before=(), vector=None):
         """(rows, scope) for a question the first turn read: about a person, a time, their own mailbox or chat account,
@@ -764,9 +766,9 @@ class SearchAskApp:
         rows, room = {}, max(1, search_ask.SCOPED_SOURCES // len(plan['nodes']))
         accounts = self.search_ask_within(area, only)
         with self.store.connect() as db:
-            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about and accounts else {}
             people = [[r for p in one['people'] if (r := graph.resolve(db, p)) and r['kind'] in ('person', 'org')][:PEOPLE * 4] for one in plan['nodes']]
-        alone = about and not only and all(len(one) == 1 and one[0]['kind'] == 'person' for one in people)
+            alone = about and not only and all(len(one) == 1 and one[0]['kind'] == 'person' for one in people)
+            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about and accounts and not alone else {}
         if alone:  # which of them is meant shows in what each wrote about it, and lately
             got, scope['beside'] = self.search_ask_about(
                 [(r['id'], graph.name_words(r['name'], r['id']), {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}) for (r,) in people],
@@ -967,12 +969,16 @@ class SearchAskApp:
         if len(question.split()) + len(UNSPACED.findall(question)) // 3 < 2 and not (before and question):
             return {'none': True}
         if stand_in:
-            run = plan_run = lambda text: stand_in(self.config, text)
+            answer = plan_run = lambda text: stand_in(self.config, text)
         else:
             model, thinking = self.search_ask_model()
             # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
+            answer = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
             plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
+
+        def run(text):
+            with timing.phase('ask_answer_turn'):
+                return answer(text)
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)
@@ -983,8 +989,10 @@ class SearchAskApp:
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
         try:
             if read is None:
-                groups = self.search_ask_labels(question)
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), self.search_ask_spoken(area))
+                with timing.phase('ask_labels'):
+                    groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
+                with timing.phase('ask_plan_turn'):
+                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken)
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -1001,17 +1009,19 @@ class SearchAskApp:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
             hits = {}
-            with compare_orders.question(embeddings.settings(self.config)) as orders:
+            with timing.phase('ask_messages'), compare_orders.question(embeddings.settings(self.config)) as orders:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
                 if scope is None:
                     rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
                 if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown', 'ago'}):
                     asked = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None
-                    rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]), asked)
+                    with timing.phase('ask_talk'):
+                        rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]), asked)
                     if late := [r['id'] for r in rows if asked and r.get('near') and not self.search_ask_in(r, asked)]:
                         scope['outside'] = [*(scope.get('outside') or ()), *late]
                 if scope is None:
-                    rows = self.search_ask_typed(question, read or {}, area, rows)
+                    with timing.phase('ask_typed'):
+                        rows = self.search_ask_typed(question, read or {}, area, rows)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}
@@ -1025,11 +1035,14 @@ class SearchAskApp:
             days = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None  # also when no message is of those days
             # what the Machine keeps that matches it: on the question's records, or on what the search found for it
             if not (scope and (scope.get('connections') or scope.get('web'))):  # one about their own mailbox or browsing is answered from it alone
-                about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
-                                           [r['id'] for r in rows or ()], vector)
-                kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
+                with timing.phase('ask_memory'):
+                    about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
+                                               [r['id'] for r in rows or ()], vector)
+                with timing.phase('ask_recall'):
+                    kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()
-            held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
+            with timing.phase('ask_bank_accounts'):
+                held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
@@ -1047,7 +1060,8 @@ class SearchAskApp:
             failed = []
             try:
                 if short and mailbox:  # nothing kept here answers it, or not all of it
-                    more, failed = self.search_ask_mailbox(mailbox, area, scope, rows or [])
+                    with timing.phase('ask_mailbox'):
+                        more, failed = self.search_ask_mailbox(mailbox, area, scope, rows or [])
                     then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
                     if then:
                         memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)

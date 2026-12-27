@@ -106,6 +106,32 @@ class Cases(unittest.TestCase):
             _, prompts = self.ask(case)
         self.assertIn('Uns fehlen', prompts[0])
 
+    def test_a_slow_question_says_which_step_took_long(self):
+        """The slow-request line has a time for each step, and no word of the question or of what was found."""
+        from machine import timing
+        timing._REQUEST_TIMING.value = spent = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
+        try:
+            self.ask(self.case('sister-en'))
+        finally:
+            timing.close_kept(spent)
+            timing._REQUEST_TIMING.value = None
+        self.assertLessEqual({'ask_labels', 'ask_plan_turn', 'ask_people', 'ask_subject', 'ask_before', 'ask_messages', 'ask_memory', 'ask_recall', 'ask_answer_turn'}, {*spent['phases']})
+        self.assertTrue(all(isinstance(seconds, float) for seconds in spent['phases'].values()))
+
+    def test_when_a_subject_came_up_is_looked_for_only_where_their_chats_are(self):
+        looked = []
+
+        def fts(db, accounts, query, limit, **more):
+            if limit == ask_people.HITS and more.get('kinds') == list(ask_people.CHATS):
+                looked.append({*accounts})
+            return FTS(db, accounts, query, limit, **more)
+        FTS, seen, real = embeddings.fts_ids, [], ask_people._before
+        with mock.patch.object(ask_people, '_before', side_effect=lambda *a: (a[4] and a[5] and seen.append({account for account, _, _ in a[5]})) or real(*a)), mock.patch.object(embeddings, 'fts_ids', side_effect=fts):
+            for case in self.world['cases']:
+                self.ask(case)
+        self.assertTrue(looked)
+        self.assertEqual(looked, seen)
+
     def test_no_more_is_read_with_ten_times_the_messages(self):
         opened, real = [], type(self.app.store).events
 

@@ -1622,12 +1622,11 @@ def heavy_sets(weights, need):
 
 def in_order(db, asked, order, visible=None):
     """The ids of `order` that fit what is asked (FITS), in that order: a few are read first, then more at a time."""
-    start, step = 0, 64
-    while start < len(order):
-        part = order[start:start + step]
+    order, step = iter(order), 64
+    while part := list(itertools.islice(order, step)):
         fits = {r[0] for r in db.execute(FITTING, {**asked, 'found': json.dumps(part)})}
         yield from (i for i in part if i in fits) if visible is None else iter_visible(db, (i for i in part if i in fits), visible)
-        start, step = start + step, min(step * 2, 1000)
+        step = min(step * 2, 1000)
 
 
 def best_by_words(db, words, asked, limit, visible=None):
@@ -1693,7 +1692,7 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
             days=None, match=None, newest=False, skip=(), few=False):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
-    for a narrow search (one area, one kind) every match is ranked after all. few: these accounts hold few of all messages, so only theirs
+    for a narrow search (one area, one kind) every match in its accounts is ranked after all. Given ids, some days or small accounts: only theirs are ranked (word_ranking.among). few: these accounts hold few of all messages, so only theirs
     are ranked (word_ranking.within)."""
     words = search_words(query)
     if not words and not match:
@@ -1706,12 +1705,17 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
     if few and not match and not newest:
         return list(itertools.islice(in_order(db, asked, word_ranking.within(db, words, functools.partial(message_seal.match, db), accounts), visible), limit))
-    if not (newest or match or only_ids is not None or days or browsing_days) and (made := word_ranking.ranking(db, words, functools.partial(message_seal.match, db))):
+    if not newest and (theirs := word_ranking.among(db, asked)) is not None:
+        return list(itertools.islice(in_order(db, asked, theirs, visible), limit))
+    made = None
+    if not (newest or match or browsing_days) and (made := word_ranking.ranking(db, words, functools.partial(message_seal.match, db))):
         found = list(itertools.islice(in_order(db, asked, made.ids, visible), limit))
         if len(found) == limit or made.whole:
             return found
-    if not (newest or match or only_ids is not None) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
+    if not (newest or match) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
         return best
+    if made and (theirs := word_ranking.among(db, asked, word_ranking.LISTED)) is not None:  # many matches, and few that fit
+        return list(itertools.islice(in_order(db, asked, theirs, visible), limit))
     rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
     return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
