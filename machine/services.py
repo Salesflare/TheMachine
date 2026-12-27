@@ -196,6 +196,7 @@ SWITCHES = {
     'ticktick': ('Bring in tasks', 'Add and close tasks'),
     'google_tasks': ('Bring in tasks', 'Add and close tasks'),
     'claude_code': ('Read coding chats', None), 'codex_chat': ('Read coding chats', None),
+    'chatgpt': ('Read messages', None), 'claude': ('Read messages', None),
     'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
