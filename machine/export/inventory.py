@@ -427,6 +427,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     activity_seen: which activity lines were seen: a day, a kind and a row id
     agent_key_pins: key fingerprints of paired agent computers
     agent_result_receipts: a hashed ticket and two counters
+    doc_meaning_projects: how many messages and people each project had, and its last day, when documents were last compared with it
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week
     ai_codes: hashed sign-in codes
