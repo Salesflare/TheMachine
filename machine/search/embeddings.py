@@ -659,8 +659,7 @@ def reseal(db, sealer):
     become sealed, and back (machine/store/seal_all.py)."""
     for table, small, put in (
             ('event_vectors', 'SELECT rowid,vector FROM event_vectors WHERE length(vector)%4<>0', 'UPDATE event_vectors SET vector=? WHERE rowid=?'),
-            ('event_passages', 'SELECT rowid,vector FROM event_passages WHERE length(vector)%4<>0', 'UPDATE event_passages SET vector=? WHERE rowid=?'),
-            ('todo_vectors', 'SELECT rowid,vector FROM todo_vectors WHERE length(vector)%4<>0', 'UPDATE todo_vectors SET vector=? WHERE rowid=?')):  # machine/search/asked_vectors.py
+            ('event_passages', 'SELECT rowid,vector FROM event_passages WHERE length(vector)%4<>0', 'UPDATE event_passages SET vector=? WHERE rowid=?')):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             for rowid, blob in db.execute(small).fetchall():
                 db.execute(put, (sealer.seal_vector(blob) if sealer else blob, rowid))

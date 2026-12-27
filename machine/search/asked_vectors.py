@@ -39,6 +39,12 @@ def packed(db, mark, vector):
     return sealer.seal_vector(data) if sealer else data
 
 
+def reseal(db, sealer):
+    """As embeddings.reseal, for these: sealed when messages become sealed, or with no sealer plain again."""
+    for rowid, data in db.execute('SELECT rowid,vector FROM todo_vectors WHERE length(vector)%4<>0').fetchall():
+        db.execute('UPDATE todo_vectors SET vector=? WHERE rowid=?', (sealer.seal_vector(data) if sealer else data, rowid))
+
+
 class AskedVectors:
     def __init__(self):
         self.lock, self.kept, self.doing = threading.Lock(), collections.OrderedDict(), {}
