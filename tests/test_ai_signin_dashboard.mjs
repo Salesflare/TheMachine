@@ -64,7 +64,7 @@ try{
   assert.deepEqual(posts,[{provider:'chatgpt',do:'start'}]);await shot('1-starting');
   state={state:'code',code:'QX7K-M42TD',url:DEVICE};const open=sheet.getByRole('link',{name:T('Copy code and open OpenAI')});await open.waitFor();
   assert.equal(await sheet.locator('.as-code').innerText(),'QX7K-M42TD');
-  await says('OpenAI’s page says Codex and terminal. That’s right, for this code only.');assert.equal(await sheet.locator('details').getAttribute('open'),null);await shot('2-code');
+  await says('OpenAI’s page mentions Codex and a terminal. That’s expected for this code.');assert.equal(await sheet.locator('details').getAttribute('open'),null);await shot('2-code');
   const [tab]=await Promise.all([context.waitForEvent('page'),open.click()]);await tab.waitForLoadState();assert.equal(tab.url(),DEVICE);await tab.close();
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'QX7K-M42TD');await says('Waiting for OpenAI. This goes on by itself.');await shot('3-waiting');
   await sheet.getByText(T('OpenAI turns the code down?')).click();

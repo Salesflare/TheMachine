@@ -5477,7 +5477,7 @@
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAI没有响应。请重试，或在设置中使用这台Machine进行语音操作。",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "OpenAI需要API密钥，或允许使用音频的ChatGPT登录账号。",
  "OpenAI turns the code down?": "OpenAI不接受这个验证码？",
- "OpenAI’s page says Codex and terminal. That’s right, for this code only.": "OpenAI的页面会提到Codex和终端。这是正常的，但仅限于此代码。",
+ "OpenAI’s page mentions Codex and a terminal. That’s expected for this code.": "OpenAI的页面会提到Codex和终端。这是正常的，但仅限于此代码。",
  "OpenClaw": "OpenClaw",
  "OpenClaw could not remove the Telegram bot: {}": "OpenClaw无法移除Telegram机器人：{}",
  "OpenClaw still has this as a job of its own. Turn it off there first, then add it here.": "OpenClaw中仍将此项作为独立任务运行。请先在那里关闭，再添加到这里。",

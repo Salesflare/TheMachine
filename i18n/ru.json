@@ -5681,7 +5681,7 @@
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAI не ответила. Попробуйте ещё раз или выберите эту Machine для голосового режима в разделе «Настройки».",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "Для OpenAI нужен ключ API или вход в ChatGPT с доступом к аудио.",
  "OpenAI turns the code down?": "OpenAI отклоняет код?",
- "OpenAI’s page says Codex and terminal. That’s right, for this code only.": "На странице OpenAI говорится о Codex и терминале. Всё верно, но только для этого кода.",
+ "OpenAI’s page mentions Codex and a terminal. That’s expected for this code.": "На странице OpenAI говорится о Codex и терминале. Всё верно, но только для этого кода.",
  "OpenClaw": "OpenClaw",
  "OpenClaw could not remove the Telegram bot: {}": "OpenClaw не удалось удалить бота в Telegram: {}",
  "OpenClaw still has this as a job of its own. Turn it off there first, then add it here.": "В OpenClaw это всё ещё настроено как отдельная задача. Сначала отключите её там, затем добавьте здесь.",

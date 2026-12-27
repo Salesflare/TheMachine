@@ -5545,7 +5545,7 @@
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAI no respondió. Inténtalo de nuevo, o usa esta Machine para la voz en Ajustes.",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "OpenAI necesita una clave de API o un inicio de sesión de ChatGPT que permita audio.",
  "OpenAI turns the code down?": "¿OpenAI rechaza el código?",
- "OpenAI’s page says Codex and terminal. That’s right, for this code only.": "La página de OpenAI habla de Codex y terminal. Es correcto, solo para este código.",
+ "OpenAI’s page mentions Codex and a terminal. That’s expected for this code.": "La página de OpenAI habla de Codex y terminal. Es correcto, solo para este código.",
  "OpenClaw": "OpenClaw",
  "OpenClaw could not remove the Telegram bot: {}": "OpenClaw no pudo quitar el bot de Telegram: {}",
  "OpenClaw still has this as a job of its own. Turn it off there first, then add it here.": "OpenClaw aún lo tiene configurado como una tarea propia. Desactívala allí primero y luego añádela aquí.",
