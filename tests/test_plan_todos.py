@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 import next_actions
 import timeutil
 from machine import locale_prefs
-from machine.app import days_ahead, plan_days, plan_todos
+from machine.app import plan_days, plan_todos
 from machine.sending import calendar_writes
 from seams import patch_everywhere
 import machine.main as machine_main
@@ -182,24 +182,37 @@ class PlanTodos(unittest.TestCase):
 
 
 class Days(unittest.TestCase):
-    def read(self, text, at='2027-03-09T18:00'):
-        return sorted(d.isoformat() for d in plan_days.read(text, dt.datetime.fromisoformat(at).replace(tzinfo=ZONE)))
+    """Code may stop the model's day only where the quoted words surely say another; what it can't read never does."""
 
-    def test_the_day_from_the_words(self):
-        for text, days in (('Bowling on Friday?', ['2027-03-12']), ('Next Friday?', ['2027-03-12', '2027-03-19']), ('Friday next week?', ['2027-03-19']), ('来週の金曜日はどう？', ['2027-03-19']),
-                           ('下周五？', ['2027-03-19']), ('다음 주 금요일 어때?', ['2027-03-19']), ('Tuesday?', ['2027-03-09', '2027-03-16']), ('12/3 at 8?', ['2027-03-12', '2027-12-03']), ('See you there', [])):
-            with self.subTest(text):
-                self.assertEqual(self.read(text), days)
+    def fits(self, day, asked, yes='Count us in!', at='2027-03-09T18:00', time='20:00', before=()):
+        at = dt.datetime.fromisoformat(at).replace(tzinfo=ZONE)
+        chat = [{'id': n, 'at': at, 'text': text} for n, text in enumerate([*before, asked, yes], 1)]
+        return bool(plan_days.fits({'day': day, 'time': time, 'event_id': len(chat), 'asked_id': len(chat) - 1}, chat))
 
-    def test_tomorrow_just_after_midnight_is_the_day_that_began(self):
-        self.assertEqual(self.read('See you tomorrow', '2027-03-09T00:40'), ['2027-03-09'])
+    def test_a_day_that_surely_is_another_one_stops_it(self):  # sent on Tue Mar 9
+        for day, words in (('2027-03-13', 'Bowling on Friday at 8 pm?'), ('2027-03-20', 'Bowling on March 12?'), ('2027-03-13', '3月12日はどう？'), ('2027-03-12', '来週の金曜日20時はどう？'),
+                           ('2027-03-12', '下周五晚上8点？'), ('2027-03-12', '다음 주 금요일 8시 어때?'), ('2027-03-12', 'Friday next week at 20:00?'), ('2027-03-15', '14/3 um 20 Uhr?')):
+            with self.subTest(words):
+                self.assertFalse(self.fits(day, words))
+
+    def test_the_day_they_say_stands(self):
+        for day, words in (('2027-03-12', 'Bowling on Friday at 8 pm?'), ('2027-03-12', 'Bowling on March 12?'), ('2027-03-19', '来週の金曜日20時はどう？'), ('2027-03-12', '12/3 at 8?'), ('2027-12-03', '12/3 at 8?')):
+            with self.subTest(words):
+                self.assertTrue(self.fits(day, words))
+
+    def test_words_it_cannot_read_or_only_likely_reads_never_stop_it(self):
+        for day, words in (('2027-03-19', 'Friday week at 8 pm?'), ('2027-03-19', 'Freitag in einer Woche um 20 Uhr?'), ('2027-03-19', 'el viernes en ocho a las 20:00?'), ('2027-03-12', 'fri at 8 pm?'),
+                           ('2027-03-16', 'Same time next week?'), ('2027-03-13', 'Friday? Or the day after'), ('2027-03-11', 'Tomorrow, or a day later, 20:00?'), ('2027-03-17', 'the 17th?')):
+            with self.subTest(words):
+                self.assertTrue(self.fits(day, words))
+        self.assertTrue(self.fits('2027-03-19', 'Friday next week at 20:00?', at='2027-03-14T18:00'))  # at a weekend either week may be meant
+
+    def test_a_day_turned_down_earlier_never_stops_it(self):
+        self.assertTrue(self.fits('2027-03-13', 'The day after then?', before=('Friday at 8 pm?', 'Can’t make that one')))
+        self.assertTrue(self.fits('2027-03-13', 'It was fun on March 3! Saturday at 8 pm?'))
 
     def test_an_hour_after_a_weekday_is_no_day_of_the_month(self):
-        at = dt.datetime(2027, 3, 9, 18, tzinfo=ZONE)
-        for text in ('vrijdag 10u', 'Freitag 10 Uhr', 'Friday 10 am', 'vendredi 10h', 'Friday 10:30'):
-            with self.subTest(text):
-                self.assertEqual(days_ahead.about([(text, at, 1)], at.date()), [dt.date(2027, 3, 12)])
-        self.assertEqual(days_ahead.about([('Friday 19', at, 1)], at.date()), [dt.date(2027, 3, 19)])
+        self.assertTrue(self.fits('2027-03-12', 'Vrijdag 10u?', time='10:00'))
 
 
 if __name__ == '__main__':

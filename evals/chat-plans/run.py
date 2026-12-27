@@ -127,7 +127,7 @@ def score(cases, got):
 
 
 def cases_of(name):
-    """The chats of a set (held-out, blind), which must be the ones that were frozen."""
+    """The chats of a set (held-out, blind, blind-2), which must be the ones that were frozen."""
     raw = (HERE / name / 'cases.json').read_bytes()
     if hashlib.sha256(raw).hexdigest() not in (HERE / 'FROZEN').read_text().split():
         sys.exit(f'the {name} set differs from FROZEN')
@@ -136,7 +136,7 @@ def cases_of(name):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--set', default='held-out', choices=('held-out', 'blind'))
+    p.add_argument('--set', default='held-out', choices=('held-out', 'blind', 'blind-2'))
     p.add_argument('--model', required=True, choices=PRICES)
     p.add_argument('--cap', type=float, required=True, help='list-price dollars, over every run with this --spend file')
     p.add_argument('--spend', required=True)

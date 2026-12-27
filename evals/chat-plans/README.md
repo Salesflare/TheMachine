@@ -118,9 +118,21 @@ Run each time once: `run.py --set blind`, `second_look.py --set blind`.
   It lost none on the first set because it was written there.
 - The last row was picked after seeing this. On the first set the same rule gives 124 of 124 right (no effort) and 131 of 131 (low), so
   there too the day code took nothing away that "the owner wrote in it" didn't. It needs a new set before it counts as passed.
-- **Sol runs with the same day code and quote checks, and was never asked these chats.** Its good figures are all from the first set.
 - **Luna's effort.** Both efforts passed on all 41, so low won nothing here; on the first set it found 7 more of 132 (German 12 of 12 instead of 9).
   Low costs about 290 to 400 output tokens more per review call.
+
+**GPT-6.2 Sol on the same 62 chats** (the full field, asked once, $0.71):
+
+| | Shown | Right | Wrong | Found | Own message | Nothing agreed, shown |
+|---|---|---|---|---|---|---|
+| With the day code of then | 33 | 33 | 0 | 80% | 19 of 22 | 0 of 21 |
+| Without it, and with today's | 40 | 40 | 0 | 98% | 22 of 22 | 0 of 21 |
+
+- The seven it lost were all right. The one still missed is a quote check: Sol joined words the chat doesn't have in that order.
+- So the day code was turned round (`machine/app/plan_days.py`): it stops a plan only where the messages the model itself quotes surely say
+  another day (a date with its month, or a weekday in a sentence with a time), and what it can't read never does. On Sol's kept answers of the
+  first set it changes nothing: 131 of 131 and 44 of 44 right. It was written after reading this set, but it only lets more through, and no wrong one came.
+- `second_look.py` has no day code any more: of the facts, only that the owner wrote in the chat.
 
 `evals/review-batch` with the loose step (arm `loose`), Luna, two rounds each, right of 60 and usefulness:
 

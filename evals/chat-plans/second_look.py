@@ -31,7 +31,7 @@ def main():
     for name in ('--first', '--model', '--spend', '--out'):
         p.add_argument(name, required=True)
     p.add_argument('--cap', type=float, required=True)
-    p.add_argument('--set', default='held-out', choices=('held-out', 'blind'))
+    p.add_argument('--set', default='held-out', choices=('held-out', 'blind', 'blind-2'))
     p.add_argument('--loose', action='store_true', help='the first step only named the chats (run.py --loose): the second decides alone')
     a = p.parse_args()
     cases = {c['id']: c for c in chats.cases_of(a.set)}
@@ -69,7 +69,7 @@ def main():
         rows = [{'id': n, 'at': chats.moment(m['at']), 'text': m['text']} for n, m in enumerate(cases[i]['messages'])]
         return plan_days.fits(x, rows)
     own = lambda i: [y] if (y := answered(i)) else []  # noqa: E731
-    ways = {'the second decides': own, 'and code': lambda i: [z for y in own(i) if any(m['from'] == 'owner' for m in cases[i]['messages']) and (z := by_code(i, y))]}
+    ways = {'the second decides': own, 'and the owner wrote in it': lambda i: [y for y in own(i) if any(m['from'] == 'owner' for m in cases[i]['messages'])]}
     if not a.loose:
         ways = {'first alone': lambda i: first[i], 'first and code': lambda i: [y for x in first[i] if (y := by_code(i, x))],
                 'first and second agree': lambda i: [x for x in first[i] if same(i, x)], **ways}
