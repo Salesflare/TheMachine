@@ -98,15 +98,34 @@ class OneTurnApp:
             return 'part_' + strange[0]  # a block's own name, never text
         blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and name != 'days' and not (more and name in TOLD)]
         views = request.get('_inline_reads') or ()
+        # Everything here is in the turn's text whole, so once that is over the limit it stays over: the reads that are left are not done
+        over = lambda *more: sum(len(str(t or '').strip()) for t in (*blocks, *more, parts['facts'], parts['rules'], parts['style'])) > start.limit
+        if over():
+            return 'too_long'
+        after = []
+        if more:
+            messages = self.one_turn_messages(job, start)
+            if isinstance(messages, str):
+                return messages
+            if over(messages[0]):
+                return 'too_long'
+            earlier = self.one_turn_earlier(job)
+            if earlier is None:
+                return 'earlier'
+            if over(messages[0], earlier):
+                return 'too_long'
+            skills = self.one_turn_skills(job, parts['rules'], True)
+            if skills is None:
+                return 'skills'
+            after = [earlier, skills, messages[0]]
+            if over(*after):
+                return 'too_long'
         # without a side: only when the owner is taken, never with what. One answer, that nothing reads again before it is saved, has no use for it
         days = days_ahead.lines(self, [v['id'] for v in views], None, dt.datetime.fromisoformat(now()), local_tz()) if 'days' in names else ''
         blocks += [days] if days else []
         if more:
-            messages, earlier, skills = self.one_turn_messages(job, start), self.one_turn_earlier(job), self.one_turn_skills(job, parts['rules'], True)
-            if isinstance(messages, str) or earlier is None or skills is None:
-                return messages if isinstance(messages, str) else 'earlier' if earlier is None else 'skills'
+            blocks += after
             views = [{'id': v['id'], 'version': v.get('version')} for v in messages[1]]
-            blocks += [earlier, skills, messages[0]]
         whole = {v['id'] for v in views}
         own = set(json.loads(card['event_ids'] or '[]'))
         if not own:
