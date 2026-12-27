@@ -35,6 +35,7 @@ import time
 import uuid
 from pathlib import Path
 
+from machine import claude_plan
 from machine.models import claude_print
 
 LOG = logging.getLogger('personal-assistant')
@@ -509,6 +510,8 @@ class Turn:
             self.kill()
         elif kind == 'assistant' and said.get('error'):
             self.error = 'usage_limited' if said.get('api_error') == 'usage_limit_reached' else FAILED.get(said['error'], 'provider_error')
+            if self.error == 'no_model':
+                claude_plan.lacks(self.told['route']['model'])  # the runner goes on with another one
             self.tell('asked', tried=self.tried, whole_ms=self.since(), error=self.error)
         elif kind == 'assistant':
             self.blocks += said['message'].get('content') or []

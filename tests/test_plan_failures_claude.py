@@ -14,15 +14,12 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_plan_failures as plan  # noqa: E402
-from machine import claude_signin  # noqa: E402
+from machine import claude_plan, claude_signin  # noqa: E402
 from machine.engine import claude_program, route  # noqa: E402
 from machine.models import claude_print  # noqa: E402
-from model_fallback import PROMPT  # noqa: E402
 
 REAL = os.environ.get('CLAUDE_PROGRAM')
-FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'restart')
-# Not good yet, so only by name (FAULTS='down,model gone'): 'down', the API away for three hours, after which a profile, Find my skills
-# and a routine have given up and a review has a failed row for every five minutes; 'model gone', where nothing goes to another model
+FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'restart', 'model gone', 'down')
 
 
 def limit(claim, reset):
@@ -131,9 +128,6 @@ class Bench(plan.Bench):
         test.addCleanup(claude_signin.reset)
 
     def more(self):
-        if not self.included:  # else the AI's own check, which is stepped here too, looks whether that one could stand in
-            path = self.folder / 'openclaw.json'
-            path.write_text(json.dumps({**json.loads(path.read_text()), 'models': {}}))
         return {'claude': str(self.folder / 'claude')}
 
     def sign_in(self):
@@ -149,11 +143,8 @@ class Bench(plan.Bench):
             claude_program._hosts.clear()
             claude_signin.reset()
         claude_print._limit.update(at=0.0, until=0.0)
+        claude_plan.reset()
         super().start()
-
-    def step(self):
-        super().step()
-        self.app.model_check_kick()
 
 
 @unittest.skipUnless(REAL, "Anthropic's own program: CLAUDE_PROGRAM")
@@ -164,10 +155,6 @@ class Works(plan.Works):
 @unittest.skipUnless(REAL, "Anthropic's own program: CLAUDE_PROGRAM")
 class Failures(plan.Failures):
     BENCH, ALL, NAMED = Bench, FAULTS, True
-
-    @staticmethod
-    def of_the_work(asked):
-        return [body for body in asked if PROMPT not in json.dumps(body['input'])]  # the AI's own check looks now and then whether it is over sooner
 
     def fault(self, bench, fault, hit, first, hours):
         fake, self.began = bench.openai, None
@@ -184,7 +171,7 @@ class Failures(plan.Failures):
         elif fault == 'down':
             fake.wrong = lambda n: (529, 'overloaded_error', 'Overloaded', {}) if hit(n) and (self.began is None or bench.clock.ahead < self.began + 3 * 3600) else None
         elif fault == 'model gone':
-            fake.wrong = lambda n: (404, 'not_found_error', 'model: claude-opus-5-5', {}) if hit(n) else None
+            fake.wrong = lambda n: (404, 'not_found_error', 'model: claude-opus-5-5', {}) if hit(n) and fake.asked[n - 1]['model'] == 'claude-opus-5-5' else None
 
 
 if __name__ == '__main__':

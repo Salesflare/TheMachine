@@ -24,6 +24,7 @@ from machine import chatgpt_plan, main  # noqa: E402
 from machine.credentials import own_chatgpt as own  # noqa: E402
 from machine.engine import host, route  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
+from model_fallback import PROMPT  # noqa: E402
 from models import background_model  # noqa: E402
 from test_engine_find_skills import ITEM, Importer  # noqa: E402
 from test_engine_profile import DRAFT, SENT  # noqa: E402
@@ -122,7 +123,7 @@ class Bench:
             'agents': {'defaults': {'model': {'primary': self.PRIMARY, 'fallbacks': ['included/gpt-6-luna'] if included else []}, 'thinkingDefault': 'low'}},
             'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'azure')}}},
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': self.azure.route.base_url, 'apiKey': ref,
-                                                  'models': [{'id': 'gpt-6-luna', 'contextWindow': 200_000}]}}}}))
+                                                  'models': [{'id': 'gpt-6-luna', 'contextWindow': 200_000}]}}} if included else {}}))  # else the AI's own check looks whether that one could stand in
         self.config = {'openclaw_off': os.environ.get('OPENCLAW') != 'on', 'openclaw': '/nonexistent', 'ai_settings': str(self.folder / 'openclaw.json'), 'openclaw_config': str(self.folder / 'openclaw.json'),
                        'openclaw_workspace': str(self.folder), 'openclaw_state': str(self.folder / 'none.sqlite'),
                        'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': ['preparation', 'once', 'review', 'batch_review', 'profile', 'skills', 'routine'],
@@ -270,6 +271,8 @@ class Bench:
     def step(self):
         self.clock.tick()
         app = self.app
+        if check := app.model_check_kick():  # the AI's own check, as the review worker has it made
+            check.join(self.LONG + 5)
         if self.kind in ('todo', 'chat'):
             app.preparation_step()
         elif self.kind in ('review', 'batch'):
@@ -383,7 +386,7 @@ class Works(unittest.TestCase):
                 self.assertEqual((bench.finished(), bench.sent(), len(bench.azure.asked)), (1, 0, 0))
 
 
-FAULTS = ('limit 5h', 'limit week', 'ended', 'renew', 'renew 503', 'renew 400', 'restart', 'model gone', 'model unlisted', 'limit before', 'ended before', 'signin away')
+FAULTS = ('limit 5h', 'limit week', 'ended', 'renew', 'renew 503', 'renew 400', 'restart', 'model gone', 'model unlisted', 'down', 'limit before', 'ended before', 'signin away')
 
 
 SOME = ('limit 5h', 'ended', 'ended before', 'renew 400', 'restart')  # what the usual run of the tests does; FAULTS=all does every one
@@ -394,7 +397,7 @@ class Failures(Works):
 
     @staticmethod
     def of_the_work(asked):
-        return asked
+        return [body for body in asked if PROMPT not in json.dumps(body['input'])]  # the AI's own check looks now and then whether it is over sooner
 
     def fault(self, bench, fault, hit, first, hours):
         """Makes it go wrong from here on. `hit(n)`: whether the n-th question is one of those."""
@@ -420,6 +423,9 @@ class Failures(Works):
             openai.fail[TOKENS] = lambda form: bad.pop() if bad else None
         elif fault == 'model gone':
             openai.wrong = lambda n: (404, {'error': {'code': 'model_not_found', 'message': 'The model gpt-6.2-sol does not exist'}}) if openai.asked[n - 1]['model'] == 'gpt-6.2-sol' else None
+        elif fault == 'down':  # for three hours
+            self.began = None
+            openai.wrong = lambda n: (503, {'error': {'code': 'server_is_overloaded', 'message': 'The server is overloaded'}}) if hit(n) and (self.began is None or bench.clock.ahead < self.began + 3 * 3600) else None
         elif fault == 'model unlisted':
             openai.models = [m for m in openai.models if m['slug'] != 'gpt-6.2-sol']
             chatgpt_plan.forget()
@@ -470,7 +476,7 @@ class Failures(Works):
                 wrong.append('more than one failed review kept')
             if kind in ('todo', 'chat') and not included and openai.asked and sum(i['type'] == 'message' and i['role'] == 'user' for i in openai.asked[-1]['input']) > 3:
                 wrong.append('each try stayed in what the model reads')
-            if calls > 12 + 4 * hours:
+            if calls > (30 * hours if fault == 'down' else 12 + 4 * hours):  # in an outage what they wait for asks more often, and each of those is more questions
                 wrong.append('it asked again and again')
             if included and kind != 'notes' and (not azure or isinstance(took, tuple) or took > 1200):
                 wrong.append('Included AI did not take over')

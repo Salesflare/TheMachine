@@ -158,7 +158,7 @@ class RoutinesApp:
         short. SPACED_WAIT ends those two waits."""
         period = str(run['period'])
         now_run = period.startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
-        why = self.background_pause(owner=now_run, job='routine')
+        why = self.background_pause(owner=now_run, job='routine') or ({'window': 'away'} if self.ai_away() else None)
         if not why and not now_run and _age(run['started_at']) <= SPACED_WAIT and (
                 not self.background_spaced() if period.startswith('sort:') else self.small_with_openclaw() and self.review_runs()):
             why = {'window': 'gap'}
@@ -356,7 +356,7 @@ class RoutinesApp:
     def routine_failed(self, db, run_id, error, stamp):
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
-        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits())):
+        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits()) or self.ai_away(db)):
             LOG.info('routine run tried again later error=%s', error)
         elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)

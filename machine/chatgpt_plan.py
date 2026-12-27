@@ -142,6 +142,14 @@ def there(config, client_id, name):
     return next((n for n in (name, *after) if not lacking(client_id, n)), None)
 
 
+def instead(config, model):
+    """The model that does the work set to `model` while the plan lacks that one (there), for Settings: from memory alone, no sign-in is asked."""
+    ref = model_direct.chatgpt_ref(config, model)
+    with _lock:
+        clients = list(_state)
+    return next((there(config, client, ref[1]) for client in clients if lacking(client, ref[1])), None) if ref else None
+
+
 def missing(config, model):
     """Whether OpenAI just said that the owner's plan doesn't have this model."""
     ref = model_direct.chatgpt_ref(config, model)

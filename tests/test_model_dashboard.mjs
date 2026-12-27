@@ -99,6 +99,12 @@ try{
  await page.evaluate(()=>{for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings'});
  await page.locator('#model-panel',{hasText:'Uses your Claude plan'}).waitFor();
  assert.doesNotMatch(await page.locator('#model-panel').textContent(),/ChatGPT/);
+ assert.doesNotMatch(await page.locator('#model-panel').textContent(),/does the work/);
+ // The plan lacks the chosen model: the line says which one is really used.
+ status={...status,instead:'claude-haiku-9-1'};
+ await page.evaluate(()=>refresh());
+ await page.evaluate(()=>{for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings'});
+ await page.locator('#model-panel',{hasText:'Your plan doesn’t have it, so Claude Haiku 9.1 does the work.'}).waitFor();
  // A Mistral API key says so, and shows no limits or "no windows yet" (a key has none).
  status={model:'mistral/mistral-large-latest',provider:'mistral',chatgpt:false,claude_plan:false,windows:[],resets:null,can_reset:false,usage_page:null,checked_at:new Date().toISOString()};
  await page.evaluate(()=>refresh());

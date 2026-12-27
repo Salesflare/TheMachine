@@ -168,8 +168,8 @@ class ProfileApp:
 
     def profile_waits(self, db, run, receipt):
         """A turn the AI didn't do (a usage limit, a sign-in that ended, a service that is away) waits in its place and goes again, under
-        a new id: with room again, or a minute later and five times at most. Those that come round by themselves don't. True when it does."""
-        rests = receipt.get('error') == 'usage_limited' or bool(self.plan_waits())
+        a new id: with room again or once the AI answers, or a minute later and five times at most. Those that come round by themselves don't. True when it does."""
+        rests = receipt.get('error') == 'usage_limited' or bool(self.plan_waits()) or self.ai_away(db)
         if run['kind'] not in WAITS or run['draft'] or not rests and receipt.get('reason') not in preparation_state.PROVIDER_REASONS:
             return False
         db.execute("UPDATE profile_runs SET run_id=?,status='starting',attempts=CASE WHEN ? THEN 0 ELSE attempts END,started_at=?,updated_at=? WHERE run_id=? AND draft IS NULL",
@@ -197,7 +197,7 @@ class ProfileApp:
             # One usage check before every background turn (model_budget); The Machine's own turns (profile, voices, roles,
             # organizations) wait for the first card and a briefing that is due, and start one per BACKGROUND_GAP_SECONDS; other background work waits
             # behind them (background_spaced). A usage limit holds all.
-            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or (run['auto'] and not (ready and self.background_gap() and not self.briefing_waits())):
+            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or self.ai_away() or (run['auto'] and not (ready and self.background_gap() and not self.briefing_waits())):
                 return None
         age = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds()
         if run['status'] == 'starting' and run['attempts'] and run['updated_at'] > (stamp - dt.timedelta(minutes=1)).isoformat():

@@ -1,6 +1,7 @@
 """How much model use the background work may take (machine/models/budget.py, machine/upkeep/pacing.py): usage limits, the fallback model,
 the pauses of background turns, reviews and a board's look through the history, and that look's ranking
 (backfill_scores, backfill_text). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+import contextlib
 import datetime as dt
 import logging
 import math
@@ -11,7 +12,7 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, chatgpt_plan, claude_signin, openclaw_off, ours_first
+from machine import ai_training, chatgpt_plan, claude_plan, claude_signin, openclaw_off, ours_first
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
@@ -27,6 +28,7 @@ from machine.upkeep import pacing
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
+CHECK_FRESH = 900  # seconds: a failed check is made again well within this (model_check.RETRY_SECONDS)
 USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)
 
 
@@ -183,7 +185,7 @@ class ModelPacingApp:
         if told and limit and not limit.get('guess') and told.get('at', limit['until']) < limit['until']:
             told = None  # heard while a limit held whose end was named: over with it
         if told and not (limit and limit['until'] > time.time()):
-            limit = self.usage_limit = {'until': told['until'], 'at': int(time.time()), 'provider': model_budget.provider_of(openclaw_model(self.config)), 'guess': True}
+            limit = self.usage_limit = {'until': told['until'], 'at': int(time.time()), 'provider': model_budget.provider_of(openclaw_model(self.config)), **({'guess': True} if told.get('guess', True) else {})}
             self.fallback_health().doubt()
         return limit
 
@@ -201,6 +203,19 @@ class ModelPacingApp:
         if view.get('signed_in') is False and view.get('vault') is not False:  # one that can't be read now isn't one that ended
             return 'signin'
         return 'away' if own_chatgpt.away_until(self.config) else None
+
+    def ai_away(self, db=None):
+        """Our own engine's AI doesn't answer its check, and it is no limit, sign-in or refused key: its provider is down. Work nobody waits
+        for is held then, so that only the check goes on asking (model_check.due: every five minutes at most, one tiny question), and goes on once
+        it answers. Nothing is held on an old check, nor where another AI or another model of the plan stands in."""
+        if not openclaw_off.on(self.config):
+            return False
+        model = main_model(self.config)
+        with contextlib.nullcontext(db) if db else self.store.connect() as reads:
+            found = model_check.last(reads)
+        if not found or found.get('ok') is not False or found.get('model') != model or found.get('fallback') or any(found.get(k) for k in ('limit', 'signed_out', 'key_refused')) or self.model_instead():
+            return False
+        return (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(found['at'])).total_seconds() < CHECK_FRESH
 
     def limit_reached(self, now_s=None):
         """The main model's usage limit is reached now: a run ended on it (usage_limit, for this provider), or one of its
@@ -282,6 +297,8 @@ class ModelPacingApp:
             return max(full, key=lambda f: f['until'] or 0)
         if owner:
             return None
+        if not explicit and not covered and self.ai_away(db):
+            return {'window': 'away', 'until': None, 'name': self.model_name(), 'limited': False}
         hold = getattr(self, 'memory_rebuild_hold', None)  # a quiet night for OpenClaw's memory rebuild (memory_rebuild.py)
         held = hold() if hold else None
         if held:
@@ -503,7 +520,20 @@ class ModelPacingApp:
     def shown_model_status(self):
         """The model and its plan's usage for Settings; None while the last reading is of the AI before a switch."""
         status = getattr(self, 'model_status', None)
-        return status if not status or (status.get('provider') == INCLUDED) == models_included(self.config) else None
+        if not status or (status.get('provider') == INCLUDED) != models_included(self.config):
+            return None
+        other = self.model_instead()
+        return {**status, 'instead': other} if other else status
+
+    def model_instead(self):
+        """The model that does the work while the owner's plan doesn't have the one that is chosen, else None."""
+        ref = main_model(self.config) or ''
+        chosen, other = claude_plan.bare(ref), None
+        if claude_print.ref(self.config, ref):
+            other = claude_plan.there(self.config, chosen)
+        elif openclaw_off.on(self.config) and chatgpt_plan.takes(self.config, ref):
+            other = chatgpt_plan.instead(self.config, ref)
+        return other if other and other != chosen else None
 
     def model_usage_worker(self):
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the

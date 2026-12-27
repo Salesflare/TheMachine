@@ -32,7 +32,7 @@ import time
 
 import chat_model
 from i18n import t
-from machine import claude_signin
+from machine import claude_plan, claude_signin
 
 SYSTEM = 'Do what the message asks. Answer with the requested text only.'
 # What OpenClaw's Claude CLI backend clears before it starts Claude Code, so its own sign-in answers (OpenClaw 2026.11)
@@ -59,13 +59,13 @@ class Limited(Failed):
     """The plan is at its limit, as Claude Code says it itself."""
 
 
-LIMIT_REST = 900  # seconds; this output names no end, and a run that meets the limit says when it is (claude_program.py)
-_limit = {'until': 0.0, 'at': 0.0}
+LIMIT_REST = 900  # seconds, when the program doesn't say when the limit is over
+_limit = {'until': 0.0, 'at': 0.0, 'guess': True}
 
 
 def pause(config):
     """Why the Machine's own work on this plan waits at its limit, as chatgpt_plan.pause; None when it may go."""
-    return {'window': 'limit', 'until': int(_limit['until']) + 1, 'limited': True, 'at': _limit['at']} if _limit['until'] > time.time() and ref(config) else None
+    return {'window': 'limit', 'until': int(_limit['until']) + 1, 'limited': True, 'at': _limit['at'], 'guess': _limit['guess']} if _limit['until'] > time.time() and ref(config) else None
 
 
 def refused(error):
@@ -111,21 +111,35 @@ def env(hand_on=True):
     return found
 
 
+def missing(line):
+    """Whether this line of its output says that the plan doesn't have the model (404 in 2.1.358, the only one it gives for that)."""
+    return line.get('type') == 'result' and bool(line.get('is_error')) and line.get('api_error_type') == 'not_found_error'
+
+
+def _lines(text):
+    for line in str(text or '').splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            yield row
+
+
 def run(config, text, model, thinking=None, timeout=90, call=None, gateway=False):
     """The reply's text for `text`, on the Claude model `model` (a `claude-cli/x` or `anthropic/x` ref), signed in as
     OpenClaw's Gateway is with `gateway` (env). Raises Failed, and subprocess.TimeoutExpired past `timeout` seconds."""
-    result = _call(config, text, model, ['--output-format', 'json', '--tools', ''], thinking, timeout, call, not gateway)
-    try:
-        data = json.loads(result.stdout or '{}')
-    except ValueError:
-        data = {}
-    data = data if isinstance(data, dict) else {}
+    result = _call(config, text, model, ['--output-format', 'stream-json', '--verbose', '--tools', ''], thinking, timeout, call, not gateway)
+    rows = list(_lines(result.stdout))
+    data = next((row for row in reversed(rows) if row.get('type') == 'result'), {})
     answer = data.get('result') if isinstance(data.get('result'), str) else ''
     if result.returncode == 0 and not data.get('is_error') and answer.strip():
         _limit['until'] = 0.0
         return answer.strip()
     if data.get('api_error') == 'usage_limit_reached':
-        _limit.update(at=time.time(), until=time.time() + LIMIT_REST)
+        ends = [info.get('resetsAt') for row in rows if row.get('type') == 'rate_limit_event' and (info := row.get('rate_limit_info') or {}).get('status') == 'rejected']
+        named = next((end for end in reversed(ends) if isinstance(end, (int, float)) and end > time.time()), None)
+        _limit.update(at=time.time(), until=named or time.time() + LIMIT_REST, guess=not named)
         raise Limited(answer)
     lines = [line for line in str(getattr(result, 'stderr', '') or '').splitlines() if line.strip()]
     raise Failed((answer if data.get('is_error') else '') or ' '.join(lines[-3:]) or 'Claude Code gave an empty answer.')
@@ -155,10 +169,23 @@ def image(config, text, data, mime, model, timeout=90, call=None):
 
 
 def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
+    """Its whole answer; from the next model down when the plan doesn't have this one (claude_plan.there)."""
+    until, name = time.monotonic() + timeout, claude_plan.there(config, model) or claude_plan.bare(model)
+    while True:
+        result = _once(config, text, name, how, thinking, max(1, until - time.monotonic()), call, hand_on)
+        if result.returncode == 0 or not any(map(missing, _lines(result.stdout))):
+            return result
+        claude_plan.lacks(name)
+        if not (other := claude_plan.there(config, name)):
+            return result
+        name = other
+
+
+def _once(config, text, name, how, thinking, timeout, call, hand_on):
     claude = binary(config)
     if not claude:
         raise Failed(t('Claude Code is not installed.'))
-    args = [str(claude), '-p', '--model', model.split('/', 1)[-1], *how, *ALONE]
+    args = [str(claude), '-p', '--model', name, *how, *ALONE]
     if EFFORT.get(thinking):
         args += ['--effort', EFFORT[thinking]]
     with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
@@ -180,7 +207,7 @@ def without_tools(config, text, model, timeout=90, start=None):
     claude = binary(config)
     if not claude:
         raise Failed(t('Claude Code is not installed.'))
-    args = [str(claude), '-p', '--model', model.split('/', 1)[-1], '--output-format', 'stream-json', '--verbose', '--tools', '', *ALONE]
+    args = [str(claude), '-p', '--model', claude_plan.there(config, model) or claude_plan.bare(model), '--output-format', 'stream-json', '--verbose', '--tools', '', *ALONE]
     with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
         try:
             proc = (start or subprocess.Popen)(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**env(), **ONCE}, cwd=folder)

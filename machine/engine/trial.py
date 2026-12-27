@@ -257,7 +257,7 @@ def _search(engine, way):
 def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
     """None when our engine may work with this route from now on, else the code of what failed (why)."""
     from machine.engine import host, route as routes  # noqa: PLC0415 - known() is read by every look at a route
-    began, home = time.monotonic(), not way.kind() or way.kind() == 'ollama'
+    began, home, given = time.monotonic(), not way.kind() or way.kind() == 'ollama', engine
     sees = routes.reads_pictures(config, way) if reads_pictures is None else reads_pictures  # as its runs will be shown them
     try:
         found = server(way)
@@ -285,6 +285,8 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
     except (Failed, OSError, RuntimeError) as error:
         code = {'connection_error': 'unreachable'}.get(str(error), str(error)) if isinstance(error, Failed) else 'sign_in' if way.api == claude_program.API else 'engine'
         LOG.info('provider trial failed provider=%s code=%s seconds=%d', way.provider, code, time.monotonic() - began)
+        if code == 'no_model' and way.api == claude_program.API and (other := routes.on_claude(config, way.provider, way.model)).model != way.model:
+            return run(config, other, given, reads_pictures, seconds)  # the plan has another one, which does the work then
         if code in WHY and code not in PASSES_BY:  # what will be so again tomorrow; a trial that once passed stays
             if not known(config, way):
                 keep(config, way, {'ok': False, 'why': code})

@@ -1028,8 +1028,8 @@ class ReviewApp:
                            (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
                     notes.append(lambda: self.review_loop_noted('unfinished', f'review end ok, not closed: {cause}', 'review_end'))
-                if status == 'error' and (error == 'usage_limited' or self.plan_waits()):
-                    # Tried again now and then until the plan has room: the last row says so, not one for each try
+                if status == 'error' and (error == 'usage_limited' or self.plan_waits() or self.ai_away(db)):
+                    # Tried again now and then until the plan has room, or its provider is back: the last row says so, not one for each try
                     db.execute("""DELETE FROM review_runs WHERE status='error' AND error=? AND run_id!=? AND finished_at>
                                   coalesce((SELECT max(finished_at) FROM review_runs WHERE status!='error' OR error!=?),'')""", (named, run['run_id'], named))
                 if resumed:

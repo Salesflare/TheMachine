@@ -26,7 +26,7 @@ from pathlib import Path
 import chat_model
 import model_fallback
 import models
-from machine import chatgpt_plan, feature_flags, openclaw_gateway, openclaw_off
+from machine import chatgpt_plan, claude_plan, feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import claude_program, thinking, trial
 from machine.engine.trial import AT_HOME
@@ -309,6 +309,7 @@ def on_claude(config, provider, model, asked=None):
     provider, _, model = str(ref or '').split('@', 1)[0].partition('/')
     if not model or not chat_model.claude_code(config or {}, f'{provider}/{model}') or not claude_program.program(config):
         return None
+    model = claude_plan.there(config, model) or model  # another one while the plan doesn't have it
     return Route('', '', model, provider, effort=thinking.effort(config, provider, model, asked, 'messages'), api=claude_program.API)
 
 
