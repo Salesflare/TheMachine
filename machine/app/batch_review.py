@@ -125,7 +125,7 @@ PROJECT_NAME = 60  # characters, graph.project_id's most
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
-FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id', 'alerts')
 
 ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
 
@@ -304,6 +304,7 @@ class Answers:
         self.used = [] if used is None else used  # what each answered call used (model_service.counted)
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
+        self.made = {}  # {to-do id: its title}, saved by this run's answers so far: its later calls' status is from before them
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
 
     def add(self, answer, batch):
@@ -594,9 +595,11 @@ class BatchReviewApp:
         is released, as any call past it). shown: (status, claim, context) for batch_prompt."""
         status, claim, context = shown
         batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+        prompt = batch_prompt(accounts, part, status, claim, made=answers.made, **context)
+        if len(prompt) > PROMPT_CHARS:  # the messages were measured without them
+            prompt = batch_prompt(accounts, part, status, claim, **context)
         try:
-            self.batch_round(batch_prompt(accounts, part, status, claim, **context), model, batch, answers, run_id, session,
-                             accounts, deadline=deadline)
+            self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
         except TooSlow:
             if len(part) < 2:
                 raise
@@ -623,7 +626,7 @@ class BatchReviewApp:
         while True:
             answer = without_settled(self, answer)  # a new to-do that says nothing is left is a no_todo line
             answers.add(answer, batch)
-            told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
+            told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session, answers.made)
             unsaved = (unsaved | refused) - saved - explained(answer)
             if not told or rounds >= FOLLOW_UPS:
                 break
@@ -643,12 +646,13 @@ class BatchReviewApp:
         answers.defer |= unsaved & batch
         return told
 
-    def batch_apply(self, answer, batch, run_id, session):
+    def batch_apply(self, answer, batch, run_id, session, made=None):
         """An answer through the review's own actions, under the run's stamp: (what was told back, the newer message ids
         a to-do must be checked against first, the message ids of what was refused before a save, those settled: a to-do
         saved, or its save failed).
         A to-do whose save itself failed is not in refused: finish_analysis holds it back (review_saves.take) without a
-        deferral. An entry in the wrong shape is told back, and the messages it names count as refused."""
+        deferral. An entry in the wrong shape is told back, and the messages it names count as refused. made: gets the
+        to-dos saved, by id, for the run's next calls."""
         told, newer, refused, saved_ids, updated = [], [], set(), set(), set()  # updated: the open to-dos its to-do entries changed
         stamp = {'_session': session, '_run': run_id}
         for key in ('todos', 'handled', 'promises', 'facts', 'handoffs_taken', 'roles'):
@@ -705,6 +709,8 @@ class BatchReviewApp:
             else:
                 saved_ids.update(args['event_ids'])
                 updated.add(str(args.get('card_id')))
+                if made is not None and isinstance(saved, dict) and saved.get('id'):
+                    made[str(saved['id'])] = str(saved.get('title') or args.get('title') or '')[:90]
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
         says_next = self.handled_next_on()

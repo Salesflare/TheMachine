@@ -62,7 +62,7 @@ def seed(A, machine, folder, batch, owner_md=False):
     app.store = store
     app.quick_first_review = lambda db: 0  # a regular review, not a first look
     boundary = {'work': 'work:' + owner['company'], 'home': 'personal', 'chat': 'personal', 'support': 'work:' + owner['company'], 'billing': 'work:' + owner['company']}
-    app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
+    app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary.get(x['id'], 'personal' if x['id'] == 'phone' else 'work:' + owner['company']), 'language': owner['language']}
                                for x in machine['accounts']],
                   'language': owner['language'], 'owner_name': owner['name'],
                   'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1},

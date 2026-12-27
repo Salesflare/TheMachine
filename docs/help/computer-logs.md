@@ -17,7 +17,7 @@ It reads which service stopped, how it ended and which program crashed. Never wh
 
 A service that keeps restarting, one that failed several times in a day or stays down, one that ran out of memory, and a program that crashed. On Omarchy also a Hyprland or bar crash, and errors in your Hyprland settings.
 
-A single restart or a single failed run is normal and stays quiet. So does a service that failed a few times and then ran fine again, like one that dropped with your network and came back, and a failed service nothing asks to run: one that isn't enabled and that no other service or timer starts.
+A single restart or a single failed run is normal and stays quiet. So does a service that failed a few times or ran out of memory and then ran fine again, like one that dropped with your network and came back, and a failed service nothing asks to run: one that isn't enabled and that no other service or timer starts.
 
 A job started only by a timer isn't down while it waits for its next scheduled run. A to-do appears if it fails twice in a row or three times in a day. A later successful run closes that to-do even if the job is inactive between runs.
 
@@ -31,9 +31,11 @@ A to-do that says what happened in plain words, why it matters and what you can 
 
 When there is a safe fix, the to-do has Do it. For a service of yours that stays down it starts it again, and on Omarchy it brings the bar back. Do it runs only that command, and the result shows in the to-do's chat. It never touches The Machine's own services or an OpenClaw Gateway, if you have one.
 
+Say why with Not needed and it holds for the next one: "no to-do when I can't do anything about it" keeps that kind of problem quiet, for this service or for all of them, as your words mean it. One that stays broken still comes up, unless you say you don't want that either. Learning shows what was kept, and forgetting it there brings those to-dos back.
+
 The same problem brings at most one to-do every two weeks, and never while its to-do is still open. At most two new ones a day. A to-do about a service that is down closes on the next Machine health check once the service runs again or is cleared.
 
-For a service that keeps running, a to-do about past failures or restarts closes once it has run fine for at least 30 minutes. A to-do about past failures stays open while its chat is in use.
+For a service that keeps running, a to-do about past failures, restarts or memory closes once it has run fine for at least 30 minutes. A to-do about past failures stays open while its chat is in use.
 
 ## In a terminal
 

@@ -96,7 +96,7 @@ class MemoryUseTests(unittest.TestCase):
             db.isolation_level = None
             graph.build(db, self.app.config, NOW.isoformat())
         other = self.store.suggest('other', 'Pay the vendor', 'Body', [3])['id']
-        self.store.decide(other, 'reject', 'we stopped using them', 'owner-note', 'dashboard')
+        self.store.decide(other, 'complete', 'we stopped using them', 'owner-note', 'dashboard')
         self.other = other
         for i in range(30):
             self.store.remember_fact(f'General fact number {i} about how the owner works with pilots.', 'owner-note', quote='we stopped using them')

@@ -1599,7 +1599,13 @@ nothing, and a log write that fails never fails the prompt.
 - A skill in a prompt's list says nothing about its use. When a run saves, each of The Machine's skills it opened, as its
   recorded calls show, is a row of its own (purpose `run`): `opened`, or `failed` for a learned one whose steps it says no longer work
   ([learned skills](skills.md#learned-from-a-task)).
-- A review gets every fact while they fit its cap (3,000 characters), of its area: when every account it reads is in
+- A reason the owner gives for Not needed becomes a fact in the next review when it would hold for another message of that kind (the
+  work is someone else's, they follow it elsewhere, it's too small); a reason about that one to-do only is left out
+  (`NOTES_RULE`, `machine/prompts/batch_review.py`). These facts go first in every review, in room of their own (2,400 characters,
+  about 25 of them), so notes from old messages never crowd them out. When the to-do was one the app made of a problem in the
+  computer's own logs, the review also says which kind and which service the reason is about, and plain code keeps the next ones quiet
+  (`machine/learning/alert_rules.py`). One that stays down still comes up unless the owner said they don't want that either.
+- A review gets every other fact while they fit its cap (3,000 characters), of its area: when every account it reads is in
   one area, a fact of the other area stays out by the same rule as a preparation (`area_facts`), so a Personal fact
   never reaches a Work-only review. Past the cap, the same room is shared out
   (`machine/app/review_facts.py`) instead of cut in one order, which left the same facts out of every review:

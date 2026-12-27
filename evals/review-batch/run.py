@@ -84,7 +84,13 @@ def text_of(reply):
     return ''.join(c.get('text', '') for o in reply.get('output', []) if o.get('type') == 'message' for c in o.get('content') or [])
 
 
-def load_app():
+def load_app(also=(), fenced=True):
+    """The app, imported behind evals/fence.py: the process ends when anything asks a model but this eval, with its test key. also: a local
+    embedding server's URL. fenced=False only for an eval that starts a Gateway in a home of its own."""
+    if fenced:
+        sys.path.insert(0, str(ROOT / 'evals'))
+        import fence
+        fence.close(also)
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / 'tests'))
     import machine.main as main

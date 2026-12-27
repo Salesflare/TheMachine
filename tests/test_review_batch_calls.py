@@ -119,6 +119,29 @@ class BatchedReview(unittest.TestCase):
         claim = self.rows('SELECT status FROM analyses')[0]
         self.assertEqual(claim['status'], 'complete')
 
+    def test_a_later_call_of_a_run_knows_the_to_dos_the_calls_before_it_made(self):
+        """The calls of one run share the status read at its start: a mail in the first and the phone's notification of it in
+        the second became two to-dos with the same title."""
+        ids = self.commit(message('one', 'Choose your seats', 'Choose your seats before December 12.', sender='trips@rail.example'),
+                          message('two', 'Seats', 'Your trip: choose before December 12', sender='phone@home.example'))
+        first, second = [], []
+
+        def answer(prompt):
+            made = self.rows('SELECT id,title FROM suggestions')
+            (second if made else first).append(prompt)
+            seen = next(i for i in ids.values() if f'"id":{i},' in prompt[prompt.rindex('The batch ('):])
+            return {'todos': [{'event_ids': [seen], 'title': 'Choose seats for the trip', 'body': 'Choose them before **December 12**.',
+                               **({'card_id': made[0]['id']} if made else {})}]}
+        with unittest.mock.patch.object(batch_review, 'BATCH_SIGNALS', 1):
+            result, runner = self.review(Model(answer, answer))
+        self.assertEqual((result, runner.requests, len(first), len(second)), ('ok', [], 1, 1))
+        [card] = self.rows('SELECT id,event_ids FROM suggestions')
+        self.assertEqual(sorted(json.loads(card['event_ids'])), sorted(ids.values()))
+        self.assertNotIn(prompts.MADE_RULE, first[0])
+        self.assertIn(prompts.MADE_RULE + json.dumps([{'id': card['id'], 'title': 'Choose seats for the trip'}], separators=(',', ':')), second[0])
+        status = first[0].index("Status (the owner's to-dos)")
+        self.assertEqual(first[0][:status], second[0][:status])  # what the calls share stays the same for the model's cache
+
     def test_the_run_record_names_its_fixed_instructions_and_ends(self):
         ids = self.commit(message('one', 'Hello', 'Just saying hi'))
         self.review(Model({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]}))
