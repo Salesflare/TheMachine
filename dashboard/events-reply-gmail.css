@@ -70,5 +70,5 @@
 #send-dialog:not(#_):where(.gm-on) .snooze-heading .reply-clip~button{margin-left:0}
 #send-dialog.reply-mail:has(#send-thread) .send-top{border-top:0}
 .mg-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
-.mg-menu button{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--text);font-size:.9rem;text-align:left;white-space:nowrap}
+.mg-menu button{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:var(--menu-row,36px);padding:0 14px;border:0;border-radius:6px;background:none;color:var(--text);font-size:.9rem;text-align:left;white-space:nowrap}
 .mg-menu button:is(:hover,:focus-visible){background:var(--surface-2)}

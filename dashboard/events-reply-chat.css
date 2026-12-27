@@ -22,6 +22,6 @@
 #email-dialog.reply-viewed:focus{outline:0}
 .reply-kebab{flex:none;width:36px;height:36px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
 :is(.reply-menu,.cp-pop){position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
-:is(.reply-menu,.cp-pop)>:is(a,button){display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 14px;text-decoration:none;font:400 .9rem/1.4 var(--sans);white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text)}
+:is(.reply-menu,.cp-pop)>:is(a,button){display:flex;align-items:center;gap:10px;width:100%;min-height:var(--menu-row,36px);padding:0 14px;text-decoration:none;font:400 .9rem/1.4 var(--sans);white-space:nowrap;border:0;border-radius:6px;background:none;color:var(--text)}
 :is(.reply-menu,.cp-pop) :is(svg,.via-ico){width:16px;height:16px;flex:none;opacity:.8;stroke-width:1.6}
 :is(.reply-menu,.cp-pop)>:is(a,button):is(:hover,:focus-visible){background:var(--surface-2)}
