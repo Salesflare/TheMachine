@@ -226,16 +226,17 @@ class SearchAskApp:
         return accounts if only is None else [a for a in accounts if a in only]
 
     def search_ask_keep(self, rows, area):
-        """Rows without the threads the review judged to be about the owner's own life, with Work (machine/todo_areas.py,
-        knowledge.held)."""
-        if area != 'work' or not rows:
+        """Rows without the threads the review judged to be the other side's: about the owner's own life with Work, with a client or
+        the team with Personal (machine/todo_areas.py, knowledge.held)."""
+        others = {'work': ('personal',), 'personal': ('client', 'internal')}.get(area)
+        if not others or not rows:
             return rows
         try:
             with self.store.connect() as db:
                 calls = {r[0]: r[1] for r in db.execute('SELECT thread,verdict FROM share_threads')}
         except sqlite3.OperationalError:
             calls = {}  # no Shared Graph here
-        return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) != 'personal']
+        return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) not in others]
 
     def search_ask_rows(self, question, area, days=None, hits=None, only=None):
         """The messages the palette's search finds for the question (by meaning and keywords where local embeddings run,
@@ -682,12 +683,12 @@ class SearchAskApp:
         more += [r for r in best if r['id'] not in have | {m['id'] for m in more} and r['kind'] in graph.MESSAGE_KINDS][:ask_time.OUTSIDE]
         return rows[:search_ask.SCOPED_SOURCES - len(more)] + more, [r['id'] for r in more]
 
-    def search_ask_talk(self, rows, area, words=''):
+    def search_ask_talk(self, rows, area, words='', days=None):
         """The rows with, for the best few of a chat, the messages right around each in it (ask_people.beside), marked `near`: a line that answers
         seldom says what it answers, and the one that asked is what the search finds. words: the subject in the languages here, as chats are seldom in
-        the question's: what matches those goes in too, a place for each two."""
+        the question's: what matches those goes in too, a place for each two, of the days asked about only (days: UTC bounds)."""
         with self.store.connect() as db:
-            also = embeddings.fts_ids(db, self.search_ask_within(area), words, search_ask.SOURCES, kinds=list(graph.MESSAGE_KINDS)) if words else []
+            also = embeddings.fts_ids(db, self.search_ask_within(area), words, search_ask.SOURCES, kinds=list(graph.MESSAGE_KINDS), days=days) if words else []
         known = {r['id']: r for r in [*self.search_ask_event_rows([i for i in also if i not in {r['id'] for r in rows}], area), *rows]}
         rows = [known[i] for i in ask_people.in_turn((2, [r['id'] for r in rows]), (1, [i for i in also if i in known]))]
         have = {r['id'] for r in rows}
@@ -710,7 +711,7 @@ class SearchAskApp:
         return [rows[i] for i in ids if i in rows]
 
     def search_ask_accounts_held(self, rows, area, mine):
-        """The bank accounts in these messages that no answer may pass on (machine/search/changed_accounts.py). What the same party
+        """The bank accounts in these messages that no answer may pass on, and those nothing confirms (machine/search/changed_accounts.py). What the same party
         gave before is read from the Graph: their own messages, their organization's, and those of the domain theirs imitates."""
         accounts, seen = self.search_ask_within(area), {}
 
@@ -1004,8 +1005,11 @@ class SearchAskApp:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
                 if scope is None:
                     rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
-                if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown'}):
-                    rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]))
+                if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown', 'ago'}):
+                    asked = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None
+                    rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]), asked)
+                    if late := [r['id'] for r in rows if asked and r.get('near') and not self.search_ask_in(r, asked)]:
+                        scope['outside'] = [*(scope.get('outside') or ()), *late]
                 if scope is None:
                     rows = self.search_ask_typed(question, read or {}, area, rows)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
@@ -1025,8 +1029,8 @@ class SearchAskApp:
                                            [r['id'] for r in rows or ()], vector)
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()
-            held = self.search_ask_accounts_held(rows or [], area, mine)
-            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=counted, mine=mine,
+            held, first_known = self.search_ask_accounts_held(rows or [], area, mine)
+            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
         except BaseException as error:
@@ -1052,8 +1056,8 @@ class SearchAskApp:
                         if more:
                             scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                         rows = more + list(rows or [])
-                        held = self.search_ask_accounts_held(rows, area, mine)
-                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=True, mine=mine,
+                        held, first_known = self.search_ask_accounts_held(rows, area, mine)
+                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, first=first_known, scope=scope, counted=True, mine=mine,
                                             memory=kept, kept=tags, before=before, refers=refers)
                         if found:
                             found.pop('short', None)

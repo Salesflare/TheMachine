@@ -119,6 +119,21 @@ class Cases(unittest.TestCase):
             self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], 'work')], [2])
             self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], None)], [1, 2])
 
+    def test_a_thread_with_the_team_stays_out_of_personal(self):
+        """Not as a hit, not as what was said right around one, and not by the extra search for the words."""
+        rows = [{'id': n, 'kind': 'slack.message', 'account_id': 'club', 'occurred_at': f'2026-11-02T10:0{n}:00+00:00', 'title': 'general', 'body': body,
+                 'metadata': {'channel_id': 'C1', 'ts': str(n), 'thread_ts': str(n), 'from': 'Ana'}} for n, body in ((1, 'Who brings the tent?'), (2, 'The Q4 forecast is ready.'), (3, 'The tent budget of the client.'))]
+        with self.app.store.connect() as db:
+            shared_graph.ensure(db)
+            db.executemany("INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,'2026-11-09')", [(shared_graph.thread_of(r['kind'], r['metadata'], r['id']), v) for r, v in zip(rows[1:], ('internal', 'client'))])
+        self.addCleanup(self.clear)
+        beside = lambda db, opened, anchors, have: opened([2])
+        with mock.patch.object(self.app.store, 'events', lambda accounts, event_ids=(), **k: [r for r in rows if r['id'] in event_ids]), \
+                mock.patch.object(self.app, 'search_ask_within', lambda *a: ['club']), mock.patch('machine.app.ask_people.beside', beside), \
+                mock.patch('machine.search.embeddings.fts_ids', lambda *a, **k: [3]):
+            self.assertEqual([r['id'] for r in self.app.search_ask_talk(rows[:1], 'personal', 'tent')], [1])
+            self.assertEqual(sorted(r['id'] for r in self.app.search_ask_talk(rows[:1], None, 'tent')), [1, 2, 3])
+
     def clear(self):
         with self.app.store.connect() as db:
             db.execute('DELETE FROM share_threads')

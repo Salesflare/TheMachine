@@ -239,6 +239,8 @@ window read never pushes the real contact aside once the owner has dealt with th
   lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
   reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that
   names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
+  With no earlier account to compare with (a notice of a change is all there is, or a first invoice), the turn judges by what the sender says: a changed one is not given, an ordinary invoice's is.
+- With Personal picked, Ask leaves out threads the review judged to be with a client or the team, as with Work those of the owner's own life (`search_ask_keep`).
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
 - Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it

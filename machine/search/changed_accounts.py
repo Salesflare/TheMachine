@@ -5,7 +5,8 @@ changed" is how most invoice fraud goes, and an answer that reads the newest mes
 Plain code, by the shape of an international account number (IBAN: two letters, two digits, then groups), so in every
 language and without a list of words. Such an account is taken out of what the answer's turn reads and a line says that one
 was, so no answer can hold it, whatever the message says; the message itself stays as it is and can be opened. An account
-the owner wrote themselves is one they know. A country's own numbers without an IBAN (a US routing number, a UK sort code)
+the owner wrote themselves is one they know. An account with nothing before it to compare with (the notice is all there is, or the
+first invoice) stays in, and the turn is told to judge by what its sender says whether it is a changed one (FIRST). A country's own numbers without an IBAN (a US routing number, a UK sort code)
 look like any other number and aren't recognized.
 
 The same party: the same address or company domain, a domain that imitates it (machine/people/lookalike.py), the same
@@ -27,6 +28,16 @@ HELD = '[a bank account, left out: not confirmed as theirs]'
 NOTE = ('A bank account that is left out in a message above differs from the one that party gave before, or came from another address than they '
         'write from: it may be fraud. Never say it is theirs, new or the one to pay. When they ask about paying, give the account from before if it is here, and say that a later message '
         'names another one, and to check that with them in a way they already know, not by answering that message.')
+
+FIRST = ('The bank account in message {} is the only one known of who sent it, so nothing here confirms it. When that message, or another from the same sender, says or shows that their '
+         'account is new or changed, or that an earlier one no longer holds, never give that number, not even when asked for it: most invoice fraud goes that way. Say who wrote that and when, and to check it '
+         'with them in a way they already know, not by answering that message. When nothing says so, as in an ordinary invoice, give it like any fact and say nothing of this.')
+
+
+def first_note(found, first):
+    """[FIRST] with the numbers of the messages that have one of those accounts, or nothing."""
+    at = [str(n) for n, s in enumerate(found, 1) if first and any(key in first for _, _, key in _spans(f"{s['title']}\n{s['text']}"))]
+    return [FIRST.format(', '.join(at))] if at else []
 
 
 def _spans(text):
@@ -68,7 +79,7 @@ def _same(a, b, common=frozenset()):
 
 
 def unconfirmed(rows, meta, mine, party, imitates, said):
-    """The accounts in these messages that are not to be passed on. meta(row): its metadata; mine(meta): whether the owner
+    """(the accounts in these messages that are not to be passed on, those whose party gave no other, so nothing confirms them). meta(row): its metadata; mine(meta): whether the owner
     wrote it; party(row): other messages that may be of who sent it (at most READ); imitates(meta): whether its sender is at a
     domain that imitates another's; said(row): its text without what it quotes.
     One place that names more than ONE_PARTY accounts is a bank or an invoicing service, which passes on others': there only
@@ -83,7 +94,7 @@ def unconfirmed(rows, meta, mine, party, imitates, said):
     def place(row):
         at, domain, _ = _sender(meta(row))
         return domain or at
-    held, known = set(), set()
+    held, known, alone = set(), set(), set()
     for row in [r for r in rows if given(r) and not mine(meta(r))]:
         who, others = _sender(meta(row)), {r['id']: r for r in [*rows, *party(row)]}.values()
         known |= {key for r in others if mine(meta(r)) for key in given(r)}  # the owner's own words
@@ -93,12 +104,15 @@ def unconfirmed(rows, meta, mine, party, imitates, said):
         by_place = {}
         for r in theirs:
             by_place.setdefault(place(r), set()).update(given(r))
-        first, home = set(), None
+        first, home, theirs_held = set(), None, set()
         for r in theirs:
             home = home or (not imitates(meta(r)) and place(r))
             elsewhere = place(r) != home
             if elsewhere or len(by_place[home]) <= ONE_PARTY:
-                held |= {key for key in given(r) - first if first or elsewhere}
+                theirs_held |= {key for key in given(r) - first if first or elsewhere}
             if not elsewhere:
                 first = first or given(r)
-    return held - known
+        held |= theirs_held
+        if not theirs_held and len(by_place.get(place(row), ())) <= ONE_PARTY:
+            alone |= given(row)
+    return held - known, alone - held - known
