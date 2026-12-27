@@ -1658,8 +1658,9 @@ class ReviewStore:
                               (*graph.OPEN_CARD, since, run_id, people)).fetchall() if cards else []
         off_cards = '' if cards else (f"AND n.id NOT IN (SELECT g.node_id FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g "
                                       f"ON g.event_id=j.value AND g.direct=1 WHERE s.status IN ({marks}))")
-        strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND {live('n')}>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
-                            f'{off_cards} ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, *(() if cards else graph.OPEN_CARD), people)).fetchall() if strongest else []
+        # Close through older history counts too (strength; live: from signals alone): its messages are named, the graph shows none of them
+        strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND strength>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
+                            f'{off_cards} ORDER BY strength DESC,id LIMIT ?', (since, run_id, *(() if cards else graph.OPEN_CARD), people)).fetchall() if strongest else []
         named = list({r['id']: r for r in on_cards + strong}.values())[:people]
         # An organization is asked again as soon as one of its people got a role after the last ask,
         # or when the last ask didn't show its people with their roles yet.
@@ -1669,8 +1670,10 @@ class ReviewStore:
         firms = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='org' AND {live('n')}>=1 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' "
                            f"AND ({asked[4:]} OR {news}) ORDER BY {news} DESC,{live('n')} DESC LIMIT ?", (since, run_id, orgs)).fetchall() if orgs else []
         dated = [r for r in graph.stale_roles(db, now(), limit=stale) if not db.execute(ROLE_ASKED + ' AND o.identifier=?', (since, run_id, r['id'])).fetchone()] if stale else []
+        older = {r['id']: graph.older_messages(db, r['id']) for r in named if json.loads(r['info'] or '{}').get('live', r['strength']) < 0.5} if strongest else {}
         if named:
-            parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '') for r in named))
+            parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '')
+                                   + (f'; older messages, open them with events: event_ids {older[r["id"]]}' if older.get(r['id']) else '') for r in named))
         if firms:
             parts.append('Organizations with no role yet: what each is to the owner ("accounting firm", "customer", "trial customer", "supplier", "possible acquirer"). '
                          'Judge it from what goes on with its people and in its projects, not from its name or where it shows up; open graph with its node_id and its people, '
@@ -1681,7 +1684,7 @@ class ReviewStore:
                          + '\n'.join(f"- {r['name']} (node_id {r['id']}): \"{r['role']}\" from {r['set_at']}" + (f" (\"{r['quote']}\")" if r['quote'] else '')
                                       + f"; {r['why']}" for r in dated))
         if counts is not None:
-            counts.update(people=len(named), orgs=len(firms), stale=len(dated))
+            counts.update(people=len(named), recent=len(named) - len(older), orgs=len(firms), stale=len(dated))
         for r in named + firms + dated:
             db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
         # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline.
