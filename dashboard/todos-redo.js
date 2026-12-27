@@ -2,7 +2,7 @@
 // the rest once idle): a to-do being changed (Save changes, a note in the chat: status instructions) keeps the result
 // it is changing in sight, as it was. Its card is drawn as the prepared one it was (the server keeps that draft while the
 // change runs), each draft folded or open as before but faded, with the live to-do's chip, line and buttons (no Send:
-// only a prepared to-do has one). The change box closes: "Making your change…" and what was asked, as a line of text
+// only a prepared to-do has one). The change box closes: "Making your change…", what was asked, as a line of text, and what the run is doing
 // (its chat shows neither: the message is a bubble there, and the dots say it runs),
 // take its place (never a box, which reads as still open), and all above it stays where it was. The new draft takes the old one's place;
 // a change that fails leaves it as it was, the run's short reason over what was asked.
@@ -18,8 +18,10 @@ suggestionCard=(s,section)=>{const live=redoCardWas(s,section);
  // A message from the chat may be a question as well as a change, and which it is is only known once the run answers:
  // it is said neutrally. Ask for changes is a change.
  const said=s.preparation_ran_long?'This is taking longer than usual. Trying once more.':s.latest_feedback?.asked?.length?'Carrying on with your answer…':String(s.latest_feedback?.id||'').startsWith('chat-')&&!kept?'Working on it…':'Making your change…';
- const head=failed?preparationNote(s,'',true):html`<label>${wait||said}${since?html` <span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</label>`;
- const box=htmlNodes(html`<div class="change-editor redo-box" role="status">${head}${asked?html`<p class="redo-asked" translate="no">${t('You asked: “{}”',asked)}</p>`:''}</div>`);
+ const head=failed?preparationNote(s,'',true):html`<label>${wait||said}${since?html` <span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}${since?html` <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span>`:''}</label>`;
+ // what it does right now, as on any running to-do (suggestionCard's .prep): the step, the robot beside it and the page it is on
+ const doing=since&&!failed?html`<div class="prep"><div class="prep-main"><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div>`:'';
+ const box=htmlNodes(html`<div class="change-editor redo-box" role="status">${head}${asked?html`<p class="redo-asked" translate="no">${t('You asked: “{}”',asked)}</p>`:''}${doing}</div>`);
  return htmlEdit(redoCardWas({...s,status:'prepared',preparation_status:''},section),f=>{const a=f.querySelector('article');if(!a)return;a.dataset.status=s.status;
   for(const q of ['.card-badges','.status-line','.actions']){const mine=a.querySelector(q),theirs=was?.querySelector(q);if(mine&&theirs)mine.replaceWith(theirs);else mine?.remove()}
   for(const d of a.querySelectorAll('.draft'))if(!failed)d.style.opacity='.5';
