@@ -3,48 +3,52 @@ title: ChatGPT
 area: connections
 summary: Inicia sesión con ChatGPT para usar tu Machine con tu plan de ChatGPT e importar tus habilidades de ChatGPT.
 covers: chatgpt
-code: docs/models.md, docs/skills.md, machine/skills/core.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 93a2ee5fe628f599
+code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
+site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
+translated: a844a614bc968985
 ---
 ## Para qué sirve
 
-Inicia sesión con ChatGPT para que tu Machine lea y redacte con ChatGPT usando tu propio plan. No entrenamos modelos de IA: las solicitudes van directamente a OpenAI, con tu cuenta y según sus condiciones.
+Inicia sesión con ChatGPT para que tu Machine lea y redacte con ChatGPT usando tu propio plan. No entrenamos modelos de IA: las solicitudes se envían directamente a OpenAI con tu cuenta y según sus condiciones.
 
 ## Iniciar sesión
 
-En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración. ¿Has cerrado sesión desde entonces? Pulsa **Volver a conectar ChatGPT**.
+En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración.
 
-**Paso 1.** Abre [los ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Al final de la página, activa «Habilitar el inicio de sesión con código de dispositivo para Codex, Excel, PowerPoint y Word». Si ya está activado, ve al paso 2. ¿No lo ves? Tienes un plan de trabajo: consulta la sección de abajo.
+¿Has cerrado sesión más tarde? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega allí el código y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Obtener un código nuevo**. La sesión actual seguirá activa hasta que apruebes la nueva.
 
-**Paso 2.** Pulsa **Copiar código y abrir OpenAI** y pega allí el código. ¿Prefieres no usar ChatGPT? Pulsa **Usar otra opción**.
+La primera vez:
 
-¿Sigues esperando después de un minuto? Comprueba el interruptor en [los ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Si el código caduca, pulsa **Nuevo código**.
+**Paso 1.** Abre los [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Abajo, activa «Habilitar el inicio de sesión con código de dispositivo para Codex, Excel, PowerPoint y Word». Si ya está activado, ve al paso 2. ¿No aparece? Tienes un plan de trabajo: consulta más abajo.
 
-Si la página ofrece **Usar la IA incluida**, púlsalo para empezar sin iniciar sesión. La IA incluida funciona con Microsoft Azure OpenAI. Las solicitudes también se pueden procesar fuera de la UE. El código seguirá disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT se hará cargo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
+**Paso 2.** Pulsa **Copiar el código y abrir OpenAI** y pega allí el código. Si más adelante OpenAI rechaza el código, en **¿OpenAI rechaza el código?** encontrarás los mismos ajustes. ¿Prefieres no usar ChatGPT? Pulsa **Usar otra opción**.
 
-En tu ordenador, pulsa **Continuar con ChatGPT** en **Ajustes**, **Modelo**. Si tu Machine funciona con OpenClaw, ejecuta `openclaw models auth login` en un terminal.
+¿Sigue sin funcionar después de un minuto? Vuelve a comprobar el ajuste en los [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Si el código caduca, pulsa **Nuevo código**.
+
+Si la página ofrece **Usar la IA incluida**, pulsa para empezar sin iniciar sesión. La IA incluida funciona con Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE. El código seguirá disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT tomará el relevo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
+
+En tu propio ordenador, pulsa **Continuar con ChatGPT** en **Ajustes**, **Modelo**. Si tu Machine usa OpenClaw allí, ejecuta `openclaw models auth login` en una terminal.
 
 ## Planes de trabajo
 
-En ChatGPT Business, Enterprise o Edu, el espacio de trabajo decide si sus miembros pueden iniciar sesión con un código. Hasta que lo permita, la página de OpenAI te pedirá que contactes con el administrador de tu espacio de trabajo y el código de la página de configuración caducará.
+En ChatGPT Business, Enterprise o Edu, el espacio de trabajo decide si sus miembros pueden iniciar sesión con un código. Hasta que lo permita, la página de OpenAI te pedirá que contactes con el administrador del espacio de trabajo y el código de la página de configuración caducará.
 
 El propietario o un administrador del espacio de trabajo puede activarlo en ChatGPT:
 
 1. Abre [Ajustes del espacio de trabajo, Permisos y roles](https://chatgpt.com/admin/permissions).
-2. Busca «Codex local» (en algunos espacios de trabajo, «Codex y Work local»).
+2. Busca «Codex Local» (en algunos espacios de trabajo, «Codex and Work Local»).
 3. Activa «Permitir que los miembros usen Codex localmente» (o «Permitir que los miembros usen Codex y Work localmente») y «Habilitar la autenticación con código de dispositivo para Codex CLI».
 
-Después, introduce el código o pulsa **Nuevo código** si ha caducado. ¿No eres administrador? Envíale estos pasos. Mientras tanto, puedes empezar con **Usar la IA incluida** sin iniciar sesión, si aparece en la página de configuración.
+Después, introduce el código o pulsa **Nuevo código** si ha caducado. ¿No eres administrador? Envíale estos pasos. Mientras tanto, **Usar la IA incluida** te permite empezar sin iniciar sesión, si aparece en tu página de configuración.
 
 ## Límites de uso
 
-Los planes de ChatGPT tienen un límite de 5 horas y otro semanal. En **Ajustes**, **Modelo** puedes ver cuánto has usado de cada límite y cuándo se restablece. El trabajo en segundo plano se pausa mucho antes de alcanzar un límite, para dejar margen para tus propios chats. Cuando alcanzas un límite, la parte superior del panel indica cuándo se restablece. Consulta [Modelo](model.md).
+Los planes de ChatGPT tienen un límite de 5 horas y otro semanal. **Ajustes**, **Modelo** muestra cuánto has usado de cada límite y cuándo se restablece. El trabajo en segundo plano se pausa bastante antes de alcanzar un límite para dejar margen para tus propios chats. Cuando se alcanza un límite, la parte superior del panel indica cuándo se restablece. Consulta [Modelo](model.md).
 
 ## Importar tus habilidades de ChatGPT
 
 En **Aprendizaje**, **Habilidades**, pulsa **Importar**, elige **De ChatGPT** y pulsa **Buscar mis habilidades**. Solo se importan sus instrucciones. Consulta [Habilidades](skills.md).
 
-## Quitar ChatGPT
+## Eliminarlo
 
-Elige otro modelo en la página de configuración (o, en tu ordenador, inicia sesión con otro proveedor de la misma forma). Para revocar el acceso desde OpenAI, cierra la sesión en los ajustes de seguridad de ChatGPT.
+Elige otro modelo en la página de configuración o, si usas tu propio ordenador, inicia sesión con otro proveedor de la misma forma. Para revocar su acceso desde OpenAI, cierra la sesión en los ajustes de seguridad de ChatGPT.

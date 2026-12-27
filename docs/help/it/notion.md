@@ -1,65 +1,65 @@
 ---
 title: Notion
 area: connections
-summary: Le tue pagine, i commenti, le menzioni e le attività che ti sono assegnate su Notion. Le risposte, le nuove pagine, le modifiche e il completamento delle attività aspettano la tua conferma.
+summary: Le tue pagine e i tuoi commenti su Notion, le menzioni e le attività che ti sono assegnate. Le risposte, le nuove pagine, le modifiche e il completamento delle attività attendono la tua conferma.
 covers: connector:notion
 code: connectors/notion.py, machine/sending/doc_writes.py, machine/todos/notion_heads_up.py, machine/meetings/meeting_notes.py
 site: Sign in with Notion, Connect, More sources, Remove
-translated: 2ef457acf5f2edc0
+translated: 046715c134d0496a
 ---
 ## Cosa legge
 
-Le pagine che la tua connessione a Notion può vedere. Include:
+Le pagine visibili dalla tua connessione a Notion. Include:
 
-- I commenti sulle tue pagine, le risposte alle discussioni a cui partecipi e i commenti in cui ti citano. Quelli che richiedono un tuo intervento diventano attività.
-- Gli elementi del database che ti sono assegnati, con scadenza e stato. Ognuno diventa un’attività e la relativa scadenza appare in **Calendario**. Quando completi l’elemento in Notion, l’attività si chiude automaticamente. **Annulla** la riapre.
-- Le pagine che hai scritto o modificato negli ultimi 2 giorni, con il loro testo. Una casella non selezionata, un’azione da fare o un promemoria dopo una riunione possono diventare attività. Il resto rimane come contesto.
-- Le nuove pagine che altre persone aggiungono e che puoi vedere, con il loro testo. Nei database, solo le righe create da un’app, per esempio un’app per prendere appunti.
-- Le note delle riunioni: le note delle riunioni di Notion AI e le pagine con le trascrizioni create da un’app per prendere appunti, per esempio come righe in un database di riunioni. Appaiono sulla riunione in **Calendario**, contrassegnate come **Da Notion**, come le note di Zoom o Granola. Solo le azioni che spettano a te diventano attività. Le caselle selezionate e le attività assegnate ad altre persone restano come contesto.
-- Un avviso discreto quando qualcuno modifica una pagina che avevi chiesto di aggiornare. Non fa mai vibrare il telefono.
+- I commenti sulle tue pagine, le risposte alle discussioni a cui partecipi e i commenti in cui vieni menzionato. Quelli che richiedono il tuo intervento diventano attività.
+- Gli elementi dei database che ti sono assegnati, con la relativa scadenza e lo stato. Ognuno diventa un’attività e la sua scadenza appare in **Calendario**. Quando l’elemento viene completato in Notion, l’attività si chiude da sola. **Annulla** la riapre.
+- Le pagine che hai scritto o modificato negli ultimi 2 giorni, con il loro testo. Una casella non selezionata, un’azione da svolgere o un promemoria successivo a una riunione possono diventare un’attività. Il resto serve da contesto.
+- Le nuove pagine che altre persone aggiungono e che puoi vedere, con il loro testo. In un database, include solo le righe create da un’app, per esempio un’app per gli appunti.
+- Gli appunti delle riunioni: gli appunti delle riunioni di Notion AI e le pagine con trascrizioni create da un’app per gli appunti, per esempio come righe in un database di riunioni. Compaiono sulla riunione in **Calendario**, contrassegnati con **Da Notion**, come gli appunti di Zoom o Granola. Solo le azioni da svolgere assegnate a te diventano attività. Le caselle selezionate e le attività assegnate ad altre persone servono da contesto.
+- Una notifica discreta quando qualcuno modifica una pagina che avevi chiesto di aggiornare. Non emette mai suoni o vibrazioni.
 
-Le pagine funzionano come le note di [Obsidian](obsidian.md). Quando modifichi una pagina, viene aggiornata quella stessa pagina. Quando la tua Machine lavora a un’attività, legge solo le pagine pertinenti, e solo nell’area dell’attività. Quando colleghi Notion per la prima volta, le tue pagine vengono aggiunte solo come contesto, così non riempiono le tue attività.
+Le pagine funzionano come gli appunti di [Obsidian](obsidian.md). Quando modifichi una pagina, viene aggiornata quella esistente. Quando la tua Machine lavora a un’attività, legge solo le pagine pertinenti, nell’area dell’attività. Quando ti connetti per la prima volta, le tue pagine vengono aggiunte solo come contesto, così non riempiono l’elenco delle attività.
 
-Se elimini una pagina, la sposti nel cestino o smetti di condividerla con The Machine, la tua Machine la dimentica al controllo successivo: il testo, le versioni precedenti e i commenti.
+Quando elimini una pagina, la sposti nel cestino o smetti di condividerla con The Machine, la tua Machine la dimentica al controllo successivo: il testo, le versioni precedenti e i commenti.
 
-Quando un’attività riguarda qualcosa che potresti aver annotato, come una decisione, un prezzo o un piano, la tua Machine cerca una volta nelle tue pagine, anche in quelle meno recenti, usando il titolo.
+Quando un’attività richiama qualcosa che potresti aver annotato, come una decisione, un prezzo o un piano, la tua Machine cerca una volta nelle tue pagine, anche in quelle più vecchie, usando il titolo.
 
-La prima sincronizzazione risale a 7 giorni fa. In seguito, le pagine meno recenti vengono aggiunte gradualmente come [cronologia](history.md), fino a circa un anno prima per impostazione predefinita, così la tua Machine può trovarle in base al significato. Non diventano mai attività. Le persone vengono collegate al tuo [Graph](graph.md) tramite il loro indirizzo email. Se Notion non lo condivide, vengono collegate solo se il loro nome completo corrisponde esattamente a quello di una sola persona nel tuo Graph.
+La prima sincronizzazione include gli ultimi 7 giorni. In seguito, le pagine più vecchie vengono aggiunte gradualmente come [cronologia](history.md), fino a circa un anno prima per impostazione predefinita, così la tua Machine può trovarle in base al significato. Non diventano mai attività. Le persone vengono associate al tuo [Graph](graph.md) tramite il loro indirizzo email. Se Notion non lo condivide, vengono associate solo se il loro nome completo corrisponde esattamente a quello di una sola persona nel tuo Graph.
 
 Per usare Notion solo per svolgere attività, disattiva **Leggi pagine e commenti** in **Dettagli**.
 
 ## Cosa può fare
 
-Quando un’attività o una riunione richiede un’altra pagina, la tua Machine legge solo quella pagina, e solo mentre ci lavora. Di un file presente in una pagina vede solo il nome. Trova le pagine in base al titolo, non i file al loro interno.
+Quando un’attività o una riunione richiede un’altra pagina, la tua Machine legge solo quella pagina e solo mentre ci lavora. Per un file su una pagina vede solo il nome. Trova le pagine in base al titolo, non ai file che contengono.
 
-Ognuna di queste azioni aspetta la tua conferma nell’attività corrispondente:
+Ognuna di queste azioni attende la tua conferma nell’attività corrispondente:
 
 - Rispondere a un commento nella relativa discussione.
-- Creare una nuova pagina. Rimane privata finché non la condividi.
-- Modificare una pagina. Premi **Rivedi le modifiche** per vedere ogni paragrafo prima e dopo, poi **Salva**. Le modifiche vengono applicate solo alla pagina che hai esaminato. Se nel frattempo qualcuno la modifica, non viene scritto nulla e l’attività te lo segnala.
-- Segnare come completata un’attività che ti è assegnata. Cambia solo il suo stato.
+- Creare una nuova pagina. Resta privata finché non la condividi.
+- Modificare una pagina. Premi **Rivedi le modifiche** per confrontare ogni paragrafo prima e dopo, poi **Salva**. Le modifiche vengono scritte solo nella pagina che hai esaminato. Se nel frattempo qualcuno l’ha modificata, non viene scritto nulla e l’attività te lo segnala.
+- Contrassegnare come completata un’attività che ti è assegnata. Cambia solo il suo stato.
 
 Non elimina, condivide o sposta mai una pagina.
 
-## Collegare Notion
+## Connetti Notion
 
-1. Nella dashboard: **Connessioni**, **Documenti e file**, Notion. Oppure, nella pagina di configurazione di una Machine ospitata, all’indirizzo app.themachine.computer/setup: **Altre fonti**, Notion. Sul tuo computer, prima devi abbinarla al tuo account.
+1. Nella dashboard: **Connessioni**, **Documenti e file**, Notion. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Notion. Se usi il tuo computer, prima abbinalo al tuo account.
 2. Premi **Accedi con Notion**, scegli l’area di lavoro e le pagine che può vedere, poi autorizza l’accesso.
-3. Tornando a The Machine, controlla subito l’accesso e mostra il nome dell’area di lavoro.
+3. Tornato in The Machine, l’accesso viene verificato subito e viene mostrato il nome dell’area di lavoro.
 
-Per aggiungere un’altra area di lavoro, collega di nuovo Notion.
+Per aggiungere un’altra area di lavoro, aggiungi di nuovo Notion.
 
-## Incollare un token
+## Incolla un token
 
-In **Oppure incolla un token di integrazione**, premi **Recupera il tuo token**. Notion apre la pagina delle integrazioni: crea un’integrazione interna, autorizza la lettura e l’inserimento di contenuti e commenti, e la lettura delle informazioni utente con gli indirizzi email. Copia il token, incollalo e premi **Collega**.
+In **Oppure incolla un token di integrazione**, premi **Recupera il tuo token**. Notion apre la pagina delle integrazioni: crea un’integrazione interna, consenti la lettura e l’inserimento di contenuti e commenti, e la lettura delle informazioni utente, compresi gli indirizzi email. Copia il token, incollalo e premi **Collega**.
 
-Poi condividi le tue pagine con l’integrazione in Notion, da **Connessioni** su ogni pagina. Sul tuo computer, te lo chiede anche `assistant connect notion`.
+Poi condividi le tue pagine con l’integrazione da Notion, in **Connessioni** su ogni pagina. Vengono incluse anche le pagine contenute in una pagina condivisa. Se ne trova pochissime, la scheda di Notion in **Connessioni** te lo segnala. Se usi il tuo computer, te lo chiede anche `assistant connect notion`.
 
-## Rimuovere Notion
+## Rimuovi la connessione
 
-- Nella dashboard: **Connessioni**, apri Notion, **Dettagli**, poi **Disconnetti**. I contenuti già importati restano.
-- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Notion nella pagina di configurazione.
+- Nella dashboard: **Connessioni**, apri Notion, **Dettagli**, poi **Disconnetti**. Quello che è già stato importato resta.
+- Se usi una Machine ospitata, puoi anche premere **Rimuovi** accanto a Notion nella pagina di configurazione.
 
-## Revocare l’accesso in Notion
+## Revoca l’accesso in Notion
 
 In Notion: **Impostazioni**, **Connessioni**, poi disconnetti The Machine. Se hai incollato un token, elimina l’integrazione dalla pagina delle integrazioni.

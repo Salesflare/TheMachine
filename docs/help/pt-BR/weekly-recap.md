@@ -12,7 +12,7 @@ translated: 557e58fdf70c3a2e
 - Precisa de você: promessas atrasadas feitas a você e suas próprias promessas atrasadas ou com vencimento nas próximas duas semanas. Com os objetivos ativados, também inclui um objetivo muito importante sem tarefas nas próximas 3 semanas, no máximo uma vez a cada duas semanas e, para o mesmo objetivo, no máximo uma vez a cada seis semanas.
 - Próxima semana: suas reuniões (com um link quando a preparação estiver pronta), tarefas com vencimento e promessas que outras pessoas fizeram para esse período.
 - O que mudou: quantas tarefas valeram a pena em comparação com a semana anterior, quantas vezes **Fazer** acertou de primeira, o que ela ajustou na sua forma de escrever e nos filtros, e quantos rascunhos foram enviados como estavam.
-- Para a equipe da The Machine: aprendizados para compartilhar, se houver algum esperando por você. Veja [Compartilhar aprendizados com a equipe](share-learnings.md).
+- Para a equipe da The Machine: aprendizados para compartilhar, se houver algum esperando por você. Veja [Compartilhe aprendizados com a equipe](share-learnings.md).
 - Pessoas e projetos: projetos ganhando ou perdendo ritmo, quem chegou e quem anda sumido.
 - Nos bastidores: quantos sinais ela verificou nesta semana e quantos ainda estão pendentes.
 - No [Telegram](telegram.md), você recebe opções em mensagens separadas: uma fonte movimentada sem resultados (**Parar de verificar** ou **Continuar verificando**) e uma tarefa adiada mais de uma vez (**Não precisa**, **Fazer** ou **Manter**). Nada muda até você tocar em uma opção.

@@ -1,24 +1,24 @@
 ---
 title: GBrain
 area: connections
-summary: Optioneel. Houd je eigen GBrain-agentgeheugen synchroon met The Machine en laat controles het lezen.
+summary: Optioneel. Houd het geheugen van je eigen GBrain-agent gesynchroniseerd met The Machine, zodat checks het kunnen lezen.
 covers: gbrain
-code: gbrain.py, dashboard.html
+code: machine/knowledge/gbrain.py, dashboard.html
 order: 90
-translated: b97197b9121b3618
+translated: cd0e9d4ccc1e378b
 ---
 ## Inschakelen
 
-GBrain is open-sourcesoftware voor agentgeheugen die sommige mensen al gebruiken. Het staat standaard uit en werkt alleen op een Machine op je eigen computer. Installeer GBrain eerst en open daarna **Koppelingen**, **Andere**, **GBrain**.
+GBrain is open-sourcegeheugen voor agents dat sommige mensen al gebruiken. Het staat standaard uit en werkt alleen op een Machine op je eigen computer. Installeer GBrain eerst en open daarna **Koppelingen**, **Andere**, **GBrain**.
 
-Je Machine bepaalt wat erin komt: personen en projecten uit je Graph, met een link terug, en informatie over hoe je werkt die hij heeft geleerd. Berichttekst wordt nooit toegevoegd. GBrain kan dit naar zijn eigen AI-providers sturen. Vink **Akkoord** aan en kies **GBrain koppelen**.
+Je Machine bepaalt wat erin komt: mensen en projecten uit je Graph, met een link terug, en wat hij heeft geleerd over jouw manier van werken. Berichtteksten worden er nooit in opgeslagen. GBrain kan deze gegevens naar zijn eigen AI-aanbieders sturen. Vink **Akkoord** aan en kies **GBrain koppelen**.
 
 ## Wat het doet
 
-Controles kunnen je geheugen doorzoeken en pagina's lezen, maar nooit schrijven. Zo kunnen ze betere to-do's maken. Je Machine schrijft zijn deel van elke pagina tussen duidelijke markeringen. Pas dat deel aan of verwijder het, dan laat hij het zoals jij het hebt gemaakt. Notities die je in GBrain over iemand schrijft, komen terug op je Machine. Zo kunnen controles en chat ze bij die persoon zien. Ze blijven op je Machine.
+Checks kunnen je geheugen lezen (pagina's zoeken en lezen, nooit schrijven) om betere to-do's te maken. Je Machine schrijft zijn deel van elke pagina tussen duidelijke markeringen. Pas je dat deel aan of verwijder je het, dan blijft het zoals jij het hebt achtergelaten. Notities die je in GBrain over iemand schrijft, komen terug op je Machine. Zo zien checks en chat die notities bij die persoon. Ze blijven op je Machine.
 
-Personen en bedrijven uit Werk worden alleen toegevoegd als je **Werk-personen en -bedrijven meenemen** aanvinkt. Team-Graph-gegevens van teamgenoten worden nooit toegevoegd.
+Mensen en bedrijven uit je werk komen er alleen in als je **Werk-personen en -bedrijven meenemen** aanvinkt. Gegevens uit de Team-Graph van teamgenoten komen er nooit in.
 
 ## Uitzetten
 
-Open **GBrain** opnieuw en kies **Uitzetten**. Je geheugen en de bijbehorende pagina's blijven staan. Je Machine verwijdert alleen zijn eigen koppeling met GBrain en de notities die hij heeft teruggebracht.
+Open **GBrain** opnieuw en kies **Uitzetten**. Je geheugen en de pagina's blijven staan. Je Machine verwijdert alleen zijn eigen koppeling met GBrain en de notities die hij heeft teruggehaald.
