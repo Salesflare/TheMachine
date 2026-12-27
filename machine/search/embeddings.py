@@ -107,7 +107,9 @@ LIMITS = {'local': (2048, 4096, 16), 'openai': (8191, 300000, 2048)}  # input, r
 SPECIAL_TOKENS = 16  # room for BOS/EOS and the like the server adds
 # The server restarting (unreachable), busy (timeout), or the service's own queue full (busy): a wait, not a fault.
 WAITS = frozenset({'unreachable', 'timeout', 'busy'})
-SHORT_TURN = 2  # texts of background work in one request to a server that searches use too
+SHORT_TURN = 1  # texts of background work in one request to a server that searches use too: it can't be stopped once it runs
+QUIET = 4.0  # seconds background work leaves the server free after a search, and once a start begins: more questions of the same press come then
+QUIET_MOST = 30.0  # and at most so long for one request, or on a busy day it would never get on
 HELD_LONG = 1.0  # seconds a request to the server takes before the service log says whose it was
 TURN_WAIT = 600  # seconds background work waits for its turn in the queue before it gives up (busy)
 PREPARATION_WAIT = 3.0  # shared by all embedding batches in one preparation start, including time in the queue
@@ -150,11 +152,13 @@ def asker():
 class Turns:
     """One request at a time to the embedding server from all of the service's threads, a search first: on a small
     server parallel requests only share its cores and each takes longer. Background work (foreground=False) waits
-    while a search waits; a search waits behind at most the one request already running, within its own timeout."""
+    while a search waits, and a moment after one (QUIET); a search waits behind at most the one request already running,
+    within its own timeout."""
 
     def __init__(self):
         self.ready = threading.Condition()
         self.busy, self.searches = False, 0
+        self.quiet = 0.0  # until then background work lets the server be
         self.holder = ('-', 0, 0, 0.0)  # who has the server now: (asker, texts, characters, since)
 
     @contextlib.contextmanager
@@ -179,18 +183,24 @@ class Turns:
                      time.monotonic() - since if since else 0, count, size)
             raise EmbeddingError('busy') from None
 
+    def coming(self):
+        """Someone's searches come in a moment (a start begins): no background work before them."""
+        with self.ready:
+            self.quiet = time.monotonic() + QUIET
+
     @contextlib.contextmanager
     def _turn(self, foreground, timeout):
-        deadline = None  # the clock is read only when there is a wait
+        deadline, came = None, time.monotonic()
+        rest = lambda: 0 if foreground else min(self.quiet, came + QUIET_MOST) - time.monotonic()
         with self.ready:
             self.searches += foreground
             try:
-                while self.busy or (not foreground and self.searches):
+                while self.busy or (not foreground and self.searches) or rest() > 0:
                     clock = time.monotonic()
                     deadline = deadline or clock + (timeout if foreground else TURN_WAIT)
                     if clock >= deadline:
                         raise Waited
-                    self.ready.wait(deadline - clock)
+                    self.ready.wait(min(deadline - clock, rest()) if rest() > 0 else deadline - clock)
                 self.busy = True
             finally:
                 self.searches -= foreground
@@ -203,6 +213,7 @@ class Turns:
         finally:
             with self.ready:
                 self.busy = False
+                self.quiet = time.monotonic() + QUIET if foreground else self.quiet
                 self.ready.notify_all()
 
 
@@ -509,6 +520,7 @@ LANE = threading.local()
 @contextlib.contextmanager
 def preparing():
     """Give a start one shared embedding budget, without changing explicit searches or background indexing."""
+    TURNS.coming()
     before = getattr(LANE, 'preparation', None)
     LANE.preparation = PREPARATION_WAIT
     try:
