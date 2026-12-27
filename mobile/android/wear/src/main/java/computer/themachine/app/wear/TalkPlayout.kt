@@ -7,7 +7,7 @@ package computer.themachine.app.wear
  * - playback starts once [target] ms is queued, and again after running dry;
  * - the target follows how late packets come ([push], LateMeter): what the latest one lately was, and [ROOM_MS] more, up to
  *   [maxMs]; it comes down [CALM_MS_A_SECOND] a second, to [minMs]. So the buffer grows before it runs dry, not only after;
- * - running dry within speech (the voice back within [MID_DRY_MS]: a late link, not the end of a reply) raises it by
+ * - running dry within speech (the voice back within [MID_DRY_MS], no silence before it: a late link) raises it by
  *   [STEP_UP_MS] too: late for a reason the packets' own times don't show;
  * - with more than [GROW_UNDER_MS] below the target waiting, silences play longer (every other chunk of one twice);
  * - a gap fades the last sample to silence over [FADE] samples (10 ms) and the next stretch fades in from it;
@@ -35,6 +35,7 @@ class TalkPlayout(
     private var lateMs = (startMs - ROOM_MS).toDouble()
     private val targetMs: Int get() = (lateMs.toInt() + ROOM_MS).coerceIn(minMs, maxMs)
     private var held = false
+    private var hushed = 0 // samples of silence just played
     private var drySamples = Long.MAX_VALUE // silence played since the voice ran dry (MAX: not after a dry run)
 
     @get:Synchronized
@@ -160,10 +161,12 @@ class TalkPlayout(
                 len -= take
             }
             if (take > 0) last = out[take - 1].toInt()
+            hushed = if ((0 until take).all { kotlin.math.abs(out[it].toInt()) <= HUSH_PEAK }) hushed + take else 0
             if (take < out.size) {
                 playing = false
                 underruns++
-                drySamples = 0
+                // After a silence nobody hears it: the phone sends none past the first second, so this is no late link
+                drySamples = if (hushed >= samplesFor(HUSHED_MS)) Long.MAX_VALUE else 0
             }
         }
         val voiced = i > 0
@@ -195,6 +198,8 @@ class TalkPlayout(
         const val ROOM_MS = 40 // a packet
         const val GROW_UNDER_MS = 20
         const val MID_DRY_MS = 800 // the page sends a second of silence after a reply: dry for less is a late link
+        const val HUSHED_MS = 400
+        const val HUSH_PEAK = 33 // the page's own line for silence (wear-talk-bridge.js SILENCE_PEAK)
         const val SKIP_OVER_MS = 800
         const val CALM_MS_A_SECOND = 15
         const val DRAIN_OVER_MS = 40

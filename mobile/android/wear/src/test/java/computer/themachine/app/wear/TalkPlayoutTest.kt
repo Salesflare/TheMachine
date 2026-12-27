@@ -155,6 +155,20 @@ class TalkPlayoutTest {
     }
 
     @Test
+    fun aPauseThePhoneDoesNotSendIsNoBreak() {
+        val playout = TalkPlayout()
+        val chunk = ShortArray(320)
+        for (k in 0 until 25) playout.push(packet(k, 640)) // a second of a voice
+        repeat(25) { playout.push(ByteArray(1280)) } // the second of silence after it, then nothing for 400 ms
+        repeat(120) { playout.pull(chunk) }
+        for (k in 0 until 25) playout.push(packet(k, 640))
+        repeat(20) { playout.pull(chunk) }
+        assertEquals(1, playout.underruns)
+        assertEquals(0, playout.midUnderruns)
+        assertTrue("${playout.target}", playout.target <= 300)
+    }
+
+    @Test
     fun theTargetComesDownAgainAndStartsWhereTheLastTalkEnded() {
         val playout = TalkPlayout().apply { startFrom(480) }
         assertEquals(480, playout.target)

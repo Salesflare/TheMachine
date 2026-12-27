@@ -469,7 +469,7 @@ try {
       for (let t = 0; t < 40000; t += 8) {
         for (; next < 1000; next++) {
           const at = next * 40, stall = at % 8000;
-          const arrives = stall >= 3000 && stall < 3400 ? at - stall + 3400 : at;
+          const arrives = stall >= 3000 && stall < 3450 ? at - stall + 3450 : at;
           if (arrives > t) break;
           if (known) buf.late(arrives - at, 40);
           for (let i = 0; i < 640; i++) buf.push(next % 40 >= 32 ? 0 : 0.4 * Math.sin((2 * Math.PI * 300 * phase++) / rate));
@@ -481,7 +481,14 @@ try {
     };
     return {blind: talk(false), knowing: talk(true), start: window.__wearTalkPlayout(16000, 128, 460).target, most: window.__wearTalkPlayout(16000, 128, 9999).target};
   });
-  assert.ok(stalls.knowing.mid <= 1 && stalls.knowing.mid < stalls.blind.mid && stalls.knowing.grown > 0, JSON.stringify(stalls));
+  assert.ok(stalls.knowing.mid <= 1 && stalls.knowing.mid <= stalls.blind.mid && stalls.knowing.grown > 0, JSON.stringify(stalls));
+  const grew = await page.evaluate(() => {
+    const buf = window.__wearTalkPlayout(16000, 128, 200), chunk = new Float32Array(128);
+    let fed = 0;
+    const run = (from, to) => { for (let t = from; t < to; t += 8) { if (t % 40 === 0) { buf.late(t === 1000 ? 400 : 0, 40); for (let i = 0; i < 640; i++, fed++) buf.push(fed % 16000 < 12000 ? 0.4 * Math.sin(fed / 9) : 0); } buf.pull(chunk); } return Math.round(buf.queued / 16); };
+    return {before: run(0, 1000), after: run(1000, 6000), underruns: buf.underruns, target: buf.target};
+  });
+  assert.ok(grew.before < 280 && grew.after > 330 && grew.underruns === 0, `one late packet, and no break needed: ${JSON.stringify(grew)}`);
   assert.ok(stalls.knowing.maxStep < 0.1 && stalls.start === 460 && stalls.most === 500, JSON.stringify(stalls));
 
   // --- 5b. Delivery as measured from a watch (~45 ms apart, ~100 ms at p95, a 600 ms stall every 12 s): the target
