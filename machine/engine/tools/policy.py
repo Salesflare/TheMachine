@@ -27,6 +27,7 @@ ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analys
            'slack_read', 'routine_result', 'read_around', 'filter_messages')
 SHOP = 'shop_search'
 PAGE_SAVE = 'page_save'  # what a page's run hands over (tools/pages.py)
+CONNECTOR = ('code_read', 'code_find', 'code_write', 'code_edit', 'add_texts', 'check', 'connector_result')  # writing a connector, in a copy of the app (tools/connector_files.py)
 PAGE_READS = ('events', 'related', 'read_around', 'filter_messages')
 ROUTINES = 'routines'  # list, add and change the owner's routines (machine/app/routine_chat.py): a to-do's run only
 FIRST_READS = frozenset(('status', 'events', 'preparation_history', 'correction_sources', SHOP))
@@ -58,8 +59,10 @@ RULES = {
     # Only here, never in OpenClaw. The owner's messages, notes and meetings, as what is on their page has to be found there again: no files, no web, no commands
     'page': Rule(frozenset((SIGNALS, PAGE_SAVE)), 'The run of a page only reads the owner’s messages, notes and meetings (assistant_signals events, related, read_around or '
                  'filter_messages) and hands over its tables with page_save.', actions=PAGE_READS),
+    # Only here too: the files of one new connector in a copy of the app, and the service's documentation on the web. Nothing of the owner's
+    'connector': Rule(frozenset((*CONNECTOR, *WEB)), 'This run only writes a connector: code_read, code_find, code_write, code_edit, add_texts, check, web_search, web_fetch, then connector_result.', actions=()),
 }
-NARROWER = ('skills', 'page')
+NARROWER = ('skills', 'page', 'connector')
 REPEATS = "This run already has the Machine's own rules; that skill repeats them. Carry on without it."
 EDITS = ('Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge '
          '(PREPARATION.md); otherwise describe the fix in the result.')

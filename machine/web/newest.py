@@ -1,5 +1,6 @@
 """Search as you type, on the server: of one page's searches only one runs at a time and only the newest waits. A search for
-words typed over since is never started: ten letters used to start ten searches side by side, each slowing the others.
+words typed over since is never started: ten letters used to start ten searches side by side, each slowing the others. One that
+is running stops at its keyword ranking (over, machine/search/word_ranking.py).
 A page names itself and counts its searches (`turn=<page>.<n>`); one without a turn runs as it always did."""
 import collections
 import contextlib
@@ -13,6 +14,11 @@ PAGES = 200  # pages remembered
 class Newest:
     def __init__(self):
         self.change, self.latest, self.running = threading.Condition(), collections.OrderedDict(), set()
+
+    def over(self, given):
+        """A check whether the page has asked a newer search since, of any kind (nobody reads this one's answer), or None without a turn."""
+        m = TURN.fullmatch(str(given or ''))
+        return (lambda: any(n > int(m[2]) for (page, _), n in list(self.latest.items()) if page == m[1])) if m else None
 
     @contextlib.contextmanager
     def turn(self, given, kind=''):

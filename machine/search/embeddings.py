@@ -50,7 +50,8 @@ except ImportError:  # Windows
 
 from machine import message_seal
 from machine import timing
-from machine.search import compare_orders, local
+from machine.config import LOG
+from machine.search import compare_orders, local, word_ranking
 from machine.sources import browser_history
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
@@ -107,6 +108,7 @@ SPECIAL_TOKENS = 16  # room for BOS/EOS and the like the server adds
 # The server restarting (unreachable), busy (timeout), or the service's own queue full (busy): a wait, not a fault.
 WAITS = frozenset({'unreachable', 'timeout', 'busy'})
 SHORT_TURN = 2  # texts of background work in one request to a server that searches use too
+HELD_LONG = 1.0  # seconds a request to the server takes before the service log says whose it was
 TURN_WAIT = 600  # seconds background work waits for its turn in the queue before it gives up (busy)
 PREPARATION_WAIT = 3.0  # shared by all embedding batches in one preparation start, including time in the queue
 PREPARATION_COOLDOWN = 30.0
@@ -135,6 +137,16 @@ def waiting(error):
     return isinstance(error, EmbeddingError) and str(error) in WAITS
 
 
+class Waited(Exception):
+    """A turn did not come in time."""
+
+
+def asker():
+    """Who asks, for the service log: a start, background work or a search, and the thread it runs on (the code's own names)."""
+    kind = 'background' if getattr(LANE, 'background', False) else 'start' if getattr(LANE, 'preparation', None) is not None else 'search'
+    return kind + '/' + (re.sub(r'[^a-z]+', '-', threading.current_thread().name.lower()).strip('-') or '-')
+
+
 class Turns:
     """One request at a time to the embedding server from all of the service's threads, a search first: on a small
     server parallel requests only share its cores and each takes longer. Background work (foreground=False) waits
@@ -143,11 +155,32 @@ class Turns:
     def __init__(self):
         self.ready = threading.Condition()
         self.busy, self.searches = False, 0
+        self.holder = ('-', 0, 0, 0.0)  # who has the server now: (asker, texts, characters, since)
 
     @contextlib.contextmanager
-    def turn(self, foreground, timeout):
+    def turn(self, foreground, timeout, texts=()):
         """Seconds left of `timeout` once it is this caller's turn (a search's wait counts; background work's does
-        not). EmbeddingError('busy') when the turn did not come in time."""
+        not). EmbeddingError('busy') when the turn did not come in time. A search that waited in vain, and a request
+        that took HELD_LONG, leave a line in the service log: who, how many texts and seconds, never a text."""
+        came = time.monotonic()
+        try:
+            with self._turn(foreground, timeout) as left:
+                self.holder = (asker(), len(texts), sum(map(len, texts)), time.monotonic())
+                try:
+                    yield left
+                finally:
+                    (who, count, size, since), waits = self.holder, self.searches
+                    if (took := time.monotonic() - since) >= HELD_LONG and (foreground or waits):
+                        LOG.info('embedding request took=%.1fs by=%s texts=%d chars=%d searches_waiting=%d', took, who, count, size, waits)
+                    self.holder = ('-', 0, 0, 0.0)
+        except Waited:
+            who, count, size, since = self.holder
+            LOG.info('embedding wait in vain waited=%.1fs by=%s behind=%s running=%.1fs texts=%d chars=%d', time.monotonic() - came, asker(), who,
+                     time.monotonic() - since if since else 0, count, size)
+            raise EmbeddingError('busy') from None
+
+    @contextlib.contextmanager
+    def _turn(self, foreground, timeout):
         deadline = None  # the clock is read only when there is a wait
         with self.ready:
             self.searches += foreground
@@ -156,7 +189,7 @@ class Turns:
                     clock = time.monotonic()
                     deadline = deadline or clock + (timeout if foreground else TURN_WAIT)
                     if clock >= deadline:
-                        raise EmbeddingError('busy')
+                        raise Waited
                     self.ready.wait(deadline - clock)
                 self.busy = True
             finally:
@@ -165,7 +198,7 @@ class Turns:
         try:
             left = deadline - time.monotonic() if foreground and deadline is not None else timeout
             if left <= 0:
-                raise EmbeddingError('busy')
+                raise Waited
             yield left
         finally:
             with self.ready:
@@ -479,6 +512,12 @@ def preparing():
         LANE.preparation = before
 
 
+def preparing_took():
+    """The seconds of this start's part (preparing) that went to waiting for vectors so far."""
+    left = getattr(LANE, 'preparation', None)
+    return 0.0 if left is None else PREPARATION_WAIT - left
+
+
 def preparation_vectors(settings, texts, timeout, foreground):
     global _PREPARATION_FAILURE
     key = (settings.get('url') or settings['program'], settings.get('model', ''))
@@ -497,7 +536,7 @@ def preparation_vectors(settings, texts, timeout, foreground):
             left = deadline - time.monotonic()
             if left <= 0:
                 raise EmbeddingError('preparation_budget')
-            with TURNS.turn(foreground, left) as room:
+            with TURNS.turn(foreground, left, group) as room:
                 available()  # another prep may have failed while this one waited in the queue
                 try:
                     raw += request(settings, group, room)
@@ -575,8 +614,9 @@ def _embed(settings, texts, timeout):
         few = len(texts) or 1 if foreground or settings.get('program') else SHORT_TURN
         for group in batches(texts, settings):
             for at in range(0, len(group), few):
-                with turns.turn(foreground, timeout) as left:
-                    raw += request(settings, group[at:at + few], left)
+                part = group[at:at + few]
+                with turns.turn(foreground, timeout, part) as left:
+                    raw += request(settings, part, left)
     result = []
     for vector in raw:
         if len(vector) < dims:
@@ -1429,17 +1469,21 @@ def search_words(query):
     return asked or words
 
 
+TITLES = 5000  # of a common word ("the") the newest so many titles
+TITLED = ('SELECT e.id FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH :words AND rowid>='
+          '(SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH :words ORDER BY rowid DESC LIMIT :most)) ORDER BY rank LIMIT -1) AS hits '
+          'CROSS JOIN events e ON e.id=hits.id WHERE e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 LIMIT :limit')
+
+
 def title_ids(db, accounts, query, limit):
     """Keyword matches with every word asked in their title (bm25 first): a meeting, an email or a note searched by its
     own title. Read in the search index, so it works sealed too."""
     words = search_words(query)
     if not words:
         return []
-    marks = ','.join('?' for _ in accounts)
-    return [r[0] for r in db.execute(
-        'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-        'AND e.account_id IN (' + marks + ') AND e.deleted=0 ORDER BY event_search.rank LIMIT ?',
-        ('title : (' + message_seal.match(db, words, ' AND ') + ')', *accounts, limit))]
+    with word_ranking.stoppable(db):
+        return [r[0] for r in db.execute(TITLED, {'words': 'title : (' + message_seal.match(db, words, ' AND ') + ')', 'accounts': json.dumps(list(accounts)),
+                                                  'most': TITLES, 'limit': limit})]
 
 
 def best_word_hits(db, accounts, query, n, pool=30):
@@ -1543,7 +1587,9 @@ FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=
         'AND (:since IS NULL OR e.occurred_at>=:since AND e.occurred_at<:until) '
         f"AND (:browsed_since IS NULL OR {browser_history.SHOWN.format(e='e')} AND e.occurred_at>=:browsed_since AND e.occurred_at<:browsed_until) "
         'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
-FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
+# Ranked in the word index first, then each message read in that order until there are enough: reading every match was most of a cold search
+FOUND_RANKED = ('SELECT e.id FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH :words ORDER BY rank LIMIT -1) AS hits '
+                f'CROSS JOIN events e ON e.id=hits.id WHERE {FITS} LIMIT :limit')
 FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
 
 
@@ -1567,6 +1613,19 @@ def heavy_sets(weights, need):
             return True
         return go(i + 1, [*have, i], left - weights[i]) and go(i + 1, have, left)
     return out if go(0, [], need) else None
+
+
+QUICK = 1000  # places a quick search looks through
+
+
+def in_order(db, asked, order, visible=None):
+    """The ids of `order` that fit what is asked (FITS), in that order: a few are read first, then more at a time."""
+    start, step = 0, 64
+    while start < len(order):
+        part = order[start:start + step]
+        fits = {r[0] for r in db.execute(FITTING, {**asked, 'found': json.dumps(part)})}
+        yield from (i for i in part if i in fits) if visible is None else iter_visible(db, (i for i in part if i in fits), visible)
+        start, step = start + step, min(step * 2, 1000)
 
 
 def best_by_words(db, words, asked, limit, visible=None):
@@ -1629,9 +1688,10 @@ def best_by_words(db, words, asked, limit, visible=None):
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
-            days=None, match=None, newest=False, skip=()):
+            days=None, match=None, newest=False, skip=(), quick=False):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
-    (search_words) are left out."""
+    (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
+    for a narrow search (one area, one kind) every match is ranked after all; quick: not even then, and only its first places are read."""
     words = search_words(query)
     if not words and not match:
         return []
@@ -1641,6 +1701,10 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    if not (newest or match or only_ids is not None or days or browsing_days) and (made := word_ranking.ranking(db, words, functools.partial(message_seal.match, db))):
+        found = list(itertools.islice(in_order(db, asked, made.ids[:QUICK] if quick else made.ids, visible), limit))
+        if len(found) == limit or made.whole or quick:
+            return found
     if not (newest or match or only_ids is not None) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
         return best
     rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
