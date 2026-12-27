@@ -133,6 +133,15 @@ def read_ahead(app, most=60):
         time.sleep(0.005)
 
 
+def one_piece(app):
+    """Merges each word index into one piece. SQLite adds a piece with each write and merges them now and then, and a word is looked up in
+    each: about 800 steps a piece in 'message search, ask about a day', with a few or a dozen of them depending on when the last merge was,
+    never on what is stored."""
+    with app.store.connect() as db:
+        for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql LIKE 'CREATE VIRTUAL TABLE%USING fts5(%'").fetchall():
+            db.execute(f'INSERT INTO "{name}"("{name}") VALUES(\'optimize\')')
+
+
 def sweep(folder, size):
     """({operation: steps}, {operation: how it failed}). The steps are the dearer of nothing changed and one new mail, each the least of two (what another thread did
     meanwhile is left out); a background step's first round too, which is where a look at everything hides."""
@@ -145,6 +154,7 @@ def sweep(folder, size):
             for n, (kind, name, call) in enumerate(operations.operations(app, ask, at)):
                 runs = collections.defaultdict(list)
                 name = f'{kind}: {name}'
+                one_piece(app)  # the same start for both stores; not counted
                 for state in ('first', 'again', 'mail', 'again', 'mail'):
                     if state == 'mail':
                         operations.app_profile.mails(app, 1, 500 + n)
