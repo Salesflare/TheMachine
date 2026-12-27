@@ -21,6 +21,7 @@ APP = Path(__file__).resolve().parents[2]
 SERVICE = re.compile(r'[a-z][a-z0-9_]{1,30}')
 LEFT_OUT = ('.git', 'node_modules', '__pycache__', 'target')
 KEPT = 7 * 86_400  # seconds a folder waits for an answer or another try
+MOST = 4500  # seconds of one build, its copy and start included; its run has 3600
 TEXTS = 200  # new texts of one connector
 
 
@@ -67,6 +68,8 @@ def begin(given):
     session = session_of(given['request_id'])
     job = session + '-' + hashlib.sha256(json.dumps([answers, str(given.get('try') or '')]).encode()).hexdigest()[:12]
     build = load(root() / session / 'build.json') or {}
+    if build and build['answers'] == answers and result(build['job']) is None and time.time() - build['at'] < MOST:
+        return build['job']  # it goes on: the one who asks may have started again meanwhile
     if build.get('job') != job:
         clear()
         save(root() / session / 'build.json', {'job': job, 'service': service, 'name': name, 'details': str(given.get('details') or '')[:4000], 'answers': answers,

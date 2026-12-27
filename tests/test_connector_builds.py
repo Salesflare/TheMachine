@@ -1,11 +1,13 @@
 """A new connector written by our own engine (kind 'connector'): machine/sources/connector_builds.py, machine/engine/tools/connector_files.py and
 machine/app/connector_builds.py, with the real engine against a scripted model and a small made-up app to copy. Nothing reaches the running app before
 every check passed."""
+import io
 import json
 import os
 import sys
 import threading
 import time
+import types
 from pathlib import Path
 from unittest import mock
 
@@ -192,6 +194,21 @@ class Builds(test_own_loop.Base):
         self.assertFalse(builds.root().exists())
 
 
+class Command(test_own_loop.unittest.TestCase):
+    def test_wait_answers_when_it_is_over_also_when_the_app_starts_again_meanwhile(self):
+        import cli
+        said = [{'state': 'running', 'job': 'j'}, cli.CliError('not reachable'), {'state': 'running', 'job': 'j'}, {'state': 'done', 'job': 'j'}]
+
+        def call(config, action, args):
+            answer = said.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        with mock.patch.object(cli, 'call', call), mock.patch.object(cli.time, 'sleep'), mock.patch.object(cli, 'out_json') as out, mock.patch.object(sys, 'stdin', io.StringIO('{}')):
+            cli.cmd_connector_build({}, types.SimpleNamespace(state=None, wait=True))
+        out.assert_called_once_with({'state': 'done', 'job': 'j'})
+
+
 class Texts(test_own_loop.unittest.TestCase):
     def setUp(self):
         folder = test_own_loop.tempfile.TemporaryDirectory()
@@ -217,6 +234,11 @@ class Texts(test_own_loop.unittest.TestCase):
         builds.update(self.job, at=time.time() - builds.KEPT - 1)
         builds.begin({**ASKED, 'request_id': 'r2'})
         self.assertFalse(builds.folder(self.job).exists())
+
+    def test_asked_again_while_it_goes_is_the_same_and_after_its_end_another(self):
+        self.assertEqual(builds.begin({**ASKED, 'try': 'b'}), self.job)
+        builds.ended(self.job, state='failed')
+        self.assertNotEqual(builds.begin({**ASKED, 'try': 'b'}), self.job)
 
     def test_what_names_a_folder_is_checked(self):
         for job in ('../x', '', 'a' * 24 + '/..'):

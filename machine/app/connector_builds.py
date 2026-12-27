@@ -7,12 +7,10 @@ import time
 
 import locale_prefs
 from machine import feature_flags
-from machine.owner_error import OwnerError
 from machine.sources import connector_builds as builds
 
 LOG = logging.getLogger('personal-assistant')
 FLAG, KIND = 'own_connector_writer', 'connector'
-MOST = 4500  # seconds of one build, its copy and start included; its run has 3600
 WHY = {'usage_limited': 'The usage limit of your AI is reached. Try again later.', 'rate_limited': 'Your AI is too busy now. Try again later.',
        'auth_failed': 'Your AI needs to be connected again.', 'runtime_timeout': 'It took longer than an hour and was stopped.'}
 
@@ -34,16 +32,16 @@ class ConnectorBuildsApp:
         """{job, state: 'running', 'done', 'question' or 'failed', …}. Asked every few seconds, this is also what carries a build on after a restart."""
         ended, build = builds.result(job), builds.load(builds.folder(job) / 'build.json')
         if not build or not ended and build['job'] != job:
-            raise OwnerError('That build is no longer there.')
+            raise ValueError('That build is no longer there.')
         if not ended:
             ended = self.connector_step(job, build)
         if not ended:
             return {'job': job, 'state': 'running', 'step': build['state']}
-        return {'job': job, **ended, **({'files': builds.written(job)} if ended['state'] in ('done', 'failed') else {})}
+        return {'job': job, **ended, **({'files': {path: text for path, text in builds.written(job).items() if path.endswith('.py')}} if ended['state'] in ('done', 'failed') else {})}
 
     def connector_step(self, job, build):
         """Carries it on. Returns how it ended, None while it goes on."""
-        late = time.time() - build['at'] > MOST
+        late = time.time() - build['at'] > builds.MOST
         if build['state'] == 'waiting' and not late:
             self.routine_spawn(self.connector_begin, 'connector:' + job)
             return builds.result(job)

@@ -1228,9 +1228,20 @@ def cmd_page_new(config, args):
 
 
 def cmd_connector_build(config, args):
+    gone = 0
     if args.state:
         return out_json(call(config, 'connector_build_state', {'job': args.state}))
-    out_json(call(config, 'connector_build', json.load(sys.stdin)))
+    build = call(config, 'connector_build', json.load(sys.stdin))
+    while args.wait and build['state'] == 'running':
+        time.sleep(10)
+        with contextlib.suppress(CliError):  # no answer: the app is starting again, and goes on with it
+            build = call(config, 'connector_build_state', {'job': build['job']})
+            gone = 0
+            continue
+        gone += 1
+        if gone > 60:
+            raise CliError('The app has not answered for ten minutes.')
+    out_json(build)
 
 
 def cmd_skills_propose(config, args):
@@ -1709,6 +1720,7 @@ def parser():
     c.add_argument('--request', required=True, help='what the page should keep track of, in the owner\'s words')
     c = add('connector-build', 'With connector writing on: have a new connector written, from what stands on stdin as JSON (used by a hosted Machine)', cmd_connector_build)
     c.add_argument('--state', metavar='JOB', help='how that build stands')
+    c.add_argument('--wait', action='store_true', help='answer when it is over')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Learning, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',
