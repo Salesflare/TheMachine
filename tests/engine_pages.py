@@ -126,16 +126,16 @@ class Site(http.server.BaseHTTPRequestHandler):
             kind, text = 'text/plain', 'Ghent,Genk,Geel'
         elif path.path == '/report.csv':
             kind, text, extra = 'text/csv', 'a,b\n1,2\n', (('Content-Disposition', 'attachment; filename="report.csv"'),)
-        elif path.path == '/made.csv':  # made first, then sent in parts
+        elif path.path == '/made.csv':  # made first, then sent in parts: the rest once the test says so (server.rest)
             time.sleep(4)
             self.send_response(200)
             for name, value in (('Content-Type', 'text/csv'), ('Content-Length', '3000000'), ('Content-Disposition', 'attachment; filename="made.csv"')):
                 self.send_header(name, value)
             self.end_headers()
-            for _ in range(3):
-                self.wfile.write(b'1,2\n' * 250000)
-                self.wfile.flush()
-                time.sleep(3)
+            self.wfile.write(b'1,2\n' * 250000)
+            self.wfile.flush()
+            if self.server.rest.wait(120):
+                self.wfile.write(b'1,2\n' * 500000)
             return
         elif path.path == '/paper.pdf':  # shown in the tab itself
             kind, text = 'application/pdf', PAPER
@@ -162,6 +162,6 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def serve():
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
-    server.daemon_threads, server.asked = True, []
+    server.daemon_threads, server.asked, server.rest = True, [], threading.Event()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

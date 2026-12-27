@@ -678,9 +678,17 @@ class Pages(unittest.TestCase):
     def test_a_file_that_is_made_first_and_comes_in_slowly_is_waited_for(self):
         with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
             self.open('/papers')
-        with mock.patch.object(browser, 'WAIT', 6):
+        self.site.rest.clear()
+        self.addCleanup(self.site.rest.set)
+        with mock.patch.object(browser, 'WAIT', 10):
             said = self.do('download', ref=self.ref('Make the export'))
-            self.assertRegex(said, r'still coming in, [12]\.0 of 3\.0 MB so far')
+        self.assertRegex(said, r'still coming in, 1\.0 of 3\.0 MB so far')
+        pause = self.b.chrome.pause
+
+        def waits(seconds):  # the rest is sent only once waitfordownload waits for it, however slow the host
+            self.site.rest.set()
+            pause(seconds)
+        with mock.patch.object(self.b.chrome, 'pause', waits):
             found = re.search(r'saved as (\S+)', self.do('waitfordownload'))
         self.assertEqual(Path(found[1]).stat().st_size, 3000000)
         started = time.monotonic()
