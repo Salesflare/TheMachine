@@ -839,7 +839,8 @@ class EventsStore:
                 excluded_source_ids = [*excluded_source_ids, *dropped]
                 left.update(dropped)
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
-        # a history page and its place go in together, so one a power cut takes back is read again: its commit doesn't wait for the disk
+        # a history page's commit doesn't wait for the disk: its place is saved after it, by a commit that does, and the log is
+        # in order. So a power cut that takes the page back has taken its place back too, and it is read again
         with (write_turns.unsynced_from(self.connect) if history else self.connect()) as db:
             if guard is not None or reports:
                 db.execute('BEGIN IMMEDIATE')

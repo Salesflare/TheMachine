@@ -8,8 +8,8 @@ turns: a write transaction that may only wait for the disk so long. Past that it
 turn, and it is done again from its start. What it read is in memory by then, so each turn gets further. It stays one
 transaction: a reader sees all of it or none, also when the app stops halfway.
 
-unsynced: a commit that does not wait for the disk (synchronous=NORMAL), for what can be made or read again. The file
-stays whole and in order without it; a power cut can only take the last such transactions back, all of each."""
+unsynced: a commit that does not wait for the disk (synchronous=NORMAL), for what can be made or read again, never for what a
+person made. It is this connection's own setting, nothing of it is in the file. The file stays whole and in order without it; a power cut can only take the last such transactions back, all of each."""
 import contextlib
 import sqlite3
 import sys
@@ -105,7 +105,7 @@ def unsynced(db):
 
 @contextlib.contextmanager
 def unsynced_from(connect):
-    """connect()'s connection, its transaction committed unsynced: for what is read again from its source with the place it was read to."""
+    """connect()'s connection, its transaction committed unsynced: for what is read again from its source, never for what a person made."""
     caller = sys._getframe(2).f_code  # past contextlib.__enter__
     with connect() as db, unsynced(db):
         _named(db, caller)
