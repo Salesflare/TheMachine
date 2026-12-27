@@ -99,7 +99,7 @@ def run(review, main, cases, arm, model, spend):
             refused[None].append({'why': 'message', 'entry': entry})
             continue
         rows = [{'id': n, 'at': moment(m['at']), 'who': m['from'], 'owner': m['from'] == 'owner', 'text': m['text']} for n, m in enumerate(case['messages'])]
-        plan, why = chat_plans.checked(entry, rows[i], rows[:i], dt.datetime.fromisoformat(machine['now']).astimezone(ZONE))
+        plan, why = chat_plans.checked({**entry, 'event_id': i}, rows, dt.datetime.fromisoformat(machine['now']).astimezone(ZONE))
         if plan:
             found[case['id']].append(plan)
         else:
@@ -145,8 +145,7 @@ def main():
     review = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(review)
     app = review.load_app()
-    import timeutil
-    timeutil.set_timezone(ZONE.key)
+    app.set_timezone(ZONE.key)
     spend, report = Spend(a.spend, a.cap), {}
     for arm in a.arms.split(','):
         got, left, lost = {}, 0, []

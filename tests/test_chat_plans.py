@@ -26,12 +26,16 @@ ENTRY = {'event_id': 2, 'what': 'Bowling with Robin', 'day': '2027-03-12', 'week
 
 class ChatPlans(unittest.TestCase):
     def why(self, message=YES, earlier=(ASK,), now='2027-03-09T18:10', **more):
-        return chat_plans.checked({**ENTRY, **more}, message, list(earlier), at(now))[1]
+        return chat_plans.checked({**ENTRY, 'event_id': message['id'], **more}, [*earlier, message], at(now))[1]
 
     def test_an_agreed_plan_counts(self):
-        plan, why = chat_plans.checked(ENTRY, YES, [ASK], at('2027-03-09T18:10'))
+        plan, why = chat_plans.checked(ENTRY, [ASK, YES], at('2027-03-09T18:10'))
         self.assertIsNone(why)
         self.assertEqual((plan['what'], plan['day'], plan['time'], plan['event_id']), ('Bowling with Robin', '2027-03-12', '20:00', 2))
+
+    def test_the_yes_is_found_when_the_question_is_named(self):
+        plan, why = chat_plans.checked({**ENTRY, 'event_id': 1}, [ASK, YES], at('2027-03-09T18:10'))
+        self.assertEqual((why, plan['event_id']), (None, 2))
 
     def test_only_asked_never_counts(self):
         self.assertEqual(self.why(message=ASK, earlier=(), yes='bowling on Friday'), 'asked')
@@ -56,13 +60,13 @@ class ChatPlans(unittest.TestCase):
         self.assertEqual(self.why(day='next Friday'), 'shape')
 
     def test_a_moved_or_called_off_plan_leaves_the_old_day(self):
-        first = chat_plans.checked(ENTRY, YES, [ASK], at('2027-03-09T18:10'))[0]
+        first = chat_plans.checked(ENTRY, [ASK, YES], at('2027-03-09T18:10'))[0]
         later = said(3, '2027-03-10T09:00', 'Robin', 'Saturday at 8 pm would suit me better')
         fine = said(4, '2027-03-10T09:05', 'owner', 'Fine by me')
-        moved = chat_plans.checked({**ENTRY, 'event_id': 4, 'day': '2027-03-13', 'weekday': 'Sat', 'asked': 'Saturday at 8 pm', 'yes': 'Fine by me', 'was': '2027-03-12'}, fine, [ASK, YES, later], at('2027-03-10T09:10'))[0]
+        moved = chat_plans.checked({**ENTRY, 'event_id': 4, 'day': '2027-03-13', 'weekday': 'Sat', 'asked': 'Saturday at 8 pm', 'yes': 'Fine by me', 'was': '2027-03-12'}, [ASK, YES, later, fine], at('2027-03-10T09:10'))[0]
         self.assertEqual([p['day'] for p in chat_plans.current([moved, first])], ['2027-03-13'])
         ill = said(5, '2027-03-10T12:00', 'Robin', 'I have to cancel, sorry')
-        off, why = chat_plans.checked({'event_id': 5, 'what': 'Bowling', 'was': '2027-03-13', 'off': True, 'yes': 'I have to cancel'}, ill, [], at('2027-03-10T12:05'))
+        off, why = chat_plans.checked({'event_id': 5, 'what': 'Bowling', 'was': '2027-03-13', 'off': True, 'yes': 'I have to cancel'}, [ill], at('2027-03-10T12:05'))
         self.assertIsNone(why)  # one person calls it off alone
         self.assertEqual(chat_plans.current([first, moved, off]), [])
 

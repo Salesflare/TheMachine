@@ -15,6 +15,7 @@ FIELD = ('"plans": [{"event_id": id, "what": "...", "day": "YYYY-MM-DD", "weekda
 # Worded by someone who had not seen the test set
 RULE = ('Plans: when a message settles that the owner and someone else will do something together or be somewhere on a particular day, add it to `plans`. '
         'Both sides must have really agreed: a question, a maybe, a joke, a no, a habit, or a task one of them will do is not a plan. '
+        'One for the owner\'s child or partner, which the owner said yes to, counts. '
         'Count the day from that message\'s own local_time; just after midnight, "tomorrow" may still mean the coming daytime. '
         'Copy `asked` and `yes` word for word, in their own language. For a plan that moves, give the old day in `was`; for one called off, also `off`: true. '
         'When unsure, leave it out. A plan makes no to-do and changes no other key.')
@@ -39,12 +40,16 @@ def _day(value):
         return None
 
 
-def checked(entry, message, earlier, current):
-    """(the plan, None) or (None, why not). message: the one it names, {id, at (an aware datetime in the owner's zone), who,
-    owner, text}; earlier: those before it in the same chat, alike; current: the moment now, alike."""
+def checked(entry, chat, current):
+    """(the plan, None) or (None, why not). chat: the messages of the chat it is in, oldest first, {id, at (an aware datetime in the
+    owner's zone), who, owner, text}; current: the moment now, alike. The message that settles it is the one that says `yes`:
+    the one it names, else another of that chat (a model that quotes both right sometimes names the question)."""
     what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], _day(entry.get('was'))
-    if not _says(entry.get('yes'), message['text']):
+    says = [n for n, m in enumerate(chat) if _says(entry.get('yes'), m['text'])]
+    if not says:
         return None, 'yes'
+    at = next((n for n in says if chat[n]['id'] == entry.get('event_id')), says[-1])
+    message, earlier = chat[at], chat[:at]
     base = {'event_id': message['id'], 'at': message['at'].isoformat(), 'what': what, 'was': was and was.isoformat()}
     if entry.get('off') is True:
         return ({**base, 'off': True}, None) if was else (None, 'shape')
