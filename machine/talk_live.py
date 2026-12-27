@@ -1476,7 +1476,7 @@ class Talk:
                 found['seen'] = self.clock()
             return {'moved': not found and talk_id in self.moved}
 
-    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, practice=False, held=None, client=''):
+    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, held=None, client=''):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never
         the session's secret. surface 'wear': started from the watch (through the phone). The watch has one phone and
         one Talk at a time, so its own open conversation with this subject is one it lost (the phone went away before
@@ -1525,16 +1525,14 @@ class Talk:
                                   'offer_url': made.get('offer_url'), 'offer_headers': made.get('offer_headers') or {},
                                   'voice_session_id': made.get('voice_session_id'), 'via': made.get('via'), 'offered': False, 'held': held,
                                   'limit': MAIN_LIMIT_SECONDS if main else LIMIT_SECONDS, 'languages': list(languages or ['en']),
-                                  'read': {}, 'surface': surface, 'client': client, **({'spans': []} if made.get('via') == 'live' else {}), **({'main': True, 'focus': None} if main else {}),
-                                  **({'practice': True} if practice and not main else {})}
+                                  'read': {}, 'surface': surface, 'client': client, **({'spans': []} if made.get('via') == 'live' else {}), **({'main': True, 'focus': None} if main else {})}
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
-    def get(self, talk_id, suggestion_id=None, practice=False):
-        """An open conversation. A practice run (machine/briefings/rehearsal.py) only connects and ends: it keeps no line, reads
-        nothing and asks for nothing."""
+    def get(self, talk_id, suggestion_id=None):
+        """An open conversation."""
         with self.lock:
             found = self.open.get(str(talk_id or ''))
-        if not found or (suggestion_id is not None and subject(found) != suggestion_id) or found.get('practice') and not practice:
+        if not found or (suggestion_id is not None and subject(found) != suggestion_id):
             raise OwnerError('This live conversation has ended.')
         if self.clock() - found['started'] > found.get('limit', LIMIT_SECONDS) + GRACE_SECONDS:
             raise OwnerError('This live conversation has ended.')
@@ -1553,7 +1551,7 @@ class Talk:
 
     def offer(self, talk_id, sdp, env):
         """The browser's WebRTC offer, handed on with the session's secret (once); the answer goes back."""
-        found = self.get(talk_id, practice=True)
+        found = self.get(talk_id)
         if not isinstance(sdp, str) or not sdp.startswith('v=0') or len(sdp) > 262144:
             raise OwnerError('Talk live couldn’t connect. Try again.')
         with self.lock:

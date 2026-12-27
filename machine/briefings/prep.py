@@ -1200,7 +1200,7 @@ def body_text(fields, t, links=None, called=None):
 
 def with_news(body, news, t):
     """A briefing its meeting got new messages on: the review's words about them come first, as what changed since, and the
-    briefing stays below (without it who they are, what was promised and Practice were gone). The last news replaces the news
+    briefing stays below (without it who they are and what was promised were gone). The last news replaces the news
     before it: the review writes it knowing that. Text that is a briefing itself is taken as it is."""
     heads, label = tuple(_label_heads(LABELS_1 + NEW_LABELS, t)), '**Changed since:** {}'
     news = ' '.join(str(news or '').split())

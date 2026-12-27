@@ -18,7 +18,6 @@ from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 from machine import locale_prefs
-from machine.briefings import rehearsal as meeting_rehearsal
 from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS
 from machine.app.recall import recall
@@ -215,21 +214,6 @@ class TalkApp(TalkSteps):
             # What the owner speaks: the UI language, Voice input's language, the locale's and the browser's languages
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
             spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
-            if args.get('practice') is True and not main:
-                # Practicing a meeting (machine/briefings/rehearsal.py): the briefing's role-play, no tools, nothing kept
-                body = self.meeting_practice_body(sid)
-                if not body:
-                    raise OwnerError('This meeting can’t be practiced now.')
-                if args.get('old') is not True and gpt_live.ready(self.config) and self.talk_agreed(args):
-                    with self.store.connect() as db:
-                        voice = voice_input.live_voice(db, language)
-                    held = self.talk_held(gpt_live.practice(self.config, voice, meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)), talk_live.LIMIT_SECONDS, args)
-                    started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'), held=held)
-                    return {**started, 'gpt': True, 'limit': talk_live.LIMIT_SECONDS, 'begin': gpt_live.begin(language), 'per_use': gpt_live.per_use(self.config), **self.talk_after()}
-                started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'))
-                return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
-                        'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
-                        'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and (surface != 'wear' or self.talk_watch_live()) and gpt_live.ready(self.config) and self.talk_agreed(args):
                 return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'), args.get('agreed') is True, surface)
