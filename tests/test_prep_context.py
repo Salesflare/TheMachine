@@ -2,6 +2,7 @@
 only while it is still true (machine/app/prep_context.py)."""
 from pathlib import Path
 import tempfile
+import concurrent.futures
 import threading
 import time
 import unittest
@@ -163,12 +164,58 @@ class Context(unittest.TestCase):
         _, run, there = self.late_start()
         start = start_message.StartMessage(60000)
         start.add('related_late', prep_context.RELATED_LATE, start_message.RELATED)
-        with patch.object(prep_context, 'JOIN_WAIT', 0.1):
+        with patch.object(prep_context, 'ONE_TURN_WAIT', 0.1):
             self.assertIs(self.app.related_now({'job_id': run}, start), False)  # the full run goes, and gets it with a read
         there()
         self.assertIs(self.app.related_now({'job_id': run}, start), True)
         self.assertEqual([b[:2] for b in start.blocks], [('related', 'LATE LIST')])
         self.assertIsNone(self.app.related_now({'job_id': run}, start))
+
+    def late_notes(self, notes='NOTE LINES', scope=(['notes'], None, True)):
+        go, sent = threading.Event(), []
+        self.addCleanup(go.set)
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        for name, value in (('note_lines', lambda *a: go.wait(30) and notes), ('notes_for', lambda *a: ({}, scope, [], 'q')), ('notes_rule', lambda *a, **k: 'SEARCH THEM ONCE')):
+            patcher = patch.object(machine_main.App, name, value)
+            patcher.start(); self.addCleanup(patcher.stop)
+        with patch.object(start_message, 'LATE_WAIT', 0.1):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        run = sent[0]['job_id']
+
+        def there():
+            go.set()
+            self.app._parts_late[run]['parts']['notes'].result(20)
+        return sent[0]['message'], run, there
+
+    def test_late_notes_come_once_with_the_runs_next_read_and_their_rule_is_never_late(self):
+        message, run, there = self.late_notes()
+        self.assertIn(prep_context.NOTES_LATE.strip() + '\nSEARCH THEM ONCE', message)
+        self.assertNotIn('NOTE LINES', message)
+        read = lambda: self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run})
+        self.assertNotIn('owner_notes', read())
+        there()
+        self.assertEqual(read()['owner_notes'], 'NOTE LINES')
+        self.assertNotIn('owner_notes', read())
+
+    def test_a_turn_without_reads_waits_for_the_notes(self):
+        _, run, there = self.late_notes()
+        start = start_message.StartMessage(60000)
+        start.add('notes_late', prep_context.NOTES_LATE, start_message.RELATED)
+        with patch.object(prep_context, 'ONE_TURN_WAIT', 0.1):
+            self.assertIs(self.app.related_now({'job_id': run}, start), False)
+        there()
+        self.assertIs(self.app.related_now({'job_id': run}, start), True)
+        self.assertEqual([b[:2] for b in start.blocks], [('notes', 'NOTE LINES')])
+
+    def test_a_late_part_that_had_no_thread_yet_still_comes(self):
+        class Start:
+            side = None
+        self.app.related_lines = lambda sid: 'RELATED'
+        self.app._later({'job_id': 'j', 'suggestion_id': self.sid}, Start, 'related', concurrent.futures.Future())
+        self.assertEqual(self.app._parts_late['j']['parts']['related'].result(20)[0], 'RELATED')
+
+    def test_rules_and_facts_are_never_late(self):
+        self.assertEqual(set(prep_context.LATE), {'related', 'notes', 'files'})
 
     def test_what_a_start_can_go_without_gets_one_wait_for_all_of_it(self):
         go = threading.Event()
@@ -285,10 +332,10 @@ class Context(unittest.TestCase):
         threading.Thread(target=once_pressed).start()
         self.assertIn('RELATED', self.press())
         ahead.join(20)
-        self.assertEqual(self.reads, [self.sid], 'read once')
+        self.assertLessEqual(len(self.reads), 2, 'read ahead, and at the press at most once more')
         self.assertNotIn('notes', self.app._ready()['kept'][self.sid]['parts'], 'what comes after it is left to the press')
 
-    def test_one_that_takes_too_long_ahead_is_read_at_the_press(self):
+    def test_one_that_takes_long_ahead_is_read_at_the_press_at_once(self):
         reading, go = threading.Event(), threading.Event()
         read = self.app.related_lines
         def slow(sid):
@@ -298,8 +345,8 @@ class Context(unittest.TestCase):
         self.app.related_lines = slow
         ahead = threading.Thread(target=self.app.make_ready, args=(self.sid,))
         ahead.start(); self.assertTrue(reading.wait(20))
-        with patch.object(prep_context, 'JOIN_WAIT', 0.1):
-            self.assertIn('RELATED', self.press())
+        self.assertIn('RELATED', self.press())
+        self.assertFalse(go.is_set(), 'nothing waited for it')
         go.set(); ahead.join(20)
 
     def test_how_the_owner_writes_is_ready_until_a_voice_changes(self):

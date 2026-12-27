@@ -12,10 +12,10 @@ what was learned and the connected accounts unchanged, and every message in it s
 delete or an exclusion always wins). Else it is read again. What came in since is not in these parts: the start's own
 newer messages are always read at the press. In memory only.
 
-Two searches a start doesn't wait for, as on a large mailbox they took longer than all the rest: the one in email files and
-the related messages. Once the other parts are in they get half a second more (start_message.LATE_WAIT, for both and the
-first memory search together), then the start goes without them and says so, and what they find comes with the run's next read (late_parts)."""
-import collections
+Three searches a start doesn't wait for, as on a large mailbox they took longer than all the rest: the one in email files,
+the related messages and the owner's notes. Once the other parts are in they get half a second more (start_message.LATE_WAIT, for these and the
+first memory search together), then the start goes without them and says so, and what they find comes with the run's next read (late_parts).
+Never the rules or facts: a start always waits for those."""
 import collections
 import concurrent.futures
 import functools
@@ -45,11 +45,12 @@ FILES_ONE_TURN = 1.0   # and more for a turn that has no read after its start (o
 FILES_LATE = ('\n\nThe files attached to email are still being searched. What bears on this comes with your next read (email_files). When one may hold '
               'what you need and it isn\'t in there, find its email with events (a query) and read the file with mail_attachment.')
 RELATED_LATE = ('\n\nMessages that may be related are still being looked up. That list comes with your next read (possibly_related).')
+NOTES_LATE = ('\n\nThe owner\'s notes are still being searched for what bears on this. What is found comes with your next read (owner_notes).')
 LATE_READS = frozenset(('status', 'events', 'related', 'read_around', 'filter_messages', 'graph', 'preparation_history', 'slack_read', 'mail_attachment', 'meeting_notes'))
-LATE_AS = {'related': 'possibly_related', 'files': 'email_files'}  # what they are called in that read's answer
-LATE_KEPT = 20         # runs whose list may still come
+LATE_AS = {'related': 'possibly_related', 'notes': 'owner_notes', 'files': 'email_files'}  # what they are called in that read's answer
+LATE_KEPT = 20         # runs with a part that may still come
 READY_SECONDS = 600
-JOIN_WAIT = 3.0        # seconds a start waits for a part that was being read ahead already: that one lets searches go first
+ONE_TURN_WAIT = 3.0    # seconds a turn that has no read after its start (one_turn.py) waits for the related list and the notes after all
 READY_KEPT = 12        # to-dos kept ready at once
 LISTED_CORES = 5       # from this many cores on, also what is only on screen
 
@@ -67,7 +68,11 @@ class RelatedLate(Exception):
     """The list of messages that may be related took too long for the start."""
 
 
-LATE = {'files': FilesLate, 'related': RelatedLate}  # the parts a start can go without
+class NotesLate(Exception):
+    """The owner's notes took too long for the start."""
+
+
+LATE = {'files': FilesLate, 'related': RelatedLate, 'notes': NotesLate}  # the parts a start can go without
 
 
 class Read:
@@ -80,7 +85,7 @@ class Read:
 
     def said(self):
         """`3.2/embedding:3.0/busy`: read in 3.2 s from when it was asked for, 3.0 of it waiting for a vector that never came. `ahead`: read
-        before the press. `join`: waited for the reading ahead. `queue`: for a free thread. `late`: the start went without it."""
+        before the press. `join`: being read ahead at the press, and that reading ended first. `queue`: for a free thread. `late`: the start went without it."""
         waits = ''.join(f'/{name}:{s:.1f}' for name, s in (('queue', self.queued), ('join', self.joined), ('embedding', self.embedding)) if s >= 0.1)
         return (self.how or ('late' if self.took is None else f'{self.took:.1f}')) + waits + ''.join('/' + f for f in sorted(set(self.failed)))
 
@@ -103,7 +108,7 @@ class PrepContextApp:
                 start.reads[block] = Read('ahead')
             else:
                 read = start.reads[block] = Read()
-                part = pool.submit(self._joined, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read)
+                part = self._joined(pool, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read)
                 memory.ahead(block, functools.partial(self._in_time, part, LATE[block], start.late) if block in LATE else part.result)
         return memory
 
@@ -111,26 +116,43 @@ class PrepContextApp:
     def _read_part(memory, block, read):
         # its reads share one connection (opening one reads the whole schema), and it has its own share of the wait for
         # the embedding server
-        read.queued = time.monotonic() - read.asked - read.joined
+        read.queued = time.monotonic() - read.asked
         with round_connections(), embeddings.preparing(), embeddings.watched() as failed:
             try:
                 return memory.pick(block)
             finally:
-                read.embedding, read.failed, read.took = embeddings.preparing_took(), failed, time.monotonic() - read.asked
+                if read.took is None:  # else the reading ahead ended first
+                    read.embedding, read.failed, read.took = embeddings.preparing_took(), failed, time.monotonic() - read.asked
 
     @classmethod
-    def _joined(cls, part, memory, block, read):
-        """The part being read ahead when the press came, or read here after all when that failed or takes long."""
-        begun = time.monotonic()
-        try:
-            found = part.result(JOIN_WAIT)
-        except concurrent.futures.TimeoutError:
-            found = None
-        read.joined = time.monotonic() - begun
-        if found is None:
-            return cls._read_part(memory, block, read)
-        read.took = time.monotonic() - read.asked
-        return found
+    def _joined(cls, pool, ahead, memory, block, read):
+        """A part being read ahead when the press came is read here too, at once: that one lets every search go first, so it may
+        take long. The one that ends first is the part."""
+        first, lock = concurrent.futures.Future(), threading.Lock()
+
+        def end(found, error=None):
+            with lock:
+                if not first.done():
+                    first.set_exception(error) if error else first.set_result(found)
+
+        def ahead_ended(part):
+            if (found := part.result()) is None:  # by words only: not kept
+                return
+            with lock:
+                if not first.done():
+                    read.took = read.joined = time.monotonic() - read.asked
+                    first.set_result(found)
+
+        def here():
+            if first.done():
+                return
+            try:
+                end(cls._read_part(memory, block, read))
+            except Exception as error:  # noqa: BLE001 - raised where the start asks for the part
+                end(None, error)
+        ahead.add_done_callback(ahead_ended)
+        pool.submit(here)
+        return first
 
     @staticmethod
     def _in_time(part, late, wait):
@@ -152,7 +174,19 @@ class PrepContextApp:
         self._later(job, start, 'files', late.part)
         start.add('files_late', FILES_LATE, start_message.RELATED)
 
+    def notes_later(self, job, start, late):
+        """The same for the owner's notes; when it may search them itself is said now, as that is a rule."""
+        with self.store.connect() as db:
+            row, scope = self.notes_for(db, job['suggestion_id'])[:2]
+        if not scope[0]:  # it has none: only a free thread was missing
+            return start.add('notes', self.note_lines(job['suggestion_id']), start_message.RELATED)
+        self._later(job, start, 'notes', late.part)
+        rule = self.notes_rule(row, scope)
+        start.add('notes_late', NOTES_LATE + (f'\n{rule}' if rule else ''), start_message.RELATED)
+
     def _later(self, job, start, name, part):
+        if part.cancel():  # it had no free thread yet, and the start's own go with it: it still comes
+            part = beside(self._read_part, recall(self, 'preparation', {'todo': job['suggestion_id']}), name, Read())
         kept = self.__dict__.setdefault('_parts_late', collections.OrderedDict())
         kept.setdefault(job['job_id'], {'side': start.side, 'todo': job['suggestion_id'], 'parts': {}})['parts'][name] = part
         while len(kept) > LATE_KEPT:
@@ -177,22 +211,23 @@ class PrepContextApp:
         return True
 
     def related_now(self, job, start):
-        """For a turn that has no read after its start (one_turn.py): the list is waited for after all. None when it isn't late,
-        True when it came and is in the start, False when it didn't: the full run goes, and gets it with a read."""
+        """For a turn that has no read after its start (one_turn.py): the related list and the notes are waited for after all. None
+        when neither is late, True when they came and are in the start, False when one didn't: the full run goes, and gets it with a read."""
         late = (self.__dict__.get('_parts_late') or {}).get(job['job_id'])
-        if not late or 'related' not in late['parts']:
-            return None
-        try:
-            text, items = late['parts']['related'].result(JOIN_WAIT)
-        except Exception as error:  # noqa: BLE001 - as at the start: a failed list never stops the run
-            LOG.info('late related list not given error=%s', type(error).__name__)
-            return False
-        late['parts'].pop('related', None)
-        start.blocks = [b for b in start.blocks if b[0] != 'related_late']
-        if text and len(text) <= start.room():
-            start.add('related', text, start_message.RELATED)
-            self.related_used(items, job['job_id'], late['todo'])
-        return True
+        names = [n for n in ('related', 'notes') if late and n in late['parts']]
+        wait = start_message.OneWait(ONE_TURN_WAIT)
+        for name in names:
+            try:
+                text, items = wait.result(late['parts'][name])
+            except Exception as error:  # noqa: BLE001 - as at the start: a failed list never stops the run
+                LOG.info('late %s not given error=%s', name, type(error).__name__)
+                return False
+            late['parts'].pop(name, None)
+            start.blocks = [b for b in start.blocks if b[0] != name + '_late']
+            if text and len(text) <= start.room():
+                start.add(name, text, start_message.RELATED)
+                self.related_used(items, job['job_id'], late['todo'])
+        return True if names else None
 
     def related_used(self, items, run, todo):
         memory_use.record(self.store, 'preparation', [[i.kind, i.row_id, i.how, i.score, len(i.text), 1 if i.used else 0] for i in items], run, todo)
