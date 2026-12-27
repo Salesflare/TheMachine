@@ -50,7 +50,7 @@ When your Machine runs on your own computer, a few things are done there, in a t
 - The settings file, `config.json`: every setting in one place. Restart the Machine after a change.
 - `assistant connect`: add a source, like `assistant connect gmail` or `assistant connect outlook`.
 - `assistant telegram on` or `off`: messages on Telegram. See [Telegram](telegram.md).
-- `assistant doctor`: checks everything and prints a fix for each problem. While The Machine's own engine works, it also says how much it did, what failed and what went to OpenClaw, in numbers only.
+- `assistant doctor`: checks everything and prints a fix for each problem. While The Machine's own engine works, it also says how much it did, what failed and, if you use OpenClaw, what that did, in numbers only.
 
 ## Your addresses
 
