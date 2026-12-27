@@ -24,7 +24,7 @@ import threading
 import time
 
 from machine import feature_flags, kinds as event_kinds
-from machine.search import compare_orders, embeddings, languages
+from machine.search import compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels
 from machine.help import search as help_search
 import i18n
@@ -376,10 +376,8 @@ class SearchAskApp:
         if not accounts:
             return []
         with self.store.connect() as db:
-            ids = [r[0] for r in db.execute(
-                "SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "
-                'AND deleted=0 AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?',
-                (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0] if days else '', min(now(), days[1] or now()) if days else now(), limit))]
+            until = min(now(), days[1] or now()) if days else now()
+            ids = newest.first_ids(db, accounts, graph.MESSAGE_KINDS, limit, after=days[0] if days else None, before=until + ' ')  # that moment too
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)

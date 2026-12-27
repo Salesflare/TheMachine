@@ -1,5 +1,6 @@
 """What the growth sweep (sweep.py) and the guard test (tests/test_growth.py) run on a made-up store: every page, the
 actions and model tools that read, what a Do it and a review start with, and the background steps."""
+import json
 import sys
 from pathlib import Path
 from unittest import mock
@@ -29,6 +30,41 @@ def ids_of(app):
         found['project'] = one("SELECT id FROM graph_nodes WHERE kind='project' ORDER BY strength DESC")
         found['name'] = one("SELECT name FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 40")
     return {k: v if v is not None else '' for k, v in found.items()}
+
+
+def ask_about(app, about, name='Wilma Fennick', **plan):
+    """A question in Search, with its time as a preference and the chat around what it finds, and a stand-in for the model's turns: the reading is
+    what is counted. The person is the same on every store, with as many messages in one group, three years ago, a few minutes apart."""
+    plan = json.dumps({'question': True, 'person': name, 'said_by': 'both', 'from': None, 'to': None, 'about': about, 'words': [], **plan})
+    began, there = data.NOW - data.dt.timedelta(days=1100), []
+
+    def add():
+        with app.store.connect() as db:
+            if not db.execute("SELECT 1 FROM graph_nodes WHERE id='wa:wilma-fennick'").fetchone():
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('wa:wilma-fennick','person','Wilma Fennick',0.1,300,'{}')")
+                meta = json.dumps({'chat_id': 'wilma@g.us', 'chat_name': 'Garden', 'chat_kind': 'group', 'from_me': False, 'from': 'Wilma Fennick', 'sender_id': 'wilma-fennick'})
+                for n in range(300):
+                    at = (began + data.dt.timedelta(minutes=5 * n)).isoformat()
+                    event = db.execute("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,analyzed_version,ingested_at,history) "
+                                       "VALUES('home-whatsapp',?,'whatsapp.message',?,'Garden',?,?,?,1,?,1)", (f'wilma-{n}', at, f'{about} and the pruning of row {n}', meta, str(n), at)).lastrowid
+                    db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('wa:wilma-fennick',?,?,0,0)", (event, at))
+
+    def ask():
+        from machine.search import ask as search_ask
+        if not there:
+            add()
+            there.append(1)
+        search_ask._asked.clear()
+        app.config.update(search_time=True, chat_stretches=True)
+        app.ask_model = lambda config, text: plan if 'reply with one JSON object' in text else 'Yes [1].\nABOUT 1'
+        try:
+            found = app.action('search_ask', {'query': f'what was said about {about}?'}, True)
+        finally:
+            del app.ask_model
+            del app.config['search_time'], app.config['chat_stretches']
+        if not found.get('sources'):
+            raise LookupError('nothing read')
+    return ask
 
 
 def files_search(app, common):
@@ -107,7 +143,12 @@ def operations(app, ask, at):
     agent = lambda name, **args: (lambda: app.action(name, args, False))
     allof = ['all']
     acts = {
-        'message search, ask': owner('search_ask', query=f'when did {at["name"]} write about {common}?'), 'search examples': owner('search_ask_examples'),
+        'search examples': owner('search_ask_examples'),
+        'message search, ask about someone': ask_about(app, 'fennelwort'),
+        'message search, ask someone about a feast': ask_about(app, 'fennelwort', day=f'{data.NOW - data.dt.timedelta(days=1099):%Y-%m-%d}'),
+        'message search, ask about a feast': ask_about(app, 'fennelwort', None, day=f'{data.NOW - data.dt.timedelta(days=1099):%Y-%m-%d}'),
+        'message search, ask about a day': ask_about(app, 'fennelwort', None, **{day: f'{data.NOW - data.dt.timedelta(days=1100):%Y-%m-%d}' for day in ('from', 'to')}),
+        'message search, ask': ask_about(app, 'fennelwort', None),
         'message filter, chats': owner('filter_messages', account_ids=allof, kinds=['whatsapp.message', 'slack.message']),
         'message filter, person': owner('filter_messages', account_ids=allof, person=at['person']), 'message filter, written by the owner': owner('filter_messages', account_ids=allof, sent_by='owner'),
         'message filter, same conversation': owner('filter_messages', account_ids=allof, same_conversation_as=at['chat']),

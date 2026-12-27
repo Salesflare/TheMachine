@@ -29,14 +29,14 @@ import re
 import sqlite3
 
 from machine.search import attachment_passages
-from machine.graph import doc_links
+from machine.graph import doc_links, name_starts
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph
 from machine.learning import memory_use
 from machine.search import passages
 from machine.people import person_summary
-from machine import folding, kinds
+from machine import kinds
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
@@ -99,7 +99,7 @@ def _data(text):
 
 
 def _fold(text):
-    return folding.words(str(text or '').replace('_', ' '))
+    return name_starts.words(text)
 
 
 def _marks(values):
@@ -129,7 +129,7 @@ def named(db, question, accounts):
     asked = set(_fold(question))
     if not asked or not accounts:
         return []
-    rows = db.execute("SELECT id,kind,name FROM graph_nodes WHERE kind IN ('org','project') ORDER BY strength DESC,rowid").fetchall()
+    rows = name_starts.beginning(db, asked)  # a name that is all there, or begins there, begins with a word of the question
     found, firsts = [], {}
     for r in rows:
         words = _fold(r['name'])
