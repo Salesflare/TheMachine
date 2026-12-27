@@ -21,6 +21,8 @@ LIMITS = (1.0, 2.0, *(4.0,) * 36)  # seconds a turn may wait, one after another:
 BREATH = 0.25  # of a turn's limit, after it: a waiting writer looks again every 0.1 second at most (SQLite), and there may be several
 CHECK = 200  # SQLite steps between two looks: some tens of rows
 
+KEPT_ON = ('_org_aliases', '_bounced_people')  # answers a connection keeps while its total_changes is the same (crm.py, bounces.py): an undone write doesn't take that back
+
 SYNCHRONOUS = ('PRAGMA synchronous=OFF', 'PRAGMA synchronous=NORMAL', 'PRAGMA synchronous=FULL', 'PRAGMA synchronous=EXTRA')  # by the number SQLite gives
 
 
@@ -88,6 +90,8 @@ def begun(db):
         except BaseException:
             if db.in_transaction:  # SQLite takes a stopped write's transaction back itself
                 db.execute('ROLLBACK')
+            for kept in KEPT_ON:
+                getattr(db, '__dict__', {}).pop(kept, None)
             raise
     return connect
 

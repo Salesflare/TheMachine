@@ -17,6 +17,7 @@ import test_graph as tg
 from test_graph import NOW, graph, mail
 from machine import timing, write_turns
 from machine.graph import publish
+from machine.people import crm
 from machine.store import events
 
 TABLES = ('graph_nodes', 'graph_links', 'graph_events', 'graph_same', 'graph_history_events', 'graph_probable', 'graph_unnamed')
@@ -209,6 +210,22 @@ class Publish(unittest.TestCase):
 
 class Commits(unittest.TestCase):
     setUp_graph = tg.Graph.setUp
+
+    def test_what_a_connection_kept_of_an_undone_turn_goes_with_it(self):
+        self.setUp_graph()
+        seen = []
+
+        def act(db):
+            seen.append(crm.aliases(db))
+            if len(seen) == 1:
+                db.execute("INSERT INTO org_aliases(alias,target,created_at) VALUES('org:a','org:b','x')")
+                self.assertEqual(crm.aliases(db), {'org:a': 'org:b'})
+                raise write_turns.TooSlow
+        with mock.patch.object(write_turns, 'BREATH', 0), self.store.connect() as db:
+            crm.ensure(db)
+            db.commit()
+            write_turns.turns(write_turns.begun(db), act)
+        self.assertEqual(seen, [{}, {}])
 
     def test_a_history_page_does_not_wait_for_the_disk_and_a_live_one_does(self):
         self.setUp_graph()
