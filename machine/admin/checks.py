@@ -24,12 +24,21 @@ COUNTRIES = {
 CODES = frozenset(c for v in SIGNS.values() for c in v.split()) | {'CHF', 'ZAR', 'KWD', 'BHD', 'QAR', 'EGP', 'MAD'}
 _NUMBER = re.compile(r"\d{1,3}(?:[ '’]\d{3})+(?:[.,]\d{1,2})?(?!\d)")  # groups of three with a space or an apostrophe
 _PLAIN = re.compile(r'\d+(?:[.,]\d+)*')
+# A reference: capitals and digits with at least three digits, or five digits and more. Never part of an amount, a day or an address
+REFERENCE = re.compile(r'(?<![\w.,:/@+-])#?(?=[A-Z0-9/-]*\d{3})(?!\d{1,4}[/-]\d{1,2}[/-]\d{1,4}(?!\d))(?:[A-Z0-9][A-Z0-9/-]{5,30}|\d{5})(?![\w@]|[.,:]\d)')
+THREE = re.compile(r'(?<![A-Z])(?:KWD|BHD|OMR|JOD|TND|LYD|IQD)(?![A-Z])|د\.\s?[كبتأا]|\bDT\b|\bKD\b')  # currencies with three decimals
 _WORD = re.compile(r'[^\W_]+')
 
 
 _BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
 _BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
 _AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
+
+
+def tells(line):
+    """Whether a line has an amount beside a currency or a reference in it."""
+    line = plain(line)
+    return bool(REFERENCE.search(line)) or any(_BEFORE.search(line[:m.start()]) or _AFTER.search(line[m.end():]) for m in _PLAIN.finditer(line))
 
 
 def flat(text, size=None):
@@ -81,16 +90,21 @@ class Text:
         self.days = {int(n) for n in re.findall(r'(?<!\d)\d{1,2}(?!\d)', self.text)}
         self.days |= {int(d) for _, _, d in re.findall(r'(?<!\d)(\d{4})(\d{2})(\d{2})(?!\d)', self.text)}
 
-    def _said(self, value):
-        """The model's number. "3.420" is 3420 or 3.42 by the decimal sign this mail's other amounts have; with none to go by, None."""
-        value = str(value).replace(' ', '')
+    def _said(self, value, money=False):
+        """The model's number. "3.420" is 3420 or 3.42 by the decimal sign this mail's other amounts have; with none to go by an
+        amount is 3420 (money has no three decimals but in a few currencies: those stay without one), a number is None."""
+        value = re.sub(r'^(\d+),(\d{1,2})$', r'\1.\2', str(value).replace(' ', ''))
         m = re.fullmatch(r'([1-9]\d{0,2})([.,])(\d{3})', value)
         if not m:
             return Decimal(value)
         signs = {sign for sign, _ in re.findall(r'(?<![\d.,])\d+(?:[.,]\d{3})*([.,])(\d{2})(?![\d.,]*\d)', ' '.join(self._money_like()))}
-        if len(signs) != 1:
+        if THREE.search(self.text) if money else len(signs) != 1:
             raise InvalidOperation
-        return Decimal(m[1] + ('.' if signs == {m[2]} else '') + m[3])
+        return Decimal(m[1] + ('.' if signs == {m[2]} and not money else '') + m[3])
+
+    def has_money(self):
+        """Whether an amount stands beside a currency, however a language writes either."""
+        return next(self._money_like(), None) is not None
 
     def _money_like(self):
         for m in _PLAIN.finditer(self.text):
@@ -100,7 +114,7 @@ class Text:
     def amount(self, value):
         """'1234.50' when the mail has that amount in any way of writing it, else None."""
         try:
-            value = self._said(value)
+            value = self._said(value, True)
         except InvalidOperation:
             return None
         if not value.is_finite() or not 0 < abs(value) < 10 ** 9 or abs(value) not in self.numbers:

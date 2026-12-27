@@ -189,12 +189,13 @@ def line(r):
         out += ['canceled'] if row.get('canceled') else []
         out += ['not confirmed: only an invoice from a sender that sent nothing else'] if row.get('unconfirmed') else []
         for i in row.get('parcels', ())[:4]:
-            state = STATES.get(i.get('state'), 'sent')
+            state = STATES.get(i.get('state'), 'state not known')
             out.append(' '.join(x for x in ('parcel', i.get('carrier'), i.get('number'), state, f"since {i['at'][:10]}" if i.get('at') else '',
                                             f"expected {i['expected']}" if i.get('expected') and i.get('state') not in ('delivered', 'returned', 'pickup') else '',
                                             f"at {i['place']}" if i.get('place') and i.get('state') == 'pickup' else '',
                                             f"code {i['code']}" if i.get('code') and i.get('state') == 'pickup' else '',
-                                            f"until {i['until']}" if i.get('until') and i.get('state') == 'pickup' else '') if x))
+                                            f"until {i['until']}" if i.get('until') and i.get('state') == 'pickup' else '',
+                                            f'(the shop says: "{i["says"]}")' if i.get('says') and i.get('state') not in ('delivered', 'returned', 'pickup') else '') if x))
         for what, name in (('return', 'can go back until'), ('warranty', 'warranty until')):
             if row.get(what):
                 out.append(f'{name} {_known(row[what])}' if row[what].get('day') else f"{what} term known, but not the day it started")

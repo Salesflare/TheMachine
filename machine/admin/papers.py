@@ -2,16 +2,13 @@
 receipt, a refund, a parcel, a warranty, a subscription or a utility contract. machine/admin/rows.py works out the purchases and
 contracts from them; the flag `admin` turns the reading on (off).
 
-Which mail (collect, plain code, no model): new mail as it comes, and what is held of the last LOOK_DAYS days, newest
-first. A mail waits for the model (admin_queue) when it has an amount, a number or a file, and one more sign: the review
-or the first pass called it a receipt or a notification (any language), its subject or sender says so (TITLE, SENDER), or
-it comes from a supplier that sent a paper before. A chat message or a phone's notice waits only with a tracking number.
+Which mail: machine/admin/sieve.py.
 
 What it says (prompt, parse): one small model call reads a few mails at once and names the fields; checks.Text holds each
 against the mail, and a number, an amount, a day or a name that isn't there is left out. A mail can hold several papers.
 
 Tables (machine/admin owns them), all sealed where they hold words:
-- admin_queue: mail waiting for the model, ids only; admin_state: how far collect came, the day's calls, what to work out again.
+- admin_queue: mail waiting for the model, ids only (`sure` 0: for the first question, sieve.py); admin_state: how far collect came, the day's calls, what to work out again.
 - admin_papers: one row per paper, `said` its fields. admin_refs: what finds a paper again (its supplier, its tracking
   numbers, its words), as hashes.
 - admin_buys, admin_contracts and admin_uses: worked out from the papers (rows.py), and which messages each row rests on.
@@ -25,7 +22,7 @@ import re
 
 from machine import kinds, todo_areas
 from machine.admin import carriers
-from machine.admin.checks import Text, bare, flat, plain
+from machine.admin.checks import Text, bare, flat, plain, tells
 from machine.meetings import bookings
 from machine.routines import mail_cleanup, subscriptions
 from machine.search import attachment_passages, passages
@@ -33,8 +30,9 @@ from machine.store import first_pass
 
 SCHEMA = (
     'CREATE TABLE IF NOT EXISTS admin_queue(event_id INTEGER PRIMARY KEY,occurred_at TEXT NOT NULL,since TEXT NOT NULL,'
-    'tries INTEGER NOT NULL DEFAULT 0,done_at TEXT,copy_of INTEGER)',
-    'CREATE INDEX IF NOT EXISTS admin_queue_waiting ON admin_queue(occurred_at) WHERE done_at IS NULL',
+    'tries INTEGER NOT NULL DEFAULT 0,done_at TEXT,copy_of INTEGER,'
+    'sure INTEGER NOT NULL DEFAULT 1)',
+    'CREATE INDEX IF NOT EXISTS admin_queue_waiting ON admin_queue(sure,occurred_at) WHERE done_at IS NULL',
     'CREATE INDEX IF NOT EXISTS admin_queue_copy ON admin_queue(copy_of) WHERE copy_of IS NOT NULL',
     'CREATE TABLE IF NOT EXISTS admin_state(name TEXT PRIMARY KEY,value TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS admin_papers(id INTEGER PRIMARY KEY,event_id INTEGER NOT NULL,account_id TEXT NOT NULL,'
@@ -76,10 +74,9 @@ TRIGGERS = (
 )
 
 LOOK_DAYS = 400     # how far back held mail is read: thirteen months, so a yearly contract shows twice
-BATCH = 2000        # messages one round looks at
 MAILS = 6           # mails one call reads
 CALLS_DAY = 12      # calls a day at most, new and older mail together: thirteen months take weeks, never a burst
-CALLS_ALL = 600     # and for the held mail of those thirteen months together
+CALLS_ALL = 1500    # and for the held mail of those thirteen months together, the first questions about it too
 TOKENS_ALL = 3_500_000  # what the owner approved for it, by the provider's own count: a hard stop
 ANSWER = 3000       # tokens an answer takes, counted before a call until the provider says
 TRIES = 12          # a mail tried this often is passed; a reply that can't be read counts for BAD of them
@@ -91,32 +88,11 @@ PAPERS = 4          # papers in one mail at most
 ITEMS = 12
 MAIL_KINDS = tuple(k for service in ('gmail', 'outlook', 'imap') for k in kinds.of(family=kinds.MAIL, service=service))
 NOTICE_KINDS = ('android.notification', *(k for k in kinds.of(family=kinds.CHAT) if k in ('imessage.message', 'whatsapp.message', 'telegram.message', 'signal.message')))
+SHOP_KIND = 'shop.order'  # what Shop says of a parcel (machine/admin/shop.py): no model reads it
 PAYERS = frozenset((*subscriptions.PROCESSORS, 'paypal.be', 'paypal.de', 'mollie.com', 'klarna.com', 'adyen.com'))
 FREE_MAIL = frozenset(('gmail.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'yahoo.com'))
 SHARED_SITES = frozenset((*PAYERS, 'gmail.com', 'outlook.com',
                           'hotmail.com', 'icloud.com', 'yahoo.com', 'shopifyemail.com', 'sendgrid.net', 'mailchimp.com', 'quickbooks.com', 'intuit.com', 'xero.com'))
-
-# A first sieve in many languages; what the mail is, the model judges. A language missing here still comes through the
-# review's own mark and a supplier known before.
-CANCELED = re.compile(r'cancel|annul|geannuleerd|opgezegd|opzegging|storn|k[üu]ndig|gekündigt|résili|disdett|disdic|anulow|wypowied|avbest|avsluta|opsagt|zrušen|lemond|iptal|解約|キャンセル|取消|취소|إلغاء', re.I)
-TITLE = re.compile(
-    r'order|invoice|receipt|payment|paid|price|refund|shipp|dispatch|deliver|parcel|package|tracking|warrant|subscription|renew|trial|bill\b|statement|meter|contract'
-    r'|prijs|prix|preis|precio|pre[çc]o|prezzo|\bcen[ay]\b|\bpris|kassa|\bbon\b|kassenbon|caisse|scontrino'
-    r'|bestel|factu|rekening|bewijs|betaal|betaling|terugbetaling|verzonden|verzending|bezorg|levering|geleverd|pakket|pakje|garantie|abonnement|verleng|proefperiode|afrekening|voorschot'
-    r'|commande|re[çc]u|paiement|rembours|exp[ée]di|livr|colis|renouvel|essai|relev[ée]|r[ée]gularisation'
-    r'|rechnung|quittung|zahlung|erstattung|versand|versendet|lieferung|zugestellt|paket|verl[äa]nger|probe|abschlag|vertrag|z[äa]hler'
-    r'|pedido|factura|recibo|pago|reembolso|enviad|env[íi]o|entrega|paquete|garant[íi]a|suscripci|renovaci|prueba|contrato'
-    r'|encomenda|fatura|pagamento|enviad|envio|garantia|assinatura|subscri'
-    r'|ordine|fattura|ricevuta|rimborso|spedi|consegna|pacco|garanzia|abbonamento|rinnovo|bolletta|contratto'
-    r'|zam[óo]wien|faktur|paragon|p[łl]atno|zwrot|wys[łl]|dostaw|paczk|gwarancj|subskrypcj|odnow|umow'
-    r'|ordre|best[äa]llning|bestilling|kvitt|betalning|leverans|levering|paket|pakke|garanti|prenumeration|tilaus|lasku|kuitti|toimitus'
-    r'|objedn[áa]vk|faktúr|doru[čc]en|z[áa]silk|sz[áa]mla|rendel|csomag|sipari[şs]|fatura|kargo|teslim'
-    r'|παραγγελ|τιμολ[όο]γ|απ[όο]δειξ|заказ|сч[её]т|чек|доставк|посылк|замовлен|рахун'
-    r'|注文|請求|領収|発送|配送|お届け|荷物|保証|订单|訂單|发票|發票|收据|快递|包裹|保修|주문|영수증|청구|배송|택배|보증'
-    r'|طلب|فاتورة|إيصال|شحن|توصيل|ضمان|הזמנ|חשבונית|קבלה|משלוח|ऑर्डर|चालान|คำสั่งซื้อ|ใบเสร็จ|พัสดุ|đơn hàng|hóa đơn|giao hàng|pesanan|tagihan|pengiriman', re.I)
-SENDER = re.compile(r'invoice|billing|receipt|order|payment|shipping|shipment|tracking|delivery|factu|rechnung|bestel|pedido|commande|subscription|ordini|kvitto|faktur', re.I)
-MONEY = re.compile(r'\d\s?(?:kr|zł|kč|ft|lei|лв|tl|円|元|원|₴|₫|₱|฿|₺|₪)(?!\w)|(?<!\w)(?:kr|rp|rm|r\$)\.?\s?\d', re.I)  # beside first_pass.AMOUNT
-CODED = re.compile(r'(?<![\w.,-])(?=[A-Z0-9/-]*\d{3})[A-Z0-9][A-Z0-9/-]{5,30}(?![\w,])')
 
 ROLES = ('order', 'invoice', 'receipt', 'refund', 'parcel', 'warranty', 'contract', 'notice', 'return', 'canceled')
 ABOUT = ('purchase', 'subscription', 'utility')
@@ -146,112 +122,13 @@ def hashed(db, kind, text, **sealed):
     return f'{kind}:' + (sealer.key_hash(text) if sealer else hashlib.sha256(text.encode()).hexdigest()[:24])
 
 
-# ------------------------------------------------------------------------------------------------- which mail
-
 def areas(accounts):
     """{account id: Personal or the company it is for}: papers of two areas are never put together."""
     return {a['id']: todo_areas.area_of_account(a) or a['id'] for a in accounts}
 
 
-def called(db, ids):
-    """Which of these messages the review or the first pass called a receipt or a notification."""
-    want, out = json.dumps(list(ids)), set()
-    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='first_pass'").fetchone():
-        out = {r[0] for r in db.execute("SELECT event_id FROM first_pass WHERE event_id IN (SELECT value FROM json_each(?)) AND verdict='skip' AND what IN ('notification','receipt')", (want,))}
-    for (items,) in db.execute("SELECT items FROM analyses WHERE status='complete' AND id IN (SELECT analysis_id FROM ref_analysis_events WHERE ref IN (SELECT value FROM json_each(?)))", (want,)):
-        try:
-            out |= {int(i['id']) for i in json.loads(items or '[]') if isinstance(i, dict) and i.get('read') == 'notifications'}
-        except (TypeError, ValueError, KeyError):
-            continue
-    return out
-
-
-def _sent(meta):
-    return bool(meta.get('from_me') or set(meta.get('labels') or ()) & {'SENT', 'DRAFT', 'SPAM', 'TRASH'})
-
-
 def _site(address):
     return subscriptions._site(str(address or '').rpartition('@')[2])
-
-
-def wanted(db, r, said):
-    """Whether a message may hold a paper (the sieve above). said: the ids the review or the first pass called one."""
-    meta = first_pass.meta(r)
-    if _sent(meta):
-        return False
-    title, body = str(r['title'] or ''), str(r['body'] or '')
-    if r['kind'] in NOTICE_KINDS:
-        return carriers.tells(f"{meta.get('from') or ''} {title}\n{body[:2000]}")
-    text = f'{title}\n{body[:20000]}'
-    named = TITLE.search(title) or CANCELED.search(title)
-    _, address = mail_cleanup.sender(meta)
-    site = _site(address)
-    known = lambda: bool(site and site not in SHARED_SITES  # noqa: E731 - asked only when nothing cheaper says
-                         and db.execute('SELECT 1 FROM admin_refs WHERE ref_key=? LIMIT 1', (hashed(db, 's', site),)).fetchone())
-    if CANCELED.search(title) and known():  # it often has no number at all
-        return True
-    if not (first_pass.AMOUNT.search(text) or MONEY.search(text) or CODED.search(text) or attachment_passages.listed(meta)
-            or named and re.search(r'#\s?\d{3}|\d{4}', plain(title))):  # a small shop's "Order 5004 is on its way"
-        return False
-    if r['id'] in said or named:
-        return True
-    if SENDER.search(address.partition('@')[0]) or carriers.site_of(site):
-        return True
-    return known()
-
-
-_ROWS = 'SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE '
-_OF = 'deleted=0 AND kind IN (SELECT value FROM json_each(?)) ORDER BY id'
-
-
-def look(db, since, limit=BATCH):
-    """(the new cursors, the messages that may hold a paper): new ones up from the newest seen, and when there are none,
-    the held ones down from there. The slow part, outside a write."""
-    top, bottom = state(db, 'top'), state(db, 'bottom')
-    want = json.dumps([*MAIL_KINDS, *NOTICE_KINDS])
-    if not top:  # the first round: from here up is new, from here down is held
-        top = bottom = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0] + 1
-    top, bottom, found = int(top), int(bottom or 0), []
-    rows = db.execute(_ROWS + 'id>=? AND ' + _OF + ' LIMIT ?', (top, want, limit)).fetchall()
-    if rows:
-        top = rows[-1]['id'] + 1
-    elif bottom > 1:
-        rows = db.execute(_ROWS + 'id<? AND ' + _OF + ' DESC LIMIT ?', (bottom, want, limit)).fetchall()
-        bottom = rows[-1]['id'] if len(rows) == limit else 1
-    recent = [r for r in rows if r['occurred_at'] >= since]
-    if recent:
-        said = called(db, [r['id'] for r in recent])
-        found = [(r['id'], r['occurred_at']) for r in recent if wanted(db, r, said)]
-    return {'top': top, 'bottom': bottom}, found
-
-
-def collect(db, looked, stamp):
-    """What look() found waits for the model; how many are new. In a write transaction."""
-    cursors, found = looked
-    for name, value in cursors.items():
-        state(db, name, value)
-    before = db.total_changes
-    for event_id, at in found:
-        db.execute('INSERT OR IGNORE INTO admin_queue(event_id,occurred_at,since) SELECT id,?,? FROM events WHERE id=? AND deleted=0', (at, stamp, event_id))
-    return db.total_changes - before
-
-
-def count(db, since, limit=BATCH):
-    """How many held messages the reader would take, without a model or a write, and how long that takes: numbers only."""
-    want = json.dumps([*MAIL_KINDS, *NOTICE_KINDS])
-    seen = fits = done = last = 0
-    while True:
-        rows = db.execute(_ROWS + 'id>? AND occurred_at>=? AND ' + _OF + ' LIMIT ?', (last, since, want, limit)).fetchall()
-        if not rows:
-            break
-        last = rows[-1]['id']
-        seen += len(rows)
-        said = called(db, [r['id'] for r in rows])
-        found = [r['id'] for r in rows if wanted(db, r, said)]
-        fits += len(found)
-        done += db.execute('SELECT count(*) FROM admin_queue WHERE event_id IN (SELECT value FROM json_each(?)) AND done_at IS NOT NULL', (json.dumps(found),)).fetchone()[0]
-    calls = -(-(fits - done) // MAILS)
-    return {'since': since, 'messages': seen, 'qualify': fits, 'read': done, 'calls': calls, 'days': -(-calls // CALLS_DAY)}
 
 
 def waiting(db):
@@ -260,17 +137,19 @@ def waiting(db):
 
 # --- the budget: written down before a call goes, so a crash or a late answer never gives one back
 
-def _calls(db, today):
-    """The calls counted for today. A clock that went back keeps the count of the later day it came from."""
-    day, _, calls = state(db, 'calls').partition(' ')
+def _calls(db, today, name='calls'):
+    """The calls counted for today: the reader's, or the first question's ('asks'). A clock that went back keeps the count of
+    the later day it came from."""
+    day, _, calls = state(db, name).partition(' ')
     return int(calls or 0) if day >= today else 0
 
 
 def new_day(db, today):
     """After a clock that went back: the count stays, under the day it is now, so tomorrow has its own again."""
-    day, _, calls = state(db, 'calls').partition(' ')
-    if day > today:
-        state(db, 'calls', f'{today} {calls}')
+    for name in ('calls', 'asks'):
+        day, _, calls = state(db, name).partition(' ')
+        if day > today:
+            state(db, name, f'{today} {calls}')
 
 
 def _held_left(db):
@@ -279,28 +158,28 @@ def _held_left(db):
                                                                 (TRIES, state(db, 'began'))).fetchone()[0])
 
 
-def room(db, stamp, tokens=0):
+def room(db, stamp, tokens=0, name='calls', most=None):
     """Whether another call may go: the day's calls, the rest after no answer, and the approved total."""
     rest = state(db, 'rest')
     if stamp < rest <= later(stamp, REST_HOURS):
         return False
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return _calls(db, stamp[:10]) < CALLS_DAY and (not _held_left(db) or calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
+    return _calls(db, stamp[:10], name) < (most or CALLS_DAY) and (not _held_left(db) or calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
 
 
 def later(stamp, hours):
     return (dt.datetime.fromisoformat(stamp) + dt.timedelta(hours=hours)).isoformat()
 
 
-def reserve(db, stamp, mails, copies, tokens):
+def reserve(db, stamp, mails, copies, tokens, name='calls', most=None):
     """In a write transaction, before a call: its tries and its share of the budget. False: it may not go."""
     if not state(db, 'began'):
         state(db, 'began', stamp)
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
-    if not mails or not room(db, stamp, tokens):
+    if not mails or not room(db, stamp, tokens, name, most):
         return False
-    state(db, 'calls', f"{stamp[:10]} {_calls(db, stamp[:10]) + 1}")
+    state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")
     if _held_left(db):
         calls, used = map(int, (state(db, 'all') or '0 0').split())
         state(db, 'all', f'{calls + 1} {used + tokens}')
@@ -344,7 +223,7 @@ def pending(db, stamp, of, limit=MAILS):
     copy is passed only once the first was read; the first of two that both wait goes alone. of: areas()."""
     out, copies, seen, hour = [], [], set(), later(stamp, -FILE_WAIT)
     for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.tries<? ORDER BY q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
+                        'WHERE q.done_at IS NULL AND q.sure=1 AND q.tries<? ORDER BY q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
         if not file and attachment_passages.listed(meta) and r['since'] > hour:
@@ -375,7 +254,7 @@ def shown(body):
     text = '\n'.join(lines)
     if len(text) <= HEAD + MORE:
         return text
-    later = [x[:160] for x in text[HEAD:].split('\n')[1:] if first_pass.AMOUNT.search(x) or MONEY.search(x) or CODED.search(x)]
+    later = [x[:160] for x in text[HEAD:].split('\n')[1:] if tells(x)]
     return text[:HEAD] + '\n…\n' + '\n'.join(later)[:MORE]
 
 
@@ -441,8 +320,8 @@ def _code(value, allowed):
 
 def _apart(value):
     """("64.50", "GBP") of an amount the model wrote as "64.50 GBP", "$64.50" or "1,264.50", else (value, None)."""
-    found = re.fullmatch(r'([^\d\s.,-]{1,3})?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*([^\d\s.,-]{1,3})?', str(value or '').strip())
-    return (found[2].replace(',', ''), found[1] or found[3]) if found else (value, None)
+    found = re.fullmatch(r'([^\d\s.,-]{1,3})?\s*(\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*([^\d\s.,-]{1,3})?', str(value or '').strip())
+    return (re.sub(r',(?=\d{3})', '', found[2]), found[1] or found[3]) if found else (value, None)
 
 
 def checked(x, m, said, owner=''):
@@ -557,7 +436,7 @@ def _refs(db, m, p, **sealed):
     would tie every shop together."""
     out = {hashed(db, 't', bare(i['number']), **sealed) for i in p.get('parcels', ()) if i.get('number')}
     if not carriers.site_of(m['site']):
-        if m['site'] and m['site'] not in SHARED_SITES and m['kind'] in MAIL_KINDS:
+        if m['site'] and m['site'] not in SHARED_SITES and m['kind'] in (*MAIL_KINDS, SHOP_KIND):
             out.add(hashed(db, 's', m['site'], **sealed))
         if p.get('supplier'):
             out.add(hashed(db, 's', supplier_key(p['supplier']), **sealed))
@@ -584,8 +463,10 @@ def keep(db, m, found):
         db.execute('DELETE FROM admin_refs WHERE paper_id=?', (paper,))
     db.execute('DELETE FROM admin_papers WHERE event_id=?', (m['id'],))
     for p in found:
+        at = p.get('at') or m['at']  # Shop's: when it last said something of the parcel
+        p = {k: v for k, v in p.items() if k != 'at'}
         paper = db.execute('INSERT INTO admin_papers(event_id,account_id,occurred_at,said) VALUES(?,?,?,?)',
-                           (m['id'], m['account'], m['at'], json.dumps(p, ensure_ascii=False))).lastrowid
+                           (m['id'], m['account'], at, json.dumps(p, ensure_ascii=False))).lastrowid
         refs = _refs(db, m, p)
         db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(ref, paper) for ref in sorted(refs)])
         touched |= {ref for ref in refs if ref[:2] in ('s:', 't:')}

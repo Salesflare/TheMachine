@@ -1544,17 +1544,18 @@ def cmd_journal_scan(config, args):
 
 def cmd_admin(config, args):
     """How many held messages Admin's reader would take and how long that takes: numbers only, read-only, no model call."""
-    from machine.admin import papers
+    from machine.admin import papers, sieve
     since = (timeutil.today() - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
     _, db, _ = _experience_db(config, None)
     try:
-        found = papers.count(db, since)
+        found = sieve.count(db, since)
     finally:
         db.close()
     if args.json:
         return out_json(found)
-    print(f"{found['qualify']} of {found['messages']} messages since {since} may be about a purchase, a subscription or a utility; {found['read']} are read already.\n"
-          f"The rest is {found['calls']} model calls of up to {papers.MAILS} messages: at least {found['days']} days, at {papers.CALLS_DAY} calls a day.")
+    (low, high), (soon, late) = found['tokens'], found['days']
+    print(f"Of {found['messages']} messages since {since}, {found['read']} are read at once and {found['ask']} are asked about first, {sieve.ASK_MAILS} at a time, from their start alone; {found['done']} are done.\n"
+          f"About {low:,} tokens when that question lets none of them through and {high:,} when it lets all of them through (it stops for good at {found['most']:,}), in {soon} to {late} days or more.")
 
 
 def parser():

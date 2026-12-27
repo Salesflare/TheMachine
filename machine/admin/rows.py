@@ -90,6 +90,7 @@ class _Group:
         self.sums = {(p['currency'], p['total'])} if p.get('total') else set()
         self.plan = plain(p.get('plan')).casefold()
         self.utility = p.get('utility') or ''
+        self.shop = p.get('by') == 'shop'
 
     def take(self, other):
         self.papers += other.papers
@@ -98,6 +99,7 @@ class _Group:
             self.numbers[k] |= v
         self.tracks |= other.tracks
         self.roles |= other.roles
+        self.shop |= other.shop
         self.sums |= other.sums
         self.day, self.last = min(self.day, other.day), max(self.last, other.last)
         self.plan, self.utility = self.plan or other.plan, self.utility or other.utility
@@ -109,6 +111,8 @@ class _Group:
         """Two purchases for sure: each has an order number, and none is the same; or two invoices and no order they share."""
         if self.numbers['order'] & other.numbers['order']:
             return False
+        if (self.shop or other.shop) and self.tracks & other.tracks:
+            return False  # Shop may write the order's number another way; the parcel's is the carrier's
         return any(self.numbers[k] and other.numbers[k] and not self.numbers[k] & other.numbers[k] for k in ('order', 'invoice'))
 
 
@@ -291,7 +295,7 @@ def parcels(papers):
                 one.update(state=state, at=p['at'], event=p['event'])
                 if state == 'delivered':
                     one['delivered_on'] = p['at'][:10]
-            for field in ('number', 'carrier', 'link', 'expected', 'code', 'until', 'place'):
+            for field in ('number', 'carrier', 'link', 'expected', 'code', 'until', 'place', 'says'):
                 if i.get(field) and (field != 'carrier' or i.get('link') or not one.get('carrier')):
                     one[field] = i[field]
     return [one for one in out.values() if one]
@@ -321,11 +325,12 @@ def _buy(db, g, area, shops):
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
     proof = next(filter(_proof(papers, shops), papers), None)
-    bought = _first(papers, 'date', ('order',)) or _first(papers, 'date', ('receipt', 'invoice')) or papers[0]['at'][:10]
+    stated = _first(papers, 'date', ('order',)) or _first(papers, 'date', ('receipt', 'invoice')) or next((p['date'] for p in papers if p.get('by') == 'shop'), None)
+    bought = stated or papers[0]['at'][:10]
     parts = parcels(papers)
     delivered = max((i['delivered_on'] for i in parts if i.get('delivered_on')), default=None)
     supplier = _first(papers, 'supplier')
-    row = {'supplier': supplier or '', 'number': number, 'bought_on': bought, 'bought_by': None if any(p.get('date') for p in papers if p['role'] in ('order', 'receipt', 'invoice')) else 'mail', 'items': _items(papers), 'parcels': parts,
+    row = {'supplier': supplier or '', 'number': number, 'bought_on': bought, 'bought_by': None if stated else 'mail', 'items': _items(papers), 'parcels': parts,
            'total': main and main['total'], 'currency': main and main['currency'],
            'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],

@@ -7,12 +7,13 @@ import sqlite3
 import threading
 import time
 
+from connectors import shop as shop_connector
 import i18n
 from machine import feature_flags, kinds, locale_prefs
-from machine.admin import find, papers, rows
+from machine.admin import find, papers, rows, shop, sieve
 from machine.config import LOG
 from machine.learning import memory_use
-from models import background_model
+from models import background_model, small_model
 import portable
 from timeutil import now
 
@@ -45,16 +46,18 @@ class AdminApp:
         since = (dt.date.fromisoformat(today) - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
         try:
             with self.store.connect() as db:
-                looked = papers.look(db, since)  # up to 2,000 messages: before the write lock
+                looked = sieve.look(db, since)  # up to 2,000 messages: before the write lock
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                papers.collect(db, looked, stamp)
+                sieve.collect(db, looked, stamp)
                 self.admin_day(db, today)
             until = time.monotonic() + SETTLE_SECONDS
             while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
                 pass  # one round, or a few after an import
+            if self.admin_shop_due(today):
+                return False
             with self.store.connect() as db:
-                if not papers.waiting(db) or not papers.room(db, stamp):
+                if not papers.waiting(db) or not (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY)):
                     return False
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the next round goes on from the same place
             LOG.warning('admin step error=%s', type(error).__name__)
@@ -70,6 +73,25 @@ class AdminApp:
         self._admin_thread.start()
         return True
 
+    def admin_shop_due(self, today):
+        """Once a day, only while a Personal purchase may still have to come: Shop is asked for the orders since that one, in
+        a thread of its own. The day is written down first, so a failed call waits for tomorrow. True when it started."""
+        account = shop_connector.personal_account(self.config)
+        if not account:
+            return False
+        with self.store.connect() as db:
+            if papers.state(db, 'shop') == today or not (since := shop.on_its_way(db, today)):
+                return False
+            papers.state(db, 'shop', today)
+        self._admin_thread = threading.Thread(target=self.admin_shop, args=(account, since, today), name='admin-shop', daemon=True)
+        self._admin_thread.start()
+        return True
+
+    def admin_shop(self, account, since, today):
+        self.template('reorder').shop_orders(account, dt.date.fromisoformat(today), dt.date.fromisoformat(since))
+        while rows.settle(self.store, self.config.get('accounts') or [], today):
+            pass
+
     def admin_day(self, db, today):
         """Once a day: a contract whose next payment day passed is worked out again."""
         if papers.state(db, 'day') == today:
@@ -78,18 +100,64 @@ class AdminApp:
         papers.new_day(db, today)
         rows.passed(db, today)
 
-    def admin_ask(self, text, usage=None):
-        stand_in = getattr(self, 'admin_model', None)  # tests and the sandbox: (prompt) -> reply
+    def admin_ask(self, text, usage=None, small=False):
+        """The background model's answer; small: the small model's of the same sign-in (models.small_model), when it has one."""
+        stand_in = getattr(self, 'admin_small' if small else 'admin_model', None)  # tests and the sandbox: (prompt) -> reply
         if stand_in:
             return stand_in(text)
         import model_service
-        swap = background_model(self.config)
-        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
+        model, thinking = small and small_model(self.config) or ('/'.join(background_model(self.config) or ()) or None, None)
+        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
+
+    def admin_call(self, stamp, text, answer, mails, copies=(), small=False):
+        """One call within the budget: written down before it goes, answer(its reply or None) before its papers or its sort are
+        kept. False when it couldn't go or nobody answered."""
+        from machine.help import chat as help_chat
+        tokens, used, reply = len(text) // 3 + (papers.ANSWER // 5 if small else papers.ANSWER), [], None
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not papers.reserve(db, stamp, mails, copies, tokens, *(('asks', sieve.ASKS_DAY) if small else ())):
+                return False
+        try:
+            if not self.admin_on():
+                return False
+            reply = answer(self.admin_ask(text, used, small) if small else self.admin_ask(text, used))
+        except help_chat.Unavailable:  # it may have gone out all the same: the try and its tokens stay counted
+            LOG.info('admin %s: no model now', 'question' if small else 'read')
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                papers.spent(db, tokens, used)
+                sieve.give_up(db)
+                papers.state(db, 'rest', papers.later(stamp, papers.REST_HOURS))
+            return False
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning('admin read error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            papers.spent(db, tokens, used)
+            if not self.admin_on():  # turned off while the model answered: nothing of it is kept
+                return False
+            kept = sieve.answered(db, mails, reply, stamp) if small else papers.answered(db, mails, reply, stamp)
+        self.admin_kept = kept, reply is not None
+        return True
+
+    def admin_question(self):
+        """The first question about the mails plain code can't judge (sieve.py), a full call's worth, or fewer when nothing
+        else waits to be read. True when it was answered."""
+        stamp = now()
+        with self.store.connect() as db:
+            mails = sieve.unsure(db)
+            if not mails or len(mails) < sieve.ASK_MAILS and papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))[0]:
+                return False
+        if not self.admin_call(stamp, sieve.question(mails), str, mails, small=True):
+            return False
+        LOG.info('admin question mails=%d yes=%s', len(mails), self.admin_kept[0])
+        return True
 
     def admin_read(self):
-        """One call over the newest mails that wait; what holds up against them is kept and its rows worked out. Returns
-        how many papers it kept."""
-        from machine.help import chat as help_chat
+        """The first question when mail waits for it, then one call over the newest mails to read; what holds up against them is
+        kept and its rows worked out. Returns how many papers it kept."""
+        self.admin_question()
         stamp, accounts = now(), self.config.get('accounts') or []
         owner = self.config.get('owner_name') or portable.owner_name()
         with self.store.connect() as db:
@@ -97,32 +165,11 @@ class AdminApp:
         if not mails and not copies or not self.admin_on():
             return 0
         text = papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config)))
-        tokens, used = len(text) // 3 + papers.ANSWER, []
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            if not papers.reserve(db, stamp, mails, copies, tokens):
-                return 0
-        found = None
-        try:
-            if not self.admin_on():
-                return 0
-            found = papers.parse(self.admin_ask(text, used), mails, owner)
-        except help_chat.Unavailable:  # it may have gone out all the same: the try and its tokens stay counted
-            LOG.info('admin read: no model now')
-            with self.store.connect() as db:
-                papers.spent(db, tokens, used)
-                papers.state(db, 'rest', papers.later(stamp, papers.REST_HOURS))
+        if not self.admin_call(stamp, text, lambda reply: papers.parse(reply, mails, owner), mails, copies):
             return 0
-        except (OSError, ValueError, TypeError) as error:
-            LOG.warning('admin read error=%s', type(error).__name__)
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            papers.spent(db, tokens, used)
-            if not self.admin_on():  # turned off while the model answered: nothing of it is kept
-                return 0
-            kept = papers.answered(db, mails, found, stamp)
+        kept, read = self.admin_kept
         written = rows.settle(self.store, accounts, stamp[:10])
-        LOG.info('admin read mails=%d papers=%d rows=%d answered=%s', len(mails), kept, written, found is not None)
+        LOG.info('admin read mails=%d papers=%d rows=%d answered=%s', len(mails), kept, written, read)
         return kept
 
 
@@ -135,7 +182,7 @@ def block(app, about, room):
     metas = {}
 
     def allowed(events):
-        held = about['keep'](app.store.events(about['accounts'], event_ids=events, kinds=[*papers.MAIL_KINDS, *papers.NOTICE_KINDS]))
+        held = about['keep'](app.store.events(about['accounts'], event_ids=events, kinds=[*papers.MAIL_KINDS, *papers.NOTICE_KINDS, papers.SHOP_KIND]))
         metas.update({r['id']: r for r in held})
         return set(metas)
     with app.store.connect() as db:

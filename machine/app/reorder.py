@@ -13,6 +13,8 @@ review and pay. The local Shop prototype can also read their orders when they pr
 import datetime as dt
 import logging
 
+from machine import feature_flags
+from machine.admin import shop as admin_shop
 from machine.help import chat as help_chat
 import model_service
 import i18n
@@ -72,26 +74,40 @@ class ReorderTemplate(routine_templates.Template):
             raise OwnerError('That to-do is no longer open')
         return reorder.way(shown, shop.checkout_client(self.config, row['area'], CONNECTOR_HELPERS), names)
 
-    def shop_orders(self, account, today):
+    def shop_orders(self, account, today, since=None):
+        """The orders Shop tracks, kept as evidence for Reorders and, with the flag `admin`, for where their parcels are.
+        since: their first day (App.admin_shop); else as far back as Reorders looks."""
         grant = shop.read_grant(self.config, account, CONNECTOR_HELPERS)
         if not grant:
             return
         aid = account['id']
-        client, events, page = shop.Client(grant), [], {'limit': 10}
-        dates = {'from': (today - dt.timedelta(days=reorder.LOOK_DAYS)).isoformat(), 'to': today.isoformat()}
+        client, events, bought, page = shop.Client(grant), [], [], {'limit': 10}
+        parcels = feature_flags.on(self.config, 'admin')
+        dates = {'from': (since or today - dt.timedelta(days=reorder.LOOK_DAYS)).isoformat(), 'to': today.isoformat()}
         try:
             for _ in range(SHOP_ORDER_PAGES):
                 found = client.call('search_orders', {'orders': {'filters': {'status': 'all', 'date': dates}, 'pagination': page}})
-                events.extend(e for order in shop.rows(found.get('orders')) if (e := reorder.shop_order(aid, order, today)))
+                for order in shop.rows(found.get('orders')):
+                    event = reorder.shop_order(aid, order, today)
+                    if event:
+                        events.append(event)
+                    held = event or parcels and admin_shop.event(aid, order)
+                    if parcels and held:
+                        bought.append((order, held))
                 pagination = shop.obj(found.get('pagination'))
                 if not pagination.get('has_next_page') or not pagination.get('cursor'):
                     break
                 page = {'limit': 10, 'cursor': pagination['cursor']}
         except shop.ShopError:
             pass  # keep the pages read so far, and still run over mail
-        if events:
-            self.store.commit_page(aid, None, events, record_sync=False, history=True,
-                                   after=lambda db, rules, left: reorder.record_shop(db, aid, events))
+        def after(db, rules, left):
+            reorder.ensure(db)  # Reorders may never have run here
+            reorder.record_shop(db, aid, events)
+            if bought:
+                admin_shop.keep(db, aid, [order for order, _ in bought])
+        page = events + [held for _, held in bought if held not in events]
+        if page:
+            self.store.commit_page(aid, None, page, record_sync=False, history=True, after=after)
 
     def reorder_found(self):
         accounts = [a['id'] for a in self.cleanup_accounts()]

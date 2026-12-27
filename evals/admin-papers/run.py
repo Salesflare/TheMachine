@@ -7,7 +7,8 @@ throwaway store; the model is asked with the eval's test key only (evals/fence.p
     python3 evals/admin-papers/run.py --again results.json   # score kept replies again, without a call
 
 Where the app is and the key may not be (a work server), in halves: --prompts FILE there, then `--ask FILE --out results.json`
-where the key is (it loads no part of the app), then --again results.json there."""
+where the key is (it loads no part of the app), then --again results.json there. Two calls follow each other: without --first,
+--prompts writes the first question (machine/admin/sieve.py), whose kept replies --first then takes in every later step."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -75,6 +76,7 @@ def main():
     p.add_argument('--again')
     p.add_argument('--prompts', help='write the prompts and stop')
     p.add_argument('--ask', help='only ask the prompts of this file')
+    p.add_argument('--first', help='the kept replies to the first question (sieve.py); without it, what it would be asked')
     p.add_argument('--out')
     a = p.parse_args()
     if a.ask:
@@ -82,10 +84,10 @@ def main():
         if cost(a.model, prompts, 12000) > a.dollars:
             sys.exit('over --dollars')
         return write(a, answers(a.model, prompts))
-    if not (a.price or a.again or a.prompts):
+    if not (a.price or a.again or a.prompts or not a.first):
         import fence
         fence.close()
-    from machine.admin import papers, rows
+    from machine.admin import papers, rows, sieve
     from machine.admin.checks import SHARED, bare
     from machine.main import Store
     frozen = dict(reversed(line.split('  ', 1)) for line in (HERE / 'FROZEN').read_text().splitlines())
@@ -106,9 +108,28 @@ def main():
     with store.connect() as db:  # the sieve
         db.execute('BEGIN IMMEDIATE')
         for _ in range(3):
-            papers.collect(db, papers.look(db, '2025-05-16'), stamp)
-        queued = {r[0] for r in db.execute('SELECT event_id FROM admin_queue')}
-        missed = [c['id'] for e, c in by_event.items() if c['want'] and e not in queued]
+            sieve.collect(db, sieve.look(db, '2025-05-16'), stamp)
+        plain = {r[0]: r[1] for r in db.execute('SELECT event_id,sure FROM admin_queue')}
+        missed = [c['id'] for e, c in by_event.items() if c['want'] and e not in plain]
+        none = [e for e, c in by_event.items() if not c['want']]
+        print(f"plain rules: {sum(plain.values())} read at once, {len(plain) - sum(plain.values())} asked about, {len(cases) - len(plain)} left out; papers left out: {missed}; "
+              f"of the {len(none)} that are none: {sum(plain.get(e) == 1 for e in none)} read, {sum(plain.get(e) == 0 for e in none)} asked about")
+        first = json.loads(Path(a.first).read_text(encoding='utf-8'))['replies'] if a.first else None
+        every = sieve.unsure(db, len(cases))
+        asked_of = [every[i:i + sieve.ASK_MAILS] for i in range(0, len(every), sieve.ASK_MAILS)]
+        questions = [sieve.question(mails) for mails in asked_of]
+        for mails, (reply, _) in zip(asked_of, first or ()):
+            if sieve.answered(db, mails, reply, stamp) is None:
+                sys.exit('a reply to the first question that is none')
+        if first is None:
+            print(f"{len(questions)} first questions, about ${cost('gpt-6-luna', questions, 300):.4f} at list price")
+            if a.prompts:
+                Path(a.prompts).write_text(json.dumps(questions, ensure_ascii=False), encoding='utf-8')
+            return
+        queued = {r[0] for r in db.execute('SELECT event_id FROM admin_queue WHERE done_at IS NULL')}
+        said_no = [c['id'] for e, c in by_event.items() if c['want'] and e in plain and e not in queued]
+        asked_in, asked_out = (sum(u.get(k, 0) for _, u in first) for k in ('input_tokens', 'output_tokens'))
+        print(f"the first question: papers it said no to: {said_no}; of the {len(none)} that are none it let through {sum(e in queued for e in none)}; tokens: {asked_in} in, {asked_out} out")
         batches = []
         while True:
             mails, _ = papers.pending(db, stamp, papers.areas(accounts))
@@ -183,8 +204,7 @@ def main():
     unproven = [r for events, r in held if r.get('paid') and not events & proof]
     usage = [u for _, u in replies]
     spent = [sum(u.get(k, 0) for u in usage) for k in ('input_tokens', 'output_tokens')]
-    print(f"waits for the model: {asked - len(missed)}/{asked} (missed: {missed}), and {len(queued) - (asked - len(missed))} of {len(cases) - asked} that are none")
-    print(f"papers found: {got}/{asked} = {got / asked:.1%}   (bar 90%)")
+    print(f"papers found: {got}/{asked} = {got / asked:.1%}   (bar 90%); of the {asked - len(missed) - len(said_no)} the reader was given: {got}")
     print(f"amounts, currencies and days right, of those given: {right}/{given} = {right / max(given, 1):.1%}   (bar 97%)")
     print(f"currency left open, with the sign as written: {len(left_open)} {left_open}")
     fields -= len(left_open)

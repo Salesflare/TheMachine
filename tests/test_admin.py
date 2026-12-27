@@ -13,7 +13,7 @@ from unittest import mock
 
 import cli
 import machine.main as machine_main
-from machine.admin import carriers, checks, find, papers, rows
+from machine.admin import carriers, checks, find, papers, rows, sieve
 from machine.app import admin as app_admin
 from machine.search import ask as search_ask
 
@@ -83,10 +83,17 @@ class Admin(unittest.TestCase):
         self.app.background_spaced = lambda: True
         self.app.background_started = lambda: None
         self.asked, self.says, self.n = [], {}, 0
+        self.questions, self.no = [], set()
         self.app.admin_model = self.model
+        self.app.admin_small = self.small
         clock = mock.patch.object(app_admin, 'now', lambda: NOW)
         clock.start()
         self.addCleanup(clock.stop)
+
+    def small(self, prompt):
+        """The stand-in for the first question: all of them, but the ones in self.no."""
+        self.questions.append(prompt)
+        return json.dumps({'yes': [i for x in prompt.split('<<<MAIL ')[1:] if (i := int(x.split()[0])) not in self.no]})
 
     def model(self, prompt, *_):
         self.asked.append(prompt)
@@ -183,14 +190,14 @@ class Admin(unittest.TestCase):
         waits = [self.mail('Ihre Rechnung', 'Betrag 12,00 €'), self.mail('ご注文の確認', '合計 1200円', sender='店 <a@mise.example>'),
                  self.mail('', 'Ihr Paket JJD000390007812345678 kommt heute', sender='DHL', kind='android.notification', account='home')]
         self.mail('Lunch?', 'Shall we meet at 12?', sender='Kim <kim@friend.example>')
-        self.mail('Your code', 'Use 482913 to sign in', sender='Bank <no-reply@bank.example>')
+        waits.append(self.mail('Your code', 'Use 482913 to sign in', sender='Bank <no-reply@bank.example>'))  # only asked about
         self.mail('Invoice', 'Invoice 7001 €12', sender='Alex <alex@home.example>', labels=['SENT'])
         self.mail('Invoice', 'Invoice 7001 €12', on='2025-01-02')  # older than thirteen months
         self.mail('', 'See you at 8', sender='Kim', kind='android.notification')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             for _ in range(3):
-                papers.collect(db, papers.look(db, '2025-05-16'), NOW)
+                sieve.collect(db, sieve.look(db, '2025-05-16'), NOW)
             self.assertEqual(sorted(r[0] for r in db.execute('SELECT event_id FROM admin_queue')), waits)
 
     def test_an_amount_with_its_currency_in_one_field_and_a_day_alone_count(self):
@@ -243,13 +250,13 @@ class Admin(unittest.TestCase):
         self.mail('Lunch?', 'Are you free on Friday?')
         with self.store.connect() as db:
             before = db.total_changes
-            self.assertEqual(papers.count(db, '2025-06-01'), {'since': '2025-06-01', 'messages': 2, 'qualify': 1, 'read': 0, 'calls': 1, 'days': 1})
+            self.assertEqual(sieve.count(db, '2025-06-01'), {'since': '2025-06-01', 'messages': 2, 'read': 0, 'ask': 1, 'done': 0, 'tokens': [170, 1470], 'most': 3_500_000, 'days': [1, 1]})
             self.assertEqual(db.total_changes, before)
             self.assertEqual(db.execute('SELECT count(*) FROM admin_queue').fetchone()[0], 0)
         out = StringIO()
         with mock.patch.object(cli, 'load_config', return_value=self.app.config), redirect_stdout(out):
             cli.main(['admin', 'count'])
-        self.assertIn('1 of 2 messages', out.getvalue())
+        self.assertIn('Of 2 messages', out.getvalue())
         self.assertNotIn('Brightshop', out.getvalue())
         self.assertEqual(self.asked, [])
 
@@ -266,7 +273,7 @@ class Admin(unittest.TestCase):
         self.mail('Order 5551 confirmed', 'Order 5551 total €20.00', {'role': 'order', 'supplier': 'Brightshop', 'order': '5551', 'total': '20.00', 'currency': 'EUR'})
         self.read()
         later = self.mail('Iets voor jou', 'Bedrag € 31,00')
-        self.mail('Iets voor jou', 'Bedrag € 31,00', sender='New <x@new.example>')
+        self.no = {self.mail('Iets voor jou', 'Bedrag € 31,00', sender='New <x@new.example>')}
         self.read()
         self.assertIn(f'<<<MAIL {later}\n', self.asked[-1])
         self.assertEqual(self.asked[-1].count('<<<MAIL'), 1)
@@ -496,7 +503,8 @@ class Admin(unittest.TestCase):
             self.assertEqual(checks.Text(body).number('3.420'), want, body)
             self.assertEqual(checks.Text(body).number('3420'), '3420', body)
         self.assertEqual(checks.Text('Total 1.250 €, deposit 12,50 €').money('1.250'), '1250.00')
-        self.assertIsNone(checks.Text('Total 1.250 €').money('1.250'))
+        for body, said, want in (('Tổng cộng 680.000 ₫', '680.000', '680000.00'), ('Kaina 59,99 €', '59,99', '59.99'), ('Total 1.250 €', '1.250', '1250.00'), ('Total 12.500 KWD', '12.500', None)):
+            self.assertEqual(checks.Text(body).money(papers._apart(said)[0]), want, body)
         for usage in ('3420 kWh', {'value': 3420, 'unit': 'kWh'}):
             self.mail('Afrekening 88123', f'Wattly afrekening 88123 klant 771200: 3.420 kWh, € 95,00 {len(str(usage))}', {'role': 'invoice', 'about': 'utility', 'utility': 'electricity', 'supplier': 'Wattly',
                       'customer': '771200', 'total': '95.00', 'currency': 'EUR', 'usage': usage}, sender='Wattly <f@wattly.example>')
@@ -602,11 +610,14 @@ class Admin(unittest.TestCase):
         self.assertIn(one, {first, copies[0][0]})
 
     def test_the_total_is_a_hard_stop_by_the_providers_own_count(self):
-        def answer(prompt, usage=None):
+        def answer(prompt, usage=None, small=False):
             if usage is not None:
                 usage.append({'input': 1000, 'cached': 200, 'output': 300})
             return self.model(prompt)
         self.app.admin_ask = answer
+        known = mock.patch.object(sieve, 'judge', lambda *_: 'read')  # no first question here
+        known.start()
+        self.addCleanup(known.stop)
         for n in range(3):
             self.mail(f'Order 90{n}1', f'Order 90{n}1 total €{n + 5}.00', on=f'2026-06-1{n}')
         with mock.patch.object(papers, 'MAILS', 1), mock.patch.object(papers.pending, '__defaults__', (1,)):
@@ -625,8 +636,8 @@ class Admin(unittest.TestCase):
         self.mail('Order 9001', 'Order 9001 total €5.00')
         seen = []
 
-        def crash(prompt, usage=None):
-            seen.append((self.table('admin_queue')[0][3], self.state('calls'), self.state('all').split()[0]))
+        def crash(prompt, usage=None, small=False):
+            seen.append((self.table('admin_queue')[0][3], self.state('asks'), self.state('all').split()[0]))
             raise SystemExit
         self.app.admin_ask = crash
         with self.assertRaises(SystemExit):
@@ -734,6 +745,137 @@ class Admin(unittest.TestCase):
         self.assertEqual({r[0] for r in self.table('admin_refs')}, before)
         found, _ = self.find('purchase', 'phone')
         self.assertEqual([(r['row']['number'], r['row']['note']) for r in found], [('BR-1001', 'for Robin')])
+
+    # --- which mail ---------------------------------------------------------------------------------------------------------
+
+    def judged(self, title, body, sender=SHOP, **meta):
+        event = self.mail(title, body, sender=sender, **meta)
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM events WHERE id=?', (event,)).fetchone()
+            return sieve.judge(db, row, set())
+
+    def test_no_language_is_needed_to_be_asked_about(self):
+        for title, body in (('Tellimus 77104', 'Kokku 19,90 €'), ('Pöntun 88417 staðfest', 'Samtals 20.100 kr.'), ('Возстановена сума', '42,50 € на 20.05.2026'), ('Garantija', 'Sērijas numurs AQW7-0038842'),
+                            ('ご注文ありがとうございます', '合計 13,350円'), ('الطلب', 'رقم 5520191')):
+            self.assertEqual(self.judged(title, body), 'ask', title)
+        self.assertEqual(self.judged('Dein Vertrag', 'Schön, dass du da bist.', auto_submitted=True), 'ask')  # no amount, no number
+        self.assertEqual(self.judged('Garantie', 'Siehe Anhang', attachments=[{'name': 'garantie.pdf', 'mime': 'application/pdf', 'size': 9}]), 'ask')
+
+    def test_a_long_mail_shows_its_later_lines_with_an_amount(self):
+        body = 'Welkom\n' * 600 + 'Totaal 1.234,56 €\n' + 'Groeten\n' * 50 + 'Bestelnummer 5520191\nTot ziens\n'
+        shown = papers.shown(body)
+        self.assertIn('Totaal 1.234,56 €', shown)
+        self.assertIn('Bestelnummer 5520191', shown)
+        self.assertNotIn('Tot ziens', shown)
+
+    def test_what_is_surely_none_is_never_asked_about(self):
+        self.assertIsNone(self.judged('Team lunch', 'See you on 12.05.2026 at 12:30 in room 204'))
+        self.assertIsNone(self.judged('Sale', '-25%, now €19.90', labels=['INBOX', 'CATEGORY_PROMOTIONS']))
+        self.assertEqual(self.judged('Order 88417', 'Total €19.90', labels=['INBOX', 'CATEGORY_PROMOTIONS']), 'ask')  # Gmail sorts some shops there
+        self.assertIsNone(self.judged('Re: numbers', 'It was 5520191', sender='Robin <robin@gmail.com>'))
+        self.assertEqual(self.judged('Dinner', 'It was €19.90 each', sender='Robin <robin@gmail.com>'), 'ask')
+        self.assertIsNone(self.judged('Order 88417', 'Total €19.90', labels=['SENT']))
+
+    def test_the_first_question_lets_a_yes_through_and_leaves_a_no(self):
+        yes, no = self.mail('Order 5551', 'Total €20.00'), self.mail('An offer 88417', 'Only €19.90')
+        self.no = {no}
+        self.read(2)
+        self.assertEqual((len(self.questions), len(self.asked)), (1, 1))
+        self.assertIn(f'<<<MAIL {yes}\n', self.asked[0])
+        self.assertNotIn(f'<<<MAIL {no}\n', self.asked[0])
+        self.assertLess(max(len(x) for x in self.questions[0].split('<<<MAIL ')[1:]), 700)
+        self.assertEqual((self.state('asks'), self.state('calls'), self.state('all').split()[0]), (f'{NOW[:10]} 1', f'{NOW[:10]} 1', '2'))
+
+    def test_a_question_nobody_answers_leaves_nothing_out(self):
+        self.mail('Order 5551', 'Total €20.00')
+        self.app.admin_small = lambda prompt: self.questions.append(prompt) or 'Sure!'
+        self.read(4)
+        self.assertEqual((len(self.questions), len(self.asked)), (2, 1))
+
+    def test_the_first_question_has_a_day_cap_of_its_own(self):
+        for n in range(4):
+            self.mail(f'Order 555{n}', f'Total €2{n}.00')
+        with mock.patch.object(sieve, 'ASK_MAILS', 1), mock.patch.object(sieve.unsure, '__defaults__', (1,)), mock.patch.object(sieve, 'ASKS_DAY', 2):
+            self.read(6)
+        self.assertEqual(len(self.questions), 2)
+
+    # --- Shop ---------------------------------------------------------------------------------------------------------------
+
+    def shop_says(self, *orders, days=1):
+        """A day's look at Shop with these orders; how many calls it made."""
+        from connectors import shop
+        self.app.config['shop_signin'] = True
+        if not any(a['id'] == 'shop' for a in self.app.config['accounts']):
+            self.app.config['accounts'] = [*self.app.config['accounts'], {'id': 'shop', 'service': 'shop', 'boundary': 'personal:me'}]
+        with mock.patch.object(shop, 'read_grant', return_value={'access_token': 'made-up'}), \
+                mock.patch.object(shop.Client, 'call', return_value={'orders': list(orders)}) as call, \
+                mock.patch.object(app_admin.threading, 'Thread', lambda target, args=(), **_: mock.Mock(start=lambda: target(*args), is_alive=lambda: False)):
+            for _ in range(days):
+                self.app.admin_at = -10 ** 9
+                self.app.admin_step()
+        self.shop_calls = call.call_args_list
+        return call.call_count
+
+    def shop_order(self, *events, label='#5001', says=None, **more):
+        return {'id': 'made-up-1', 'label': label, 'placed_at': '2026-06-10T09:00:00-04:00', 'currency': 'EUR', 'status': 'open',
+                'seller': {'name': 'Brightshop', 'domain': 'brightshop.myshopify.com', 'url': 'https://brightshop.example'},
+                'line_items': [{'id': 'l1', 'item': {'title': 'Lamp', 'price': 2000}, 'quantity': {'original': 1, 'total': 1}}],
+                'fulfillment': {'expectations': [{'id': 'x', 'method_type': 'shipping', 'fulfillable_on': '2026-06-12T00:00:00Z', 'description': says,
+                                                  'destination': {'first_name': 'Jane', 'street_address': '123 Main Street', 'postal_code': '11201'}}],
+                                'events': [{'id': f'e{n}', 'occurred_at': at, 'type': kind, 'status': status, 'tracking_number': number, 'carrier': 'UPS',
+                                            'tracking_url': 'https://track.example/private'} for n, (at, kind, status, number) in enumerate(events)]}, **more}
+
+    def test_shop_says_where_a_parcel_is_and_the_later_word_wins(self):
+        self.buy('5001', '20.00', '2026-06-10')
+        self.read()
+        track = '1Z999AA10123456784'
+        self.assertEqual(self.shop_says(self.shop_order(('2026-06-11T08:00:00-04:00', 'shipped', 'LABEL_PRINTED', track), says='Arrives in 2-3 business days'), days=3), 1)  # once a day
+        self.assertEqual(self.shop_calls[0].args[1]['orders']['filters']['date']['from'], '2026-06-10')
+        row, = self.buys()
+        self.assertNotIn('state', row['parcels'][0])  # a label is no parcel on its way
+        self.assertNotIn('expected', row['parcels'][0])
+        self.assertIn('the shop says: "Arrives in 2-3 business days"', find.line(self.find('purchase')[0][0]))
+        self.state('shop', '')
+        self.shop_says(self.shop_order(('2026-06-12T08:00:00-04:00', 'in_transit', 'OUT_FOR_DELIVERY', track)))
+        row, = self.buys()
+        self.assertEqual((row['parcels'][0]['state'], row['parcels'][0]['number'], row['parcels'][0]['carrier'], row['total']), ('out', track, 'UPS', '20.00'))
+        self.mail(f'Parcel {track}', f'Delayed: {track}', {'role': 'parcel', 'parcels': [{'number': track, 'state': 'delayed'}]}, sender='UPS <info@ups.com>', on='2026-06-13')
+        self.read()
+        self.assertEqual(self.buys()[0]['parcels'][0]['state'], 'delayed')
+        self.state('shop', '')
+        self.shop_says(self.shop_order(('2026-06-12T08:00:00-04:00', 'in_transit', 'OUT_FOR_DELIVERY', track)))
+        self.assertEqual(self.buys()[0]['parcels'][0]['state'], 'delayed')  # an older word of Shop's
+        self.state('shop', '')
+        self.shop_says(self.shop_order(('2026-06-14T23:30:00-04:00', 'delivered', 'delivered', track)))
+        self.assertEqual((len(self.buys()), self.buys()[0]['parcels'][0]['state']), (1, 'delivered'))
+        self.state('shop', '')
+        self.assertEqual(self.shop_says(), 0)  # nothing on its way: Shop isn't asked
+        with self.store.connect() as db:
+            held = json.dumps([[str(v) for v in r] for t in ('admin_papers', 'admin_buys', 'events') for r in db.execute(f'SELECT * FROM {t}')])
+        for private in ('Main Street', 'Jane', '11201', 'track.example'):
+            self.assertNotIn(private, held)
+
+    def test_shop_and_mail_meet_by_tracking_number_when_the_order_is_written_another_way(self):
+        self.mail('Order BR-77', 'Brightshop order BR-77 €20.00 is sent with 1Z999AA10123456784', {'role': 'order', 'supplier': 'Brightshop', 'order': 'BR-77', 'total': '20.00', 'currency': 'EUR',
+                  'parcels': [{'number': '1Z999AA10123456784', 'state': 'shipped'}]}, on='2026-06-10')
+        self.read()
+        self.shop_says(self.shop_order(('2026-06-12T08:00:00-04:00', 'delivered', None, '1Z999AA10123456784')))
+        self.assertEqual([(r['number'], r['parcels'][0]['state']) for r in self.buys()], [('BR-77', 'delivered')])
+
+    def test_an_order_shop_alone_knows_without_a_price(self):
+        self.buy('7001', '9.00', '2026-06-09')
+        self.read()
+        order = self.shop_order(('2026-06-12T08:00:00-04:00', 'shipped', None, '1Z999AA10123456784'), label='#9009', currency='XXX')
+        del order['line_items'][0]['item']['price']
+        self.shop_says(order)
+        row = next(r for r in self.buys() if r['number'] == '9009')
+        self.assertEqual((row['bought_on'], row['side'], row['parcels'][0]['state'], 'total' in row, 'bought_by' in row), ('2026-06-10', 'personal', 'shipped', False, False))
+
+    def test_shop_is_left_alone_without_the_flag(self):
+        self.buy('5001', '20.00', '2026-06-10')
+        self.read()
+        self.app.config['admin'] = False
+        self.assertEqual(self.shop_says(self.shop_order()), 0)
 
     # --- questions ----------------------------------------------------------------------------------------------------------
 

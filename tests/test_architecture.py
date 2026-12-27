@@ -400,6 +400,7 @@ OTHER_WRITERS = {
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     # one feature in two steps: papers.py reads a mail into papers, rows.py works the purchases and contracts out of them
     **{f'admin_{t}': {'machine/admin/rows.py'} for t in ('buys', 'contracts', 'said', 'state', 'uses')},
+    'admin_queue': {'machine/admin/sieve.py'},  # which mail waits, and the first question's yes or no
     'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'machine/agents/remote.py'},
     'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'machine/work_removal.py'},
