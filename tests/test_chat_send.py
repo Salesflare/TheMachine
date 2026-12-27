@@ -46,6 +46,16 @@ class ChatSend(unittest.TestCase):
         self.assertEqual(saved['send'], {'status': 'queued'})
         self.assertEqual(self.sends(), 1)
 
+    def test_a_request_through_talk_never_sends_a_draft_by_itself(self):
+        job = self.say('Email Pat at acme.example', 'chat-1')
+        self.save(job, 'The email to Pat is ready.')
+        for key in ('chat-talk-1', 'chat-voice-1'):   # the voice's words for what they said, never their own
+            job = self.say('Send the email now', key)
+            with self.assertRaisesRegex(ValueError, 'Not sent: the request came through Talk'):
+                self.save(job, 'Sent it to Pat.', send=True)
+            self.save(job, 'The email to Pat is ready.')
+        self.assertEqual(self.sends(), 0)
+
     def test_a_shown_draft_changed_in_the_next_turn_is_shown_again(self):
         job = self.say('Email Pat at acme.example', 'chat-1')
         self.save(job, 'The email to Pat is ready.')

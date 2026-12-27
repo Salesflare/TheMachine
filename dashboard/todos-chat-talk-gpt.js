@@ -104,7 +104,8 @@ async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await ju
  if(r.over){v.reading=null;return talkAskSend(v,v.askArgs)}  // a yes before the question had ended: only the question again, without waiting for them
  delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
-async function gptSettle(v){for(let i=0;i<20&&talk===v&&Date.now()-(v.heardAt||0)<400;i++)await new Promise(ok=>setTimeout(ok,100));gptFlush(v);await v.posting}
+async function gptSettle(v){const answer=v.asked&&v.askClock!=null;  // an answer goes on until they were quiet for a line's rest: "Yes" can be followed by "but not Sam"
+ for(let i=0;i<(answer?100:20)&&talk===v&&Date.now()-(v.heardAt||0)<(answer?GPT_REST:400);i++)await new Promise(ok=>setTimeout(ok,100));gptFlush(v);await v.posting}
 function gptTick(v){gptState(v);for(const role of Object.keys(v.open||{}))if(Date.now()-v.open[role].at>GPT_REST)gptLine(v,role);}
 // Something to tell, in the voice's own words. At most 500 tokens go at once: what is longer is cut at a word
 function gptSay(v,text,what,id){let s=String(text||'');while(new TextEncoder().encode(s).length>1400)s=s.slice(0,-40).replace(/\s+\S*$/,'')||s.slice(0,-40);

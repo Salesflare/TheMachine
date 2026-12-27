@@ -353,6 +353,34 @@ class Live(unittest.TestCase):
                 self.assertEqual(self.jobs(), [])
                 self.act('talk_end', {'id': self.talk})
 
+    def test_a_chat_asked_to_send_leads_to_the_drafts_own_question(self):
+        self.ready_draft()
+        self.asked(('assistant', QUESTION, 10200, 12000))
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})   # nobody asked
+        revision = self.app.talk_waiting(base.SID, self.talk)[0]['action']['revision']
+        self.app.talk.want(base.SID, revision)
+        self.assertIn('Dana', self.act('talk_ask_send', {'id': self.talk, 'wanted': True})['question'])
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})   # once
+        self.app.talk.want(base.SID, 'another')   # that draft changed meanwhile
+        self.assertEqual(self.act('talk_ask_send', {'id': self.talk, 'wanted': True}), {})
+        self.assertEqual(self.jobs(), [])
+
+    def test_any_question_after_the_drafts_own_ends_it(self):
+        for after in ('Are you ready?', 'Is that okay?', 'Kim?'):
+            with self.subTest(after=after):
+                self.assertEqual(self.asked(('assistant', QUESTION + ' ' + after, 10200, 12600), ('user', 'Yes.', 12900, 13200)), 'ask_again')
+                self.assertEqual(self.jobs(), [])
+                self.act('talk_end', {'id': self.talk})
+
+    def test_what_they_go_on_with_after_an_okay_of_the_voice_belongs_to_the_yes(self):
+        for voice in ('Okay.', 'Sending it now.'):
+            for then, status in (('but not to Kim', 'ask_again'), ('no, wait', 'ask_again')):
+                with self.subTest(voice=voice, then=then):
+                    self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes', 12300, 12600), ('assistant', voice, 12700, 13000), ('user', then, 13100, 13800)), status)
+                    self.assertEqual(self.jobs(), [])
+                    self.act('talk_end', {'id': self.talk})
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes.', 12300, 12600), ('assistant', 'Okay.', 12700, 13000)), 'queued')
+
     def test_a_yes_that_goes_on_is_no_yes(self):
         for said in ('Yes, and do that', 'Ja, maar.', 'Stop. Yes.'):
             with self.subTest(said=said):

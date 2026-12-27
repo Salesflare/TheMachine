@@ -525,6 +525,12 @@ NARROWED = {'only', 'one', 'first', 'second', 'third', 'last', 'alleen', 'enkel'
             'solo', 'primero', 'primera', 'primo', 'apenas', 'primeiro', 'primeira', 'только', 'один', 'одну'}
 
 
+# "Both" is two, "alle drie" three: of any other number it is no yes
+COUNTS = {**dict.fromkeys(('both', 'two', 'allebei', 'beide', 'twee', 'deux', 'dos', 'ambos', 'entrambi', 'due', 'dois', 'оба', 'обе', '両方', '둘'), 2),
+          **dict.fromkeys(('three', 'drie', 'drei', 'trois', 'tres', 'tre', 'три'), 3)}
+COUNTS = {answer: n for word, n in COUNTS.items() for answer in re.findall(r'\w+', ''.join(c for c in unicodedata.normalize('NFKD', word) if not unicodedata.combining(c)))}
+
+
 def clear_answer(text, languages=('en',), names=()):
     """'yes', 'no' or 'unclear' for the owner's spoken answer to a confirm question (see YES). names: the words of who it
     goes to, which may be in a yes ("Yes, send it to Dana")."""
@@ -552,8 +558,8 @@ def adds_more(words, names):
                for a, w, b in zip(['', *words], words, [*words[1:], '']))
 
 
-# "Mm-hm" of the voice in the middle of an answer doesn't end it: "Yes" and "but change the day" are one. Any word does, however short
-SOUNDS = {'mm', 'mmm', 'hm', 'hmm', 'mhm', 'mmhm', 'mmhmm', 'uh', 'huh'}
+# "Okay" or "Mm-hm" of the voice in the middle of an answer doesn't end it: "Yes" and "but change the day" are one. Any other word does, however short
+SOUNDS = {'ok', 'okay', 'oke', 'okee', 'mm', 'mmm', 'hm', 'hmm', 'mhm', 'mmhm', 'mmhmm', 'uh', 'huh'}
 
 
 def murmur(text):
@@ -728,11 +734,9 @@ def asked_draft(voice, question, drafts, languages):
                           w in known or does_it([w], languages, question))
         return [w for w in words if not fits(w)], does_it(words, languages, question), bool(words)
     said, told = sentences(voice), set()
-    asked = False
-    while said and not asked:   # "Is that okay?" after it: about the same
-        unknown, asked, more = left(said.pop())
-        if unknown or not more:
-            return False
+    unknown, asked, more = left(said.pop()) if said else ([], False, False)   # the very last thing said: another question after it is what a yes answers
+    if unknown or not more:
+        return False
     # Named at all, then everyone the question names: "to Sam" of a question about Sam and Kim is another one
     named = [bool(told & w) for who in people if (w := set(heard_words(who)) - SAYS['en']) and w & set(asks)]
     if not asked or any(named) and not all(named):
@@ -761,22 +765,27 @@ def unfinished(text):
     return bool(re.search(r'(…|\.\.|[-–—,])\s*$', str(text or ''))) or answer_words(text)[-1:] != [] and answer_words(text)[-1] in OPEN_END
 
 
+PAUSE = 1200   # ms: the owner isn't done before they were quiet this long, as for a new line on the page (GPT_LINE): what they go on with spoils a yes
+
+
 def live_answer(spans, clock, question='', judged_later=False):
     """The owner's answer on GPT-Live, where both sides can speak at once and nothing says a reply is over. spans: what was
     said, {'role','text','from','to'} on the session's own clock; clock: that clock when the app had the question asked, None
     before that. Returns (status, what the voice asked, the answer), status '' when there is an answer to judge.
 
-    The answer is what the owner says once the question has ended and before the voice says anything else: a yes to
+    The answer is what the owner says once the question has ended, until the voice says something else: a yes to
     something the voice said or asked later never counts ('unclear'). Of what the owner says after that only a no counts.
     Words that began before the question's end never count as a yes either. judged_later: Talk.own_question tells
     whether it was the question's own."""
     if clock is None:
         return 'not_asked', '', ''
     rows = sorted((r for r in spans if r['from'] >= clock), key=lambda r: r['from'])
-    voice, end, over, answer, later, moved = [], None, [], [], [], False
+    voice, end, over, answer, later, more, moved, last = [], None, [], [], [], [], False, 0
     for r in rows:
         if r['role'] == 'user':
-            (over if end is None or r['from'] < end else later if moved else answer).append(r['text'])
+            mine = over if end is None or r['from'] < end else answer if not moved else later if r['from'] - last > PAUSE else more
+            mine.append(r['text'])
+            last = r['to'] if mine is answer or mine is more else last
         elif not answer:
             voice.append(r['text'])
             if end is not None or re.search(r'[?？]|か[。.]?\s*$', r['text']):
@@ -786,10 +795,10 @@ def live_answer(spans, clock, question='', judged_later=False):
     voice = ' '.join(voice)
     if end is None:
         return 'not_asked', voice, ''
-    if any(clear_answer(' '.join(x)) == 'no' for x in (over, later) if x):
+    if any(clear_answer(' '.join(x)) == 'no' for x in (over, more, later) if x):
         return 'unclear' if answer else 'no', voice, ''
-    if answer:
-        return ('' if judged_later or asked_last(voice, question) else 'unclear'), voice, ' '.join(answer)
+    if answer:   # more: they weren't done when the voice came in, so it isn't only that yes
+        return ('' if not more and (judged_later or asked_last(voice, question)) else 'unclear'), voice, ' '.join(answer + more)
     return ('over' if over else 'no_answer'), voice, ' '.join(over)
 
 
@@ -798,10 +807,12 @@ def step_answer(spans, clock, own):
     Status 'asked_wrong' when it was something else, whatever the owner said to it."""
     if clock is None:
         return 'not_asked', '', ''
-    voice, end, over, answer, later, moved, ended = [], None, [], [], [], False, 0
+    voice, end, over, answer, later, more, moved, ended, last = [], None, [], [], [], [], False, 0, 0
     for r in sorted((r for r in spans if r['from'] >= clock), key=lambda r: r['from']):
         if r['role'] == 'user':
-            (later if moved else answer if end is not None and r['from'] >= end else over).append(r)
+            mine = over if end is None or r['from'] < end else answer if not moved else later if r['from'] - last > PAUSE else more
+            mine.append(r)
+            last = r['to'] if mine is answer or mine is more else last
         elif answer:
             moved = moved or not murmur(r['text'])
         else:
@@ -810,12 +821,12 @@ def step_answer(spans, clock, own):
             end = ended if talk_question.same(' '.join(voice), own) else None
     text = lambda rows: ' '.join(r['text'] for r in rows)  # noqa: E731
     voice = ' '.join(voice)
-    if any(clear_answer(text(x)) == 'no' for x in (over, later) if x):
+    if any(clear_answer(text(x)) == 'no' for x in (over, more, later) if x):
         return 'unclear' if answer else 'no', voice, ''
     if end is None:
         early = bool(over) and over[-1]['from'] < ended
         return 'not_asked' if not voice or not over and not re.search(r'[?？]', voice) else 'over' if early else 'asked_wrong', voice, text(over)
-    return ('' if answer else 'over' if over else 'no_answer'), voice, text(answer or over)
+    return ('unclear' if more else '' if answer else 'over' if over else 'no_answer'), voice, text(answer + more or over)
 
 
 # The voice's playback speed (session.update audio.output.speed, 0.25 to 1.5, 1.0 by default): a little quicker than
@@ -1624,6 +1635,20 @@ class Talk:
         found['for_screen'] = [*found.get('for_screen', ()), Talk.which(c['items'])]
         return 'approve_on_screen', c
 
+    def want(self, sid, revision):
+        """The chat of this to-do was asked, in the voice's words, to send this draft: the open talk about it asks the owner itself."""
+        with self.lock:
+            for found in self.open.values():
+                if subject(found) == sid:
+                    found['wanted'] = sid, revision
+
+    def wanted(self, talk_id):
+        """The draft of want(), once, while its to-do is still the one talked about; '' when there is none."""
+        found = self.get(talk_id)
+        with self.lock:
+            sid, revision = found.pop('wanted', ('', ''))
+        return revision if sid == subject(found) else ''
+
     def for_screen(self, talk_id, items):
         """Whether these very steps were asked about in other words twice in this talk: they wait on the screen."""
         return self.which(items) in self.get(talk_id).get('for_screen', ())
@@ -1732,6 +1757,8 @@ class Talk:
         early = status == 'over'   # they answered before the question had ended, and said nothing after it
         judged = status if status != 'over' else 'unclear'
         judged = judged or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else [])])
+        if judged == 'yes' and c['items'] and any(COUNTS.get(w, len(c['items'])) != len(c['items']) for w in answer_words(words)):
+            judged = 'unclear'
         if c.get('own') and judged != 'no' and not unfinished(words):
             judged = 'yes' if not status and talk_question.plain_yes(words, [c['own']['lang'], *spoken(found.get('languages') or [])], len(c['items']), c['own']['adds']) else 'unclear'
         if judged == 'yes' and any(when >= c['at'] and text in words for when, text in found.get('sounds', ())):

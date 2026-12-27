@@ -316,7 +316,8 @@ offline) whose id starts with `talk_live.RELAY_PREFIX`.
   it…**.
 - The preparation gets `talk_live.RELAY_NOTE`: look it up on the web or in the browser when needed, answer in two or
   three plain sentences, say where it was found, and work on this to-do only. The chat's own rules hold: it can change
-  the draft, snooze or mark the to-do done, never send.
+  the draft, snooze or mark the to-do done, never send. Its request is in the voice model's words, so a draft that is there already isn't sent
+  by it either: `send_now` is refused, and when the turn ends the Machine's own question about that draft comes instead of the answer (`talkWanted`).
 - One hand-off runs at a time. An ask while the chat is busy waits in the browser (`v.queue`) and goes once the turn
   ends.
 - When the turn ends (`chatPoll`, or `talkTick` as a backstop), the browser sends the chat's reply to the session as a
@@ -508,7 +509,8 @@ for a ready one why a yes can't do it.
   Code compares the transcript of exactly that question. A date or time is written as people say it, and any way of saying that same
   moment fits ("3 to 3:30 pm", "half vier 's middags", "15:00"); a time whose half of the day isn't clear doesn't. A year is given only when the
   day is more than ten months away. The sentence is one a person would say ("Zal ik ...?", "J'ajoute ...?"): the voice rewords a stiffer one. Only a word like "So" or
-  "Okay" may stand in front, and nothing may follow, not even "Or wait?". Only a plain yes from a closed list counts (`YES`): "Yes, and do that" is asked again.
+  "Okay" may stand in front, and nothing may follow, not even "Or wait?". Only a plain yes from a closed list counts (`YES`): "Yes, and do that" and "Yes?" are asked again.
+  "Both" is a yes to exactly two. A minus sign is part of its number, here and in a draft read out.
 - **Asked in other words.** The page has the Machine check it as soon as it was said (`talk_heard`), and the same question goes once more. The
   second time the voice says "Please approve this one on the screen", and the to-do opens there. For the rest of that talk these steps
   aren't asked about by voice again. A yes to anything else isn't kept.
@@ -522,6 +524,7 @@ for a ready one why a yes can't do it.
   with its numbers in digits or words (`PLAIN`); any other goes to the screen after the second time. Each language has its own closed list of plain yeses.
 - **What the question doesn't say** is for the screen: an event with a place and a time zone of its own (`calendar_writes.away`; any other is said in the owner's time), or a change of free or busy,
   reminders or who can see it (`talk_unsaid`).
+- **Deleting an event**, by voice or by a press: just before it goes, the event on Google must still have the title and start the owner was shown (`calendar_writes.still`).
 - **A last step on a site** (kind `finish`) is never approved by voice, whatever it is: Talk says in one sentence that it waits on the screen
   (`LAST_STEP`). Asked for in Talk while the to-do's chat does the work, `do_now` refuses it too (`asked_by_voice`).
 - **Done while a question is open.** `todo_action` refuses `mark_done` then, and for the words that just answered it: a yes to one thing is never one to another.
@@ -577,7 +580,8 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    from the moment the voice has said it, so the owner's yes rarely waits; it waits at most 4 seconds, and doubt or no answer is no
    yes. Without a small model that was measured (`CALIBRATED`), what the words leave open is asked
    again. "Send it." is an order of
-   its own, "Yes, send it." is an answer (`ordered`). An unfinished "Yes, go ahead and…" waits for its end (`unfinished`).
+   its own, "Yes, send it." is an answer (`ordered`). Any other question after the draft's own ends it, also "Is that okay?". An answer lasts until the owner was quiet for a
+   moment (`GPT_REST` on the page, `PAUSE` on the session's clock), whatever the voice says meanwhile: "Yes", then "but not Sam" is no yes. An unfinished "Yes, go ahead and…" waits for its end (`unfinished`).
    A yes answers only the question it directly follows: when the voice said or asked anything else in
    between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
    question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is

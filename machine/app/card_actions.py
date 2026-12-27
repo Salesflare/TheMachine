@@ -489,6 +489,11 @@ class CardActionsApp:
             # nobody wrote to (a heartbeat, a review) never does.
             if ready and not why and not args.get('job_id') and not (self.owner_said() if hasattr(self,'owner_said') else None):
                 why='no message from the owner approves it'
+            if ready and not why and turn:
+                with self.store.connect() as db:spoken=asked_by_voice(db,turn,args.get('job_id'))
+                if spoken:   # the voice model's words, never the owner's own: Talk asks them its own question about this draft
+                    if getattr(self,'talk',None):self.talk.want(args['suggestion_id'],ready[0]['revision'])
+                    why='the request came through Talk, in the voice’s words. Talk asks the owner itself, and their yes sends it'
             if why:
                 raise ValueError('Not sent: '+why+'. The owner sends only a draft they have seen. Save it again without send_now, '
                                  "with outcome:'needs_you' and needs:'check the draft and send it', and a body that says it is ready for them "

@@ -100,30 +100,32 @@ SIGNS = {'@': 'at', '.': 'dot', '-': 'dash', '_': 'underscore', '+': 'plus'}
 SPOKEN = {'en': {'-': 'hyphen|minus'}, 'nl': {'@': 'apenstaartje|apenstaart', '.': 'punt', '-': 'streepje|koppelteken|min', '_': 'laag streepje|liggend streepje'},
           'fr': {'@': 'arobase', '.': 'point', '-': 'tiret|trait d’union', '_': 'tiret bas'}}
 ADDRESS = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+# A number below zero, as it is said: the sign counts
+MINUS = {'nl': 'min', 'fr': 'moins', 'es': 'menos', 'it': 'meno', 'pt': 'menos', 'ru': 'минус', 'ja': 'マイナス', 'zh': '负', 'ko': '마이너스'}
 UNITS = (('euro', '€|euros?|eur'), ('dollar', r'\$|dollars?|usd'), ('pound', '£|pounds?|gbp'), ('percent', '%|percent|procent|prozent|pourcent|pour ?cent|por ?ciento|per ?cento|por ?cento'))
-# The only answers that do a step: a run of these with at least one of the first; `add` when it adds events, `all` for several
+# The only answers that do a step: a run of these with at least one of the first; `add` when it adds events, `two` for two, `all` for several
 YES = {
     'en': {'yes': 'yes|yeah|yep|yup|sure|ok|okay|do it|do that|just do it|please do|go ahead|go for it', 'polite': 'please|thanks|thank you|oh|um|uh',
-           'add': 'add it|add them', 'all': 'both|all|all {n}|both of them|all of them|all {n} of them|add both|add all'},
+           'add': 'add it|add them', 'two': 'both|both of them|add both', 'all': 'all|all {n}|all of them|all {n} of them|add all'},
     'nl': {'yes': 'ja|jawel|jep|ok|oke|okee|prima|goed|zeker|graag|doe maar|doe het maar|doe dat maar|is goed|dat is goed|dat mag', 'polite': 'hoor|dank je|bedankt|eh|uh',
-           'add': 'voeg maar toe|voeg het toe|voeg ze toe|zet het erin|zet ze erin', 'all': 'allebei|beide|alle {n}|allemaal|doe ze allemaal'},
+           'add': 'voeg maar toe|voeg het toe|voeg ze toe|zet het erin|zet ze erin', 'two': 'allebei|beide', 'all': 'alle {n}|allemaal|doe ze allemaal'},
     'fr': {'yes': 'oui|ouais|ok|d’accord|parfait|vas-y|allez-y|bien sûr|c’est bon', 'polite': 's’il te plaît|s’il vous plaît|merci|euh',
-           'add': 'ajoute-le|ajoute-les|ajoutez-le|ajoutez-les', 'all': 'les deux|tous|toutes|tous les {n}|toutes les {n}'},
+           'add': 'ajoute-le|ajoute-les|ajoutez-le|ajoutez-les', 'two': 'les deux', 'all': 'tous|toutes|tous les {n}|toutes les {n}'},
     'de': {'yes': 'ja|jawohl|klar|gern|gerne|ok|okay|gut|genau|passt|in Ordnung|einverstanden|mach das|mach es', 'polite': 'bitte|danke|äh|ähm',
-           'add': 'trag es ein|trag sie ein|füg es hinzu|füg sie hinzu', 'all': 'beide|alle|alle {n}'},
+           'add': 'trag es ein|trag sie ein|füg es hinzu|füg sie hinzu', 'two': 'beide', 'all': 'alle|alle {n}'},
     'es': {'yes': 'sí|vale|claro|de acuerdo|adelante|hazlo|perfecto|ok|okay|por supuesto', 'polite': 'por favor|gracias|eh',
-           'add': 'añádelo|añádelos', 'all': 'los dos|ambos|todos|los {n}|todos los {n}'},
+           'add': 'añádelo|añádelos', 'two': 'ambos', 'all': 'todos|los {n}|todos los {n}'},
     'it': {'yes': 'sì|certo|va bene|d’accordo|ok|okay|perfetto|fallo|procedi|fai pure', 'polite': 'per favore|grazie|ehm',
-           'add': 'aggiungilo|aggiungili', 'all': 'entrambi|tutti|tutti e {n}'},
+           'add': 'aggiungilo|aggiungili', 'two': 'entrambi', 'all': 'tutti|tutti e {n}'},
     'pt': {'yes': 'sim|claro|pode|pode sim|pode fazer|ok|okay|perfeito|certo|com certeza|está bem', 'polite': 'por favor|obrigado|obrigada',
-           'add': 'pode adicionar|adicione', 'all': 'os dois|ambos|todos|os {n}|todos os {n}'},
+           'add': 'pode adicionar|adicione', 'two': 'ambos', 'all': 'todos|os {n}|todos os {n}'},
     'ru': {'yes': 'да|конечно|хорошо|ок|окей|давай|давайте|согласен|согласна|сделай|сделайте', 'polite': 'пожалуйста|спасибо',
-           'add': 'добавь|добавьте|добавляй', 'all': 'оба|обе|все|все {n}'},
+           'add': 'добавь|добавьте|добавляй', 'two': 'оба|обе', 'all': 'все|все {n}'},
     'ja': {'yes': 'はい|うん|ええ|お願い|お願いします|いいですよ|いいよ|どうぞ|オーケー|ok|そうして|そうしてください', 'polite': 'ありがとう|ありがとうございます|えっと',
-           'add': '追加して|追加してください', 'all': '両方|全部|{n}件とも'},
+           'add': '追加して|追加してください', 'two': '両方', 'all': '全部|{n}件とも'},
     'ko': {'yes': '네|예|응|그래|그래요|좋아|좋아요|해 줘|해 주세요|그렇게 해 줘|그렇게 해 주세요|부탁해요|부탁합니다|오케이|ok', 'polite': '고마워요|감사합니다|음',
-           'add': '추가해 줘|추가해 주세요', 'all': '둘 다|모두|전부|{n}개 모두'},
-    'zh': {'yes': '好|好的|好啊|是|是的|对|可以|行|没问题|当然|确定|ok', 'polite': '谢谢|请|嗯', 'add': '加上|加上吧|添加|添加吧', 'all': '两个都加上|全部|{n}个都加上'}}
+           'add': '추가해 줘|추가해 주세요', 'two': '둘 다', 'all': '모두|전부|{n}개 모두'},
+    'zh': {'yes': '好|好的|好啊|是|是的|对|可以|行|没问题|当然|确定|ok', 'polite': '谢谢|请|嗯', 'add': '加上|加上吧|添加|添加吧', 'two': '两个都加上', 'all': '全部|{n}个都加上'}}
 # The fixed sentences, in the app's languages through i18n. The step's own words go in as they stand
 SENTENCES = (
     '{0} and {1}',
@@ -235,6 +237,7 @@ def normal(text, lang):
 
 
 def _words(text, lang):
+    text = re.sub(r'(?<![\w.,])(?:[-–—](?=\d)|−\s*(?=\d))', ' %s ' % MINUS.get(lang, 'minus'), text)
     text = re.sub(r'(?<=\w)@(?=\w)', ' at ', re.sub(r'(?<=[a-z0-9])\.(?=[a-z]{2})', ' dot ', text))
     text = re.sub(r'\b([ap])\.? ?m\b\.?', r'\1m', text) if lang == 'en' else text
     text = re.sub(r'(?<=\d)[ \u00a0\u202f.,\'](?=\d{3}(?!\d))', '', text)   # 1,250
@@ -444,10 +447,12 @@ def same(voice, question):
 
 def plain_yes(answer, languages, count=1, adds=False):
     """Whether an answer is a plain yes and nothing more, in one of these languages or English. count: how many steps it is for."""
+    if re.search('[?？]', answer):   # "Yes?" asks something
+        return False
     for lang in dict.fromkeys([*languages, 'en']):
         ways = lambda *kinds: [re.escape(normal(x.format(n=count), lang)) for k in kinds for x in YES[lang][k].split('|')]  # noqa: B023,E731
         gap = '' if lang in UNSPACED else ' '
-        yes = ways('yes', *(['add'] if adds else []), *(['all'] if count > 1 else []))
+        yes = ways('yes', *(['add'] if adds else []), *(['two'] if count == 2 else []), *(['all'] if count > 1 else []))
         any_of = lambda words: '(?:%s)%s' % ('|'.join(words), gap)  # noqa: B023,E731
         if re.fullmatch('(?:%s)*%s(?:%s)*' % (any_of(yes + ways('polite')), any_of(yes), any_of(yes + ways('polite'))), normal(answer, lang) + gap):
             return True

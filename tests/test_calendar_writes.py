@@ -341,6 +341,26 @@ class Transport(unittest.TestCase):
         google.events[cw.event_id('j')] = {**cw.body(action, 'j'), 'status': 'confirmed'}
         self.assertEqual(google.transport().reconcile(action, {'id': 'j'}), {'message_id': 'calendar:' + cw.event_id('j')})
 
+    def test_a_delete_takes_only_the_event_the_owner_was_shown(self):
+        shown = {'account_id': 'kid-cal', 'source_id': 'g7', 'title': 'Check-in', 'start': '2026-10-27T10:00:00+01:00', 'end': '2026-10-27T10:30:00+01:00', 'all_day': False, 'guests': 0}
+        at = lambda day, hour, zone='+01:00': {'dateTime': f'2026-10-{day}T{hour}:00:00{zone}'}  # noqa: E731
+        kept = {**raw('g7', 'Check-in', at(27, 10), {'dateTime': '2026-10-27T10:30:00+01:00'})}
+        action = cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7}, CONFIG, {7: shown})
+        old = {**action, 'was': {k: v for k, v in action['was'].items() if k in ('title', 'when')}}   # prepared before its start was kept
+        for now, same in ((kept, True), ({**kept, 'start': at(27, '09', 'Z')}, True), ({**kept, 'summary': 'Board review'}, False), ({**kept, 'start': at(28, 10), 'end': at(28, 11)}, False),
+                          ({**kept, 'start': {'date': '2026-10-27'}, 'end': {'date': '2026-10-28'}}, False)):
+            for step in (action, old):
+                if step is old and now['start'].get('dateTime', '').endswith('Z'):
+                    continue
+                with self.subTest(now=now, old=step is old):
+                    google = FakeGoogle(events={'g7': now})
+                    with granted(google):
+                        if same:
+                            google.transport().preflight(step)
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'changed since you were shown this. Nothing was changed'):
+                                google.transport().preflight(step)
+
     def test_a_delete_of_an_event_that_is_already_gone_is_done(self):
         events = {7: {'account_id': 'kid-cal', 'source_id': 'g7', 'title': 'Swimming', 'start': '2026-10-28', 'end': '2026-10-28', 'all_day': True, 'guests': 0}}
         action = cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7}, CONFIG, events)

@@ -399,6 +399,22 @@ def _said_numbers(words):
     return found
 
 
+# A number below zero as written, and the ways it is said: "minus five", "five degrees below zero", "20 percent off"
+BELOW = re.compile(r'(?<![\w.,])(?:[-–—]|−\s*)(\d[\d.,]*)')
+MINUS = 'minus|min|moins|menos|meno|минус|マイナス|负|마이너스|영하'
+UNDER = r'off|discount|korting|remise|rabatt|(?:below|onder|sous|unter|bajo|sotto|abaixo de|ниже) (?:#0|zero|nul|null|cero|нуля)'
+
+
+def _unsigned(text, got):
+    """The numbers below zero in a text whose minus wasn't said, as '#value'."""
+    said, out = ' '.join(got), []
+    for value, count in Counter(n for m in BELOW.finditer(LIST_MARK.sub(' ', URL.sub(' ', str(text or '')))) for n in tokens(m[1].rstrip('.,'))[:1]).items():
+        n = re.escape(value) + r'(?![\w.])'
+        if len(re.findall(r'(?<!\w)(?:%s) %s|%s(?: [^\W\d]+){0,2} (?:%s)(?!\w)' % (MINUS, n, n, UNDER), said)) < count:
+            out.append(value)
+    return out
+
+
 def _runs(want, got, taken, skip=()):
     """Every place in got where want is said as one run (words in skip between them don't count), none of its words
     taken yet: lists of indexes."""
@@ -529,6 +545,7 @@ def missing(draft, said):
         out += ['the subject' if subject and p == 'part of the text' else p for p in problems]
         full = tokens(REPLY_MARK.sub('', str(text or '')) if subject else text)
         want_numbers += _numbers(full)
+        out += ['the minus of ' + n[1:] for n in _unsigned(text, got)]
         units = Counter(w for w in full if w in UNITS.values())
         if units - Counter(w for w in got if w in UNITS.values()):
             out.append('a currency or percent')

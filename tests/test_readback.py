@@ -127,6 +127,18 @@ class Readback(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(r.tokens(text), want)
 
+    def test_a_minus_is_part_of_the_number(self):
+        for text, heard, not_heard in (('Keep it at -5 °C.', ('Keep it at minus five degrees C.', 'Keep it at 5 degrees below zero C.'), 'Keep it at 5 degrees C.'),
+                                       ('Keep it at −5 °C.', ('Keep it at minus 5 degrees C.',), 'Keep it at 5 degrees C.'),
+                                       ('Bewaar het op -5 graden.', ('Bewaar het op min vijf graden.',), 'Bewaar het op vijf graden.'),
+                                       ('Growth was -2.5% this year.', ('Growth was minus 2.5 percent this year.',), 'Growth was 2.5 percent this year.'),
+                                       ('The price is -20% today.', ('The price is 20 percent off today.',), 'The price is 20 percent today.')):
+            for said in heard:
+                self.assertEqual(r.missing({'text': text}, said), [], said)
+            self.assertIn('the minus of', ' '.join(r.missing({'text': text}, not_heard)), not_heard)
+        for text, said in (('We need 5-7 people for ENG-42.', 'We need 5 to 7 people for ENG 42.'), ('Two things:\n- 5 chairs\n- 3 tables', 'Two things: 5 chairs, 3 tables.')):
+            self.assertNotIn('minus', ' '.join(r.missing({'text': text}, said)), text)
+
     def test_several_drafts_each_on_their_own_stretch(self):
         a, b = {'to': ['Sam'], 'text': 'Your contract is terminated.'}, {'to': ['Dana'], 'text': 'Welcome aboard.'}
         question = 'Send all 2, to Sam and Dana?'

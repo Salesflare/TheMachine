@@ -477,6 +477,11 @@ class TalkApp(TalkSteps):
         if args.get('sent') is True:
             return self.talk_read_sent(sid)
         steps = self.talk_waiting(sid, args.get('id'))
+        if args.get('wanted') is True:   # after a chat turn: whether it was asked to send this draft, which only the owner's own yes does
+            revision = self.talk.wanted(args.get('id'))
+            if not any(s['action']['revision'] == revision for s in steps):
+                return {}
+            args = {'id': args.get('id'), 'revision': revision}
         if not steps:
             return self.talk_nothing(sid)
         revision = '' if args.get('draft') or args.get('all') is True else str(args.get('revision') or '')

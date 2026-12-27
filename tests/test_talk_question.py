@@ -138,6 +138,11 @@ class Questions(unittest.TestCase):
             self.assertTrue(q.same(said, asked), said)
         self.assertFalse(q.same('Dinner fifteen euros each', as_said('en', 'Dinner, €50 each')))
         self.assertFalse(q.same('Dinner fifty dollars each', as_said('en', 'Dinner, €50 each')))
+        for lang in q.CODES:
+            for title in ('Samples at -5 °C', 'Samples at −5 °C'):
+                self.assertTrue(q.same(title, as_said(lang, title)), (lang, title))
+                self.assertFalse(q.same('Samples at 5 °C', as_said(lang, title)), (lang, title))
+            self.assertTrue(q.same('Samples 5-7', as_said(lang, 'Samples 5-7')), lang)
         for lang in q.CODES:   # the sign counts; without real rounds an amount has one way too
             for heard in ('Dinner 50', 'Dinner $50', 'Dinner £50', 'Dinner €15'):
                 self.assertFalse(q.same(heard, as_said(lang, 'Dinner €50')), (lang, heard))
@@ -189,6 +194,9 @@ class Questions(unittest.TestCase):
             for word in q.YES[lang]['polite'].split('|'):
                 self.assertFalse(q.plain_yes(word, [lang]), (lang, word))
             every = q.YES[lang]['all'].split('|')
+            self.assertFalse(q.plain_yes(q.YES[lang]['yes'].split('|')[0] + '?', [lang]), lang)
+            for word in q.YES[lang]['two'].split('|'):
+                self.assertEqual([q.plain_yes(word, [lang], n) for n in (1, 2, 3)], [False, True, False], (lang, word))
             for word in every:
                 self.assertTrue(q.plain_yes(word.format(n=3), [lang], 3), (lang, word))
                 self.assertFalse(q.plain_yes(word.format(n=3), [lang], 1), (lang, word))

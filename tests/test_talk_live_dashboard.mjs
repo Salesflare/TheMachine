@@ -31,7 +31,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_end:()=>({ok:true}),
    // The Machine's side of a voice approval: the question it keeps, and its verdict on the owner's answer
    // It pins the revision it hands the voice (the one on screen, else the to-do's current one) and reads it out whole
-   talk_ask_send:()=>{const d=cards[0].next_actions?.[0];if(!d)return {error:'No draft ready to send by voice.'};askedQ=a.revision||d.revision;
+   talk_ask_send:()=>{if(a.wanted)return {};const d=cards[0].next_actions?.[0];if(!d)return {error:'No draft ready to send by voice.'};askedQ=a.revision||d.revision;
     return {question:'Send this reply to Lotte by email?',revision:askedQ,draft:{to:['Lotte'],how:'by email',subject:d.subject,text:d.body},say:'First read the draft below out in full. Ask exactly this: Send this reply to Lotte by email?'}},
    talk_send:()=>{if(!askedQ)return {status:'not_asked',say:'No confirm question is open.'};const q=askedQ;askedQ=null;
     if(cards[0].next_actions?.[0]?.revision!==q)return {status:'changed',say:'The draft changed after you asked, so nothing was sent. Call ask_to_send again.'};
@@ -164,6 +164,7 @@ try{
   done('Added a line asking if she wants it delivered.',false);
   await page.waitForTimeout(1600);assert.equal((await told()).length,1,'not while the voice talks');
   await page.evaluate(()=>__say({type:'response.done',response:{id:'r3',status:'completed'}}));
+  for(let i=0;i<40&&(await told()).length<2;i++)await page.waitForTimeout(50);  // after asking whether the chat was to send a draft
   assert.match((await told())[1],/Added a line asking if she wants it delivered/);
   await page.evaluate(()=>__say({type:'response.done',response:{id:'r4',status:'completed'}}));
   // The draft it made shows in the chat with its Approve control, like one made from a typed message

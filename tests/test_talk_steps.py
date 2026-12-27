@@ -312,6 +312,26 @@ class Yes(Steps):
         self.assertEqual(self.judged([('Elm Street', 'X'), ('Oak Lane', 'Elm Street'), ('X', 'Oak Lane')], *self.THREE), 'asked_wrong')
         self.assertEqual(self.judged([('add these 3', 'add these three'), ('January 5', 'January fifth'), ('3 to 3:30 pm', 'three to three-thirty p.m.')], *self.THREE), 'queued')
 
+    def test_both_is_two(self):
+        for owner in ('Both of them.', 'Yes, both.', 'Ja, allebei.'):
+            self.assertEqual(self.judged([], *self.THREE, owner=owner), 'ask_again', owner)
+        self.assertEqual(self.jobs(), [])
+        self.assertEqual(self.judged([], *self.THREE[:2], owner='Both of them.'), 'queued')
+
+    def test_what_follows_a_yes_over_an_okay_of_the_voice_counts(self):
+        self.put(EVENT)
+        talk_id = self.talk()
+        self.say(talk_id, 'assistant', self.act('talk_ask_send', {'id': talk_id})['question'])
+        for role, text in (('user', 'Yes'), ('assistant', 'Okay'), ('user', 'but not Sam')):
+            self.say(talk_id, role, text)
+        self.assertEqual(self.send(talk_id)['status'], 'ask_again')
+        self.assertEqual(self.jobs(), [])
+
+    def test_a_minus_left_out_is_another_question(self):
+        self.assertEqual(self.judged([('−5', '5')], {**EVENT, 'notes': 'Check the samples at −5 °C.'}), 'asked_wrong')
+        self.assertEqual(self.judged([('-5', '5')], {**EVENT, 'notes': 'Check the samples at -5 °C.'}), 'asked_wrong')
+        self.assertEqual(self.judged([('-5', 'minus five')], {**EVENT, 'notes': 'Check the samples at -5 °C.'}), 'queued')
+
     def test_asked_again_unchanged_the_short_question_will_do(self):
         self.put(*self.THREE)
         talk_id = self.talk()
@@ -358,7 +378,7 @@ class Yes(Steps):
 
     def test_only_a_plain_yes_does_it(self):
         for owner, status in (('Yes, and do that', 'ask_again'), ('Ja, maar.', 'ask_again'), ('Yes, but not Sam.', 'ask_again'), ('Yes, add it tomorrow.', 'ask_again'), ('Stop. Yes.', 'no'),
-                              ('Yes, just', 'no_answer'), ('Yes, go ahead and…', 'no_answer'), ('No.', 'no'), ('Yes, add it.', 'queued'), ('Okay, do it.', 'queued')):
+                              ('Yes?', 'ask_again'), ('Yes, just', 'no_answer'), ('Yes, go ahead and…', 'no_answer'), ('No.', 'no'), ('Yes, add it.', 'queued'), ('Okay, do it.', 'queued')):
             with self.subTest(owner=owner):
                 self.assertEqual(self.judged([], EVENT, owner=owner), status)
                 self.assertEqual(len(self.jobs()), int(status == 'queued'))

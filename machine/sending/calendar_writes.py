@@ -381,6 +381,21 @@ def body(action, key=None):
     return out
 
 
+def still(account, event, was):
+    """Whether an event on Google is the one the owner was shown: the same title and start. One prepared before its start was kept
+    has its time as text."""
+    from machine.sources import calendar  # noqa: PLC0415 - it imports this module's callers
+    now = calendar.calendar_event(account, event, str(local_tz()))
+    start, end, all_day = calendar.calendar_edit_times(now['metadata'])
+    if now['title'] != was.get('title'):
+        return False
+    if not was.get('start'):
+        return when(start, end, all_day) == was.get('when')
+    if all_day or was.get('all_day'):
+        return start == was['start'] and all_day == was['all_day']
+    return _moment(start) == _moment(was['start'])
+
+
 class CalendarTransport:
     """Runs one approved calendar change: checks first (the calendar, the sign-in's permission, the event), then one
     write. An unknown outcome is checked by reading the event back, never by writing again."""
@@ -418,6 +433,8 @@ class CalendarTransport:
                 raise OwnerError('That event is no longer on the calendar. Nothing was changed.')
             if any(not a.get('self') for a in event.get('attendees') or []):
                 raise OwnerError('That event has guests now. Change it in the calendar itself. Nothing was changed.')
+            if action['op'] == 'delete' and not action.get('google_calendar') and not still(account, event, action['was']):
+                raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
             if action.get('google_calendar'):  # nothing here follows that calendar: what the owner saw was read when this was offered
                 from machine.sources import other_calendars  # noqa: PLC0415 - it imports this module
                 now = other_calendars.as_shown(account, {'id': action['google_calendar']}, event)

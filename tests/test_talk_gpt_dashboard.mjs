@@ -283,6 +283,16 @@ try{
   // The Machine never answered whether the yes counted: not known either, and never that nothing was done
   assert.match(await page.evaluate(async()=>{const real=request;request=()=>Promise.reject(new Error('No connection'));const v=talk={asked:'r1',gpt:true,askClock:1,posting:null};
    await talkAnswer(v);request=real;talk=null;return talkUnknown(v)}),/I don’t know yet whether it went out/);
+  // A second approval canceled while the first is still open: not known yet. Once both are settled, nothing is said about them
+  assert.deepEqual(await page.evaluate(async()=>{const real=request,out=[];let n=0;request=async(u,o)=>{const b=JSON.parse(o?.body||'{}');if(b.action==='talk_send')return {status:'queued',sent:[{suggestion_id:'s'+ ++n,approval_id:'a'+n}],undo_ms:9000};throw new Error('No connection')};
+   const v=talk={gpt:true,askClock:1,posting:null,notes:{},tell:[]};for(const id of ['r1','r2']){talk=v;v.asked=id;await talkAnswer(v).catch(()=>{})}
+   v.sent.undone=true;out.push(!!talkUnknown(v));v.earlier[0].results=[{state:'sent'}];out.push(!!talkUnknown(v));talk=null;request=real;return out}),[true,false]);
+  // An answer isn't judged before they were quiet for a moment, so what follows the yes is part of it
+  assert.ok(await page.evaluate(async()=>{const v=talk={gpt:true,asked:'r1',askClock:1,heardAt:Date.now(),open:{}},at=v.heardAt;setTimeout(()=>{v.heardAt=Date.now()},600);await gptSettle(v);talk=null;return Date.now()-at>=1450}));
+  // A chat asked to send the draft doesn't: the Machine's own question comes, not the chat's answer
+  assert.deepEqual(await page.evaluate(async()=>{const real=request,read=gptRead,out=[];const v=talk={gpt:true,sid:'x',id:'t'};
+   for(const r of [{question:'Send it?',revision:'r',readout:['Q']},{}]){request=async(u,o)=>{const b=JSON.parse(o.body);out.push(b.action+':'+b.args.wanted);return r};gptRead=(_,p)=>out.push(p[0]);await talkWanted(v,'x',()=>out.push('done'))}
+   talk=null;request=real;gptRead=read;return out}),['talk_ask_send:true','Q','talk_ask_send:true','done']);
   // A step's question said in other words: asked once more by the page, before any yes. The second time it is on the screen, opened there
   step=true;await open();await begun();clock=1000;const told2=async()=>(await sent('session.instructions.append')).map(x=>x.content);
   heard=[WRONG];await speak('user','Do it.');await work('list_todos');await done();await work('ask_to_send');await done();await until(async()=>(await told2()).length===1);

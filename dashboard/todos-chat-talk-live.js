@@ -52,7 +52,8 @@ function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;talkAl
 // The connection or the microphone went away. In the background (a phone's lock screen, an iPhone leaving the app)
 // it ends cleanly and says so, with Start again; on screen it shows the error.
 const talkTone=()=>{try{const c=new (window.AudioContext||window.webkitAudioContext)(),g=c.createGain();g.gain.value=.08;g.connect(c.destination);[520,390].forEach((f,i)=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start(c.currentTime+i*.18);o.stop(c.currentTime+i*.18+.16)});setTimeout(()=>c.close(),800)}catch{}};  // a call that ends by itself is never silent
-const talkUnknown=v=>v.sending||v.sent&&!v.sent.results&&!v.sent.undone?' '+t('I don’t know yet whether it went out. The to-do shows it.'):'';  // approved, or being judged, and the call ended before the outbox knew
+const talkUnsettled=x=>!!x&&!x.results&&!x.undone;
+const talkUnknown=v=>v.sending||[v.sent,...v.earlier||[]].some(talkUnsettled)?' '+t('I don’t know yet whether it went out. The to-do shows it.'):'';  // approved, or being judged, and the call ended before the outbox knew
 function talkLost(v){if(talk!==v||v.closed||v.over)return;const how=talkUnknown(v);talkTone();if(!v.wear&&(document.hidden||v.hiddenAt)){talkEnd();toast(t('Talk stopped while in the background.')+how)}
  else talkFail(v,t('Talk live lost its connection. Start it again to go on.')+how)}
 // Keeps going in the background: the screen stays on while it is live (Wake Lock, taken again when the page shows),
@@ -381,7 +382,8 @@ async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;v.sending=true;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})});v.sending=false}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
- if(r.status==='queued'){v.asked=null;v.yesAt=v.heardAt;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
+ if(r.status==='queued'){v.asked=null;v.yesAt=v.heardAt;if(talkUnsettled(v.sent)){(v.earlier||=[]).push(v.sent);talkSentWatch(v,v.sent)}  // followed on: a second yes doesn't settle the first
+  v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
  else if(!['no_answer','not_asked','unclear','asked_wrong'].includes(r.status)){if(r.open)talkToScreen(v,r.open);v.asked=null;if(r.status==='saved')refresh()}
  if(!v.asked)talkEager(v,false);
  return r}
@@ -414,8 +416,11 @@ async function talkFollow(v,relay){let busy=false;
  for(let n=0;n<400&&talk===v&&v.relay===relay;n++){await new Promise(ok=>setTimeout(ok,1500));if(talk!==v||v.relay!==relay||chatOpen()?.id===relay.sid)return;  // an open chat takes over
   const r=await talkChatRead(relay.sid);if(!r||r.unavailable||talk!==v||v.relay!==relay)continue;if(r.active){busy=true;continue}
   if(busy||talkReplies(r.items||[]).length>relay.replies||Date.now()-relay.at>20000){await refresh().catch(()=>{});talkTurnDone(r.items||[]);return}}}
+// A chat asked to send a draft doesn't (its request is in the voice's words): the Machine's own question about it comes instead of the chat's answer
+async function talkWanted(v,id,done){const r=v.sid===id?await micPost('talk_ask_send',{id:v.id,wanted:true}).catch(()=>null):null;if(talk!==v)return;
+ if(!r?.question||v.sid!==id)return done();talkAsked(v,r);if(v.gpt)gptRead(v,r.readout);else talkTell(v,JSON.stringify(r),'question',id)}
 // A note for the voice, as a message it answers aloud; while it is talking, after that
 function talkTell(v,text,what,id){if(!text)return;v.tell.push([text,what,id]);talkTellNext(v)}
-function talkTellNext(v){if(talk!==v||v.responding||v.speaking||!v.tell.length||v.dc?.readyState!=='open')return;const [text,what,id]=v.tell.shift();if(v.gpt){gptSay(v,text,what,id);return}v.responding=true;
+function talkTellNext(v){if(talk!==v||v.responding||v.speaking||!v.tell.length||v.dc?.readyState!=='open')return;const [text,what,id]=v.tell.shift();if(typeof text==='function'){text();return}if(v.gpt){gptSay(v,text,what,id);return}v.responding=true;
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'system',content:[{type:'input_text',text}]}}));
  v.dc.send(JSON.stringify({type:'response.create'}))}
