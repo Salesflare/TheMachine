@@ -41,7 +41,7 @@ Até lá, **Automático** usa o reconhecimento de fala integrado ao navegador, s
 - **Idioma**: **Detectar** funciona em todos os idiomas do app. Selecionar o seu idioma é um pouco mais rápido.
 - **Sua voz** (somente com o experimento de identificação por voz ativado para [Ouvir o dia todo](wear-os.md#listen-all-day)): o que sua Machine aprendeu com seus clipes, para que as notas identifiquem o que você disse. **Excluir** apaga essas informações.
 
-Para falar com a The Machine em voz alta, consulte [Converse ao vivo](talk-live.md).
+Para falar com a The Machine em voz alta, consulte [Conversa ao vivo](talk-live.md).
 
 ## Quando não funciona
 
