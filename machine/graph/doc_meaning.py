@@ -35,6 +35,7 @@ SCHEMA = (
     'CREATE INDEX IF NOT EXISTS doc_meaning_event ON doc_meaning(event_id)',
     'CREATE TABLE IF NOT EXISTS doc_meaning_state(event_id INTEGER PRIMARY KEY,version INTEGER NOT NULL,mark TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS doc_off(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,PRIMARY KEY(node_id,event_id))',
+    'CREATE INDEX IF NOT EXISTS doc_off_event ON doc_off(event_id)',
     'CREATE TRIGGER IF NOT EXISTS doc_meaning_event_deleted AFTER UPDATE OF deleted ON events WHEN new.deleted=1 BEGIN '
     'DELETE FROM doc_meaning WHERE event_id=new.id; DELETE FROM doc_meaning_state WHERE event_id=new.id; END',
     'CREATE TRIGGER IF NOT EXISTS doc_meaning_event_gone AFTER DELETE ON events BEGIN '
