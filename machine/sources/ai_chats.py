@@ -32,14 +32,14 @@ def messages(chat, current):
     after the one before it. A message that isn't as expected refuses the whole conversation."""
     rows = chat.get('messages')
     if not isinstance(rows, list) or not 0 < len(rows) <= MESSAGES_MAX:
-        raise ValueError('ai_chat')
+        raise ValueError('coding_chat_record')
     out, place = [], 0
     for row in rows:
         if not isinstance(row, list) or len(row) != 3 or row[1] not in ('owner', 'ai') or not isinstance(row[2], str):
-            raise ValueError('ai_chat')
+            raise ValueError('coding_chat_record')
         at = reader.stamp(row[0])
         if not at:
-            raise ValueError('ai_chat')
+            raise ValueError('coding_chat_record')
         at = min(at.astimezone(dt.timezone.utc), current)
         place = max(place + 1, int(at.timestamp() * 1000))
         out.append((place, at, row[1], row[2]))
@@ -68,7 +68,7 @@ def take(store, config, service, chat, current):
     tool = SERVICES.get(service)
     sid = chat.get('id') if isinstance(chat, dict) else None
     if not tool or not isinstance(sid, str) or not reader.SESSION_ID.fullmatch(sid) or not isinstance(chat.get('title'), str):
-        raise ValueError('ai_chat')
+        raise ValueError('coding_chat_record')
     if not coding_chats.enabled(config, tool):
         return 'off'
     sid = sid.lower()
@@ -98,7 +98,7 @@ def gone(store, service, sid):
     """The owner deleted this conversation on the site: all its notes go, and it never comes in again."""
     tool = SERVICES.get(service)
     if not tool or not isinstance(sid, str) or not reader.SESSION_ID.fullmatch(sid):
-        raise ValueError('ai_chat')
+        raise ValueError('coding_chat_record')
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         return store.exclude_sources(db, 'coding-' + tool, [sid.lower()])
@@ -108,7 +108,7 @@ def answer(app, request, current):
     """One request of the paired extension: {'op': 'chat'|'gone'|'forget'|'older', 'service', ...}."""
     op, service = request.get('op'), request.get('service')
     if service not in SERVICES:
-        raise ValueError('ai_chat')
+        raise ValueError('coding_chat_record')
     if op == 'chat':
         return {'outcome': take(app.store, app.config, service, request.get('chat'), current)}
     if op == 'gone':
@@ -120,4 +120,4 @@ def answer(app, request, current):
                 'cleared': bool(state.get('cleared_at'))}
     if op == 'forget':
         return {'removed': app.store.clear_coding_chats('coding-' + SERVICES[service])}
-    raise ValueError('ai_chat')
+    raise ValueError('coding_chat_record')

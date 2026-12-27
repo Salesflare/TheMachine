@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {catalogText,i18nFolder,readCatalog} from './i18n-catalog.mjs';
 import {readdir} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -47,7 +48,9 @@ assert.equal(say('nl',nl,'Source: WhatsApp to Anna Example · Thu, Nov 12 (+2 mo
 assert.equal(say('nl',nl,'Source: email to Anna Example from Acme · Thu, Nov 12'),up(catalogText(nl,TO,nl.Email,'Anna Example from Acme'))+' · nl 11/12');
 
 // Every language, every kind a line can name (machine/kinds.py), every form: its own words, none left in English
-const kinds=[...new Set(Object.values(JSON.parse(/<script id="source-kinds"[^>]*>([^<]*)</.exec(html)[1]).kinds).map(k=>k.name).filter(Boolean)
+// from the module itself: the page carries only the messengers' names
+const named=JSON.parse(execFileSync('python3',['-c','import json; from machine import kinds; print(json.dumps([r["name"] for r in kinds.KINDS.values()]))'],{cwd:new URL('..',import.meta.url),encoding:'utf8'}));
+const kinds=[...new Set(named.filter(Boolean)
  .map(n=>n==='phone'?'Android notification':n))];  // as the line is shown (machine/cards.py source_kind_shown)
 assert.ok(kinds.length>30);
 for(const name of kinds)assert.ok(up(name) in en||notUi.has(up(name))||name.length<2,`"${up(name)}" is in no catalog: a source line keeps it English (python3 scripts/i18n_extract.py --add)`);

@@ -324,7 +324,7 @@ function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').t
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
 const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkWords(v.lastUser).length===1&&!talkShort(v.lastUser);
 // The session was told the day it began: past midnight, "tomorrow" is another one. Told once, before anything with a day in it is done
-const talkDay=()=>new Date(Date.now()).toLocaleDateString('en-US',{timeZone:talkZone(),weekday:'long',month:'long',day:'numeric',year:'numeric'});
+const talkDay=()=>localeDate(new Date(Date.now()),'en-US',{timeZone:talkZone(),weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const TALK_DAYS=['todo_action','calendar','ask_chat','ask_machine','create_todo'];
 async function talkTool(v,e){let args={},output,day=talkDay();try{args=JSON.parse(e.arguments||'{}')}catch{}
  if(!v.day||v.day===day)day='';else v.day=day;
