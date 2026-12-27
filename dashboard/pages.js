@@ -58,7 +58,7 @@ document.addEventListener('input',e=>{if(e.target.closest?.('#pages,.pg-name'))p
 document.addEventListener('keydown',e=>{if(e.target.id==='pg-ask'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();pgAskSend()}});
 pgView.addEventListener('submit',e=>{e.preventDefault();pgAskSend()});
 let pgWide=0;new ResizeObserver(()=>{if(pgView.clientWidth===pgWide||pgView.hidden||!pagesShown)return;pgWide=pgView.clientWidth;pgView.querySelectorAll('.pg-plot').forEach(pgPlot);pgFit()}).observe(pgView);
-// What a table rests on, as counted by the Machine: how many messages were read for it, and from which month to which
+// The messages a table's rows rest on, as counted by the Machine (none: the ones it looked in, when it found nothing): how many, and from which month to which
 const pgRests=(b,none)=>{const r=b.read;if(!r)return '';const now=''+new Date().getFullYear(),old=[r.first,r.last].some(m=>m.slice(0,4)!==now),
  month=m=>localeDate(new Date(m+'-15T12:00'),DL,{month:'long',...(old?{year:'numeric'}:{})}),when=r.first===r.last?month(r.first):t('{} to {}',month(r.first),month(r.last));
  return html`<p class="pg-wait">${none?r.other?t(['Looked in {} message, note or meeting, {}.','Looked in {} messages, notes and meetings, {}.'],r.n,when):t(['Looked in {} message, {}.','Looked in {} messages, {}.'],r.n,when)

@@ -470,14 +470,15 @@ def look_up(app, run, op, before=None, known=(), near=True):
             cells = ['' if page_work.not_said(c, there, own=True) else c for c in cells]  # a number, date or time none of them has isn't shown
             if cells[0] and cells not in rows:
                 rows.append(cells)
-    rests = [i for i in got['sources'] if i in seen][:8] if isinstance(got.get('sources'), list) else []
+    rested = [i for i in dict.fromkeys(page_work.whole(got.get('sources'))) if i in seen]
+    rests = rested[:8]
     if len(columns) < 2 or not rows or not rests:
         return None
     if not before:
         known |= shape.name_words([m['body'] for m in messages], [m['sender'].split('<')[0] for m in messages])
         columns = [shape.sentence(c, block.get('language', ''), known) for c in columns]
     title = (before or {}).get('title') or ' '.join(str(op.get('title') or got.get('title') or block['find']).split())[:100]
-    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests, read=page_work.read_of(there),
+    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests, read=page_work.read_of([r for r in there if r['id'] in rested]),
                 mark=evidence(app, dict(block, sources=rests))[1], at=timeutil.now())
 
 

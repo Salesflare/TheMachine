@@ -143,6 +143,21 @@ class PrivateFacts(unittest.TestCase):
         self.assertNotIn('unread', learning_loop.page(again))  # none left: the pass is as it was, and no word is looked at
         self.assertNotIn('"private"', learning_loop.prompt('t2', again))
 
+    def test_a_fact_edited_while_it_was_read_gets_no_mark(self):
+        """The owner's new words were never read: a late "not private" let them into Work."""
+        pay, son = self.told('Kim handles payroll.', 'Kim handles their billing'), self.told('Kim sings.', 'Kim handles their billing')
+        with self.store.connect() as db:
+            given = learning_loop.evidence(db, [])
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES('t1','running',?,?,?,'tune',1)", (timeutil.now(), timeutil.now(), json.dumps(given)))
+        self.store.edit_fact(pay, 'Kim is seriously ill.')
+        self.store.edit_fact(son, 'Kim sings in the office band.')
+        with self.store.connect() as db:
+            learning_loop.save_draft(db, 't1', {'changes': [], 'private': {str(pay): False, str(son): True}})
+            db.execute("UPDATE profile_runs SET status='ok' WHERE run_id='t1'")
+            learning_loop.apply(db, 't1', None)
+            self.assertEqual([tuple(r) for r in db.execute('SELECT side,not_private FROM facts ORDER BY id')], [(None, None)] * 2)
+            self.assertEqual({f['id'] for f in store_facts.unread_private(db, 10)}, {pay, son})  # read again later
+
     def test_what_reads_as_private_life(self):
         for text in ("Pat's birthday is June 3.", 'Peter lives in Ghent.', 'Noor is pregnant.', 'Kim has two kids.', 'Zijn vrouw heet An.', 'Seine Tochter ist krank.',
                      'Kim is verhuisd.', '彼は結婚しています', '他的女儿十岁', 'Его жена врач', 'Ha comprato casa: si è sposato.'):

@@ -664,9 +664,10 @@ def apply(db, run_id, voice_check, link=None):
     db.execute("UPDATE learning_signals SET status='done',updated_at=? WHERE run_id=? AND status='claimed'", (now(), run_id))
     if not row[0] or db.execute('SELECT 1 FROM learning_changes WHERE run_id=?', (run_id,)).fetchone():
         return 0
-    asked = {str(f['id']) for f in given.get('unread') or ()}
+    asked = {str(f['id']): f['text'] for f in given.get('unread') or ()}
     from machine.store.facts import read_private  # it imports this module
-    read_private(db, {int(i): v for i, v in (json.loads(row[0]).get('private') or {}).items() if i in asked})
+    read_private(db, {int(i): v for i, v in (json.loads(row[0]).get('private') or {}).items() if i in asked},
+                 {int(i): text for i, text in asked.items()})
     done = 0
     changes = [c for c in json.loads(row[0]).get('changes') or [] if isinstance(c, dict)]
     marks = [c for c in changes if c.get('kind') == 'outdated'][:OUTDATED_MAX] if given.get('outdated') else []

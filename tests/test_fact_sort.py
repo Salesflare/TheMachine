@@ -72,6 +72,13 @@ class FactSort(unittest.TestCase):
         self.store.undo_learning(change['id'])
         self.assertEqual((self.known(), self.marks()), (known, marks))
 
+    def test_a_fact_edited_while_it_was_read_stays_as_it_is_now(self):
+        def answer(prompt):
+            self.store.edit_fact(self.loose, 'Kim is seriously ill.')
+            return json.dumps({str(self.loose): ['none', False], str(self.french): ['them', False]})
+        self.app.fact_ties_run(answer, fact_sort)
+        self.assertEqual((self.marks()[self.loose], self.marks()[self.french]), ((None, None), (None, 1)))
+
     def test_what_a_reply_gets_wrong_changes_nothing(self):
         known, marks = self.known(), self.marks()
         self.assertEqual(self.run_with('Sorry, no.'), {'error': 'bad_answer'})

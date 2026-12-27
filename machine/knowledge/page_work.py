@@ -386,7 +386,7 @@ def filled(page, block, title):
 
 
 def read_of(rows):
-    """What a table rests on, for the line under it: how many messages were read for it, and from which month to which. Counted here, never
+    """The messages a table's rows rest on (looked in, for one that found nothing), for the line under it: how many, and from which month to which. Counted here, never
     by a model. other: notes or meetings are among them."""
     days = sorted(local(r).date().isoformat()[:7] for r in rows)
     return dict(n=len(days), first=days[0], last=days[-1], other=any(r['kind'] not in READ_CHANNELS for r in rows)) if days else None
@@ -526,7 +526,7 @@ def save(app, args):
         block = next((b for b in page['blocks'] if b['key'] == key), {})
         read = visible(app, db, [*sorted(ids)[:400], *sorted({*whole(args.get('_page_ids')), *whole(block.get('given'))} - ids)[:600]])
         there = {i: r for i, r in read.items() if i in ids}
-    rows, rests_on, left_out = [], [], []
+    rows, rests_on, left_out, rested = [], [], [], set()  # rested: every message a kept row rests on, more than are kept with it
     for n, row in enumerate(given[:ROWS]):
         try:
             cells, rests = checked(row, len(columns), there)
@@ -536,6 +536,7 @@ def save(app, args):
         if cells not in rows:
             rows.append(cells)
             rests_on.append(rests[:RESTS])
+            rested.update(rests)
     if re.search(r'\d', missing) and not figures_of(missing) <= figures_of(json.dumps([b.get('find') for b in page['blocks']])):
         raise ValueError('missing says only what could not be found, without numbers')
 
@@ -552,7 +553,7 @@ def save(app, args):
             known = shape.name_words([r['body'] for r in there.values()], [*(living_pages.sender(r).split('<')[0] for r in there.values()), *(w for said in page['work']['asked'] for w in said.split()[1:])])
             keep = block.get('columns') if block.get('wait') == 'again' and len(block['columns']) == len(columns) else None
             block.update(columns=keep or [shape.sentence(c, block.get('language', ''), known) for c in columns], rows=rows, rests=rests_on, sources=list(dict.fromkeys(i for ids in rests_on for i in ids)),
-                         at=timeutil.now(), missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of(read.values()))
+                         at=timeutil.now(), missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of([there[i] for i in rested]))
             filled(page, block, shape.sentence(block['title'] or block['find'][:100], block.get('language', ''), known))
         elif missing and not given:
             if block.get('wait') == 'again':

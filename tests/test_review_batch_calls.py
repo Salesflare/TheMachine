@@ -142,6 +142,23 @@ class BatchedReview(unittest.TestCase):
         status = first[0].index("Status (the owner's to-dos)")
         self.assertEqual(first[0][:status], second[0][:status])  # what the calls share stays the same for the model's cache
 
+    def test_a_later_call_knows_the_to_do_made_from_a_refused_promise(self):
+        said = '[Lena] Recap: Robin sends Tobias the revised media plan by Friday.'
+        ids = self.commit(*({**message(n, title, said, sender='lena@example.com'), 'kind': 'meeting.transcript'} for n, title in (('one', 'Media plan check-in'), ('two', 'Budget call'))))
+        seen = []
+
+        def answer(prompt):
+            seen.append(prompt)
+            event = next(i for i in ids.values() if f'"id":{i},' in prompt[prompt.rindex('The batch ('):])
+            return ({'promises': [{'direction': 'mine', 'event_id': event, 'who': 'Tobias', 'what': 'Send the revised media plan', 'due': '2026-12-18'}]} if len(seen) == 1
+                    else {'no_todo': [{'event_id': event, 'why': 'Same step'}]})
+        with unittest.mock.patch.object(batch_review, 'BATCH_SIGNALS', 1):
+            self.review(Model(answer, answer))
+        [card] = self.rows('SELECT id,title FROM suggestions')
+        self.assertEqual((len(seen), card['title']), (2, 'Send the revised media plan'))
+        self.assertNotIn(prompts.MADE_RULE, seen[0])
+        self.assertIn(prompts.MADE_RULE + json.dumps([{'id': card['id'], 'title': card['title']}], separators=(',', ':')), seen[1])
+
     def test_the_run_record_names_its_fixed_instructions_and_ends(self):
         ids = self.commit(message('one', 'Hello', 'Just saying hi'))
         self.review(Model({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]}))
