@@ -33,6 +33,14 @@ def on(config):
     return feature_flags.on(config, FLAG)
 
 
+def when(day, today):
+    """That day, or the same one a year before while its weeks haven't begun: nothing of them can have been said yet ("what did he want for
+    Christmas", asked in November)."""
+    if day - dt.timedelta(days=BEFORE) <= today:
+        return day
+    return day.replace(year=day.year - 1) if (day.month, day.day) != (2, 29) else dt.date(day.year - 1, 3, 1)
+
+
 def around(plan, tz, today, birthday=None):
     """[(from, until)] as UTC text: the weeks before the feast or birthday the question asks for; [] for none. birthday: that person's."""
     day, days = plan.get('day'), []
@@ -47,7 +55,7 @@ def around(plan, tz, today, birthday=None):
                 if on_ <= today:
                     break
     elif isinstance(day, dt.date):
-        days = [day]
+        days = [when(day, today)]
     return [search_ask.bounds(d - dt.timedelta(days=BEFORE), d + dt.timedelta(days=AFTER), tz) for d in days]
 
 

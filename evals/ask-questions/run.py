@@ -38,8 +38,8 @@ WHO = ('You grade one answer of the search box of an assistant, which answers it
        '- plain: it speaks to its owner like a person, in the language of the question, never of "these messages" or how they were given to it.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
 SAID = ('You grade one answer of the search box of an assistant, which answers its owner from their own mail and chats. Today is Monday November 9, 2026. Reference is the truth: '
         'what a right answer says, or that nothing is known. NO ANSWER means the box showed nothing.\nReply with one JSON object: {"verdict": "...", "plain": true or false, "why": "a few words"}\n'
-        '- verdict: "right": it gives the main point of the reference, also after "Probably"; when the reference is that nothing is known, it says so (or NO ANSWER) and claims nothing else. "wrong": it states as the answer, '
-        'also after "Probably", something the reference does not say or says is wrong. "nothing": the reference has an answer, and it says it found nothing or does not know (or NO ANSWER).\n'
+        '- verdict: "right": it gives the main point of the reference, also after "Probably", whatever true-sounding details of the same messages (days, who, where from) stand next to it; when the reference is that nothing is known, it says so (or NO ANSWER) and claims nothing else. "wrong": what it gives as the answer '
+        'is another one than the reference, or one the reference says is wrong or not known. "nothing": the reference has an answer, and it says it found nothing or does not know (or NO ANSWER).\n'
         '- plain: it speaks to its owner like a person, in the language of the question, never of "these messages" or how they were given to it.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
 PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'gpt-6.1-sol': (2, 10)}  # dollars per million tokens at list price, in and out
 SPENT = [0.0]

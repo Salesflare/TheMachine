@@ -543,7 +543,7 @@ class SearchAskApp:
                 with self.store.connect() as db:
                     telling = ask_time.telling(db, self.search_ask_within(area), *around[0])
                 rows = self.search_ask_fused(self.search_ask_rows(about, area, hits=hits), self.search_ask_rows(about, area, around[0]), self.search_ask_event_rows(telling, area))
-                return rows[:search_ask.SCOPED_SOURCES], {**scope, 'around': plan['day'], 'none': not rows}
+                return rows[:search_ask.SCOPED_SOURCES], {**scope, **({'around': plan['day']} if ask_time.when(plan['day'], today) == plan['day'] else {}), 'none': not rows}
             if not days and not got:
                 return None, None
             if ago:  # all that came in since, whatever words it has

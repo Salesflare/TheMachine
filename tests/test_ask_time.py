@@ -21,6 +21,11 @@ class Around(unittest.TestCase):
         self.assertEqual((since[:10], until[:10]), ('2025-12-04', '2025-12-28'))
         self.assertEqual(ask_time.around({'day': None}, UTC, TODAY), [])
 
+    def test_a_feast_whose_weeks_have_not_begun_is_last_years(self):
+        self.assertEqual([ask_time.when(day, TODAY) for day in (TODAY + dt.timedelta(days=21), TODAY + dt.timedelta(days=22), dt.date(2025, 12, 25), dt.date(2028, 2, 29))],
+                         [TODAY + dt.timedelta(days=21), (TODAY + dt.timedelta(days=22)).replace(year=TODAY.year - 1), dt.date(2025, 12, 25), dt.date(2027, 3, 1)])
+        self.assertEqual(ask_time.around({'day': dt.date(2026, 12, 25)}, UTC, dt.date(2026, 11, 9)), ask_time.around({'day': dt.date(2025, 12, 25)}, UTC, dt.date(2026, 11, 9)))
+
     def test_a_birthday_is_the_last_one_and_the_next_when_it_is_near(self):
         days = lambda month, day: [since[:4] for since, _ in ask_time.around({'day': 'birthday'}, UTC, TODAY, {'month': month, 'day': day})]
         self.assertEqual(days(9, 4), ['2026'])

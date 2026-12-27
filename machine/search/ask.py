@@ -437,7 +437,7 @@ def _scope_lines(scope):
             lines.append('People seldom use the words of the question, so read each for what it means, in any language, with its day and the chat it is in. When one says it, answer '
                          'with it. When none does but one plainly points to it, by what it shows or when it was said, give that as the answer: start with the word for '
                          'Probably in the language of the question and say what it rests on, who shared what and when. Never more exact than that message: a coast is no town. For how or where '
-                         'someone is now, only their latest that fits counts. When nothing points to it, say you do not know, and guess nothing.')
+                         'someone is now, only their latest that fits counts, and a passing remark of days ago says nothing about now. When nothing points to it, say you do not know, and guess nothing.')
         if scope.get('beside'):
             lines.append('Those marked “beside” are not theirs, or only stand there because of the message next to them in the same chat.')
     elif scope.get('named'):
