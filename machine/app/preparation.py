@@ -5,6 +5,7 @@ import contextlib
 import datetime as dt
 import json
 import re
+import shutil
 import sqlite3
 import subprocess
 import threading
@@ -1416,7 +1417,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """Settings, Model: the kinds of work OpenClaw does for now, as they kept failing in our engine (machine/engine/steps_back.py)."""
         if openclaw_off.on(self.config) or not feature_flags.ours_by_default(self.config):return []
         from machine.engine import steps_back
-        with self.store.connect() as db:return steps_back.shown(db,self.config,wall_clock())
+        with self.store.connect() as db:kinds=steps_back.shown(db,self.config,wall_clock())
+        return kinds if kinds and shutil.which(str(self.config.get('openclaw') or 'openclaw')) else []  # gone: nobody to go to (Runner.takes)
 
     def own_model(self, loop, request):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made

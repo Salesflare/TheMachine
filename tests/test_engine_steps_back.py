@@ -216,7 +216,9 @@ class StepsBack(test_own_loop.Base):
         app = runs.app
         self.assertEqual(PreparationApp.stepped_back_view(app), [])
         self.one(runs), self.one(runs)
-        self.assertEqual(PreparationApp.stepped_back_view(app), ['preparation'])
+        for there in ('/x/openclaw', None):
+            with mock.patch('machine.app.preparation.shutil', types.SimpleNamespace(which=lambda name, at=there: at)):
+                self.assertEqual(PreparationApp.stepped_back_view(app), ['preparation'] if there else [])
         app.config['openclaw_off'] = True
         self.assertEqual(PreparationApp.stepped_back_view(app), [])
 
