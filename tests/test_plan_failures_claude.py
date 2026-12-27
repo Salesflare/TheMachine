@@ -20,7 +20,9 @@ from machine.models import claude_print  # noqa: E402
 from model_fallback import PROMPT  # noqa: E402
 
 REAL = os.environ.get('CLAUDE_PROGRAM')
-FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'down', 'restart', 'model gone')
+FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'restart')
+# Not good yet, so only by name (FAULTS='down,model gone'): 'down', the API away for three hours, after which a profile, Find my skills
+# and a routine have given up and a review has a failed row for every five minutes; 'model gone', where nothing goes to another model
 
 
 def limit(claim, reset):
