@@ -156,6 +156,14 @@ def proves(config, engine=None):
             for ref, way in new.items() if (failed := trial.run(config, way, engine))]
 
 
+def prove_claude(config, engine=None):
+    """A Claude plan does its short trial while OpenClaw is still on, so our engine can take work there one kind at a time (trial.py keeps
+    how it went, once for all Claude models). None: nothing to try. Else the code of what failed, or '' when it passed."""
+    from machine.engine import claude_program, route as routes, trial
+    ways = [way for ref in used_models(config) if (way := routes.untried(config, *ref.split('/', 1))) and way.api == claude_program.API]
+    return None if not ways else trial.run(config, ways[0], engine) or ''
+
+
 def on_plan(config):
     """The models work here runs on that go over The Machine's own ChatGPT sign-in, with what each said (own_chatgpt.prove)."""
     said = own_chatgpt.status(config).get('models') or {}
@@ -871,7 +879,8 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
     far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
     never stays without anyone who does it. act=False: only look. force, with 'on': back now, whatever runs. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
     'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting',
-    'chatgpt_ready' (chatgpt_plan.ready), 'chatgpt_answers' (chatgpt_plan.answers), 'chatgpt_failed' (failed_try), 'proof' (it only waits for PROOF)}."""
+    'chatgpt_ready' (chatgpt_plan.ready), 'chatgpt_answers' (chatgpt_plan.answers), 'chatgpt_failed' (failed_try), 'proof' (it only waits for PROOF),
+    'needs' (would_stay, only when it just looks while OpenClaw is on)}."""
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
     config, why, undone_ = onboarding.load(path), [], False
@@ -892,7 +901,15 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
             'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
             'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config),
             'chatgpt_ready': chatgpt_plan.ready(config) and not unanswered(config), 'chatgpt_answers': chatgpt_plan.answers(config),
-            'chatgpt_failed': failed_try(config), 'proof': why == [PROOF]}
+            'chatgpt_failed': failed_try(config), 'proof': why == [PROOF],
+            **({'needs': would_stay(config)} if not act and before == 'on' else {})}
+
+
+def would_stay(config):
+    """Why OpenClaw would stay on if this Machine were told `off` now, apart from what runs at the moment. Only looks: no model is asked."""
+    tools_ = signed_in_there(config)
+    return [*needs(config, busy=False), *(['The owner first signs in to these for The Machine, under Connections, Sign-ins: ' + listed(tools_) + '.'] if tools_ else ()),
+            *([FAMILY] if family_asks(config) else ())]
 
 
 def toward(path, want, run, sleep, wait, force=False):

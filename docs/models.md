@@ -284,7 +284,7 @@ place that is left, with its reason, and a test keeps it complete. Once a day th
 used the day before: `openclaw use day=2026-12-25 total=0`.
 
 **The trial** (`machine/engine/trial.py`) runs when you type `assistant openclaw off`, `lean` or `unused`, and for a model you choose while OpenClaw is
-off. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
+off. With OpenClaw on and `own_loop` too, a Claude plan does it by itself, a minute after a start. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
 model that would be shown pictures (OpenAI's, Claude, and any that `openclaw.json` lists with image input) is shown two of one color each. OpenAI's own address and a Claude plan are asked to look
 on the web once; without that, the trial still passes. With a key it costs a few cents at most. The result is kept per model and address in
 `engine-trials.json` next to the database, without the key or the address.

@@ -621,6 +621,28 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again in a minute; never stops the service
                 LOG.error('recall index error=%s', type(error).__name__)
 
+    def claude_trial_worker(self):
+        """With `own_loop` on and OpenClaw on too, a Claude plan does its short trial here, so our own engine may take the work it is switched on
+        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day."""
+        wait, failed = 60, 0
+        while not self.stop.wait(wait):
+            wait = 300
+            try:
+                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config):
+                    continue
+                from machine import openclaw_switch  # only with the flag, as in recall_worker
+                with self.store.connect() as db:
+                    busy = openclaw_switch.running(db)
+                if busy:
+                    wait = 60
+                    continue
+                code = openclaw_switch.prove_claude(self.config)
+                if code:
+                    wait, failed = 3600 if not failed else 86400, failed + 1
+            except Exception as error:  # noqa: BLE001 - tried again; never stops the service
+                wait = 3600
+                LOG.error('claude trial error=%s', type(error).__name__)
+
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each
         looked up again after three months. A service error waits an hour (a day for that domain)."""

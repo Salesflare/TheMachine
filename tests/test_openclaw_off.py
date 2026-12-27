@@ -777,6 +777,15 @@ class Switch(Here):
         self.assertEqual((found['is'], found['changed'], found['undone'], self.ran), ('on', False, False, []))
         self.assertIn('can’t use', ' '.join(found['why']))
 
+    def test_a_look_says_what_would_keep_it_on_and_changes_nothing(self):
+        found = self.follow('on', act=False)
+        self.assertEqual((found['is'], found['needs'], self.ran), ('on', [], []))
+        with mock.patch.object(openclaw_switch, 'family_asks', return_value=True), mock.patch.object(openclaw_switch, 'signed_in_there', return_value=['Notes']):
+            said = self.follow('on', act=False)['needs']
+        self.assertEqual(said, ['The owner first signs in to these for The Machine, under Connections, Sign-ins: Notes.', openclaw_switch.FAMILY])
+        self.assertNotIn('needs', self.follow('off'))
+        self.assertNotIn('needs', self.follow('off', act=False))
+
     def test_a_moment_without_an_answer_changes_nothing(self):
         self.follow('off')
         with mock.patch.object(openclaw_switch, 'engine', side_effect=[['not now'], []]):
