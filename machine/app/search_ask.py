@@ -24,7 +24,7 @@ import threading
 import time
 
 from machine import feature_flags, kinds as event_kinds
-from machine.search import compare_orders, embeddings, languages, newest
+from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
 import i18n
@@ -689,6 +689,35 @@ class SearchAskApp:
         rows = {r['id']: r for r in self.search_ask_keep(self.store.events(self.search_ask_within(area), event_ids=ids, kinds=list(graph.MESSAGE_KINDS)), area)} if ids else {}
         return [rows[i] for i in ids if i in rows]
 
+    def search_ask_accounts_held(self, rows, area, mine):
+        """The bank accounts in these messages that no answer may pass on (machine/search/changed_accounts.py). What the same party
+        gave before is read from the Graph: their own messages, their organization's, and those of the domain theirs imitates."""
+        accounts, seen = self.search_ask_within(area), {}
+
+        def sender(db, m):
+            """(their id in the Graph or None, what it has of them)"""
+            address = next((a for _, a in graph.addresses(m.get('from'))), '')
+            if address not in seen:
+                node = graph.resolve(db, 'email:' + address) if address else None
+                seen[address] = (node['id'], json.loads(node['info'] or '{}')) if node else (None, {})
+            return seen[address]
+
+        def imitates(m):
+            with self.store.connect() as db:
+                return bool(sender(db, m)[1].get('lookalike'))
+
+        def party(row):
+            with self.store.connect() as db:
+                node, info = sender(db, _meta(row))
+                like = info.get('lookalike') or {}
+                nodes = ask_memory._on(db, [n for n in (node, info.get('org'), like.get('node'), like.get('domain') and 'org:' + like['domain']) if n])
+                found = {i: at for n in nodes[:PEOPLE * 4] for i, at, _ in ask_people.ids(db, n, None, accounts, changed_accounts.READ)}
+                named = sorted(changed_accounts.domain_words(next((a for _, a in graph.addresses(_meta(row).get('from'))), '').rsplit('@', 1)[-1]))
+                others = embeddings.fts_ids(db, accounts, ' '.join(named), FOUND * 2, kinds=list(graph.MESSAGE_KINDS)) if named else []  # who else goes by that name
+            theirs = sorted(found, key=found.get, reverse=True)[:changed_accounts.READ]
+            return self.search_ask_event_rows([*theirs, *(i for i in others if i not in found)], area)
+        return changed_accounts.unconfirmed(rows, _meta, mine, party, imitates, lambda r: shown_body(r['body'] or '')[0])
+
     def search_ask_labeled(self, plan, groups, question, area):
         """A plan whose person is said by what they are to the owner ("my accountant"), with who that is (machine/graph/labels.py):
         'node' for one person, 'nodes' for up to SAME_LABEL of them or for an organization (its people), each {'id', 'name',
@@ -938,7 +967,8 @@ class SearchAskApp:
                                            [r['id'] for r in rows or ()], vector)
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()
-            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
+            held = self.search_ask_accounts_held(rows or [], area, mine)
+            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
         except BaseException as error:
@@ -964,7 +994,8 @@ class SearchAskApp:
                         if more:
                             scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                         rows = more + list(rows or [])
-                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
+                        held = self.search_ask_accounts_held(rows, area, mine)
+                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=True, mine=mine,
                                             memory=kept, kept=tags, before=before, refers=refers)
                         if found:
                             found.pop('short', None)

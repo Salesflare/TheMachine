@@ -235,6 +235,10 @@ window read never pushes the real contact aside once the owner has dealt with th
   and nothing but the owner's own merge makes one person of an address and one at a domain imitating it: not a shared
   name in one message or thread, the same name on another channel, a review's merge, nor a third identity joined to
   both.
+- Ask never passes on a bank account (an IBAN, by its shape) that differs from the one the same party gave before, or that came from a
+  lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
+  reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that
+  names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
 - A prepared email to a lookalike address is checked before it is saved (`lookalike.problems`): a check about their
   message goes to the person at the address on record instead.
 - A to-do about their message says plainly that it isn't who it seems ("This isn't Sam Lee. It came from
