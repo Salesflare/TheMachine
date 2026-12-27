@@ -374,7 +374,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     put in (`memory_use.note`), and the builder logs that once its run is admitted (`memory_use.record`). A new reader
     of memory is a block there, not another call in a builder. `machine/app/senders.py` is the review's `sender`
     block: one line per sender of the claimed batch the Graph knows something specific about.
-  - `machine/app/start_message.py`: a run's start message, put together within the runner's limit: what always goes is
+  - `machine/app/start_message.py`: a run's start message, put together within its limit (`App.start_limit`: in our own engine by the model's window, in OpenClaw 60,000 characters; what had no room is in the service log by name and length): what always goes is
     set aside first, the rest by rank. A new block of a preparation's start is an `add` there, never appended to the
     message. Also the codes of a start that can never go out (`REFUSED`). The rules for the owner's own notes
     (`preparation.note_rules`) are in it only when the to-do has one, and in every chat turn.
