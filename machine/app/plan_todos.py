@@ -130,10 +130,11 @@ def step_of(app, plan, account_id, tz):
 
 
 def gone(app, found, why):
+    reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved')}.get(why) or i18n.t('It is in the calendar already')
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         for suggestion_id in found:
-            app.store.plan_gone(db, suggestion_id, why)
+            app.store.clash_gone(db, suggestion_id, why, kind='plan', reason=reason)
 
 
 def offer(app, plan, row, messages, tz):

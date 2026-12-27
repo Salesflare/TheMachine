@@ -2,7 +2,7 @@
 
 Can the review that already reads a chat also note down what was agreed in it ("Saturday at 2 at ours"), with the right
 day and time, in every language? The field, its rule and what plain code checks are in `machine/meetings/chat_plans.py`
-(flag `chat_plans`, off); `run.py` runs the set. Whoever worded the rule hadn't seen the set.
+(flag `chat_plans`, off); `run.py` runs the set, `second_look.py` asks a second model about what it showed. Whoever worded the rule hadn't seen the set.
 
 ## The held-out set
 
@@ -52,3 +52,50 @@ says that a plan for the owner's child or partner counts (written after round 1'
 - Both rounds of `evals/review-batch` together: 101 of 120 with the field, 210 of 240 without. That is within what
   one run differs from the next, so it doesn't prove harm, nor that there is none.
 - Sol was asked once, with round 1's rule. How often it shows a plan where none was agreed is not measured.
+
+## Later the same day: the rest of Sol, the day read by code, and a second model
+
+**GPT-6.2 Sol, the final rule.** Of the 121 chats without a plan it showed none; of a third of those with one (44, picked at random) all
+44 were right. Its 132 with round 1's rule: 131 right, none wrong. `evals/review-batch`, two rounds, right of 60: with the field 52 and 54,
+without 55, 53, 53 and 54 (106 of 120 against 215 of 240, usefulness 3.92 against 4.03). **Extra input 3.6%, over the 3%.** So Sol meets
+all of the bar but that, and `PASSED` in `machine/app/plan_todos.py` is empty until that is settled.
+
+**The day read by code** (`machine/app/plan_days.py`), over the kept output, no new call. A plan shows only when the messages' own words
+allow the model's day.
+
+| Luna | Right, of those shown | Wrong day | Found | Own message | Lowest language, under the average |
+|---|---|---|---|---|---|
+| Round 1 | 124 of 124 | 0 | 124 of 132 (94%) | 91 of 99 | 11 points (German, Spanish) |
+| Round 2 | 128 of 128 | 0 | 128 of 132 (97%) | 95 of 99 | 5 points |
+
+It was written after the wrong days were known, and one bug it showed ("dinsdag 10u" taken for the 10th) was found on this set, so these
+figures are not blind.
+
+**Two steps: GPT-6 Luna proposes, GPT-6.1 Terra looks again** (`second_look.py`). Terra gets just that chat, never Luna's answer. Two ways:
+the *strict* one takes the plans of Luna's round 2 and shows one only where Terra gives the same day and time; in the *loose* one Luna only
+names the chats that may hold a plan (`run.py --loose`), and Terra decides.
+
+| 253 chats, 132 with a plan | Shown | Right | Wrong | Found | Terra, per shown plan |
+|---|---|---|---|---|---|
+| Luna alone, round 2 | 132 | 127 | 5 | 96% | |
+| Luna and code | 128 | 128 | 0 | 97% | |
+| Strict, Terra's first prompt | 117 | 116 | 1 | 88% | $0.0005 |
+| Strict, second prompt | 126 | 126 | 0 | 95% | $0.0005 |
+| Loose, Luna at low effort | 137 | 131 | 6 | 99% | $0.0005 |
+| Loose at low, and code | 131 | 131 | 0 | 99% | $0.0006 |
+| Loose, Luna at no effort | 135 | 124 | 11 | 94% | $0.0006 |
+| Loose at none, and code | 124 | 124 | 0 | 94% | $0.0006 |
+
+- **What Terra stops (strict).** First prompt: 4 of Luna's 5 wrong ones, and 11 of its 127 right ones. Ten of those 11 are "tomorrow" just after midnight,
+  which its prompt said nothing about while Luna's rule does. With that one sentence: all 5 wrong ones, and 1 right one (a "next Friday" that may be
+  either). So give the second model every rule of the first, or they disagree about the rule and not the chat.
+- **Only the loose way finds more:** a check can't add what the first step left out.
+- **What the loose way needs.** All of its wrong ones are a group in which others agreed and the owner said nothing. "The owner wrote in it"
+  is a fact, so code checks it, not a model.
+- **What it doesn't show.** Luna's strict step proposed nothing where nothing was agreed, so there Terra's yes or no was never tested. In the loose one it was: Luna
+  passed on 46 (none) and 30 (low) chats without a plan, and Terra refused 35 and 24.
+- **What it costs in real life.** Terra is paid per chat passed on, about $0.0005 each. Here over half of the chats hold a plan; where one in twenty does
+  and Luna passes on two for each, a shown plan costs twice as much. Luna's own part is small: 5.3% more input with the full field on these chats, 1.4% for the loose one.
+- **Effort.** Included AI runs Luna at no effort (`EFFORT` in `evals/own-loop/relay.py`), and every Luna figure above but the two "none" rows is at low.
+  At none it left out 8 plans, three of them German (75% found, 19 points under the average, so not within the bar).
+- The loose step's effect on `evals/review-batch` is not measured.

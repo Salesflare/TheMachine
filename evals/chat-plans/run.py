@@ -8,6 +8,7 @@ review a few minutes after them would read them. The bar is in README.md.
 import argparse
 import collections
 import datetime as dt
+import functools
 import hashlib
 import importlib.util
 import json
@@ -15,44 +16,46 @@ import os
 import random
 import sys
 import tempfile
-import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
-PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.2-sol': (2, 10)}  # dollars per million tokens at list price, in and out; cached input counted in full
+PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'gpt-6.2-sol': (2, 10)}  # dollars per million tokens at list price, in and out; cached input counted in full
 ZONE = ZoneInfo('Europe/Brussels')
 OWNER = {'name': 'Sam Rivers', 'email': 'sam@rivers.example', 'company': 'Rivers Studio', 'role': 'Runs a small design studio'}
+
+
+# --loose: the first of two steps only names the chats another model should look at (second_look.py --loose)
+LOOSE = ('"plans": [{"event_id": id}],',
+         'Plans: when a chat might settle that the owner and someone else will do something together or be somewhere on a particular day, add its latest message to `plans`. '
+         'Only a first pick, someone else decides: when in doubt, add it. A plan makes no to-do and changes no other key.')
 
 
 def moment(text):
     return dt.datetime.fromisoformat(text).replace(tzinfo=ZONE)
 
 
+@functools.lru_cache(1)
+def review_eval():
+    """evals/review-batch/run.py, whose Machine and call to the model this shares."""
+    spec = importlib.util.spec_from_file_location('review_batch_eval', HERE.parent / 'review-batch' / 'run.py')
+    review = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(review)
+    return review
+
+
 class Spend:
     """Tokens and list-price dollars of every run that names this file; no call starts past the cap."""
 
-    def __init__(self, path, cap):
-        self.path, self.cap = Path(path), cap
+    def __init__(self, path, cap, effort='low'):
+        self.path, self.cap, self.effort = Path(path), cap, effort
         self.kept = json.loads(self.path.read_text()) if self.path.exists() else {'dollars': 0, 'by': {}}
 
     def call(self, prompt, model, what):
         if self.kept['dollars'] >= self.cap:
             raise SystemExit(f"stopped at the cap: ${self.kept['dollars']:.3f}")
-        body = {'model': model, 'input': prompt, 'reasoning': {'effort': 'low'}, 'max_output_tokens': 8000}
-        for attempt in range(6):
-            try:
-                request = urllib.request.Request(os.environ['OPENAI_BASE_URL'].rstrip('/') + '/responses', json.dumps(body).encode(),
-                                                 {'Authorization': os.environ['OPENAI_API_KEY'], 'Content-Type': 'application/json'})
-                with urllib.request.urlopen(request, timeout=300) as r:
-                    reply = json.load(r)
-                break
-            except (OSError, ValueError) as error:
-                if attempt == 5 or isinstance(error, urllib.error.HTTPError) and error.code == 400:
-                    raise
-                time.sleep(2 ** attempt)
+        body = {'model': model, 'input': prompt, 'reasoning': {'effort': self.effort}, 'max_output_tokens': 8000}
+        reply = review_eval().post(os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY'], body)
         use = reply.get('usage') or {}
         tokens = use.get('input_tokens', 0), use.get('output_tokens', 0)
         row = self.kept['by'].setdefault(f'{what} {model}', [0, 0, 0])
@@ -133,6 +136,8 @@ def main():
     p.add_argument('--with-plan', action='store_true')
     p.add_argument('--without-plan', action='store_true')
     p.add_argument('--sample', type=int, default=0, help='only so many of those chats, the same ones each time')
+    p.add_argument('--loose', action='store_true')
+    p.add_argument('--effort', default='low')
     p.add_argument('--groups', type=int, default=0, help='only the first so many calls, to see what one costs')
     a = p.parse_args()
     raw = (HERE / 'held-out/cases.json').read_bytes()
@@ -150,12 +155,13 @@ def main():
     if a.groups:
         groups = groups[:a.groups]
         cases = [c for g in groups for c in g]
-    spec = importlib.util.spec_from_file_location('review_batch_eval', HERE.parent / 'review-batch' / 'run.py')
-    review = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(review)
+    review = review_eval()
     app = review.load_app()
     app.set_timezone(ZONE.key)
-    spend, report = Spend(a.spend, a.cap), {}
+    spend, report = Spend(a.spend, a.cap, a.effort), {}
+    if a.loose:
+        from machine.meetings import chat_plans
+        chat_plans.FIELD, chat_plans.RULE = LOOSE
     for arm in a.arms.split(','):
         got, left, lost = {}, 0, []
         for group in groups:
