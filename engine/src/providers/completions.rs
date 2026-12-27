@@ -347,6 +347,9 @@ impl Reader for Answer {
         }
         let mut choice = event["choices"].get_mut(0).map(Value::take).unwrap_or_default(); // the counts come without one
         let mut delta = choice["delta"].take();
+        if delta.is_object() && choice["finish_reason"] != "error" {
+            hear(Event::Began);
+        }
         for piece in delta["reasoning_details"].as_array_mut().into_iter().flatten() {
             self.detail(piece.take());
         }
