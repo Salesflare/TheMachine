@@ -558,7 +558,7 @@ def past_timing(text, current):
 
 def all_dates_over(text, current):
     """Every day the text names is already over: the show it rests on is over, the deadline gone."""
-    named = [d for d in (_nearest(m, day, current) for kind, m, day in dates_in(text) if kind == 'md') if d]
+    named = [d for d in (_nearest(*given[1:], current) for given in dates_in(text) if given[0] == 'md') if d]  # a weekday gives no date
     return bool(named) and max(named) < current.date()
 
 

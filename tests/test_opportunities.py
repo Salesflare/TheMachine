@@ -388,6 +388,8 @@ class Opportunities(unittest.TestCase):
         self.assertTrue(opportunities.all_dates_over('the show on October 24', NOW))
         self.assertFalse(opportunities.all_dates_over('the show on October 24, the next on November 20', NOW))
         self.assertFalse(opportunities.all_dates_over('no date at all', NOW))
+        self.assertFalse(opportunities.all_dates_over('ask them before Friday', NOW))
+        self.assertTrue(opportunities.all_dates_over('the show on Saturday October 24', NOW))
         a2, b2 = self.boxes()
         self.verdict = lambda events, sample: self.proposal(a2, b2, title='Switch mailer boxes to Birch by December 1') if a2 in events else None
         self.assertEqual(0, self.run_once()[0])
