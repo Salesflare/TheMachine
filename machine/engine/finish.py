@@ -26,6 +26,20 @@ def action(arguments):
         return None
 
 
+def waits(arguments, output):
+    """Whether this save leaves the owner something to do, perhaps on a page the run has open (its tabs stay). None: not a save."""
+    try:
+        asked, answer = json.loads(arguments or '{}'), json.loads(output)
+        args = asked.get('args') or {}
+        if asked.get('action') not in ('prepare', 'preparation_blocked') or answer.get('error'):
+            return None
+        steps = args.get('next_actions') or [args.get('next_action')]
+        return (asked['action'] == 'preparation_blocked' or args.get('outcome') in ('your_step', 'needs_you')
+                or any(isinstance(s, dict) and s.get('kind') == 'finish' for s in steps))
+    except (ValueError, AttributeError, TypeError):
+        return None
+
+
 def left_open(kind, db, job):
     """What a run that stopped is told when its kind must end with a save and it hasn't: the claim and its signals still open.
     Empty when nothing is, also when it never claimed any. A to-do's run: that nothing is saved, by the app's own test."""

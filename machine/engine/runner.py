@@ -84,7 +84,7 @@ class Run:
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.telling, self.told_now, self.hears = threading.RLock(), {}, False  # the owner's messages it was told while it worked and hasn't read: id -> words
-        self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
+        self.closing, self.closed, self.blocked, self.waits = threading.Lock(), False, False, False  # waits: its result leaves the owner a step (finish.waits); blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.spent = False  # it used what its kind may (Kind.tokens): it only saves now
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
@@ -625,6 +625,7 @@ class Runner:
         end = run.handed or finish.ends(run.kind, said['arguments'], output)
         if self.used_up(run):  # what it saved stays; the rest is for a next run
             end = True
+        run.waits = run.waits if (waits := finish.waits(said['arguments'], output)) is None else waits
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         if self.stopped_by_owner(run):

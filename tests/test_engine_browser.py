@@ -25,7 +25,7 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine import browser_person  # noqa: E402
-from machine.engine import gateway_ask, tools  # noqa: E402
+from machine.engine import finish, gateway_ask, tools  # noqa: E402
 from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
@@ -673,6 +673,93 @@ class Pages(unittest.TestCase):
         left = self.left(self.origin + '/plain')
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
+
+    def tabs_left(self):
+        """The paths of our pages that are open, once Chrome has closed what it was told to."""
+        time.sleep(0.5)
+        return sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+
+    def worked(self, *paths, text=None):
+        """Each of these open in a tab of its own, with something done in it. text: typed there, and still there."""
+        for path in paths:
+            self.open(path)
+            self.act('type', ref=self.ref_here('"Full name"'), text=text) if text else self.act('evaluate', fn='() => 1')
+
+    def ref_here(self, words):
+        return next(found[1] for line in self.b.tab.lines if (found := re.search(r'\[(e\d+) [^\[]*?' + re.escape(words), line)))
+
+    def test_a_run_that_ended_well_leaves_one_tab_it_worked_in(self):
+        self.worked('/plain?1', '/plain?2', '/next?3')
+        self.do('open', url=self.origin + '/next?kept', keep=True)
+        self.b.over(well=True)
+        self.assertEqual(['/next?3', '/next?kept'], self.tabs_left())
+
+    def test_never_two_tabs_on_one_address(self):
+        for how in ({'well': True}, {}, {'keep': True}):
+            with self.subTest(how):
+                self.worked('/plain', '/plain', '/plain')
+                last = self.b.tab.target
+                self.b.over(**how)
+                self.assertEqual(['/plain'], self.tabs_left())
+                self.assertIn(last, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+                browser_start.browser_cdp._http(self.place.base, '/json/close/' + last, timeout=5)
+                self.b = self.browser()
+
+    def test_what_is_typed_and_not_sent_is_never_closed(self):
+        self.worked('/form', '/form', text='Ada')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/form', '/form', '/plain'], self.tabs_left())
+
+    def test_what_the_owner_typed_stays_too(self):
+        self.open('/form?theirs')
+        ref = self.ref_here('"Full name"')
+        self.b.chrome.write(self.b.tab, int(ref[1:]), 'Ada')  # as their keys come in: the run did nothing here
+        self.assertFalse(self.b.tab.acted)
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/form?theirs', '/plain'], self.tabs_left())
+
+    def test_a_field_the_page_took_away_was_sent(self):
+        self.worked('/form?sent', text='Ada')
+        self.act('evaluate', fn='() => document.querySelector("form").remove()')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/plain'], self.tabs_left())
+
+    def test_a_sign_in_that_waits_stays(self):
+        self.worked('/plain?in')
+        self.act('evaluate', fn='() => { document.body.innerHTML = "<input type=password aria-label=Password>" }')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/plain', '/plain?in'], self.tabs_left())
+
+    def test_a_tab_of_an_earlier_run_is_never_closed(self):
+        self.worked('/plain')
+        left = self.b.tab.target
+        self.b.over(well=True)
+        self.b = self.browser(known=lambda: {left})
+        self.do('snapshot', targetId=left)
+        self.act('evaluate', fn='() => 1')
+        self.worked('/plain', '/next')
+        self.b.over(well=True)
+        self.assertEqual(['/next', '/plain'], self.tabs_left())
+        self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+
+    def test_what_a_run_ended_on_decides_what_stays(self):
+        for done, waits, blocked, says in (('ok', False, False, (False, True)), ('ok', True, False, (False, False)), ('lost', False, False, (False, False)), ('ok', True, True, (True, False))):
+            with self.subTest(done=done, waits=waits), mock.patch.object(browser.Browser, 'over') as over:
+                browser.over(SimpleNamespace(browser=self.b, stopped=False, done={'status': done}, waits=waits), blocked).join(5)
+                self.assertEqual(says, over.call_args[0])
+
+    def test_a_save_says_whether_it_leaves_the_owner_a_step(self):
+        for action, args, waits in (('prepare', {'outcome': 'done'}, False), ('prepare', {'outcome': 'your_step', 'step': 'pay'}, True), ('prepare', {'outcome': 'needs_you'}, True),
+                                    ('prepare', {'outcome': 'done', 'next_actions': [{'kind': 'finish'}]}, True), ('prepare', {'outcome': 'done', 'next_action': {'kind': 'finish'}}, True),
+                                    ('prepare', {'outcome': 'done', 'next_actions': [{'kind': 'email'}]}, False), ('preparation_blocked', {}, True), ('events', {}, None)):
+            with self.subTest(action=action, args=args):
+                self.assertIs(waits, finish.waits(json.dumps({'action': action, 'args': args}), '{"status": "prepared"}'))
+        self.assertIsNone(finish.waits('{"action": "prepare", "args": {"outcome": "needs_you"}}', '{"error": "no"}'))
+        self.assertIsNone(finish.waits('not json', '{}'))
 
     def run_of(self, kind='preparation', **more):
         self.asked = []
