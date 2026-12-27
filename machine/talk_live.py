@@ -1843,6 +1843,7 @@ class Talk:
             if found and moved:
                 self.moved.add(talk_id)
         if found:
+            LOG.info('talk live end via=%s surface=%s seconds=%d', found.get('via'), found.get('surface') or 'page', self.clock() - found['started'])
             why = found['held'].why() if closed and hasattr(found['held'], 'why') else None
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)
