@@ -8,6 +8,7 @@ from machine.sending import github_route
 from machine.sending import doc_writes
 from machine.sending import drive_writes
 from machine.sending import linear_writes
+from machine.sending import old_step
 import email.policy
 import portable
 import datetime
@@ -702,7 +703,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     elif value.get('kind') == 'finish':
         # Everything up to the final click is done; the owner confirms that click. Its run
         # repeats the step from these instructions, since a tab or session may have expired.
-        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login','ref'}, 'final step')
+        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login','ref','on_site'}, 'final step')
         if not value.get('label'):
             raise OwnerError('A final step needs a label, the exact instructions and a preview of what goes out')
         if value['label'].split()[0] not in FINISH_VERBS:
@@ -734,7 +735,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         # exactly those bytes on the card and Confirm uploads exactly them.
         if 'attachments' in value:result['attachments']=store_attachments(value['attachments'],config)
         # A step on GitHub: the service picks how it runs (gh, a GitHub MCP server, else the browser), the to-do shows it.
-        result=github_route.route(result,config)
+        result=old_step.mark(github_route.route(result,config),config)
     elif value.get('kind') == 'email_demo':
         if set(value)-{'kind','label','subject','body'} or value.get('label','Send')!='Send':
             raise OwnerError('The Send demo is preview-only with fixed fictional addresses')

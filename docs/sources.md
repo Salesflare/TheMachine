@@ -594,6 +594,8 @@ Every connection brings in signals; one that can send, reply, change events, wor
 - **Once:** a new event is looked up first, by this approval's own id and by title, time and guests; guests that are on it already aren't invited again. One with only some of the guests is never made a second time: the to-do offers to add the others to it. When it can't look, nothing goes out. The other guests keep their answers.
 - **Outlook:** its sign-in only reads calendars (`Calendars.Read`), so a to-do offers no change there.
 
+**A last step on Google Calendar's own site, saved before** (`machine/sending/old_step.py`): when its run starts and the owner's own calendar can be written, it isn't clicked in the browser. The to-do is prepared again as calendar steps, and the owner approves those as shown: the old approval was for words, not for these events. A step saved since then stays on the site, for what a calendar step can't do.
+
 **A run may still make such a change itself**, as before: what the to-do or the owner asks for, it does with `gog` when it has that command with a sign-in (PREPARATION.md). The next action is for a change the run came up with, and for a Google Docs connection without `gog`.
 
 ### Sheet and Slides edits
