@@ -160,7 +160,6 @@ class CatalogTest(unittest.TestCase):
             'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.',
             # a to-do's run that didn't start, on an owner's own computer: what is out of date is their OpenClaw (start_message.REFUSED_REASON)
             'Your OpenClaw can’t leave its connection to The Machine out of this work. Update OpenClaw, then tap Try again.',
-            'OpenClaw refused to switch off its tool server for The Machine itself for this run, so nothing was sent to the AI.',
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
             'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is
