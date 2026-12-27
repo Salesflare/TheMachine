@@ -153,7 +153,7 @@ class Named(Base):
 
     def test_our_own_engine_says_why_in_the_same_words(self):
         for error, reason in (('auth_failed', 'auth_failed'), ('no_model', 'model_unavailable'), ('not_eligible', 'not_eligible'), ('provider_error', 'provider_error'), ('refused', None)):
-            run = SimpleNamespace(done={'status': 'error', 'error': error}, kind=SimpleNamespace(name='review'), background=True)
+            run = SimpleNamespace(done={'status': 'error', 'error': error}, kind=SimpleNamespace(name='review'), background=True, way=None)
             me = SimpleNamespace(found=lambda job, run=run: run, app=self.app)
             self.assertEqual(engine_runner.Runner.status(me, {'job_id': 'j'}).get('reason'), reason, error)
         self.assertLessEqual(set(engine_runner.WHY.values()), preparation_state.REVIEW_REASONS)
