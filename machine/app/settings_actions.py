@@ -8,6 +8,7 @@ import time
 
 from machine.runs import activity
 from machine.runs import activity_log
+from machine.runs import todo_worth
 import agent_jobs
 from machine.sources import enrichment
 from machine import error_feed
@@ -70,6 +71,13 @@ def activity_report(db, timezone=None, current=None):
     return {**activity.report(db, tz, current), 'load': load_speed.report(db, activity.local(current, tz).date().isoformat()),
             'work': work_report.report(db, current), 'todo_runs': run_counts.report(db, tz, current),
             'speed': speed_days.report(db, current), 'review_missed': review_missed.counted(db)}
+
+
+def todo_worth_report(db, timezone=None, current=None):
+    """Per week, how many to-dos were made, worth it and dismissed, by where they came from and what made them: counts only
+    (machine/runs/todo_worth.py). Apart from activity_report: a hosted Machine's agent asks for it only once the control plane says so.
+    `db`: a plain sqlite3 connection to the events database."""
+    return todo_worth.report(db, zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz(), current or now())
 
 
 class SettingsActionsApp:
