@@ -1900,15 +1900,15 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
             out['cards'] += [dict(r) for r in db.execute(
                 f"SELECT id,title,status,due FROM suggestions WHERE status IN ({marks}) AND id IS NOT ? AND id IN ({','.join('?' * len(mine)) or 'NULL'}) "
                 "ORDER BY coalesce(due,created_at)", (*OPEN_CARD, skip_card, *mine)) if r['id'] not in have][:max(0, limit - len(out['cards']))]
-        marks = ','.join('?' for _ in ids)
+        them = json.dumps(list(ids))
         out['known'] = [{'id': r['id'], 'text': r['text'], **({'part': r['part']} if r['part'] else {}), **({'fact_kind': r['fact_kind']} if r['fact_kind'] else {}),
                          **({'valid_until': r['valid_until']} if r['valid_until'] else {}), **{k: r[k] for k in ('source', 'quote') if r[k]}}
                         for r in db.execute(
-            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,coalesce((SELECT max(a.part) FROM fact_about a WHERE a.fact_id=f.id AND a.node_id IN ({marks})),CASE WHEN f.scope LIKE 'with:%' THEN 'rule' END) AS part,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
+            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,coalesce((SELECT max(a.part) FROM fact_about a WHERE a.fact_id=f.id AND a.node_id IN (SELECT value FROM json_each(?))),CASE WHEN f.scope LIKE 'with:%' THEN 'rule' END) AS part,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
             "AND (f.valid_until IS NULL OR f.valid_until>=?) "
-            f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'')<>'once' AND a.node_id IN ({marks})) "
-            f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN ({marks})) "
-            "ORDER BY f.created_at DESC LIMIT ?", (*ids, timeutil.clock().date().isoformat(), *ids, *ids, known or limit))]
+            "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'')<>'once' AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.clock().date().isoformat(), them, them, known or limit))]
     except sqlite3.OperationalError:
         pass  # a bare graph without the assistant's tables
     return {k: v if k == 'known' else v[:limit] for k, v in out.items() if v}  # known stops at its own count
