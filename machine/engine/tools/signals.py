@@ -48,6 +48,41 @@ PAGE_ARGS = frozenset(('account_ids', 'query', 'semantic', 'event_ids', 'event_i
                        'person', 'sent_by', 'channel', 'words', 'order', 'area', 'same_conversation_as'))
 
 
+OPTIONS = ('order', 'channel', 'kinds', 'sent_by', 'limit', 'after', 'before')  # that only narrow or order what a lookup finds
+
+
+def page_look(run, action, sent):
+    """A page's lookup. An option that can't be read is left out, not the whole search, and the answer names it. Words that no message has all
+    of (a list of other words for the same) are looked for by any of them."""
+    sent, ignored = {k: ' '.join(map(str, v)) if k in ('query', 'words') and isinstance(v, list) else v for k, v in sent.items()}, []
+    while True:
+        try:
+            answer = run.act(action, sent)
+            break
+        except ValueError as error:
+            name = (str(error).split() or [''])[0].rstrip(':')
+            if name not in OPTIONS or name not in sent:
+                raise
+            ignored.append(name)
+            sent = {k: v for k, v in sent.items() if k != name}
+    words = str(sent.get('words') or '').strip()
+    if action == 'filter_messages' and len(words.split()) > 1 and isinstance(answer, dict) and not answer.get('messages'):
+        if any(sent.get(k) for k in ('person', 'sent_by', 'after', 'before', 'channel', 'same_conversation_as')):
+            return {**answer, 'note': 'No message here has all of these words. Give one or two, or none.'}
+        answer = run.act('events', {k: v for k, v in sent.items() if k in ('account_ids', '_page_run', '_review_read')} | {'query': words, 'semantic': True, 'limit': 12})
+    return {**answer, 'not_used': ignored} if ignored and isinstance(answer, dict) else answer
+
+
+def page_read(run, action, answer):
+    """Kept for the line under a page's table (page_save): which messages the run was given, and whether its last list had more."""
+    if not isinstance(answer, dict):
+        return
+    rows = [r for k in ('events', 'messages') if isinstance(answer.get(k), list) for r in answer[k]]
+    run.page_ids = getattr(run, 'page_ids', set()) | {r['id'] for r in rows if isinstance(r, dict) and type(r.get('id')) is int}
+    if action == 'filter_messages':
+        run.page_more = bool(answer.get('more'))
+
+
 # Lookups at once, of all runs together: a model can ask for dozens in one answer, and each reads the database
 _lookups = threading.BoundedSemaphore(8)
 
@@ -122,4 +157,7 @@ def do(run, name, params):
     if run.kind.name == 'page':
         run.act('page_doing', sent)  # the line on the page that says what happens now
     with run_stamp.bound(sent), _lookups if looks(run.kind.name, {'action': action}) else contextlib.nullcontext():
-        return json.dumps(run.act(action, sent), ensure_ascii=False, separators=(',', ':'), default=str)
+        answer = page_look(run, action, sent) if run.kind.name == 'page' else run.act(action, sent)
+        if run.kind.name == 'page':
+            page_read(run, action, answer)
+        return json.dumps(answer, ensure_ascii=False, separators=(',', ':'), default=str)

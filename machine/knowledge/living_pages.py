@@ -403,8 +403,13 @@ def evidence(app, block, near=()):
                 once.setdefault((r['account_id'], r['title'], r['body'], str(r['metadata'].get('from') or r['metadata'].get('sender_display'))), r)
         rows = list(once.values())
         rows = rows[:MESSAGES] + [r for r in rows[MESSAGES:] if r['id'] in coming][:20]
-    messages = [dict(id=r['id'], kind=r['kind'], sender=sender(r), date=when(r), title=r['title'][:120], body=passages.excerpt(r['body'], ' '.join([block['find'], *block['terms']]), 120 if r['id'] in coming else 600)) for r in rows]
+    messages = [brief(r, block, 120 if r['id'] in coming else 600) for r in rows]
     return messages, hashlib.sha256(json.dumps(sorted((r['id'], r['version']) for r in rows)).encode()).hexdigest()[:16]
+
+
+def brief(row, block, most=600):
+    """A message as a model gets it to fill a table from."""
+    return dict(id=row['id'], kind=row['kind'], sender=sender(row), date=when(row), title=row['title'][:120], body=passages.excerpt(row['body'], ' '.join([block['find'], *block['terms']]), most))
 
 
 def sender(row):
@@ -462,7 +467,7 @@ def look_up(app, run, op, before=None, known=(), near=True):
     for row in got['rows'] if isinstance(got.get('rows'), list) else ():
         if isinstance(row, list) and len(row) == len(columns) and str(row[0] or '').strip():
             cells = ['' if c is None else ' '.join(str(c).split())[:300] for c in row]
-            cells = ['' if page_work.not_said(c, there) else c for c in cells]  # a number, date or time none of them has isn't shown
+            cells = ['' if page_work.not_said(c, there, own=True) else c for c in cells]  # a number, date or time none of them has isn't shown
             if cells[0] and cells not in rows:
                 rows.append(cells)
     rests = [i for i in got['sources'] if i in seen][:8] if isinstance(got.get('sources'), list) else []
@@ -472,7 +477,7 @@ def look_up(app, run, op, before=None, known=(), near=True):
         known |= shape.name_words([m['body'] for m in messages], [m['sender'].split('<')[0] for m in messages])
         columns = [shape.sentence(c, block.get('language', ''), known) for c in columns]
     title = (before or {}).get('title') or ' '.join(str(op.get('title') or got.get('title') or block['find']).split())[:100]
-    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests,
+    return dict(block, title=title if before else shape.sentence(title, block.get('language', ''), known), columns=columns, rows=rows[:16], sources=rests, read=page_work.read_of(there),
                 mark=evidence(app, dict(block, sources=rests))[1], at=timeutil.now())
 
 

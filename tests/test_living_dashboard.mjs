@@ -129,7 +129,8 @@ try{
    [work('waiting',{why:'limit',until:Date.now()/1000+3600}),'Your AI is at its limit. Goes on after','limit']]){made.work=w;await page.reload();await note.filter({hasText:text}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('work-'+name)}
   await page.goto(base+'#pages');await page.locator('.pg-list').getByText('Being made').waitFor();await shot('list-making');
   made.work=work('running');await page.goto(base+'#pages/2');await page.locator('.pg-soon').waitFor();made.work=null;made.blocks[0]={...table,missing:'the first plan'};made.blocks[1]={...soon('b2','Complaints'),wait:null,missing:'customers who complained'};
-  await note.filter({hasText:'The page is ready'}).waitFor({timeout:8000});await card('b1').getByText('Not found: the first plan').waitFor();await card('b2').getByText('Nothing was found about “customers who complained”.').waitFor();await shot('missing');
+  await note.filter({hasText:'The page is ready'}).waitFor({timeout:8000});await card('b1').getByText('Not found: the first plan').waitFor();await card('b2').getByText('Nothing was found about “customers who complained”.').waitFor();await shot('missing');const year=new Date().getFullYear(),read={n:14,first:year+'-03',last:year+'-12',other:false};made.blocks[0]={...table,unsure:true,read};made.blocks[1]={...made.blocks[1],read:{n:1,first:year-1+'-11',last:year-1+'-11',other:false}};
+  await page.reload();await card('b1').getByText('There may be more than this.').waitFor();await card('b1').getByText('From 14 messages, March to December.').waitFor();await card('b2').getByText(`Looked in 1 message, November ${year-1}.`).waitFor();await shot('unsure');
   await card('b2').getByRole('button',{name:'Look again'}).click();await page.waitForFunction(()=>pagesShown.work);assert.equal(posts.at(-1).op==='go'||posts.some(a=>a.op==='go'),true);
   await context.close()}
  assert.deepEqual(errors,[]);

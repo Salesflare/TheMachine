@@ -15,14 +15,19 @@ import logging
 import re
 import threading
 import uuid
+from email.utils import parseaddr
 
 import timeutil
 from machine import kinds
 from machine import said_dates
 from machine.knowledge import living_pages, note_pages
 from machine.knowledge import page_shape as shape
+from machine.people.follow_ups import READ_CHANNELS
+from machine.routines import triggers as routine_triggers
+from machine.search import newest
 from machine.store import events as event_store
 from machine.store import steering
+from machine.store.review import own_message
 
 LOG = logging.getLogger('personal-assistant')
 _steps = threading.Lock()
@@ -33,6 +38,8 @@ TRIES = 3     # starts of the same work that failed on the way
 NO_FURTHER = ('runtime_timeout', 'runtime_aborted', 'review_not_finished')  # it had its time and chance: the owner says whether it goes on
 AGAIN = 60    # seconds before the next of them
 OLD = 86_400  # a table is read again when its page is opened and it is older
+CLOSEST = 6   # messages whose conversations and senders are looked at too (around)
+SENDER_DAYS = 400
 ROWS, RESTS = 30, 5  # of a table, and the messages kept with each row
 GONE = 'This page’s work is over. End this turn.'
 SAVE_NOW = 'You have read enough for this page. Save now what you have, and say in missing what you could not find.'
@@ -83,7 +90,7 @@ def pending(app, op, near=True, service=None, new=True):
                 **({'language': shape.line(op['language'], 30)} if isinstance(op.get('language'), str) and op['language'].strip() else {}))
 
 
-EMPTY = dict(columns=[], rows=[], sources=[], mark='', at='')
+EMPTY = dict(columns=[], rows=[], sources=[], mark='', at='', unsure=False, read=None)
 
 
 # --- started, told more, stopped, gone on with --------------------------------------------------------------------------------
@@ -344,6 +351,7 @@ def by_hand(app, page):
                 return
             if found:
                 here.pop('rests', None)
+                here.pop('unsure', None)
                 here.update({k: v for k, v in found.items() if k != 'title'})
                 filled(page, here, found['title'])
             elif here.get('wait') == 'again':
@@ -371,16 +379,24 @@ def filled(page, block, title):
     if block.pop('called', None) == block['title']:  # unless the owner named it since
         block['title'] = title
     block.update(wait=None, looked=None)
+    block.pop('given', None)
     block.pop('was', None)
     instead = block.pop('instead', None) or ()
     page['blocks'] = [b for b in page['blocks'] if b['key'] not in instead]
 
 
-def nothing(block, missing):
+def read_of(rows):
+    """What a table rests on, for the line under it: how many messages were read for it, and from which month to which. Counted here, never
+    by a model. other: notes or meetings are among them."""
+    days = sorted(local(r).date().isoformat()[:7] for r in rows)
+    return dict(n=len(days), first=days[0], last=days[-1], other=any(r['kind'] not in READ_CHANNELS for r in rows)) if days else None
+
+
+def nothing(block, missing, read=None):
     """Nothing was found for this block: it says so. One that showed something else before shows that again; what it was to come in place of stays."""
     was = block.pop('was', None)
     block.pop('instead', None)
-    block.update(was if was and block.get('rows') else EMPTY, wait=None, missing=missing)
+    block.update(was if was and block.get('rows') else dict(EMPTY, read=read), wait=None, missing=missing)
 
 
 # --- what a run is told ---------------------------------------------------------------------------------------------------------
@@ -391,15 +407,44 @@ def asks(block):
                                   language=block.get('language'), columns=block.get('columns') if block['wait'] == 'again' else None).items() if v}
 
 
+def around(app, block, messages, most):
+    """The second look, in plain code and in no language: what else is in the conversations of the messages that fit best, and what else the
+    same people sent. An answer rarely repeats the subject, and the next booking or invoice can be in another language."""
+    have, found = {m['id'] for m in messages}, []
+    with app.store.connect() as db:
+        rows = visible(app, db, [m['id'] for m in messages[:CLOSEST]])
+        since, asked = (timeutil.clock() - dt.timedelta(days=SENDER_DAYS)).isoformat(), set()
+        for row in (rows[m['id']] for m in messages[:CLOSEST] if m['id'] in rows):
+            beside = [i for side in ('after', 'before') for i in event_store.conversation_ids(db, row, '0000', '9999', 6, side=side)]
+            beside = {i: r for i, r in visible(app, db, beside).items() if routine_triggers.thread_key(r) == routine_triggers.thread_key(row)}  # a channel holds many
+            address = parseaddr(str((row['metadata'] or {}).get('from') or ''))[1].casefold()
+            who = (row['account_id'], row['kind'], address)
+            theirs = '@' in address and who not in asked and not own_message(row, app.store.owner_user_ids)  # to or from the owner is nearly everything
+            asked.add(who)
+            found.append([*sorted(beside, key=lambda i: abs(local(beside[i]) - local(row)))[:4], *(newest.first_ids(db, [row['account_id']], [row['kind']], 4, after=since, who=address) if theirs else ())])
+        order = [i for i in dict.fromkeys(i for at in range(8) for ids in found for i in ids[at:at + 1]) if i not in have][:2 * most]  # of each a few
+        more = visible(app, db, order)
+    return [living_pages.brief(more[i], block) for i in order if i in more][:most]
+
+
 def start(app, page):
     """What a run begins with: the owner's words, the tables to fill, and for each the messages plain code finds for it, so most
     pages need no search at all."""
-    blocks, given = waits(page), {}
+    blocks, given, ids = waits(page), {}, {}
     for block in blocks[:4]:
         near = living_pages.by_meaning(app, block) if block.get('near', True) else ()
         messages, _ = living_pages.evidence(app, block, near)
-        for m in messages[:24 // min(len(blocks), 4)]:
-            given[m['id']] = m
+        most = 24 // min(len(blocks), 4)
+        ids[block['key']] = []
+        for m in [*messages[:most], *around(app, block, messages, most // 2)]:
+            given.setdefault(m['id'], m)
+            ids[block['key']].append(m['id'])
+
+    def note(page):
+        for b in page['blocks']:
+            if b['key'] in ids:
+                b['given'] = ids[b['key']]
+    update(app, page['id'], note)
     work = page['work']
     return '\n'.join(x for x in [
         'Fill the tables of the owner’s page that wait. What they said, oldest first: ' + json.dumps(work['asked'] or [work['say']], ensure_ascii=False),
@@ -478,7 +523,9 @@ def save(app, args):
         page = of_job(db, job)
         if not page:
             raise ValueError(GONE)
-        there = visible(app, db, sorted(ids)[:400])
+        block = next((b for b in page['blocks'] if b['key'] == key), {})
+        read = visible(app, db, [*sorted(ids)[:400], *sorted({*whole(args.get('_page_ids')), *whole(block.get('given'))} - ids)[:600]])
+        there = {i: r for i, r in read.items() if i in ids}
     rows, rests_on, left_out = [], [], []
     for n, row in enumerate(given[:ROWS]):
         try:
@@ -505,13 +552,13 @@ def save(app, args):
             known = shape.name_words([r['body'] for r in there.values()], [*(living_pages.sender(r).split('<')[0] for r in there.values()), *(w for said in page['work']['asked'] for w in said.split()[1:])])
             keep = block.get('columns') if block.get('wait') == 'again' and len(block['columns']) == len(columns) else None
             block.update(columns=keep or [shape.sentence(c, block.get('language', ''), known) for c in columns], rows=rows, rests=rests_on, sources=list(dict.fromkeys(i for ids in rests_on for i in ids)),
-                         at=timeutil.now(), missing=missing, more=max(0, len(given) - ROWS))
+                         at=timeutil.now(), missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of(read.values()))
             filled(page, block, shape.sentence(block['title'] or block['find'][:100], block.get('language', ''), known))
         elif missing and not given:
             if block.get('wait') == 'again':
                 block.update(wait=None)  # what it had stays
             else:
-                nothing(block, missing)
+                nothing(block, missing, read_of(read.values()))
         return [b['key'] for b in waits(page)]
     left = update(app, page['id'], fill, stamp=True)
     if rows:
@@ -544,7 +591,7 @@ def whole(ids):
 def numbers_in(row):
     """The message ids a row names, for itself and for its counts."""
     cells = row.get('cells') if isinstance(row.get('cells'), list) else []
-    return {*whole(row.get('from')), *(i for c in cells if isinstance(c, dict) for i in whole(c.get('count')))}
+    return {*whole(row.get('from')), *(i for c in cells if isinstance(c, dict) for i in whole(c.get('count')) + whole([c.get('sent')]))}
 
 
 def checked(row, width, there):
@@ -554,12 +601,18 @@ def checked(row, width, there):
     rests = [i for i in dict.fromkeys(whole(row.get('from'))) if i in there]
     cells = []
     for cell in row['cells']:
-        if isinstance(cell, dict):
+        sent = cell.get('sent') if isinstance(cell, dict) else None
+        if isinstance(cell, dict) and sent is None:
             counted = [i for i in dict.fromkeys(whole(cell.get('count'))) if i in there]
             if not counted:
                 raise ValueError('count is a list of ids of messages you read')
             rests += [i for i in counted if i not in rests]
             cells.append(str(len(counted)))
+        elif sent is not None:
+            if not whole([sent]) or sent not in there:
+                raise ValueError('sent is the id of a message you read')
+            rests += [sent] if sent not in rests else []
+            cells.append(local(there[sent]).date().isoformat())
         else:
             cells.append('' if cell is None else ' '.join(str(cell).split())[:300])
     if not cells or not cells[0]:
@@ -571,7 +624,7 @@ def checked(row, width, there):
         lost = [] if isinstance(given, dict) else not_said(cell, given_in)
         if lost:
             raise ValueError(f'{lost[0]} isn’t in the messages named in from. Write it as they do, name the message that has it, or leave the cell empty; '
-                             'a number of messages is {"count":[their ids]}')
+                             'a number of messages is {"count":[their ids]}, the day one was sent {"sent":its id}')
     return cells, rests
 
 
@@ -605,11 +658,17 @@ SLASHED = re.compile(r'(?<![\d./-])(\d{1,2})([./-])(\d{1,2})(?:\2(\d{4}|\d{2}))?
 CLOCK = re.compile(r'(?<![\d:.,])([01]?\d|2[0-3]):([0-5]\d)(?::\d\d)?(?![\d:])')
 
 
-def not_said(cell, rows):
-    """The dates, times and numbers in a cell that none of these messages has. A date is one they write, in any of our languages, their own
-    day, or a weekday they name in the two weeks after; a time is one they write or their own; any other number stands in them as a number."""
+def local(row):
+    return dt.datetime.fromisoformat(row['occurred_at'].replace('Z', '+00:00')).astimezone(timeutil.local_tz())
+
+
+def not_said(cell, rows, own=False):
+    """The dates, times and numbers in a cell that none of these messages has. A date is one they write, in any of our languages, a
+    meeting's own day, or a weekday they name in the two weeks after; a time is one they write, or a meeting's own; any other number stands in them
+    as a number. The day a message was sent is no date in it, as it would pass for a due date (own: it may be, where a cell can't say so).
+    Not checked: whether a date they do write is the one the column asks for."""
     text, lost = cell, []
-    said, own = [' '.join([r['title'], r['body']]) for r in rows], [dt.datetime.fromisoformat(r['occurred_at'].replace('Z', '+00:00')).astimezone(timeutil.local_tz()) for r in rows]
+    said, sent = [' '.join([r['title'], r['body']]) for r in rows], [(local(r), own or str(r.get('kind')).startswith(('calendar.', 'meeting.', 'zoom.'))) for r in rows]
 
     def take(found, ok):
         nonlocal text
@@ -617,12 +676,12 @@ def not_said(cell, rows):
         if not ok:
             lost.append(found)
     for words, year, month, day in dates_in(cell):
-        take(words, any(on_day(year, month, day, body, at) for body, at in zip(said, own)))
+        take(words, any(on_day(year, month, day, body, *at) for body, at in zip(said, sent)))
     for m in list(CLOCK.finditer(text)):
         clock = (int(m[1]), int(m[2]))
-        take(m[0], any((at.hour, at.minute) == clock or clock in {(c.hour, c.minute) for c, _ in said_dates.clocks(body)} | {(int(x[1]), int(x[2])) for x in CLOCK.finditer(body)}
-                       for body, at in zip(said, own)))
-    known = {float(at.year) for at in own}.union(*(figures_of(body) for body in said), *(figures_of(values_of(r['metadata'] or {})) for r in rows))
+        take(m[0], any(mine and (at.hour, at.minute) == clock or clock in {(c.hour, c.minute) for c, _ in said_dates.clocks(body)} | {(int(x[1]), int(x[2])) for x in CLOCK.finditer(body)}
+                       for body, (at, mine) in zip(said, sent)))
+    known = {float(at.year) for at, _ in sent}.union(*(figures_of(body) for body in said), *(figures_of(values_of(r['metadata'] or {})) for r in rows))
     return lost + [w for w, means in figures_in(text) if not means & known]
 
 
@@ -633,10 +692,10 @@ def dates_in(text):
     return out + [(m[0].strip(), int(m['y']) if m['y'] else None, int(m['m']), int(m['d'])) for m in said_dates.CJK.finditer(text)]
 
 
-def on_day(year, month, day, body, at):
-    """Whether a message from `at` has this day in it."""
+def on_day(year, month, day, body, at, mine):
+    """Whether a message from `at` has this day in it. mine: its own day counts."""
     years = {year} if year else {at.year, at.year + 1}
-    if (at.month, at.day) == (month, day) and at.year in years:
+    if mine and (at.month, at.day) == (month, day) and at.year in years:
         return True
     for _, y, m, d in dates_in(body):
         if (m, d) == (month, day) and (y in years if y and year else not y and years & {at.year - 1, at.year, at.year + 1} or not year):

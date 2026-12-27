@@ -194,6 +194,61 @@ class Work(test_own_loop.Base):
         self.assertIsNone(self.act('read', id=node)['page']['work'])  # nothing waits any more
         self.assertTrue(app.own_loop())
 
+    def test_a_wrong_option_or_a_list_of_other_words_still_finds(self):
+        def model(handler, body):
+            return [calls('filter_messages', 1, account_ids=['all'], words='quote', order='relevance', channel='mail'), calls('filter_messages', 2, account_ids=['all'], words=['quote', 'offerte', 'devis']),
+                    calls('events', 3, account_ids=['all'], query=['price', 'quote'], semantic=True), calls('filter_messages', 4, account_ids=['all'], words='quote offerte', sent_by='others')]
+        fake = FakeModel(model, [saves(5, **OAK)])
+        self.machine(fake)
+        self.ended(self.ask()[0])
+        back = [json.loads(i['output']) for i in fake.asked[1]['input'] if i.get('type') == 'function_call_output']
+        self.assertEqual(sorted(back[0]['not_used']), ['channel', 'order'])
+        for answer in back[:3]:
+            self.assertIn('Our price is', json.dumps(answer))
+        self.assertIn('all of these words', back[3]['note'])
+
+    def test_the_day_a_message_was_sent_needs_only_its_id(self):
+        self.assertEqual(page_work.numbers_in({'cells': ['x', {'sent': 4}, {'sent': [5]}, {'count': [6]}], 'from': [1]}), {1, 4, 6})
+
+    def test_the_first_message_has_the_conversations_and_senders_too(self):
+        fake = FakeModel([saves(1, **OAK, all=False)])
+        app = self.machine(fake)
+        for n, (title, body, thread, who) in enumerate((('Devis', 'Notre devis: quote 1', 't1', 'Ada <ada@one.example>'), ('Re: hills', 'Either the 14th or the 21st', 't1', 'Bo <bo@two.example>'),
+                                                        ('Boeking', 'Vertrek om 11:05', 't2', 'Ada <ada@one.example>'), ('Lunch', 'Nothing of the kind', 't3', 'Cy <cy@three.example>'))):
+            app.store.commit_page('work', {}, [dict(account_id='work', source_id=f'n{n}', kind='gmail.message', deleted=False, reviewed=True, occurred_at=timeutil.now(), title=title, body=body,
+                                                    metadata={'thread_id': thread, 'from': who})])
+        page = self.ended(self.ask()[0])
+        told = json.dumps(fake.asked[0]['input'], ensure_ascii=False)
+        self.assertIn('Either the 14th', told)
+        self.assertIn('Vertrek om 11:05', told)
+        self.assertNotIn('Nothing of the kind', told)
+        self.assertTrue(page['blocks'][0]['unsure'])  # and the page says there may be more
+        month = timeutil.clock(timeutil.local_tz()).strftime('%Y-%m')
+        self.assertEqual(page['blocks'][0]['read'], dict(n=4, first=month, last=month, other=False))  # counted by code: the four it was given, not the lunch
+        self.assertNotIn('given', page['blocks'][0])
+
+    def test_what_a_table_rests_on_is_counted_never_said_by_the_model(self):
+        def model(handler, body):
+            return [calls('filter_messages', 1, account_ids=['all'], words='lunch', limit=1)]
+        fake = FakeModel(model, [saves(5, block='b1', missing='the quotes', all=True, read=dict(n=999))])
+        app = self.machine(fake)
+        for n, (when, kind) in enumerate((('2025-11-03', 'gmail.message'), ('2026-02-04', 'gmail.message'))):
+            app.store.commit_page('work', {}, [dict(account_id='work', source_id=f'o{n}', kind=kind, deleted=False, reviewed=True, occurred_at=when + 'T10:00:00+00:00', title='Lunch', body='Noon', metadata={'thread_id': f'o{n}'})])
+        page = self.ended(self.ask()[0])
+        read = page['blocks'][0]['read']
+        self.assertEqual((read['n'], read['first']), (2, '2026-02'))  # the one given, and the newest lunch it looked up: also when nothing was found
+        self.assertEqual(page_work.read_of([dict(occurred_at='2026-03-01T10:00:00Z', kind='gmail.message'), dict(occurred_at='2026-12-01T10:00:00Z', kind='calendar.event')]),
+                         dict(n=2, first='2026-03', last='2026-12', other=True))
+        self.assertIsNone(page_work.read_of([]))
+
+    def test_a_list_that_had_more_says_so_whatever_the_model_does(self):
+        def model(handler, body):
+            return [calls('filter_messages', 1, account_ids=['all'], words='price', limit=1)]
+        fake = FakeModel(model, [saves(5, **OAK, all=True)])
+        app = self.machine(fake)
+        self.mail(2, 'Quote from Elm', 'Our price is $2,900')
+        self.assertTrue(self.ended(self.ask()[0])['blocks'][0]['unsure'])
+
     def test_without_our_engine_told_more_and_stopped_while_a_table_is_read(self):
         app = self.machine(FakeModel(), own_loop=False)
         more = dict(ops=[dict(op='add', type='table', title='Dates', find='the dates they gave', terms=['quote'])])
@@ -371,9 +426,9 @@ class Numbers(unittest.TestCase):
     def test_every_number_from_its_message(self):
         row = dict(id=1, title='Offer', body='Price € 3.200,50 for 12 trees, 1,250 plants, 4.5k in total, 1 200 bulbs; plan on 8 May', metadata={'amount': 777, 'thread_id': 45, 'updated_at': 46}, occurred_at='2026-11-14T09:30:00+00:00')
         there = {1: row, 2: dict(row, id=2, body='Nothing')}
-        for cell in ('€3,200.50', '12 trees', '1.250', '$4,500', '1200', '2027-05-08', '2026-11-14', '777', 'Oak', ''):
+        for cell in ('€3,200.50', '12 trees', '1.250', '$4,500', '1200', '2027-05-08', '777', 'Oak', ''):
             self.assertEqual(page_work.checked({'cells': ['x', cell], 'from': [1]}, 2, there)[0][1], cell)
-        for cell in ('13 trees', '3,300', '2027-05-19', '45', '46', '20%', '5', '11', '30 trees', '14', '2026-05-09', '2029-05-08'):  # its own minutes and month are no number in it
+        for cell in ('13 trees', '3,300', '2027-05-19', '45', '46', '20%', '5', '11', '30 trees', '14', '2026-05-09', '2029-05-08', '2026-11-14', '10:30'):  # its own minutes and month are no number in it
             with self.assertRaises(ValueError, msg=cell):
                 page_work.checked({'cells': ['x', cell], 'from': [1]}, 2, there)
         for body, right, wrong in (('le 3 décembre à 14h30', ('2026-12-03', '3 Dec', 'Dec 3, 14:30'), ('2026-12-04', '3 Nov', '15:30')), ('op 03/12', ('2026-12-03',), ('2026-12-05',)),
@@ -382,8 +437,10 @@ class Numbers(unittest.TestCase):
             for cells, wants in ((right, True), (wrong, False)):
                 for cell in cells:
                     self.assertEqual(not page_work.not_said(cell, [dict(row, body=body, metadata={})]), wants, (body, cell))
+        self.assertEqual(page_work.checked({'cells': ['x', {'sent': 1}], 'from': [2]}, 2, there), (['x', '2026-11-14'], [2, 1]))  # asked for as such, never as a due date
+        self.assertEqual(page_work.not_said('2026-11-14 10:30', [dict(row, kind='calendar.event')]), [])  # a meeting's own day is its day
         self.assertEqual(page_work.checked({'cells': ['x', {'count': [1, 2, 2, 9]}], 'from': [1]}, 2, there), (['x', '2'], [1, 2]))  # counted here, of those that are there
-        for bad in ({'cells': ['x'], 'from': [1]}, {'cells': ['', 'y'], 'from': [1]}, {'cells': ['x', 'y'], 'from': [9]}, {'cells': ['x', {'count': []}], 'from': [1]}, 'x'):
+        for bad in ({'cells': ['x'], 'from': [1]}, {'cells': ['', 'y'], 'from': [1]}, {'cells': ['x', 'y'], 'from': [9]}, {'cells': ['x', {'count': []}], 'from': [1]}, {'cells': ['x', {'sent': 9}], 'from': [1]}, {'cells': ['x', {'sent': [1]}], 'from': [1]}, 'x'):
             with self.assertRaises(ValueError):
                 page_work.checked(bad, 2, there)
 

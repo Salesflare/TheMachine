@@ -27,7 +27,7 @@ What it knows already is on the page at once. What it has to look up in your mes
 
 Leave the page if you like, close the app or go on changing it meanwhile. Say something else in the field, and it takes that along. In the list, the page says **Being made**, and you get a notification when it's ready and you aren't looking at it. One page is made at a time.
 
-When something can't be found, the page says what is missing. If it stops with parts still to fill, what it found stays and **Go on** continues with the rest. At your AI plan's limit it waits and goes on by itself afterwards; changes that need no looking up still work.
+When something can't be found, the page says what is missing, and when there may be more than it found, it says that too. Under each table it says how many messages it read for it, and from when to when. If it stops with parts still to fill, what it found stays and **Go on** continues with the rest. At your AI plan's limit it waits and goes on by itself afterwards; changes that need no looking up still work.
 
 The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
 
