@@ -58,5 +58,16 @@ class Key(test_ai_access.Base):
             ai_access.remove(db, made['id'])
         self.assertEqual(self.call(made['key'], 'ping')[0], 401)
 
+    def test_the_address_on_this_computer_only_where_an_openclaw_is(self):
+        folder = Path(self.temp.name)
+        with mock.patch.object(Path, 'home', return_value=folder), mock.patch.object(self.app, 'config', {'openclaw': 'never', 'port': 8787}):
+            for never in (True, False):
+                with mock.patch('machine.openclaw_off.never', return_value=never), mock.patch.dict('os.environ', {'OPENCLAW_STATE_DIR': str(folder / '.openclaw')}):
+                    self.assertIsNone(self.app.ai_openclaw())
+                    (folder / '.openclaw').mkdir(exist_ok=True)
+                    (folder / '.openclaw/openclaw.json').write_text('{}')
+                    self.assertEqual(self.app.ai_openclaw(), 'http://127.0.0.1:8787/mcp')
+                    (folder / '.openclaw/openclaw.json').unlink()
+
     def test_who_asks_reads_openclaw(self):
         self.assertEqual(ai_access.human_name('OpenClaw MCP'), 'OpenClaw')

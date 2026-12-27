@@ -155,6 +155,9 @@ class CatalogTest(unittest.TestCase):
             # Only for an owner who ran `assistant openclaw unused` and whose OpenClaw folder is gone since (machine/engine/own_move.py)
             'OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.',
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (machine/routines/routine_imports.py)
+            # What's new, on an owner's own computer: The Machine from their own OpenClaw (docs/ai-connections.md, From OpenClaw)
+            'Use me from OpenClaw',
+            'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps. You pick what it may do.',
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
             'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is

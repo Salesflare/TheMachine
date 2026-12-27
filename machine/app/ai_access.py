@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.parse
 import uuid
+from pathlib import Path
 
 from machine import ai_access
 from machine.ai import apps as ai_apps
