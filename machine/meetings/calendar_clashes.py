@@ -58,6 +58,7 @@ BEFORE = dt.timedelta(days=14)  # and back, for what a recurring block holds on 
 PER_DAY = 3      # new clash to-dos a day, at most
 SIDES = ('work', 'personal')
 OWN_BLOCKS = ('workingLocation', 'focusTime', 'outOfOffice')  # Google's eventType: where or how the owner works, or that they are away
+GONE = 'clash-gone:'  # the decision that closed a to-do whose clash is gone (Store.clash_gone)
 
 
 def ensure(db):
