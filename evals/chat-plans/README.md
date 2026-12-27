@@ -142,3 +142,18 @@ Run each time once: `run.py --set blind`, `second_look.py --set blind`.
 | Low | 52, 54 (4.58, 4.13) | 52, 54, 53, 54 (4.10, 4.39, 4.39, 4.32) |
 
 Within what two runs without it differ. The step is 71 tokens a call, 0.9% of the 7,700 there.
+
+## A second blind set, for the loose way with only "the owner wrote in it" (2026-12-28)
+
+`blind-2/cases.json`: 66 new made-up chats, 6 per language, 34 with a plan, by another agent that had seen nothing, frozen before its one run. It leans on
+what failed before: hard day words (22), called off or changed (15), groups (15), somebody else's plan (14). Luna at no effort names the chats, Terra decides.
+
+| | Shown | Right | Wrong | Found | Own message (19) | Nothing agreed, shown |
+|---|---|---|---|---|---|---|
+| Second blind set | 34 | 33 (97%) | 1, on a wrong day (**2.9%, bar 2%**) | 33 of 34 | 18 | 0 of 32 |
+| Both blind sets | 75 | 74 (99%) | 1 (1.3%) | 74 of 75 | 40 of 41 | 0 of 53 |
+
+- The wrong one: "heute in 8 Tagen", which is a week from today in German. Terra took the ninth day. Any single mistake among 34 is over 2%.
+- With 3 plans per language, that one mistake also puts German at 2 of 3. Over both blind sets it is 12 of 13.
+- "The owner wrote in it" changed nothing here: Terra itself refused the groups and the plans of others. On the other two sets it stopped all of Terra's wrong ones.
+- Luna passed on 52 of the 66 chats, all 34 with a plan among them. $0.06 in all.
