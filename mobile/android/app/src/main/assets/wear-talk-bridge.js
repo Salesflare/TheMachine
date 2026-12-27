@@ -376,8 +376,9 @@
 
     // How far the watch is behind (ms): from the voice sounding here, through the watch's speaker and the owner's answer, to
     // their words reaching the voice. The watch's numbers come every 6 seconds; null without fresh ones.
-    let far = null, farAt = 0;
+    let far = null, farAt = 0, latest = null, toldAt = performance.now();
     function watchNumbers(s) {
+      latest = s;
       const queue = s && (Number.isFinite(s.w_queue) ? s.w_queue : s.w_fill95);
       if (!Number.isFinite(queue) || !(s.w_rtt >= 0)) return;
       far = s.w_rtt + queue + (Number.isFinite(s.w_trk_buf) ? s.w_trk_buf : 160);
@@ -389,8 +390,16 @@
       return Math.max(400, Math.round(far + (Number.isFinite(waits) ? waits : 500) + 120)); // 120: a packet's own length, up and down
     }
 
+    // Every 15 seconds the Machine gets the numbers so far: a phone that goes away without a word leaves its last ones
+    function tell(id) {
+      if (!id || !latest || performance.now() - toldAt < 15000 || typeof micPost !== 'function') return;
+      toldAt = performance.now();
+      micPost('talk_alive', {id, audio: audioSummary(latest)}).catch(() => {});
+    }
+
     return {
       watchNumbers,
+      tell,
       lag,
       stream: dest.stream,
       pushUplinkPcm16,
@@ -686,7 +695,10 @@
         }
         break;
       case 'stats':
-        if (active && !active.closed) active.audio.watchNumbers(msg.stats);
+        if (active && !active.closed) {
+          active.audio.watchNumbers(msg.stats);
+          active.audio.tell(active.talkId);
+        }
         break;
       case 'undo':
         if (typeof talk !== 'undefined' && talk && typeof talkUndoSend === 'function') {

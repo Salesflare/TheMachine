@@ -326,6 +326,12 @@ try {
   assert.ok(behind >= 1120 && behind <= 1720, `the round trip, the watch's buffers and the phone's: ${behind}`);
   await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: -1, w_queue: 2000}}));
   assert.ok(await page.evaluate(() => talk.wear.lag()) < 1800, 'no round trip measured: not a number to go by');
+  // The Machine gets them while the talk goes on too: a phone that goes away without a word leaves its last ones
+  assert.ok(!actions.some(a => a.action === 'talk_alive'));
+  await page.evaluate(() => { const real = performance.now.bind(performance); performance.now = () => real() + 16000; __fromWatch({op: 'stats', stats: {w_rtt: 480, w_queue: 360}}); performance.now = real; });
+  for (let i = 0; i < 40 && !actions.some(a => a.action === 'talk_alive'); i++) await new Promise(r => setTimeout(r, 50));
+  const alive = actions.find(a => a.action === 'talk_alive')?.args;
+  assert.ok(alive?.id === 'feedfeedfeedfeed' && alive.audio.w_queue === 360 && alive.audio.j_rate === 16000, JSON.stringify(alive));
   const words = (who, delta, at) => page.evaluate(([who, delta, at]) => __say({type: `session.${who}_transcript.delta`, delta, start_ms: at, end_ms: at + 300}), [who, delta, at]);
   const clears = () => page.evaluate(() => window.__watchEvents.filter(e => e.type === 'clear').length);
   await words('input', 'What is there today', 1000);

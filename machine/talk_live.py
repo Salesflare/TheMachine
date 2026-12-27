@@ -1468,12 +1468,15 @@ class Talk:
         that said it was there can go quiet. Nothing ends on this alone: it only never stands in the way of a new one."""
         return 'seen' in found and self.clock() - found['seen'] > QUIET_SECONDS
 
-    def alive(self, talk_id):
-        """The page says its conversation is still going, and hears whether it moved elsewhere (so it stops there)."""
+    def alive(self, talk_id, sound=None):
+        """The page says its conversation is still going, and hears whether it moved elsewhere (so it stops there). sound: a watch
+        talk's numbers so far (talk_audio_summary), for the log if it ends without its last ones."""
         with self.lock:
             found = self.open.get(str(talk_id or ''))
             if found:
                 found['seen'] = self.clock()
+                if sound:
+                    found['sound'] = sound
             return {'moved': not found and talk_id in self.moved}
 
     def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, held=None, client=''):
@@ -1835,6 +1838,12 @@ class Talk:
             return 'unclear', voice, ''
         return '', voice, last
 
+    def over(self, found, how='end'):
+        """In the log: that it ended, after how long, and how a watch talk's sound went as far as it was told (alive)."""
+        LOG.info('talk live %s via=%s surface=%s seconds=%d', how, found.get('via'), found.get('surface') or 'page', self.clock() - found['started'])
+        if found.get('sound'):
+            LOG.info('talk wear audio %s', json.dumps(found['sound'], separators=(',', ':'), sort_keys=True))
+
     def end(self, talk_id, env, moved=False, closed=False):
         """closed: its session ended without the page, which wants to say why (gpt_live.Cloud.why)."""
         why = None
@@ -1843,7 +1852,7 @@ class Talk:
             if found and moved:
                 self.moved.add(talk_id)
         if found:
-            LOG.info('talk live end via=%s surface=%s seconds=%d', found.get('via'), found.get('surface') or 'page', self.clock() - found['started'])
+            self.over(found)
             why = found['held'].why() if closed and hasattr(found['held'], 'why') else None
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)
@@ -1855,4 +1864,5 @@ class Talk:
         with self.lock:
             gone = [self.open.pop(k) for k in [k for k, v in self.open.items() if self.clock() - v['started'] > v.get('limit', LIMIT_SECONDS) + GRACE_SECONDS]]
         for found in gone:
+            self.over(found, 'end unsaid')
             found['held'].close()

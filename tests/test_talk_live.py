@@ -1872,6 +1872,19 @@ class Api(unittest.TestCase):
         # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
         with self.assertNoLogs('personal-assistant', 'INFO'):
             self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
+        # Told while it went on too: a phone that goes away leaves its last ones, also when nobody ends the talk
+        for ends in (True, False):
+            started = self.act('talk_start', {'suggestion_id': SID, 'surface': 'wear'})
+            self.assertEqual(self.act('talk_alive', {'id': started['id'], 'audio': {'w_under': 2, 'w_said': 'Reply'}}), {'moved': False})
+            self.act('talk_alive', {'id': started['id']})
+            with self.assertLogs('personal-assistant', 'INFO') as logs:
+                if ends:
+                    self.act('talk_end', {'id': started['id']})
+                else:
+                    self.app.talk.open[started['id']]['started'] -= 3600
+                    self.app.talk.sweep()
+            self.assertIn('talk live %s via=key surface=wear seconds=' % ('end' if ends else 'end unsaid'), logs.output[0])
+            self.assertIn('talk wear audio {"w_under":2}', logs.output[1])
         from machine.app.talk import talk_audio_summary
         self.assertEqual(len(talk_audio_summary({f'w_k{i}': i for i in range(500)})), 120)
 

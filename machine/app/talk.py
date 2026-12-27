@@ -242,7 +242,7 @@ class TalkApp(TalkSteps):
         if name == 'talk_alive':
             if sent := gpt_live.sent_log(args.get('sent')):
                 LOG.info('talk live to the voice: %s', sent)
-            return self.talk.alive(args.get('id'))
+            return self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None)
         if name == 'talk_end':
             if isinstance(args.get('audio'), dict):
                 # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):

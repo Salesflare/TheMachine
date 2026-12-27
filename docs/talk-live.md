@@ -250,8 +250,9 @@ sound (`gptAway`): a yes that began before the watch had finished the question d
 The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
 In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
-`talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). An end without that line
-means the numbers got lost on the way, and no end means it is still going, or the Machine restarted.
+`talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). The phone also
+tells them every 15 seconds, so they are there when it goes away without a word. `end unsaid` is a talk nobody ended: the
+Machine forgot it after its limit. No end at all: it is still going, or the Machine restarted.
 
 **Not yet.** Showing something to the camera is a video track on the same connection ($0.07 a minute in all).
 
