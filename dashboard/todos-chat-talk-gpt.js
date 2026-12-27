@@ -53,11 +53,16 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
- if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(v.wear&&Date.now()-(v.soundAt||0)<GPT_LAG&&!l.cut){l.cut=true;v.wear.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
+ if(talkWords(gptSaid(role,l.text)).some(w=>!GPT_HMS.has(w))){v.spoke=(v.spoke||0)+1;v.reading=null;if(gptAgo(v)<GPT_LAG&&!l.cut){l.cut=true;v.wear?.ev?.('output_audio_buffer.cleared')}}}  // talked over: the rest of a draft isn't read
 // When to speak, stop and wait is the model's: it hears the owner while it talks. The page never touches its sound. It only
 // counts what sounded, for a yes: what the owner starts to say while the voice still sounds was said over it, whatever the
 // session's clock says (v.overAt; its text comes about a second later), and is never a yes to its question.
-const GPT_MIC=.06,gptSounds=v=>Date.now()-(v.soundAt||0)<150;
+// On the watch the voice is heard later than it sounds here, and the owner's words come here later still (Bluetooth and the
+// buffers on both sides): so long after the last sound here, they may still be talking over it. The phone app says how long
+// that is now (wear.lag, ms); one that doesn't: 1.8 s, about 1.1 s measured and room for buffers that have grown.
+// gptAgo: ms since the owner last heard the voice; below 0 while the watch still has some of it.
+const gptAgo=v=>Date.now()-(v.soundAt||0)-(v.wear?Math.min(Math.abs(v.wear.lag?.())||1800,6000):0);
+const GPT_MIC=.06;
 // Words can sound later than their text says: a question counts as heard only once at least half of it has (gptUnheard).
 const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.askText/2);
 // Said over the voice, as far as this page can tell. A slow page reads the levels too rarely to know (v.blind): then
@@ -65,13 +70,13 @@ const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.ask
 // The owner's words come more than a second after they start to say them (1.1 to 1.35 s, measured): sooner than that after
 // the voice's last sound, they began over it, however softly. The session's own clock can't tell: it runs on the voice's
 // text, which is seconds ahead of its sound.
-const GPT_LAG=1050,gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||now-(v.soundAt||0)<GPT_LAG||gptUnheard(v)||!!v.soundAt&&now-v.soundAt<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
+const GPT_LAG=1050,gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||gptAgo(v)<GPT_LAG||gptUnheard(v)||gptAgo(v)<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
 async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)return;v.hearing=true;let mic=0,out=0;
  try{for(const s of (await v.pc.getStats()).values()){if(s.type==='media-source')mic=s.audioLevel||0;else if(s.type==='inbound-rtp')out=s.audioLevel||0}}catch{}
  v.hearing=false;if(talk!==v)return;const now=Date.now(),gap=now-(v.readAt||now),before=v.sounds;v.readAt=now;v.sounds=out>.01;if(gap>300)v.blind=now;
  if(v.sounds){if(before&&v.askText)v.askSound+=gap;v.soundAt=now}
  if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;  // two readings, or one loud one: a short yes lasts a tenth of a second
-  if(v.micOn>1||mic>GPT_MIC*2){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
+  if(v.micOn>1||mic>GPT_MIC*2){if(now-(v.micAt||0)>500&&(gptAgo(v)<150||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0}
 // On screen a turn is one block per speaker. It grows while the other one talks too, and turns stand in the order they
 // began. A pause doesn't end one; the other's whole answer in between does, and for the voice

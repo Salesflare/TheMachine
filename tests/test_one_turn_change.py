@@ -64,6 +64,11 @@ class Change(unittest.TestCase):
         with self.store.connect() as db:
             self.assertIn('Made it shorter.', json.dumps(self.app.card_chat_service(db, self.sid)[1], default=str))
 
+    def test_a_change_gets_the_owners_booking_link(self):
+        self.app.config['booking_links'] = {'call': 'https://larkspur.example/meet'}
+        self.assertEqual(self.change(rewrite(), said='Offer a call'), [])
+        self.assertIn('call: https://larkspur.example/meet', self.asked[0])
+
     def test_a_change_the_draft_suggested_itself(self):
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({**self.now(), 'response_options': {'change_pills': [{'text': 'Shorter'}]}}), self.sid))

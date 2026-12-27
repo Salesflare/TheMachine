@@ -9,7 +9,7 @@ from machine.meetings.calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
 from machine.sources.gateway import telegram_request_key, verified_requests
-from machine.store.cards import check_bill
+from machine.store.cards import check_bill, say_new_account
 from machine.store import review_saves
 from machine.store import proposals
 from machine.store.review import bulk_kind
@@ -193,7 +193,8 @@ class ReviewSavesApp:
                                    # the organization the matter is about, in the review's word; none said is none (never from who is on it)
                                    org=str(args.get('org') or ''),
                                    # how much it matters and how time changes that: for its order only (machine/todos/priority.py), never urgency
-                                   importance=args.get('importance'), shape=args.get('shape'))
+                                   importance=args.get('importance'), shape=args.get('shape'),
+                                   same_answer=args.get('_taken') if isinstance(args.get('_taken'), dict) else None)  # the same answer's to-dos (batch_apply)
         if isinstance(saved, dict) and own_note:
             saved['own_todo'] = own_note
         if isinstance(saved, dict) and company_note:
@@ -233,6 +234,11 @@ class ReviewSavesApp:
                 self.store.set_bill(db, saved['id'], bill)
         if isinstance(saved, dict) and saved.get('id') and bill_note:  # the to-do is saved; only its bill wasn't readable
             saved['bill'] = f"Not kept: {bill_note}. Suggest again with card_id {saved['id']} and bill to add it."
+        if isinstance(saved, dict) and saved.get('id') and not saved.get('duplicate'):  # after its bill is kept
+            try:
+                say_new_account(self.store, saved['id'])
+            except (sqlite3.Error, ValueError) as error:  # the to-do is saved: a line more is never a reason to fail it
+                LOG.warning('new bank account line error=%s', type(error).__name__)
         unknown = self.store.no_role_yet(args['event_ids'])
         if isinstance(saved, dict) and unknown:  # name them now, while the evidence is open
             saved['no_role_yet'] = unknown

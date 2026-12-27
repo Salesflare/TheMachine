@@ -46,6 +46,12 @@ PAGES = {
         cal.querySelector('button').onclick = () => draw(m + 1); cal.querySelectorAll('span').forEach(s => s.onclick = () => { d.value = s.textContent + ' ' + ['Nov','Dec','Jan'][m]; cal.hidden = true; say(d.value); }); }; draw(0);'''),
     '/restless': page('Restless', f'<h1>Never quiet</h1><div id="t">0</div><button onclick="say(\'ok\')">Go on</button>{SAID}',
                       'setInterval(() => { t.textContent = Date.now(); }, 40); fetch("/hang").catch(() => {}); setInterval(() => fetch("/plain"), 100);'),
+    '/carousel': page('Carousel', f'<h1>Never quiet</h1><div id="t">0</div><button onclick="say(\'ok\')">Go on</button><button id="ask">Ask the server</button><button id="more">Fill the list</button><ul id="t2"></ul>{SAID}',
+                      '''setInterval(() => { t.textContent = Date.now(); t2.style.left = Date.now() % 9 + 'px'; }, 40); ask.onclick = () => fetch('/later').then(() => say('from the server'));
+      more.onclick = () => { let n = 0; const go = setInterval(() => { t2.insertAdjacentHTML('beforeend', `<li>Row ${++n}</li>`); if (n === 15) clearInterval(go); }, 100); };'''),
+    '/rests-later': page('Rests later', f'<h1>Counts</h1><div id="t">0</div><button id="go">Count again</button>{SAID}',
+                         '''const count = (n, last) => { const go = setInterval(() => { t.textContent = 'at ' + n--; if (n < 0) { clearInterval(go); t.textContent = last; } }, 50); }; count(90, 'First is 7');
+      go.onclick = () => count(28, 'Second is 8');'''),
     '/ask': page('Ask', f'<h1>Ask</h1><button onclick="say(confirm(\'Delete it?\'))">Delete</button><button onclick="say(prompt(\'Your name?\'))">Name</button>{SAID}'),
     '/modal': page('Modal', f'<h1>Behind</h1><button onclick="say(\'behind\')">Behind button</button><dialog id="q"><h2>Really?</h2><button onclick="q.close();say(\'yes\')">Yes</button></dialog>{SAID}', 'q.showModal();'),
     '/banner': page('Banner', f'''<h1>Shop</h1><button style="position:absolute;top:120px;left:20px" onclick="say('bought')">Buy</button>
@@ -55,6 +61,9 @@ PAGES = {
       how.textContent = [matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
       setTimeout(() => { throw new Error('it fell over') })</script>'''),
     '/tabs': page('Tabs', '<h1>Tabs</h1><a href="/next" target="_blank">In a new tab</a> <button onclick="window.open(\'/plain\')">Pop up</button>'),
+    '/papers': page('Papers', '''<h1>Papers</h1><a href="/made.csv">Make the export</a> <a href="/paper.pdf" target="_blank">See the bill</a> <a href="/paper.pdf">See it here</a>
+      <button onclick="window.open('/print')">Print the bill</button> <button>Does nothing</button>'''),
+    '/print': page('Print', '<h1>Bill 12</h1><p>Total 40 euro.</p>', 'print();'),
     '/files': page('Files', f'<h1>Files</h1><a href="/report.csv" download>Get the report</a><button type="button" onclick="f.click()">Add a file</button><input id="f" type="file" style="display:none" onchange="say(\'got \' + this.files[0].name)">{SAID}'),
     '/steps': page('Steps', f'<h1>Order</h1><button id="b" onclick="step()">Next</button>{SAID}', '''
 let n = 0; function step() { n++; if (n === 3) return say('ordered'); say('step ' + n); if (n === 2) b.textContent = 'Place order'; }'''),
@@ -93,6 +102,8 @@ class Site(http.server.BaseHTTPRequestHandler):
         self.server.asked.append(self.headers.get('Host', '') + self.path)
         if path.path == '/hang':
             time.sleep(20)
+        if path.path == '/later':
+            time.sleep(1.5)
         kind, extra = 'text/html; charset=utf-8', ()
         if path.path == '/away':  # to the same site by its other name, which a test forbids
             self.send_response(302)
@@ -115,6 +126,17 @@ class Site(http.server.BaseHTTPRequestHandler):
             kind, text = 'text/plain', 'Ghent,Genk,Geel'
         elif path.path == '/report.csv':
             kind, text, extra = 'text/csv', 'a,b\n1,2\n', (('Content-Disposition', 'attachment; filename="report.csv"'),)
+        elif path.path == '/made.csv':  # made first, then sent in parts
+            time.sleep(4)
+            self.send_response(200)
+            for name, value in (('Content-Type', 'text/csv'), ('Content-Length', '3000000'), ('Content-Disposition', 'attachment; filename="made.csv"')):
+                self.send_header(name, value)
+            self.end_headers()
+            for _ in range(3):
+                self.wfile.write(b'1,2\n' * 250000)
+                self.wfile.flush()
+                time.sleep(3)
+            return
         elif path.path == '/paper.pdf':  # shown in the tab itself
             kind, text = 'application/pdf', PAPER
         elif path.path == '/slow':

@@ -167,9 +167,10 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         "Someone typed this into the search box of their assistant, which can answer from their own mail and chats"
         + (" and their own browser history" if browsing else "") + ". "
         "Read what the words mean (in any language) and reply with one JSON object only:",
-        '{"question": true or false, "person": string or null, "said_by": "person" or "owner" or "both", '
-        '"from": "YYYY-MM-DD" or null, "to": the same, "ago": number or null, "about": string, "words": list, "app": true or false, "where": string or null, "connections": list'
-        + (', "day": date, "birthday" or null' if feasts else '') + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object' if labels else '') + ', "signs": list}',
+        '{"question": true or false, "person": string, "said_by": "person" or "owner", '
+        '"from": "YYYY-MM-DD", "to": the same, "ago": number, "about": string, "words": list, "app": true, "where": string, "connections": list'
+        + (', "day": date or "birthday"' if feasts else '') + (', "web": "searches" or "pages"' if browsing else '') + ', "called": "relation"' + (', "means": string, "labels": object, "closest": true' if labels else '') + ', "signs": list}',
+        'On one line, without spaces. Always with question; leave out other keys that are null, false or empty.',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
         'only names someone or something, is a few keywords, or asks '
@@ -178,31 +179,33 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         '"our bank", "the plumber"); null for '
         'no one in particular, or only the one asking. A mailbox of their own is never a person.',
         "- said_by: \"person\" when it asks what that person said or sent; \"owner\" when it asks what "
-        "the one asking said or promised them; else \"both\".",
+        "the one asking said or promised them.",
         f'- from and to: the first and last day it asks about. Today is {today:%A} {today.isoformat()}. '
         f'"Last week" is {last_week(today)[0]} to {last_week(today)[1]}, "this week" Monday to today, "this month" '
         'the 1st to today. null for both without a time'
-        + (' or for a feast or birthday ("for Christmas"): day is then its date, or "birthday".' if feasts else '.'),
-        '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30), or null.',
-        '- about: the subject to look for, in a few words, without person or time; "" when '
+        + (' or for a feast or birthday ("for Christmas"): day is then its date (for what was: the last one), or "birthday".' if feasts else '.'),
+        '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30).',
+        '- about: the subject to look for, in a few words, without person or time; null when '
         'it asks generally (what they said, is new, came in or matters, whether one works or is up to date).',
         f"- words: up to 8 words likely in a message about it, in the question's language, {', '.join(dict.fromkeys(['English', *spoken]))}.",
         '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
         'false for what someone may have written to them: an appointment, a price, a yes or no.',
         '- where: the words that say which of their own mailboxes or chat accounts to look in or check. '
-        'null when none, or one is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
+        'Not one that is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
         '"who has my sam@x.example").',
-        f'- connections: where as numbers, [] for null. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
+        f'- connections: where as numbers. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
         'mailboxes, no chat account, for their mail as a whole ("check my mail"); all of a kind for that kind. For one not '
         'here: their words, as written.',
-        '- called: "relation" when person is who they are to the one asking, also one organization, else "name". '
+        '- called: "relation" when person is who they are to the one asking, also one organization. '
         'A whole kind ("my customers") is no person.',
-        *(['- means, with "relation": what they are to them, in English ("my doctor": doctor). null else.',
+        *(['- means, with "relation": what they are to them, in English ("my doctor": doctor).',
            '- labels, with "relation": every one of this list that means that relation, in another language or another word for it too (doctor: "GP", '
-           '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. {} when none does. Never one that is only near it: a nurse is no doctor, '
-           'a sister no brother or sister-in-law, and "Ann\'s doctor" is not theirs. The list: ' + '; '.join(map(_data, labels)) + '.'] if labels else []),
-        '- signs, with "relation"' + (' and labels {}' if labels else '') + ': 4 to 6 single words, one likely in a message that shows who that is: the relation in the question\'s language and '
-        'in English, what one calls them, and their work ("my tailor": tailor, tailoring, alterations, hem). Else [].',
+           '"Huisarts"), each as it is here, without what is in ( ), with what it is in English: {"Huisarts": "doctor", "GP": "doctor"}. Go through the whole list: two or three often mean the same, and each of them counts. Never one that is only near it: a nurse is no doctor, '
+           'a sister no brother or sister-in-law, and "Ann\'s doctor" is not theirs. The list: ' + '; '.join(map(_data, labels)) + '.',
+           '- closest, with "relation": true when it asks for the one of several they are closest to ("my best friend", "my closest colleague"). null for the relation alone ("my friend"), several, '
+           'or one told apart by anything else ("my friend who moved", "my older sister", "my best customer" by what they buy).'] if labels else []),
+        '- signs, with "relation"' + (' and no labels' if labels else '') + ': 4 to 6 single words, one likely in a message that shows who that is: the relation in the question\'s language and '
+        'in English, what one calls them, and their work ("my tailor": tailor, tailoring, alterations, hem).',
         *(['- web: "searches" when it asks what they searched for, looked up or researched on the web themselves; "pages" when '
            'it asks which web pages or sites they opened or read; null otherwise (also for what mail and chats say about a '
            'website or company). With web, about is only the subject they looked into, never the search engine, browser or '
@@ -219,7 +222,8 @@ def parse_plan(text, today=None):
     """The first turn's JSON as {'question', 'person', 'said_by', 'start', 'end', 'ago', 'about', 'connections', 'relation', 'labels'}, checked; None
     when it can't be read (the question is then answered as before, from the search). ago: minutes back,
     instead of days. connections: numbers of the list it got, or words, when the question says where to look; ask_connections.resolve checks what they come to.
-    relation: person says what someone is to the owner, not their name; labels: the ones picked for it, and the relation's own word in English, which counts when it is one."""
+    relation: person says what someone is to the owner, not their name; labels: the ones picked for it, and the relation's own word in English, which counts when it is one.
+    closest: of those with that relation it asks for the one they are closest to."""
     m = re.search(r'\{.*\}', str(text or ''), re.S)
     if not m:
         return None
@@ -254,7 +258,7 @@ def parse_plan(text, today=None):
             'web': got.get('web') if got.get('web') in WEB else None, 'older': got.get('app') is not True, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
             'labels': list(dict.fromkeys(n for n in [*(got['labels'] if isinstance(got.get('labels'), (dict, list)) else ()),
                                                               *(got['labels'].values() if isinstance(got.get('labels'), dict) else ()), got.get('means')]
-                                         if isinstance(n, str) and n.strip()))[:LABELS] if relation else []}
+                                         if isinstance(n, str) and n.strip()))[:LABELS] if relation else [], 'closest': relation and got.get('closest') is True}
 
 
 def given_plan(value, today):
@@ -412,6 +416,9 @@ def _scope_lines(scope):
     if scope.get('called') and scope.get('each'):
         lines.append(f'More than one here is “{_data(scope["called"])}” to them: {_data(name)}. When what one of them wrote answers it, answer for that one by name, '
                      'the newest first, and leave out the others; else say for each by name what is theirs. Never as if there were one.')
+    elif scope.get('called') and name and scope.get('closest'):
+        lines.append(f'They ask for “{_data(scope["called"])}”. {_data(name)} is the one of {scope["closest"]} kept as “{_data(scope["labeled"])}” they are by far most in touch with: answer for them. '
+                     'Say once, in a few words, that this is who they are most in touch with; never state as a fact that it is the best or closest one. The closest one of a relation is that relation.')
     elif scope.get('called') and name:
         lines.append(f'“{_data(scope["called"])}” is {_data(name)}: that is certain. Give their name once.')
     if scope.get('called') and name and scope.get('labeled'):  # the first turn's pick is read once more, by its meaning
@@ -617,6 +624,8 @@ def parse(answer, found, memory=None, scope=None):
             cited.append(n)
     shown = re.sub(r'[ \t]?\[[PFSMDR]?\d{1,2}\](?:\s*\[[PFSMDR]?\d{1,2}\])*', '', text)
     shown = re.sub(r'[*_#`]+', '', shown).strip()
+    if not shown:  # only numbers or marks: no answer
+        return None
     if len(shown) > ANSWER_CHARS:
         shown = shown[:ANSWER_CHARS].rsplit(' ', 1)[0] + '…'
     if said and not cited and not kept:  # beside the sentence that nobody knows who that is, never beside another answer

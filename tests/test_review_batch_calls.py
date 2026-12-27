@@ -602,6 +602,15 @@ class BatchedReview(unittest.TestCase):
         self.assertIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message', 'meeting': {'id': 'x'}}], {}, {}))
         self.assertNotIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {}, {}))
 
+    def test_the_prompt_says_where_what_stays_the_same_ends(self):
+        parts = dict(preferences='- Dismissed a newsletter', facts='- Short replies', promises='- Send the deck', sources='\n\nReading mail.')
+        one = prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {'open': 1}, {}, batch_facts='Facts for one', notes='A note', **parts)
+        two = prompts.batch_prompt(['work'], [{'id': 2, 'kind': 'slack.message'}], {'open': 2}, {'team': ['Kim']}, first_look=True, **parts)
+        self.assertEqual(one[:one.fixed], two[:two.fixed])
+        self.assertTrue(one[:one.fixed].endswith('- Send the deck'))
+        self.assertTrue(one[one.fixed:].startswith('\n\nFacts for one'))
+        self.assertEqual((one + prompts.follow_up(['x'])).fixed, one.fixed)
+
     def test_a_claims_calls_share_the_prefix_through_status_with_the_same_parts(self):
         """The meeting notes rule, the one rule that changes between a claim's calls, comes after the claim's context and
         status, so calls with and without it share the cached prefix up to there. The same parts as before, only that
@@ -987,7 +996,7 @@ class BatchedReview(unittest.TestCase):
         later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
         with patch_everywhere(a, 'now', return_value=later.isoformat()), self.assertLogs('personal-assistant', 'INFO') as logs:
             result, _ = self.review(model)
-        self.assertIn('left out', '\n'.join(logs.output))
+        self.assertNotIn('left out', '\n'.join(logs.output))  # nothing was, for the model that answers
         self.assertEqual((result, len(model.prompts)), ('ok', 1))
         self.assertIn('Send the deck', model.prompts[0])  # the open promise, in the batched call's own budget
         self.assertIn('promise', {r['kind'] for r in self.rows('SELECT kind FROM memory_use WHERE run_id=?', self.run_id())})

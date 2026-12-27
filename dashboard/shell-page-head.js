@@ -120,16 +120,18 @@ const readied=new Map(),readyUp=(ids,opened)=>{const at=Date.now(),go=ids.filter
  for(const id of go)readied.set(id+opened,at);sharePost('todo_ready',{ids:go,opened}).catch(()=>{})};
 for(const ev of ['pointerover','focusin','touchstart'])document.addEventListener(ev,e=>{const b=e.target.closest?.('[data-choice="accept"][data-id]');if(b)readyUp([b.dataset.id],true)},{passive:true});
 const readyShown=()=>readyUp([...document.querySelectorAll('#suggestions [data-choice="accept"][data-id]')].slice(0,3).map(b=>b.dataset.id),false);
-async function acceptAtOnce(id,feedback){const s=cardOf(id),before=s.status;
- s.status='accepted';localEdits++;focusKept(()=>render('view'));toast(todoSaid('accept'));
- let saved;try{saved=await decidePost(id,{choice:'accept',feedback,decision_id:crypto.randomUUID()})}
- catch(err){s.status=before;localEdits++;focusKept(render);refresh().catch(()=>{});throw err}
+// Continue and Try again (retry) likewise: queued at once.
+async function acceptAtOnce(id,feedback,choice='accept'){const s=cardOf(id),{status,preparation_status}=s,again=choice==='retry';
+ s.status='accepted';if(again)s.preparation_status='queued';localEdits++;focusKept(()=>render('view'));toast(again?'Trying again.':todoSaid(choice));
+ let saved;try{saved=await decidePost(id,{choice,feedback,decision_id:crypto.randomUUID()})}
+ catch(err){Object.assign(s,{status,preparation_status});localEdits++;focusKept(render);refresh().catch(()=>{});throw err}
  if(/^(pe|ac|pr|in|sn)/.test(saved?.status))s.status=saved.status;localEdits++;focusKept(render);refresh().catch(()=>{});
  if(saved?.already)toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');else if(saved?.held)toast(holdNote(saved.held))}
 async function saveDecision(id,choice,feedback='',answer=false,prefix=''){
 if(choice==='undo'&&atOnceSaving.has(id)&&!await atOnceSaving.get(id))return;  // the change it undoes never landed: nothing to undo
 if(['complete','reject'].includes(choice)&&atOnceOK(id)){await decideAtOnce(id,{choice,feedback},todoSaid(choice));return}
 if(choice==='accept'&&!changing.has(id)&&atOnceOK(id)&&cardOf(id).status==='pending'){await acceptAtOnce(id,feedback);return}
+if(choice==='retry'&&atOnceOK(id)&&cardOf(id).preparation_status==='blocked'){await acceptAtOnce(id,feedback,choice);return}
 let saved;try{const args={choice,feedback,decision_id:prefix+crypto.randomUUID()};saved=OUTBOX_CHOICES.includes(choice)?await decideOrWait(id,[args],choice):await decidePost(id,args)}
 catch(err){refresh().catch(()=>{});throw err}  // the card may be stale: redraw it
 // Offline: it waits on the device, so the editor closes

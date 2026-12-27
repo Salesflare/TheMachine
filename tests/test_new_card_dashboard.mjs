@@ -114,6 +114,9 @@ try{
   // The fresh card shows like any other, when it came in at the end of its line; that you added it is under Details (Added)
   const fresh=page.locator('#task-'+'ab'.repeat(8));await fresh.waitFor();assert.match(await fresh.locator('.meta-side').textContent(),/^(just now|\d+ (second|minute)s? ago)$/);
   assert.match(await fresh.locator('.card-fields>div:has(>dt:text-is("Added")) dd').textContent(),/ · by you$/);
+  // Under Details every row is as high as the next, a line you can't change (Added) too: they once sat closer together
+  {const rows=await fresh.locator('.card-fields>div').evaluateAll(d=>d.map(r=>r.querySelector('dt').getBoundingClientRect()).map(b=>b.top+b.height/2));
+   const steps=rows.slice(1).map((y,i)=>y-rows[i]);assert.ok(steps.length>0&&steps.every(x=>Math.abs(x-steps[0])<=1),'even rows: '+steps)}
   assert.match(await fresh.locator('.actions').textContent(),/Do it/);
   // N opens it (the row shows N), not while typing; C no longer does; Esc closes; "new" in Search (the palette) opens it too
   assert.equal(await page.locator('#side-new kbd').textContent(),'N');assert.equal(await page.locator('#side-new').getAttribute('title'),'New to-do (N)');

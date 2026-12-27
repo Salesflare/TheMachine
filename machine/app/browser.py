@@ -420,8 +420,8 @@ class BrowserApp:
             return {'shown': False, 'site': site, 'view': view, 'error': 'I couldn’t reach the browser on this computer'}
         same_port = page['target'] and same_browser(base, page['port'])
         tab = (next((t for t in tabs if same_port and t['id'] == page['target']), None)
-               or next((t for t in tabs if t['url'] == page['url']), None))
-        opened = False
+               or next((t for t in tabs if t['id'] == self.__dict__.get('pages_opened', {}).get(suggestion_id)), None))  # opened here before
+        opened = False  # another tab on that address can be the owner's, or another task's
         if not tab:  # the tab is gone: the same address again, in the Machine's browser
             try:
                 url = site_language(page['url'], self.config)
@@ -429,6 +429,7 @@ class BrowserApp:
             except (browser_login.browser_cdp.CdpError, OSError):
                 return {'shown': False, 'site': site, 'view': view, 'error': 'I couldn’t open that page in the browser'}
             opened = True
+            self.__dict__.setdefault('pages_opened', {})[suggestion_id] = tab['id']
         try:
             shown = browser_viewer.focus(tab['url'], base, target=tab['id']) is not None
         except (ValueError, OSError):

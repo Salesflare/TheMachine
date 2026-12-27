@@ -11,7 +11,7 @@ main:has(#conversations:not([hidden])>#ib-head) #page-head{display:none}
 #ib-bar :is(.scope-filter>button[aria-pressed=true],.ib-more>summary.ib-on){color:var(--text);background:color-mix(in srgb,var(--text) 12%,transparent);box-shadow:none}
 #ib-bar .ib-more>summary{display:flex;align-items:center;gap:4px;width:auto}
 #ib-bar .ib-more [role=menu]{z-index:20}
-#ib-bar .ib-more [role=menuitemradio]{display:flex;gap:6px}
+#ib-bar .ib-more [role=menuitemradio]{display:flex;align-items:center;gap:6px}
 .ib-bar .scope-filter small{margin-inline-start:1px;font-size:var(--fs-xs);line-height:1;font-weight:400;color:var(--faint);font-variant-numeric:tabular-nums}
 .ib-bar .scope-filter :is([aria-pressed=true],.ib-on) small{color:var(--muted)}.ib-bar .scope-filter small:empty{display:none}
 .ib-tools{grid-area:1/1;place-self:center end;display:flex;gap:6px;max-width:65%;margin-bottom:10px}

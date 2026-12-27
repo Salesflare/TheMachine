@@ -284,7 +284,7 @@ place that is left, with its reason, and a test keeps it complete. Once a day th
 used the day before: `openclaw use day=2026-12-25 total=0`.
 
 **The trial** (`machine/engine/trial.py`) runs when you type `assistant openclaw off`, `lean` or `unused`, and for a model you choose while OpenClaw is
-off. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
+off. With OpenClaw on and `own_loop` too, a Claude plan does it by itself, a minute after a start. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
 model that would be shown pictures (OpenAI's, Claude, and any that `openclaw.json` lists with image input) is shown two of one color each. OpenAI's own address and a Claude plan are asked to look
 on the web once; without that, the trial still passes. With a key it costs a few cents at most. The result is kept per model and address in
 `engine-trials.json` next to the database, without the key or the address.
@@ -294,6 +294,8 @@ On an address of your own, two more things count, as many such servers drop the 
   doesn't say it needs `contextWindow` in the model's entry in `openclaw.json`. Ollama gets 32,768 when you set nothing, as it takes more memory for more.
 - **A long text:** a word at the start of about 16,000 tokens has to come back. A model that needs more than ten minutes for it fails,
   as a to-do would take far too long on it. That is common without a graphics card.
+
+**Long conversations:** past 70% of what the model takes at once, a to-do's session is folded into the model's own notes. What it takes is its `contextWindow`, or the lower `contextTokens` of the model or of `agents.defaults`; 200,000 tokens when nothing says it. How full a session is goes by the model's own count of its last answer. The log has a line for each fold, with its seconds and the tokens before and after.
 
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For

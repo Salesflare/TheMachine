@@ -160,9 +160,9 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
    r=rest}
   if(r?.off){pal.askOff=true;pal.ask=null}
   else if(typeof r?.answer==='string'&&r.answer.trim())palAnswered(a,r);
-  // an error says what went wrong and what to do (ask_error); not a question, or nothing found: the results stay as they are
+  // an error says what went wrong and what to do (ask_error); not a question: the results stay as they are; where its dots showed, it says Nothing found
   else if(r?.error)Object.assign(a,{state:'error',why:typeof r.message==='string'?r.message:''});
-  else if(a.asked)Object.assign(a,{state:'error',none:true,why:t('Nothing found.')});
+  else if(a.asked||a.mark||a.plan)Object.assign(a,{state:'error',none:true,why:t('Nothing found.')});
   else a.state='none';
   if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan||now?0:ASK_REST)}
 function palAnswered(a,r){Object.assign(a,{state:'done',text:r.answer.trim(),shown:0,sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],messages:Array.isArray(r.messages)?r.messages:undefined,who:Array.isArray(r.who?.people)?r.who:null})}

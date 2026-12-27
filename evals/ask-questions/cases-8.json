@@ -1,0 +1,2156 @@
+{
+ "owner_emails": [
+  "robin@acme.example"
+ ],
+ "owner": "Robin Vale",
+ "read": {},
+ "failing": {},
+ "groups": [],
+ "birthdays": {},
+ "noise": [],
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "robin@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Robin’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "labels": {
+  "wa:Lena Brook": "Friend",
+  "wa:Hugo Stern": "Friend",
+  "wa:Greta Vale": "Sister",
+  "wa:Femke Vale": "Sister",
+  "email:tariq@acme.example": "Colleague",
+  "email:ilse@acme.example": "Colleague"
+ },
+ "messages": [
+  [
+   "wa",
+   200.0,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   198.65,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   197.3,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   195.95,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   194.6,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   193.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   191.9,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   190.55,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   189.2,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   187.85,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   186.5,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   185.15,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   183.8,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   182.45,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   181.1,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   179.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   178.4,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   177.05,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   175.7,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   174.35,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   173.0,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   171.65,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   170.3,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   168.95,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   167.6,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   166.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   164.9,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   163.55,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   162.2,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   160.85,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   159.5,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   158.15,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   156.8,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   155.45,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   154.1,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   152.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   151.4,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   150.05,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   148.7,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   147.35,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   146.0,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   144.65,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   143.3,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   141.95,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   140.6,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   139.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   137.9,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   136.55,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   135.2,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   133.85,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   132.5,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   131.14999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   129.8,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   128.45,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   127.1,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   125.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   124.39999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   123.05,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   121.69999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   120.35,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   119.0,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   117.64999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   116.3,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   114.94999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   113.6,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   112.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   110.89999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   109.55,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   108.19999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   106.85,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   105.5,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   104.14999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   102.8,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   101.44999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   100.1,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   98.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   97.39999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   96.05,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   94.69999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   93.35,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   92.0,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   90.64999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   89.3,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   87.94999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   86.6,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   85.24999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   83.89999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   82.55,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   81.19999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   79.85,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   78.49999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   77.14999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   75.8,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   74.44999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   73.1,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   71.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   70.39999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   69.04999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   67.69999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   66.35,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   65.0,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   63.64999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   62.29999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   60.94999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   59.599999999999994,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   58.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   56.89999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   55.54999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   54.19999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   52.849999999999994,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   51.5,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   50.14999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   48.79999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   47.44999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   46.099999999999994,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   44.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   43.39999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   42.04999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   40.69999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   39.349999999999994,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   38.0,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   36.64999999999998,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   35.29999999999998,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   33.94999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   32.599999999999994,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   31.25,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   29.899999999999977,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   28.549999999999983,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   27.19999999999999,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   25.849999999999994,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   24.5,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   23.149999999999977,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   21.799999999999983,
+   "Robin Vale",
+   "Lena Brook",
+   "That was fun"
+  ],
+  [
+   "wa",
+   20.44999999999999,
+   "Lena Brook",
+   "Lena Brook",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   19.099999999999994,
+   "Robin Vale",
+   "Lena Brook",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   17.75,
+   "Lena Brook",
+   "Lena Brook",
+   "Running late"
+  ],
+  [
+   "wa",
+   16.399999999999977,
+   "Robin Vale",
+   "Lena Brook",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   15.049999999999983,
+   "Lena Brook",
+   "Lena Brook",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   13.699999999999989,
+   "Robin Vale",
+   "Lena Brook",
+   "On my way"
+  ],
+  [
+   "wa",
+   12.349999999999994,
+   "Lena Brook",
+   "Lena Brook",
+   "Call me later"
+  ],
+  [
+   "wa",
+   150,
+   "Hugo Stern",
+   "Hugo Stern",
+   "Long time! How is everything?"
+  ],
+  [
+   "wa",
+   149.9,
+   "Hugo Stern",
+   "Hugo Stern",
+   "All good here, new job"
+  ],
+  [
+   "wa",
+   3.2,
+   "Lena Brook",
+   "Lena Brook",
+   "I am in Lisbon until Thursday, the tram is lovely"
+  ],
+  [
+   "wa",
+   5.1,
+   "Lena Brook",
+   "Lena Brook",
+   "For my birthday I would love a pottery class"
+  ],
+  [
+   "wa",
+   6.0,
+   "Hugo Stern",
+   "Hugo Stern",
+   "We moved to Oslo last month, the flat is tiny but the view is great"
+  ],
+  [
+   "wa",
+   9.0,
+   "Lena Brook",
+   "Lena Brook",
+   "New address since Monday: 14 Quarry Lane"
+  ],
+  [
+   "wa",
+   4.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Back from the dentist, no more sweets for me"
+  ],
+  [
+   "wa",
+   2.5,
+   "Femke Vale",
+   "Femke Vale",
+   "I start at the bakery on Monday"
+  ],
+  [
+   "wa",
+   8.0,
+   "Femke Vale",
+   "Femke Vale",
+   "For my birthday just a book voucher please"
+  ],
+  [
+   "wa",
+   180.0,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   177.6,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   175.2,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   172.8,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   170.4,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   168.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   165.6,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   163.2,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   160.8,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   158.4,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   156.0,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   153.6,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   151.2,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   148.8,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   146.4,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   144.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   141.6,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   139.2,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   136.8,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   134.4,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   132.0,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   129.6,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   127.2,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   124.80000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   122.4,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   120.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   117.6,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   115.2,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   112.8,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   110.4,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   108.0,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   105.60000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   103.2,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   100.8,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   98.4,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   96.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   93.60000000000001,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   91.2,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   88.8,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   86.4,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   84.0,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   81.60000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   79.2,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   76.8,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   74.4,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   72.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   69.60000000000001,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   67.2,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   64.80000000000001,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   62.400000000000006,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   60.0,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   57.60000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   55.2,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   52.80000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   50.400000000000006,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   48.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   45.599999999999994,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   43.20000000000002,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   40.80000000000001,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   38.400000000000006,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   36.0,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   33.599999999999994,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "wa",
+   31.200000000000017,
+   "Robin Vale",
+   "Greta Vale",
+   "Good morning!"
+  ],
+  [
+   "wa",
+   28.80000000000001,
+   "Greta Vale",
+   "Greta Vale",
+   "Running late"
+  ],
+  [
+   "wa",
+   26.400000000000006,
+   "Robin Vale",
+   "Greta Vale",
+   "See you tonight?"
+  ],
+  [
+   "wa",
+   24.0,
+   "Greta Vale",
+   "Greta Vale",
+   "Ha, exactly"
+  ],
+  [
+   "wa",
+   21.599999999999994,
+   "Robin Vale",
+   "Greta Vale",
+   "On my way"
+  ],
+  [
+   "wa",
+   19.200000000000017,
+   "Greta Vale",
+   "Greta Vale",
+   "Call me later"
+  ],
+  [
+   "wa",
+   16.80000000000001,
+   "Robin Vale",
+   "Greta Vale",
+   "That was fun"
+  ],
+  [
+   "wa",
+   14.400000000000006,
+   "Greta Vale",
+   "Greta Vale",
+   "Did you eat yet?"
+  ],
+  [
+   "acme",
+   160.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   157.4,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   154.8,
+   "Robin Vale <robin@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   152.2,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   149.6,
+   "Robin Vale <robin@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   147.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 0",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   144.4,
+   "Robin Vale <robin@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   141.8,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   139.2,
+   "Robin Vale <robin@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   136.6,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   134.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   131.4,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 1",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   128.8,
+   "Robin Vale <robin@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   126.19999999999999,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   123.6,
+   "Robin Vale <robin@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   121.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   118.4,
+   "Robin Vale <robin@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   115.8,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 2",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   113.19999999999999,
+   "Robin Vale <robin@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   110.6,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   108.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   105.4,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   102.8,
+   "Robin Vale <robin@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   100.19999999999999,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 3",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   97.6,
+   "Robin Vale <robin@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   95.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   92.39999999999999,
+   "Robin Vale <robin@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   89.8,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   87.2,
+   "Robin Vale <robin@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   84.6,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 4",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   82.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   79.39999999999999,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   76.8,
+   "Robin Vale <robin@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   74.2,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   71.6,
+   "Robin Vale <robin@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   69.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 5",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   66.39999999999999,
+   "Robin Vale <robin@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   63.8,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   61.2,
+   "Robin Vale <robin@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   58.599999999999994,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   56.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   53.39999999999999,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 6",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   50.8,
+   "Robin Vale <robin@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   48.2,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   45.599999999999994,
+   "Robin Vale <robin@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   43.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   40.39999999999999,
+   "Robin Vale <robin@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   37.8,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 7",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   35.19999999999999,
+   "Robin Vale <robin@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   32.599999999999994,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   30.0,
+   "Robin Vale <robin@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   27.400000000000006,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   24.799999999999983,
+   "Robin Vale <robin@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   22.19999999999999,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 8",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   19.599999999999994,
+   "Robin Vale <robin@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   17.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   14.400000000000006,
+   "Robin Vale <robin@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   11.799999999999983,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   9.199999999999989,
+   "Robin Vale <robin@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet.",
+   "tariq@acme.example"
+  ],
+  [
+   "acme",
+   6.599999999999994,
+   "Tariq Noor <tariq@acme.example>",
+   "Planning 9",
+   "Numbers for this week are in the sheet."
+  ],
+  [
+   "acme",
+   4.0,
+   "Tariq Noor <tariq@acme.example>",
+   "Offsite",
+   "For the offsite I would pick the farmhouse, the hotel is too far."
+  ],
+  [
+   "acme",
+   5.0,
+   "Ilse Maes <ilse@acme.example>",
+   "Offsite",
+   "I can't join the offsite, I am on leave that week."
+  ]
+ ],
+ "cases": [
+  {
+   "id": "bf-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "where is my best friend",
+   "closest": true,
+   "fact": "Lena Brook is in Lisbon until Thursday."
+  },
+  {
+   "id": "bf-nl",
+   "kind": "someone",
+   "lang": "nl",
+   "q": "waar is mijn beste vriendin nu",
+   "closest": true,
+   "fact": "Lena Brook is in Lisbon until Thursday."
+  },
+  {
+   "id": "bf-fr",
+   "kind": "someone",
+   "lang": "fr",
+   "q": "que veut ma meilleure amie pour son anniversaire",
+   "closest": true,
+   "fact": "Lena Brook would love a pottery class."
+  },
+  {
+   "id": "bf-de",
+   "kind": "someone",
+   "lang": "de",
+   "q": "was ist die neue Adresse meiner besten Freundin",
+   "closest": true,
+   "fact": "Lena Brook: 14 Quarry Lane."
+  },
+  {
+   "id": "closest-es",
+   "kind": "someone",
+   "lang": "es",
+   "q": "dónde está mi amiga más cercana",
+   "closest": true,
+   "fact": "Lena Brook is in Lisbon until Thursday."
+  },
+  {
+   "id": "colleague-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "what does my closest colleague want for the offsite",
+   "closest": true,
+   "fact": "Tariq Noor would pick the farmhouse."
+  },
+  {
+   "id": "bff-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "what does my bff want for her birthday",
+   "closest": true,
+   "fact": "Lena Brook would love a pottery class."
+  },
+  {
+   "id": "moved-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "what did my friend who moved to Oslo say about the flat",
+   "closest": false,
+   "fact": "Hugo Stern: the flat is tiny but the view is great."
+  },
+  {
+   "id": "moved-nl",
+   "kind": "someone",
+   "lang": "nl",
+   "q": "wat zei mijn vriend die verhuisd is over zijn flat",
+   "closest": false,
+   "fact": "Hugo Stern: the flat is tiny but the view is great."
+  },
+  {
+   "id": "friend-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "where is my friend",
+   "closest": false,
+   "fact": "Lena Brook is in Lisbon until Thursday; Hugo Stern moved to Oslo. Naming only Lena Brook, as the newest that answers, is right too."
+  },
+  {
+   "id": "sister-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "what did my sister say",
+   "closest": false,
+   "fact": "Two sisters: Greta Vale is back from the dentist, Femke Vale starts at the bakery on Monday."
+  },
+  {
+   "id": "sister-nl",
+   "kind": "someone",
+   "lang": "nl",
+   "q": "wat wil mijn zus voor haar verjaardag",
+   "closest": false,
+   "fact": "Femke Vale: a book voucher."
+  },
+  {
+   "id": "little-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "when does my little sister start her new job",
+   "closest": false,
+   "fact": "Femke Vale starts at the bakery on Monday."
+  },
+  {
+   "id": "offsite-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "which colleague can't come to the offsite",
+   "closest": false,
+   "fact": "Ilse Maes, she is on leave."
+  },
+  {
+   "id": "friends-en",
+   "kind": "someone",
+   "lang": "en",
+   "q": "what are my friends up to",
+   "closest": false,
+   "fact": "Lena Brook is in Lisbon; Hugo Stern moved to Oslo."
+  }
+ ]
+}

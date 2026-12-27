@@ -57,7 +57,7 @@ from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
 from machine.help import search as help_search
 from machine.people import lookalike
-from machine import mail_senders, table_names
+from machine import mail_senders, table_names, write_turns
 from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
@@ -724,6 +724,11 @@ class Outdated(Exception):
     computed without writing: build tries again."""
 
 
+class TooSlow(Outdated):
+    """The disk kept every turn of the publish waiting (machine/write_turns.py): the Graph stays as it was, and computing it
+    again right away would only add to it."""
+
+
 def build(db, config, now, team=(), kin=None, history=False, lock_last=True, **how):
     """Publish one coherent graph: concurrent edits are never overwritten by an older build (graph_edits). The tries,
     the config each one builds from and what the connection must be: machine/graph/setup.py build."""
@@ -791,23 +796,24 @@ def _drop_unusable_profiles(db):
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
-def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
+def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True, patient=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
     the lists of who is on each message (machine/graph/fill.py) once they are ready, of only the people a change concerns
-    where that can be; False reads every message."""
+    where that can be; False reads every message. patient: on a slow disk its publish waits as long as it takes, else Outdated."""
     from machine.graph import part, setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
-    try:
-        if locked:
-            db.execute('BEGIN IMMEDIATE')
-        return part.widening(lambda wider: _build_in(db, config, now, team, kin, locked, history, still, lists, wider),
-                             lambda: setup.end(db, temps), lists is True, not locked)
-    finally:
-        setup.end(db, temps)
+    with write_turns.unsynced(db):  # made again from the messages if a power cut takes it back
+        try:
+            if locked:
+                db.execute('BEGIN IMMEDIATE')
+            return part.widening(lambda wider: _build_in(db, config, now, team, kin, locked, history, still, lists, wider, patient=patient),
+                                 lambda: setup.end(db, temps), lists is True, not locked)
+        finally:
+            setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, wider=None, snapshot=None):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, wider=None, snapshot=None, patient=True):
     # snapshot: (owner, signals, gathered), in a read transaction that stays open: only what a publish would write (machine/graph/held.py)
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
@@ -919,32 +925,41 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             db.set_authorizer(None)  # the guard this try set, and only that: the connection has none of its own
     if snapshot:
         return compared, described
-    if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
+    def writes(db):
+        """The publish's own rows, from its first read under the lock: done again whole when the disk keeps it waiting (write_turns)."""
+        if not locked:
+            if _edits(db) != seen:
+                raise Outdated()
+            lap('wait')  # for the lock, and turns taken back: what follows is how long the publish holds it
+        pre = setup.counters(db)
+        holds = not locked and graph_publish.holds(before, pre)
+        if gathered and (not holds or gathered.stale(db)):
+            raise Outdated()  # it made only the rows that differ from what was there
+        noted = follow.noted(db)
+        side_rows = side_changes(db, nodes, now)
+        if side_rows is not None:
+            db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
+            db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
+        private = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
+        graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
+        graph_history.publish(db, history_rows, holds)
+        graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
+        fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
+        return pre, noted, private
+    if locked:
+        pre, noted, private = writes(db)
+    else:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
         db.execute('COMMIT')
-        db.execute('BEGIN IMMEDIATE')
-        if _edits(db) != seen:
-            raise Outdated()
-        lap('wait')  # for the lock: what follows is how long the publish holds it
-    pre = setup.counters(db)
-    holds = not locked and graph_publish.holds(before, pre)
-    if gathered and (not holds or gathered.stale(db)):
-        raise Outdated()  # it made only the rows that differ from what was there
-    noted = follow.noted(db)
-    side_rows = side_changes(db, nodes, now)
-    if side_rows is not None:
-        db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
-        db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
-    private, others = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
-    graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
+        try:
+            pre, noted, private = write_turns.turns(write_turns.begun(db), writes, last=patient)
+        except write_turns.TooSlow:
+            raise TooSlow() from None
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
-    graph_joins.keep_private(db, private, others, owner)
-    graph_history.publish(db, history_rows, holds)
-    graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
+    graph_joins.keep_private(db, *private, owner)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
     if gathered:
         gathered.published(db)
-    fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
     rest = None
     if described:

@@ -16,6 +16,7 @@ import logging
 import sqlite3
 import time
 
+from machine import write_turns
 from machine.graph import core as graph, lists, part, setup
 from machine.graph.identities import Rules
 
@@ -191,9 +192,8 @@ def some(connect, config, now, seconds=STEP_SECONDS):
     breath for other writers in between. True when nothing is left."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        with connect() as db:
-            if not step(db, config, now):
-                return True
+        if not write_turns.turns(connect, lambda db: step(db, config, now)):
+            return True
         time.sleep(BREATH)
     return False
 
@@ -227,18 +227,20 @@ def due(db, now):
 def catch_up(connect, config, now, pieces=200):
     """Before a build: the lists as the messages are now. False when they can't be used (never filled, or not up to date
     after so many pieces): the build reads the messages."""
+    def first(db):
+        if not (known := ready(db, config, now)):
+            if not wanted(db):  # made with other settings, or under another key: filled again from here on
+                _everything(db)
+            return False
+        due(db, now)
+        step(db, config, now, known)
+        return True
     try:
-        with connect() as db:
-            if not (known := ready(db, config, now)):
-                if not wanted(db):  # made with other settings, or under another key: filled again from here on
-                    _everything(db)
-                return False
-            due(db, now)
-            step(db, config, now, known)
+        if not write_turns.turns(connect, first):
+            return False
         for _ in range(pieces):
-            with connect() as db:
-                if not step(db, config, now):
-                    return True  # nothing left to read, and with these settings (step)
+            if not write_turns.turns(connect, lambda db: step(db, config, now)):
+                return True  # nothing left to read, and with these settings (step)
     except sqlite3.IntegrityError:  # rows that contradict each other: made again from the messages
         LOG.error('graph lists made again reason=integrity')
         with connect() as db:

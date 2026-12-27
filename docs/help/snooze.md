@@ -10,6 +10,8 @@ order: 3
 
 Press **Snooze** on a to-do. The menu offers a few times, like in 2 hours, tomorrow or in a week. For another moment, pick **Choose date** and **Time**, then **Save time**. The menu names the to-do and when it's due. With a deadline a few days off, it also offers a moment before it, like "Before it's due · Wed 9:00". You can still pick any time, also past the deadline.
 
+When someone can answer the to-do's message, the menu also has **When they reply**. The to-do then waits under **Waiting on others**, without a reminder, and comes back when a new message arrives in that conversation. **Unsnooze** brings it back sooner.
+
 On a computer, the menu works from the keyboard: `↑` and `↓` move, Enter picks, and each time has a number key, like `2` for the second. Esc closes it. In **Choose date**, the arrows move by a day or a week and Enter saves.
 
 The message after it says until when, like "Snoozed until tomorrow 08:00". Snoozed by mistake? **Undo** in it brings the to-do right back.
@@ -29,6 +31,8 @@ To have the message itself go out at a time, use [Send later](send-later.md).
 ## While it's snoozed
 
 The to-do sits under **Coming back later**, and on its day in the [Calendar](calendar.md). **Unsnooze** brings it back now, **Change time** picks another time.
+
+When only automated mail comes in about it, like a delivery update, the to-do keeps that mail and stays snoozed. A message from a person, a failed payment, a new due date or anything urgent brings it back right away.
 
 Its conversation stays in the [Inbox](inbox.md), with "To-do snoozed until", the time and the to-do's name under it. To put the conversation away too, snooze it in the Inbox.
 

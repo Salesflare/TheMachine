@@ -779,6 +779,8 @@ def result_shown(call):
     result = decoded(call['result'])
     if call['tool'] in MERCHANT_TOOLS and isinstance(result, dict):
         return {'products_found': len(result.get('offers') or []), 'products_on_todo': len(result.get('picks') or [])}
+    if call['tool'] == 'browser' and isinstance(result, dict):  # which tab it was in is for the app
+        result = {k: v for k, v in result.items() if k != 'stands'}
     return without_notes(result)
 
 

@@ -26,7 +26,8 @@ A living map of who you deal with and what's going on, across every account.
 - A timed rebuild is skipped while nothing it reads changed since the last one (the change counters of its tables,
   the settings and your Fleets), for an hour at most. A build computes without the write lock and takes it only for a
   setup step that changed something and for the publish. A build computed before another build's publish or your
-  edit computes again instead of publishing over it.
+  edit computes again instead of publishing over it. On a slow disk the publish gives the lock back and starts
+  again, and until it is in, everything shows the Graph from before.
 - It needs no setup, and nothing leaves the Machine (unless you turn on
   [organization data](#organization-data-optional-enrichment)).
 - A rebuild over 5,000 signals with probable links and unnamed work takes under half a second.
@@ -235,6 +236,11 @@ window read never pushes the real contact aside once the owner has dealt with th
   and nothing but the owner's own merge makes one person of an address and one at a domain imitating it: not a shared
   name in one message or thread, the same name on another channel, a review's merge, nor a third identity joined to
   both.
+- A to-do about a bill with another bank account (an IBAN that checks out) than its sender gave before says so first, and so does its payment step
+  (`machine/search/new_account.py`): compared in code, only between bills: the mail of to-dos the review marked as a bill to pay by hand (`suggestions.bill`, kept since
+  November 2026), of the last two years, from that address or that organization. So a debit notice, which names the owner's own account, counts on neither
+  side, nor does an account the owner wrote themselves or another sender gave too. It names no number, warns and blocks nothing, and says nothing when there is no earlier account. An account that stands only in an
+  attached file isn't compared.
 - Ask never passes on a bank account (an IBAN, by its shape) that differs from the one the same party gave before, or that came from a
   lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
   reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that
@@ -1086,7 +1092,8 @@ differently, the same topic in another source, an answer that already came in.
 - **One request at a time.** The service sends the server one request at a time from all its parts, and a search
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
-  nears its 2-minute timeout while the server also serves OpenClaw.
+  nears its 2-minute timeout while the server also serves OpenClaw. A request that runs can't be stopped, so background work sends one
+  text at a time and leaves the server free for 4 seconds after each search and once a Do it starts (30 seconds at most for one request).
 - **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB
   (less with the search program).
   Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
@@ -1387,6 +1394,9 @@ Voice and style learn only from what the owner wrote themselves (`machine/author
   the examples a draft matches and the "answered it themselves" lessons skip every message a send job (`action_jobs`)
   produced: matched by the Message-ID the send set or the id the channel returned, or else by the sent text the message
   starts with (20 characters or more, so a short reply the owner typed still counts as theirs).
+- Mail from their mailbox that nobody wrote teaches nothing either (`not_written`): an automatic answer, by its headers
+  (`Auto-Submitted`, `X-Autoreply`, `Precedence`), and mail that only went to the owner's own addresses. Mail read before
+  the app kept those headers (November 2026) carries no such mark.
 - A draft the owner changed before sending teaches only through that change (`draft_edits`, what they cut and added).
 - An agent's rewrite (source `agent`) teaches nothing.
 - A draft they answered themselves teaches only through a message that answers it: anything they write in a direct

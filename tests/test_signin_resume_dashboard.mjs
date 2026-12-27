@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const ID='aaaaaaaaaaaaaaa1';
 const REASON='Example is signed out; sign in on the example login tab in the browser, then tap Continue.';
-let prep='blocked',checks=0,resumeOnCheck=false,closed=false,signedIn=false;const posts=[];
+let prep='blocked',checks=0,resumeOnCheck=false,closed=false,signedIn=false,held=null;const posts=[];
 const card=()=>({id:ID,title:'Check the outage at home',body:'I can look at the provider’s status page.',status:closed?'completed':prep==='done'?'prepared':'accepted',scope:'personal',
  created_at:new Date().toISOString(),event_ids:[1],preparation_status:prep,preparation_signed_in:signedIn&&prep!=='blocked',preparation_started_at:prep==='blocked'?null:new Date().toISOString(),
  ...(prep==='blocked'?{preparation_reason:REASON,preparation_browser:{sign_in:true,page:'https://www.example.com/login',since:new Date().toISOString(),link:'https://machine.example/view'}}:{})});
@@ -26,6 +26,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const b of req)
   if(action==='browser_login_check'){checks++;if(resumeOnCheck&&prep==='blocked'){prep='queued';signedIn=true;res.end(JSON.stringify({resumed:[ID]}));return}res.end(JSON.stringify({resumed:[]}));return}
   if(action==='browser_focus'){res.end(JSON.stringify({shown:true}));return}
   if(action==='decide'&&args.choice==='retry'){  // as Store._decide answers it
+   if(held&&!await held){res.statusCode=400;res.end(JSON.stringify({error:'Not saved.'}));return}
    if(prep==='blocked'&&!closed){prep='queued';res.end(JSON.stringify({status:'accepted',retrying:true}));return}
    if(!closed){res.end(JSON.stringify({status:card().status,already:prep==='done'?'done':'running'}));return}
    res.end(JSON.stringify({status:'completed',duplicate:true,skipped:true,reason:'stale_retry',already:'closed'}));return}
@@ -48,7 +49,16 @@ try{
   const go=page.locator(`button[data-id="${ID}"][data-choice="retry"]`);await go.waitFor({timeout:15000});
   assert.equal((await go.innerText()).trim(),'Continue');
   if(shots)await page.screenshot({path:`${shots}/1-blocked-${w}x${h}.png`});
-  // His state: the service already carried on, the card is still the one drawn before. Continue: no error.
+  // A Machine that takes its time: the to-do reacts to the press itself, before any answer. Not taken: Continue is back, with the error.
+  let answer;held=new Promise(done=>answer=done);
+  await go.click();
+  await toast(page).filter({hasText:'Trying again.'}).waitFor({timeout:4000});
+  assert.equal(await go.count(),0,'no Continue while the press is on its way');
+  await page.locator('.note',{hasText:'I’ll start shortly.'}).first().waitFor({timeout:4000});
+  answer(false);
+  await toast(page).filter({hasText:'Not saved.'}).waitFor({timeout:8000});await go.waitFor();
+  held=null;
+  // The state seen: the service already carried on, the card is still the one drawn before. Continue: no error.
   prep='queued';signedIn=true;
   await go.click();
   await toast(page).filter({hasText:'Already carrying on with it.'}).waitFor({timeout:8000});

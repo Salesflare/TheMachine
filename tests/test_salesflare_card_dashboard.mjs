@@ -109,7 +109,7 @@ try{
   // Learning: How it's going and Decisions line up with the tabs above them
   await navClick(page.locator('nav [data-tab="feedback"]'));
   await page.locator('#learn-tab-decisions').click();await page.locator('#decisions article').first().waitFor();
-  const edge=await page.evaluate(()=>{const l=e=>Math.round(e.getBoundingClientRect().left);return {head:l(document.querySelector('#learn-tabs')),card:l(document.querySelector('#decisions article'))}});
+  const edge=await page.evaluate(()=>{const l=e=>Math.round(e.getBoundingClientRect().left);const tabs=document.querySelector('#learn-tabs');return {head:l(tabs)+parseFloat(getComputedStyle(tabs).paddingLeft),card:l(document.querySelector('#decisions article'))}});
   await page.locator('#learn-tab-going').click();
   const quality=await page.evaluate(()=>Math.round(document.querySelector('#quality').firstElementChild.getBoundingClientRect().left));
   assert.equal(edge.card,edge.head,`${width}: ${JSON.stringify(edge)}`);assert.equal(quality,edge.head,`${width}: ${JSON.stringify({...edge,quality})}`);

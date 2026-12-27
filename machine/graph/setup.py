@@ -85,7 +85,7 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
             if run is not None:
                 return run(locked)
             built_from, digest = owner_config(config, saved)
-            one = lambda lists: graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists,
+            one = lambda lists: graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists, patient=lock_last,
                                              still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
             try:
                 built = one(lists)
@@ -97,8 +97,8 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
                 logging.getLogger('personal-assistant').error('graph build with the lists failed, made again from the messages error=%s', type(error).__name__)
                 built = one(False)
             return {**built, 'identity': digest}
-        except graph.Outdated:
-            if i == last - 1:
+        except graph.Outdated as met:
+            if i == last - 1 or isinstance(met, graph.TooSlow):
                 raise
     raise graph.Outdated()
 

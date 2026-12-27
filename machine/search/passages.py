@@ -26,10 +26,10 @@ meaning (rank), and it only reorders what the words found.
   records the question is about (`linked`: the Graph's people and projects) and, when the caller has it, closeness in
   meaning (`near`). At most PER_DOC parts of one document, so one long file never fills the room. `excerpt` cuts a
   found part to the sentences around the asked words, for a prompt line."""
+import functools
 import json
 import math
 import re
-import unicodedata
 
 from machine import message_seal
 from machine import kinds
@@ -85,10 +85,10 @@ WORD = message_seal.WORD
 
 def fold(text):
     """Words as SQLite's unicode61 splits them: accents off, case folded."""
-    text = ''.join(c for c in unicodedata.normalize('NFKD', str(text or '')) if not unicodedata.combining(c)).casefold()
-    return WORD.findall(text)
+    return WORD.findall(message_seal.folded(str(text or '')))
 
 
+@functools.lru_cache(maxsize=20_000)  # a document's words repeat a lot
 def stem(word):
     """A word's plain form, cheaply and the same on both sides (machine/app/ask_memory.py's rule): plurals, -ing and -ed
     off, a doubled last letter and a final e dropped. Numbers and short words stay as they are."""
@@ -278,10 +278,29 @@ def parts(title, blocks, sealer=None):
     return rows
 
 
-def write(db, event_id, title, blocks, sealer=None):
-    """An event's passages, in its own write transaction: the old ones go first. Sealed when `sealer` is given."""
+def ahead(db, account, events, sealer=None):
+    """The passages of a page's documents, made before the page's first write takes the lock, by source id: splitting,
+    hashing and sealing two hundred notes took seconds that every other writer waited out. A document whose title and text
+    are as stored is left out (read again, not changed). `ready` hands them out."""
+    notes = {e['source_id']: e for e in events if e['kind'] in KINDS and not e['deleted']}
+    same = {r['source_id'] for r in db.execute('SELECT source_id,title,body FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                               (account, json.dumps(list(notes))))
+            if (r['title'], r['body']) == (notes[r['source_id']]['title'], notes[r['source_id']]['body'])}
+    return {key: ((e['title'], e['body'], e.get('passages'), sealer), parts(e['title'], blocks_of(e['kind'], e['title'], e['body'], e.get('passages')), sealer))
+            for key, e in notes.items() if key not in same}
+
+
+def ready(made, event, given, sealer=None):
+    """What `ahead` made of this event, when it is still of the title, the text and the protection it is written with, else None."""
+    of, rows = made.pop(event['source_id'], (None, None))
+    return rows if of == (event['title'], event['body'], given, sealer) else None
+
+
+def write(db, event_id, title, blocks, sealer=None, made=None):
+    """An event's passages, in its own write transaction: the old ones go first. Sealed when `sealer` is given.
+    made: its rows from `ready`."""
+    rows = [(event_id, *row) for row in (parts(title, blocks, sealer) if made is None else made)]  # made before the first write takes the lock
     db.execute('DELETE FROM doc_passages WHERE event_id=?', (event_id,))
-    rows = [(event_id, *row) for row in parts(title, blocks, sealer)]
     db.executemany('INSERT INTO doc_passages(event_id,seq,head,spot,text,hwords,words) VALUES(?,?,?,?,?,?,?)', rows)
     db.execute('INSERT OR IGNORE INTO doc_passage_state(event_id) VALUES(?)', (event_id,))
     return len(rows)

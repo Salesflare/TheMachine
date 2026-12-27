@@ -331,8 +331,13 @@ try {
   await words('input', ' stop, the other', 5300);
   await words('input', ' one', 5600);
   assert.equal(await clears(), 1, 'once for what they say');
-  await page.evaluate(() => { window.__loud = 0; talkEnd(); });
+  // End on the watch: the session is told, and the sound's numbers still reach the Machine
+  await page.evaluate(() => { window.__loud = 0; __fromWatch({op: 'end'}); });
   assert.equal(await page.evaluate(() => window.__dc.sent.at(-1).type), 'session.close', 'nothing goes on being paid for');
+  await page.evaluate(() => __fromWatch({op: 'release', stats: {w_under: 3, p_dn_pps: 25}}));
+  await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'released'));
+  const gptEnd = actions.filter(a => a.action === 'talk_end').at(-1).args;
+  assert.ok(gptEnd.id === 'feedfeedfeedfeed' && gptEnd.audio?.w_under === 3 && gptEnd.audio.j_rate === 16000, JSON.stringify(gptEnd));
   gpt = false;
 
   // --- 3. Open on a computer: the watch is asked (busy), and "End it and start here" replaces it ---

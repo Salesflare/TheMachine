@@ -336,7 +336,7 @@
     }
 
     // The page's part of the summary (j_): per second figures over the Talk's length. j_wk first: the Machine keeps
-    // the summary's first 80 numbers.
+    // the summary's first 120 numbers (80 before December 2026, which cut the reply's own off).
     function stats() {
       const secs = Math.max(0.001, (performance.now() - t0) / 1000);
       const ms = s => Math.round(s * 1000);

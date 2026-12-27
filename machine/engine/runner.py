@@ -19,7 +19,7 @@ import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
+from machine.engine.route import WINDOW, after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
 from machine.knowledge import page_work
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
@@ -84,7 +84,7 @@ class Run:
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.telling, self.told_now, self.hears = threading.RLock(), {}, False  # the owner's messages it was told while it worked and hasn't read: id -> words
-        self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
+        self.closing, self.closed, self.blocked, self.waits = threading.Lock(), False, False, False  # waits: its result leaves the owner a step (finish.waits); blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.spent = False  # it used what its kind may (Kind.tokens): it only saves now
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
@@ -112,6 +112,7 @@ class Run:
 
 
 MOST_OUT = 16_000  # tokens of one answer
+START_SHARE = 0.6  # of a model's window, at most, for a start's message: a session is folded at 70%
 
 
 class Runner:
@@ -143,6 +144,17 @@ class Runner:
         if kept or self.limited(request, way) or self.better_there(request):
             return False
         return documents.fitted(self.app.config, request) or openclaw_off.on(self.app.config)  # last: it takes a second for a big picture
+
+    def start_chars(self, request):
+        """The characters this start's message may have here, by its model's own window; None when it goes to OpenClaw. A character is
+        at most about one token in any language, so a start always leaves room for its rules, its tools and what it reads."""
+        plain = {k: v for k, v in request.items() if k != 'attachments'}  # what a picture is made to fit takes time, and changes nothing here
+        if not self.takes({**plain, 'action': 'start'}):
+            return None
+        way = self.route(request)
+        if way is None or request.get('attachments') and not openclaw_off.on(self.app.config) and not reads_pictures(self.app.config, way):
+            return None
+        return int(min(way.window, WINDOW) * START_SHARE)
 
     def limited(self, request, way):
         """Whether its model's usage limit is reached while a fallback that runs only in OpenClaw carries the work: there from
@@ -515,6 +527,8 @@ class Runner:
                     self.read_now(run, said['items'])
             elif said['type'] == 'fold':
                 run.kept.fold([tools.kept(run, item) for item in said['items']])
+                if said.get('ms') is not None:  # not from an older engine
+                    LOG.info('engine folded a session job=%s seconds=%.1f before=%s after=%s window=%s', run.job, said['ms'] / 1000, said['before'], said['after'], run.way.window)
             elif said['type'] == 'asked':
                 run.asked.append(said)
                 run.turns.asked(said)
@@ -625,6 +639,7 @@ class Runner:
         end = run.handed or finish.ends(run.kind, said['arguments'], output)
         if self.used_up(run):  # what it saved stays; the rest is for a next run
             end = True
+        run.waits = run.waits if (waits := finish.waits(said['arguments'], output)) is None else waits
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         if self.stopped_by_owner(run):

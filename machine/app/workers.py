@@ -26,7 +26,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import joined_calls, reconnect_asks
+from machine.app import booking_link, joined_calls, reconnect_asks
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -131,8 +131,8 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering')
+               'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
+               'steering', 'talk_live_watch')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -621,6 +621,28 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again in a minute; never stops the service
                 LOG.error('recall index error=%s', type(error).__name__)
 
+    def claude_trial_worker(self):
+        """With `own_loop` on and OpenClaw on too, a Claude plan does its short trial here, so our own engine may take the work it is switched on
+        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day."""
+        wait, failed = 60, 0
+        while not self.stop.wait(wait):
+            wait = 300
+            try:
+                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config):
+                    continue
+                from machine import openclaw_switch  # only with the flag, as in recall_worker
+                with self.store.connect() as db:
+                    busy = openclaw_switch.running(db)
+                if busy:
+                    wait = 60
+                    continue
+                code = openclaw_switch.prove_claude(self.config)
+                if code:
+                    wait, failed = 3600 if not failed else 86400, failed + 1
+            except Exception as error:  # noqa: BLE001 - tried again; never stops the service
+                wait = 3600
+                LOG.error('claude trial error=%s', type(error).__name__)
+
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each
         looked up again after three months. A service error waits an hour (a day for that domain)."""
@@ -880,6 +902,7 @@ class WorkersApp:
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
+        booking_link.make_ready(self)  # the owner's own booking link, found beside this so no draft waits for it (machine/app/booking_link.py)
         self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (machine/routines/openclaw_records.py)
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)

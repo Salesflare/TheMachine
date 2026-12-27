@@ -496,12 +496,15 @@ class Requests:
         """What a handoff of this card would send, for the owner to read and edit first: its title, what the teammate is
         asked to do, the outside contact on its email (if any), its due date and the sources that go along; and who in
         each Work Fleet can take it."""
+        from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store reads the Fleet's tables
         with self.connect() as db:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
             if not card:
                 raise OwnerError('No such to-do')
             if 'area' in card.keys() and card['area'] == 'personal':  # Personal (machine/todo_areas.py), also on a work mailbox
                 raise OwnerError(t('A personal to-do goes only to your Family'))
+            if owner_area_open(db, card['id']):  # nothing placed it yet: it may be Personal
+                raise OwnerError(t('Choose Work or Personal for this to-do first'))
             from machine.sources.coding_chats import private_card
             if private_card(db, card):
                 raise OwnerError('This to-do has private coding notes')
@@ -697,9 +700,11 @@ class Requests:
 
     def teammate_lines(self, suggestion_id):
         """For a preparation of a work card: who the owner can hand it to through The Machine, and how."""
+        from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store reads the Fleet's tables
         with self.connect() as db:
             card = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
-        if not card or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
+            unplaced = owner_area_open(db, suggestion_id)
+        if not card or unplaced or not set(json.loads(card['account_ids'] or '[]')) & set(fleet.work_accounts(self.config)):
             return ''
         people = self.handoff_people()
         if not people:

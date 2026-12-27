@@ -19,7 +19,7 @@ from machine.learning import memory_use
 import model_service
 import next_actions
 from machine import model_reply, owner_name
-from machine.app import one_turn_lookup
+from machine.app import booking_link, one_turn_lookup
 from machine.app.one_turn import PROFILE_CHARS, TURN_SECONDS
 from machine.app.prep_reads import inline_block
 from machine.app.recall import recall
@@ -202,7 +202,7 @@ class OneTurnChangeApp:
         text = prompts.prompt(owner_name.full_name(self.config), todo['title'], todo['body'], note, draft['body'], channel, who, [earlier, skills, messages],
                               facts='\n\n'.join(filter(None, (facts, retained))), rules=rules, style=self.store.style_text(sid),
                               plain=bias.plain_writing(model or openclaw_model(self.config)), languages=i18n.prompt_rule(reply=self.owner_writes(sid)), clock=owner_time_line(),
-                              profile=profile[:PROFILE_CHARS])
+                              profile='\n'.join(filter(None, (profile[:PROFILE_CHARS], booking_link.line(self)))))
         if len(text) > PROMPT_CHARS:
             raise ChangeNotWhole('too_long')
         self.run_reads.mark(job['job_id'], [{'id': v['id'], 'version': v.get('version')} for v in views])

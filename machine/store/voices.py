@@ -27,7 +27,7 @@ from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
 import i18n
-from machine.mail_senders import addresses
+from machine.mail_senders import addresses, automatic_answer
 from machine.learning import memory_use
 import next_actions
 from machine.learning import team_learnings
@@ -44,6 +44,16 @@ def similar(a, b, cutoff=0.5):
     return len(set(a) & set(b)) > cutoff * max(len(a), len(b)) and difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() > cutoff
 
 
+def not_written(kind, metadata, own):
+    """Mail from the owner's mailbox that says nothing about how they write to people: one a program sent (an out-of-office,
+    by its headers: mail_senders.automatic_answer) and one that only went to the owner's own addresses (own: a test, a note to
+    self). Never by its words. Mail read before the app kept those headers (November 2026) has no such mark."""
+    if kind != 'gmail.message':
+        return False
+    to = {a for _, a in addresses([metadata.get(f) for f in ('to', 'cc', 'bcc')])}
+    return automatic_answer(metadata) or bool(to) and to <= own
+
+
 def sentences(value, chars):
     """One line of at most chars, ending at a whole sentence (or word) instead of mid-word."""
     text = ' '.join(str(value or '').split())
@@ -54,7 +64,7 @@ def sentences(value, chars):
     return cut[:end + 1] if end > chars // 3 else cut[:cut.rfind(' ')].rstrip(',;:') + '…'
 
 
-# Not writing: media placeholders, reactions and automated mail say nothing about how someone writes.
+# Not writing: media placeholders and reactions say nothing about how someone writes. Mail nobody wrote: not_written.
 PROFILE_SKIP = re.compile(r'^(?:Sent (?:an? )?(?:image|photo|video|sticker|audio|voice message|document|GIF|file)\b|Reacted \S{1,8} to |'
                           r'\[(?:image|photo|video|sticker|audio|voice|document|gif|file)[^\]]*\]$|!\[)', re.I)
 
@@ -420,9 +430,9 @@ class VoicesStore:
         it went to and what they are to the owner when known. rest: seconds of a pause after as much work each, so a page
         that is asked for meanwhile gets the processor (a study that nobody asked for)."""
         ids, items, worked = sorted(self.owner_user_ids), [], time.thread_time()
-        own = {str(a.get('email', '')).lower() for a in self.accounts}
         with self.connect() as db:
             db.execute('BEGIN')
+            own = self.review_own_addresses(db)
             sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (machine/authorship.py)
             for kind, channel in EVENT_CHANNELS.items():
                 limit, picked, copies, per = VOICE_STUDY.get(kind, VOICE_STUDY_EACH), [], [], collections.Counter()
@@ -430,13 +440,12 @@ class VoicesStore:
                     if rest and time.thread_time() - worked >= rest:
                         time.sleep(rest)
                         worked = time.thread_time()
-                    text = own_text(row['body'])
-                    if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, unquoted(row['body'])):
+                    text, m = own_text(row['body']), json.loads(row['metadata'] or '{}')
+                    if len(text.split()) < 2 or PROFILE_SKIP.match(text) or not_written(kind, m, own) or sent.wrote(row, unquoted(row['body'])):
                         continue
                     gist = ' '.join(re.sub(r'^\W*(?:hey|hi|hello|dear|hoi|dag)\b[^,\n!]{0,40}[,\n!]', '', text[:400], flags=re.I).split()).lower()[:120]
                     if gist in copies or len(gist) > 60 and any(len(other) > 60 and similar(gist, other) for other in copies):
                         continue  # one copy of a template says all it can
-                    m = json.loads(row['metadata'] or '{}')
                     partner = (','.join(sorted(a for _, a in addresses(m.get('to')))) if kind == 'gmail.message'
                                else conversation_of(kind, m)) or ''
                     if per[partner] >= VOICE_STUDY_PER:
@@ -587,7 +596,8 @@ class VoicesStore:
 
     def card_own_messages(self, suggestion_id, scan):
         """The owner's own recent messages (up to scan, newest first) on the card's channel and accounts, with what
-        places them: (kind, the card's conversations, the people on it, its accounts, rows, MachineSent), or None."""
+        places them: (kind, the card's conversations, the people on it, its accounts, rows, MachineSent), or None. Without
+        the mail that isn't their writing (not_written)."""
         ids = sorted(self.owner_user_ids)
         with self.connect() as db:
             db.execute('BEGIN')
@@ -603,7 +613,8 @@ class VoicesStore:
             accounts = {e.get('account_id') for e in mine if e.get('account_id')}
             if not accounts:
                 return None
-            rows = db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], json.dumps(sorted(accounts)), scan)).fetchall()
+            rows, own = db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], json.dumps(sorted(accounts)), scan)).fetchall(), self.review_own_addresses(db)
+            rows = [r for r in rows if not not_written(kind, json.loads(r['metadata'] or '{}'), own)]
             sent = authorship.MachineSent.load(db)
         return kind, conversations, people, accounts, rows, sent
 
@@ -634,14 +645,14 @@ class VoicesStore:
         quoted history, a mail or chat sent on, a lone photo, or what The Machine wrote for them. [(the event, its text)]."""
         kinds = sorted({r['kind'] for r in rows} & set(EVENT_CHANNELS))
         with self.connect() as db:
-            sent, own = authorship.MachineSent.load(db), set()
+            sent, own, mine = authorship.MachineSent.load(db), set(), self.review_own_addresses(db)
             for kind in kinds:
                 own |= {r[0] for r in db.execute(_OWN_AMONG[kind], (kind, *own_predicate(kind, sorted(self.owner_user_ids))[1], json.dumps([r['id'] for r in rows])))}
         out = []
         for r in rows:
             meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
             # a chat sent on is someone else's words: read here, as a sealed Machine's SQL can't see the key
-            text = own_text(r['body']) if r['id'] in own and not meta.get('forwarded') else ''
+            text = own_text(r['body']) if r['id'] in own and not meta.get('forwarded') and not not_written(r['kind'], meta, mine) else ''
             if len(text.split()) > 1 and not PROFILE_SKIP.match(text) and not sent.wrote(r, unquoted(r['body'])):
                 out.append((r, text))
                 if len(out) == limit:

@@ -25,7 +25,7 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine import browser_person  # noqa: E402
-from machine.engine import gateway_ask, tools  # noqa: E402
+from machine.engine import finish, gateway_ask, tools  # noqa: E402
 from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
@@ -201,6 +201,22 @@ class Pages(unittest.TestCase):
         self.assertIn('December', '\n'.join(self.b.tab.lines))
         self.assertIn('17 Dec;', self.act('click', ref=self.ref('click "17"')))
 
+    def test_a_part_that_never_rests_is_not_waited_for_and_the_rest_of_the_page_is(self):
+        """A carousel cost 2.5 seconds after every step. What the step asked for, or what still grows, is waited for as before."""
+        self.open('/carousel')
+        time.sleep(4.5)
+        begun = time.monotonic()
+        self.assertIn('+ ok;', self.act('click', ref=self.ref('"Go on"')))
+        self.assertLess(time.monotonic() - begun, 2)
+        self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later
+        self.assertIn('Row 15', self.act('click', ref=self.ref('"Fill the list"')))
+
+    def test_a_page_that_rests_later_is_waited_for_again(self):
+        self.open('/rests-later')
+        time.sleep(5)
+        self.assertIn('First is 7', self.do('snapshot'))
+        self.assertIn('Second is 8', self.act('click', ref=self.ref('"Count again"')))  # the same part, 1.4 seconds long
+
     def test_a_page_that_never_rests(self):
         started = time.monotonic()
         self.assertIn('Never quiet', self.open('/restless'))
@@ -245,7 +261,7 @@ class Pages(unittest.TestCase):
     def test_a_download_and_an_upload(self):
         self.open('/files')
         said = self.act('click', ref=self.ref('Get the report'))
-        self.assertIn('A download began: report.csv (its place on disk is not known)', said)  # saved by its name, as the owner's own are
+        self.assertIn('A download began: report.csv (it is all in, but its place on disk is not known)', said)  # saved by its name, as the owner's own are
         good, bad = self.uploads / 'invoice.pdf', self.home / 'private.txt'
         good.write_text('x')
         bad.write_text('x')
@@ -654,8 +670,47 @@ class Pages(unittest.TestCase):
         threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
         found = re.search(r'saved as (\S+)', self.do('waitfordownload'))[1]
         self.assertEqual(Path(found).read_bytes(), b'zip')
-        with mock.patch.object(browser, 'WAIT', 0.2):
+        self.assertIn(f'Nothing more is coming in. A download began: big.zip, saved as {found}', self.do('waitfordownload'))
+        with mock.patch.object(browser, 'BEGINS', 0.2):
+            self.act('press', key='Home')
             self.assertIn('No download began.', self.do('waitfordownload'))
+
+    def test_a_file_that_is_made_first_and_comes_in_slowly_is_waited_for(self):
+        with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
+            self.open('/papers')
+        with mock.patch.object(browser, 'WAIT', 6):
+            said = self.do('download', ref=self.ref('Make the export'))
+            self.assertRegex(said, r'still coming in, [12]\.0 of 3\.0 MB so far')
+            found = re.search(r'saved as (\S+)', self.do('waitfordownload'))
+        self.assertEqual(Path(found[1]).stat().st_size, 3000000)
+        started = time.monotonic()
+        self.assertIn(found[1], self.do('waitfordownload'))  # asked once more: told again, at once
+        self.assertLess(time.monotonic() - started, 1)
+
+    def test_no_download_is_said_soon_with_what_came_instead(self):
+        for what, there in (('Does nothing', 'Nothing changed on the page'), ('See the bill', 'This tab shows a file, application/pdf'),
+                            ('Print the bill', 'Total 40 euro'), ('See it here', 'This tab shows a file, application/pdf')):
+            for how in ('download', 'click'):
+                with self.subTest(what=what, how=how):
+                    self.open('/papers')
+                    ref, started = self.ref(what), time.monotonic()
+                    said = self.do('download', ref=ref) if how == 'download' else self.act('click', ref=ref) + self.do('waitfordownload')
+                    self.assertLess(time.monotonic() - started, 9)
+                    self.assertIn('No download began', said)
+                    self.assertIn(there, said)
+
+    def test_a_download_that_openclaw_gave_a_name(self):
+        number, since = '12345678-1234-4123-8123-123456789abc', time.time()
+        item = {'name': 'My bill (May).pdf', 'guid': 'made-up-0005', 'since': since, 'size': 4, 'state': 'completed'}
+        (self.files / 'My bill (May).pdf').write_bytes(b'%PDF')
+        self.assertIsNone(self.b.saved(item))  # only under a number: this one can be the owner's
+        (self.files / f'{number}-My_bill_May_.pdf').write_bytes(b'%PDF')
+        found = self.b.saved(item)
+        self.assertEqual((Path(found).parent, Path(found).read_bytes()), (self.files, b'%PDF'))
+        self.assertIsNone(self.b.saved({**item, 'since': time.time() + 5}))
+        self.assertIsNone(self.b.saved({**item, 'name': 'Other.pdf'}))
+        (self.files / f'{number[:-1]}d-My bill (May).pdf').write_bytes(b'%PDF')
+        self.assertIsNone(self.b.saved(item))  # two of them: which one isn't clear
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')
@@ -673,6 +728,93 @@ class Pages(unittest.TestCase):
         left = self.left(self.origin + '/plain')
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
+
+    def tabs_left(self):
+        """The paths of our pages that are open, once Chrome has closed what it was told to."""
+        time.sleep(0.5)
+        return sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+
+    def worked(self, *paths, text=None):
+        """Each of these open in a tab of its own, with something done in it. text: typed there, and still there."""
+        for path in paths:
+            self.open(path)
+            self.act('type', ref=self.ref_here('"Full name"'), text=text) if text else self.act('evaluate', fn='() => 1')
+
+    def ref_here(self, words):
+        return next(found[1] for line in self.b.tab.lines if (found := re.search(r'\[(e\d+) [^\[]*?' + re.escape(words), line)))
+
+    def test_a_run_that_ended_well_leaves_one_tab_it_worked_in(self):
+        self.worked('/plain?1', '/plain?2', '/next?3')
+        self.do('open', url=self.origin + '/next?kept', keep=True)
+        self.b.over(well=True)
+        self.assertEqual(['/next?3', '/next?kept'], self.tabs_left())
+
+    def test_never_two_tabs_on_one_address(self):
+        for how in ({'well': True}, {}, {'keep': True}):
+            with self.subTest(how):
+                self.worked('/plain', '/plain', '/plain')
+                last = self.b.tab.target
+                self.b.over(**how)
+                self.assertEqual(['/plain'], self.tabs_left())
+                self.assertIn(last, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+                browser_start.browser_cdp._http(self.place.base, '/json/close/' + last, timeout=5)
+                self.b = self.browser()
+
+    def test_what_is_typed_and_not_sent_is_never_closed(self):
+        self.worked('/form', '/form', text='Ada')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/form', '/form', '/plain'], self.tabs_left())
+
+    def test_what_the_owner_typed_stays_too(self):
+        self.open('/form?theirs')
+        ref = self.ref_here('"Full name"')
+        self.b.chrome.write(self.b.tab, int(ref[1:]), 'Ada')  # as their keys come in: the run did nothing here
+        self.assertFalse(self.b.tab.acted)
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/form?theirs', '/plain'], self.tabs_left())
+
+    def test_a_field_the_page_took_away_was_sent(self):
+        self.worked('/form?sent', text='Ada')
+        self.act('evaluate', fn='() => document.querySelector("form").remove()')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/plain'], self.tabs_left())
+
+    def test_a_sign_in_that_waits_stays(self):
+        self.worked('/plain?in')
+        self.act('evaluate', fn='() => { document.body.innerHTML = "<input type=password aria-label=Password>" }')
+        self.worked('/plain')
+        self.b.over(well=True)
+        self.assertEqual(['/plain', '/plain?in'], self.tabs_left())
+
+    def test_a_tab_of_an_earlier_run_is_never_closed(self):
+        self.worked('/plain')
+        left = self.b.tab.target
+        self.b.over(well=True)
+        self.b = self.browser(known=lambda: {left})
+        self.do('snapshot', targetId=left)
+        self.act('evaluate', fn='() => 1')
+        self.worked('/plain', '/next')
+        self.b.over(well=True)
+        self.assertEqual(['/next', '/plain'], self.tabs_left())
+        self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+
+    def test_what_a_run_ended_on_decides_what_stays(self):
+        for done, waits, blocked, says in (('ok', False, False, (False, True)), ('ok', True, False, (False, False)), ('lost', False, False, (False, False)), ('ok', True, True, (True, False))):
+            with self.subTest(done=done, waits=waits), mock.patch.object(browser.Browser, 'over') as over:
+                browser.over(SimpleNamespace(browser=self.b, stopped=False, done={'status': done}, waits=waits), blocked).join(5)
+                self.assertEqual(says, over.call_args[0])
+
+    def test_a_save_says_whether_it_leaves_the_owner_a_step(self):
+        for action, args, waits in (('prepare', {'outcome': 'done'}, False), ('prepare', {'outcome': 'your_step', 'step': 'pay'}, True), ('prepare', {'outcome': 'needs_you'}, True),
+                                    ('prepare', {'outcome': 'done', 'next_actions': [{'kind': 'finish'}]}, True), ('prepare', {'outcome': 'done', 'next_action': {'kind': 'finish'}}, True),
+                                    ('prepare', {'outcome': 'done', 'next_actions': [{'kind': 'email'}]}, False), ('preparation_blocked', {}, True), ('events', {}, None)):
+            with self.subTest(action=action, args=args):
+                self.assertIs(waits, finish.waits(json.dumps({'action': action, 'args': args}), '{"status": "prepared"}'))
+        self.assertIsNone(finish.waits('{"action": "prepare", "args": {"outcome": "needs_you"}}', '{"error": "no"}'))
+        self.assertIsNone(finish.waits('not json', '{}'))
 
     def run_of(self, kind='preparation', **more):
         self.asked = []

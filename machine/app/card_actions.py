@@ -4,11 +4,13 @@ out of assistant.App's action as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 import re
+import sqlite3
 import uuid
 
 from machine.people import bounces
 from machine import chat_files
 from machine import reply_target
+from machine.search import new_account
 from machine.store import todo_context
 from machine.sources import chat_groups, other_calendars
 from machine.people import crm_fixes
@@ -355,6 +357,12 @@ class CardActionsApp:
         (body,title),_=undated_card(str(args['body']),args['title'] if isinstance(args.get('title'),str) else None)
         args={**args,'body':body,**({'title':title} if title is not None else {})}
         if args.get('next_action') and args.get('next_actions'):raise ValueError('Use next_action or next_actions, not both')
+        if not args.get('finish_state'):  # a payment to another bank account than its sender gave before says so, on the to-do and its step
+            try:
+                with self.store.connect() as db:said=new_account.line(db,args['suggestion_id'],self.store.own_addresses())
+            except (sqlite3.Error,ValueError) as error:  # never a reason to fail the save
+                said='';LOG.warning('new bank account line error=%s',type(error).__name__)
+            if said:args={**args,'body':new_account.on_top(args['body'],said,5000),**{k:new_account.on_steps(args[k],said) for k in ('next_action','next_actions') if args.get(k)}}
         args,action,spots=self.draft_checked(row,args)
         action = shop_action or action
         for item in next_actions.actions(action):

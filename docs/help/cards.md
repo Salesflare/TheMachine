@@ -42,7 +42,9 @@ A to-do that only needs a reply closes by itself when your Machine reads the ans
 
 When a message comes from an address that only looks like someone you know, like sam@acme-corp.example for sam@acmecorp.example, its to-do says so plainly: "This isn’t Sam Lee." It shows them by their own address, never by the name they used. Your Machine checks such a message with the person at the address you already have, never with the one that wrote.
 
-A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others** until a new message or its next check-in time brings it back. To wait only for their reply, ask for no reminder in the to-do's chat.
+When a bill asks you to pay to another bank account than that sender gave before, its to-do says so first, and so does the payment step. You can still pay. Check with them first, in a way you already know, like a number you called before.
+
+A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others** until a new message or its next check-in time brings it back. To wait only for their reply, pick **When they reply** under **Snooze**.
 
 A to-do waiting for a date goes under **Coming back later** and shows when it returns. If your Machine promised a check, it does the check then and brings back what it found. See [Snooze](snooze.md).
 
@@ -84,7 +86,9 @@ A to-do on a project shows the project's name under its title. Tap it to open th
 
 **Area** under **Details** moves a to-do to your other area. What it may read and send from moves with it. **Undo** on the note moves it back.
 
-When a to-do needs your other area to go on and the messages it came from are all there, it moves there by itself and goes on. Otherwise it shows **Move to Work**, and nothing moves until you tap it. A to-do you added without picking Work or Personal moves by itself once it finds where it belongs. Until then it says neither Work nor Personal, and it stays private.
+When a to-do needs your other area to go on and the messages it came from are all there, it moves there by itself and goes on. Otherwise it shows **Move to Work**, and nothing moves until you tap it.
+
+A to-do you added without picking Work or Personal moves by itself once it finds where it belongs. Until then **Area** says **Not sure yet**, and it stays private. Tap it to choose yourself. Naming people you know well, like your brother, often places it right away.
 
 A to-do can always read the messages it came from. When it needs other messages from your other area, it asks with **Use this email for this to-do**. A work mailbox you labeled Personal counts as Personal. Mail for another of your companies goes to that company's to-dos, and a to-do about your own life, like family writing to your work address, is Personal from the start.
 

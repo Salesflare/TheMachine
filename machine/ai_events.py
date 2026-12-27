@@ -456,7 +456,7 @@ def todos_created(app, db, connection, args, since, at):
                       (*todo_states.OPEN_NOT_SNOOZED, _stamp(since - dt.timedelta(days=1)), _stamp(since))).fetchall()
     for r in rows:
         moment = _visible_at(r)
-        if not moment or moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']) or looks_done(dict(r)):
+        if not moment or moment < since or moment > at or not app.ai_sees(db, r, ids, want) or looks_done(dict(r)):
             continue
         marks = app.ai_marks(db, [r])[r['id']]
         item, source = app.ai_todo(r, marks=marks), marks['text']
@@ -483,7 +483,7 @@ def briefings_ready(app, db, connection, args, since, at):
         if not starts or not shown or starts <= at:
             continue
         moment = max(shown, starts - dt.timedelta(days=1))
-        if moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']) or looks_done(dict(r)):
+        if moment < since or moment > at or not app.ai_sees(db, r, ids, want) or looks_done(dict(r)):
             continue
         item = app.ai_todo(r)
         yield f"meeting:{r['id']}:{r['meeting_at']}", moment, {'todo_id': r['id'], 'title': item['title'], 'area': item['area'],

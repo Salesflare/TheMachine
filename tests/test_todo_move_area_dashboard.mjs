@@ -65,6 +65,27 @@ try{
   await lead.click();
   await page.waitForFunction(()=>/Preparing/.test(document.querySelector('#task-b2b2b2b2b2b2b2b2')?.innerText||''));
   await context.close()}
+ // One the owner added without an area, that nothing placed yet: Area says Not sure yet, never the one it starts in. A tap offers
+ // every area, that one too, and the row says the area by itself once it is placed.
+ for(const scheme of ['light','dark'])for(const width of [390,1440]){
+  reset();cards=[{id:'c3c3c3c3c3c3c3c3',title:'Buy presents for the twins',status:'pending',origin:'owner',scope:null,area:'work:Acme',area_open:true,created_at:now,event_ids:[3],body:'Buy presents for the twins'}];
+  const context=await browser.newContext({viewport:{width,height:900},colorScheme:scheme,locale:'en-US'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+server.address().port);
+  const card=page.locator('#task-c3c3c3c3c3c3c3c3');await card.waitFor();
+  if(await card.locator('.details-toggle').getAttribute('aria-expanded')!=='true')await card.locator('.details-toggle').click();
+  const area=card.locator('.card-fields [data-card-area]');assert.equal(await area.textContent(),'Not sure yet');
+  if(shots){await page.mouse.move(0,0);await page.screenshot({path:`${shots}/not-sure-yet-${width}-${scheme}.png`})}
+  await area.click();const pick=card.locator('.area-picker');await pick.waitFor();
+  assert.deepEqual(await pick.locator('option').allTextContents(),['Choose…','Personal','Work']);
+  assert.equal(await pick.locator('[data-ap="move"]').isDisabled(),true);
+  if(shots)await page.screenshot({path:`${shots}/not-sure-yet-picker-${width}-${scheme}.png`});
+  await pick.locator('[data-ap="cancel"]').click();
+  Object.assign(cards[0],{area:'personal',scope:'personal'});delete cards[0].area_open;await page.evaluate(()=>refresh());  // the review placed it
+  await page.waitForFunction(()=>document.querySelector('#task-c3c3c3c3c3c3c3c3 .card-fields [data-card-area]')?.textContent==='Personal');
+  if(shots)await page.screenshot({path:`${shots}/placed-${width}-${scheme}.png`});
+  await context.close()}
  // Several companies: Area opens a picker with the other areas, by their names
  const pickerOf=async(page,id)=>{const card=page.locator('#task-'+id);await card.waitFor();
   if(await card.locator('.details-toggle').getAttribute('aria-expanded')!=='true')await card.locator('.details-toggle').click();await card.locator('.card-fields [data-card-area]').click();const picker=card.locator('.area-picker');await picker.waitFor();return {card,picker}};

@@ -109,8 +109,7 @@ def call(run, call_id, name, arguments, tool):
         shown = codes.clean(run, str(text))
         if shown != text:  # a page or a mail that says the code
             said_so, text = text, type(text)(shown)
-            if hasattr(said_so, 'image'):
-                text.image = said_so.image
+            text.__dict__.update(getattr(said_so, '__dict__', {})) if type(text) is not str else None
         run.seen.result(name, params, opened(text))
     except Exception as problem:  # noqa: BLE001 - a failed step is the model's to work with, never the end of the run
         # what a stop cut short is no slow page or dead site: the run after this one reads it, and believed that
@@ -118,5 +117,9 @@ def call(run, call_id, name, arguments, tool):
         text = json.dumps({'error': error}, ensure_ascii=False)
     if writes:
         text_kept, error = (codes.clean(run, getattr(tool, 'kept_text', lambda _, words: words)(run, words)) for words in (text, error))
-        run.act('preparation_tool_result', {**step, **({'result': None, 'error': error[:2000]} if error else {'result': journal({'content': [{'type': 'text', 'text': text_kept}]})})})
+        kept = {'result': None, 'error': error[:2000]} if error else {'result': journal({'content': [{'type': 'text', 'text': text_kept}]})}
+        if stands := None if error else getattr(text, 'stands', None):  # beside the words: a long page's are cut, and most say nothing of it
+            tab = stands['tab'] and {key: codes.clean(run, tool.kept_text(run, value)) if isinstance(value, str) else value for key, value in stands['tab'].items()}
+            kept['result'] = {**kept['result'], 'stands': {**stands, 'tab': tab}}
+        run.act('preparation_tool_result', {**step, **kept})
     return text if len(text) <= RESULT else text[:RESULT] + '\n[… cut here: ask for less at a time, or for the next page]'

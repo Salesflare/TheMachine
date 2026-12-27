@@ -19,13 +19,14 @@ SECONDS = 60
 
 def keep(folder, guid, name, size, since=None, temporary=None, downloads=None):
     """A copy of a download under a name of its own, or None. By the download's own number, which no other file has: where we told
-    Chrome to save it, or in the folder of OpenClaw's connection, which has it so too and goes with that connection. Else where Chrome
+    Chrome to save it, or in the folder of OpenClaw's connection, which has it so too and goes with that connection. OpenClaw itself
+    keeps one in `folder` as a number of its own, a dash and the page's name for it. Else where Chrome
     saves by itself, under the page's name for it: a file of that name can be the owner's, so only one that came after `since`."""
     if not re.fullmatch(r'[\w-]{8,}', guid):
         return None
     folder = Path(folder)
     there = next((p for p in (folder / guid, *Path(temporary or tempfile.gettempdir()).glob(f'playwright-artifacts-*/{guid}')) if p.is_file()), None)
-    there = there or _came(Path(downloads or '~/Downloads').expanduser(), name, size, since)
+    there = there or _came(folder, name, size, since, numbered=True) or _came(Path(downloads or '~/Downloads').expanduser(), name, size, since)
     if there is None or size not in (None, there.stat().st_size):
         return None
     with _new(folder, name) as file, there.open('rb') as whole:
@@ -35,11 +36,18 @@ def keep(folder, guid, name, size, since=None, temporary=None, downloads=None):
     return file.name
 
 
-def _came(folder, name, size, since):
-    """The one file that came into this folder after `since` with this size and this name, also as Chrome numbers a second one: "a (1).pdf"."""
+NUMBER = re.compile(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}-')
+
+
+def _came(folder, name, size, since, numbered=False):
+    """The one file that came into this folder after `since` with this size and this name, also as Chrome numbers a second one: "a (1).pdf".
+    numbered: as OpenClaw names it, a number first and with other signs for what a file's name can't have."""
     if since is None or size is None or not folder.is_dir():
         return None
-    found = [p for p in folder.iterdir() if name in (p.name, re.sub(r' \(\d+\)', '', p.name, count=1)) and p.is_file() and not p.is_symlink()
+    plain = lambda text: re.sub(r'[\W_]+', '_', text)
+    called = (lambda p: NUMBER.match(p.name) and plain(NUMBER.sub('', p.name, count=1)) == plain(name)) if numbered else (
+        lambda p: name in (p.name, re.sub(r' \(\d+\)', '', p.name, count=1)))
+    found = [p for p in folder.iterdir() if called(p) and p.is_file() and not p.is_symlink()
              and p.stat().st_ctime > since - .05 and p.stat().st_size == size]  # the clock of files is a little behind
     return found[0] if len(found) == 1 else None
 

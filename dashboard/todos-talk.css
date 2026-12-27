@@ -111,6 +111,7 @@
   .chat-back,.chat-menu>summary{width:44px;height:44px;border-radius:var(--r-sm)}
   .chat-back{justify-items:start;padding-left:13.6px}  /* the chevron's left stroke at 20px */
   .chat-menu>summary{justify-items:end;padding-right:20px}  /* ⋮'s edge at 20px from the right */
+  .chat-menu-list{right:8px}
   .chat-title{margin:0 4px 0 0;text-overflow:ellipsis}.chat-title.fade{-webkit-mask-image:none;mask-image:none}
   .chat-log{padding:24px 0 12px}
   .chat-layout [data-chat-drawer]{display:flex}

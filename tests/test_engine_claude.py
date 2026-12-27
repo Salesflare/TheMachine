@@ -23,6 +23,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_own_loop  # noqa: E402
+from machine import openclaw_switch  # noqa: E402
+from machine.app.workers import WorkersApp  # noqa: E402
 from machine.engine import claude_program, gate, kinds, route as routes, runner, trial  # noqa: E402
 from machine.engine.tools import documents, search  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -198,6 +200,13 @@ class ClaudeTest(test_own_loop.Base):
             self.assertFalse(trial.passed(config, ref))
             self.assertEqual(trial.check(config, ref), {'ok': True, 'code': None, 'tools': True})
             self.assertTrue(trial.passed(config, ref) and trial.passed(config, 'claude-cli/claude-sonnet-5-5'))
+            (self.folder / trial.FILE).unlink()  # the same with OpenClaw still on, before any work goes to the plan here
+            self.assertIsNone(routes.route(config, *ref.split('/', 1)))
+            self.assertEqual(openclaw_switch.prove_claude(config, self.host), '')
+            self.assertIsNotNone(routes.route(config, *ref.split('/', 1)))
+            asked = len(fake.asked)
+            self.assertIsNone(openclaw_switch.prove_claude(config, self.host))  # once
+            self.assertEqual(len(fake.asked), asked)
             with mock.patch.object(claude_program, 'program', return_value=None):
                 self.assertEqual(trial.check(config, ref)['code'], 'no_program')
         (self.folder / trial.FILE).unlink()
@@ -206,6 +215,26 @@ class ClaudeTest(test_own_loop.Base):
             del routes.CHECKED['claude']
             self.assertEqual(trial.check(config, ref), {'ok': False, 'code': 'sign_in', 'tools': False})  # a key is never billed unasked
             self.assertFalse(trial.passed(config, ref))
+
+    def test_the_trial_waits_for_other_work_and_for_the_flag(self):
+        waits, tried = [], []
+        app = types.SimpleNamespace(config={}, store=types.SimpleNamespace(connect=self.connect))
+
+        def go(config, busy=(), code=''):
+            waits.clear()
+            app.config = config
+            app.stop = types.SimpleNamespace(wait=lambda s: waits.append(s) or len(waits) > 2)
+            with mock.patch.object(openclaw_switch, 'running', lambda db: busy), \
+                    mock.patch.object(openclaw_switch, 'prove_claude', lambda c: tried.append(1) or code):
+                WorkersApp.claude_trial_worker(app)
+            found = len(tried)
+            tried.clear()
+            return found, waits[1:]
+        self.assertEqual(go({}), (0, [300, 300]))
+        self.assertEqual(go({'own_loop': True, 'openclaw_off': True}), (0, [300, 300]))  # turning it off did the trial
+        self.assertEqual(go({'own_loop': True}, busy=['work']), (0, [60, 60]))
+        self.assertEqual(go({'own_loop': True}), (2, [300, 300]))
+        self.assertEqual(go({'own_loop': True}, code='usage_limited'), (2, [3600, 86400]))
 
     def test_a_tool_and_then_an_answer(self):
         fake = FakeClaude(['I look.', asks()], ['All done.'])

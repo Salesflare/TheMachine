@@ -112,6 +112,9 @@ if(preview){
   const listed=await menu.locator('[role=menuitemradio]').evaluateAll(b=>b.map(x=>x.dataset.ibShow));
   assert.deepEqual(listed,['snoozed','done','all']);
   assert.ok(await menu.evaluate(m=>{const r=m.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),'the menu is on screen');
+  // each view's words sit in the middle of its row, on a phone's taller rows too (they once hung at the top)
+  const off=await menu.locator('[role=menuitemradio]').evaluateAll(b=>b.map(x=>{const r=document.createRange();r.selectNodeContents(x);const w=r.getBoundingClientRect(),o=x.getBoundingClientRect();return Math.abs(w.top+w.height/2-o.top-o.height/2)}));
+  assert.ok(off.every(x=>x<=1.5),'words off the middle of their rows: '+off);
   await shot('menu');{const b=await page.locator('#ib-list').boundingBox();await page.mouse.click(b.x+b.width/2,page.viewportSize().height*.7)}await menu.waitFor({state:'hidden'});
   await shot('inbox');
   await chip('me').click();await item(3).waitFor();assert.equal(await page.locator('#ib-list .ib-item').count(),2);await shot('to-do');

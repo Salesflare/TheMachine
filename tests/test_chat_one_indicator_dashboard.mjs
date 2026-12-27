@@ -42,7 +42,7 @@ try{
   // The card in the list first, with the part that draws a to-do being changed loaded (as the page does once idle)
   await page.goto(base);await page.waitForFunction(()=>typeof lazyRun==='function'&&document.querySelector('#task-'+'c0c0c0c0c0c0c0c0'));
   await page.evaluate(()=>new Promise(r=>lazyRun('redo',r)));await page.locator(`#task-${ID} .redo-box`).waitFor();
-  const label=(await page.locator(`#task-${ID} .redo-box label`).innerText()).replace(/\s+\d+:\d\d$/,'');
+  const label=(await page.locator(`#task-${ID} .redo-box .prep-word`).textContent());
   await page.evaluate(id=>{location.hash='#chat='+id},ID);
   await page.locator('#chat-log .chat-live').waitFor();await page.locator('#chat-log .chat-msg.you').waitFor();
   if(long)await page.locator('#chat-log .chat-live .elapsed').waitFor({timeout:4000}).catch(()=>{});  // checked below

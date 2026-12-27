@@ -26,6 +26,7 @@ FIND = 1.5        # to find an element that is moving, covered or being drawn ag
 SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
+RESTLESS = 0.6    # at least this long on a page with a part that never rests (browser_page.js): what the step did there can't be told from the rest
 FRAMES = 8        # iframes read in one page
 TALL = 6000  # pixels of a long page in one picture
 LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
@@ -61,10 +62,13 @@ class Tab:
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.since = time.time()  # when the run's last step on it began
+        self.told_of = None  # what the run was told of a download that ended since its last step
+        self.resting, self.stood = set(), 0  # what the page still waited for when that step began, and which page (loads) it was
         self.older = set()  # what it had asked for and not got when it was last at rest
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
+        self.earlier = False  # an earlier run of this to-do opened it
         self.wrote = None   # a list while its console is read
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
@@ -140,7 +144,7 @@ class Chrome:
         elif method == 'Page.downloadProgress':
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):
-                    item.update(state=params.get('state'), size=params.get('receivedBytes'))
+                    item.update(state=params.get('state'), size=params.get('receivedBytes'), whole=params.get('totalBytes'))
         elif method == 'Runtime.consoleAPICalled' and tab.wrote is not None:
             tab.wrote.append(f"{params.get('type')}: " + ' '.join(str(a.get('value', a.get('description') or a.get('type'))) for a in params.get('args') or ()))
         elif method == 'Runtime.exceptionThrown' and tab.wrote is not None:
@@ -271,6 +275,22 @@ class Chrome:
                 pass
 
     # --- tabs
+
+    def unsent(self, tab):
+        """{url, left}: the address, and [kind, name] of each field with something typed in it, in any frame, of a sign-in,
+        and of a frame that can't be read ('unread')."""
+        frames, found = self.frames(tab), None
+        for at, frame in enumerate(frames):
+            try:
+                page = self.run(tab, *frame, '() => machine.unsent()', timeout=3)
+            except DialogOpen:
+                raise
+            except Trouble:
+                if not at:
+                    raise
+                page = {'left': [['unread', '']]}
+            found = {**found, 'left': found['left'] + page['left']} if found else page
+        return found
 
     def attach(self, target, name=None):
         for tab in self.tabs.values():
@@ -436,7 +456,8 @@ class Chrome:
     def settle(self, tab, before=None, least=0.08, all_in=False):
         """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
         before: tab.loads from before a navigation that surely comes. all_in: also wait for what was still coming when it was last
-        read; after a step only for what that step asked for, as a page can keep one open for news."""
+        read; after a step only for what that step asked for, as a page can keep one open for news. A part of the page that changed all
+        the time already (a carousel, a counter) isn't waited for."""
         started, older = time.monotonic(), set() if all_in or before is not None else set(tab.older)
         while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
             self.pause(0.05)
@@ -453,6 +474,8 @@ class Chrome:
                 self.pause(0.1)
                 continue
             waited = time.monotonic() - started
+            if state['restless']:
+                least = max(least, RESTLESS)
             if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
                 if not state['busy'] or waited > SETTLE:
                     return
