@@ -455,7 +455,11 @@ def answers(text):
 
 
 def judged(area, found, groups, todos, promises, current, ask, language, dropped, validate=None):
-    """[(group keys, answer, number)] for the groups both samples propose, with the lower value of the two."""
+    """[(group keys, answer, number)] for the groups both samples propose, with the lower value of the two. With validate
+    (What changed?), a group only one of them has a valid proposal for gets a third look, on its own: two of three decide."""
+
+    def holds(v, keys):
+        return isinstance(v, dict) and v.get('propose') is True and v.get('value') in (2, 3) and validate(v, *(found[k]['events'][0] for k in keys))
     first, number = judge_prompt(area, found, groups, todos, promises, current, language)
     one = answers(ask(first))
     flipped = list(reversed(groups))
@@ -464,6 +468,10 @@ def judged(area, found, groups, todos, promises, current, ask, language, dropped
     out = []
     for n, keys in enumerate(groups, 1):
         a, b = one.get(f'G{n}'), again.get(tuple(keys))
+        good = [v for v in (a, b) if holds(v, keys)] if validate else []
+        if len(good) == 1:
+            third = answers(ask(judge_prompt(area, found, [keys], todos, promises, current, language)[0])).get('G1')
+            a, b = good[0], third if holds(third, keys) else None
         if not isinstance(a, dict) or a.get('propose') is not True:
             continue
         if not isinstance(b, dict) or b.get('propose') is not True:

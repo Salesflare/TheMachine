@@ -61,7 +61,12 @@ bank statement). The turn now says that the older message must change what the o
 and 0 in 96 pairs of three weeks not seen before. Over four small weeks (28 to 54 messages compared, 32 planted
 matters) it finds 11 with and without that rule.
 
+A pair the two judges disagree on now gets a third look, on its own. In the same four small weeks: 13 found instead of 11
+with gpt-6-luna, 14 with gpt-6.1-terra; none wrong with either, in those or in the 96 pairs (one disagreement there,
+refused by both). Shown 27 lookalikes one by one (24 traps and the 3 wrong to-dos), both models refused all. Terra as a
+check on every finding dropped 3 right ones and found 11, so the third look stays with the model that judges.
+
 The first version missed the electrician and after-school matters in search (whole words only, so "electrician" never
 found "electricians"; the longest words of a message, matched in index order, filled the sample with old mail), lost
 a choice told to the same colleague (Connect the dots' rule that two threads need two people), and dropped findings
-over the weekly cap for 120 days. Both judges must still agree; most misses now are one judge saying no.
+over the weekly cap for 120 days. Most misses were one judge saying no.

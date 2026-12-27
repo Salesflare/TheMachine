@@ -179,6 +179,17 @@ class Opportunities(unittest.TestCase):
         # two rare words before three everyday ones, then the long mail's other pairs, and the same sender again last
         self.assertEqual([['tuner', 'school'], ['old0', 'long'], ['old1', 'long'], ['old2', 'long'], ['old3', 'long'], ['before', 'again']], order)
 
+    def test_revisit_asks_once_more_about_the_pair_the_judges_disagree_on(self):
+        pair, answer = self.planted('w', 'exports', 'We cannot buy without regional exports.', 'The regional exports shipped today.')
+        self.ready()
+        for yes, titles in ((1, []), (0, [answer['title']])):  # the third look answers as the first one did
+            with self.store.connect() as db:
+                db.execute('DELETE FROM opportunity_asked') if yes == 0 else None
+            self.prompts.clear()
+            self.verdict = lambda ids, sample: answer if frozenset(ids) == pair and sample == yes else None
+            self.assertEqual(titles, self.revisit())
+            self.assertEqual(['G1'], re.findall(r'^(G\d+): threads', self.prompts[2], re.M))
+
     def test_revisit_keeps_at_most_two_useful_ones_a_week(self):
         found = dict(self.planted('w', f'feature{n}', f'We cannot buy without {w} reports.', f'The {w} reports shipped today.')
                      for n, w in enumerate(('regional', 'quarterly', 'carbon')))
