@@ -32,7 +32,8 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py), hashed with the key or plain again, and
+    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py) and what finds Admin's
+    papers (machine/admin/papers.py), hashed with the key or plain again, and
     the vectors that are sealed where messages are (machine/search/embeddings.py)."""
     tables = _tables(db)
     if 'event_vectors' in tables:
@@ -47,6 +48,9 @@ def _reword(db, sealer):
     if 'result_passages' in tables:
         from machine.search import result_search  # noqa: PLC0415 - it imports passages, which imports this module
         result_search.reword(db, sealer)
+    if 'admin_papers' in tables:
+        from machine.admin import papers  # noqa: PLC0415 - it reads the search's words, which imports this module
+        papers.reword(db, sealer)
     if 'recall_files' in tables:
         from machine.search import recall_index  # noqa: PLC0415 - it imports passages, which imports this module
         recall_index.clear(db)

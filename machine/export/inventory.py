@@ -88,7 +88,7 @@ _BY_PART = {
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
-        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
+        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
@@ -404,6 +404,10 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     todo_moves todo:suggestion_id
     topic_routes message:event_id
     touch_people person:node_id
+    admin_papers message:event_id account:account_id
+    admin_queue message:event_id
+    admin_said message:event_id
+    admin_uses message:event_id
     trip_bookings message:event_id account:account_id
     trip_pending message:event_id account:account_id
     whatsapp_photo_asks person:identifier
@@ -644,6 +648,10 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     team_learning_prefs: settings
     topic_aliases: topic names
     topic_state: bookkeeping
+    admin_state: cursors, a count of calls, and hashes of what to work out again
+    admin_refs: hashes of the numbers and suppliers a paper names; follows its message by trigger (machine/admin/papers.py)
+    admin_buys: a purchase worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses, and is worked out again from the rest
+    admin_contracts: a subscription or utility worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses
     trip_state: a cursor
     voice_prefs: settings
     tool_servers: names of the tool servers in OpenClaw's config, a run's session or a to-do's id, and a time

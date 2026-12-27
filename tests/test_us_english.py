@@ -39,6 +39,7 @@ ALLOWED = [
     ('make-any-skill-proactive.json', 'nobody who cancelled a subscription'),  # evals/marketplace-skills, frozen before its first run
     ('evals/own-loop/cases.json', 'colour'), ('evals/own-loop/cases.json', 'grey'),  # as British senders write it; frozen before its first run
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
+    ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
     ('evals/one-turn/cases-words-reasons.json', 'licence'), ('evals/one-turn/make_words.py', 'licence'),  # as British senders write it; frozen (evals/one-turn/FROZEN-words)

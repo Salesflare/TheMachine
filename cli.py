@@ -1590,6 +1590,22 @@ def cmd_journal_scan(config, args):
     out_json(found) if args.json else print(journal_scrub.scan_text(found))
 
 
+def cmd_admin(config, args):
+    """How many held messages Admin's reader would take and how long that takes: numbers only, read-only, no model call."""
+    from machine.admin import papers, sieve
+    since = (timeutil.today() - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
+    _, db, _ = _experience_db(config, None)
+    try:
+        found = sieve.count(db, since)
+    finally:
+        db.close()
+    if args.json:
+        return out_json(found)
+    (low, high), (soon, late) = found['tokens'], found['days']
+    print(f"Of {found['messages']} messages since {since}, {found['read']} are read at once and {found['ask']} are asked about first, {sieve.ASK_MAILS} at a time, from their start alone; {found['done']} are done.\n"
+          f"About {low:,} tokens when that question lets none of them through and {high:,} when it lets all of them through (it stops for good at {found['most']:,}), in {soon} to {late} days or more.")
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1677,6 +1693,8 @@ def parser():
     c = add('experience-coverage','How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
     c.add_argument('--as-of', help='count as of a day or a time')
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
+    c = add('admin', "How many messages Admin's reader would take and how many days that is; numbers only, read-only, no model call", cmd_admin)
+    c.add_argument('what', choices=['count'])
     c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
             cmd_journal_scan)
     c.add_argument('--limit', type=int, help='only the newest that many rows of each')

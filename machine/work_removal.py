@@ -441,8 +441,8 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
-            if table in ('events', 'suggestions', 'decisions', 'analyses'):
-                continue
+            if table in ('events', 'suggestions', 'decisions', 'analyses') or table.startswith('admin_'):
+                continue  # admin_*: go with their messages below, by triggers that still need the links between them (machine/admin/papers.py)
             for column, values in (('decision_id', decisions), ('suggestion_id', cards), ('event_id', events), ('account_id', gone_accounts)):
                 if column in columns and values:
                     values = list(values)
