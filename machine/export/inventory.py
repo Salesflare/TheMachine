@@ -88,7 +88,7 @@ _BY_PART = {
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
-        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
+        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
@@ -653,6 +653,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     admin_refs: hashes of the numbers and suppliers a paper names; follows its message by trigger (machine/admin/papers.py)
     admin_buys: a purchase worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses, and is worked out again from the rest
     admin_contracts: a subscription or utility worked out from its messages, sealed; goes with any of them at once by trigger, through admin_uses
+    admin_lines: which section of the Admin page a purchase stands in and until when, ids and days only; goes with its messages by trigger, through admin_uses
     trip_state: a cursor
     voice_prefs: settings
     tool_servers: names of the tool servers in OpenClaw's config, a run's session or a to-do's id, and a time

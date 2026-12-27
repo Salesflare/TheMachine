@@ -5,6 +5,11 @@
 // the promise's page, or the meeting in its own calendar. Meetings load by calendar week (Monday to Monday), the weeks on
 // show in one ask, and are kept for a minute. Today, ‹ › and the view switch stay on top; t, ← → (or k j), a and w do the same. The
 // address holds the view and its week (#calendar?view=week&date=2026-10-26), so back and forward work.
+// Meeting apps with notes and transcripts: block id, API key, name (and its link's); their blocks (calNotesShow fills).
+// CAL_OURS: The Machine's own notes, with context (machine/briefings/writer.py), next to the owner's and the apps', Notes only
+const CAL_APPS=[['zoom','zoom','Zoom'],['meet','google_meet','Google Meet','Google Docs'],['teams','teams','Teams'],['granola','granola','Granola'],['fireflies','fireflies','Fireflies'],['notion','notion','Notion']],CAL_OURS=['machine','machine'];
+for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APPS,CAL_OURS]){const i='cal-v-'+f+'-'+k;$('#cal-v-'+f+'-in').querySelector('.cal-v-nact').insertAdjacentHTML('beforebegin',
+ `<div id="${i}" class="cal-v-src" hidden><div class="cal-v-nh"><span class="cal-v-from">${esc(n?t('From {}',n):t('The Machine, with context'))}</span><a id="${i}-open" class="cal-v-mail" hidden>${n?esc(t('Open in {} ↗',o)):''}</a></div><div id="${i}-body" class="cal-v-nb"></div><button type="button" id="${i}-more" class="cal-v-more" hidden>${esc(t('Show all'))}</button></div>`)}
 // how many weeks the agenda runs back (a year of history: docs/help/history.md) and ahead of this one
 const CAL_BACK=56,CAL_AHEAD=52;
 // calStarts: the first day there are meetings for ({day, joined, history}, api/calendar): a calendar's first read went a week back,
@@ -422,7 +427,7 @@ function calNotesPoll(){clearTimeout(calNotesTimer);const n=calNote;if(!calWriti
  calNotesTimer=setTimeout(async()=>{if(calNote!==n||!$('#cal-view').open)return;let d=null;try{d=await request('api/meeting-notes?event='+encodeURIComponent(n.m.id))}catch{}
   if(calNote!==n)return;if(d){const had=!!n.data.machine;n.data=d;if(d.machine&&!had){calNotesMark(n.m,calNotesMarks(d));toast('Notes written.')}if(!n.editing.notes){calNotesShow();calNotesFit()}}calNotesPoll()},3000)}
 // A transcript reads as it was written, line by line; notes are Markdown
-// The meeting apps' blocks under Notes and Transcript: CAL_APPS (shell-page-head.js)
+// The meeting apps' blocks under Notes and Transcript: CAL_APPS
 const calNotesHtml=(f,text)=>f==='tr'?esc(text):chatMarkdown(text);
 function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
  for(const [f,c] of Object.entries(CAL_FIELDS)){const added=d?.[c.api],editing=!!n?.editing[f],q=id=>$('#cal-v-'+f+'-'+id);

@@ -21,8 +21,8 @@ import json
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import papers as admin_papers
-from machine.admin.checks import bare, flat, months_on, plain
+from machine.admin import lines, papers as admin_papers
+from machine.admin.checks import SHARED, bare, flat, months_on, plain
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
 SHIP_DAYS = 45       # a shipping notice without a number: this long after its order
@@ -35,7 +35,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -248,6 +248,29 @@ def _proof(papers, shops):
     return proves
 
 
+# The country a shop's own site says, for a sign several currencies share. Not .co and the like: shops anywhere use those.
+SITES = {'us': 'USD', 'ca': 'CAD', 'au': 'AUD', 'nz': 'NZD', 'sg': 'SGD', 'hk': 'HKD', 'mx': 'MXN', 'tw': 'TWD', 'ar': 'ARS', 'cl': 'CLP', 'jp': 'JPY', 'cn': 'CNY',
+         'se': 'SEK', 'no': 'NOK', 'dk': 'DKK', 'is': 'ISK'}
+
+
+def _clear(papers):
+    """{a supplier's hash: the currencies its messages name}, without the signs several share."""
+    out = {}
+    for p in papers:
+        if p.get('currency') and p['currency'] not in SHARED:
+            for ref in p['suppliers']:
+                out.setdefault(ref, set()).add(p['currency'])
+    return out
+
+
+def _which(sign, g, clear):
+    """The currency a shared sign stands for at this shop: the one its other messages name, else its site's country; None
+    when neither says so."""
+    codes = set(SHARED[sign])
+    named = codes & set().union(*(clear.get(ref, ()) for ref in g.suppliers))
+    return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')}))
+
+
 def _row_id(db, prefix, g, number, area):
     first = g.papers[0]
     who = admin_papers.supplier_key(_first(g.papers, 'supplier') or '')
@@ -320,7 +343,7 @@ def _evidence(papers):
     return [{'event': p['event'], 'role': p['role'], 'at': p['at'][:10], **({'number': p['invoice']} if p.get('invoice') else {})} for p in papers]
 
 
-def _buy(db, g, area, shops):
+def _buy(db, g, area, shops, clear):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
@@ -340,6 +363,9 @@ def _buy(db, g, area, shops):
            'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            # an invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real
            'unconfirmed': g.roles == {'invoice'}, 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    if row['currency'] in SHARED and (code := _which(row['currency'], g, clear)):
+        row['refunds'] = [{**x, 'currency': code} if x['currency'] == row['currency'] else x for x in row['refunds']]
+        row.update(currency=code, currency_by='shop')
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 
@@ -412,7 +438,7 @@ def _contract(db, g, area, shops, today):
 def correct(db, row_id, kind, said, stamp):
     """Keep what the owner put right on a row, tied to one of its messages, so it holds however the row is worked out
     again. kind: 'set' {field: value}, 'apart' {'event'}: that message is about something else, 'with' {'event'}: the row
-    with that message is the same one, 'not' {}: nothing they bought. Returns whether the row was there."""
+    with that message is the same one, 'not' {}: nothing they bought. Returns the correction's id (take_back), or 0 when the row is gone."""
     if kind not in CORRECTIONS:
         raise ValueError(kind)
     if kind == 'set':
@@ -421,18 +447,38 @@ def correct(db, row_id, kind, said, stamp):
             raise ValueError(kind)
     events = [r[0] for r in db.execute('SELECT event_id FROM admin_uses WHERE row_id=? ORDER BY event_id', (row_id,))]
     if not events:
-        return False
+        return 0
     if kind == 'apart' and said.get('event') not in events or kind == 'with' and not isinstance((said or {}).get('event'), int):
         raise ValueError(kind)
     event = said['event'] if kind == 'apart' else events[0]
-    db.execute('INSERT INTO admin_said(row_id,event_id,what_kind,said,created_at) VALUES(?,?,?,?,?)',
-               (row_id, event, kind, json.dumps(said or {}, ensure_ascii=False), stamp))
-    marks = [event, *([said['event']] if kind == 'with' else [])]
-    for r in db.execute("SELECT DISTINCT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id IN (SELECT value FROM json_each(?)) "
-                        "AND r.ref_key GLOB '[st]:*'", (json.dumps(marks),)).fetchall():
-        admin_papers.state(db, 'again:' + r[0], '1')
+    kept = db.execute('INSERT INTO admin_said(row_id,event_id,what_kind,said,created_at) VALUES(?,?,?,?,?)',
+                      (row_id, event, kind, json.dumps(said or {}, ensure_ascii=False), stamp)).lastrowid
+    _mark(db, [event, *([said['event']] if kind == 'with' else [])])
+    return kept
+
+
+def _mark(db, events):
+    """The suppliers and parcels of these messages are to be worked out again (settle); their refs."""
+    found = [r[0] for r in db.execute("SELECT DISTINCT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id IN (SELECT value FROM json_each(?)) "
+                                      "AND r.ref_key GLOB '[st]:*'", (json.dumps(events),)).fetchall()]
+    for ref in found:
+        admin_papers.state(db, 'again:' + ref, '1')
     admin_papers.changed(db)
-    return True
+    return found
+
+
+def take_back(db, said_id):
+    """Undo of a correction: what the messages say stands again. Returns the refs to work out again (settle), [] when it is no more."""
+    held = db.execute('SELECT event_id FROM admin_said WHERE id=?', (said_id,)).fetchone()
+    if not held:
+        return []
+    db.execute('DELETE FROM admin_said WHERE id=?', (said_id,))
+    return _mark(db, [held['event_id']])
+
+
+def refs(db, said_id):
+    """What a correction just kept has worked out again."""
+    return _mark(db, [db.execute('SELECT event_id FROM admin_said WHERE id=?', (said_id,)).fetchone()[0]])
 
 
 def _said(db, papers):
@@ -467,11 +513,16 @@ def _put_right(rows, said):
                 for n, serial in value.items() if isinstance(value, dict) else ():
                     if str(n).isdigit() and int(n) < len(row.get('items', ())):
                         row['items'][int(n)]['serial'] = flat(serial, 40)
+            elif field == 'mine':  # an invoice from a new sender the owner says is theirs
+                row.pop('unconfirmed', None)
+            elif field.startswith('hide_'):  # taken off one section of the page (lines.py)
+                row['hide'] = sorted({*row.get('hide', ()), field[5:]})
             elif field == 'paid':
                 row['paid'] = {'on': flat(value, 10), 'how': 'owner'} if value else None
             else:
                 row[field] = value
-        row['set'] = sorted({*row.get('set', ()), *c['said']})
+        if known := {f for f in c['said'] if f != 'mine' and not f.startswith('hide_')}:
+            row['set'] = sorted({*row.get('set', ()), *known})
     return moved
 
 
@@ -483,13 +534,15 @@ def passed(db, today):
                "JOIN admin_papers p ON p.event_id=u.event_id JOIN admin_refs r ON r.paper_id=p.id WHERE c.next_on<? AND r.ref_key GLOB 's:*'", (today,))
 
 
-def settle(store, accounts, today, limit=TOUCHED):
+def settle(store, accounts, today, limit=TOUCHED, names=None):
     """Work out again what new, changed and gone papers touch ('again:' in admin_state). The working out holds no write
     lock; only the rows that came out different are written, PUBLISH at a time, and only while nothing changed since it
-    was read. Returns how many suppliers and parcels it did; none waiting, or something changed meanwhile: 0."""
+    was read. names: only these of them. Returns how many suppliers and parcels it did; none waiting, or something changed
+    meanwhile: 0."""
     with store.connect() as db:
         change = admin_papers.state(db, 'change')
-        names = [r[0] for r in db.execute("SELECT name FROM admin_state WHERE name>='again:' AND name<'again;' ORDER BY name LIMIT ?", (limit,))]
+        names = [r[0] for r in (db.execute("SELECT name FROM admin_state WHERE name>='again:' AND name<'again;' ORDER BY name LIMIT ?", (limit,)) if names is None else
+                                db.execute('SELECT name FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),)))]
         if not names:
             return 0
         rows, moved, events = _worked_out(db, [n[len('again:'):] for n in names], admin_papers.areas(accounts), today)
@@ -520,9 +573,9 @@ def _worked_out(db, refs, areas, today):
     for p in every:
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
-        shops = _shops(papers)
+        shops, clear = _shops(papers), _clear(papers)
         for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along):
-            row_id, row = _buy(db, g, area, shops)
+            row_id, row = _buy(db, g, area, shops, clear)
             rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_contracts([p for p in papers if p['about'] != 'purchase'], apart, along):
             row_id, kind, row = _contract(db, g, area, shops, today)
@@ -557,6 +610,7 @@ def _write(db, r):
     db.execute('DELETE FROM admin_uses WHERE row_id=?', (r['id'],))  # its row goes with them
     if not r.get('gone') and r['kind'] == 'purchase':
         db.execute('INSERT INTO admin_buys(id,bought_on,said) VALUES(?,?,?)', (r['id'], row['bought_on'], r['text']))
+        lines.write(db, r['id'], row)
     elif not r.get('gone'):
         db.execute('INSERT INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)',
                    (r['id'], r['kind'], (row.get('next') or {}).get('day'), row.get('ends'), r['text']))

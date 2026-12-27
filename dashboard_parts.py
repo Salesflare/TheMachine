@@ -140,6 +140,7 @@ LAZY = {
     'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
     'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
+    'admin': ('admin.css', 'admin.js'),  # Admin (flag `admin`): what the owner bought, drawn only on its own tab
     'pages': ('pages.css', 'pages.js'),  # Pages (the living_pages experiment): drawn only on its own tab, with the next two
     'pageblocks': ('pages-blocks.css', 'pages-blocks.js'),  # what is on a page, charts too
     'pagechange': ('pages-change.css', 'pages-change.js'),  # a page changed, by saying it or by hand

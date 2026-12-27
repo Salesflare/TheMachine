@@ -1,0 +1,257 @@
+"""The Admin page (flag `admin`; machine/admin/page.py, lines.py, late.py): its three sections, the list and its search, a line
+taken off and brought back, a currency the shop makes clear, and the one to-do of a parcel that is late. Made-up mail in a
+sealed store and a stand-in model: no model call, no send."""
+import datetime as dt
+import json
+import time
+import unittest
+from unittest import mock
+
+from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS
+from machine.admin import late, lines, page, papers, rows
+from machine.app import admin as app_admin
+from machine.owner_error import OwnerError
+from tests import test_admin
+
+SHOP = test_admin.SHOP
+
+
+class Page(unittest.TestCase):
+    setUp, small, model, mail, step, read, buys, phone = (getattr(test_admin.Admin, k) for k in ('setUp', 'small', 'model', 'mail', 'step', 'read', 'buys', 'phone'))
+
+    def ask(self, op='page', **args):
+        return self.app.admin_action('admin_page', {'op': op, **args}, True)
+
+    def at(self, day):
+        clock = mock.patch.object(app_admin, 'now', lambda: f'{day}T09:00:00+00:00')
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def order(self, name='Wool coat', number='FX-1001', shop='Fjordline', on='2026-06-10', total='189.00', currency='EUR', sign='€', **more):
+        body = f"{shop}\nOrder {number}\n{name} {sign}{total}\nTotal {sign}{total}\nReturns within 30 days of the order. Expected on 12 June 2026"
+        return self.mail(f'Order {number}', body, {'role': 'order', 'supplier': shop, 'order': number, 'date': on, 'total': total, 'currency': currency, 'items': [{'name': name}], **more},
+                         sender=f"{shop} <shop@{more.pop('site', shop.lower() + '.example')}>", on=on)
+
+    def way(self, number='FX-1001', shop='Fjordline', state='shipped', expected='2026-06-12', on='2026-06-10'):
+        return self.mail('On its way', f'{shop} order {number} has shipped. Expected on 12 June 2026, or 25 June 2026.',
+                         {'role': 'parcel', 'supplier': shop, 'order': number, 'parcels': [{'state': state, **({'expected': expected} if expected else {})}]}, sender=f'{shop} <shop@{shop.lower()}.example>', on=on)
+
+    def names(self, part):
+        return [r['items'][0]['name'] if r.get('items') else r['supplier'] for r in part['rows']]
+
+    def todos(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM suggestions WHERE dedupe_key GLOB 'admin-late:*' ORDER BY created_at")]
+
+    # --- the page
+
+    def test_what_is_coming_can_go_back_and_is_under_warranty(self):
+        self.phone()
+        self.order(return_days=30, return_from='order')
+        self.way(expected='2026-06-25')
+        self.read()
+        got = self.ask()
+        self.assertEqual(self.names(got['way']), ['Wool coat'])
+        self.assertEqual([(r['return']['day'], r['return']['how']) for r in got['back']['rows']], [('2026-07-09', 'worked out'), ('2026-07-10', 'worked out')])  # the first to end on top
+        self.assertEqual([r['warranty']['day'] for r in got['kept']['rows']], ['2028-06-09'])
+        self.assertEqual(self.names(got['all']), ['Wool coat', 'Nova 9 telefoon'])
+        self.assertNotIn('hide', json.dumps(got))
+
+    def test_a_line_goes_from_its_section_only_and_comes_back(self):
+        self.order(return_days=30, return_from='order')
+        self.way(expected='2026-06-25')
+        self.read()
+        row = self.ask()['way']['rows'][0]['id']
+        undo = self.ask('off', id=row, kind='way')['undo']
+        got = self.ask()
+        self.assertEqual((got['way']['n'], got['back']['n'], len(got['all']['rows'])), (0, 1, 1))
+        self.order('Scarf', 'FX-1002')  # more mail of the shop: it is worked out again and stays away
+        self.read()
+        self.assertEqual(self.ask()['way']['n'], 0)
+        self.assertTrue(self.ask('undo', undo=undo)['done'])
+        self.assertEqual(self.ask()['way']['n'], 1)
+        self.assertFalse(self.ask('undo', undo=undo)['done'])  # twice does nothing
+
+    def test_not_right_under_all_purchases_takes_the_purchase_off_everywhere(self):
+        self.order(return_days=30, return_from='order')
+        self.way(expected='2026-06-25')
+        self.read()
+        undo = self.ask('off', id=self.ask()['all']['rows'][0]['id'], kind='all')['undo']
+        got = self.ask()
+        self.assertEqual((got['way']['n'], got['back']['n'], got['all']['rows']), (0, 0, []))
+        self.assertEqual(self.ask('search', text='coat')['rows'], [])
+        self.ask('undo', undo=undo)
+        got = self.ask()
+        self.assertEqual((got['way']['n'], got['back']['n'], len(got['all']['rows'])), (1, 1, 1))
+
+    def test_what_is_not_sure_can_be_settled(self):
+        self.order(return_days=30, return_from='delivery')
+        self.mail('Invoice 9', 'Greenway Works\nInvoice 9\nTotal €310.00', {'role': 'invoice', 'supplier': 'Greenway Works', 'invoice': '9', 'total': '310.00', 'currency': 'EUR'},
+                  sender='Greenway Works <x@greenway.example>', on='2026-06-11')
+        self.read()
+        back = self.ask()['back']['rows'][0]
+        self.assertNotIn('day', back['return'])
+        self.ask('until', id=back['id'], field='return_by', day='2026-07-01')
+        self.assertEqual(self.ask()['back']['rows'][0]['return'], {'day': '2026-07-01', 'how': 'owner'})
+        invoice = next(r for r in self.ask()['all']['rows'] if r.get('unconfirmed'))
+        self.ask('mine', id=invoice['id'])
+        self.assertFalse(any(r.get('unconfirmed') for r in self.ask()['all']['rows']))
+        for bad in ({'op': 'until', 'id': back['id'], 'field': 'return_by', 'day': 'soon'}, {'op': 'until', 'id': back['id'], 'field': 'total', 'day': '2026-07-01'},
+                    {'op': 'off', 'id': back['id'], 'kind': 'x'}, {'op': 'drop'}):
+            with self.assertRaises(ValueError):
+                self.app.admin_action('admin_page', bad, True)
+
+    def test_a_section_ends_by_itself(self):
+        self.order(return_days=30, return_from='order')
+        self.way(expected='2026-06-25')
+        self.read()
+        self.at('2026-07-10')
+        self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (1, 1))
+        self.at('2026-07-12')  # a day past the return; a month since anyone wrote about the parcel
+        self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (0, 0))
+
+    def test_a_deleted_mail_takes_its_lines_along(self):
+        event = self.order(return_days=30, return_from='order')
+        self.read()
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (event,))
+            self.assertEqual(db.execute('SELECT count(*) FROM admin_lines').fetchone()[0], 0)
+        self.assertEqual(self.ask()['back']['rows'], [])
+
+    def test_search_finds_a_part_of_a_word_a_number_and_an_old_whole_word(self):
+        self.phone()
+        self.order()
+        self.read()
+        for text, found in (('tele', ['Nova 9 telefoon']), ('brightshop phone', ['Nova 9 telefoon']), ('356938', ['Nova 9 telefoon']), ('COAT', ['Wool coat']), ('FX-1001', ['Wool coat']), ('coat phone', []), (' ', [])):
+            self.assertEqual(self.names(self.ask('search', text=text)), found, text)
+        with mock.patch.object(page, 'RECENT', 0):
+            self.assertEqual(self.names(self.ask('search', text='telefoon')), ['Nova 9 telefoon'])
+
+    def test_the_files_of_a_message_open_from_the_line(self):
+        event = self.mail('Order FX-1001', 'Order FX-1001\nWool coat €189.00', {'role': 'order', 'supplier': 'Brightshop', 'order': 'FX-1001', 'total': '189.00', 'currency': 'EUR'},
+                          attachments=[{'name': 'label.png', 'part': '2', 'mime': 'image/png', 'size': 9}])
+        self.read()
+        self.assertEqual(self.ask('files', id=self.ask()['all']['rows'][0]['id'])['files'], {event: [{'name': 'label.png', 'part': '2'}]})
+
+    def test_how_far_the_first_reading_came(self):
+        self.assertEqual(self.ask()['reading'], {})
+        with self.store.connect() as db:
+            papers.state(db, 'top', '50'), papers.state(db, 'bottom', '20'), papers.state(db, 'began', test_admin.NOW)
+            db.execute("INSERT INTO admin_queue(event_id,occurred_at,since,sure) VALUES(1,'2026-06-09T10:00:00+00:00','x',1)")
+        self.assertEqual(self.ask()['reading'], {'to': '2026-06-09'})
+        with self.store.connect() as db:
+            papers.state(db, 'bottom', '1'), db.execute('DELETE FROM admin_queue')
+        self.assertIsNone(self.ask()['reading'])
+
+    def test_only_the_owners_dashboard_and_only_with_the_flag(self):
+        self.assertTrue('admin_page' in OWNER_ACTIONS and 'admin_page' in DASHBOARD_ACTIONS)
+        with self.assertRaises(OwnerError):
+            self.app.admin_action('admin_page', {'op': 'page'}, False)
+        self.app.config['admin'] = False
+        with self.assertRaises(OwnerError):
+            self.ask()
+
+    def test_purchases_from_before_the_page_get_their_lines_once(self):
+        self.order(return_days=30, return_from='order')
+        self.read()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM admin_lines')
+            papers.state(db, 'lines', '')
+            self.assertFalse(lines.fill(db))
+            self.assertEqual([tuple(r) for r in db.execute('SELECT section,until FROM admin_lines')], [('back', '2026-07-10')])
+            db.execute('DELETE FROM admin_lines')
+            lines.fill(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM admin_lines').fetchone()[0], 0)
+
+    # --- a currency several countries write the same
+
+    def test_the_shops_other_orders_or_its_country_say_which_dollar(self):
+        self.order('Pens', 'PX-1001', 'Pinepaper', total='24.00', currency='USD', sign='$')
+        self.order('Ink', 'PX-1002', 'Pinepaper', total='31.00', currency='CAD', sign='CA$', on='2026-06-11')
+        self.order('Boots', 'BX-1001', 'Bramble', total='32.00', currency='USD', sign='$', on='2026-06-12', site='bramble.ca')
+        self.order('Lamp', 'LX-1001', 'Lumen', total='12.00', currency='USD', sign='$', on='2026-06-13')
+        self.read()
+        self.assertEqual({r['items'][0]['name']: (r['currency'], r.get('currency_by')) for r in self.buys()},
+                         {'Pens': ('CAD', 'shop'), 'Ink': ('CAD', None), 'Boots': ('CAD', 'shop'), 'Lamp': ('$', None)})
+
+    # --- a parcel that is late
+
+    def test_one_to_do_three_days_past_the_shops_own_day(self):
+        self.order(), self.way()
+        self.order('Bookshelf', 'HX-1001', 'Holm'), self.way('HX-1001', 'Holm')
+        self.at('2026-06-14')
+        self.read()
+        self.assertEqual(self.todos(), [])
+        self.at('2026-06-15')
+        self.read()
+        made = self.todos()
+        self.assertEqual([t['title'] for t in made], ['Ask Fjordline where Wool coat is'])  # one, though two are late
+        self.assertIn('Jun 12', made[0]['body'])
+        self.read()
+        self.assertEqual(len(self.todos()), 1)
+
+    def test_none_when_the_shop_wrote_since_or_it_waits_to_be_picked_up(self):
+        self.order(), self.way(), self.way(expected=None, state='delayed', on='2026-06-14')
+        self.order('Lamp', 'NX-1001', 'Nordlys'), self.way('NX-1001', 'Nordlys', state='pickup')
+        self.order('Old', 'OX-1001', 'Oldshop', on='2026-05-02'), self.way('OX-1001', 'Oldshop', expected='2026-06-01', on='2026-05-03')
+        self.at('2026-06-20')
+        self.read()
+        self.assertEqual(self.todos(), [])
+
+    def test_it_closes_by_itself_when_the_parcel_arrives(self):
+        self.order(), self.way()
+        self.at('2026-06-16')
+        self.read()
+        self.assertEqual([t['status'] for t in self.todos()], ['pending'])
+        self.way(state='delivered', expected=None, on='2026-06-17')
+        self.at('2026-06-17')
+        self.read()
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+
+    # --- however many there are
+
+    def test_five_thousand_purchases_open_within_300_ms(self):
+        day = dt.date(2026, 6, 20)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for n in range(5000):
+                on = (day - dt.timedelta(days=n // 5)).isoformat()
+                row = {'supplier': f'Shop {n % 300}', 'number': f'N-{n}', 'bought_on': on, 'items': [{'name': f'Thing {n}', 'is': 'thing', 'qty': 1, 'price': '9.00'}], 'total': '9.00', 'currency': 'EUR',
+                       'warranty': {'day': (day + dt.timedelta(days=n + 1)).isoformat(), 'how': 'stated', 'event': n + 1}, 'side': 'personal', 'side_by': 'mailbox',
+                       'papers': [{'event': n + 1, 'role': 'order', 'at': on}]}
+                rows._write(db, {'id': f'b:{n}', 'kind': 'purchase', 'row': row, 'text': json.dumps(row), 'events': {n + 1}})
+            papers.state(db, 'lines', 'done')
+        for op, args in (('page', {}), ('search', {'text': 'thing 49'}), ('list', {'after': ['2025-01-01', 'x']}), ('section', {'kind': 'kept'})):
+            took = []
+            for _ in range(5):
+                began = time.perf_counter()
+                self.ask(op, **args)
+                took.append(time.perf_counter() - began)
+            print(f'admin page {op}: {min(took) * 1000:.0f} ms', flush=True)
+            self.assertLess(min(took), .3, op)
+        with self.store.connect() as db:  # and by what it reads, not the clock: neither the list nor a section sorts or scans
+            for sql in ("SELECT row_id FROM admin_lines WHERE section='kept' AND until>='2026' ORDER BY until LIMIT 9", "SELECT id,bought_on FROM admin_buys WHERE bought_on<='2026' AND (bought_on<'2026' OR id<'x') ORDER BY bought_on DESC,id DESC LIMIT 9"):
+                plan = ' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql))
+                self.assertIn('SEARCH', plan)
+        got = self.ask('list')
+        self.assertEqual((len(got['rows']), got['next'] is not None), (page.SHOWN, True))
+
+    def test_the_list_goes_on_where_it_stopped(self):
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for n in range(70):
+                row = {'supplier': 'Shop', 'bought_on': f'2026-06-{1 + n % 3:02d}', 'papers': [{'event': n + 1, 'role': 'order', 'at': '2026-06-01'}], **({'only_parcel': True} if n % 7 == 0 else {})}
+                rows._write(db, {'id': f'b:{n:02d}', 'kind': 'purchase', 'row': row, 'text': json.dumps(row), 'events': {n + 1}})
+        seen, after = [], None
+        while True:
+            got = self.ask('list', after=after)
+            seen += [r['id'] for r in got['rows']]
+            after = got['next']
+            if not after:
+                break
+        self.assertEqual((len(seen), len(set(seen))), (60, 60))
+
+
+assert late.DAYS == 3
+if __name__ == '__main__':
+    unittest.main()

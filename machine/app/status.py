@@ -832,6 +832,8 @@ class StatusApp:
             LOG.warning('setup card error=%s', type(error).__name__); result['setup_card'] = None
         if self.config.get('living_pages') is True:
             result['living_pages'] = True
+        if self.admin_on():
+            result['admin_page'] = True
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
         owner = self.owner_full_name()

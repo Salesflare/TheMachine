@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+import {base} from './head-states.mjs';
+import {NOW,empty,household} from './admin-household.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// The Admin page (dashboard/admin.js, flag `admin`): nothing of it without the flag; its lists at 390 and 1440, light and dark,
+// with every line at most three lines high and its values on one right edge; ✕ only on hover or focus on a computer and never
+// on a phone, where the opened line has Not right; Undo; a search; the empty page and the first reading. SHOTS=<dir> writes
+// screenshots. Made-up purchases only (admin-household.mjs).
+const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
+const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
+let on=true,data=household(),fails=false;const posts=[],errors=[];
+const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
+const answer=a=>{if(a.op==='page')return data;if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]}};
+ if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
+ if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='off')return {undo:7};return {done:true}};
+const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
+ if(path==='/')return send('text/html',dashboard);
+ if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action!=='admin_page')return send('application/json','{}');posts.push(p.args);
+  if(fails){res.statusCode=400;return send('application/json','{"error":"Not now"}')}return send('application/json',JSON.stringify(answer(p.args)))}
+ if(path==='/api/status')return send('application/json',JSON.stringify(status()));
+ if(ASSET[path])return send(ASSET[path][0],await readFile(new URL(ASSET[path][1],ROOT)));
+ send('application/json','{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+try{
+ for(const width of[390,1440])for(const colorScheme of['light','dark']){
+  const phone=width<500,context=await browser.newContext({viewport:{width,height:phone?844:900},hasTouch:phone,isMobile:phone,timezoneId:'UTC',locale:'en-US',colorScheme,reducedMotion:'reduce',deviceScaleFactor:SHOTS?2:1}),page=await context.newPage();
+  await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));await page.clock.setFixedTime(NOW);
+  const shot=async(name,full)=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});if(full)await page.setViewportSize({width,height:await page.evaluate(()=>Math.max(innerHeight,document.documentElement.scrollHeight))});await page.waitForTimeout(150);
+   await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}.png`});if(full)await page.setViewportSize({width,height:phone?844:900})};
+  const press=l=>phone?l.tap():l.click(),line=(kind,name)=>page.locator(`[data-pu^="${kind}:"]`,{hasText:name}),open=async()=>{await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('.pu').first().waitFor()};
+  // without the flag: no tab, and nothing asked, by its link either
+  on=false;posts.length=0;await page.goto(url+'#admin');await page.locator('nav [data-tab="routines"]').waitFor({state:'attached'});await page.waitForTimeout(200);
+  assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
+  on=true;data=household();await open();
+  assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
+  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can go back 3','Under warranty 5','All purchases']);
+  // each line says one thing, one value
+  const says=async(kind,name)=>(await line(kind,name).first().innerText()).replace(/·/g,'').replace(/\s+/g,' ').trim();
+  assert.equal(await says('way','Floor lamp'),'Floor lamp Nordlys Home At Corner Kiosk, code 4821 Pick up by Sat, Jan 2');
+  assert.equal(await says('way','Running shoes'),'Running shoes Stridewell Out for delivery Track at DPD Today');
+  assert.equal(await says('way','Coffee grinder'),'Coffee grinder Kettle & Kin Shipped Dec 26 Wed, Dec 30');
+  assert.match(await says('way','Bookshelf'),/Delayed on Dec 19 Late was due Dec 17$/);
+  assert.equal(await says('back','Wool coat'),'Wool coat Fjordline €189.00 until Wed, Dec 30 2 days left');
+  assert.match(await says('back','Desk chair'),/30 days from delivery until Fri, Jan 15 18 days left$/);
+  assert.equal(await says('all','Notebooks'),'Notebooks and pens Pine & Paper Dec 21 Paid $24.00');  // the sign the email gives, and no pill
+  assert.equal(await page.locator('.pu-q').count(),2);  // only where it can be settled: no delivery seen, and an invoice from a new sender
+  // in bounds, a line at most three lines high, the values on one right edge
+  const boxes=await page.evaluate(()=>({wide:document.documentElement.scrollWidth,lines:[...document.querySelectorAll('.pu-line')].map(l=>{const b=l.getBoundingClientRect(),r=l.querySelector('.pu-r').getBoundingClientRect(),t=l.querySelector('.pu-t').getBoundingClientRect(),m=l.querySelector('.pu-m').getBoundingClientRect(),k=l.querySelector('.pu-links')?.getBoundingClientRect(),x=l.querySelector('.pu-x').getBoundingClientRect();
+   return {right:Math.round(b.right-r.right),left:Math.round(t.left-b.left),text:(k||m).bottom-t.top,apart:r.left-t.right,mid:x.height?Math.abs(x.top+x.height/2-b.top-b.height/2):0}})}));
+  assert.ok(boxes.wide<=width,`${width}: ${boxes.wide} wide`);assert.equal(new Set(boxes.lines.map(l=>l.right)).size,1);assert.equal(new Set(boxes.lines.map(l=>l.left)).size,1);
+  for(const l of boxes.lines){assert.ok(l.text<=66,`${width}: a line ${l.text} high`);assert.ok(l.apart>=8);assert.ok(l.mid<=1)}
+  // no dot at the start or the end of a line; a shop's name whole where two lines hold it; "and 1 more" never cut
+  const fit=await page.evaluate(()=>({dots:[...document.querySelectorAll('.pu-m i')].filter(d=>!d.hidden).map(d=>{const b=d.getBoundingClientRect(),m=d.closest('.pu-m').getBoundingClientRect(),n=document.createRange();n.setStartAfter(d);n.setEnd(d.parentNode,d.parentNode.childNodes.length);const a=n.getClientRects()[0];return b.left-m.left>1&&Math.abs(a.top-b.top)<6}),
+   out:[...document.querySelectorAll('.pu-m i[hidden]')].map(d=>{const n=document.createRange();n.setStartAfter(d);n.setEnd(d.parentNode,d.parentNode.childNodes.length);const a=n.getClientRects(),m=d.closest('.pu-m').getBoundingClientRect(),b=a[a.length-1];return d.getBoundingClientRect().height===0&&Math.abs(b.left-m.left)<1&&b.top-m.top>12}),
+   cut:[...document.querySelectorAll('.pu-m')].filter(m=>m.scrollHeight>m.clientHeight+1).length,shops:[...document.querySelectorAll('.pu-s')].map(s=>[s.textContent,s.dataset.full]),
+   more:[...document.querySelectorAll('.pu-t')].filter(b=>/ and 1 more$/.test(b.textContent)).map(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&b.scrollWidth<=b.clientWidth+1})}));
+  assert.ok(fit.dots.length>20&&fit.dots.every(Boolean));assert.ok(fit.out.every(Boolean));if(phone)assert.ok(fit.out.length);assert.equal(fit.cut,0);assert.ok(fit.more.length&&fit.more.every(Boolean));
+  for(const[shown,full]of fit.shops)if(!phone||full.length<30)assert.equal(shown,full);else assert.ok(shown===full||shown.length>=16&&shown.endsWith('…'),shown);
+  await shot('page',true);
+  // ✕: a computer on hover and focus, a phone never; the opened line has Not right
+  const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
+  if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');await shot('hover');
+   await page.mouse.move(5,5);await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
+  await press(line('kept','Phone').first().locator('.pu-t'));const inside=line('kept','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
+  const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Not right'])assert.ok(text.includes(part),part+' in '+text);
+  assert.equal(await inside.getByText('invoice-2026-88.pdf').getAttribute('href'),'api/attachment?id=&event=2001&part=2');
+  await line('kept','Phone').scrollIntoViewIfNeeded();await shot('open');await press(line('kept','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
+  // off one section only, with Undo; it goes at once
+  posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
+  assert.equal(await line('back','Wool coat').count(),0);assert.equal(await line('all','Wool coat').count(),1);assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
+  const off=posts.find(p=>p.op==='off');assert.equal(off.kind,'back');await press(page.locator('#toast button'));await line('back','Wool coat').waitFor();assert.deepEqual(posts.find(p=>p.op==='undo'),{op:'undo',undo:7});
+  // under All purchases: the purchase, everywhere
+  await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
+  await press(page.locator('#toast button'));await line('all','Wool coat').waitFor();
+  // refused: it comes back, with the error
+  fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await page.waitForTimeout(100);fails=false;await open();
+  // what isn't sure is settled in the opened line
+  await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await line('back','Bluetooth').scrollIntoViewIfNeeded();await shot('not-sure');await press(line('back','Bluetooth').getByText('Save'));
+  await page.waitForFunction(()=>!0);await page.waitForTimeout(100);assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
+  await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await page.waitForTimeout(100);assert.ok(posts.some(p=>p.op==='mine'));
+  // the rest of a section, the next purchases, a search that goes on typing through a redraw
+  await open();await press(page.getByText('Show all 5'));assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
+  await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').scrollIntoViewIfNeeded();await shot('search');
+  await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await line('all','Wool coat').waitFor();
+  // nothing yet, and while the first reading goes on
+  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns and warranties from your email show up here by themselves.');await shot('empty');
+  data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
+  data={...household(),reading:{to:'2026-12-09'}};data.kept=empty().kept;await open();assert.match(await page.locator('#pu-top').innerText(),/Back to Dec\s9 so far/);await shot('reading',true);
+  // the menu, with the second icon the owner may pick, next to its neighbors
+  if(SHOTS){data=household();await open();if(phone)await page.locator('#menu-button, [aria-label="Menu"]').first().tap().catch(()=>{});await page.waitForTimeout(400);const nav=page.locator('nav[aria-label="Sections"]');
+   for(const icon of['drawer','receipt']){if(icon==='receipt')await page.evaluate(()=>{document.querySelector('#tab-admin svg').innerHTML='<path d="M6 3.5v17l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5v-17z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>'});
+    if(await nav.isVisible())await nav.screenshot({path:`${SHOTS}/menu-${icon}-${width}-${colorScheme}.png`})}}
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);console.log('Admin page: ok');
+}finally{await browser.close();server.close()}

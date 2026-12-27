@@ -1,0 +1,22 @@
+// A made-up household for the Admin page (dashboard/admin.js), as machine/admin/page.py answers. Every shop and thing is invented.
+export const TODAY='2026-12-28',NOW=new Date('2026-12-28T09:00:00Z');
+let n=100;
+const buy=(name,supplier,bought_on,total,more={})=>{const id='b:'+(++n),event=n*10;
+ return {id,supplier,bought_on,items:name?[].concat(name).map(x=>typeof x==='string'?{name:x}:x):[],...(total?{total,currency:'EUR'}:{}),paid:{on:bought_on,event:event+1},side:'personal',side_by:'mailbox',
+  papers:[{event,role:'order',at:bought_on},{event:event+1,role:'receipt',at:bought_on}],...more}};
+const until=(day,how='stated',more={})=>({day,how,event:1700,...more});
+const shoes=buy('Running shoes','Stridewell','2026-12-23','94.95',{number:'SW-20481',parcels:[{carrier:'DPD',number:'05225678901234',link:'https://www.dpdgroup.com/x',state:'out',at:'2026-12-28T07:10:00+00:00',event:1401,expected:'2026-12-28'}]}),
+ lamp=buy('Floor lamp','Nordlys Home','2026-12-20','79.00',{parcels:[{state:'pickup',at:'2026-12-27T10:00:00+00:00',event:1402,place:'Corner Kiosk',code:'4821',until:'2027-01-02'}]}),
+ grinder=buy('Coffee grinder','Kettle & Kin','2026-12-24','129.00',{parcels:[{state:'shipped',at:'2026-12-26T10:00:00+00:00',event:1403,expected:'2026-12-30'}]}),
+ shelf=buy('Bookshelf','Holm & Elm Furniture and Interiors','2026-12-11','175.00',{parcels:[{state:'delayed',at:'2026-12-19T10:00:00+00:00',event:1404,expected:'2026-12-17'}]}),
+ coat=buy('Wool coat','Fjordline','2026-12-09','189.00',{return:until('2026-12-30')}),
+ chair=buy('Desk chair with armrests, headrest and wheels for hard floors','Holm & Elm Furniture and Interiors','2026-12-12','249.00',{return:until('2027-01-15','worked out',{return_days:30,from:'delivery'})}),
+ speaker=buy('Bluetooth speaker','Voltaro','2026-12-15','59.95',{return:{how:'worked out',return_days:14,from:'delivery',event:1700}}),
+ phone=buy([{name:'Phone, Voltaro P9',serial:'356938035643809',price:'699.00',qty:1},{name:'Case, clear',price:'5.95',qty:2}],'Voltaro','2026-06-03','704.95',{number:'BR-1001',warranty:until('2028-06-09','worked out',{warranty_months:24,from:'delivery',event:2001}),
+  papers:[{event:2000,role:'order',at:'2026-06-03'},{event:2001,role:'invoice',at:'2026-06-04',number:'2026-88'}],parcels:[{carrier:'UPS',number:'1Z999AA10123456784',state:'delivered',at:'2026-06-09T10:00:00+00:00',delivered_on:'2026-06-09',event:2002}]}),
+ kept=(name,shop,day,total)=>buy(name,shop,'2026-0'+(3+n%5)+'-12',total,{warranty:until(day)}),
+ keeps=[kept('Cordless drill','Tern Tools','2027-10-12','134.50'),phone,kept('Kettle','Kettle & Kin','2028-07-01','49.00'),kept('Vacuum cleaner','Brightwash','2028-09-01','229.00'),kept('Washing machine','Brightwash','2031-03-01','619.00')];
+export const household=()=>structuredClone({today:TODAY,reading:null,way:{rows:[lamp,shoes,shelf,grinder],n:4,more:false},back:{rows:[coat,chair,speaker],n:3,more:false},kept:{rows:keeps,n:5,more:false},
+ all:{rows:[grinder,shoes,buy('Notebooks and pens','Pine & Paper','2026-12-21','24.00',{currency:'$'}),buy('Garden service','Greenway Works','2026-12-18','310.00',{unconfirmed:true,paid:undefined,papers:[{event:1900,role:'invoice',at:'2026-12-18'}]}),shelf,coat,
+  buy('Rain boots','Bramble Kids','2026-11-24','32.00',{refunds:[{total:'12.50',currency:'EUR',on:'2026-11-29',event:1950}]}),buy('Winter tires','Tern Tools','2026-11-02','412.00',{canceled:true})],next:['2026-11-02','b:1']}});
+export const empty=reading=>({today:TODAY,reading,way:{rows:[],n:0},back:{rows:[],n:0},kept:{rows:[],n:0},all:{rows:[],next:null}});

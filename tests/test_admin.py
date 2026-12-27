@@ -265,7 +265,9 @@ class Admin(unittest.TestCase):
 
     def test_an_unclear_dollar_is_never_added_to_usd(self):
         for n, (body, currency) in enumerate((('total USD 10.00', 'USD'), ('total $24.00', 'USD'), ('total $6.00', '$'))):
-            self.mail(f'Order 700{n} confirmed', f'Order 700{n} {body}', {'role': 'order', 'supplier': 'Brightshop', 'order': f'700{n}', 'total': body.split()[-1].strip('$'), 'currency': currency})
+            shop = 'Brightshop' if n else 'Fairgoods'  # another shop: Brightshop's own USD order would say which dollar it is
+            self.mail(f'Order 700{n} confirmed', f'Order 700{n} {body}', {'role': 'order', 'supplier': shop, 'order': f'700{n}', 'total': body.split()[-1].strip('$'), 'currency': currency},
+                      sender=f'{shop} <orders@{shop.lower()}.example>')
         self.read()
         with self.store.connect() as db:
             found, total = find.search(db, {'kind': 'purchase', 'words': []}, set)
