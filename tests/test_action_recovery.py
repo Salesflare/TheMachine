@@ -55,6 +55,52 @@ class Finish(unittest.TestCase):
         with self.store.connect() as db:db.execute('UPDATE preparations SET retry_at=NULL')
         message=self.message();self.assertIn(STEP['instructions'],message);self.assertIn(STEP['preview'],message)
 
+    def cut_off(self, tool='browser', params='{"action":"act","request":{"kind":"click","ref":"e7"}}', ended=None):
+        """The confirmed step's run used a tool, then ended without a result; it is due to start again by itself."""
+        self.start_finish();old=self.job()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,'c1',?,?,?)",(old['job_id'],tool,params,timeutil.now()))
+        self.app.preparation_run_step(old,lambda r:ended or {'status':'timed_out'})
+        with self.store.connect() as db:db.execute('UPDATE preparations SET retry_at=NULL')
+        return old
+
+    def starts(self):
+        calls=[];self.app.preparation_step(lambda r:calls.append(r) or {'status':'admitted'})
+        return [r for r in calls if r.get('action')=='start']
+
+    def test_a_step_that_may_have_gone_through_never_starts_again_by_itself(self):
+        for ended in ({'status':'timed_out'},{'status':'error','error':'usage_limited'},{'status':'aborted'}):
+            with self.subTest(ended=ended):
+                self.cut_off(ended=ended)
+                self.assertEqual(self.starts(),[])
+                job=self.job();self.assertEqual(job['status'],'blocked');self.assertIn('Check it before you tap Try again',job['reason'])
+                self.store.decide(self.sid,'retry','','retry','dashboard')
+                started,=self.starts()   # the owner looked and pressed: it still checks first
+                self.assertIn('UNKNOWN outcome',started['message']);self.assertIn(STEP['instructions'],started['message'])
+                self.doCleanups();self.setUp()
+
+    def test_a_file_to_upload_never_hides_an_unknown_outcome(self):
+        for known in ('its own run','another to-do'):
+            with self.subTest(known=known),patch.dict(STEP,{'attachments':['receipt.pdf']}),\
+                    patch('machine.app.preparation.stage_finish_files',return_value=['/x/receipt.pdf']),\
+                    patch('machine.app.preparation.action_effects.unsure',return_value=known=='another to-do'),\
+                    patch('machine.app.preparation.finish_once.unsure',return_value=known=='its own run'),\
+                    patch('next_actions.store_attachments',return_value=[{'name':'receipt.pdf','size':3,'sha256':'0'*64}]):
+                self.start_finish();old=self.job()
+                self.store.preparation_blocked(self.sid,old['job_id'],'Cut off.');self.ended()
+                self.store.decide(self.sid,'retry','','retry','dashboard')
+                started,=self.starts()
+                self.assertIn('/x/receipt.pdf',started['message']);self.assertIn('UNKNOWN outcome',started['message'])
+                self.doCleanups();self.setUp()
+
+    def test_a_step_whose_run_only_looked_goes_on_by_itself(self):
+        for tool,params in (('browser','{"action":"snapshot"}'),('assistant_signals','{"action":"events"}')):
+            with self.subTest(tool=tool):
+                self.cut_off(tool,params)
+                started,=self.starts()
+                self.assertNotIn('UNKNOWN outcome',started['message'])
+                self.doCleanups();self.setUp()
+
     def test_finish_signin_then_confirm_requeues_the_unperformed_step_once(self):
         action=self.start_finish()
         self.app.action('prepare',{'suggestion_id':self.sid,'job_id':self.job()['job_id'],'body':'Sign in; nothing was submitted.',

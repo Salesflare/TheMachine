@@ -72,7 +72,7 @@ from machine.models import budget as model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
 from machine.setup import parked_fixes
-from machine.runs import preparation_state
+from machine.runs import finish_once, preparation_state
 from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
@@ -895,9 +895,17 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 job['next_step']=step['instructions']
                 if step['kind']=='finish':
                     job['finish']=step
+                    with self.store.connect() as db:
+                        if finish_once.alone(db,job):  # it may have gone through already: only a person starts it again
+                            db.execute('BEGIN IMMEDIATE')
+                            if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status='starting'",(job['job_id'],)).fetchone():
+                                preparation_state.end_run(db,job['job_id'],'aborted',now())
+                                preparation_blocked(db,job,'ai_run_failed',finish_once.STOPPED,finish_once.DETAILS)
+                            return
+                        if finish_once.unsure(db,job):step=job['finish']={**step,'finish_result':{'state':'uncertain'}}
                     if not step.get('finish_result'):  # the same step (its ref) went unconfirmed on another to-do: checked first, like its own
                         with self.store.connect() as db:
-                            if action_effects.unsure(db,job['suggestion_id'],step):job['finish']={**step,'finish_result':{'state':'uncertain'}}
+                            if action_effects.unsure(db,job['suggestion_id'],step):step=job['finish']={**step,'finish_result':{'state':'uncertain'}}
                     if step.get('attachments'):
                         try:job['finish']={**step,'staged':stage_finish_files(step,job['job_id'],self.config)}
                         except (ValueError,OSError) as error:job['finish']={**step,'files_error':str(error) if isinstance(error,ValueError) else 'a file is missing'}
