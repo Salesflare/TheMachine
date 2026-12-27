@@ -99,7 +99,7 @@ class HistoryNotes(unittest.TestCase):
 
     def test_the_prompt_says_where_the_messages_begin(self):
         # what OpenAI may keep between calls (prompt_cut): the same start in every call of a day, and not a word changed
-        for n in range(12):
+        for n in range(history_notes.BATCH_MESSAGES + 4):
             self.mail(20 + n, f'I only send contracts {{as}} PDF, never as Word files, number {n}. ' + 'The rest of a long message. ' * 60)
         seen = []
         self.learn(self.model([], seen))
