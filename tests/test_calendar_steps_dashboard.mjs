@@ -42,12 +42,17 @@ try{
   await task.locator('[data-smart]').click();await dialog.waitFor({state:'visible'});
   assert.equal(await page.locator('#send-title').textContent(),'Add 9 events and invite 2?');assert.equal(await dialog.locator('.cal-list>li').count(),9);
   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));assert.equal(calls.length,0);await shot(dialog,'review');
+  // The date is on the same side of the name in every row
+  assert.equal(new Set(await dialog.locator('.cal-list>li').evaluateAll(l=>l.map(x=>x.querySelector('.cal-when').getBoundingClientRect().top>=x.querySelector('strong').getBoundingClientRect().bottom))).size,1);
   await page.locator('#send-confirm').click();await wait(()=>calls.length);await dialog.waitFor({state:'hidden'});
   assert.equal(calls.length,1);assert.deepEqual(calls[0].revisions,actions.map(a=>a.revision));
   // One didn't work: its line says so, and the button is for that one alone
   await show(actions.map((a,n)=>({...a,state:n===4?{status:'failed',error:'Google Calendar refused it (403). Nothing was changed.'}:n===8?{status:'queued'}:{status:'sent',at:NOW.toISOString()}})));
   await task.locator('.cal-bad').waitFor();assert.equal(await lines.filter({has:page.locator('.cal-bad')}).locator('strong').textContent(),'Training session 5');
-  assert.equal(await task.locator('.cal-when .sent-ok').count(),7);assert.match(await task.locator('[data-smart]').textContent(),/Add and invite 2/);await shot(task,'failed');
+  assert.equal(await task.locator('.cal-when .sent-ok').count(),7);
+  assert.equal(await task.locator('[data-smart]').count(),0,'one is still on its way: nothing to press in the middle');await shot(task,'busy');
+  await show(actions.map((a,n)=>n===8?{...a,state:{status:'sent',at:NOW.toISOString()}}:a));await task.locator('[data-smart]').waitFor();
+  assert.match(await task.locator('[data-smart]').textContent(),/Add 1 event and invite 2/);await shot(task,'failed');
   await task.locator('[data-smart]').click();await dialog.waitFor({state:'visible'});assert.match(await page.locator('#send-head').textContent(),/Training session 5/);assert.equal(await dialog.locator('.cal-list').count(),0);
   await page.locator('#send-confirm').click();await wait(()=>calls.length>1);assert.deepEqual([calls[1].revision,calls[1].revisions],[rev(4),undefined]);await dialog.waitFor({state:'hidden'});
   // What differs is on its own line; a mix says what each does

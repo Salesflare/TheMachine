@@ -128,6 +128,15 @@ class Steps(unittest.TestCase):
         self.assertEqual([b['label'] for b in links], ['Review 9 events'])
         self.assertTrue(links[0]['action']['url'].endswith('&all=1'))
 
+    def test_telegram_waits_while_some_are_on_their_way(self):
+        self.saved(*(event(n) for n in range(1, 10)))
+        def links(*states):
+            steps = [{**a, 'state': {'status': s} if s else {}} for a, s in zip(self.steps(), states)]
+            found = cards.controls({**self.row(), 'next_actions': steps, 'action_status': {}}, 'https://machine.example/')['blocks']
+            return [b['label'] for block in found for b in block.get('buttons') or () if 'send=' in str(b['action'].get('url'))]
+        self.assertEqual(links(*['sent'] * 7, 'failed', 'queued'), [])
+        self.assertEqual(links(*['sent'] * 7, 'failed', 'sent'), ['Add to calendar'])
+
     def test_what_was_done_in_one_line(self):
         done = lambda *found: calendar_writes.done_all([{'op': op, 'calendar_name': where, 'title': 'A'} for op, where in found])  # noqa: E731
         self.assertEqual(done(('create', 'Kids'), ('create', 'Kids')), 'Added to Kids: 2 events')

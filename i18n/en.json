@@ -467,6 +467,8 @@
   "one": "Add {} as a personal contact",
   "other": "Add {} as personal contacts"
  },
+ "Add {} event": "Add {} event",
+ "Add {} event and invite {}": "Add {} event and invite {}",
  "Add {} events": "Add {} events",
  "Add {} events and invite {}": "Add {} events and invite {}",
  "Add “{0}” to the “{1}” calendar, {2}": "Add “{0}” to the “{1}” calendar, {2}",
@@ -1946,6 +1948,7 @@
  "Delete this sequence? Nobody in it gets anything more.": "Delete this sequence? Nobody in it gets anything more.",
  "Delete this skill? Your Machine stops using it.": "Delete this skill? Your Machine stops using it.",
  "Delete {} and everything The Machine knows about them? This can’t be undone.": "Delete {} and everything The Machine knows about them? This can’t be undone.",
+ "Delete {} event": "Delete {} event",
  "Delete {} events": "Delete {} events",
  "Delete {}? Its notes and details go too.": "Delete {}? Its notes and details go too.",
  "Delete “{0}” from the “{1}” calendar, {2}": "Delete “{0}” from the “{1}” calendar, {2}",
@@ -6748,8 +6751,12 @@
   "one": "Save {} birthday",
   "other": "Save {} birthdays"
  },
+ "Save {} change": "Save {} change",
+ "Save {} change and invite {}": "Save {} change and invite {}",
  "Save {} changes": "Save {} changes",
  "Save {} changes and invite {}": "Save {} changes and invite {}",
+ "Save {} event": "Save {} event",
+ "Save {} event and invite {}": "Save {} event and invite {}",
  "Save {} events": "Save {} events",
  "Save {} events and invite {}": "Save {} events and invite {}",
  "Save {} pictures": {
