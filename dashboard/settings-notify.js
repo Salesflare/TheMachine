@@ -90,4 +90,4 @@ function renderModelPanel(){const m=state.model_status,box=$('#settings-model');
  // switch, and Done, which hides it for good. Nothing for any other plan, a key or an unknown plan.
  const tr=state.ai_training,train=tr?.state==='todo'&&safeURL(tr.url)?html`<div class="ai-train"><a href="${safeURL(tr.url)}" target="_blank" rel="noopener">${t('Turn off training with your data')} ↗</a><button type="button" class="link" data-ai-train-done="${tr.provider}">${t('Done')}</button></div>`:'';
  const less=m.claude_plan||own||inc,lim=html`${typeof aiSrc==='object'&&aiSrc.said?'':limitNote(m,!!resets)}${less&&!m.windows?.length?'':bars}`;
- setHTML($('#model-panel'),html`<div class="list settings-list">${head}${lim.s&&html`<div><span class="grow">${lim}</span></div>`}${steppedBack()}${less?'':resets}${train}</div>`)}
+ setHTML($('#model-panel'),html`<div class="list settings-list">${head}${lim.s&&html`<div><span class="grow">${lim}</span></div>`}${steppedBack()}${less?'':resets}${state.model_trials?lazyIn('modeltrials')?state.model_trials.map(trialRow):void lazyRun('modeltrials',renderModelPanel)||'':''}${train}</div>`)}

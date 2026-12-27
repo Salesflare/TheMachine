@@ -1,7 +1,11 @@
 """How the to-do runs went per day and engine (machine/run_counts.py), for the hosted health report: whole numbers only."""
+import contextlib
+import datetime as dt
 import json
 import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from machine.runs import run_record
@@ -101,6 +105,33 @@ class RunCounts(unittest.TestCase):
         self.assertTrue(all(type(v) is int for k, v in found[0].items() if k not in ('day', 'engine')))
         self.assertNotIn('ecret', json.dumps(found))
         self.assertEqual(run_counts.report(sqlite3.connect(':memory:'), TZ, NOW), [])  # an older database
+
+    def test_the_doctor_says_how_each_kind_of_work_went(self):
+        self.run_of('a', 't1', '23T10:00', 10)
+        self.run_of('b', 't2', '23T11:00', 30)
+        self.run_of('c', 't3', '23T12:00', status='error', saved=False)
+        self.db.execute("UPDATE runtime_runs SET status='error',error='rate_limited' WHERE id='c'")
+        self.run_of('d', 't4', '23T12:10', ours=False)
+        self.run_of('e', 't5', '23T12:20', status='error', saved=False)
+        self.db.execute("UPDATE runtime_runs SET status='error',error='handed_over' WHERE id='e'")
+        self.run_of('f', 't6', '23T12:30', status='aborted')
+        self.run_of('g', '', '19T12:00', 50, kind='review')
+        self.run_of('h', '', '10T12:00', 50, kind='review')
+        self.db.executemany('INSERT INTO model_use VALUES(?,?,?,?,?,?,?,0,0,0,?)', [('2026-12-23', 'review', 'engine', 'x', 'secret-model', 10, 1, 30_000),
+                                                                                    ('2026-12-23', 'review', 'gateway', 'x', 'secret-model', 2, 0, 9_000)])
+        self.db.commit()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'events.sqlite'
+            with contextlib.closing(sqlite3.connect(path)) as kept:
+                self.db.backup(kept)
+            lines = list(run_counts.doctor({'database': str(path), 'own_loop': True}, dt.datetime.fromisoformat(NOW)))
+            self.assertEqual(list(run_counts.doctor({'database': str(path)})), [])
+        self.assertEqual([line[1] for line in lines], [
+            "The Machine's own engine, last day: to-dos: 2 done (usually 20 s), 1 failed (rate_limited), 1 by OpenClaw; short questions: 9 done (usually 3 s), 1 failed, 2 by OpenClaw",
+            "The Machine's own engine, last 7 days: to-dos: 2 done (usually 20 s), 1 failed (rate_limited), 1 by OpenClaw; new messages: 1 done (usually 50 s); "
+            'short questions: 9 done (usually 3 s), 1 failed, 2 by OpenClaw'])
+        self.assertNotIn('ecret', str(lines))
+        self.assertEqual({line[0] for line in lines}, {'✓'})
 
 
 if __name__ == '__main__':

@@ -11,7 +11,7 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin, openclaw_off, ours_first
+from machine import ai_training, claude_signin, feature_flags, openclaw_off, ours_first
 from machine.credentials import openclaw_side
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
@@ -44,7 +44,7 @@ SWITCH_FAILED = 600  # a run that began on the AI before the switch and failed t
 
 
 class ModelPacingApp:
-    ACTIONS = {'ai_switch': 'ai_switch_action'}
+    ACTIONS = {'ai_switch': 'ai_switch_action', 'model_trial': 'model_trial_action'}
 
     def note_usage_limit(self, receipt, draft_model=None):
         """A run ended on the sign-in's usage limit: everything the service starts waits until it resets (the time the
@@ -461,6 +461,44 @@ class ModelPacingApp:
         """The model and its plan's usage for Settings; None while the last reading is of the AI before a switch."""
         status = getattr(self, 'model_status', None)
         return status if not status or (status.get('provider') == INCLUDED) == models_included(self.config) else None
+
+    def model_trials(self):
+        """quiet_trial.view, at most once a minute; [] unless our own engine is the default of this self-hosted Machine."""
+        if not feature_flags.first(self.config):
+            return []
+        at, found = self.__dict__.get('_model_trials') or (None, [])
+        if at is None or time.monotonic() - at > 60:
+            from machine import quiet_trial  # only where our engine is used
+            try:
+                found = quiet_trial.view(self.config)
+            except Exception as error:  # noqa: BLE001 - Settings shows without it
+                LOG.error('model trials error=%s', type(error).__name__)
+            self._model_trials = (time.monotonic(), found)
+        pressed = self.__dict__.get('_model_trial') or {}
+        return [{**row, **pressed['said']} if row['model'] == pressed.get('model') else row for row in found]
+
+    def model_trial_action(self, name, args, owner_dashboard=False):
+        """Settings, Model: the whole trial of one of the models shown there, at the owner's press."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner picks the model, on the dashboard')
+        ref = args.get('model')
+        if ref not in [row['model'] for row in self.model_trials()]:
+            raise ValueError('model is one of those in model_trials')
+        if ((self.__dict__.get('_model_trial') or {}).get('said') or {}).get('state') != 'testing':
+            self._model_trial = {'model': ref, 'said': {'state': 'testing'}}
+            threading.Thread(target=self.model_trial_run, args=(ref,), name='model-trial-whole', daemon=True).start()
+        return {'model_trials': self.model_trials()}
+
+    def model_trial_run(self, ref):
+        code = 'rate_limited'
+        try:
+            from machine import quiet_trial  # as in model_trials
+            code = quiet_trial.whole(self.config, ref)
+        except Exception as error:  # noqa: BLE001 - the owner reads that it gave no answer
+            LOG.error('model trial error=%s', type(error).__name__)
+        # What says nothing of the model isn't kept (trial.PASSES_BY), so it is said here
+        self._model_trials = None
+        self._model_trial = {'model': ref, 'said': {'now': 'timed_out' if code is None else code} if code != '' else {}}
 
     def model_usage_worker(self):
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the

@@ -658,6 +658,8 @@ class StatusApp:
             result['tool_sign_ins'] = tools
         if test := self.ai_test_view():  # the sign-in just made, tested
             result['ai_test'] = test
+        if tried := self.model_trials():  # models none of us checked: what was tested, when and how it went (quiet_trial.view)
+            result['model_trials'] = tried
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
         if back := self.stepped_back_view():  # work our engine leaves to OpenClaw for now
