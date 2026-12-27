@@ -33,7 +33,7 @@ without it a new block comes last:
 "sort":"a column of a table from messages, or date" (with "order":"up" or "down" only when they say which way),
 "find" (what a table from messages should show instead, like only some of it; whole, with its "terms" and "from")}
 {"op":"move","key":"...","to":0}  {"op":"remove","key":"..."}  {"op":"rename","title":"the page's new name"}
-A page whose title is "" gets a rename to a short name for its subject, in the request's language.
+A page whose title is "" gets a rename to a short name for its subject, in the request's language, with "asked":true only when they say what to call it.
 Make the best page you can from what they say and what DATA has, and let them correct it: a loose or incomplete request gets your
 best reading of it. On a page that has blocks, do exactly what is asked and nothing more.
 A period they name always becomes a period op, whatever else they ask; without a named block it is the whole page's.
@@ -261,7 +261,10 @@ def apply(page, ops, data):
             done.append(['added', block['key']])
             continue
         if kind == 'source':  # the same page about another board
-            done += swapped(blocks, op, data)
+            moved = swapped(blocks, op, data)
+            if moved and page['title'] and page.get('auto') == page['title']:
+                page['title'] = page['auto'] = moved[0][1][:120]
+            done += moved
             continue
         block = next((b for b in blocks if b['key'] == op.get('key')), None)
         if not block:

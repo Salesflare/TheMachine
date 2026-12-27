@@ -21,7 +21,7 @@ A page looks first at what your Machine keeps itself: your boards, projects, peo
 - who didn't move in the whole period
 - who reached the last stage, and how many days that took
 
-With more boards, pick another one next to the period, and the whole page is about that one. A project's name opens the project.
+With more boards, pick another one next to the period, and the whole page is about that one. A name the page gave itself changes along; one you gave it stays. A project's name opens the project.
 
 The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
 

@@ -113,6 +113,20 @@ class Own(unittest.TestCase):
         with self.assertRaises(OwnerError):
             self.act('shape', id=node, ops=[dict(op='source', **{'from': self.board, 'to': 'board/99'})])
 
+    def test_the_name_goes_along_with_the_board_unless_the_owner_gave_it(self):
+        swap = [dict(op='source', **{'from': self.board, 'to': self.other})]
+        for rename, by_hand, after in ((dict(op='rename', title='Testers'), None, 'Office move'), (dict(op='rename', title='Testers', asked=True), None, 'Testers'),
+                                       (dict(op='rename', title='Testers'), 'My people', 'My people')):
+            with self.subTest(after=after, by_hand=by_hand):
+                self.reply = dict(ops=[rename, *self.whole(self.board)[1:]])
+                node = self.act('new')['id']
+                self.act('shape', id=node, say='who is moving through the tester pipeline')
+                if by_hand:
+                    self.act('shape', id=node, ops=[dict(op='rename', title=by_hand)])
+                self.assertEqual(self.act('shape', id=node, ops=swap)['page']['title'], after)
+                self.assertEqual(self.act('undo', id=node)['page']['title'], by_hand or 'Testers')
+                self.assertEqual(self.act('shape', id=node, ops=swap)['page']['title'], after)
+
     def test_a_removed_board_is_said_and_another_takes_its_place(self):
         node, _ = self.page(*self.whole(self.board))
         with self.app.store.connect() as db:
