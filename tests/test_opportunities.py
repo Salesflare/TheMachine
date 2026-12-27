@@ -13,7 +13,7 @@ from unittest import mock
 
 from machine.graph import core as graph
 import machine.main as machine_main
-from machine.routines import opportunities
+from machine.routines import opportunities, what_changed
 import timeutil
 
 NOW = dt.datetime(2026, 11, 9, 18, tzinfo=dt.timezone.utc)
@@ -167,6 +167,24 @@ class Opportunities(unittest.TestCase):
         first = self.revisit()
         self.assertEqual(opportunities.CAP, len(first))
         self.assertEqual(len(found) - opportunities.CAP, len(self.revisit(current=NOW + dt.timedelta(days=7))))
+
+    def test_revisit_judges_rare_shared_words_first_and_every_message_once_before_twice(self):
+        def said(body, who='a', sent=False):
+            return {'people': {who: ''}, 'events': [{'title': '', 'body': body, 'sent': sent}]}
+        usual = 'invoice delivery planning'
+        found = {'long': said(usual + ' budget', 'x'), **{f'old{n}': said(usual, f'o{n}') for n in range(4)},
+                 'tuner': said('harpsichord restorer', 'b'), 'school': said('harpsichord restorer concert', 'c'),
+                 'before': said('lighthouse novel', 'd'), 'again': said('lighthouse novel hello', 'd')}
+        order = what_changed.ordered(found, [('before', 'again'), *((f'old{n}', 'long') for n in range(4)), ('tuner', 'school'), ('tuner', 'school')])
+        # two rare words before three everyday ones, then the long mail's other pairs, and the same sender again last
+        self.assertEqual([['tuner', 'school'], ['old0', 'long'], ['old1', 'long'], ['old2', 'long'], ['old3', 'long'], ['before', 'again']], order)
+
+    def test_revisit_keeps_at_most_two_useful_ones_a_week(self):
+        found = dict(self.planted('w', f'feature{n}', f'We cannot buy without {w} reports.', f'The {w} reports shipped today.')
+                     for n, w in enumerate(('regional', 'quarterly', 'carbon')))
+        self.verdict = lambda ids, sample: found.get(frozenset(ids)) and dict(found[frozenset(ids)], value=3 - sample)  # 3, then 2
+        self.ready()
+        self.assertEqual(opportunities.LOW, len(self.revisit()))
 
     def test_revisit_offline_comparison(self):
         # Replay fixed judgments only when both sources actually reached the judges.

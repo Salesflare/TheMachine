@@ -683,14 +683,17 @@ a CRM's or a teammate's copy, and pairs across them, each side on its own: both 
 (the row's own Work or Personal), so the two never meet. It uses only the local keyword index (including sealed
 indexes). Each connection gives up to 32 recent conversations from the past 14 days. Two of a new message's 12
 longest words found together (as prefixes when the index isn't sealed) find matches older than 60 days on any channel
-of that side, best ranked first; the same sender again (a check-in or anniversary) goes last, unless the older
-message is the owner's own choice. Channel pairs (email and email, email and WhatsApp, ...) take turns, so long mail
-never fills every slot. A mail thread qualifies only through its latest message; a chat by a message with at least
+of that side. Which pairs are judged first (`ordered`, plain code): the words two messages share count by how rare they
+are among all messages found, and every message has its best pair judged before any has its second, so one long mail
+never fills the slots; the same sender again (a check-in or anniversary) goes last, unless the older message is the
+owner's own choice. A mail thread qualifies only through its latest message; a chat by a message with at least
 two search words. Never a program's message (no-reply, receipts, notifications, a bot), a reaction or a notice, nor
 two messages the owner sent both (a template), and Slack members by name, never by id. No
 new pair, no model call. At most sixteen pairs per side go to two judgments in rounds of eight, so a pass takes no
 more turns than four mailboxes did. Each message is shown with its channel ("email", "WhatsApp message"). Both
-judgments must agree on a material change, cite both bodies and supply prepared work.
+judgments must agree on a material change, cite both bodies and supply prepared work. What the new message asks for by
+itself is no finding: the older one must change what the owner does. One they call useful rather than
+clearly worth it counts too, at most two of those a week.
 Only a message the owner sent (Sent mail, a chat message the source marks as theirs) can establish their decision. The usual proposal checks, goal ranking, four-result cap
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
