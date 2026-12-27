@@ -20,7 +20,7 @@ class TalkPlayoutTest {
     // The tone's own largest step between two samples, with a little room: anything above is a click
     private val maxStep = (2 * PI * hz / rate * amp * 1.25).roundToInt()
 
-    private fun packet(index: Int, samples: Int = 320): ByteArray {
+    private fun packet(index: Int, samples: Int = 320, hz: Double = this.hz): ByteArray {
         val out = ByteArray(samples * 2)
         for (i in 0 until samples) {
             val n = index * samples + i
@@ -129,13 +129,13 @@ class TalkPlayoutTest {
         val chunk = ShortArray(320)
         val played = ArrayList<Short>()
         val count = 1000
-        val hush = ByteArray(1280)
+        val hush = ByteArray(1280) // at 400 Hz a packet is 16 whole waves: the tone's end is no click of its own
         val arrivals = LongArray(count) { k -> (k * 40L).let { t -> if (t % 8000 in 3000 until 3550) t - t % 8000 + 3550 else t } }
         var next = 0
         for (ms in 0 until count * 40 step 20) {
             while (next < count && arrivals[next] <= ms) {
                 val late = meter.late(next * 40 + 5_000_000, ms + 90)
-                playout.push(if (next % 40 >= 32) hush else packet(next, 640), if (known) late else 0)
+                playout.push(if (next % 40 >= 32) hush else packet(next, 640, 400.0), if (known) late else 0)
                 next++
             }
             playout.pull(chunk)
