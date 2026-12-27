@@ -21,6 +21,14 @@ SPEAKS = {'responses': engine.Responses, 'messages': engine.Messages, 'completio
           'mistral': engine.Mistral, 'openrouter': engine.OpenRouter, 'ollama': engine.Ollama}
 
 
+OURS = {('claude-opus-5-6', name): 'medium' for name in ('', 'adaptive')}  # Anthropic's own when nobody set one; that OpenClaw sends high
+
+
+def expected(theirs, one, name):
+    said = level(theirs, one['model'])
+    return OURS.get((one['model'], name), said) if one['reasoning'] else said
+
+
 def level(sent, model):
     """What a request says of thinking, however its provider writes that; None: nothing."""
     if 'think' in sent:
@@ -65,7 +73,7 @@ class Thinking(settings.Settings, engine.Providers):
                 with self.subTest(model=f"{one['provider']}/{one['model']}", reasoning=one['reasoning'], level=name):
                     self.set(one, **({'thinkingDefault': name} if name else {}))
                     way = routes.way_to(self.config)
-                    self.assertEqual(level(self.sent(way, one['max_tokens']), one['model']), level(theirs, one['model']))
+                    self.assertEqual(level(self.sent(way, one['max_tokens']), one['model']), expected(theirs, one, name))
                     efforts[name] = way.effort
             self.set(one, thinkingDefault='high')  # and the same when a start asks for it
             self.assertEqual({name: routes.way_to(self.config, asked=name).effort for name in efforts if name}, {name: effort for name, effort in efforts.items() if name})
@@ -88,7 +96,7 @@ class Thinking(settings.Settings, engine.Providers):
             for name, theirs in one['sent'].items():
                 with self.subTest(model=f"{one['provider']}/{one['model']}", reasoning=one['reasoning'], level=name), mock.patch.object(routes.Route, 'checked', lambda way: True):
                     way = once.way(self.config, None, name or None)
-                    self.assertEqual(level(self.sent(way, one['max_tokens']), one['model']), level(theirs, one['model']))
+                    self.assertEqual(level(self.sent(way, one['max_tokens']), one['model']), expected(theirs, one, name))
 
     def test_a_one_shot_with_a_level_only_openclaw_can_place(self):
         """OpenClaw's while it is there; without it the turn goes with no level said."""
@@ -109,7 +117,7 @@ class Thinking(settings.Settings, engine.Providers):
     def test_a_level_only_openclaw_can_place_leaves_the_run_there(self):
         one = {'provider': 'anthropic', 'model': 'claude-opus-5-6'}
         self.set(one)
-        self.assertEqual(routes.route(self.config).effort, 'high')
+        self.assertEqual(routes.route(self.config).effort, 'medium')
         self.assertIsNone(routes.route(self.config, asked='ultra'))
         self.set(one, thinkingDefault='ultra')
         self.assertIsNone(routes.route(self.config))
@@ -120,7 +128,7 @@ class Thinking(settings.Settings, engine.Providers):
         self.openclaw('anthropic/claude-haiku-5-5', ['anthropic/claude-opus-5-6'], profiles={'p:key': ('anthropic', 'api_key')})
         first = routes.route(self.config, asked='low')
         self.assertEqual(routes.after(self.config, [first], 'provider_error', False, 'low').effort, 'low')
-        self.assertEqual(routes.after(self.config, [first], 'provider_error', False).effort, 'high')
+        self.assertEqual(routes.after(self.config, [first], 'provider_error', False).effort, 'medium')
 
     def test_an_entry_with_its_own_list_of_levels(self):
         listed = {'id': 'm', 'reasoning': True, 'compat': {'supportedReasoningEfforts': ['low', 'xhigh']}}

@@ -370,6 +370,7 @@
  "The connection to {} was lost.",
  "The draft on screen changed or is gone, so nothing was sent. Call ask_to_send again.",
  "The kept OpenClaw {} does not run. Nothing changed.",
+ "The model `{}` does not exist for this sign-in.",
  "The owner has taken control of this browser in the Browser panel, so this was not done. Looking still works. Go on with other work, or try again later: control is released after 5 minutes without input.",
  "The owner keeps conversations like this one out of The Machine.",
  "The owner starts this browser (attachOnly in OpenClaw’s settings).",

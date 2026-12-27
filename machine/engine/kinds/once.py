@@ -20,7 +20,7 @@ import models
 from machine import feature_flags, openclaw_off
 from machine.config import LOG
 from machine.engine import host, kinds
-from machine.engine.route import proven, reads_pictures, route, settings, way_to
+from machine.engine.route import on_same_key, proven, reads_pictures, route, settings, way_to
 from machine.engine.thinking import ELSEWHERE
 
 FLAG = 'own_loop'
@@ -65,8 +65,13 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         if not model_key.FREE.acquire(timeout=max(0, float(timeout) / 2) if openclaw_off.on(config) else 0):
             raise model_direct.Down('busy')
         try:
-            timeout = float(timeout) - (time.monotonic() - began)
-            return _asked(engine or host.of(config), found.for_work(work), text, timeout, usage, purpose, on_text, images, search)
+            left = lambda: float(timeout) - (time.monotonic() - began)  # noqa: E731
+            try:
+                return _asked(engine or host.of(config), found.for_work(work), text, left(), usage, purpose, on_text, images, search)
+            except model_direct.Down as down:
+                if not (other := on_same_key(config, found, str(down), thinking)):
+                    raise
+            return _asked(engine or host.of(config), other.for_work(work), text, left(), usage, purpose, on_text, images, search)
         finally:
             model_key.FREE.release()
     except model_direct.Down as down:

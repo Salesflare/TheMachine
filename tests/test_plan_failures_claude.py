@@ -19,7 +19,7 @@ from machine.engine import claude_program, route  # noqa: E402
 from machine.models import claude_print  # noqa: E402
 
 REAL = os.environ.get('CLAUDE_PROGRAM')
-FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'restart', 'model gone', 'down')
+FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'restart', 'model gone', 'not kept', 'down')
 
 
 def limit(claim, reset):
@@ -112,7 +112,7 @@ def items(messages):
 
 
 class Bench(plan.Bench):
-    PRIMARY, server, LONG = 'claude-cli/claude-opus-5-5', Anthropic, 5
+    PRIMARY, server, LONG = 'claude-cli/claude-opus-5-6', Anthropic, 5
 
     def reach(self):
         home, test = self.folder / 'home', self.test
@@ -171,7 +171,10 @@ class Failures(plan.Failures):
         elif fault == 'down':
             fake.wrong = lambda n: (529, 'overloaded_error', 'Overloaded', {}) if hit(n) and (self.began is None or bench.clock.ahead < self.began + 3 * 3600) else None
         elif fault == 'model gone':
-            fake.wrong = lambda n: (404, 'not_found_error', 'model: claude-opus-5-5', {}) if hit(n) and fake.asked[n - 1]['model'] == 'claude-opus-5-5' else None
+            fake.wrong = lambda n: (404, 'not_found_error', 'model: claude-opus-5-6', {}) if hit(n) and fake.asked[n - 1]['model'] == 'claude-opus-5-6' else None
+        elif fault == 'not kept':  # an organization whose data Anthropic doesn't keep
+            fake.wrong = lambda n: (400, 'invalid_request_error', 'In order to access this model, your organization or workspace must have data retention enabled.', {}) \
+                if fake.asked[n - 1]['model'] == 'claude-opus-5-6' else None
 
 
 if __name__ == '__main__':
