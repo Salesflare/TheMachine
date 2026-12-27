@@ -170,7 +170,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         '"from": "YYYY-MM-DD" or null, "to": the same, "ago": number or null, "about": string, "words": list, "app": true or false, "where": string or null, "connections": list'
         + (', "day": date, "birthday" or null' if feasts else '') + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object' if labels else '') + ', "signs": list}',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
-        'which messages someone sent, to check their mail, that a mail just came in). false when it '
+        'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
         'only names someone or something, is a few keywords, or asks '
         'to send, write, book, add or change something.',
         '- person: the one other person it is about, exactly as written (a name, an address, or who they are to them: "my doctor", '
@@ -181,14 +181,14 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         f'- from and to: the first and last day it asks about. Today is {today:%A} {today.isoformat()}. '
         f'"Last week" is {last_week(today)[0]} to {last_week(today)[1]}, "this week" Monday to today, "this month" '
         'the 1st to today. null for both without a time'
-        + (' or for a feast or birthday ("for Christmas"): day is then its date, past or coming as asked, or "birthday".' if feasts else '.'),
+        + (' or for a feast or birthday ("for Christmas"): day is then its date, or "birthday".' if feasts else '.'),
         '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30), or null.',
         '- about: the subject to look for, in a few words, without person or time; "" when '
         'it asks generally (what they said, is new, came in or matters, whether one works or is up to date).',
         f"- words: up to 8 words likely in a message about it, in the question's language, {', '.join(dict.fromkeys(['English', *spoken]))}.",
         '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
         'false for what someone may have written to them: an appointment, a price, a yes or no.',
-        '- where: the words for which of their mailboxes or chat accounts to look in or check. '
+        '- where: the words that say which of their own mailboxes or chat accounts to look in or check. '
         'null when none, or one is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
         '"who has my sam@x.example").',
         f'- connections: where as numbers, [] for null. Mailboxes: {group(True)}. Chat accounts: {group(False)}. All the '
