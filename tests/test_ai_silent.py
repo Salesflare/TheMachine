@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 import assistant as a
-import claude_print
-import help_chat
+from machine.models import claude_print
+from machine.help import chat as help_chat
 import model_check
 import model_fallback
 import preparation_state

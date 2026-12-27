@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import machine.main as machine_main
-import team_learnings as tl
+from machine.learning import team_learnings as tl
 import timeutil
 from machine.projects import about as project_about
 from machine.prompts import batch_review

@@ -379,7 +379,7 @@ or Help with an Included AI model picked goes on with the main model meanwhile, 
 limit of their own then holds work as usual.
 
 <a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind (`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT,
-Claude and Codex on a hosted Machine, Codex on a self-hosted one (`codex_signin.py`), and The Machine's own ChatGPT
+Claude and Codex on a hosted Machine, Codex on a self-hosted one (`machine/agents/codex_signin.py`), and The Machine's own ChatGPT
 sign-in. Needs you, Settings, Connections and `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page
 opens beside it. On a hosted Machine it starts and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the
 cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. Stop and Claude's code name

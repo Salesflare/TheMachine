@@ -2,7 +2,7 @@
 // Connections and the links in emails and Telegram (#signin-ai=chatgpt). Only the provider's own page opens beside it. The same sheet for:
 // - chatgpt, claude and codex on a hosted Machine: the account runs the Machine's own sign-in and says how it goes
 //   (/_machine/ai-signin, the cloud's web/ai_signin.py). An account that can't yet: its own page, as before (aiAway);
-// - codex on a self-hosted Machine (codex_signin.py);
+// - codex on a self-hosted Machine (machine/agents/codex_signin.py);
 // - own: The Machine's own ChatGPT sign-in (shell-chatgpt-ask.js starts it, settings-chatgpt.js has its words).
 // The sign-in lives there, never here: a page that loads again, or an app that was away, asks how it stands and goes on.
 // aiSi: p (which), v (how it stands), off (offline), opened (their page was opened), since (when it was

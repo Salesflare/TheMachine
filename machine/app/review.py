@@ -1037,7 +1037,7 @@ class ReviewApp:
                     notes.append(lambda: LOG.info('review paused for the usage limit'))
                 elif error:
                     # The error reports: its error code with its reason, and its phase with what follows, all from fixed
-                    # lists (error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing
+                    # lists (machine/error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing
                     # ("retry chunk": its next run takes half the batch; words error_words.py keeps, like the cloud's copy)
                     # A sign-in the AI can't use is the owner's to fix (SIGNIN_REASONS): left out, like the usage limit above.
                     after = 'retry chunk' if on_batch and self.review_read(lambda: review_split.splitting(db.execute(
