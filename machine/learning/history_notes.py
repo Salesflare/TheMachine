@@ -103,6 +103,7 @@ from machine.store.message_view import in_group
 from machine.store import history as history_store
 from machine.store.facts import history_fact, said_again_at, word_scores
 from machine.mail_senders import recipients
+from machine.prompts.cut import Cut
 from machine.shared_graph.kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
 import timeutil
@@ -173,6 +174,12 @@ Answer with JSON only: {{"items": [{{"kind": "preference", "text": "one short se
 At most {per} items.
 
 {messages}'''
+
+
+def extract_prompt(today, messages):
+    """EXTRACT for these messages. It says where the messages begin (cut.Cut): all before them is the same in every call of a day."""
+    return Cut(EXTRACT.removesuffix('{messages}').format(today=today, per=PER_BATCH), messages)
+
 
 REVIEW = '''Below are notes an assistant keeps about how its owner ("you") works, from the owner's own messages, numbered N1,
 N2, ..., each with its area, who it holds for and the owner's words it is from. Notes marked "on Learning" are kept already.
@@ -1237,7 +1244,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         if capped:
             break  # a turn gave all the notes it may: what is after it waits, so only a whole prefix is ever read
         text = '\n'.join(f"H{r['key']} | {r['occurred_at'][:10]} | {area.get(r['account_id'])} | {r['channel']} | to {r['to'][:160]}{' | ' + r['title'][:160] if r['title'] else ''}\n<<<{r['text']}>>>" for r in batch)
-        answer = turn(EXTRACT.format(today=today, per=PER_BATCH, messages=text))
+        answer = turn(extract_prompt(today, text))
         found = _json(answer).get('items')
         if not isinstance(found, list) or not all(extracted_valid(item, {r['key'] for r in batch}) for item in found):
             failed = n  # no list of whole notes: this batch and those after it are read again by a later pass, never skipped
