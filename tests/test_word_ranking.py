@@ -15,6 +15,7 @@ from machine.web import newest
 from machine.web.handler import make_handler
 
 COMMON, OFTEN, RARE = 'budget', 'garden', 'zebra'
+IN_ORDER = embeddings.in_order
 LIMITS = {'SMALL': 50, 'CHOOSE': 200, 'ALL': 300, 'KEEP': 150, 'ENOUGH': 30, 'CHECK': 200}
 
 
@@ -71,14 +72,33 @@ class WordRanking(unittest.TestCase):
             self.assertEqual((set(got[:len(rare)]), len(got)), (rare, 60))
 
     def test_a_narrow_search_still_finds_all_it_did(self):
-        """What the kept places hold too little of is ranked whole, as before; a quick search takes what there is."""
+        """What the kept places hold too little of is ranked whole, as before."""
         store = self.made(self.addCleanup)
         store.commit_page('b', {}, [self.row(n, f'{COMMON} {OFTEN} ' + 'filler ' * 60, 'b') for n in range(3)])
         store.commit_page('c', {}, [self.row(n, f'{COMMON} {OFTEN} filler', 'c') for n in range(400)])
         with store.connect() as db:
             self.assertEqual(len(embeddings.fts_ids(db, ['b'], f'{COMMON} {OFTEN}', 10)), 3)
-            self.assertEqual(embeddings.fts_ids(db, ['b'], f'{COMMON} {OFTEN}', 10, quick=True), [])
             self.assertEqual(embeddings.fts_ids(db, ['nobody'], f'{COMMON} {OFTEN}', 10), [])
+
+    def test_accounts_with_few_messages_give_all_theirs_and_read_no_others(self):
+        """Browser history among a million messages: its matches in the order ranking everything has them, and no message of
+        another account is read on the way."""
+        store, rnd = self.made(self.addCleanup), random.Random(5)
+        store.commit_page('b', {}, [self.row(n, f'{COMMON} ' + f'{OFTEN} ' * (n % 3) + 'filler ' * rnd.randrange(50, 90), 'b') for n in range(80)])
+        with store.connect() as db:
+            for query in (f'{COMMON} {OFTEN}', f'{COMMON} {OFTEN} {RARE}', OFTEN, RARE):
+                theirs = {r[0] for r in db.execute("SELECT id FROM events WHERE account_id='b'")}
+                scores = dict(db.execute(word_ranking.SCORES, (message_seal.match(db, query.split(), ' OR '), 0)).fetchall())
+                every = sorted((i for i in scores if i in theirs), key=lambda i: (round(scores[i], 9), i))
+                read = []
+                with mock.patch.object(embeddings, 'in_order', side_effect=lambda db, asked, order, visible=None: read.extend(order) or IN_ORDER(db, asked, order, visible)):
+                    self.assertEqual(embeddings.fts_ids(db, ['b'], query, 60, few=True), every[:60])
+                self.assertLessEqual(set(read), theirs)
+            self.assertEqual(embeddings.fts_ids(db, ['nobody'], f'{COMMON} {OFTEN}', 10, few=True), [])
+            with mock.patch.multiple(word_ranking, FEW=20, THEIR_NEWEST=20):  # accounts that hold more: only common words take the newest
+                word_ranking._kept.clear()
+                self.assertEqual(set(embeddings.fts_ids(db, ['b'], COMMON, 60, few=True)), set(sorted(theirs)[-20:]))
+                self.assertEqual(len(embeddings.fts_ids(db, ['b'], f'{COMMON} {RARE}', 80, few=True)), 80)
 
     def test_one_ranking_for_all_that_ask_it_until_a_message_comes_in(self):
         query = f'{COMMON} {OFTEN}'

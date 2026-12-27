@@ -1575,9 +1575,6 @@ def heavy_sets(weights, need):
     return out if go(0, [], need) else None
 
 
-QUICK = 1000  # places a quick search looks through
-
-
 def in_order(db, asked, order, visible=None):
     """The ids of `order` that fit what is asked (FITS), in that order: a few are read first, then more at a time."""
     start, step = 0, 64
@@ -1648,10 +1645,11 @@ def best_by_words(db, words, asked, limit, visible=None):
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
-            days=None, match=None, newest=False, skip=(), quick=False):
+            days=None, match=None, newest=False, skip=(), few=False):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
-    for a narrow search (one area, one kind) every match is ranked after all; quick: not even then, and only its first places are read."""
+    for a narrow search (one area, one kind) every match is ranked after all. few: these accounts hold few of all messages, so only theirs
+    are ranked (word_ranking.within)."""
     words = search_words(query)
     if not words and not match:
         return []
@@ -1661,9 +1659,11 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    if few and not match and not newest:
+        return list(itertools.islice(in_order(db, asked, word_ranking.within(db, words, functools.partial(message_seal.match, db), accounts), visible), limit))
     if not (newest or match or only_ids is not None or days or browsing_days) and (made := word_ranking.ranking(db, words, functools.partial(message_seal.match, db))):
-        found = list(itertools.islice(in_order(db, asked, made.ids[:QUICK] if quick else made.ids, visible), limit))
-        if len(found) == limit or made.whole or quick:
+        found = list(itertools.islice(in_order(db, asked, made.ids, visible), limit))
+        if len(found) == limit or made.whole:
             return found
     if not (newest or match or only_ids is not None) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
         return best
