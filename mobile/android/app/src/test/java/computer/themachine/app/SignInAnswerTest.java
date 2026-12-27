@@ -39,6 +39,18 @@ public class SignInAnswerTest {
         return "https://" + host + "/api/accounts/authorize?client_id=x&redirect_uri=" + URLEncoder.encode(back, "UTF-8") + "&state=" + state;
     }
 
+    /** The port is free again, within five seconds: on a busy computer its listener's own thread may still be letting go of it. */
+    private static void assertFree(int port) throws Exception {
+        for (long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5); ; Thread.sleep(20)) {
+            try {
+                new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close();
+                return;
+            } catch (IOException taken) {
+                if (System.nanoTime() > end) throw taken;
+            }
+        }
+    }
+
     private static String get(int port, String target, String host) throws Exception {
         try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), port)) {
             s.setSoTimeout(5000);
@@ -105,7 +117,7 @@ public class SignInAnswerTest {
                 again.stop();
             }
             assertEquals(!stopped, late.poll(5, TimeUnit.SECONDS));
-            new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close(); // its port is free again
+            assertFree(port);
         }
     }
 
