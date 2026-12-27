@@ -89,7 +89,7 @@ class Own(unittest.TestCase):
         return self.app.action('telegram_own', args, owner_dashboard=True)['telegram_own']
 
     def until(self, what):
-        for _ in range(300):
+        for _ in range(1500):  # a reader that met an error waits 5 seconds before it sees that it was replaced
             if found := what():
                 return found
             time.sleep(.02)
