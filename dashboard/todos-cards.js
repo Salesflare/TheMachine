@@ -157,7 +157,7 @@ ICONS.docs=html`<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/
 const icon=s=>html`<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">${raw(ICONS[s]||ICONS.plugin)}</svg></span>`;
 const kindService=k=>({'meeting.notes':'calendar','gateway.alert':'gateway','machine.system_log':'gateway'}[k]||(/^[a-z][a-z0-9_]*\./.test(k)&&k!=='gmail.message'?k.split('.')[0]:'gmail'));
 // The team brief's to-dos (fleet-brief-todo.js, LAZY 'brief'): loaded when one is on screen
-const briefOwn=s=>!!s.fleet_brief?.own&&!closed(s)&&s.status!=='snoozed',briefIn=s=>!!s.fleet_brief&&(lazyIn('brief')||(lazyRun('brief',render),false));
+const briefOwn=s=>!!s.fleet_brief?.own&&!closed(s)&&s.status!=='snoozed',briefIn=s=>!!s.fleet_brief&&(lazyIn('brief')||slotIn('brief'));
 // by to-do: each question's answer so far; those Answer found without one
 const changing=new Set(),dismissing=new Set(),askPicks=new Map(),askMissing=new Map();
 // Messages to send: several go out together (openSendAll)
