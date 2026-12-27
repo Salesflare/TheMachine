@@ -246,7 +246,7 @@ If OpenClaw runs on another computer, or your Machine is hosted, copy the comman
 
 The same command adds eight skills from ClawHub, so OpenClaw knows when to ask The Machine: what you missed, who someone is, what needs you today. Start a new chat in OpenClaw after that. For newer versions of them, run `openclaw skills update --all --global`. That updates your other ClawHub skills too.
 
-To remove the skills, delete their folders in `~/.openclaw/skills`: `the-machine`, `personal-crm`, `never-miss-a-follow-up`, `after-the-meeting`, `automatic-to-do-list`, `brief-me-on-anyone`, `make-any-skill-proactive` and `what-did-i-miss`. To take the connection out of OpenClaw, run `openclaw mcp remove the-machine`.
+To remove the skills, delete their folders in `~/.openclaw/skills`: `the-machine`, `personal-crm`, `never-miss-a-follow-up`, `after-the-meeting`, `automatic-to-do-list`, `brief-me-on-anyone`, `make-any-skill-proactive` and `what-did-i-miss`. To take the connection out of OpenClaw, run `openclaw mcp unset the-machine`.
 
 To-dos and routines of The Machine never use this connection or these skills, because they have their own tools and rules.
 

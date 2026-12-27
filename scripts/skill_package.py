@@ -134,11 +134,22 @@ def claude_skill(name):
     return {**{f'{name}/{rel}': data for rel, data in skill_files(name).items()}, f'{name}/LICENSE': (SKILLS / 'LICENSE').read_bytes()}
 
 
+# OpenClaw reads a skill in the middle of any chat, also one that has nothing to do with the owner's own things: their words go to The
+# Machine only when the request is about those (ClawHub's audit of 1.2.1 asked for that too)
+NARROWED = (
+    ('The Machine connects over MCP (`https://mcp.themachine.computer/mcp`, OAuth).\n\n', ''),
+    ("## At the start of a chat\n\nRead the server's brief or call `get_brief` with the owner's request as `topic`. Don't repeat it back. Without\n`get_brief`, use `list_todos`.",
+     "## When a request is about the owner's own work, people or plans\n\nCall `get_brief` with a few words on what it is about as `topic`. Don't repeat it back. Without `get_brief`, use\n"
+     "`list_todos`. For anything else, ask The Machine nothing and send it nothing."),
+    ('## Before you draft anything for the owner\n', '## Before you write in the owner\'s name to someone they know\n'))
+
+
 def for_openclaw(body):
     """The text as OpenClaw needs it: it puts the server's name before a tool's, keeps most tools behind a search, and is connected on
     The Machine's own page. Every `name_like_this` is a tool (tests/test_skill_package.py)."""
+    for said, instead in NARROWED:
+        body = body.replace(said, instead)
     body = re.sub(r'`([a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
-    body = re.sub(r'The Machine connects over MCP \([^)]*\)\.\n\n', '', body)
     body = body.replace(HELP, HELP + ' or, in The Machine, Settings, Apps, OpenClaw')
     title, _, rest = body.lstrip().partition('\n\n')
     return (f'\n{title}\n\nThe Machine\'s tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. '

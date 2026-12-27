@@ -101,6 +101,7 @@ class Packages(unittest.TestCase):
         connect = skill_package.HELP + ' or, in The Machine, Settings, Apps, OpenClaw'
         for name in skill_package.skills():
             source = skill_package.split((skill_package.SKILLS / name / 'SKILL.md').read_text(encoding='utf-8'))[1]
+            self.assertEqual([source.count(said) for said, _ in skill_package.NARROWED], [int(name == 'the-machine')] * len(skill_package.NARROWED))
             text = skill_package.for_openclaw(source)
             named = re.findall(r'`the-machine__(\w+)`', text)
             self.assertEqual({n for n in named if n not in ai_access.TOOLS}, set(), name)  # its tools, with the server's name as OpenClaw shows them
@@ -108,8 +109,10 @@ class Packages(unittest.TestCase):
             self.assertEqual((text.count(connect), text.count(skill_package.HELP)), (source.count(skill_package.HELP),) * 2)
             self.assertNotRegex(text, r'Claude|ChatGPT|OAuth')
             # nothing else differs
-            back = text.replace('the-machine__', '').replace(connect, skill_package.HELP).split('\n\n')
-            self.assertEqual([p for p in back if p.strip() not in {s.strip() for s in source.split('\n\n')}], [back[1]], name)
+            back, was = text.replace('the-machine__', '').replace(connect, skill_package.HELP).split('\n\n'), source
+            for said, instead in skill_package.NARROWED:
+                was = was.replace(said, instead)
+            self.assertEqual([p for p in back if p.strip() not in {s.strip() for s in was.split('\n\n')}], [back[1]], name)
         row = (ROOT / 'dashboard/settings-ai-tools.js').read_text(encoding='utf-8')
         self.assertEqual(sorted(re.search(r'for s in ([^;]+);', row)[1].split()), sorted(skill_package.skills()))  # all of them, in the command it shows
         plugin = (ROOT / 'openclaw-plugin/review-recovery.ts').read_text(encoding='utf-8')

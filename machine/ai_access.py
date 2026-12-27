@@ -534,7 +534,9 @@ SETUP_LINE = ('If an answer carries `gaps`, say what is missing and since when. 
               'one `suggestion`: mention it in one sentence after your answer, only when it helps with what the owner is doing now, and '
               'never twice. When they turn it down, call decline_suggestion. A new routine or a changed setting is theirs to confirm: '
               'propose_routine and propose_setting give a link for that.')
-INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
+# OpenClaw gives its model the first 2,000 characters of this and no more (tests/test_ai_access.py): when to use it goes first
+INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Use it whenever they ask about their own messages, meetings, people, "
+                "promises or to-dos, also when they don't name it. Through this connection you can read their to-dos, "
                 "promises, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
                 "review, mark a to-do done, not needed or snoozed, rename it or move it between Work and Personal, close a promise or move its date, or pause or resume a routine, when they ask, or save facts, details, tags and summary lines in the Graph, which "
                 "the owner sees and can undo. When the "
