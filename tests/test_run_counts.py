@@ -61,6 +61,16 @@ class RunCounts(unittest.TestCase):
         self.run_of('b', 't1', '23T09:01', 40, ours=False)
         self.assertEqual(self.report(), {('23', 'own'): {'handed': 1}, ('23', 'openclaw'): {'runs': 1, 'median_s': 40, 'slowest_s': 40}})
 
+    def test_runs_that_used_the_browser(self):
+        self.run_of('a', 't1', '23T09:00')
+        self.run_of('b', 't2', '23T09:10')
+        self.run_of('c', 't3', '23T09:20', status='error')
+        self.run_of('d', 't4', '23T09:30', saved=False)
+        for run, tool in (('a', 'read'), ('b', 'browser'), ('b', 'browser'), ('c', 'browser'), ('d', 'browser')):
+            self.db.execute("INSERT INTO runtime_calls(run_id,at,tool) VALUES(?,'2026-12-23T09:00:05+00:00',?)", (run, tool))
+        ours = self.report()['23', 'own']
+        self.assertEqual((ours['runs'], ours['browser'], ours['browser_failed']), (4, 3, 2))
+
     def test_what_the_owner_did_counts_for_the_last_run_before_it(self):
         self.run_of('a', 't1', '20T10:00', ours=False)
         self.press('t1', 'other', '20T11:00')

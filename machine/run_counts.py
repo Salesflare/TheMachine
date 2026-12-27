@@ -6,6 +6,7 @@
 - runs, failed, empty, median_s, slowest_s: runs that ended that day; empty: ended well but saved nothing.
 - handed: runs of ours that gave their to-do to OpenClaw, which can do something ours can't (machine/engine/tools/hand_over.py):
   neither run nor failed, since the to-do goes on there at once.
+- browser, browser_failed: runs of ours that used the browser, and how many of them failed or saved nothing.
 - held: how often a look in code held a save back once (machine/engine/checks.py); own engine only.
 - changed, edited, dismissed, undone, sent, sent_as_is: what the owner did that day with a to-do, counted under the engine
   of the last run that ended on it before. edited: drafts they changed by hand; sent_as_is: sent without that.
@@ -21,7 +22,7 @@ from machine.kinds import SEND
 LAYER = 2
 DAYS = 7
 BACK = 30  # days: an owner's press on a to-do whose last run is older says nothing about the engine now
-COUNTS = ('runs', 'failed', 'empty', 'median_s', 'slowest_s', 'handed', 'held', 'changed', 'edited', 'dismissed', 'undone', 'sent', 'sent_as_is')
+COUNTS = ('runs', 'failed', 'empty', 'median_s', 'slowest_s', 'handed', 'browser', 'browser_failed', 'held', 'changed', 'edited', 'dismissed', 'undone', 'sent', 'sent_as_is')
 CHOICES = {'other': 'changed', 'reject': 'dismissed', 'undo': 'undone', 'reopen': 'undone', 'not_done': 'undone'}
 OURS, OPENCLAW = 'own', 'openclaw'
 
@@ -43,6 +44,7 @@ def report(db, tz, current):
     first = today - dt.timedelta(days=DAYS - 1)
     since = dt.datetime.combine(first, dt.time(), tz).astimezone(dt.timezone.utc)
     ours = dict(db.execute('SELECT id,error FROM runtime_runs')) if 'runtime_runs' in tables else {}
+    looked = {r[0] for r in db.execute("SELECT DISTINCT run_id FROM runtime_calls WHERE tool='browser' AND at>=?", (since.isoformat(),))} if 'runtime_calls' in tables else set()
     days, seconds, last = {}, {}, {}
 
     def add(at, engine, what, n=1):
@@ -66,6 +68,9 @@ def report(db, tz, current):
         add(b, engine, 'runs')
         add(b, engine, 'failed', int(status != 'ok'))
         add(b, engine, 'empty', int(status == 'ok' and not saved))
+        if run_id in looked:
+            add(b, engine, 'browser')
+            add(b, engine, 'browser_failed', int(status != 'ok' or not saved))
         if status == 'ok':
             seconds.setdefault((b.astimezone(tz).date().isoformat(), engine), []).append((b - a).total_seconds())
     for key, took in seconds.items():
