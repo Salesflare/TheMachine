@@ -11,6 +11,7 @@ from unittest import mock
 from machine import message_seal
 from machine.main import App, Store
 from machine.search import embeddings, word_ranking
+from machine.store import event_counts
 from machine.web import newest
 from machine.web.handler import make_handler
 
@@ -99,6 +100,35 @@ class WordRanking(unittest.TestCase):
                 word_ranking._kept.clear()
                 self.assertEqual(set(embeddings.fts_ids(db, ['b'], COMMON, 60, few=True)), set(sorted(theirs)[-20:]))
                 self.assertEqual(len(embeddings.fts_ids(db, ['b'], f'{COMMON} {RARE}', 80, few=True)), 80)
+
+    def test_only_what_an_index_can_list_is_ranked_and_it_comes_as_ranking_everything_has_it(self):
+        """One person's messages, some days', a small account's: the matches ranking everything has, in its order, and no other message is read."""
+        store = self.made(self.addCleanup)
+        store.commit_page('b', {}, [{**self.row(n, f'{COMMON} ' + f'{OFTEN} ' * (n % 4) + 'filler ' * (n % 37), 'b'), 'occurred_at': f'2026-06-{n % 28 + 1:02d}T09:00:00+00:00'} for n in range(90)])
+        store.commit_page('c', {}, [self.row(n, f'{COMMON} {OFTEN} filler', 'c') for n in range(400)])
+        hers, days = list(range(3, 1500, 11)), ('2026-06-02T00:00:00+00:00', '2026-06-09T00:00:00+00:00')
+        with store.connect() as db, mock.patch.object(word_ranking, 'SHARE', 5):
+            event_counts.by_account(db)  # as the list of messages does
+            account = dict(db.execute('SELECT id,account_id FROM events').fetchall())
+            when = dict(db.execute('SELECT id,occurred_at FROM events').fetchall())
+            for query in (f'{COMMON} {OFTEN}', f'{RARE} {COMMON}', RARE, 'nowhere'):
+                every = self.every(db, query)
+                for asked, more, fits in ((['a'], {'only_ids': hers}, lambda i: i in hers), (['a', 'b'], {'days': days}, lambda i: account[i] == 'b' and days[0] <= when[i] < days[1]),
+                                          (['a', 'b'], {'days': days, 'only_ids': hers}, lambda i: False), (['b'], {}, lambda i: account[i] == 'b'), (['a'], {'only_ids': []}, lambda i: False)):
+                    read = set()
+
+                    def order(db, asked, order, visible=None):
+                        return IN_ORDER(db, asked, (read.add(i) or i for i in order), visible)
+                    with self.subTest(query=query, more=list(more)), mock.patch.object(embeddings, 'in_order', side_effect=order):
+                        self.assertEqual(embeddings.fts_ids(db, asked, query, 25, **more), [i for i in every if fits(i)][:25])
+                        self.assertLessEqual(read, {*hers} if 'only_ids' in more else {i for i in account if fits(i)})
+
+    def test_an_index_alone_lists_them(self):
+        with self.store.connect() as db:
+            self.assertFalse(db.execute("SELECT count(*) FROM sqlite_master WHERE name='sqlite_stat1'").fetchone()[0])  # as on every Machine
+            for sql in (*word_ranking.RANKED_AMONG.values(), word_ranking.IN_DAYS):
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, dict.fromkeys(('words', 'ids', 'accounts', 'since', 'until', 'low', 'high', 'most')))]
+                self.assertTrue(all('COVERING INDEX' in step for step in plan if ' events ' in f'{step} '), plan)
 
     def test_one_ranking_for_all_that_ask_it_until_a_message_comes_in(self):
         query = f'{COMMON} {OFTEN}'

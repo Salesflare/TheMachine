@@ -86,6 +86,14 @@ def by_account(db):
     return everything, signals
 
 
+def last_known(db):
+    """{connection: its messages} as last counted, perhaps some time ago; {} when they never were. For choosing how to look, never to show: it counts nothing."""
+    with _LOCK:
+        kept = _KEPT.get(_path(db))
+    kept = kept or _saved(db)
+    return dict(kept[3]) if kept else {}
+
+
 def _counted(db, after=0, last=None):
     """The same two, of the ids past `after` up to `last` (all without): a few by their id, all from the indexes alone."""
     few = after > 0

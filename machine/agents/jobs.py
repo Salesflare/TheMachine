@@ -1741,8 +1741,14 @@ class AgentJobs:
     def annotate(self, db, suggestions):
         rows = self.latest(db, [s['id'] for s in suggestions])
         for s in suggestions:
-            if s['id'] in rows:
+            if s['id'] in rows and not self.before_closing(db, rows[s['id']]):
                 s['agent_job'] = self.view(rows[s['id']])
+
+    @staticmethod
+    def before_closing(db, row):
+        """A job that failed before its to-do was closed: when a new message reopens the to-do, that failure is no news any more."""
+        return row['status'] == 'failed' and bool(db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('complete','reject') AND created_at>? LIMIT 1",
+                                                             (row['suggestion_id'], row['finished_at'] or row['updated_at'])).fetchone())
 
     def live(self):
         """The jobs still going and those finished in the last minutes, for the dashboard to follow without a full refresh."""

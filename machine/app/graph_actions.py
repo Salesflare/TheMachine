@@ -398,7 +398,7 @@ class GraphActionsApp:
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
                'graph_person_org': 'graph_person_org_action', 'graph_relation': 'graph_relation_action',
-               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'board_save': 'board_action',
+               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'board_save': 'board_action',
                'board_delete': 'board_action', 'board_dismiss': 'board_action',
                'project_visibility': 'project_visibility_action', 'project_save': 'project_action',
                'project_outcome': 'project_action', 'project_archive': 'project_action',
@@ -576,6 +576,11 @@ class GraphActionsApp:
     def graph_people_check(self, name, args, owner_dashboard=False):
         """What the people around someone would say, to judge before people_relations goes on (together.check)."""
         return together.check(self.store.connect)
+
+    def doc_meaning_counts(self, name, args, owner_dashboard=False):
+        """What became of the documents looked at by meaning, and why: numbers only, to judge `docs_by_meaning` by (doc_meaning.counts)."""
+        with self.store.connect() as db:
+            return doc_meaning.counts(db, self.config)
 
     def graph_find(self, query, cursor=0, limit=30, kind=''):
         """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;
@@ -1377,14 +1382,15 @@ class GraphActionsApp:
             rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',(json.dumps(hits),))} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
-    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None, page=False):
+    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None, query_vector=None, page=False):
         """([(event_id, similarity)], semantic) within the given accounts (page: embeddings.related). With the embedding server
-        down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches."""
+        down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches. query_vector(settings):
+        the query's vector when it may be there already (it raises as embeddings.embed)."""
         settings=embeddings.settings(self.config)
         try:
             if not settings:raise embeddings.EmbeddingError('not_set_up')
             return embeddings.related(self.store.connect,settings,accounts,event_ids,query,limit,exclude=exclude,timeout=timeout,
-                                      signals_only=signals_only,visible=visible,page=page),True
+                                      signals_only=signals_only,visible=visible,query_vector=query_vector and query_vector(settings),page=page),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
             if settings and str(error) not in embeddings.PREPARATION_SKIPS:

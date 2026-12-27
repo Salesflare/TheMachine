@@ -9,7 +9,7 @@ import time
 from machine.graph import doc_links
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
-from machine.search import passages
+from machine.search import embeddings, passages
 
 from machine import kinds
 from machine.config import LOG
@@ -243,6 +243,23 @@ class ObsidianApp:
             return [r for r in rows if r['kind'] in NOTE_KINDS and not r.get('deleted') and fits(r)
                     and not ai_access.has_code(r.get('title'), r.get('body'), r['metadata'] if isinstance(r['metadata'], dict) else {})]
 
+    def notes_for(self, db, suggestion_id):
+        """(the to-do's row, note_scope, its own messages' ids, what its notes are looked up by: its title and its messages' titles)."""
+        from machine.app.graph_actions import related_query
+        row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        scope = self.note_scope(row) if row else ([], None, False)
+        if not scope[0]:
+            return row, scope, [], ''
+        own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
+        titles = [r[0] for r in db.execute('SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                                           'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),))] if own else []
+        return row, scope, own, related_query(row['title'], titles)
+
+    def notes_asked(self, db, suggestion_id):
+        """What is embedded to look up this to-do's notes, for the pass that asks ahead (Store.asked_ahead); '' without notes."""
+        query = self.notes_for(db, suggestion_id)[3]
+        return embeddings.query_text(query) if query else ''
+
     def note_lines(self, suggestion_id):
         """The notes that bear on a to-do, for its preparation (recall.py, block notes): its area's notes (every kind
         machine/kinds.py calls notes): first the documents on its people and its project (doc_links.todo_docs), then those
@@ -251,21 +268,16 @@ class ObsidianApp:
         Then when to search them itself (notes_rule): once, when the to-do turns on something they may hold. Note text is
         untrusted."""
         from machine.learning import memory_use
-        from machine.app.graph_actions import related_query
         with self.store.connect() as db:
-            row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-            scope = self.note_scope(row) if row else ([], None, False)
+            row, scope, own, query = self.notes_for(db, suggestion_id)
             ids = scope[0]
-            own = [int(i) for i in json.loads(row['event_ids'] or '[]')] if ids else []
-            titles = [r[0] for r in db.execute('SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
-                                               'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),))] if own else []
             linked = doc_links.todo_docs(db, suggestion_id) if ids else []  # the documents on its people and project, first
         if not ids:
             rule = self.notes_rule(row, scope)
             return f'\n\n{rule}' if rule else ''
         what = notes_name(self.config, ids)
-        query = related_query(row['title'], titles)
-        found, semantic = self.related(ids, (), query, PREP_NOTES * 3, exclude=own, timeout=10) if query else ([], False)  # some may be another area's
+        found, semantic = self.related(ids, (), query, PREP_NOTES * 3, exclude=own, query_vector=lambda settings: self.store.asked_vectors.get(
+            settings, embeddings.query_text(query), 10)) if query else ([], False)  # some may be another area's
         parts = self.note_parts(ids, query, linked, dict(found) if semantic else None, own)
         found = ([(i, None) for i in linked if i in parts] + [(i, parts[i][0]['score']) for i in parts if i not in linked]
                  + [(i, None) for i in linked if i not in parts] + [f for f in found if f[0] not in linked and f[0] not in parts])

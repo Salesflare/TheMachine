@@ -17,7 +17,7 @@ import sqlite3
 import threading
 import time
 
-from machine import kinds, reactions
+from machine import kinds, reactions, timing
 from machine.graph import core as graph
 from machine.search import embeddings
 
@@ -142,7 +142,7 @@ def _before(db, opened, accounts, found, about, chats, windows=()):
     """(ids of what they wrote in the days before the subject was named in one of their chats, the messages that named it): the
     ones said right after it
     in that chat first, then the longest, as a short line seldom says much. found: ids()'s rows. windows: the weeks the question is about (ask_time.around), when it says."""
-    named = embeddings.fts_ids(db, accounts, about, HITS, kinds=list(CHATS)) if about and chats else []
+    named = embeddings.fts_ids(db, sorted({account for account, _, _ in chats}), about, HITS, kinds=list(CHATS)) if about and chats else []  # what others name elsewhere says nothing of when
     times, by = [], []
     for row in opened(named):
         if chat_of(row) in chats and not says_nothing(row) and all(abs((_day(row['occurred_at']) - _day(t)).days) > 1 for t in times):
@@ -209,14 +209,17 @@ def pick(store, people, about, accounts, keep, wrote, room, settings=None, vecto
             every = [i for i, _, _ in found]
             share = lambda most: max(2, min(most, each * most // (SUBJECT + OCCASION + NEWEST) + 1))
             fits = lambda ids, most: [r['id'] for r in opened(ids) if wrote(r, who) and not says_nothing(r)][:most]
-            words = embeddings.fts_ids(db, accounts, about, OPENED, only_ids=every) if about else []
-            meant = by_meaning(db, settings, vector, every, OPENED) if about and settings else []
+            with timing.phase('ask_subject'):
+                words = embeddings.fts_ids(db, accounts, about, OPENED, only_ids=every) if about else []
+            with timing.phase('ask_meaning'):
+                meant = by_meaning(db, settings, vector, every, OPENED) if about and settings else []
             looked = [every[int(n * len(every) / (2 * OPENED))] for n in range(2 * OPENED)] if days and len(every) > 2 * OPENED else every[:2 * OPENED]
             newest = [] if subject_only else fits(looked, each)  # they fill the places the others leave
             subject = fits(in_turn((1, words), (1, meant)), share(SUBJECT))
             theirs = [rows[i] for i in dict.fromkeys([*subject, *newest])]
             chats = {chat_of(r) for r in theirs} - {None}
-            before, by = _before(db, opened, accounts, found, about, chats, windows) if (about and chats or windows) and not subject_only else ([], [])
+            with timing.phase('ask_before'):
+                before, by = _before(db, opened, accounts, found, about, chats, windows) if (about and chats or windows) and not subject_only else ([], [])
             before = [i for i in before if wrote(rows[i], who)][:OCCASION]
             named += [r for r in by if r['id'] not in named]
             on_day = [i for i in fits(list(named_ids), OPENED) if i in known] if named_ids else []

@@ -8,6 +8,8 @@ ranking up to four times: its keyword step, the full one beside it, the title th
 - With only common words ("what did the") the newest messages that have them all are scored.
 - For accounts that hold few of the messages (Browser history) only theirs are scored (within): looking for them down a ranking
   of everything read a message from the disk for each match on the way.
+- Where the messages it may find can be listed by an index (one person's, some days', a small account's), only those are ranked (among):
+  the same as going down the ranking of everything, without reading a message of anyone else.
 - What came out is kept until the word index changes; a search that asks for the same while it is made waits for it.
 - One that is typed over meanwhile stops (stopping, machine/web/newest.py)."""
 import collections
@@ -17,10 +19,14 @@ import json
 import sqlite3
 import threading
 
+from machine.store import event_counts
+
 CHOOSE, ALL = 30_000, 60_000  # messages scored at most when chosen, and when every match is
 SMALL = 10_000   # with no more matches than this there is nothing to win: the plain ranking (embeddings.FOUND_RANKED)
 KEEP = 5000      # places of a ranking kept
 FEW, THEIR_NEWEST = 10_000, 2000  # within: accounts with no more messages than this are ranked whole; the matches taken of others
+SHARE = 10       # and accounts with less than one in so many of all messages
+LISTED = 100_000  # among: some days with no more messages than this are listed, and accounts when nothing else found enough
 ENOUGH = 200     # fewer than this with a rare word: the newest with the common ones come after them
 KEPT = 8         # rankings kept
 CHECK = 20_000   # steps of SQLite between two looks whether it was typed over: a few milliseconds
@@ -34,6 +40,11 @@ THEIRS = '+rowid IN (SELECT id FROM events WHERE account_id IN (SELECT value FRO
 HELD = 'SELECT count(*) FROM (SELECT 1 FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) LIMIT :most)'
 WITHIN = f'SELECT rowid,rank FROM event_search WHERE event_search MATCH :words AND {THEIRS} AND rowid>=:since'
 WITHIN_SINCE = f'SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH :words AND {THEIRS} ORDER BY rowid DESC LIMIT :most)'
+AMONG = {'ids': '+rowid IN (SELECT value FROM json_each(:ids))', 'accounts': THEIRS,
+         'days': '+rowid IN (SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:since AND occurred_at<:until)'}
+# +rank: only theirs get a score, and are sorted by it
+RANKED_AMONG = {name: f'SELECT rowid FROM event_search WHERE event_search MATCH :words AND {them} AND rowid BETWEEN :low AND :high ORDER BY +rank' for name, them in AMONG.items()}
+IN_DAYS = 'SELECT count(*) FROM (SELECT 1 FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:since AND occurred_at<:until LIMIT :most)'
 # The word index's own totals and list of parts: every write to it changes them
 STATE = 'SELECT group_concat(hex(block)) FROM event_search_data WHERE id IN (1,10)'
 
@@ -127,6 +138,30 @@ def within(db, words, join, accounts):
             since = db.execute(WITHIN_SINCE, {**asked, 'most': THEIR_NEWEST}).fetchone()[0] or 0
         return _best(dict(db.execute(WITHIN, {**asked, 'since': since}).fetchall()))
     return _once(db, (asked['words'], asked['accounts']), rank)
+
+
+def among(db, asked, most=None):
+    """The ids that match asked['words'] (embeddings.FITS has the rest of asked), best first, of the messages an index can list: those given, else
+    those of the days, else those of accounts with few: at most one in SHARE of all, and `most` (FEW). None when there are too many of them."""
+    low, high = 0, 1 << 62
+    if asked['ids'] is not None:
+        by, ids = 'ids', json.loads(asked['ids'])
+        low, high = min(ids, default=0), max(ids, default=0)
+    elif asked['since'] is not None and db.execute(IN_DAYS, {**asked, 'most': LISTED + 1}).fetchone()[0] <= LISTED:
+        by = 'days'
+    else:
+        held = event_counts.last_known(db)  # counting them now is seconds on a cold disk, and only the way there depends on it
+        if sum(held.get(account, 0) for account in json.loads(asked['accounts'])) > min(most or FEW, sum(held.values()) // SHARE - 1):
+            return None
+        by = 'accounts'
+    return _rows(db, RANKED_AMONG[by], {**asked, 'low': low, 'high': high})
+
+
+def _rows(db, sql, asked):
+    with stoppable(db):
+        found = db.execute(sql, asked)
+        first = found.fetchmany(1)  # sorted by now: that was the work
+    return itertools.chain((r[0] for r in first), (r[0] for r in found))
 
 
 def _once(db, asked, make):

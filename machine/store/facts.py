@@ -10,6 +10,7 @@ import unicodedata
 
 from machine import change_log
 from machine.people import contact_facts
+from machine import todo_states
 from machine.search import asked_vectors, embeddings
 from machine.people import fact_links
 from machine.learning import alert_rules
@@ -1305,21 +1306,30 @@ class FactsStore:
 
     @functools.cached_property
     def asked_vectors(self):
-        return asked_vectors.AskedVectors()
+        found = asked_vectors.AskedVectors()
+        with self.connect() as db:
+            found.load(db)
+        return found
 
-    def asked_ahead(self, settings):
-        """A small background request (embed_pass) for the vectors of what the newest open to-dos are about, so that a start
-        picks its rules and facts without waiting for the embedding server. How many it got; an error leaves them for the
-        next pass."""
+    def asked_ahead(self, settings, notes_asked=None):
+        """A small background request (embed_pass) for the vectors of what the newest open to-dos are about, and of what
+        their notes are looked up by (notes_asked(db, to-do)), so that a start picks its rules, facts and notes without
+        waiting for the embedding server. How many it got; an error leaves them for the next pass."""
         if not settings:
             return 0
+        asked = []
         with self.connect() as db:
-            ids = [r[0] for r in db.execute("SELECT id FROM suggestions WHERE status IN ('pending','ready') ORDER BY created_at DESC LIMIT ?", (asked_vectors.AHEAD,))]
-            cards = [self.asked_of(db, i) for i in ids]
+            for (i,) in db.execute(f'SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} ORDER BY created_at DESC LIMIT ?',
+                                   (asked_vectors.AHEAD,)).fetchall():
+                card, text = self.asked_of(db, i)
+                notes = notes_asked(db, i) if notes_asked else ''
+                asked += [(i, 'about', embeddings.document(card['title'] or '', text))] + ([(i, 'notes', notes)] if notes else [])
         try:
-            return self.asked_vectors.ahead(settings, [embeddings.document(card['title'] or '', text) for card, text in cards if card])
+            return self.asked_vectors.ahead(settings, [text for *_, text in asked])
         except embeddings.EmbeddingError:
             return 0
+        finally:
+            self.asked_vectors.keep(self.connect, settings, asked)
 
     def facts_picked(self, asked, kind='fact', settings=None, limit=3000, all_under=FACTS_ALL_UNDER, top=FACTS_TOP, floor=FACTS_FLOOR):
         """What was learned (kind fact, or draft rules) that one piece of work needs, the one selector of a
