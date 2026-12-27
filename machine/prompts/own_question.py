@@ -1,6 +1,5 @@
 """Whether what the voice asked last is the question a yes is for (Talk.own_question): one short question to the small model, only
 when the words themselves don't settle it. evals/own-question holds the cases this prompt is held to."""
-import difflib
 import functools
 import re
 import unicodedata
@@ -83,7 +82,7 @@ def _names(text):
 
 
 def question_answer(text, names, draft=''):
-    """True only when every line is there once and fits, and everyone it names is one of these (Danna for Dana, not Dan)."""
+    """True only when every line is there once and fits, and everyone it names is one of these, as written: Danna isn't Dana."""
     lines = [(k.lower(), v.strip()) for k, v in re.findall(r'^[^\w\n]{0,20}(\w{1,20})[^\w\n]{0,20}:(.*)$', str(text or ''), re.M)]
     got = [(k, v.strip(' .,;*').lower()) for k, v in lines if k in FITS]
     to = [v for k, v in lines if k == 'to']
@@ -91,11 +90,10 @@ def question_answer(text, names, draft=''):
     spoken = [re.compile(r'\s+(?:at|@)\s+'.join(r'\s+(?:dot|punt|punkt|punto|point|ponto)\s+'.join(map(re.escape, x.split('.'))) for x in name.lower().split('@', 1)))
               for name in names if '@' in str(name)]   # "kim at example dot com"
     plain = lambda x: functools.reduce(lambda t, one: one.sub(' it ', t), spoken, x)  # noqa: E731
-    like = lambda w: any(difflib.SequenceMatcher(None, w, k, autojunk=False).ratio() >= .87 for k in known)  # noqa: E731
     said = [x for x in re.split(r'(?<=[.!?])\s+', ''.join(v for k, v in lines if k == 'english').strip(' "“”').lower().replace('’', "'")) if re.search(r'\w', x)]
     said = AS_IS.sub(' ', ' '.join(said[-2:] if len(re.findall(r'\w+', said[-1])) <= 3 else said[-1:])) if said else ''   # "I'll send it. Okay?"
     said = _left_out(plain(said), draft)
-    if not said or not all(w in WORDS or like(w.removesuffix("'s")) for w in re.findall(r"[^\W\d_]+(?:'[a-z]+)?|\d+", said)) or TO_OWNER.search(said) or BY_OWNER.search(said):
+    if sum(k == 'english' for k, _ in lines) != 1 or not said or not all(w in WORDS or w.removesuffix("'s") in known for w in re.findall(r"[^\W\d_]+(?:'[a-z]+)?|\d+", said)) or TO_OWNER.search(said) or BY_OWNER.search(said):
         return False
     return (len(got) == len(FITS) and dict(got) == FITS and len(to) == 1 and
-            all(w in ('none', 'and', 'it', 'her', 'him', 'them') or like(w) for w in _names(plain(to[0].lower()))))
+            all(w in ('none', 'and', 'it', 'her', 'him', 'them') or w in known for w in _names(plain(to[0].lower()))))

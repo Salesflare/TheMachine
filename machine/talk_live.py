@@ -641,16 +641,6 @@ def without(words, phrases):
     return words
 
 
-CYRILLIC = dict(zip('абвгдезиклмнопрстуфхэ', 'abvgdeziklmnoprstufhe'))
-
-
-def same_name(word, name):
-    """A name as a transcript spells it: a letter off, or Дане for Dana."""
-    if re.match('[а-я]', word):
-        return len(word) > 2 and ''.join(CYRILLIC.get(c, c) for c in word).rstrip('aeiou') == name.rstrip('aeiouy')
-    return len(word) > 3 and difflib.SequenceMatcher(None, word, name, autojunk=False).ratio() >= .87
-
-
 def sentences(voice):
     return [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[!?…])(?=[^\W\d_])|(?<=[。？！])', voice.strip()) if answer_words(x)]   # "at two!Send it?"
 
@@ -707,18 +697,21 @@ def asked_draft(voice, question, drafts, languages):
             text = heard_words(d.get('text') or '')
             words = words[next((n for n in range(min(len(words), len(text)), 0, -1) if words[:n] == text[-n:]), 0):]
         words = without(words, titles | {'all set'})
+        told.update(words)
         if TO_OWNER.search(sentence):
             return ['you'], False, True
         fits = lambda w: (made_of(''.join(answer_words(w)), pieces) if SPACELESS.search(w) else  # noqa: E731
-                          w in known or does_it([w], languages, question) or any(same_name(w, k) for k in names))
+                          w in known or does_it([w], languages, question))
         return [w for w in words if not fits(w)], does_it(words, languages, question), bool(words)
-    said = sentences(voice)
+    said, told = sentences(voice), set()
     asked = False
     while said and not asked:   # "Is that okay?" after it: about the same
         unknown, asked, more = left(said.pop())
         if unknown or not more:
             return False
-    if not asked:
+    # Named at all, then everyone the question names: "to Sam" of a question about Sam and Kim is another one
+    named = [bool(told & w) for who in people if (w := set(heard_words(who)) - SAYS['en']) and w & set(asks)]
+    if not asked or any(named) and not all(named):
         return False
     if not said:
         return True
