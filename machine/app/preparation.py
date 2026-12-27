@@ -1409,7 +1409,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made
         ahead, only while our engine takes it: through OpenClaw the same run costs several times as much, and while
         its month has room for it (ahead_budget.better_room). A model picked for the chat stays."""
-        if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation')!='preparation'
+        if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation') not in ('preparation','connector')
                 or not feature_flags.on(self.config,'own_loop_terra')):return request
         swap=job_model(self.config,'drafts')
         if not swap or swap[0]!=INCLUDED or not included(self.config):return request

@@ -422,8 +422,7 @@
  },
  "machine/search/embeddings.py": {
   "pending": 1,
-  "rare_first": 7,
-  "title_ids": 1
+  "rare_first": 7
  },
  "machine/search/newest.py": {
   "rows": 8
