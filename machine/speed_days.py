@@ -15,6 +15,7 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
   reason why (LONG, machine/app/review_loop.py WHY): each costs many times a short one. They count in review_20 and so on too.
 - graph_check: the lists Graph builds read held against the messages (machine/graph/held.py); the latest day with one is
   when they were last checked.
+- fast paths to a draft are in the same table and not in `days` (machine/fast_paths.py).
 - cpu: the CPU seconds of the workers that log them (timing.StepCpu); n is how many ten-minute spans.
 
 note() only counts in memory, so nothing it times waits for the database; keep() writes it every few minutes."""
@@ -36,13 +37,14 @@ WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call
         *('long_' + reason for reason in LONG))
 PARTS = frozenset(('before', 'rules', 'facts', 'style', 'gaps', 'base', 'related', 'notes', 'files', 'results', 'team', 'records', 'status', 'history',
                    'newer', 'skills', 'hint', 'inline', 'turn', 'other'))
+PATH = 'path:'  # a row a quick way to a draft and how it ended (machine/fast_paths.py), never in `days`
 PART = 'context_part:'  # a row a part, in the same table: its seconds in the longest start (longest) it took the most of
 SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
 _lock, _waiting, _parts = threading.Lock(), collections.defaultdict(list), {}  # _parts: {day: (a start's seconds, its slowest part, that part's seconds)}
 
 
 def note(what, seconds, day=None):
-    if what in WHAT and isinstance(seconds, (int, float)) and seconds >= 0:
+    if (what in WHAT or what.startswith(PATH)) and isinstance(seconds, (int, float)) and seconds >= 0:
         with _lock:
             _waiting[day or clock().astimezone(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
 

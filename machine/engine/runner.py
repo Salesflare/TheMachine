@@ -684,7 +684,7 @@ class Runner:
             checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
-        run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke))
+        run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke), getattr(output, 'slow', ''))
         run.outputs[said['call']] = output
         run.handed = run.handed or hand_over.went(said['name'], output)
         if run.handed:

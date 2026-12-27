@@ -22,7 +22,7 @@ import sqlite3
 import threading
 import time
 
-from machine import ai_access
+from machine import ai_access, fast_paths
 from machine.help import chat as help_chat
 import i18n
 from machine import mail_senders
@@ -281,6 +281,8 @@ class OneTurnApp:
         begun = time.monotonic()
         try:
             ask = self.one_turn_ask(job, request, start, card)
+            if not isinstance(ask, str) and not self.one_turn_worth(job):
+                ask = 'rarely_works'
             if not isinstance(ask, str) and self.files_now(job, start):
                 ask = self.one_turn_ask(job, request, start, card)
                 request['message'] = start.text()
@@ -295,12 +297,14 @@ class OneTurnApp:
             job['turn_failed'] = True
             return False
         if isinstance(ask, str):
+            if job.get('one_turn_note'):
+                self.change_untagged(job)
             self._timed(job['job_id']).setdefault('why', ask)  # a Change's own reason stays (one_turn_change.change_turn)
             return False
         text, targets, model = ask
         usage, why, found, side = [], '', None, self.lookup_side(job['suggestion_id'])
         timed = self._timed(job['job_id'])  # the run's timing line says which way it went (run_timing.py)
-        timed.update(path='handed_over', **({'build': build} if build is not None else {}))
+        timed.update(path='handed_over', tried='reply', **({'build': build} if build is not None else {}))
         try:
             self.one_turn_same_side(job, start)  # what the start holds is from the side the to-do was on when it was put together
             turns, answer = 1, prompts.parse(self.one_turn_call(job, text, model, request.get('thinking'), usage))
@@ -339,7 +343,7 @@ class OneTurnApp:
             self.one_turn_shown.pop(job['job_id'], None)
         if job.get('one_turn_note'):
             self.change_untagged(job)
-        timed['why'] = why
+        timed.update(why=why, tried_for=time.monotonic() - begun)
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if open_drafts.mine(job.get('decision_id')):
             job['turn_failed'] = why not in ANSWERED  # one that failed may be tried again (open_draft_ended)
@@ -348,6 +352,14 @@ class OneTurnApp:
         if why == 'plan_limit' and not open_drafts.mine(job.get('decision_id')):
             return self.one_turn_waits(job)
         return self.one_turn_handed(job, request, start, found, why)
+
+    def one_turn_worth(self, job):
+        """Whether this to-do's draft may wait for the turn. A draft ahead or on opening always: nobody waits for it. A press only
+        while such turns work out often enough on this Machine (fast_paths.worth_a_press): one that passes on costs it seconds."""
+        if job.get('ahead') or open_drafts.mine(job.get('decision_id')):
+            return True
+        with self.store.connect() as db:
+            return fast_paths.worth_a_press(db)
 
     def one_turn_waits(self, job):
         """The owner's ChatGPT plan is at its limit: a full run would use the same plan. The to-do says so, and this turn is

@@ -109,7 +109,7 @@ function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c
 let draftsOpen=true,chatCame=false;
 const chatOpened=id=>{const back=!chatCame&&/^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type||'');chatCame=true;
  if(id)readyUp([id],true);  // whatever its next press is: Do it, Try again or their own words
- if(id&&draftsOpen&&!back)setTimeout(()=>{const s=cardOf(id);if(id!==chatId||document.hidden||s?.status!=='pending'||s.next_actions?.length)return;
+ if(id&&draftsOpen&&!back)setTimeout(()=>{const s=cardOf(id);if(id!==chatId||document.hidden||!s||closed(s))return;
   sharePost('draft_on_open',{id}).then(r=>{if(r?.on===false)draftsOpen=false;if(r?.started){refresh();if(id===chatId)chatPoll()}}).catch(()=>{})},1500)};
 const chatUrl=(hash='')=>location.pathname+location.search+hash;
 function openChatLink(refreshed){if(!state.suggestions||location.hash==='#browser')return;  // the browser pane over a chat keeps that chat for Back

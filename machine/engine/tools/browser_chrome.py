@@ -26,6 +26,8 @@ FIND = 1.5        # to find an element that is moving, covered or being drawn ag
 SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
+LASTS = 8         # a request still open this long, from before the run's last step, is one the page keeps open for news
+QUICK = 2.5       # one that answers within this is a plain question, so its address is always waited for
 RESTLESS = 0.6    # at least this long on a page with a part that never rests (browser_page.js): what the step did there can't be told from the rest
 FRAMES = 8        # iframes read in one page
 TALL = 6000  # pixels of a long page in one picture
@@ -57,6 +59,11 @@ class Gone(Trouble):
     """The page this was about is no longer there."""
 
 
+def address(request):
+    """What tells a page's requests apart: how and where, without what is asked there."""
+    return request.get('method'), str(request.get('url') or '').partition('?')[0]
+
+
 class Tab:
     def __init__(self, target, session, name):
         self.target, self.session, self.name, self.main = target, session, name, target
@@ -65,6 +72,8 @@ class Tab:
         self.told_of = None  # what the run was told of a download that ended since its last step
         self.resting, self.stood = set(), 0  # what the page still waited for when that step began, and which page (loads) it was
         self.older = set()  # what it had asked for and not got when it was last at rest
+        self.since_asked = {}  # {request: (when, its address)} of `asked`
+        self.unrested = ''  # why the page was read before it was at rest the last time, one word (settle)
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
@@ -100,6 +109,7 @@ class Chrome:
         self.stopped, self.wide, self.refused, self.free = stopped, wide, refused, free
         self.ids, self.names, self.sending, self.heard = itertools.count(1), itertools.count(1), threading.Lock(), threading.Condition()
         self.waits = {}  # {command: session}: a frame that waits until its requests are held
+        self.lasting, self.plain = set(), set()  # addresses a page keeps open for news, and those that answered at once (address)
         self.answers, self.asked, self.tabs, self.sessions, self.over, self.next = {}, set(), {}, {}, False, 1
         self.reader = threading.Thread(target=self._read, name='engine-browser', daemon=True)
         self.reader.start()
@@ -139,6 +149,7 @@ class Chrome:
             if not frame.get('parentId') and session == tab.session:
                 tab.loads += 1
                 tab.asked.clear()
+                tab.since_asked.clear()
         elif method == 'Page.downloadWillBegin':
             tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'since': tab.since, 'guid': str(params.get('guid')), 'state': None, 'size': None})
         elif method == 'Page.downloadProgress':
@@ -158,10 +169,18 @@ class Chrome:
         elif method == 'Network.requestWillBeSent':
             if params.get('type') == 'Document' and params.get('frameId') == tab.main and tab.went is None:
                 tab.went = (params['request'].get('method'), params['request'].get('url'))
-            if params.get('type') in ('XHR', 'Fetch', 'Document'):
+            where = address(params.get('request') or {})
+            if params.get('type') == 'Document' or params.get('type') in ('XHR', 'Fetch') and where not in self.lasting:
                 tab.asked.add(params.get('requestId'))
+                tab.since_asked[params.get('requestId')] = (time.monotonic(), where)
+        elif method == 'Network.responseReceived' and (params.get('response') or {}).get('mimeType') == 'text/event-stream':  # news for as long as the page is open
+            tab.asked.discard(params.get('requestId'))
         elif method in ('Network.loadingFinished', 'Network.loadingFailed'):
             tab.asked.discard(params.get('requestId'))
+            when, where = tab.since_asked.pop(params.get('requestId'), (0, None))
+            if where and method == 'Network.loadingFinished' and time.monotonic() - when < QUICK:
+                self.plain.add(where)
+                self.lasting.discard(where)
         elif method == 'Target.attachedToTarget':  # an iframe of another site, in a process of its own
             child, info = params['sessionId'], params.get('targetInfo') or {}
             if info.get('type') == 'iframe':
@@ -457,7 +476,10 @@ class Chrome:
         """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
         before: tab.loads from before a navigation that surely comes. all_in: also wait for what was still coming when it was last
         read; after a step only for what that step asked for, as a page can keep one open for news. A part of the page that changed all
-        the time already (a carousel, a counter) isn't waited for."""
+        the time already (a carousel, a counter) isn't waited for, nor a request that lasts (kept_open). tab.unrested says why it was
+        read before it was at rest: moving, loading, asked or busy."""
+        tab.unrested = ''
+        self.kept_open(tab)
         started, older = time.monotonic(), set() if all_in or before is not None else set(tab.older)
         while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
             self.pause(0.05)
@@ -478,10 +500,23 @@ class Chrome:
                 least = max(least, RESTLESS)
             if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
                 if not state['busy'] or waited > SETTLE:
+                    if waited > SETTLE:
+                        tab.unrested = 'loading' if state['ready'] != 'complete' else 'asked' if tab.asked - older else 'busy' if state['busy'] else ''
                     return
             elif state['ready'] != 'loading' and waited > SETTLE:
+                tab.unrested = 'moving'
                 return
             self.pause(0.05)
+        tab.unrested = 'loading'
+
+    def kept_open(self, tab):
+        """A request that was open before the run's last step on the page and has been for LASTS is one the page keeps open for news (a
+        chat, a mailbox): neither it nor the next one to its address is waited for. Never an address that also answers at once."""
+        for ident in tab.asked & tab.resting:
+            when, where = tab.since_asked.get(ident, (None, None))
+            if where and where not in self.plain and time.monotonic() - when > LASTS:
+                self.lasting.add(where)
+                tab.asked.discard(ident)
 
     # --- hands
 

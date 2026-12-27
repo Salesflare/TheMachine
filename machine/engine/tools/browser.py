@@ -101,6 +101,7 @@ def came_in(item):
 class Said(str):
     """An answer, with a picture beside its words when there is one, and where it left the run in the browser (Browser.stands)."""
     image = stands = None
+    slow = ''  # why the page wasn't at rest when it was read, one word for the run's timing line (Tab.unrested)
 
 
 def safe(text):
@@ -192,8 +193,10 @@ class Browser:
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
         with self.lock:
+            if self.tab:
+                self.tab.unrested = ''
             said = self.answer(args)
-            said.stands = self.stands()
+            said.stands, said.slow = self.stands(), self.tab.unrested if self.tab else ''
             return said
 
     def stands(self):

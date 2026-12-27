@@ -29,10 +29,10 @@ class Turns:
         self.turns.append([f"@{max(0.0, time.monotonic() - self.begun - whole):.1f} {(said.get('first_ms') or 0) / 1000:.1f}/{whole:.1f}s "
                            f"in={used.get('input') or 0} cached={used.get('cached') or 0} out={used.get('output') or 0}{' failed' if said.get('error') else ''}"])
 
-    def called(self, name, arguments, seconds, failed=False):
-        """One tool call ended: a part of the turn that asked for it."""
+    def called(self, name, arguments, seconds, failed=False, slow=''):
+        """One tool call ended: a part of the turn that asked for it. slow: what a page was still at when it was read (browser_chrome.settle)."""
         if self.turns:
-            self.turns[-1].append(f"{named(name, arguments)}:{seconds:.1f}{'!' if failed else ''}")
+            self.turns[-1].append(f"{named(name, arguments)}:{seconds:.1f}{'!' if failed else ''}{'~' + slow if slow and WORD.fullmatch(slow) else ''}")
 
     def line(self):
         left = len(self.turns) - MOST

@@ -211,6 +211,35 @@ class Pages(unittest.TestCase):
         self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later
         self.assertIn('Row 15', self.act('click', ref=self.ref('"Fill the list"')))
 
+    def test_a_request_the_page_keeps_open_for_news_costs_no_wait(self):
+        """A chat asks for news again after every step: the next request to that address cost 2.5 seconds each time."""
+        def took(what):
+            begun = time.monotonic()
+            self.assertIn(what[1], self.act('click', ref=self.ref(what[0])))
+            return time.monotonic() - begun
+        self.open('/inbox')
+        self.assertEqual(self.said.slow, 'asked')  # for the timing line
+        self.assertGreater(took(('"Go on"', '+ ok;')), browser_chrome.SETTLE)
+        time.sleep(browser_chrome.LASTS)
+        self.assertLess(took(('"Go on"', 'ok')), 2)
+        self.assertEqual(self.said.slow, '')
+        self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later: waited for
+
+    def test_an_address_that_also_answers_at_once_is_always_waited_for(self):
+        chrome, tab = browser_chrome.Chrome.__new__(browser_chrome.Chrome), browser_chrome.Tab('t', 's', 't1')
+        chrome.sessions, chrome.lasting, chrome.plain = {'s': tab}, set(), set()
+        asks = lambda i, url: chrome._event('s', 'Network.requestWillBeSent', {'type': 'Fetch', 'requestId': i, 'request': {'method': 'POST', 'url': url}})  # noqa: E731
+        asks('1', 'https://app.example/graphql?a'); chrome._event('s', 'Network.loadingFinished', {'requestId': '1'})
+        for i, url in (('2', 'https://app.example/graphql?b'), ('3', 'https://app.example/poll?b')):
+            asks(i, url)
+            tab.since_asked[i] = (time.monotonic() - browser_chrome.LASTS - 1, tab.since_asked[i][1])
+        chrome.kept_open(tab)
+        self.assertEqual(tab.asked, {'2', '3'})  # both of the run's last step: a file can be in the making
+        tab.resting = {'2', '3'}
+        chrome.kept_open(tab)
+        asks('4', 'https://app.example/graphql?c'); asks('5', 'https://app.example/poll?c')
+        self.assertEqual(tab.asked, {'2', '4'})
+
     def test_a_page_that_rests_later_is_waited_for_again(self):
         self.open('/rests-later')
         time.sleep(5)

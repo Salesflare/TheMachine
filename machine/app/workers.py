@@ -45,7 +45,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
+from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
 from machine import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -970,6 +970,7 @@ class WorkersApp:
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
             speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
+            fast_paths.told(self.store.connect)  # yesterday's quick ways to a draft, a line each
             event_counts.save(self.store.connect)  # the messages counted, for the next start's first list
 
     def thread_snooze_step(self,gmail=None):

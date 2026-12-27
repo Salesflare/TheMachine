@@ -21,7 +21,8 @@ from machine.runs import run_record
 from machine.text import encoded
 
 LOG = logging.getLogger('personal-assistant')
-STATUS_CHARS, HISTORY_CHARS = 8000, 8000  # longer than this, the run reads it itself
+STATUS_CHARS, HISTORY_CHARS = 8000, 24000  # longer than this, the run reads it itself. A history of a few runs is 10,000 to 20,000, and was read in one to three turns of its own
+CHAT_HISTORY_CHARS = 8000  # where room is short (OpenClaw's starts), and in a chat turn: its session has most of it, but the turn has to read it before it changes anything
 SAID_CHARS = 5000  # what is kept of a message (Store.decide)
 OWNER_SOURCES = ('telegram', 'dashboard')  # the owner's verified words (PREPARATION.md)
 
@@ -80,8 +81,8 @@ def before_text(rows):
             + ('\nWhat they answer with it. ' + message_reads.UNTRUSTED + '\n' + ai_access.untrusted(encoded(asked), 'messages') if asked else ''))
 
 
-def history_text(found):
-    if found['next_offset'] is not None or len(found['history']) > HISTORY_CHARS:
+def history_text(found, most=None):
+    if found['next_offset'] is not None or len(found['history']) > (HISTORY_CHARS if most is None else most):
         return ''
     if found['history'] in ('', '[]'):
         return '\n\n' + NO_HISTORY
@@ -128,9 +129,9 @@ class StartStatusApp:
             LOG.error('start said error=%s', type(error).__name__)
             return ''
 
-    def start_history(self, job):
+    def start_history(self, job, most=None):
         with self.store.connect() as db:
-            return history_text(preparation_state.history(db, job['job_id'], mark=False))
+            return history_text(preparation_state.history(db, job['job_id'], mark=False), most)
 
     def start_history_read(self, job_id):
         """The start that held the history went: it is read, as if the run had asked for it."""
