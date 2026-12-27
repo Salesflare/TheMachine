@@ -54,6 +54,17 @@ def decision(db, sid, now):
     return None
 
 
+def why_not(db, sid):
+    """For the log, once decision() said None: 'has_draft' (or is past needing one), 'special' (no ordinary to-do) or 'tried'."""
+    card = db.execute("""SELECT status,next_action,owner_step,handled_hint,dedupe_key,EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=s.id AND status='blocked')
+        OR EXISTS(SELECT 1 FROM first_look_ahead WHERE suggestion_id=s.id) OR EXISTS(SELECT 1 FROM follow_up_cards WHERE suggestion_id=s.id)
+        OR EXISTS(SELECT 1 FROM skill_clusters WHERE suggestion_id=s.id) OR EXISTS(SELECT 1 FROM ahead_holds WHERE suggestion_id=s.id) other
+        FROM suggestions s WHERE id=?""", (sid,)).fetchone()
+    if not card or card['status'] != todo_states.PENDING or card['next_action'] is not None:
+        return 'has_draft'
+    return 'special' if card['owner_step'] or card['handled_hint'] is not None or card['other'] or meeting_prep.is_briefing(card['dedupe_key']) else 'tried'
+
+
 def newest(db, sid):
     """The to-do's messages, newest first: [(event id, metadata)]."""
     return [(r['id'], json.loads(r['metadata'] or '{}')) for r in db.execute(

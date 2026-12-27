@@ -7,6 +7,8 @@ keep. Each writer to a kept store passes its value through here as it writes (`d
   Basic credential, the password in an address (`https://user:password@host`), the value next to a secret's name
   (`"password": …`, `api_key=…`, an `Authorization` or `Cookie` header), a command line's (`export DB_PASSWORD=…`,
   `--token …`, "with password …"), and what a password field was filled with;
+- what a browser step types that is only the digits of a code (4 to 8): OpenClaw's call doesn't say which field it is, so it is taken for
+  one, as in our own engine (machine/engine/tools/browser_record.py);
 - one-time codes: the code next to its name ("verification code", "2FA code", "Bestätigungscode", "code de
   vérification", "123456 is your … code", "your code is 123456"), in several languages;
 - temporary signed URLs: the value of a signature or token parameter (`X-Amz-Signature=`, `sig=`, `token=`, an
@@ -479,7 +481,17 @@ def _shapes(text):
 
 # Each pattern runs only on text that has one of its words (a plain `in`, much faster than the pattern): text with none
 # of them costs almost nothing.
+_TYPES_TEXT = re.compile(r'"kind"\s*:\s*"(?:type|fill)"')
+_TYPED_TEXT = re.compile(r'("(?:text|value)"\s*:\s*"?)\d(?:[ -]?\d){3,7}(?=["\s,}])')
+
+
+def _typed_text(part):
+    """The same as _typed in a call's id or a cut preview, which hold the call as text."""
+    return _TYPED_TEXT.sub(lambda m: m.group(1) + mark(CODE), part) if _TYPES_TEXT.search(part) else part
+
+
 _STEPS = (
+    (('"kind"',), _typed_text),
     (('',), _shapes),
     (('://',), lambda t: _URL_PASSWORD.sub(lambda m: m.group(1) + mark(SECRET) + m.group(3), t)),
     (('bearer', 'basic'), lambda t: _BEARER.sub(lambda m: m.group(1) + m.group(2) + mark(SECRET), t)),
@@ -543,6 +555,19 @@ def text(value):
 
 _FIELD_KEYS = ('type', 'name', 'field', 'label', 'autocomplete', 'inputType', 'id')
 _FILLED = ('value', 'text')  # what a password field was filled with (a browser step)
+_TYPES = {'type', 'fill'}  # the browser steps that type
+_DIGITS = re.compile(r'\d(?:[ -]?\d){3,7}')
+
+
+def _typed(step):
+    """A browser step that types, without what can be a one-time code; anything else as it is."""
+    if step.get('kind') == 'press' and re.fullmatch(r'\d', str(step.get('key') or '')):  # key by key
+        return {**step, 'key': mark(CODE)}
+    if step.get('kind') not in _TYPES:
+        return step
+    clean = lambda one: {k: mark(CODE) if k in _FILLED and type(v) in (str, int) and _DIGITS.fullmatch(str(v).strip()) else v for k, v in one.items()}
+    fields = step.get('fields')
+    return {**clean(step), **({'fields': [clean(f) if isinstance(f, dict) else f for f in fields]} if isinstance(fields, list) else {})}
 
 
 def scrub(value, key=None, depth=0):
@@ -563,6 +588,7 @@ def scrub(value, key=None, depth=0):
     if depth > 64:  # deeper than any tool's output: left as it is rather than walked without end
         return value
     if isinstance(value, dict):
+        value = _typed(value)
         password = any(isinstance(value.get(k), str) and _name(value[k]) in _STRICT_NAMES | {'onetimecode'} for k in _FIELD_KEYS)
         return {k: mark(SECRET) if password and k in _FILLED and isinstance(v, str) and v.strip() and not _PLACEHOLDER.fullmatch(v.strip())
                 else scrub(v, k, depth + 1) for k, v in value.items()}

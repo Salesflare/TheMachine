@@ -310,6 +310,20 @@ class ThroughTheService(unittest.TestCase):
         _, rows = self.journal('c2', clipped, None)
         self.assertNotIn('Tulp', json.dumps(rows[0], ensure_ascii=False))
 
+    def test_digits_a_browser_step_types_are_kept_as_a_code(self):
+        """The call has only a reference beside them, so nothing says it is a code; stored, they went on into the next start."""
+        steps = {'action': 'act', 'request': {'kind': 'batch', 'actions': [
+            {'kind': 'type', 'ref': 'e1', 'text': '482913'}, {'kind': 'press', 'key': '7'}, {'kind': 'press', 'key': 'Enter'},
+            {'kind': 'type', 'ref': 'e2', 'text': 'Room 4829 please'}, {'kind': 'wait', 'timeMs': 1500},
+            {'kind': 'fill', 'fields': [{'ref': 'e3', 'value': '482 913'}, {'ref': 'e4', 'value': 482913}, {'ref': 'e5', 'value': 'Ghent'}]}]}}
+        call = 'browser:' + json.dumps(steps)
+        _, rows = self.journal(call, steps, 'Done.')
+        self.assertIsNotNone(rows[0]['finished_at'])
+        self.assertNotRegex(rows[0]['call_id'] + rows[0]['params'], r'482 ?913')
+        kept = json.loads(rows[0]['params'])['request']['actions']
+        self.assertEqual([kept[0], kept[1]['key'], kept[2]['key'], kept[3]['text'], kept[4]['timeMs'], [f['value'] for f in kept[5]['fields']]],
+                         [{'kind': 'type', 'ref': 'e1', 'text': '[redacted:code]'}, '[redacted:code]', 'Enter', 'Room 4829 please', 1500, ['[redacted:code]'] * 2 + ['Ghent']])
+
     def test_off_keeps_them_as_before(self):
         self.t.store.config = {**getattr(self.t.store, 'config', {}), js.FLAG: False}
         _, rows = self.journal('c1', {'action': 'navigate', 'url': SIGNED[3][0]}, CODES[0][0])

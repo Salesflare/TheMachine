@@ -518,21 +518,23 @@ LANE = threading.local()
 
 
 @contextlib.contextmanager
-def preparing():
-    """Give a start one shared embedding budget, without changing explicit searches or background indexing."""
+def preparing(most=None):
+    """Give a start one shared embedding budget, without changing explicit searches or background indexing. most: seconds of a part that
+    has something else to go by; running out of so few says nothing of the server, so the others still ask it."""
     TURNS.coming()
-    before = getattr(LANE, 'preparation', None)
-    LANE.preparation = PREPARATION_WAIT
+    before = getattr(LANE, 'preparation', None), getattr(LANE, 'preparation_most', None)
+    LANE.preparation = PREPARATION_WAIT if most is None else min(most, PREPARATION_WAIT)
+    LANE.preparation_most = LANE.preparation
     try:
         yield
     finally:
-        LANE.preparation = before
+        LANE.preparation, LANE.preparation_most = before
 
 
 def preparing_took():
     """The seconds of this start's part (preparing) that went to waiting for vectors so far."""
     left = getattr(LANE, 'preparation', None)
-    return 0.0 if left is None else PREPARATION_WAIT - left
+    return 0.0 if left is None else LANE.preparation_most - left
 
 
 def preparation_vectors(settings, texts, timeout, foreground):
@@ -558,12 +560,12 @@ def preparation_vectors(settings, texts, timeout, foreground):
                 try:
                     raw += request(settings, group, room)
                 except EmbeddingError as error:
-                    if str(error) in PREPARATION_RETRY_LATER:
+                    if str(error) in PREPARATION_RETRY_LATER and not (str(error) == 'timeout' and LANE.preparation_most < PREPARATION_WAIT):
                         _PREPARATION_FAILURE = (key, time.monotonic() + PREPARATION_COOLDOWN)
                     raise
         return raw
     except EmbeddingError as error:
-        if str(error) == 'busy':  # even the queue took the remaining budget; give it time to drain
+        if str(error) == 'busy' and LANE.preparation_most >= PREPARATION_WAIT:  # even the queue took the remaining budget; give it time to drain
             _PREPARATION_FAILURE = (key, time.monotonic() + PREPARATION_COOLDOWN)
         raise
     finally:
