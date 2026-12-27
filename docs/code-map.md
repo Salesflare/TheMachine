@@ -232,6 +232,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     What has to be found in the owner's messages is work kept with the page (`machine/knowledge/page_work.py`): a run of our own engine of kind `page`, which only reads and hands over
     tables with `page_save` (`machine/engine/tools/pages.py`), one page at a time. `page_work.save` checks that each row's messages are there and that every number is in them. A
     sentence said meanwhile goes into that run (`runner.TOLD`), or begins it again where steering is off. It ends at `Kind.tokens`; what still waits is for Go on.
+    A new connector (`own_connector_writer`, off): `machine/app/connector_builds.py` starts a run of kind `connector` for a hosted Machine's agent and says how it stands. The run works in a copy
+    of the app (`machine/sources/connector_builds.py`: the copy, the new texts, putting it in place), with the tools of `machine/engine/tools/connector_files.py`: it reads that copy, changes only the
+    new connector's files, and has no shell; `connector_result` runs the checks itself and only then puts the files in the app. An answer to its question goes on in the same session.
     The Notes feature is gone: its rows stay in the database untouched (other kinds in `note_pages`, and the tables
     `note_pages.KEPT_SCHEMA` still makes), no code reads or writes them, and the full export still has them.
     Trips: the mail source reads a confirmation's schema.org reservations, JSON-LD or microdata (`machine/meetings/bookings.py`), into the message's sealed

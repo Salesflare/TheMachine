@@ -172,6 +172,17 @@ class Builds(test_own_loop.Base):
             old.engine.close()
             self.assertEqual(self.ended(said)['state'], 'done')
 
+    def test_an_engine_that_does_not_start_leaves_it_to_openclaw(self):
+        app = self.machine(FakeModel())
+        with mock.patch.object(app.own_loop().engine, 'start', side_effect=OSError), mock.patch('machine.app.preparation.node_bin', lambda config: '/bin/false'):
+            said = self.ask()
+            for _ in range(400):
+                if said['state'] != 'running':
+                    break
+                time.sleep(0.03)
+                said = app.action('connector_build_state', {'job': said['job']})
+        self.assertEqual((said['state'], self.there()), ('cannot', []))
+
     def test_off_or_without_our_engine_it_stays_with_openclaw(self):
         self.machine(FakeModel(), own_connector_writer=False)
         self.assertEqual(self.ask(), {'state': 'cannot'})

@@ -39,7 +39,7 @@ class ConnectorBuildsApp:
             ended = self.connector_step(job, build)
         if not ended:
             return {'job': job, 'state': 'running', 'step': build['state']}
-        return {'job': job, **ended, **({'files': builds.written(job)} if ended['state'] != 'question' else {})}
+        return {'job': job, **ended, **({'files': builds.written(job)} if ended['state'] in ('done', 'failed') else {})}
 
     def connector_step(self, job, build):
         """Carries it on. Returns how it ended, None while it goes on."""
@@ -67,7 +67,7 @@ class ConnectorBuildsApp:
                    'message': builds.message(job, locale_prefs.language_of(self.config))}
         loop = self.own_loop()
         if not loop or not loop.takes(request):
-            builds.ended(job, state='failed', error='Your AI can’t write a connector right now.', tests='')
+            builds.ended(job, state='cannot')  # also when our engine didn't start a moment ago: OpenClaw writes it
             return
         receipt = self.preparation_gateway(request)
         if receipt.get('status') == 'admitted':
