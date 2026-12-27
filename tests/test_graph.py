@@ -454,6 +454,28 @@ class Graph(unittest.TestCase):
             self.assertEqual(len(graph.detail(db, 'email:ann@client.com', graph.EVENTS_PER_NODE)['event_ids']), 40)
         self.assertIn('Ann Example', self.app.graph_lines(card['id']))
 
+    def test_a_record_reads_its_latest_messages_and_no_further(self):
+        """What happened, newest first, then what is to come, soonest first; for an organization each message once, on whoever it is."""
+        at = lambda days: (NOW + dt.timedelta(days=days)).isoformat()
+        with self.store.connect() as db:
+            for who in ('a', 'b'):
+                db.execute("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,'org:rowan.example','member',1)", (who,))
+            on = [('a', 1, -9, 1), ('b', 1, -9, 0), ('a', 2, -3, 1), ('b', 3, -1, 0), ('a', 4, 5, 0), ('b', 5, 2, 0), ('other', 6, -2, 0)]
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)', [(who, event, at(days), probable) for who, event, days, probable in on])
+            org = lambda limit: graph.latest_events(db, 'org:rowan.example', 'org', limit)
+            self.assertEqual(org(12), [(3, False), (2, True), (1, False), (5, False), (4, False)])
+            self.assertEqual([org(2), org(4)[3:], org(0)], [[(3, False), (2, True)], [(5, False)], []])
+            self.assertEqual(graph.latest_events(db, 'a', 'person', 12), [(2, True), (1, True), (4, False)])
+            read = []
+            for more in (0, 3000):
+                db.executemany("INSERT INTO graph_events(node_id,event_id,at) VALUES('a',?,?)", [(100 + n, at(-20 - n)) for n in range(more)])
+                steps = []
+                db.set_progress_handler(lambda: steps.append(1), 1)
+                org(3)
+                db.set_progress_handler(None, 0)
+                read.append(len(steps))
+            self.assertLess(read[1], read[0] + 200, 'years of messages are not read for the last few')
+
     def test_annotated_decisions_do_not_teach_graph(self):
         self.add(mail(3, 'Ann Example <ann@client.com>', 'sam@acme.com'))
         first = self.ids(self.sources())[0]
