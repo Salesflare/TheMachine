@@ -110,20 +110,20 @@ AMOUNT = re.compile(r'[$€£¥₩₽₹]\s?\d|\d\s?[$€£¥₩₽₹]|\b[A-Z]{
 SENTENCE = re.compile(r'(?<=[.!?。！？])\s+|(?<=[。！？])')
 
 
-def later(text):
-    """What a long message says after its first SNIPPET_CHARS with a day, a date, a time of day or else an amount in it, in its own
+def later(text, start_at=SNIPPET_CHARS):
+    """What a long message says after its first start_at characters (what is shown of it anyway) with a day, a date, a time of day or else an amount in it, in its own
     order and at most LATER_CHARS: a school's newsletter that moves the swimming to Thursday says so in its fourth paragraph.
     By code, in every language said_dates reads; '' for a message with nothing of the kind."""
     text = quoted(text, len(str(text or '')) + 1)[3:-3]
-    if len(text) <= SNIPPET_CHARS:
+    if len(text) <= start_at:
         return ''
     dated, priced, at = [], [], 0
     for part in SENTENCE.split(text):
         start = text.index(part, at)
         at = start + len(part)
-        if at <= SNIPPET_CHARS - 1:
+        if at <= start_at - 1:
             continue
-        cut = max(0, SNIPPET_CHARS - 1 - start)  # the prompt has it up to here
+        cut = max(0, start_at - 1 - start)  # the prompt has it up to here
         found = next((m for one in (DAY, said_dates.DATE, said_dates.CJK, said_dates.ISO, said_dates.TIME) if (m := one.search(part, cut))), None)
         shown = found or AMOUNT.search(part, cut)
         if shown:

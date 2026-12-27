@@ -218,7 +218,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   A review that marks a to-do done on a message, while it says that to-do covers the message or put the message on it, is asked once; said again, the mark comes off.
   A review that gives a message no to-do because an open one covers it is asked once more when that one is about someone else, or, in our own engine, lacks an amount, date, time or number the message gives (`review_who_next`, on).
 - **A first pass sets the clear ones aside.** It reads the first 400 characters of each, and of a long one also what it says further on
-  with a day, a time or an amount in it (at most 400 more, picked by code). While they wait, those automated signals are sorted in batches of 40 by
+  with a day, a time or an amount in it (at most 400 more, picked by code); a review's title line for bulk mail (its first 200 characters) carries the same. While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
   new signals. What clearly needs nothing (a newsletter, marketing, a digest, a social network's activity, a routine

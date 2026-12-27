@@ -248,6 +248,8 @@ class Reply(unittest.TestCase):
         self.assertLessEqual(len(more), first_pass.LATER_CHARS)
         self.assertIn('closes on Friday', more)
         self.assertNotIn('>>>', more)
+        early = 'Hello all. ' * 25 + 'The form is due on Friday. ' + 'More news. ' * 20  # after 200 characters, before 400
+        self.assertEqual((first_pass.later(early), first_pass.later(early, 200)), ('', 'The form is due on Friday.'))
         words = first_pass.later('word ' * 400 + 'and on Tuesday ' + 'word ' * 400)  # no sentences: the part around the day
         self.assertIn('Tuesday', words)
         self.assertLessEqual(len(words), first_pass.PART_CHARS)
