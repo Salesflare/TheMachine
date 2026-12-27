@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
-import {callAfter,settled} from './page-calls.mjs';
+import {callAfter,quiet,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // First-use tips (firstTip): one quiet line under the buttons of the to-do it is about, one at a time. The ready draft's
@@ -30,7 +30,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 // SHOT_DIR=<folder>: the answer form and the sent reply at 390 and 1440, light and dark
 const shot=async(page,name)=>{if(!process.env.SHOT_DIR)return;const was=page.viewportSize();
- for(const colorScheme of ['light','dark'])for(const width of [390,1440]){await page.emulateMedia({colorScheme});await page.setViewportSize({width,height:844});await page.waitForTimeout(400);await page.screenshot({path:`${process.env.SHOT_DIR}/${name}-${width}-${colorScheme}.png`})}
+ for(const colorScheme of ['light','dark'])for(const width of [390,1440]){await page.emulateMedia({colorScheme});await page.setViewportSize({width,height:844});await quiet(page);await page.screenshot({path:`${process.env.SHOT_DIR}/${name}-${width}-${colorScheme}.png`})}
  await page.emulateMedia({colorScheme:null});await page.setViewportSize(was)};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
