@@ -6,7 +6,6 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
-import os
 import re
 import shutil
 import sqlite3
@@ -15,20 +14,16 @@ import threading
 import time
 from pathlib import Path
 
-from machine import openclaw_cli, openclaw_off
+from machine import openclaw_cli, openclaw_off, own_address
 from machine.credentials import openclaw_side, tool_sign_in
 from machine.engine.tools.mcp_client import SignIn, Trouble
+from machine.own_address import state, variables  # noqa: F401 - variables: mcp.py asks for it here
 from machine.sources import live_lookup
 
 LAYER = 3
 FRESH = 60        # seconds a key must still be good for
 RENEW = 600       # seconds between two tries to have a sign-in renewed
-_VARIABLE = re.compile(r'\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}')
 _tried, _lock = {}, threading.Lock()
-
-
-def state():
-    return Path(os.environ.get('OPENCLAW_STATE_DIR', '').strip() or Path.home() / '.openclaw').expanduser()
 
 
 def fragment(text, usual, most=None):
@@ -58,7 +53,7 @@ def servers(config):
     machine/app/tool_servers.py `configured` has them."""
     taken, found, all_ = set(), {}, settings(config, 'mcp', 'servers')
     for name, given in all_.items() if isinstance(all_, dict) else ():
-        if not isinstance(given, dict) or given.get('enabled', True) is False or live_lookup.needless(config, given):
+        if not isinstance(given, dict) or given.get('enabled', True) is False or live_lookup.needless(config, given, name):
             continue
         found[numbered(fragment(name, 'mcp', 30), taken, 30)] = (name, given)
     return found
@@ -104,18 +99,7 @@ def filled(value, variables):
         if not found and match[2] is None:
             raise Trouble(f'Its settings name {match[1]}, which is not set on this computer.')
         return found or match[2]
-    return _VARIABLE.sub(one, value)
-
-
-def variables():
-    """What ${NAME} may stand for: this program's environment, then OpenClaw's own .env."""
-    found = {}
-    with contextlib.suppress(OSError):
-        for line in (state() / '.env').read_text(encoding='utf-8').splitlines():
-            name, equals, value = line.strip().removeprefix('export ').partition('=')
-            if equals and not name.startswith('#'):
-                found[name.strip()] = value.strip().strip('"\'')
-    return {**found, **os.environ}
+    return own_address.VARIABLE.sub(one, value)
 
 
 # --- sign-ins ------------------------------------------------------------------------------------------------------------

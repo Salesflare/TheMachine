@@ -15,10 +15,11 @@ import datetime as dt
 import logging
 
 import i18n
-from machine.routines import opportunities
+from machine.routines import defaults, discoveries, opportunities
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine.owner_error import OwnerError
+import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 KEY = 'dots'
@@ -51,10 +52,16 @@ class ConnectDots(routine_templates.Template):
         test = routines.is_test(run)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            opportunities.ensure(db)
+            discoveries.ensure(db)
+            left = None if test else defaults.week_left(db, timeutil.clock())
+            if left == 0:
+                routines.report(db, run['id'], nothing=True, why=i18n.t('Enough new to-dos for this week'), stamp=self.routines_stamp())
+                return
             run_id = opportunities.begin(db)
         words = self.routine_words(run) if key == 'revisit' else ''
         wish = words if words and not routine_templates.is_own(key, words) else ''
-        titles, error = self.opportunity_pass(run_id, dry=test, revisit=key == 'revisit', wish=wish)
+        titles, error = self.opportunity_pass(run_id, dry=test, revisit=key == 'revisit', wish=wish, most=left)
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

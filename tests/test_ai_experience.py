@@ -316,21 +316,13 @@ class Experience(Base):
             page = a.activity_log.page(db, self.app.config, kind='ai')['items']
         self.assertIn('Asked why no to-do', [x['what'] for x in page])
 
-    def test_a_todo_prepared_ahead_is_not_there(self):
+    def test_a_todo_held_for_later_is_there_as_on_the_dashboard(self):
         with self.db() as db:
             db.execute("UPDATE suggestions SET deliver_after='2999-01-01T00:00:00+00:00' WHERE id=?", (self.card,))
         token = self.joined(messages=True)
-        self.assertNotIn(self.card, [t['id'] for t in self.tool(token, 'list_todos')[1]['todos']])
+        self.assertIn(self.card, [t['id'] for t in self.tool(token, 'list_todos')[1]['todos']])
         for args in ({}, {'history': True}):
-            self.assertEqual(self.tool(token, 'get_todo', id=self.card, **args), (True, 'No such to-do here'))
-        item, = self.tool(token, 'why_not', id=self.ids['q1'])[1]['messages']
-        self.assertNotIn('todos', item)
-        self.assertNotIn(self.card, json.dumps(item))
-        self.assertNotIn('Send Robin', json.dumps(item))
-        self.assertEqual(item['answer'], 'No finished review has read it yet.')
-        with self.db() as db:  # its time came: there again
-            db.execute("UPDATE suggestions SET deliver_after='2000-01-01T00:00:00+00:00' WHERE id=?", (self.card,))
-        self.assertFalse(self.tool(token, 'get_todo', id=self.card)[0])
+            self.assertFalse(self.tool(token, 'get_todo', id=self.card, **args)[0])
         self.assertEqual(self.tool(token, 'why_not', id=self.ids['q1'])[1]['messages'][0]['todos'][0]['id'], self.card)
 
     def test_why_not_keeps_its_not_made_lines_on_a_busy_message(self):

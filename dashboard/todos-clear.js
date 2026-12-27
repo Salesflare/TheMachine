@@ -1,6 +1,6 @@
 // Go through (For you): one to-do at a time with its whole draft and the card's own actions.
 // Send posts the send dialog's confirm (sendConfirmed) for the revision on screen only. Header pace: machine/todos/clear_pace.py.
-const crDraft=s=>taskActions(s).find(a=>DRAFT_KINDS.includes(a.kind)&&!['handoff','email_demo'].includes(a.kind)&&!sendBusy(a.state||s.action_status)&&!(a.kind==='finish'&&(a.state||s.action_status)?.status==='done')&&!docMade(s,a));
+const crDraft=s=>taskActions(s).find(a=>DRAFT_KINDS.includes(a.kind)&&!['handoff','email_demo'].includes(a.kind)&&!sendBusy(a.state||s.action_status)&&!(a.kind==='finish'&&(a.state||s.action_status)?.status==='done')&&!docMade(s,a)&&!(a.kind==='calendar'&&calGoing(s)));
 // 'send', 'dialog' (the send dialog decides), 'do', 'look' (no tap goes: a step or question of the owner's, a
 // handoff, a stuck run; read it, answer or ask for changes, mark it done or snooze it), or '' (not in the run: while it
 // is being prepared, it joins once its result is ready, todos-clear-live.js crTick)

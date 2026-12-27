@@ -253,6 +253,10 @@ names `routine`: with web search, web pages, `gh` or `git` commands that only re
 `own_loop` (off) lets The Machine's own engine do the work instead of OpenClaw, only with a provider that passed a check with
 real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its date), or a trial on your own Machine.
 
+On a self-hosted Machine where it is the default (`own_loop_first`), a kind of work that fails twice in a row there goes to OpenClaw
+for a day or until the next version (`machine/engine/steps_back.py`): Do it and its chat, reviews with tools, routines, the profile and
+Find my skills. A limit, an ended sign-in, no internet and a Stop don't count. Settings, Model says so.
+
 **In our engine**
 - Included AI
 - Models on Azure (OpenAI's Responses format)
@@ -261,8 +265,9 @@ real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its d
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
-- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
-- OpenRouter: `nvidia/nemotron-3-ultra`
+- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-helium` and `gemini-helium`
+- OpenRouter: `anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.6`, `deepseek/deepseek-v4.1-flash`, `google/gemini-3.8-flash`, `mistralai/mistral-5-flash`, `moonshotai/kimi-k3.2-flash`, `openai/gpt-6-luna`, `openai/gpt-6.1-terra`, `openai/gpt-6.2-sol`, `qwen/qwen4-35b-a3b`, `x-ai/grok-4.7`, `z-ai/glm-5.3-flash` and `nvidia/nemotron-3-ultra`. With little credit left, OpenRouter refuses
+  a call by the longest answer it could give, not by the one it gives: add credit when it says that your usage limit is reached
 
 **In our engine once it passed a trial on your Machine**
 - OpenAI with an API key
@@ -284,9 +289,14 @@ place that is left, with its reason, and a test keeps it complete. Once a day th
 used the day before: `openclaw use day=2026-12-25 total=0`.
 
 **The trial** (`machine/engine/trial.py`) runs when you type `assistant openclaw off`, `lean` or `unused`, and for a model you choose while OpenClaw is
-off. With OpenClaw on and `own_loop` too, a Claude plan does it by itself, a minute after a start. It asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
+off. With OpenClaw on, it runs by itself where our engine is the default of a self-hosted Machine ([`own_loop_first`](configuration.md)): once for each model your work runs on that
+isn’t on the list above, while nobody uses The Machine and not at night. A model that failed gets one more try, with the next release or, when the provider was busy or slow, a day later. A key that is refused or at
+its limit costs nothing and is asked again an hour later, then daily. Until it passed, OpenClaw does the work. Settings, Model says what will be tested, when it was and how it went. On a hosted Machine only a Claude plan does it by itself, a minute after a start. The trial asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
 model that would be shown pictures (OpenAI's, Claude, and any that `openclaw.json` lists with image input) is shown two of one color each. OpenAI's own address and a Claude plan are asked to look
-on the web once; without that, the trial still passes. With a key it costs a few cents at most. The result is kept per model and address in
+on the web once; without that, the trial still passes. It takes about 1,500 tokens in and 250 out: under a cent on most models, about 3 cents at GPT-6 Astra's price (tokens measured on 2026-12-27 on five small models through OpenRouter). The look on the web and, on an
+address of your own, the long text below come on top. A trial that runs by itself costs at most $0.10 by its own estimate (`machine/engine/trial_price.py`): it leaves out the look on
+the web on GPT-6 Astra and others as dear, and halves the long text until it fits. The price is the one in OpenRouter's list or the model's `cost` in `openclaw.json`; one nobody says counts as $10 and $50 per million
+tokens. Settings, Model says what wasn't tested, with a button that runs the whole trial without that limit. The result is kept per model and address in
 `engine-trials.json` next to the database, without the key or the address.
 
 On an address of your own, two more things count, as many such servers drop the start of a long text without saying so:
@@ -300,7 +310,8 @@ On an address of your own, two more things count, as many such servers drop the 
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
-calls on your plan, with made-up messages; one of them looks on the web. `--pictures` adds five calls with made-up pictures.
+calls on your plan, with made-up messages; one of them looks on the web. `--pictures` adds five calls with made-up pictures, `--deep` a long
+answer, one that is cut off, a model that isn’t there and a wrong key, and `--limit` a real limit.
 
 Pictures you add to a chat, or that a run opens, are shown to the model on your ChatGPT plan too, except by its small Spark models,
 which read words only. A picture over 3.7 MB or 8,000 pixels wide or high is made smaller first, on your computer. One that

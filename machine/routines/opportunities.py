@@ -558,7 +558,7 @@ def past_timing(text, current):
 
 def all_dates_over(text, current):
     """Every day the text names is already over: the show it rests on is over, the deadline gone."""
-    named = [d for d in (_nearest(m, day, current) for kind, m, day in dates_in(text) if kind == 'md') if d]
+    named = [d for d in (_nearest(*given[1:], current) for given in dates_in(text) if given[0] == 'md') if d]  # a weekday gives no date
     return bool(named) and max(named) < current.date()
 
 
@@ -681,12 +681,12 @@ def check(p, allowed, number, found, todos, earlier, current, dropped, one_perso
     return {'title': title, 'why': why, 'work': work, 'event_ids': ids[:8], 'threads': sorted(keys), 'value': p['value']}
 
 
-def keep(made):
-    """Value 3 first, then one that moves a goal of its area forward (aim), then the candidate order; at most CAP,
-    value 2 only while fewer than LOW are kept."""
+def keep(made, most=None):
+    """Value 3 first, then one that moves a goal of its area forward (aim), then the candidate order; at most CAP (most:
+    fewer, what defaults.week_left leaves), value 2 only while fewer than LOW are kept."""
     out = []
     for p in sorted(made, key=lambda p: (-p['value'], -p.get('aim', 0), p['rank'])):
-        if len(out) < CAP and (p['value'] >= 3 or len(out) < LOW):
+        if len(out) < (CAP if most is None else min(CAP, most)) and (p['value'] >= 3 or len(out) < LOW):
             out.append(p)
     return out
 
@@ -700,7 +700,7 @@ def aimed(p, aims):
     return int(any(len(said & set(terms(g))) >= 2 for g in aims or ()))
 
 
-def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False, goals=None):
+def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False, goals=None, most=None):
     """(proposals to make, threads read). connect(): a store connection; ask(prompt) -> the model's answer. No connection
     is held while the model works. dry (a routine's test run): the groups judged are not kept as asked, so a real run
     still judges them. goals: {area: [its confirmed goals]} (machine/routines/goals.py), only to order what was proposed (aimed)."""
@@ -749,7 +749,7 @@ def run_pass(connect, accounts, current, ask, language='English', dropped=None, 
         db.execute('BEGIN IMMEDIATE')
         mark_asked(db, [] if dry else new_asked, current)
         db.commit()
-    return keep(made), sum(len(ts) for ts in found.values())
+    return keep(made, most), sum(len(ts) for ts in found.values())
 
 
 def mark_asked(db, keys, current):

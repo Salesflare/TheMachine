@@ -48,6 +48,7 @@ LAZY = {
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),
     'docwrite': ('todos-send-doc.js',),
+    'calsteps': ('todos-cal-steps.css', 'todos-cal-steps.js'),  # several calendar changes on one to-do
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (machine/sending/file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
     'aitools': ('settings-ai-tools.css', 'settings-ai-tools.js'),  # the coding tools' fold in Settings, Apps; not in 'settings', which is at its budget
@@ -152,6 +153,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'support': ('settings-support.js',),  # Support access: Settings, Security and Report a bug, loaded with either (lazyPeer)
+    'modeltrials': ('settings-model-trials.js',),  # a model of the owner's that none of us checked: tested or not yet
     'modelacts': ('settings-model-actions.js',),  # Use a reset and the training line's Done, on their press
     'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'acctsec': ('settings-account-security.css', 'settings-account-security.js'),  # Settings, Account's address, friends, sign-in and data rows; not in 'settings', which is at its budget
@@ -166,6 +168,7 @@ LAZY = {
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
+    'trips': ('todos-trips.css', 'todos-trips.js'),  # a trip ahead, one line over the to-dos: only fetched while there is one
     'msshare': ('todos-milestone-share.css', 'todos-milestone-share.js'),
     'tally': ('todos-tally.css', 'todos-tally.js'),  # the counters on top of To-dos
     'extras': ('todos-extras.css', 'todos-extras.js'),  # more than three extras over the to-dos: one row that names them
@@ -237,10 +240,11 @@ LAZY_WITH = {
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
+    'calsteps': ('compose',),  # calAsk: only sendOpen runs it
     'teamline': ('compose',),  # only the send dialog's editSend runs it
     'mention': ('compose',),  # only the send dialog's editSend and sendOpen run it
     'convpeople': ('msgview', 'compose'),

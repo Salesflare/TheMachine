@@ -20,7 +20,8 @@ connection on the page has that name. A connection that matches nobody is left a
 kept as their facts (enrichment.person_facts, source linkedin, their own words), so their page and the Graph show it
 with its date, and since when they are connected (linkedin_since). A new title or company is a line on their page (crm
 record_changes, field job: "Now Head of Sales at Acme, was Sales Lead at Beta"), only when their headline itself
-changed: reading the same headline in a new way is no news."""
+changed: reading the same headline in a new way is no news, and neither is the first title or company LinkedIn shows for
+them, whatever an older record (a contact, the CRM) said."""
 from __future__ import annotations
 
 import datetime as dt
@@ -236,22 +237,16 @@ def match(found, raw, twins=1):
 def apply(db, found, node, raw, title, company, current):
     """Keeps what LinkedIn shows on this person (their own words, STATED) and, when their title or company moved on, a
     line on their page. Returns (facts changed, changes noted)."""
-    group = found['nodes'].get(node) or [node]
-    had = enrichment.people_facts(db, ('title', 'company', 'headline'), group)
+    had = enrichment.people_facts(db, ('title', 'company', 'headline'), [node])
     mine = {f: v[0] for f, v in (had.get(node) or {}).items() if v[2] == 'linkedin'}
-    had = {i: {f: v for f, v in facts.items() if f != 'headline'} for i, facts in had.items()}
     noted = 0
     same = mine.get('headline') is not None and mine['headline'] == enrichment.clean_fact('headline', raw.get('headline') or '')
-    if (title or company) and not same:  # the same headline read anew (better parsing) is no change of job
+    # The same headline read anew (better parsing) is no change of job. Nor is the first one LinkedIn shows: another
+    # company than an old contact or the CRM has says nothing about when they moved.
+    if (title or company) and not same and (mine.get('title') or mine.get('company')):
         new = {'title': title, 'company': company}
-        if mine.get('title') or mine.get('company'):  # LinkedIn showed them before: any change of their own title or company
-            old = {'title': mine.get('title'), 'company': mine.get('company')}
-            moved = bool(title and folded(old['title']) != folded(title) or company and folded(old['company']) != folded(company))
-        else:  # first seen here: only another company than the Graph has, never a differently worded title
-            best = enrichment.best_facts([had[i] for i in group if i in had])
-            org = db.execute("SELECT o.name FROM graph_nodes p JOIN graph_nodes o ON o.id=json_extract(p.info,'$.org') WHERE p.id=?", (node,)).fetchone()
-            old = {'title': (best.get('title') or (None,))[0], 'company': (best.get('company') or (None,))[0] or (org[0] if org else None)}
-            moved = bool(company and old['company'] and not same_company(company, old['company']))
+        old = {'title': mine.get('title'), 'company': mine.get('company')}
+        moved = bool(title and folded(old['title']) != folded(title) or company and folded(old['company']) != folded(company))
         if moved:  # the same line LeadDelta's connections write (crm.job_change), never twice for one move
             noted = int(crm.job_change(db, node, {k: v for k, v in old.items() if v}, {k: v for k, v in new.items() if v}, 'LinkedIn', current))
     offer = {'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',

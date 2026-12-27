@@ -3,7 +3,7 @@ title: Calendar
 area: calendar
 summary: The week ahead in one place: meetings, to-dos that are due, snoozed to-dos and promises.
 covers: tab:calendar
-code: dashboard.html, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
 order: 1
 ---
 ## What it shows
@@ -54,12 +54,23 @@ The trip shows as one band across its days. Open it for each booking in time ord
 
 Tickets for a concert, a match, a festival or a conference make an event, one per event, with where it is, the booking code, seat and number of tickets. A second order for the same event goes on the same one. An event booked on your work mailbox is Work, otherwise it's Personal. Tickets for something during a trip go on the trip instead.
 
-For a trip still ahead, your Machine says what is missing, like **No place to stay booked for 2 nights**, or nothing booked from the airport to your hotel. Those lines are muted and tagged **No booking**. A trip with no stays at all says nothing about nights.
+For a trip still ahead, your Machine says what is missing, like **No place to stay booked for 2 nights**, or nothing booked from the airport to your hotel. Those lines are muted and tagged **No booking**. A trip with no stays at all only says **No stay found in your mail** on its page, as you may be staying with friends.
 
 - Each line says who the booking came from, like **From Example Tickets**, and opens that mail.
 - If a to-do came from the mail, like paying for the tickets, **Open the to-do** shows it.
 - A changed booking updates its line, and a canceled one goes. When every booking is canceled, the trip or event goes too.
+- A refund that is late has its own to-do. When it names the booking code of something on the trip, **Open the to-do** is on that line.
 - A booking for someone else, like a colleague's flight sent on to you, stays off your trips.
+
+### Your next trip above your to-dos
+
+From a week before a trip until it ends, one line above your to-dos shows it: its dates, then tomorrow's or today's flight, train, bus or ferry with its time and seat. When a mail changes a time, the line says the new and the old one for two days.
+
+If some nights have a stay and others don't, the line comes two weeks ahead and counts them, like **1 night without a stay**. The Calendar's band shows that count too.
+
+Tap the line to open the trip. **×** hides it for that trip, on all your devices. It isn't a to-do and never sends a notification. On a Machine you run yourself, `trip_line` in `config.json` turns it on.
+
+### How bookings are read
 
 Most confirmations carry their details in a form your Machine reads without AI. For one that doesn't, like a forwarded mail or a small booking site, your [model](model.md) reads the mail in the background, a few at a time, and waits while you're near your usage limit. Booking mail from the year of [history](history.md) your Machine keeps is read in the background once that history is in.
 

@@ -29,6 +29,9 @@ const PHONE=[{id:'phone',service:'android',transport:'app-feed',app:'The Machine
 const DIGEST={kind:'evening',at:iso(16*60),counts:{work:{done:12,open:3},personal:{done:1,open:2}}};
 const REPEAT={key:'k1',title:'Send the team the weekly numbers',rule:{every:'week',days:[0]},anchor:'2026-10-26'};
 const JUST=()=>[{...card(300),title:'Send the visa form',status:'completed',closed_at:iso(20),decided_at:iso(20),done_report:iso(20)},...base().suggestions];
+export const TRIPS=[{id:'note:7',name:'Lisbon',area:'work',starts:'2026-10-29',ends:'2026-11-01',nights:1,rides:[{type:'flight',at:'2026-10-29T07:10',to:'Lisbon',seat:'12A'}]},
+ {id:'note:8',name:'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch and the islands',area:'personal',starts:'2026-11-02',ends:'2026-11-08',nights:0,rides:[{type:'train',at:'2026-11-02T10:40',to:'Holyhead',was:'2026-11-02T09:15'}]},
+ {id:'note:9',name:'Porto',area:'personal',starts:'2026-11-10',ends:'2026-11-12',nights:2,rides:[]}];
 const LIMIT={window:'week',until:UNTIL,name:'ChatGPT'},RESET={window:'week',used:92,until:UNTIL,name:'ChatGPT',resets:2,reached:false};
 const DIG={runs:[],first_dig:{days:7,total:132,read:60,todos:0,unit:'email',pace:6}};
 const SENDING=[{board:'Partner listings',group:'board:1',batch:'b1',going:true,done:2,total:8,sent:2,held:0,stopped:0}];
@@ -90,6 +93,8 @@ export const STATES={
  'turn on a routine':{is:{routine_offer:{key:'newsletters',n:14,what:'Design Weekly, Trade News'}},has:['head','repeat-offer']},
  'an unsent email':{run:"ktList=[{k:'new|noor@example.com|',id:'',to:'noor@example.com',name:'Noor Haddad',at:Date.now(),by:'',v:{s:'Floor plan',b:'Hi Noor'},o:[]}];render()",off:'ktList=[];render()',has:['head','kept-rows']},
  'resets left':{is:{reset_nudge:RESET},has:['head','reset-nudge']},
+ 'a trip ahead':{is:{trips:TRIPS.slice(0,1)},has:['head','trip-lines']},
+ 'three trips, a long name':{is:{trips:TRIPS},has:['head','trip-lines']},
  'just done':{is:{suggestions:JUST()},has:['head','section-just-done']},
  'work only':{run:"scopeSet('work')",off:"scopeSet('all')",has:['head','scope-note']},
  digest:{is:{digest_row:DIGEST},has:['head','ad-entry']},
@@ -103,8 +108,8 @@ export const STATES={
  'a notice and the setup guide':{with:1,is:{connectors:SIGNED_OUT,setup_card:SETUP},has:['needs-you','head','setup-card']},
  'checking, with a notice':{with:1,is:{connectors:SIGNED_OUT,check:{...base().check,reviewing:true,waiting:12}},has:['needs-you','head']},
  'hello, the setup guide and the first look':{with:1,is:{greeting:{name:'Alex',line:{person:'Sam',since:iso(9*1440),card:id('a',3)}},done_tally:tally(0,0,0),setup_card:SETUP,first_look_done:{at:iso(30),todos:3,kinds:{email:120,meeting:8}}},has:['head','setup-card','first-look-note']},
- 'as full as it gets':{with:1,is:{model_pause:LIMIT,fixed:FIXED,connectors:SIGNED_OUT,setup_card:{...SETUP,calendar:true,since:iso(5*1440)},done_milestone:{count:1000},recurring_offer:REPEAT,reset_nudge:{...RESET,reached:true},suggestions:JUST(),digest_row:DIGEST,follow_up_progress:SENDING},
-  has:['limit-banner','fixed-notice','needs-you','head','xr-row','fu-sending']},
+ 'as full as it gets':{with:1,is:{model_pause:LIMIT,fixed:FIXED,connectors:SIGNED_OUT,setup_card:{...SETUP,calendar:true,since:iso(5*1440)},done_milestone:{count:1000},recurring_offer:REPEAT,reset_nudge:{...RESET,reached:true},trips:TRIPS,suggestions:JUST(),digest_row:DIGEST,follow_up_progress:SENDING},
+  has:['limit-banner','fixed-notice','needs-you','head','xr-row','trip-lines','fu-sending']},
  'every extra, in the row':extras('',[]),
  ...Object.fromEntries(Object.entries(EXTRA_BLOCKS).map(([k,b])=>[`the row with ${b} open`,extras(k,[b])])),
  'every extra, all shown':extras('all',Object.values(EXTRA_BLOCKS)),

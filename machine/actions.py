@@ -156,6 +156,7 @@ OWNER_ACTIONS = {
     'telegram_own',
     'tip_done',
     'tool_sign_in',
+    'trip_line_hide',
     'try_answer',
     'try_setting',
     'undo_merge',
@@ -284,6 +285,7 @@ CHAT_ACTIONS = {
     'chat_model_set',
     'chat_stop',
     'chat_upload',
+    'model_trial',  # Settings, Model: the whole trial of a model none of us checked (machine/quiet_trial.py)
 }
 OWNER_ACTIONS |= CHAT_ACTIONS
 # Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
@@ -771,6 +773,7 @@ DASHBOARD_ACTIONS = frozenset({
     'tip_done',
     'todo_ready',
     'tool_sign_in',
+    'trip_line_hide',
     'try_answer',
     'try_setting',
     'undo_merge',

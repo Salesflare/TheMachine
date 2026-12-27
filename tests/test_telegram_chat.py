@@ -201,6 +201,18 @@ class Chat(own.Own):
             self.until(lambda: not self.app.__dict__.get('_telegram_chatting'))
         self.assertEqual([p['text'] for p in self.sent('sendMessage')[before:]], ['Nothing today.'])
 
+    def test_a_message_from_before_an_update_is_still_answered(self):
+        """The table as an earlier version made it, with a message that version didn't get to."""
+        with self.store.connect() as db:
+            db.execute('DROP TABLE telegram_said')
+            db.execute('CREATE TABLE telegram_said(id TEXT PRIMARY KEY,owner_wrote TEXT NOT NULL,machine_wrote TEXT,suggestion_id TEXT,at TEXT NOT NULL)')
+            db.execute('INSERT INTO telegram_said(id,owner_wrote,at) VALUES(?,?,?)', ('67890-90', json.dumps({'text': 'What is new?', 'given': []}), telegram_said._ago(hours=2)))
+            telegram_said.ensure(db)
+        before = len(self.sent('sendMessage'))
+        chat.resume(self.app)
+        self.until(lambda: not self.app.__dict__.get('_telegram_chatting'))
+        self.assertEqual([p['text'] for p in self.sent('sendMessage')[before:]], ['Nothing today.'])
+
     def test_an_answer_telegram_may_have_got_is_not_sent_again(self):
         for error, times in ((bot.NotReached('no way there'), 3), (OSError('cut off'), 1), (bot.Refused(429, 'slow', 0), 3)):
             with mock.patch.object(bot, 'deliver', side_effect=error) as sent:

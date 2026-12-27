@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 
+from machine import feature_flags
+
 LAYER = 3
 
 WHO = ('You are the owner’s own assistant, working on one to-do of theirs in the background. Nobody is watching while you work: do it, '
@@ -148,11 +150,13 @@ NAMED = ('batch_review',)  # and so does a one-shot call for this
 
 def on(config, name, purpose=None):
     """Whether this kind runs here while `own_loop` is on: those `own_loop_kinds` names, or without that setting the ones in
-    USUAL. A one-shot call can also be named by what it is for, and a purpose in NAMED has to be. A name nobody knows, or
+    USUAL, and all of them where our engine is the default (feature_flags.ours_by_default). A one-shot call can also be named by what it is for, and a purpose in NAMED has to be. A name nobody knows, or
     something that isn't a list, switches nothing on."""
     if name in ALWAYS:
         return True
     only = (config or {}).get('own_loop_kinds')
+    if only is None and feature_flags.ours_by_default(config):
+        return name in KINDS
     if only is None:
         return name in USUAL and purpose not in NAMED
     return isinstance(only, list) and (purpose in only and purpose is not None and purpose not in KINDS or name in only and purpose not in NAMED)

@@ -18,6 +18,15 @@
   // Silent frames still sent after the reply goes quiet (a second): a pause inside a reply arrives as the pause it is,
   // so the watch's buffer only runs dry when the link is late, and then grows
   const SILENCE_TAIL_FRAMES = 25;
+  // A frame no louder than this (-60 dB) is silence: GPT-Live's pauses aren't all zeros
+  const SILENCE_PEAK = 33;
+  // GPT-Live goes quiet by itself when talked over, and the watch would play on from its buffer. The page says so when the
+  // owner's words come in, over a second after they began: the watch is emptied then, and once more when the voice goes quiet
+  // (HUSH_FRAMES) within HUSH_MS. A voice that began less than WORDS_LATE_MS before those words is the answer to them: it stays.
+  // This only follows the voice; when to stop is the model's.
+  const HUSH_FRAMES = 3;
+  const HUSH_MS = 1500;
+  const WORDS_LATE_MS = 1050;
   // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
   // page's AudioWorklet); FADE matches its 10 ms fades.
   const playoutBuffer = window.__wearTalkPlayout;
@@ -255,6 +264,7 @@
     let downSource = null;
     let downNode = null;
     let silentFrames = SILENCE_TAIL_FRAMES;
+    let voiceFrom = 0, voiceAt = -Infinity, hushUntil = 0;
     const down = downsampler(rate, frame => {
       let peak = 0;
       for (let i = 0; i < FRAME_SAMPLES; i++) {
@@ -264,8 +274,18 @@
       }
       downOut += FRAME_SAMPLES;
       if (peak > downPeak) downPeak = peak;
-      if (peak > 0) {
+      if (peak > SILENCE_PEAK) {
         silentFrames = 0;
+        const now = performance.now();
+        if (now - voiceAt > 700) voiceFrom = now;
+        voiceAt = now;
+      } else if (hushUntil && silentFrames >= HUSH_FRAMES - 1) {
+        const late = performance.now() > hushUntil;
+        hushUntil = 0;
+        if (!late) {
+          empty();
+          return;
+        }
       } else if (silentFrames < SILENCE_TAIL_FRAMES) {
         silentFrames++;
       } else {
@@ -279,6 +299,23 @@
     function resetDownlink() {
       down.reset();
       silentFrames = SILENCE_TAIL_FRAMES;
+    }
+
+    // What the watch still has to play goes
+    function empty() {
+      resetDownlink();
+      clears++;
+      postJson({type: 'clear'});
+    }
+
+    // The owner's words came in over the voice, or (Realtime) the voice was cut off
+    function talkedOver(gpt) {
+      if (gpt) {
+        const now = performance.now();
+        if (now - voiceFrom < WORDS_LATE_MS) return;
+        hushUntil = now + HUSH_MS;
+      }
+      empty();
     }
 
     function fromReply(inp) {
@@ -343,7 +380,7 @@
       const dnSecs = downAt < 0 ? secs : Math.max(0.001, (performance.now() - downAt) / 1000);
       const n = x => (Number.isFinite(x) ? x : 0);
       const u = up
-        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
+        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, drain: up.drainedMs, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
         : upNums;
       return {
         j_wk: worklet ? 1 : 0,
@@ -358,7 +395,7 @@
         j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
         j_up_fill50: n(u.fill50), j_up_fill95: n(u.fill95),
         j_up_under: n(u.under), j_up_mid: n(u.mid), j_up_target: n(u.target),
-        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_odd: odd,
+        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_up_drain: n(u.drain), j_odd: odd,
         // the fallback's callbacks only (the worklet loses none)
         j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
         j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
@@ -372,13 +409,29 @@
       };
     }
 
+    // How far the watch is behind (ms): from the voice sounding here, through the watch's speaker and the owner's answer, to
+    // their words reaching the voice. The watch's numbers come every 6 seconds; null without fresh ones.
+    let far = null, farAt = 0;
+    function watchNumbers(s) {
+      const queue = s && (Number.isFinite(s.w_queue) ? s.w_queue : s.w_fill95);
+      if (!Number.isFinite(queue) || !(s.w_rtt >= 0)) return;
+      far = s.w_rtt + queue + (Number.isFinite(s.w_trk_buf) ? s.w_trk_buf : 160);
+      farAt = performance.now();
+    }
+    function lag() {
+      if (far === null || performance.now() - farAt > 20000) return null;
+      const waits = up ? (up.queued * 1000) / rate : upNums.queue;
+      return Math.max(400, Math.round(far + (Number.isFinite(waits) ? waits : 500) + 120)); // 120: a packet's own length, up and down
+    }
+
     return {
+      watchNumbers,
+      lag,
       stream: dest.stream,
       pushUplinkPcm16,
       attachOutput,
-      resetDownlink,
+      talkedOver,
       mute,
-      cleared() { clears++; },
       stats,
       stop,
       worklet,
@@ -563,17 +616,19 @@
       langs: langs.length ? langs : [...(navigator.languages || [])].slice(0, 8),
       mic: async () => audio.stream,
       out: remoteStream => audio.attachOutput(remoteStream),
+      lag: () => audio.lag(),
       ev: type => {
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {
-          audio.resetDownlink();
-          audio.cleared();
-          postJson({type: 'clear'});
+          audio.talkedOver(typeof talk !== 'undefined' && !!talk && !!talk.gpt);
         }
       },
       sync: (v, kind, wait) => {
         if (active !== session) return;
-        if (v.id) session.talkId = v.id;
+        if (v.id && v.id !== session.talkId) {
+          session.talkId = v.id;
+          passNumbers(session);
+        }
         session.muted = !!v.muted;
         audio.mute(session.muted);
         sendState(v, kind, wait);
@@ -611,18 +666,16 @@
   // The watch is gone for good (its channel didn't come back): end the conversation on the Machine too, and say
   // when that went out so the phone can close this page (closing it first left the Machine's side open, and the
   // watch's next start found Talk "already open").
-  // With it goes one audio summary for the Machine's log: the watch's (w_) and the phone's (p_) numbers the phone
-  // passes in, and this page's (j_). Numbers only: no audio, no words.
-  function audioSummary(passed) {
-    const out = {};
-    if (passed && typeof passed === 'object') {
-      for (const [k, x] of Object.entries(passed)) if (/^[wp]_[a-z0-9_]{1,30}$/.test(k) && Number.isFinite(x)) out[k] = x;
-    }
-    try { if (active && active.audio && active.audio.stats) Object.assign(out, active.audio.stats()); } catch (e) {}
-    return out;
+  // The sound's numbers go to the Machine's log from the phone app itself (WearTalkReport), so they get there without
+  // this page too: it only hands over which Talk this is, and its own numbers (j_). Numbers only: no audio, no words.
+  function passNumbers(session) {
+    if (!session.talkId) return;
+    let audio = {};
+    try { audio = session.audio.stats(); } catch (e) {}
+    postJson({type: 'numbers', id: session.talkId, audio});
   }
 
-  async function release(passed) {
+  async function release() {
     const v = typeof talk !== 'undefined' ? talk : null;
     const ours = v && active && v.wear === active.wear;
     // Ended already (End on the watch, the limit) still counts: its own talk_end may not have gone out yet
@@ -632,7 +685,7 @@
       try { talkEnd(); } catch (e) {}
     }
     if (id && typeof micPost === 'function') {
-      try { await micPost('talk_end', {id, audio: audioSummary(passed)}); } catch (e) {}
+      try { await micPost('talk_end', {id}); } catch (e) {}
     }
     postJson({type: 'released'});
   }
@@ -665,6 +718,12 @@
           }
         }
         break;
+      case 'stats':
+        if (active && !active.closed) {
+          active.audio.watchNumbers(msg.stats);
+          passNumbers(active);
+        }
+        break;
       case 'undo':
         if (typeof talk !== 'undefined' && talk && typeof talkUndoSend === 'function') {
           talkUndoSend(talk).catch(() => {});
@@ -680,7 +739,7 @@
         }
         break;
       case 'release':
-        release(msg.stats);
+        release();
         break;
       case 'ping':
         postJson({type: 'pong', ts: msg.ts || 0});

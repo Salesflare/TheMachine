@@ -6,7 +6,7 @@ covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
 ---
-**Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all.
+**Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all. If your ChatGPT or Claude plan doesn't have the chosen model, the next smaller one of your plan does the work, and the line says which one.
 
 The AIs you chat with, like Claude or ChatGPT connected to your Machine, are separate: adding, switching or removing one changes nothing here. See [Switch or add an AI](ai-connections.md#switch-or-add-an-ai).
 
@@ -39,6 +39,12 @@ On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth logi
 **Sign in again** has one step at a time: **Open Claude**, then paste the code it shows. Your Machine asks Claude a short question and says whether it works. If you stop halfway or the code is turned down, your earlier sign-in stays as it was.
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
+
+## When OpenClaw does some of the work
+
+On a Machine you run yourself, with OpenClaw on, The Machine does its own work and OpenClaw helps out. When one kind of work, like routines or reading new messages, fails twice in a row, OpenClaw does it for a day. **Settings**, **Model** then says which work, and when The Machine tries again itself: after a day, or with its next update.
+
+A usage limit, an ended sign-in, no internet or your own **Stop** doesn't count as failing. If you turned `own_loop` on or off yourself in `config.json`, that stays as you set it. See [Work without OpenClaw](without-openclaw.md).
 
 ## Straight to ChatGPT
 
@@ -123,6 +129,10 @@ When Included AI is used up for the month and you're also signed in to ChatGPT o
 **Stop using ChatGPT** ends that, and stays that way in later months. Turn it on again under Settings, **Model**.
 
 With no AI of your own, or when yours is at its limit too, work waits. The top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1." The line can come a minute or two late.
+
+ChatGPT doesn't tell your Machine when your plan has room again, so the line then has no time. What you asked for stays in place: its to-do says "Your AI is at its limit. I'll carry on when there's room." Your Machine looks again every half hour or so and goes on by itself.
+
+When your ChatGPT or Claude sign-in ends, a to-do waits in the same way and says, for example, "ChatGPT is signed out. Sign in again and I'll carry on." Nothing you asked for is dropped.
 
 ## With a fallback
 

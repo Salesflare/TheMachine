@@ -212,7 +212,10 @@ class SearchAskApp:
         if not getattr(self, 'ask_model', None) and has_model(self.config, wait=False):
             import model_service
             model_service.warm(self.config)  # the search is open: a question may follow, so load the model helper now
-        return self.search_ask_examples(args.get('people'), self.search_ask_area(args))
+        area = self.search_ask_area(args)
+        if area not in self.__dict__.setdefault('_ask_spoken', {}):  # after a restart: what the first turn waits for, read from the disk now
+            threading.Thread(target=self.search_ask_spoken, args=(area,), name='ask-ready', daemon=True).start()
+        return self.search_ask_examples(args.get('people'), area)
 
     @staticmethod
     def search_ask_area(args):
@@ -244,12 +247,12 @@ class SearchAskApp:
             calls = {}  # no Shared Graph here
         return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) not in others]
 
-    def search_ask_rows(self, question, area, days=None, hits=None, only=None, waits=None):
+    def search_ask_rows(self, question, area, days=None, hits=None, only=None, waits=None, pages=True):
         """The messages the palette's search finds for the question (by meaning and keywords where local embeddings run,
         else by keywords), best first, in the area's connections only. days: (from, until) UTC bounds to keep only
         those days' messages. hits: {'ids', 'starts'} to fill with everything the search found, messages or not (the
         meeting notes and promises Ask reads from it, machine/app/ask_memory.py). only: the connections it is about. waits: a list for the
-        seconds its vector took."""
+        seconds its vector took. pages: with those of Browser history."""
         accounts = self.search_ask_within(area, only)
         # Private, mixed-area coding notes are in the owner's All search. A mailbox or company lookup never includes them.
         coding = coding_chats.account_ids(self.config, self.store) if area is None and only is None else []
@@ -271,18 +274,23 @@ class SearchAskApp:
             found, semantic = self.related(accounts, (), question, FOUND if not days else 40, timeout=8, query_vector=asked)
             order, starts = [i for i, _ in found], embeddings.starts(found)
             if semantic and not days:  # the best matches by words go in too: a name or place asked is never left out
-                with self.store.connect() as db:
+                with timing.phase('ask_leads'), self.store.connect() as db:
                     leads = embeddings.best_word_hits(db, accounts, question, WORD_LEADS)
                     order = embeddings.words_lead(order, leads, search_ask.SOURCES)
                     compare_orders.then(lambda ids: embeddings.words_lead(ids, leads, search_ask.SOURCES))
         if days or not order:
             with self.store.connect() as db:
                 order += [i for i in embeddings.fts_ids(db, accounts, question, FOUND_IN_DAYS if days else FOUND) if i not in order]
+
+        def browsing():
+            with timing.phase('ask_pages'):
+                return self.search_ask_browsing(question, accounts, days) if pages else []
         if not order:  # no message matches: the pages and searches still may
-            return self.search_ask_browsing(question, accounts, days)
+            return browsing()
         if hits is not None:
             hits.update(ids=order[:FOUND if not days else FOUND_IN_DAYS], starts=starts)
-        rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS])
+        with timing.phase('ask_rows_read'):
+            rows = self.store.events(accounts, event_ids=order, kinds=[*graph.MESSAGE_KINDS, *coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS])
         for row in rows:  # a long one that matched further on: the answer reads that part, not its start
             if row['kind'] not in (*coding_chats.SESSION_KINDS, *event_kinds.FIGURE_KINDS) and row['id'] in starts and len(row['body']) > search_ask.SOURCE_CHARS:
                 row['body'] = embeddings.passage_text(row['body'], starts[row['id']])
@@ -294,20 +302,58 @@ class SearchAskApp:
             # not a row per day, which would push the messages out: the last weeks' overview, where the first one stood
             overviews = self.store.events(sorted({rows[n]['account_id'] for n in numbers}), kinds=list(event_kinds.FIGURE_OVERVIEWS), limit=FIGURES)
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
-        return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
+        return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + browsing()
 
-    def search_ask_typed(self, question, plan, area, rows, days=None, only=None):
+    def search_ask_beside(self, search, *args, **more):
+        """A search of its own beside this thread: its Future. What it raises shows only to who asks for the result."""
+        pool = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix='ask-search')
+        running = pool.submit(search, *args, **more)
+        pool.shutdown(wait=False)
+        return running
+
+    def search_ask_early(self, question, area, vector=None):
+        """The search for the question as they typed it, made while the first turn still reads it: (rows, hits, the orders
+        compared, compare_orders.question). Every question without a person or a time needs it (search_ask_found). None when
+        its vector didn't come: a slow server isn't asked again for a question that may not need it."""
+        if vector and not vector.get():
+            return None
+        hits = {}
+        with compare_orders.question(embeddings.settings(self.config)) as orders:
+            return self.search_ask_rows(question, area, hits=hits), hits, orders
+
+    def search_ask_found(self, question, plan, area, hits, orders, early=None):
+        """(rows, more) for a question about no one person or time: what the search finds for its subject, and what
+        search_ask_typed adds from, side by side. early: search_ask_early's Future, when the first turn ran."""
+        about = plan.get('about') or ''
+        if not about:  # the question itself is what is searched
+            if not (ahead := early and early.result()):
+                return self.search_ask_rows(question, area, hits=hits), None
+            rows, found, compared = ahead
+            hits.update(found)
+            orders.extend(compared)
+            return rows, None
+        words = ' '.join(dict.fromkeys([about, *(plan.get('words') or ())]))
+        beside = self.search_ask_beside(self.search_ask_rows, words, area, pages=False) if words != about else None
+        typed = None if early else self.search_ask_beside(self.search_ask_rows, question, area, pages=False)
+        rows = self.search_ask_rows(about, area, hits=hits)
+        with timing.phase('ask_typed'):  # what is left of their time
+            ahead = (early.result() or [self.search_ask_rows(question, area, pages=False)])[0] if early else typed.result()
+            return rows, (ahead, beside.result() if beside else rows)
+
+    def search_ask_typed(self, question, plan, area, rows, days=None, only=None, more=None):
         """The rows the search found for the question's subject and, in at most TYPED places of their own after them, what it finds only for the
         question as they typed it or with the words the first turn gave in other languages: a subject taken too narrowly, or a message
-        in another language, is still found, and nothing the subject found gives way for it."""
+        in another language, is still found, and nothing the subject found gives way for it. more: those two lists, when they were searched already (search_ask_found)."""
         about = plan.get('about') or ''
         if not about:
             return rows  # the question itself was searched
         have = {r['id'] for r in rows}
         waits = []
-        with concurrent.futures.ThreadPoolExecutor(2) as pool:  # side by side: the answer waits for them
-            more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only, waits), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
-        timing.spent('ask_typed_vector', max(waits, default=0))  # the rest of it is the search itself
+        if more is None:
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:  # side by side: the answer waits for them
+                more = list(pool.map(lambda q: self.search_ask_rows(q, area, days, None, only, waits, pages=False), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
+            timing.spent('ask_typed_vector', max(waits, default=0))  # the rest of it is the search itself
+        more = self.search_ask_fused(*more)
         return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
@@ -1018,6 +1064,7 @@ class SearchAskApp:
         settings = embeddings.settings(self.config)
         vector = ask_people.QuestionVector(self.store, settings, question) if settings else None  # it comes while the first turn runs
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
+        early = self.search_ask_beside(self.search_ask_early, question, area, vector) if read is None else None
         try:
             if read is None:
                 with timing.phase('ask_labels'):
@@ -1036,29 +1083,36 @@ class SearchAskApp:
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('planned', error)
         over()
+        # the mailboxes are read beside the search and the first answer, not after them; when that needs nothing more they are let go and nothing of them is kept
+        older = bool(read and read.get('older', True)) and not (read.get('ago') or read.get('web'))
+        mailbox = self.search_ask_mailbox_start(question, read, area, None) if older and not read.get('connections') and not read.get('relation') else None  # "my sister" is a name only once she is found
         try:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
             hits = {}
             with timing.phase('ask_messages'), compare_orders.question(embeddings.settings(self.config)) as orders:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
+                more = None
                 if scope is None:
-                    rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
+                    rows, more = self.search_ask_found(question, read or {}, area, hits, orders, early)
                 if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown', 'ago'}):
                     asked = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None
                     with timing.phase('ask_talk'):
                         rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]), asked)
                     if late := [r['id'] for r in rows if asked and r.get('near') and not self.search_ask_in(r, asked)]:
                         scope['outside'] = [*(scope.get('outside') or ()), *late]
-                if scope is None:
-                    with timing.phase('ask_typed'):
-                        rows = self.search_ask_typed(question, read or {}, area, rows)
+                if more:
+                    rows = self.search_ask_typed(question, read, area, rows, more=more)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
+            if mailbox:
+                mailbox['stop'].set()
             return {'error': True}
-        # the mailboxes are read beside the first answer, not after it; when that needs nothing more they are let go and nothing of them is kept
-        mailbox = self.search_ask_mailbox_start(question, read, area, scope) if read and read.get('older', True) and not (
-            scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))) else None
+        # who or what it is about may be known better now: then those words are searched instead
+        if older and not (scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))):
+            mailbox = self.search_ask_mailbox_start(question, read, area, scope, mailbox)
+        elif mailbox:
+            mailbox = mailbox['stop'].set()
         let_go = mailbox['stop'].set if mailbox else lambda: None
         try:
             memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)
@@ -1192,22 +1246,27 @@ class SearchAskApp:
         except Exception as error:  # noqa: BLE001 - a comparison, not part of the answer
             LOG.warning('search orders not compared error=%s', type(error).__name__)
 
-    def search_ask_mailbox_start(self, question, plan, area, scope):
+    def search_ask_mailbox_start(self, question, plan, area, scope, started=None):
         """Starts the live search of the owner's own mailboxes for a question what is kept here may not answer
         (App.mailbox_find: read-only, Gmail's or Outlook's own search, never a mailbox shared from a Fleet), only those of
         the area in view (and of the person's or days' scope), at most MAILBOX_ACCOUNTS of them side by side, MAILBOX_FOUND
         messages each, one request at a time per mailbox. Nothing is kept yet (search_ask_mailbox). {'running': {account id: its
-        search}, 'until', 'stop': what ends it (Until)}; None when there is nothing to search."""
+        search}, 'until', 'stop': what ends it (Until), 'query'}; None when there is nothing to search. started: one under way for
+        the same question, which goes on when it searches the same words and is ended when it doesn't."""
         accounts = {a['id']: a for a in self.config.get('accounts', []) if a.get('id')}
         mail = [i for i in self.search_ask_within(area) if accounts[i].get('service', 'gmail') in SEARCHABLE and not accounts[i].get('shared')][:MAILBOX_ACCOUNTS]
         query = self.search_ask_mail_query(question, plan, area, scope)
+        if started and (started['query'], list(started['running'])) == (query, mail):
+            return started
+        if started:
+            started['stop'].set()
         if not mail or not query:
             return None
         pool = concurrent.futures.ThreadPoolExecutor(len(mail), thread_name_prefix='ask-mailbox')
         stop = Until(MAILBOX_SECONDS)
         running = {i: pool.submit(self.mailbox_find, [i], query, MAILBOX_FOUND, stop) for i in mail}
         pool.shutdown(wait=False)
-        return {'running': running, 'stop': stop, 'until': stop.until}
+        return {'running': running, 'stop': stop, 'until': stop.until, 'query': query}
 
     def search_ask_mailbox(self, search, area, scope, rows):
         """(rows, names of the mailboxes that couldn't be searched) of a search that was started. What it found is kept now,

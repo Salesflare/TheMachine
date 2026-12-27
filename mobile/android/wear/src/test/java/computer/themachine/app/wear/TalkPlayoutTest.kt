@@ -123,6 +123,29 @@ class TalkPlayoutTest {
     }
 
     @Test
+    fun whatWaitsTooLongGoesInSilencesNeverInWords() {
+        val random = Random(5)
+        val playout = TalkPlayout()
+        val chunk = ShortArray(320)
+        val played = ArrayList<Short>()
+        // 2 s of a voice, then 2 s of silence that isn't all zeros, over and over; 20 ms a packet
+        fun feed(k: Int) = playout.push(
+            if (k / 100 % 2 == 0) packet(k) else ByteArray(640).also { b -> for (i in b.indices step 2) b[i] = random.nextInt(0, 20).toByte() },
+        )
+        var k = 0
+        repeat(20) { feed(k++); playout.pull(chunk); played.addAll(chunk.toList()) }
+        repeat(35) { feed(k++) } // 700 ms at once, after a stall
+        assertTrue(playout.queuedSamples > rate * 800 / 1000)
+        repeat(40) { feed(k++); playout.pull(chunk); played.addAll(chunk.toList()) }
+        assertEquals("words are never shortened", 0, playout.drainedMs)
+        repeat(400) { feed(k++); playout.pull(chunk); played.addAll(chunk.toList()) }
+        assertTrue("the delay goes: ${playout.queuedSamples * 1000 / rate} ms wait", playout.queuedSamples <= rate * (playout.target + 90) / 1000)
+        assertEquals(0, playout.underruns)
+        assertTrue("no click: ${biggestStep(played.toShortArray())}", biggestStep(played.toShortArray()) <= maxStep)
+        assertTrue("the most that waited, and then from anew", playout.worstQueueMs() > 800 && playout.worstQueueMs() == 0)
+    }
+
+    @Test
     fun bargeInClearsWithoutAHardCutAndAPhoneRunningAheadIsSkippedBack() {
         val playout = TalkPlayout()
         val chunk = ShortArray(320)

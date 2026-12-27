@@ -154,6 +154,10 @@ class Template:
         """Keep setup_of's setup for the routine just made, in the same transaction."""
         raise NotImplementedError
 
+    def ready(self):
+        """Whether there is something here for it to work with, for a routine turned on by default (machine/routines/defaults.py)."""
+        return False
+
     def step(self):
         """Its part of each round of the routines worker, if any (STEP)."""
 

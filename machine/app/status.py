@@ -658,8 +658,12 @@ class StatusApp:
             result['tool_sign_ins'] = tools
         if test := self.ai_test_view():  # the sign-in just made, tested
             result['ai_test'] = test
+        if tried := self.model_trials():  # models none of us checked: what was tested, when and how it went (quiet_trial.view)
+            result['model_trials'] = tried
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
+        if back := self.stepped_back_view():  # work our engine leaves to OpenClaw for now
+            result['stepped_back'] = back
         try:  # the limit banner: a usage limit reached, which one and when it resets
             result['model_pause'] = self.model_pause()
             if silent := self.silent_item(result['needs_you'], (result.get('review_health') or {}).get('last_completed'), result['model_pause']):
@@ -860,6 +864,10 @@ class StatusApp:
             result['done_tally'] = self.store.done_tally()
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('done tally error=%s', type(error).__name__); result['done_tally'] = None
+        try:  # the trips ahead, one line each above the to-dos (trip_notes.ahead)
+            result['trips'] = self.trip_line_view()
+        except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+            LOG.warning('trip line error=%s', type(error).__name__); result['trips'] = []
         busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss

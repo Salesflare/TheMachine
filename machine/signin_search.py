@@ -201,6 +201,30 @@ def _chatgpt(config, text, model, run, ask):
     return text if isinstance(text, str) and text.strip() else None
 
 
+def missing(config, lookups=True, run=openclaw_cli.try_run):
+    """Why no search can run here: 'ai' (the AI background work runs on has none we can use), 'lookups' (Look up work contacts is
+    off) or 'off' (the owner's own `meeting_prep_signin_search` false); '' when one can, None when that can't be told now."""
+    try:
+        there = provider_set_up(config, run)
+    except openclaw_cli.SlotBusy:
+        return None
+    if there is not False:
+        return '' if there else None
+    if not on(config):
+        return 'off'
+    swap = background_model(config)
+    model = '/'.join(swap) if swap else openclaw_model(config)
+    if claude_print.ref(config, model):
+        return ''
+    if str(model or '').split('/')[0] != 'openai':
+        return 'ai'
+    if not lookups:
+        return 'lookups'
+    if chatgpt_plan.takes(config, model):
+        return ''
+    return 'ai' if openclaw_off.on(config) else None  # else OpenClaw's own sign-in may
+
+
 def search(config, ask, run=openclaw_cli.try_run, call=None):
     """One search for a first meeting (meeting_prep.research_queries), on the sign-in background work runs on: its results,
     or None when it is off, a provider is set up, the sign-in is another one, or it failed. One try a day for a query.

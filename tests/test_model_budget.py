@@ -279,7 +279,7 @@ class Checks(unittest.TestCase):
             self.assertEqual(receipt['error'], 'usage_limited')
             self.assertAlmostEqual(until, time.time() + b.LIMIT_WAIT, delta=5)
             self.assertTrue(self.app.background_pause()['limited'])  # every background turn waits for it
-            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': None, 'standin': True})
+            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': None, 'name': None, 'standin': True})
             # a check of another model, or one that passed, keeps a rate limit a hiccup, tried again as before
             self.app.usage_limit = None
             for other in ({**check, 'model': 'google/other'}, {**check, 'ok': True}, {k: v for k, v in check.items() if k != 'limit'}):
@@ -298,8 +298,8 @@ class Checks(unittest.TestCase):
         with patch.object(model_pacing, 'main_model', lambda *x: 'google/gemini-test'), \
                 patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
                 patch.object(model_pacing, 'usage_status', lambda config: None):
-            until = self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'})
-            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': None, 'free_tier': True})
+            self.assertTrue(self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'}))
+            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': None, 'name': None, 'free_tier': True})
 
     def test_the_plan_is_read_at_most_once_a_minute_and_not_while_a_fallback_carries_the_work(self):
         read, reset = [], int(time.time()) + 2 * DAY

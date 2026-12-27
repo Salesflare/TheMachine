@@ -3,7 +3,7 @@
 import './test-env.mjs';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -11,7 +11,15 @@ const folder = await mkdtemp(join(tmpdir(), 'model-route-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute} = await import('../openclaw-plugin/route/model-route.ts');
+  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute, switchedOn} = await import('../openclaw-plugin/route/model-route.ts');
+  // As machine/feature_flags.py ours_by_default (tests/test_own_engine_default.py)
+  const here = {database: '/x/events.sqlite', own_loop_first: true};
+  assert.equal(switchedOn(here), true);
+  for (const more of [{own_loop: true}, {own_loop: false}, {manage_url: 'https://x.example'}, {own_loop_through_openclaw: false}, {database: ''}])
+    assert.equal(switchedOn({...here, ...more}), false, JSON.stringify(more));
+  assert.equal(switchedOn({...here, own_loop_first: false}), (await readFile(new URL('../openclaw-plugin/route/model-route.ts', import.meta.url), 'utf8')).includes('const EVERYONE = true;'));
+  assert.equal(switchedOn({own_loop: true, own_loop_through_openclaw: true}), true);
+  assert.equal(switchedOn(null), false);
   const key = 'k'.repeat(64), database = join(folder, 'events.sqlite');
   const setConfig = extra => writeFile(config, JSON.stringify({database, ...extra}));
   await writeFile(join(folder, 'model-route.key'), key + '\n');
@@ -32,7 +40,7 @@ try {
     input: [{type: 'message', role: 'developer', content: [{type: 'input_text', text: 'Be short.'}]}, {type: 'message', role: 'user', content: [{type: 'input_text', text: 'Hi'}]}]};
 
   // Off, or not the app: nothing is there, whoever asks. Nothing is prepared and no token is asked for.
-  for (const extra of [{}, {own_loop_through_openclaw: false}, {own_loop_through_openclaw: 'true'}]) {
+  for (const extra of [{own_loop: false}, {own_loop_through_openclaw: false}, {own_loop_through_openclaw: 'true'}]) {
     await setConfig(extra);
     const res = await call(request('POST', ASK));
     assert.deepEqual([res.status, asked.length], [404, 0]);

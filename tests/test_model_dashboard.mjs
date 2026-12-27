@@ -12,14 +12,15 @@ const t=Date.now()/1000|0;
 let status={model:'openai/example-model',provider:'openai',chatgpt:true,plan:'pro',limit_reached:true,limit_resets_at:t+2*3600+14*60,
  windows:[{label:'5h',used:100,reset:t+2*3600+14*60+20},{label:'Week',used:40,reset:t+3*86400+3700}],
  resets:{available:2,credits:[{title:'Full reset',expires:t+20*86400}],allowed:false},can_reset:true,usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()};
-const posts=[];
+const posts=[];let back=null,trials;
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],
    review_runs:[{run_id:'r1',status:'error',error:'rate_limited',error_phase:'provider',started_at:new Date().toISOString(),attempts:1}],
-   model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status}));return}
+   model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status,model_trials:trials,...(back?{stepped_back:back}:{})}));return}
  if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
+   if(action==='model_trial'){trials=trials.map(r=>r.model===args.model?{model:r.model,state:'testing',uses:'key'}:r);res.end(JSON.stringify({model_trials:trials}));return}
    if(action==='model_reset'){status={...status,limit_reached:false,limit_resets_at:null,windows:status.windows.map(w=>({...w,used:0})),resets:{...status.resets,available:1},can_reset:true};
      res.end(JSON.stringify({outcome:'reset',model_status:status}));return}
    res.end(JSON.stringify({model_status:status}))});return}
@@ -63,10 +64,39 @@ try{
  assert.equal(await page.locator('[data-model-refresh]').count(),0);
  assert.match(await page.locator('#model-panel .settings-list').first().textContent(),/Updated /);
  assert.doesNotMatch(await page.locator('#model-panel').textContent(),/Checked /);
+ // A model none of us checked: that it will be tested, and then when and how it went
+ trials=[{model:'mistral/made-up-1',state:'waits',uses:'key'},{model:'claude-cli/made-up-2',state:'waits',uses:'plan'},{model:'mistral/made-up-3',state:'passed',uses:'key',at:new Date().toISOString()},
+  {model:'mistral/made-up-4',state:'failed',uses:'key',at:new Date().toISOString(),why:'no_tools'},{model:'home/made-up-5',state:'failed',uses:'home',at:new Date().toISOString(),why:'something_new'},
+  {model:'openai/made-up-6',state:'passed',uses:'key',at:new Date().toISOString(),unsearched:true},{model:'home/made-up-7',state:'dear',uses:'key',at:new Date().toISOString()}];
+ await page.evaluate(()=>refresh());
+ await page.locator('#model-panel strong[title="mistral/made-up-1"]').waitFor();
+ const tried=await page.locator('#model-panel small').allTextContents(),line=w=>assert.equal(tried.filter(s=>w.test(s)).length,1,w+' in '+tried.join(' | '));
+ line(/^Will be tested once while you’re away, for 10 cents at most on your key\.$/);line(/^Will be tested once while you’re away, with a small part of your plan\.$/);
+ line(/^Tested .+\. It works with The Machine’s own engine\.$/);line(/^Tested .+\. It didn’t pass, so its work goes on as before\. It can’t use tools well\. Run the whole test$/);line(/^Tested .+ It gave no good answer\. Run the whole test$/);
+ line(/own engine\. Web search wasn’t tested, to stay under 10 cents\. Run the whole test$/);line(/^Not tested yet: that may cost more than 10 cents on your key\. Run the whole test$/);
+ assert.equal(await page.locator('#model-panel [data-model-trial]').count(),4,'a button where something is left to test');
+ assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().right<=innerWidth));
+ if(process.env.SHOT){await page.locator('#model-panel').screenshot({path:process.env.SHOT})}
+ await page.locator('[data-model-trial="openai/made-up-6"]').click();
+ await page.locator('#model-panel small',{hasText:/^Testing…$/}).waitFor();
+ assert.deepEqual(posts.filter(p=>p.action==='model_trial').map(p=>p.args),[{model:'openai/made-up-6'}]);
+ trials=trials.map(r=>r.state==='testing'?{model:r.model,state:'passed',uses:'key',at:new Date().toISOString()}:r);
+ await page.locator('#model-panel small',{hasText:/^Testing…$/}).waitFor({state:'detached'});
+ trials=undefined;await page.evaluate(()=>refresh());
+ await page.locator('#model-panel strong[title="mistral/made-up-1"]').waitFor({state:'detached'});
  // No reset possible from here: the way to ChatGPT instead.
  status={...status,limit_reached:true,limit_resets_at:t+3600,can_reset:false,resets:null};
  await page.evaluate(()=>refresh());
  await page.locator('#model-panel a',{hasText:'See resets in ChatGPT'}).first().waitFor();
+ // Work that kept failing in our own engine and that OpenClaw does for a day (machine/engine/steps_back.py): one line, gone once it is over.
+ assert.doesNotMatch(await page.locator('#model-panel').textContent(),/OpenClaw/);
+ back=['preparation','routine'];await page.evaluate(()=>refresh());
+ await page.locator('#model-panel strong',{hasText:'OpenClaw does some work for now'}).waitFor();
+ assert.match(await page.locator('#model-panel').textContent(),/To-dos and their chats · RoutinesIt failed here twice in a row\. The Machine tries again within a day, or with its next update\./);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ if(process.env.SHOT_DIR)for(const [w,h] of [[390,844],[1440,900],[1440,700]]){await page.setViewportSize({width:w,height:h});await page.screenshot({path:`${process.env.SHOT_DIR}/back-${w}x${h}.png`})}
+ await page.setViewportSize({width:390,height:844});
+ back=null;await page.evaluate(()=>refresh());await page.waitForFunction(()=>!document.querySelector('#model-panel').textContent.includes('OpenClaw'));
  // A link that looks like a button: no underline, its text centered in it, as tall as a button.
  {const a=await page.locator('#model-panel a',{hasText:'See resets in ChatGPT'}).first().evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(el);const q=t.getBoundingClientRect();
   return {line:s.textDecorationLine,h:r.height,dx:Math.abs((q.left-r.left)-(r.right-q.right)),dy:Math.abs((q.top-r.top)-(r.bottom-q.bottom))}});
@@ -99,6 +129,12 @@ try{
  await page.evaluate(()=>{for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings'});
  await page.locator('#model-panel',{hasText:'Uses your Claude plan'}).waitFor();
  assert.doesNotMatch(await page.locator('#model-panel').textContent(),/ChatGPT/);
+ assert.doesNotMatch(await page.locator('#model-panel').textContent(),/does the work/);
+ // The plan lacks the chosen model: the line says which one is really used.
+ status={...status,instead:'claude-haiku-9-1'};
+ await page.evaluate(()=>refresh());
+ await page.evaluate(()=>{for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings'});
+ await page.locator('#model-panel',{hasText:'Your plan doesn’t have it, so Claude Haiku 9.1 does the work.'}).waitFor();
  // A Mistral API key says so, and shows no limits or "no windows yet" (a key has none).
  status={model:'mistral/mistral-large-latest',provider:'mistral',chatgpt:false,claude_plan:false,windows:[],resets:null,can_reset:false,usage_page:null,checked_at:new Date().toISOString()};
  await page.evaluate(()=>refresh());

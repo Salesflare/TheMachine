@@ -138,7 +138,7 @@ try{
  const draw=(await lf('dashboard/shell-render.js')).match(/listDraw\(\$\('#suggestions'\),html`([\s\S]*?)\$\{\[\[fuv\.foryou/)?.[1];
  assert.ok(draw,'the list is drawn in shell-render.js');
  assert.deepEqual([...draw.matchAll(/\$\{(?:loading\?'':|self\.)?(\w+)\??\.?\(/g)].map(m=>m[1]).filter(n=>!['clearPose','checkBusy','clearLine','clearCheck'].includes(n)),
-  ['milestoneSlot','repeatOfferLine','routineOfferLine','keptRows','mailCheckSlot','justDoneList','scopeNote','digestEntry','firstLookNote','fuSendingCards'],'what the list draws above For you: a new one needs a state in tests/head-states.mjs');
+  ['tripSlot','milestoneSlot','repeatOfferLine','routineOfferLine','keptRows','mailCheckSlot','justDoneList','scopeNote','digestEntry','firstLookNote','fuSendingCards'],'what the list draws above For you: a new one needs a state in tests/head-states.mjs');
  const context=await browser.newContext(),page=await context.newPage();await page.setContent(dashboard.replace(/<script[\s\S]*?<\/script>/g,''));
  assert.deepEqual(await page.evaluate(()=>{const out=[];for(const e of document.querySelectorAll('main>*')){if(e.id==='inbox'){for(const c of e.children){if(c.id==='suggestions')break;out.push(c.id)}break}
    if(e.tagName==='DIALOG')continue;if(e.id==='banners')out.push(...[...e.children].map(c=>c.id));else out.push(e.id||e.tagName)}return out}),

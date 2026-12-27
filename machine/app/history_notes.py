@@ -39,13 +39,14 @@ class HistoryNotesApp:
         if running and running.is_alive():
             return False
         accounts = self.config.get('accounts') or []
+        # At the main model's limit they wait for it: what stands in carries what can't wait (limit_fallback), not old messages
         with self.store.connect() as db:
             due = history_notes.due(db, accounts, self.config) if self.store.first_magic_done(db) else []
             busy = bool(due) and history_notes_busy(db)
             # one connection a pass, with the whole budget of messages and turns, or first passes of small ones together
             # (first_together); only what was read is marked, the next one waits for a later step
             group = history_notes.first_together(db, due, self.owner_emails(), accounts) if due and not busy else []
-        if not due or busy or self.background_pause(job='history-notes') or not self.background_spaced():
+        if not due or busy or self.limit_fallback() or self.background_pause(job='history-notes') or not self.background_spaced():
             return False
         self.background_started()
         self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(group, helpers), daemon=True, name='history-notes')

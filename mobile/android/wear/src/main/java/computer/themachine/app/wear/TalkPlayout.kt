@@ -10,6 +10,7 @@ package computer.themachine.app.wear
  * - a gap fades the last sample to silence over [FADE] samples (10 ms) and the next stretch fades in from it;
  * - only a backlog past [maxMs] + [SKIP_OVER_MS] (a stuck link, or the phone's clock far ahead) skips back to the
  *   target, spliced the same way; a burst after a stall plays on in full, and the pause after the reply drains it;
+ * - with more than [DRAIN_OVER_MS] above the target waiting, silences play shorter: 10 ms of one goes for every 20 ms played;
  * - [pull] always fills its chunk (silence when dry), so the AudioTrack plays on without stopping.
  * Pure Kotlin, so JVM tests feed it jittery packet timing directly.
  */
@@ -26,6 +27,8 @@ class TalkPlayout(
     private var playing = false
     private var splice = false
     private var last = 0
+    private var floor = QUIET_MOST
+    private var worst = 0
     private var targetMs = startMs
     private var calmSamples = 0L
     private var drySamples = Long.MAX_VALUE // silence played since the voice ran dry (MAX: not after a dry run)
@@ -43,6 +46,15 @@ class TalkPlayout(
     @get:Synchronized
     var skips = 0
         private set
+
+    /** Silence that went to catch up, in ms. */
+    @get:Synchronized
+    var drainedMs = 0
+        private set
+
+    /** The most that waited (ms) since this was last asked. */
+    @Synchronized
+    fun worstQueueMs(): Int = worst.also { worst = 0 }
 
     /** Samples lost to a full ring. */
     @get:Synchronized
@@ -75,6 +87,14 @@ class TalkPlayout(
         }
     }
 
+    /** Whether the next [n] samples are as quiet as this sound's own silences: the quietest lately, and a little above. */
+    private fun quiet(n: Int): Boolean {
+        var peak = 0
+        for (i in 0 until n) peak = maxOf(peak, kotlin.math.abs(ring[(head + i) % cap].toInt()))
+        floor = minOf(QUIET_MOST, maxOf(16.0, minOf(peak.toDouble(), floor * 1.005)))
+        return peak <= minOf(QUIET_MOST, floor * 2.5)
+    }
+
     /** Fills [out] with what plays next. Returns true when any of it was voice. */
     @Synchronized
     fun pull(out: ShortArray): Boolean {
@@ -96,6 +116,14 @@ class TalkPlayout(
                 len -= drop
                 splice = true
                 skips++
+            }
+            worst = maxOf(worst, len * 1000 / sampleRate)
+            val ten = samplesFor(10)
+            if (len > ten && quiet(ten) && len > samplesFor(targetMs + DRAIN_OVER_MS) + out.size) {
+                head = (head + ten) % cap
+                len -= ten
+                splice = true
+                drainedMs += 10
             }
             val take = minOf(out.size, len)
             val jump = if (splice && take > 0) last - ring[head] else 0
@@ -150,5 +178,7 @@ class TalkPlayout(
         const val MID_DRY_MS = 800 // the page sends a second of silence after a reply: dry for less is a late link
         const val SKIP_OVER_MS = 800
         const val CALM_SECONDS = 20
+        const val DRAIN_OVER_MS = 40
+        const val QUIET_MOST = 650.0 // never taken for silence above this (-34 dB)
     }
 }

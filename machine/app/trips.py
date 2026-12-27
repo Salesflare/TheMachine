@@ -42,8 +42,6 @@ class TripsApp:
         if not self.background_spaced() and time.monotonic() - waiting < SPACED_WAIT_SECONDS:
             return False
         self.__dict__.pop('trip_extract_waiting', None)
-        with self.store.connect() as db:
-            trip_notes.called(db, today, calls + 1)
         self.background_started()
         self._trip_extract_thread = threading.Thread(target=self.trip_extract_run, name='trip-extract', daemon=True)
         self._trip_extract_thread.start()
@@ -75,8 +73,10 @@ class TripsApp:
         except (OSError, ValueError, TypeError) as failure:
             LOG.warning('trip extract error=%s', type(failure).__name__)
             found = None
+        today = dt.datetime.fromisoformat(now()).date().isoformat()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            trip_notes.called(db, today, trip_notes.calls_on(db, today) + 1)  # a call that ran, whatever came of it
             kept = trip_notes.answered(db, mails, found, now())
         if kept:
             self.trip_bookings_added = True  # trip_notes_step brings the trips and events up to date

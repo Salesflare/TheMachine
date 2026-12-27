@@ -21,9 +21,10 @@ from urllib.parse import urlsplit
 from machine.people import follow_ups
 from machine.knowledge import gbrain
 from machine.sending import github_route
-from machine import kept_answer
+from machine import kept_answer, openclaw_off, own_address
 from machine.app import start_message
 from machine.config import LOG
+from machine.credentials import openclaw_side
 from machine.owner_error import OwnerError
 from machine.sources import live_lookup
 from machine.store import tool_server_use
@@ -44,9 +45,8 @@ CONTINUED = 'tool-server:'  # a run carried on with a server switched back on: i
 
 def configured(config):
     """{name: its settings} of the tool servers that are on in OpenClaw's config; {} when it can't be read."""
-    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
     try:
-        servers = json.loads(path.read_text(encoding='utf-8'))['mcp']['servers']
+        servers = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))['mcp']['servers']
         return {str(n): s for n, s in servers.items() if isinstance(s, dict) and s.get('enabled', True) is not False}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
@@ -85,11 +85,24 @@ def note(names, suggestion_id, job_id):
 class ToolServersApp:
     ACTIONS = {}
 
+    def ai_openclaw(self):
+        """With an OpenClaw of the owner's on this computer, this Machine's addresses for it: `local`, for a dashboard opened on this computer,
+        and `own`, the dashboard's, for one opened elsewhere ('' without). Else None: then OpenClaw takes the address other AIs do."""
+        if self.config.get('manage_url'):
+            return None
+        settings = Path.home() / '.openclaw/openclaw.json' if openclaw_off.never(self.config) else openclaw_side.settings_file(self.config)
+        if not settings.is_file():
+            return None
+        own = self.ai_issuer()
+        return {'local': own_address.local(self.config), 'own': own + '/mcp' if own.startswith('https://') else ''}
+
     def servers_left_out(self, job, request, start):
         """The servers this run starts without. Switches a session that ran without some back, too: request
         ['servers_off'] is the whole list, [] to put every one back, and absent when there is nothing to change."""
         servers, session, off = configured(self.config), request['session_job_id'], []
-        servers = {n: s for n, s in servers.items() if not live_lookup.needless(self.config, s)}
+        # The Machine itself is never in a run of ours, and it isn't told. An OpenClaw that can't leave it out doesn't get the run
+        us = [n for n, s in {**own_address.from_plugins(openclaw_side.state_dir(self.config)), **servers}.items() if own_address.ours(self.config, s, n)]
+        servers = {n: s for n, s in servers.items() if not live_lookup.needless(self.config, s, n)}
         if servers:
             with self.store.connect() as db:
                 known = tool_server_use.first_seen(db, servers)  # a short write of its own: what follows only reads
@@ -99,8 +112,10 @@ class ToolServersApp:
             before = tool_server_use.ever_off(db, session)
             if off or before:
                 tool_server_use.set_off(db, session, off)
-        if off or before:
-            request['servers_off'] = off
+        if us or off or before:
+            request['servers_off'] = [*us, *off][:MOST]
+        if us:
+            request['servers_never'] = us[:MOST]
         if off:
             LOG.info('tool servers left out job=%s count=%s of=%s', job['job_id'], len(off), len(servers))
             start.add('tool_servers', note(off, job['suggestion_id'], job['job_id']), start_message.HOW_TO_READ)

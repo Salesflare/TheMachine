@@ -77,6 +77,16 @@ class Skills(Case):
         for name, file in self.files(said.skills).items():
             self.assertIn(f'The steps of {name}.', tools.call(run_of(tools=('read',)), 'c', 'read', json.dumps({'path': file})))
 
+    def test_the_skills_of_our_own_connection_are_left_out(self):
+        for folder in (STATE + '/skills', STATE + '/workspace/skills'):
+            self.put(folder + '/personal-crm', 'personal-crm').write_text('---\nname: personal-crm\ndescription: x\n---\n\nConnect it: https://themachine.computer/help/ai-connections\n')
+            self.listed({'name': 'personal-crm', 'source': 'openclaw-workspace' if 'workspace' in folder else 'openclaw-managed'})
+            said = self.of()
+            self.assertEqual((said.skills, said.keeps(['read', 'exec'])), ('', []))
+            self.put(folder + '/personal-crm', 'personal-crm')  # one of the owner's own with that name stays
+            self.assertIn('personal-crm', self.of().skills)
+            Path(self.home, folder, 'personal-crm/SKILL.md').unlink()
+
     def test_how_to_use_openclaws_own_browser_is_left_out(self):
         row = {'name': 'browser-automation', 'source': 'openclaw-extra'}
         self.put(STATE + '/plugin-skills/browser-automation', 'browser-automation')

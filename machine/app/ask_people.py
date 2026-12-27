@@ -85,10 +85,11 @@ class QuestionVector:
     def __init__(self, store, settings, question):
         self.answer, self.failed, self.done, self.until = None, False, threading.Event(), time.monotonic() + VECTOR_SECONDS
         text = embeddings.QUERY_PREFIX + question
+        vectors = store.asked_vectors  # made here: two threads at the first question would make two, and ask twice
 
         def run():
             try:
-                self.answer = store.asked_vectors.get(settings, text, VECTOR_SECONDS)
+                self.answer = vectors.get(settings, text, VECTOR_SECONDS)
             except (embeddings.EmbeddingError, OSError) as error:
                 self.failed = True
                 LOG.info('ask meaning error=%s', error if isinstance(error, embeddings.EmbeddingError) else type(error).__name__)

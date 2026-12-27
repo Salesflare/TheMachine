@@ -35,22 +35,54 @@ class NotRead(Exception):
     """Something they sent couldn't be read; its words are for the owner."""
 
 
-def take(app, message):
-    """One message of the owner's, answered in its turn beside the reader."""
+def came(app, message):
+    """Keeps a message before anything is done with it, so a restart loses none. Its key; None when it is here already."""
+    with app.store.connect() as db:
+        return ident(app, message) if telegram_said.came(db, ident(app, message), as_it_came(message)) else None
+
+
+def as_it_came(message):
+    return json.dumps({'text': message.get('text') or message.get('caption') or '', 'given': [], 'message': message})
+
+
+def take(app, message, key=None):
+    """One message of the owner's, answered in its turn beside the reader. key: of one that is kept already (a voice message, now in words)."""
+    if key:
+        with app.store.connect() as db:
+            telegram_said.asks(db, key, as_it_came(message))
+    elif not (key := came(app, message)):
+        return
+    put(app, {'key': key, 'message': message})
+
+
+def put(app, item):
     with LOCK:
         waiting = app.__dict__.setdefault('_telegram_chat', queue.Queue())
-        waiting.put(message)
+        waiting.put(item)
         if not app.__dict__.get('_telegram_chatting'):
             app._telegram_chatting = threading.Thread(target=answer_all, args=(app, waiting), name='telegram-chat', daemon=True)
             app._telegram_chatting.start()
 
 
-def resume(app):
-    """What a restart cut off is taken up again (its photos and files are gone by then, their words aren't)."""
+def resume(app, hear=None):
+    """What a restart cut off is taken up again. hear: starts on a voice message that isn't in words yet."""
     with app.store.connect() as db:
         rows = telegram_said.cut_off(db)
-    for ident, asked in rows:
-        take(app, {'again': ident, **json.loads(asked)})
+    for key, asked in rows:
+        asked = json.loads(asked)
+        message = asked.get('message')
+        if message and hear and not asked['text'] and (message.get('voice') or message.get('audio')):
+            hear(message, key)
+        else:
+            put(app, {'key': key, 'message': message} if message else {'key': key, 'asked': asked})
+
+
+def tell_owed(app):
+    """The answers that couldn't go yet, now that Telegram may be there again."""
+    with app.store.connect() as db:
+        keys = telegram_said.owed(db)
+    for key in keys:
+        put(app, {'key': key})
 
 
 def answer_all(app, waiting):
@@ -66,10 +98,17 @@ def answer_all(app, waiting):
         app.stop.wait(GATHER)
         while not waiting.empty():
             messages.append(waiting.get())
-        for again in [m for m in messages if 'again' in m]:
-            attempt(app, again['again'], again['text'], again['given'], [], None)
-        if new := [m for m in messages if 'again' not in m]:
-            together(app, new)
+        try:
+            for item in messages:
+                if 'asked' in item:
+                    asked = item['asked']
+                    attempt(app, item['key'], asked['text'], asked['given'], asked.get('files') or [], asked.get('reply'))
+                elif 'message' not in item:
+                    tell(app, item['key'])
+            if new := [m for m in messages if 'message' in m]:
+                together(app, new)
+        except Exception as error:  # noqa: BLE001 - the next message is still answered, and this one at the next start
+            LOG.warning('telegram chat error=%s', type(error).__name__)
 
 
 @contextlib.contextmanager
@@ -92,28 +131,37 @@ def typing(app):
 
 def together(app, messages):
     """What was sent at once, as one: the owner's own words, and what they sent along."""
-    own = []
-    for m in messages:
+    own, keys = [], []
+    with app.store.connect() as db:
+        messages = {item['key']: item['message'] for item in messages if telegram_said.waits(db, item['key'])}
+    for key, m in messages.items():
         words = str(m.get('text') or m.get('caption') or '').strip()
         if words == '/new':
             with app.store.connect() as db:
+                for before in keys:
+                    telegram_said.drop(db, before)
                 telegram_said.clear(db)
-            own = []
-            say(app, i18n.t('We start over. What can I do for you?'))
+            own, keys = [], []
+            only_say(app, key, i18n.t('We start over. What can I do for you?'))
         elif words == '/help':
-            say(app, help_text())
+            only_say(app, key, help_text())
         else:
             own.append((m, words))
+            keys.append(key)
     if not own:
         return
     text = '\n'.join(words for m, words in own if words and not m.get('forward_origin'))
     files = [m for m, _ in own if m.get('photo') or m.get('document')]
     given = [words for m, words in own if words and m.get('forward_origin')]
     if not files and not given and (quick := run.quick(text, help_text())):
-        return say(app, quick)
-    if given and not files and not text:
-        return keep_given(app, own[-1][0], given)
-    attempt(app, ident(app, own[-1][0]), text, given, files, own[-1][0].get('reply_to_message'))
+        return only_say(app, keys[-1], quick, keys[:-1])
+    asked = {'text': text, 'given': given, 'files': files, 'reply': own[-1][0].get('reply_to_message')}
+    with app.store.connect() as db:
+        telegram_said.asks(db, keys[-1], json.dumps(asked), keys[:-1])
+    if given and not files and not text:  # forwarded without a word: something to go on from
+        finish(app, keys[-1], i18n.t('Got it. What should I do with it?'))
+        return tell(app, keys[-1])
+    attempt(app, keys[-1], text, given, files, asked['reply'])
 
 
 def help_text():
@@ -124,13 +172,12 @@ def ident(app, message):
     return f"{bot.own(app.config).get('id') or 'openclaw'}-{message['message_id']}"
 
 
-def keep_given(app, message, given):
-    """Forwarded without a word: something to go on from."""
-    asked = i18n.t('Got it. What should I do with it?')
+def only_say(app, key, words, others=()):
+    """An answer that is nothing to go on from: a greeting, or why something didn't work."""
     with app.store.connect() as db:
-        telegram_said.add(db, ident(app, message), json.dumps({'text': '', 'given': given}))
-        telegram_said.answered(db, ident(app, message), asked)
-    say(app, asked)
+        telegram_said.asks(db, key, '', others)
+        telegram_said.answered(db, key, words, state='owed')
+    tell(app, key)
 
 
 def attempt(app, key, text, given, files, reply):
@@ -139,20 +186,23 @@ def attempt(app, key, text, given, files, reply):
     with typing(app):
         try:
             found = [read(app, m, text) for m in files]
-            given = [*given, *(words for _, _, words in found if words)]
+            asked = {'text': text, 'given': given, 'files': files, 'reply': reply, 'read': [words for _, _, words in found if words]}
+            given = [*given, *asked['read']]
             with app.store.connect() as db:
-                if not telegram_said.add(db, key, json.dumps({'text': text, 'given': given})):
+                if not telegram_said.waits(db, key):
                     return
+                telegram_said.asks(db, key, json.dumps(asked))
             problem = turn(app, key, text, given, [(name, data) for name, data, _ in found], reply)
         except (NotRead, OwnerError) as error:
             problem = str(error)
         except Exception as error:  # noqa: BLE001 - the owner is waiting: never silence
             LOG.warning('telegram chat error=%s', type(error).__name__)
             problem = i18n.t('Something went wrong on your Machine. Try again.')
+    if problem and app.stop.is_set():
+        return  # it was the stop that cut it off: answered at the next start
     if problem:
-        with app.store.connect() as db:
-            telegram_said.drop(db, key)
-        say(app, problem)
+        return only_say(app, key, problem)
+    tell(app, key)
 
 
 def turn(app, key, text, given, files, reply):
@@ -177,7 +227,7 @@ def turn(app, key, text, given, files, reply):
 def told(asked, answered, _card):
     """An earlier turn as the model reads it. What others wrote stays marked, also in an answer."""
     was = json.loads(asked)
-    along = ''.join(' [sent along: ' + ai_access.untrusted(str(g)[:BEFORE_CHARS], 'telegram') + ']' for g in was['given'])
+    along = ''.join(' [sent along: ' + ai_access.untrusted(str(g)[:BEFORE_CHARS], 'telegram') + ']' for g in [*was['given'], *was.get('read', ())])
     return f"{was['text']}{along} (you answered: {ai_access.untrusted(str(answered)[:BEFORE_CHARS], 'telegram')})"
 
 
@@ -205,27 +255,46 @@ def carry_out(app, key, text, given, files, card):
         app.new_card({'text': text, 'via': 'telegram', **({'draft': draft, 'files': kept} if kept else {})}, suggestion_id=sid)
     result = app.decide_action('decide', {'suggestion_id': sid, 'choice': 'other' if card else 'accept', 'feedback': text if card else '', 'decision_id': 'telegram-chat-' + key,
                                           **({'files': kept} if card and kept else {})}, owner_dashboard=True)
-    link = dashboard_link(app.config, '#card=' + sid)
-    finish(app, key, i18n.t('This starts once your AI’s usage limit resets.') if (result or {}).get('held') else i18n.t('On it'), sid,
-           [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None)
+    finish(app, key, i18n.t('This starts once your AI’s usage limit resets.') if (result or {}).get('held') else i18n.t('On it'), sid)
 
 
-def finish(app, key, words, suggestion_id=None, rows=None):
+def finish(app, key, words, suggestion_id=None):
     with app.store.connect() as db:
-        telegram_said.answered(db, key, words, suggestion_id)
-    say(app, words, rows)
+        telegram_said.answered(db, key, words, suggestion_id, 'owed')
 
 
-def say(app, words, rows=None):
-    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again."""
+def tell(app, key):
+    """The answer to one message, once. One that couldn't go stays owed (tell_owed)."""
+    with app.store.connect() as db:
+        owed = telegram_said.to_tell(db, key)
+    if not owed:
+        return
+    words, sid, asked = owed
+
+    def mark(state):
+        with app.store.connect() as db:
+            telegram_said.mark(db, key, state)
+    link = dashboard_link(app.config, '#card=' + sid) if sid else ''
+    if not say(app, words, [[{'text': i18n.t('Open the to-do'), 'url': link}]] if link else None, mark):
+        return
+    with app.store.connect() as db:
+        telegram_said.mark(db, key, None) if asked else telegram_said.drop(db, key)
+
+
+def say(app, words, rows=None, mark=lambda state: None):
+    """To the owner's chat, over several messages when it is long. What Telegram may have got is never sent again. False: it didn't go."""
     for wait in (*TRIES, None):
+        mark('sending')
         try:
-            return bot.deliver(app.config, {'action': 'send', 'message': words, 'reply_markup': {'inline_keyboard': rows} if rows else None})
+            bot.deliver(app.config, {'action': 'send', 'message': words, 'reply_markup': {'inline_keyboard': rows} if rows else None})
+            return True
         except (bot.Refused, OSError) as error:
             LOG.info('telegram answer not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
-            again = isinstance(error, bot.NotReached) or getattr(error, 'code', None) == 429
-            if not again or wait is None or app.stop.wait(max(wait, getattr(error, 'wait', 0) or 0)):
-                return None
+            if not bot.not_sent(error):
+                return True
+            mark('owed')
+            if wait is None or app.stop.wait(max(wait, getattr(error, 'wait', 0) or 0)):
+                return False
 
 
 # ---------------------------------------------------------------- what they send along

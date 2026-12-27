@@ -138,7 +138,7 @@ def signals(db, config, current):
         'watch_mail': mails_from(db, WATCH_MAIL, month, 1),
         'todos': _count(db, 'SELECT count(*) FROM suggestions WHERE created_at>=?', (week,)),
         'desktop': desk.seen(db),
-        'routines': _count(db, 'SELECT count(*) FROM routines'),  # any state: a Suggested one waiting counts too
+        'routines': _count(db, "SELECT count(*) FROM routines WHERE coalesce(json_extract(why,'$.kind'),'')!='default'"),  # any state: a Suggested one waiting counts too; not one turned on for them
         'routine_offer': _count(db, "SELECT count(*) FROM routine_offers WHERE status='open'"),  # Turn on Newsletter cleanup?
         'chrome': _count(db, 'SELECT count(*) FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL'),
         'slack_bot': (config.get('slack_bot') is True),

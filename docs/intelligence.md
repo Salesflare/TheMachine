@@ -1347,7 +1347,8 @@ scope or sign-in:
 - Each fact is kept in `person_facts` with where it came from and when, sealed like message contents, and never sent
   anywhere.
 - What someone says about themselves beats a record someone keeps about them (a contact, the directory, the CRM), which
-  beats a lookup's guess. Within one level the latest wins.
+  beats a lookup's guess. Within one level the latest news wins: a source that only repeats what it said before
+  doesn't take the place of another's newer value (`change_log.says_again`), so two that disagree don't take turns.
 - Headline and bio are read when their page opens, never copied into the graph. `profile.sources` in `graph` results
   says where each field came from.
 - Nothing from Outlook, Zoom, Intercom, Stripe, GitHub, WhatsApp or Telegram: what they read has no more than a name, an
@@ -1827,8 +1828,8 @@ BM25, as documents are found, with or without embeddings.
   as a result was saved, and since which run wrote them isn't known, never for a connected AI.
 - **Linked, live.** Nothing about a result but its words is copied: its to-do (title, area, when), the to-do's people
   and project (`doc_links.todo_records`) and its evidence (the to-do's message ids) are read when it is found, so a
-  to-do moved to Personal takes its results along. A to-do prepared ahead and not on the screen yet keeps its results
-  to itself.
+  to-do moved to Personal takes its results along. A to-do held for later (`deliver_after`) keeps its results from
+  The Machine's other work until its time; the owner's Ask and a connected AI find them.
 - **Who finds it.** A to-do's preparation: results of other to-dos in its one area, those on its people or project
   first, in what the notes block leaves of its room (`PREP_NOTES_CHARS`, at most 1,000 characters), so the prompt
   never grows. A routine's run: when a message started it, those of the companies of the accounts it works in (as its

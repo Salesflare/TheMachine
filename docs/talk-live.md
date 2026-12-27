@@ -242,16 +242,20 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
 
 **The watch** takes GPT-Live where OpenClaw isn't used, and before that only with `talk_live_watch` on. Its bridge
 (`wear-talk-bridge.js`) empties the watch's speaker buffer on a Realtime event that GPT-Live doesn't have, so the page gives
-it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only.
+it that signal itself when the owner's words come in over the voice (`gptWords`). The voice goes quiet by itself a moment later;
+the bridge then empties the buffer once more, so the watch stops with it. When to stop stays the model's. Tested with a
+stand-in for the watch only.
 
 The watch plays the voice later than the page hears it, and the owner's words come back later still: together about 1.1
 seconds in the one talk measured. So for a spoken yes the page counts the voice as still sounding for that long after its last
-sound (`gptAway`): a yes that began before the watch had finished the question doesn't count, and the question is asked again.
+sound (`gptAgo`): a yes that began before the watch had finished the question doesn't count, and the question is asked again.
 The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
 In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
-`talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). An end without that line
-means the numbers got lost on the way, and no end means it is still going, or the Machine restarted.
+`talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). The phone
+app sends them itself (`WearTalkReport`), every 15 seconds and with the end, so they don't depend on its hidden page and are
+there when the phone goes away without a word. `end unsaid` is a talk nobody ended: the
+Machine forgot it after its limit. No end at all: it is still going, or the Machine restarted.
 
 **Not yet.** Showing something to the camera is a video track on the same connection ($0.07 a minute in all).
 

@@ -271,6 +271,31 @@ NOT_BOOKED = re.compile(r'verification code|verificatiecode|one-time password|\b
                         r'how was your|review|survey|beoordeel|rate your|newsletter|nieuwsbrief|webinar|% ?(off|korting)|'
                         r'\bdeals?\b|aanbieding|last minute|price alert|tracked flight|is now €|receipt|payment|invoice|'
                         r'factuur|betaling|subscription|abonnement|save \d|order receipt', re.I)
+# The same four in Russian, Japanese, Korean and Chinese, whose words have no ends a \b finds: (a confirmation word, something
+# to travel to or attend, a date, a code after its label), and what a subject says when it isn't a booking.
+_CODE_AT = r'(?<![A-Za-z0-9])(?:(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9][A-Z0-9-]{4,13}|\d{6,14}|[A-Z]{6})(?![A-Za-z0-9])'
+OTHER_BOOKED = re.compile(
+    r'брониров|бронь|подтвержд|электронн\w+ билет|ваш\w* билет|маршрутн\w+ квитанц|посадочн\w+ талон|заказ\w* билет|'
+    r'予約|確認書|旅程|搭乗券|乗車券|電子チケット|eチケット|チケット購入|예약|예매|탑승권|전자항공권|[eE]-?티켓|이티켓|여정|'
+    r'预订|预定|预约|订单|确认|行程单|登机牌|电子客票|出票|預訂|訂單|訂位|訂房|確認|行程單|登機證|電子機票', re.I)
+OTHER_TRAVEL = re.compile(
+    r'рейс|авиа|перел[её]т|гостиниц|отел[ьяею]|хостел|апартамент|проживани|заезд|поезд|вокзал|автобус|паром|аренд\w* (?:авто|машин)|прокат|'
+    r'парковк|такси|трансфер|аэропорт|концерт|фестивал|музе[йя]|театр|спектакл|экскурс|кинотеатр|'
+    r'便名|\d便|フライト|航空|空港|搭乗|ホテル|旅館|宿泊|チェックイン|新幹線|列車|特急|乗車|バス|フェリー|レンタカー|駐車場|タクシー|送迎|コンサート|ライブ|公演|美術館|博物館|映画|劇場|ツアー|'
+    r'항공|비행|공항|탑승|호텔|숙소|숙박|펜션|체크인|열차|기차|KTX|SRT|버스|여객선|렌터카|렌트카|주차|택시|콘서트|공연|전시|박물관|미술관|영화|뮤지컬|투어|'
+    r'航班|机票|机场|登机|酒店|民宿|入住|客栈|旅馆|火车|高铁|动车|列车|车次|大巴|汽车票|轮渡|租车|停车|接机|出租车|演唱会|音乐节|博物馆|美术馆|电影|剧院|门票|'
+    r'機票|機場|登機|飯店|火車|高鐵|列車|車次|客運|渡輪|租車|停車|接機|計程車|演唱會|音樂節|博物館|電影|劇院|門票', re.I)
+OTHER_DATED = re.compile(
+    r'(?<!\d)\d{1,2}\s+(?:янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)|\d{1,2}\s?[月월]\s?\d{1,2}\s?[日号號일]|'
+    r'(?<!\d)\d{4}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{1,2}(?!\d)|(?<!\d)\d{1,2}[./]\d{1,2}[./]\d{2,4}(?!\d)', re.I)
+OTHER_CODED = re.compile(
+    rf'(?:(?i:(?:брон[ьи]|заказ|билет|номер|код)\w{{0,12}}|pnr)(?:\W{{1,3}}\w{{1,20}}){{0,2}}\W{{0,3}}|'
+    r'(?:予約|確認|受付|注文|照会|航空券|チケット|예약|예매|확인|주문|티켓|订单|预订|预定|确认|订房|取票|票|訂單|預訂|訂位|訂房|確認|取票)'
+    rf'\s?(?:番号|コード|번호|코드|号码?|编号|代码|码|號碼?|編號|代碼|碼|ID|No\.?)?[^\w]{{0,5}}){_CODE_AT}')
+OTHER_NOT = re.compile(
+    r'код подтверждения|одноразов|оцените|отзыв|опрос|рассылк|скидк|акци[яи]\b|(?:认证|認証|確認|验证|驗證)(?:コード|码|碼)|ワンタイム|アンケート|レビュー|口コミ|'
+    r'メルマガ|セール|割引|領収書|請求書|인증 ?(?:번호|코드)|설문|리뷰|후기|뉴스레터|할인|특가|영수증|청구서|评价|点评|問卷|问卷|优惠|折扣|特价|促销|发票|'
+    r'評價|優惠|特價|促銷|發票', re.I)
 FORWARD = re.compile(r'^\s*(fwd?|fw|tr|wg|rv|i)\s*:', re.I)
 
 
@@ -279,13 +304,14 @@ def looks_booked(title, sender, text, own=()):
     something to travel to or attend, a date and a code. Plain code, to keep the model's reading to the few mails that
     can hold one. own: the owner's addresses; their own mail counts only when it forwards one."""
     title, text = str(title or ''), str(text or '')
-    if NOT_BOOKED.search(title):
+    if NOT_BOOKED.search(title) or OTHER_NOT.search(title):
         return False
     if any(a and a.casefold() in str(sender or '').casefold() for a in own) and not FORWARD.match(title):
         return False
     head, body = title + '\n' + text[:2000], text[:6000]
-    return bool(BOOKED.search(head) and TRAVEL.search(title + '\n' + body) and DATED.search(title + '\n' + body)
-                and (CODED_TITLE.search(title) or CODED.search(body)))
+    whole = title + '\n' + body
+    return bool(BOOKED.search(head) and TRAVEL.search(whole) and DATED.search(whole) and (CODED_TITLE.search(title) or CODED.search(body))
+                or OTHER_BOOKED.search(head) and OTHER_TRAVEL.search(whole) and OTHER_DATED.search(whole) and OTHER_CODED.search(whole))
 
 
 KINDS = ('flight', 'train', 'bus', 'boat', 'hotel', 'car', 'taxi', 'parking', 'event')

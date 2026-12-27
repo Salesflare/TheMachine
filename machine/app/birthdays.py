@@ -11,7 +11,7 @@ so. A day without birthdays makes nothing."""
 import datetime as dt
 import logging
 
-from machine.routines import birthdays
+from machine.routines import birthdays, defaults
 import i18n
 from machine.sources import ms_graph
 from machine.routines import templates as routine_templates
@@ -34,8 +34,20 @@ class Birthdays(routine_templates.Template):
     def run(self, run, key):
         """A Birthdays run (routine_template_run): plain code too; Outlook's Birthdays calendar is read in it."""
         self.routine_spawn(lambda _: self.birthdays_run(run), run['id'])
-        self.birthdays_facebook_spawn(self.birthdays_facebook_offer, run)  # once: Import birthdays from Facebook (machine/app/birthdays_facebook.py)
+        with self.store.connect() as db:
+            asked = not defaults.ours(db, run['routine_id'])
+        if asked:  # once: Import birthdays from Facebook (machine/app/birthdays_facebook.py); not for one they didn't add
+            self.birthdays_facebook_spawn(self.birthdays_facebook_offer, run)
         return True
+
+    def ready(self):
+        """A birthday is known here, or on one of their calendars."""
+        with self.store.connect() as db:
+            if birthdays.known(db):
+                return True
+        tz = local_tz()
+        today = timeutil.clock(tz).date()
+        return bool(self.birthdays_google(today, tz, days=366) or self.birthdays_outlook(today, tz, days=366))
 
     def birthdays_run(self, run):
         """A Birthdays run: today's to-dos (a test run only names them), then the run's result: who has one."""
@@ -45,9 +57,12 @@ class Birthdays(routine_templates.Template):
         self.birthdays_save(self.birthdays_google(today, tz), code)
         with self.store.connect() as db:
             people = birthdays.today(db, today, tz, outlook, code)
-        wished = [p['name'] for p in people if routines.is_test(run) or self.birthdays_todo(p, today)]
+        made = [(p['name'], None if routines.is_test(run) else self.birthdays_todo(p, today)) for p in people]
+        wished = [name for name, todo in made if todo or routines.is_test(run)]
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            for todo in [t for _, t in made if t][:1]:
+                defaults.first(db, run['routine_id'], todo)
             if wished:
                 routines.report(db, run['id'], text=i18n.t('Birthdays today: {}.', ', '.join(wished)), stamp=self.routines_stamp())
             else:

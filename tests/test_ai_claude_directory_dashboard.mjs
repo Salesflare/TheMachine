@@ -13,14 +13,15 @@ const {chromium}=await import('./browser.mjs');
 const DIRECTORY='https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory',LE_CHAT='https://chat.mistral.ai/connections',SHARED='https://mcp.themachine.computer/mcp';
 const CHATGPT='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
 const dashboard=await dashboardPage();
-let reach={};
+let reach={},openclaw=null,keyAsked=null;
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname.startsWith('/brand/')){res.setHeader('Content-Type','image/png');res.end(await readFile(new URL('../brand/app-icon-192.png',import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
-  if(action==='ai_connections'){res.end(JSON.stringify({connections:[],areas:['work'],reach}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,...asked}=JSON.parse(body);
+  if(action==='ai_connections'){res.end(JSON.stringify({connections:[],areas:['work'],reach,openclaw}));return}
+  if(action==='ai_key'){keyAsked=asked.args;res.end(JSON.stringify({connections:[],areas:['work'],reach,openclaw,made:{id:'k',key:'tm_ai_made-up'}}));return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -72,8 +73,10 @@ try{
   const coding=page.locator('#ai-tools-fold'),phone=width<=560;
   assert.equal(await coding.getAttribute('open'),null);assert.equal(await coding.isVisible(),!phone);
   const tools=()=>page.locator('#ai-tools>div').evaluateAll(ds=>ds.map(d=>{const a=d.querySelector('a');return [d.querySelector('strong').textContent,a?JSON.parse(decodeURIComponent(a.getAttribute('href').replace('vscode:mcp/install?',''))):d.querySelector('button').dataset.copyCommand]}));
+  const skills='; for s in the-machine personal-crm never-miss-a-follow-up after-the-meeting automatic-to-do-list brief-me-on-anyone make-any-skill-proactive what-did-i-miss; do openclaw skills install @the-machine/$s --global; done';
   const commands=url=>[['Claude Code',`claude mcp add --scope user --transport http the-machine ${url}; claude mcp login the-machine`],['Codex',`codex mcp add the-machine --url ${url}`],
-   ['VS Code',{name:'the-machine',type:'http',url}]];
+   ['VS Code',{name:'the-machine',type:'http',url}],
+   ['OpenClaw',`bash -c 'openclaw mcp add the-machine --transport streamable-http --url ${url} --auth oauth; openclaw mcp login the-machine${skills}'`]];
   assert.deepEqual(await tools(),commands(SHARED));
   assert.equal(await page.locator('#ai-private, #ai-address').count(),0,'no pairing section');
   assert.ok(!/end-to-end|Private address|routes requests/i.test(await page.locator('#settings-ai').textContent()),'no jargon');
@@ -145,6 +148,31 @@ try{
   assert.equal(await page.locator('#ai-official [data-ai-claude], #ai-official [data-ai-chatgpt]').count(),0);
   assert.equal(await page.locator('#ai-official .btn-link, #ai-official button.primary').count(),1);
   assert.equal(await page.locator('#ai-tools-fold').isVisible(),false);
+  // An OpenClaw on the same computer needs no address: a key with the usual choices, and a command that asks for it
+  openclaw={local:'http://127.0.0.1:8787/mcp',own:''};await page.reload();await page.locator('#ai-official [data-ai-get]').waitFor();
+  await page.locator('#ai-tools>div').first().waitFor({state:'attached'});assert.equal(await page.locator('#ai-tools-fold').isVisible(),!phone);
+  if(!phone){assert.equal(await page.locator('#ai-tools-fold summary').innerText(),'OpenClaw');await page.locator('#ai-tools-fold summary').click();
+   await page.locator('[data-oc-open]').click();await page.locator('#oc-level').selectOption('draft');await page.locator('#oc-messages').check();
+   assert.deepEqual(await page.locator('#oc-area option').allTextContents(),['Work only'],'it says what it can see');
+   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-openclaw-${width}-${scheme}-form.png`});
+   await page.locator('#oc-form button').click();await page.locator('#ai-tools [data-copy-command]').first().waitFor();
+   assert.deepEqual(keyAsked,{name:'OpenClaw',level:'draft',area:'work',expiry:'1y',messages:true,here_only:true});
+   assert.deepEqual(await page.locator('#ai-tools [data-copy-command]').evaluateAll(bs=>bs.map(b=>b.dataset.copyCommand)),
+    [`bash -c 'printf "Key: "; read -rs K; echo; openclaw mcp add the-machine --transport streamable-http --url ${openclaw.local} --header "Authorization=Bearer $K"${skills}'`,'tm_ai_made-up']);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the command`);
+   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-openclaw-${width}-${scheme}-made.png`});
+   await page.locator('[data-oc-open]').click();assert.equal(await page.locator('#ai-tools [data-copy-command]').count(),0,'the key is gone');
+   // The same Machine's dashboard opened on another device: no key, the sign-in at the dashboard's address, or where to open it
+   const elsewhere=()=>page.evaluate(()=>{ocLocal=false;renderAi()});
+   await elsewhere();assert.equal(await page.locator('#ai-tools [data-oc-open], #ai-tools button').count(),0);
+   assert.equal(await page.locator('#ai-tools>div').innerText(),'OpenClaw\nOpen this on the computer The Machine runs on.');
+   assert.equal(await page.locator('#ai-tools-fold .footnote').isVisible(),false);
+   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-openclaw-${width}-${scheme}-elsewhere.png`});
+   openclaw={...openclaw,own:'https://machine.example.ts.net/mcp'};await page.reload();await page.locator('#ai-tools>div').first().waitFor({state:'attached'});await elsewhere();
+   assert.deepEqual(await tools(),[commands('https://machine.example.ts.net/mcp')[3]]);await page.locator('#ai-tools-fold summary').click();
+   assert.equal(await page.locator('#ai-tools-fold .footnote').isVisible(),true);
+   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-openclaw-${width}-${scheme}-signin.png`})}
+  openclaw=null;await page.reload();await page.locator('#ai-official [data-ai-get]').waitFor();
   const waiting=await page.locator('#ai-official>div').allInnerTexts();
   // one muted row for both, its one line covering both
   assert.match(waiting[0],/ChatGPT · Claude · Le Chat\nReady once this Machine has its address\./);
