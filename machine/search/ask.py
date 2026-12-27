@@ -105,7 +105,7 @@ PICKS = 12                  # connections one question may be about
 SAID_BY = ('person', 'owner', 'both')
 NONE = re.compile(r'^\W*NONE\W*$')
 SHORT = '[0]'               # the answer's mark that what it read doesn't answer the question, or not all of it (parse)
-WORDS = 8                   # words a message about the subject may have, in the languages they get mail in (plan)
+WORDS = 8                   # words a message about the subject may have, in the languages of their messages (plan)
 SIGNS = 6                   # words by which messages may show who someone is (plan)
 WHO = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bWHO\b[*_: \t]*((?:[A-J0]\b[*_ ,;.&]*)+)(?:\|[ \t]*([^|\n]*))?(?:\|[ \t]*([^|\n]*))?$', re.M)  # its line before that: who the one asked about may be, the question to ask and the relation
 ABOUT = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDR]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
@@ -154,12 +154,12 @@ def _day(value):
         return None
 
 
-def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False):
+def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False, spoken=()):
     """The first, small turn: what the question is about, as one JSON object. today: the owner's own date. connections:
     the owner's own in view ({'name', 'side', 'mail'}), which it may pick from by number (machine/app/ask_connections.py).
     before: what they asked just before, oldest first. browsing: their Browser history is in view, so it also says
     whether the question is about their own web searches or pages ("web"). refers: as for prompt. labels: what people and
-    organizations are to the owner (machine/graph/labels.py), which it may pick from when the question names someone so. feasts: it also says which feast or birthday it asks for ("day", machine/app/ask_time.py)."""
+    organizations are to the owner (machine/graph/labels.py), which it may pick from when the question names someone so. feasts: it also says which feast or birthday it asks for ("day", machine/app/ask_time.py). spoken: the languages their messages are in ('Dutch')."""
     group = lambda mail: '; '.join(f"{n} {_data(c['name'])}{' (' + c['side'] + ')' if c.get('side') else ''}"
                                    for n, c in enumerate(connections, 1) if bool(c.get('mail')) == mail) or 'none'
     return '\n'.join([
@@ -185,7 +185,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         '- ago: minutes back, for what came in or was sent hours or minutes ago ("just now": 30), or null.',
         '- about: the subject to look for, in a few words, without person or time; "" when '
         'it asks generally (what they said, is new, came in or matters, whether one works).',
-        "- words: up to 8 words likely in a message about it, in the question's language, English and others here.",
+        f"- words: up to 8 words likely in a message about it, some in the question's language, {', '.join(dict.fromkeys(['English', *spoken]))}.",
         '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
         'false for what someone may have written to them: an appointment, a price, a yes or no.',
         '- where: the words for which of their mailboxes or chat accounts to look in. '
@@ -619,13 +619,13 @@ def parse(answer, found, memory=None):
     return out
 
 
-def plan(question, run, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False):
+def plan(question, run, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False, spoken=()):
     """The first turn's plan for a question (parse_plan), or None when it can't be read. Counts as the question's one
     use of the hour's limit. browsing: Browser history is in view (plan_prompt); without it, "web" is always None."""
     question = clean_question(question)
     if limited():
         raise Unavailable('limit')
-    read = parse_plan(run(plan_prompt(question, today, lang, connections, before, browsing, refers, labels, feasts)), today)
+    read = parse_plan(run(plan_prompt(question, today, lang, connections, before, browsing, refers, labels, feasts, spoken)), today)
     if read and not browsing:
         read['web'] = None
     return read

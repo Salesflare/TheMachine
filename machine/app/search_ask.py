@@ -24,7 +24,7 @@ import threading
 import time
 
 from machine import feature_flags, kinds as event_kinds
-from machine.search import compare_orders, embeddings
+from machine.search import compare_orders, embeddings, languages
 from machine.graph import core as graph, labels as graph_labels
 from machine.help import search as help_search
 import i18n
@@ -39,6 +39,7 @@ from timeutil import now
 from models import background_model, has_model
 from machine.search import ask as search_ask
 from machine.shared_graph import core as shared_graph
+from machine.store import review
 from machine import owner_name
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
@@ -382,6 +383,16 @@ class SearchAskApp:
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)
+
+    def search_ask_spoken(self, area):
+        """The languages the newest messages here are in ('Dutch'), so the first turn gives words for the subject in each. Told on
+        the Machine from small words, kept until tomorrow in memory only."""
+        accounts, today = sorted(self.search_ask_accounts(area)), now()[:10]
+        kept = self.__dict__.setdefault('_ask_spoken', {})
+        if kept.get(area, ('',))[0] != [today, accounts]:
+            rows = self.search_ask_recent(area, None, limit=languages.SAMPLE)
+            kept[area] = [today, accounts], languages.spoken(r['body'] for r in rows if not review.bulk_kind(r['kind'], _meta(r), r['title']))
+        return kept[area][1]
 
     def search_ask_newest(self, area, only, mine, said_by, days=None):
         """The newest messages of the connections a question is about, when it asks for nothing more: what came in, or
@@ -887,7 +898,7 @@ class SearchAskApp:
         try:
             if read is None:
                 groups = self.search_ask_labels(question)
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config))
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), self.search_ask_spoken(area))
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}

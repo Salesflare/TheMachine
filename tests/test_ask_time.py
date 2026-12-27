@@ -66,6 +66,18 @@ class Cases(unittest.TestCase):
                 self.assertLessEqual(prompts[0].count('whatsapp beside from'), 8)
         self.assertEqual(missed, [])
 
+    def test_the_first_turn_is_told_the_languages_of_their_messages(self):
+        """So its words for the subject are in those too: someone's message is found by words in its own language."""
+        said = {'Dutch': 'ik heb het nog niet gezien maar we gaan er morgen naar kijken', 'English': 'we have not seen it yet but they will look at it for you'}
+        rows = [{'kind': 'whatsapp.message', 'body': body, 'title': '', 'metadata': {}} for body in said.values() for _ in range(6)]
+        self.app.__dict__.pop('_ask_spoken', None)
+        self.addCleanup(self.app.__dict__.pop, '_ask_spoken', None)
+        with mock.patch.object(self.app, 'search_ask_recent', return_value=rows) as read:
+            self.assertEqual(sorted(self.app.search_ask_spoken('all')), ['Dutch', 'English'])
+            self.app.search_ask_spoken('all')
+            self.assertEqual(read.call_count, 1, 'kept until tomorrow')
+        self.assertIn("in the question's language, English, Dutch.", search_ask.plan_prompt('q', TODAY, spoken=['Dutch', 'English']))
+
     def test_nothing_of_the_other_side_is_read(self):
         """A question with Work in view reads no chat of a Personal account: not theirs, not what names the day, not what stands around a hit."""
         self.app.config['chat_stretches'] = True
