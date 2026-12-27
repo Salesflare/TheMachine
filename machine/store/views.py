@@ -569,6 +569,7 @@ def card_reads(db, cards):
             pass
     pre = {'events': {r['id']: r['metadata'] for r in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(browsing_refs.kept(db, sorted(events, key=str))),))},  # never the owner's browsing
            'clusters': {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM skill_clusters WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))},
+           'turned_on': routine_defaults.first_todos(db),
            'jobs': {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM action_jobs WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))},
            'later': {r[0] for r in db.execute("SELECT DISTINCT suggestion_id FROM scheduled_sends WHERE state IN ('waiting','queued') AND suggestion_id IN (SELECT value FROM json_each(?))", (ids,))},
            'preparations': {r['suggestion_id']: r for r in db.execute('SELECT suggestion_id,job_id,status,reason,error FROM preparations WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))}}
@@ -781,7 +782,7 @@ class ViewsStore(ConversationStore):
             act=routine.pop('act')
             extra['routine']=routine
             if act and suggestion.get('status')=='pending':extra['labels']={'accept':ROUTINE_ACT[act]}
-        if on:=routine_defaults.turned_on(db,suggestion['id']):extra['turned_on']=on  # the first to-do of a routine that was turned on for them: Turn off
+        if (not pre or suggestion['id'] in pre['turned_on']) and (on:=routine_defaults.turned_on(db,suggestion['id'])):extra['turned_on']=on  # the first to-do of a routine that was turned on for them: Turn off
         if back_to_chase(suggestion):
             extra['labels']={'accept':NUDGE}  # it came back for that: the run drafts it (preparation.py), they send it
         # its kind's part (todo_kinds.py): a cleanup's or Subscriptions' picks per item, the digest's pieces, Facebook's import

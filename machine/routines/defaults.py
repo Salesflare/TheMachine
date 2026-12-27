@@ -57,6 +57,11 @@ def first(db, routine_id, suggestion_id):
     routines.first_todo(db, routine_id, suggestion_id)
 
 
+def first_todos(db):
+    """The to-dos that offer to turn off a routine: one read for a whole list, at most one for each default routine."""
+    return {r[0] for r in db.execute("SELECT json_extract(why,'$.todo') FROM routines WHERE state='on' AND json_extract(why,'$.todo') IS NOT NULL").fetchall()}
+
+
 def turned_on(db, suggestion_id):
     """{'id', 'name'} of the routine this to-do offers to turn off, while it is on; else None."""
     row = db.execute("SELECT id,name FROM routines WHERE state='on' AND json_extract(why,'$.todo')=?", (suggestion_id,)).fetchone()
