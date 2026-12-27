@@ -69,12 +69,12 @@ class AskedVectors:
         with connect() as db:
             there = {(r[0], r[1]): bytes(r[2][:MARK]) for r in db.execute('SELECT suggestion_id,kind,vector FROM todo_vectors').fetchall()}
             gone = [k for k in there if k not in wanted]
-            new = [(*k, packed(db, mark, vector)) for k, (mark, vector) in wanted.items() if there.get(k) != mark]
+            new = [(k[1], packed(db, mark, vector), k[0]) for k, (mark, vector) in wanted.items() if there.get(k) != mark]
             if gone:
                 db.executemany('DELETE FROM todo_vectors WHERE suggestion_id=? AND kind=?', gone)
             if new:  # only for one that is still open: it may have closed meanwhile
-                db.executemany('INSERT OR REPLACE INTO todo_vectors(suggestion_id,kind,vector) SELECT id,?2,?3 FROM suggestions '
-                               f'WHERE id=?1 AND status NOT IN {todo_states.sql(todo_states.CLOSED)}', new)
+                db.executemany('INSERT OR REPLACE INTO todo_vectors(suggestion_id,kind,vector) SELECT id,?,? FROM suggestions '
+                               f'WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}', new)
 
     def put(self, settings, text, vector):
         with self.lock:
