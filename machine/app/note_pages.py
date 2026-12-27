@@ -11,11 +11,14 @@ from datetime import date, timedelta
 from email.utils import parseaddr
 from time import monotonic
 
+from i18n import t
 from machine.app import page_own
+from machine.app import passkey_notice
 from machine.experiments import questions
 from machine.knowledge import event_notes
 from machine.knowledge import living_pages
 from machine.knowledge import note_pages
+from machine.knowledge import page_work
 from machine.owner_error import OwnerError
 from machine import todo_areas
 from machine.knowledge import trip_notes
@@ -39,7 +42,7 @@ def _sender(metadata, mine):
 
 
 class NotesApp:
-    ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action'}
+    ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action', 'page_save': 'page_save_action', 'page_doing': 'page_doing_action'}
 
     def page_questions(self, db, account, brand):
         """(the questions a service asks AI, their days) of a brand, kept while experiments are on (machine/experiments/questions.py);
@@ -72,6 +75,29 @@ class NotesApp:
         if not owner_dashboard or self.config.get('living_pages') is not True:
             raise OwnerError('Pages are off on this Machine.')
         return living_pages.act(self, args)
+
+    def page_save_action(self, name, args, owner_dashboard=False):
+        """A page's run hands over a table (machine/engine/tools/pages.py): in none of the sets of machine/actions.py, as only that run may."""
+        return page_work.save(self, args)
+
+    def page_doing_action(self, name, args, owner_dashboard=False):
+        page_work.doing(self, args.get('_page_run'), args)
+
+    def for_a_page(self, rows, args):
+        """The rows a page's own run may read (`_page_run`, set by the engine): what may be on a page, nothing else. Any other read as it was."""
+        if not args.get('_page_run') or not rows:
+            return rows
+        with self.store.connect() as db:
+            may = page_work.visible(self, db, [r['id'] for r in rows])
+        return [r for r in rows if r['id'] in may]
+
+    def page_ready(self, node):
+        """A page is made, or as far as it got, and the owner isn't looking: the same quiet notice as other finished work."""
+        with self.store.connect() as db:
+            row = note_pages.living(db, note_pages.parse_id(node))
+        if row:
+            part = bool(json.loads(row['data'] or '{}').get('work'))
+            passkey_notice.notice(self, 'page:' + node, row['title'] or t('New page'), t('Your page is partly ready.') if part else t('Your page is ready.'), fragment='#pages/' + node.partition(':')[2])
 
     def living_tick(self, key):
         living_pages.tick(self)

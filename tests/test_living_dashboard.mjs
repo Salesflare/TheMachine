@@ -18,7 +18,7 @@ const whole=()=>({id:'note:1',title:'AI visibility',days:30,timed:true,undo:fals
  blocks:[{key:'b1',type:'numbers',title:'',name:'Latest numbers',tiles:[{name:'AI visibility',unit:'%',value:26.1,good:'up',change:[20,26.1,30],rank:[3,5]},{name:'Average rank',unit:'',value:2.4,good:'down',change:null,rank:null}]},chart({with:[]}),
   {key:'b3',type:'table',find:true,title:'',name:'Quotes',columns:['Firm','Fee'],rows:[['Oak Studio','$3,200'],['Fern Works','Due 2026-11-14'],['2026-12-31 10:00','$1']],keys:['Oak Studio','Fern Works','2026-12-31 10:00'],at},
   {key:'b4',type:'list',title:'Before choosing',name:'',items:[{text:'Confirm the budget'},{text:'Ask for references',done:true}]},{key:'b5',type:'text',text:'Decide before January.'}]});
-let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null;
+let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null,down=0;
 const blank=()=>({...whole(),id:'note:2',title:'',timed:false,services:[],messages:[],blocks:[]});
 // What the Machine does with an operation, as far as this test presses it (page_shape.apply is tested in Python)
 const DO={period:(p,o)=>{p.days=o.days;return ['period',o.days]},rename:(p,o)=>{p.title=o.title;return ['renamed','']},
@@ -31,11 +31,13 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status')return send({living_pages:enabled,suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]});
  if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw),a=p.args||{};if(p.action!=='living_page')return send({});posts.push(a);
   const now=a.id==='note:2'?made:page1,copy=()=>past.push(structuredClone(now));
-  if(a.op==='list')return send({items:(page1?[page1]:[]).concat(made?[made]:[]).map(x=>({id:x.id,name:x.title,changed:at}))});
+  if(a.op==='list')return send({items:(page1?[page1]:[]).concat(made?[made]:[]).map(x=>({id:x.id,name:x.title,changed:at,...x.work?{making:true}:{}}))});
   if(a.op==='new'){made=blank();return send({id:made.id})}
+  if(a.op==='read'&&down){down=0;res.statusCode=502;return send({error:'no'})}
   if(a.op==='read')return send({page:now,done:[],cannot:null,starts:now.blocks.length?[]:['AI visibility against Harbor Desk, last 30 days']});
+  if(a.op==='stop'||a.op==='go'){now.work={...now.work,state:a.op==='stop'?'part':'running',why:a.op==='stop'?'stopped':null,doing:null};return send({page:now,done:[],cannot:null})}
   if(a.op==='undo'){const was=past.pop();a.id==='note:2'?made=was:page1=was;return send({page:was,done:[],cannot:null})}
-  if(a.op==='shape'){if(a.say!=null){const [wait,answer]=next;await new Promise(r=>setTimeout(r,wait));if(answer==='fail'){res.statusCode=500;return send({error:'no'})}if(answer.slow)return send({slow:true});if(answer.wants){now.wants=answer.wants;now.title='Failed payments';return send({page:now,done:[],cannot:null})}
+  if(a.op==='shape'){if(a.say!=null){const [wait,answer]=next;await new Promise(r=>setTimeout(r,wait));if(answer==='fail'){res.statusCode=500;return send({error:'no'})}if(answer.slow)return send({slow:true});if(answer.work){Object.assign(now,answer);return send({page:now,done:[['renamed','Garden'],['added','b1']],cannot:null})}if(answer.wants){now.wants=answer.wants;now.title='Failed payments';return send({page:now,done:[],cannot:null})}
     if(!answer.ops)return send({page:now,done:[],cannot:answer.cannot});copy();a.ops=answer.ops}else copy();
    const done=a.ops.map(o=>DO[o.op](now,o));now.undo=true;return send({page:now,done,cannot:null})}
   return send({})}
@@ -112,6 +114,23 @@ try{
   if(phone){await page.locator('#new-card-top').click();const first=page.locator('#new-menu [data-new-what]').first();assert.equal(await first.getAttribute('data-new-what'),'page');await first.click()}else await page.locator('.head-modes [data-pg=new]').click();
   await page.locator('.pg-say .chat-say').waitFor();assert.equal(await page.locator('.pg-b').count(),0);await shot('new');
   await say('our failed payments',20,{wants:{say:'our failed payments',why:'connect',service:'stripe',name:'Stripe'}});await page.locator('.pg-wants').filter({hasText:'Connect Stripe to see this.'}).waitFor();assert.equal(await page.locator('.pg-wants button').count(),1);await shot('waits');
+  // work: its plan at once, filled part by part, stopped and gone on with, and what is missing
+  const soon=(key,name)=>({key,type:'table',find:true,title:name,name,columns:[],rows:[],keys:[],at:'',wait:true,missing:''}),table={...page1.blocks.find(b=>b.key==='b3'),key:'b1',title:'Garden quotes',name:'Garden quotes'};
+  const work=(state,more)=>({state,why:null,until:null,doing:null,say:'x',quiet:null,...more});made=blank();await page.goto(base+'#pages/2');await page.locator('#pg-ask').waitFor();
+  await say('compare the garden quotes and who complained',20,{title:'Garden',wants:null,blocks:[soon('b1','Garden quotes'),soon('b2','Complaints')],work:work('running')});
+  await note.filter({hasText:'Looking in your messages…'}).waitFor();assert.equal(await page.locator('.pg-soon').count(),2);assert.equal(await page.locator('[data-pg-title]').inputValue(),'Garden');assert.equal(await field.isEditable(),true);await shot('making');
+  down=1;await page.waitForResponse(r=>r.status()===502);  // The Machine restarts: the page looks again by itself
+  made.work.doing={do:'search',what:'garden quote'};await note.filter({hasText:'Searching for “garden quote”…'}).waitFor();
+  await field.fill('and the');made.blocks[0]=table;await page.evaluate('pgAgain()');assert.equal(await field.inputValue(),'and the');await field.fill('');await field.blur();
+  await card('b1').getByText('Oak Studio').waitFor();assert.equal(await page.locator('.pg-soon').count(),1);await shot('making-part');
+  await note.getByRole('button',{name:'Stop'}).click();await note.filter({hasText:'Stopped. Part of the page isn’t filled.'}).waitFor();await card('b2').getByText('Not filled yet').waitFor();await shot('stopped');
+  await note.getByRole('button',{name:'Go on'}).click();await page.locator('.pg-soon').waitFor();
+  for(const [w,text,name] of [[work('part',{why:'more'}),'Part of the page isn’t filled yet.','part'],[work('part',{why:'failed'}),'It stopped halfway.','failed'],[work('waiting',{behind:true}),'Waits for another page to be ready…','queued'],
+   [work('waiting',{why:'limit',until:Date.now()/1000+3600}),'Your AI is at its limit. Goes on after','limit']]){made.work=w;await page.reload();await note.filter({hasText:text}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('work-'+name)}
+  await page.goto(base+'#pages');await page.locator('.pg-list').getByText('Being made').waitFor();await shot('list-making');
+  made.work=work('running');await page.goto(base+'#pages/2');await page.locator('.pg-soon').waitFor();made.work=null;made.blocks[0]={...table,missing:'the first plan'};made.blocks[1]={...soon('b2','Complaints'),wait:null,missing:'customers who complained'};
+  await note.filter({hasText:'The page is ready'}).waitFor({timeout:8000});await card('b1').getByText('Not found: the first plan').waitFor();await card('b2').getByText('Nothing was found about “customers who complained”.').waitFor();await shot('missing');
+  await card('b2').getByRole('button',{name:'Look again'}).click();await page.waitForFunction(()=>pagesShown.work);assert.equal(posts.at(-1).op==='go'||posts.some(a=>a.op==='go'),true);
   await context.close()}
  assert.deepEqual(errors,[]);
 }catch(e){for(const c of browser?.contexts()||[])for(const p of c.pages())console.error('Error on the page:',errors,(await p.locator('main').innerText()).slice(0,600).replace(/\n+/g,' | '));throw e}

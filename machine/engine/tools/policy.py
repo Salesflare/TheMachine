@@ -26,6 +26,8 @@ ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analys
            'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment',
            'slack_read', 'routine_result', 'read_around', 'filter_messages')
 SHOP = 'shop_search'
+PAGE_SAVE = 'page_save'  # what a page's run hands over (tools/pages.py)
+PAGE_READS = ('events', 'related', 'read_around', 'filter_messages')
 ROUTINES = 'routines'  # list, add and change the owner's routines (machine/app/routine_chat.py): a to-do's run only
 FIRST_READS = frozenset(('status', 'events', 'preparation_history', 'correction_sources', SHOP))
 
@@ -53,8 +55,11 @@ RULES = {
         'typing), read-only gh or git, assistant_signals status, events, related or graph, memory lookups and read-only file tools, then '
         'routine_result. Put what it would post or send in the result as a draft.'),
         actions=('status', 'events', 'related', 'graph', 'routine_result'), gbrain=True, looks=True, addresses='refuse', wait=(120, 120)),
+    # Only here, never in OpenClaw. The owner's messages, notes and meetings, as what is on their page has to be found there again: no files, no web, no commands
+    'page': Rule(frozenset((SIGNALS, PAGE_SAVE)), 'The run of a page only reads the owner’s messages, notes and meetings (assistant_signals events, related, read_around or '
+                 'filter_messages) and hands over its tables with page_save.', actions=PAGE_READS),
 }
-NARROWER = ('skills',)
+NARROWER = ('skills', 'page')
 REPEATS = "This run already has the Machine's own rules; that skill repeats them. Carry on without it."
 EDITS = ('Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge '
          '(PREPARATION.md); otherwise describe the fix in the result.')
