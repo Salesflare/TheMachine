@@ -86,7 +86,7 @@ class OrgCase(unittest.TestCase):
         self.offered = []
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, Skips=machine_sources_connectors.CONNECTOR_HELPERS.Skips, now=lambda: NOW, iso=machine_sources_connectors.CONNECTOR_HELPERS.iso,
                                              credential=lambda config, name: 'app-token' if name == 'salesforce-broker' else 1 / 0,
-                                             remember_profiles=lambda store, source, offers: self.offered.extend(offers) or machine_sources_connectors.remember_profiles(store, source, offers))
+                                             remember_profiles=lambda store, source, offers, account=None: self.offered.extend(offers) or machine_sources_connectors.remember_profiles(store, source, offers))
         self.org, self.instance = FakeOrg(), INSTANCE
         self.reads, self.writes, self.broker_calls, self.patch_status = [], [], [], 204
         patch('urllib.request.urlopen', side_effect=self.respond).start()
@@ -144,7 +144,7 @@ class OrgCase(unittest.TestCase):
                        (node, 'person', 'Ann Example', 1.0, '2026-11-09', 3, json.dumps({'identifiers': [node, 'li:ann-1']})))
             enrichment.fact_tables(db)
             for identifier, field, value, rank, source, seen in facts:
-                db.execute('INSERT INTO person_facts VALUES(?,?,?,?,?,?)', (identifier, field, value, rank, source, seen))
+                db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?)', (identifier, field, value, rank, source, seen))
             if edits:
                 db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', (node, json.dumps(edits), '2026-11-05T10:00:00+00:00'))
 
@@ -172,7 +172,7 @@ class SalesforceTests(OrgCase):
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT p.name FROM projects p JOIN event_projects ep ON ep.project_id=p.id')], ['Globex rollout'])
         # The CRM's job title for the people on what was kept, as a record about them
-        self.assertIn((['email:ann@globex.example'], {'title': 'CTO'}, 1), [(o['ids'], o['facts'], o['rank']) for o in self.offered])
+        self.assertIn((['email:ann@globex.example'], {'title': 'CTO', 'name': 'Ann Example'}, 1), [(o['ids'], o['facts'], o['rank']) for o in self.offered])
 
     def test_a_bulk_update_past_a_page_in_one_second_is_read_in_turn_and_the_window_moves_on(self):
         # A bulk job stamps more rows than a page in the same second: from that second on, each run got the same first

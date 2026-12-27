@@ -50,7 +50,7 @@ from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-from machine.sources import enrichment
+from machine.sources import detail_rules, detail_sources, enrichment
 from machine.runs import experience
 from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS person_profiles(identifier TEXT PRIMARY KEY,status TE
 CREATE TABLE IF NOT EXISTS person_photos(identifier TEXT PRIMARY KEY,key TEXT NOT NULL UNIQUE,type TEXT NOT NULL,data BLOB NOT NULL,saved_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS person_photo_tries(identifier TEXT PRIMARY KEY,tried_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS contact_photo_links(identifier TEXT PRIMARY KEY,url TEXT NOT NULL,chosen INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,tried_at TEXT);
-CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field));
+CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,account_id TEXT,event_id INTEGER,PRIMARY KEY(identifier,field));
 CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_relations(a TEXT NOT NULL,b TEXT NOT NULL,relation TEXT NOT NULL,source TEXT NOT NULL,event_id INTEGER,
   created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER,PRIMARY KEY(a,b));
@@ -793,6 +793,7 @@ def _drop_unusable_profiles(db):
     """Organization profiles saved before the check (a shared host's domain, another company): dropped."""
     for r in db.execute("SELECT domain,profile FROM org_profiles WHERE profile IS NOT NULL AND status='found'").fetchall():
         if not enrichment.usable(r['domain'], json.loads(r['profile'])):
+            # not a change: it was never this organization's
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
@@ -2569,6 +2570,7 @@ def org_edit(db, node_id, fields, now, actor='owner'):
             text = 'https://' + text
         if text:
             kept[field] = text
+            _right_after_all(kept, field, str(text))
         else:
             kept.pop(field, None)
     change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, actor)
@@ -2576,7 +2578,7 @@ def org_edit(db, node_id, fields, now, actor='owner'):
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
     else:
         db.execute('DELETE FROM org_edits WHERE domain=?', (domain,))
-    return {'node_id': domain if domain.startswith('org:') else 'org:' + domain, 'edited': sorted(kept)}
+    return {'node_id': domain if domain.startswith('org:') else 'org:' + domain, 'edited': edited_fields(kept)}
 
 
 def org_wrong(db, node_id, wrong, now):
@@ -2584,9 +2586,11 @@ def org_wrong(db, node_id, wrong, now):
     until the owner asks for a new look-up."""
     domain = org_domain(db, node_id)
     if wrong:
+        # not a change: it was another company's
         db.execute("INSERT INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,'wrong',NULL,?) "
                    "ON CONFLICT(domain) DO UPDATE SET status='wrong',profile=NULL,fetched_at=excluded.fetched_at", (domain, now))
     else:
+        # not a change: a look-up set aside holds nothing
         db.execute("DELETE FROM org_profiles WHERE domain=? AND status='wrong'", (domain,))
     return {'node_id': 'org:' + domain, 'wrong': bool(wrong)}
 
@@ -2704,7 +2708,7 @@ def shown_contacts(identifiers, edits):
     found, out = found_contacts(identifiers), {}
     for kind in PERSON_LISTS:
         kept = (edits or {}).get(kind) or {}
-        gone = {contact_key(kind, v) for v in kept.get('removed', ())}
+        gone = {contact_key(kind, v) for v in (*kept.get('removed', ()), *((edits or {}).get('not_right') or {}).get(kind[:-1], ()))}
         rows = [{'value': v, 'by': 'messages'} for v in found[kind] if contact_key(kind, v) not in gone]
         seen = {contact_key(kind, r['value']) for r in rows}
         for v in kept.get('added', ()):
@@ -2715,20 +2719,32 @@ def shown_contacts(identifiers, edits):
     return out
 
 
+def join_edits(rows):
+    """One person's edits from those of each of their identities, oldest first: a later save wins, every "Not right" holds."""
+    rows = list(rows)
+    out = {k: v for kept in rows for k, v in kept.items()}
+    wrong = enrichment.joined_wrong(kept.get('not_right') for kept in rows)
+    return {**out, 'not_right': wrong} if wrong else out
+
+
+def edited_fields(edits):
+    """What the owner filled in, for a page: not what they said isn't right."""
+    return sorted(k for k in edits if k != 'not_right')
+
+
 def person_edits_for(db, group):
     """The owner's edits for a person whose identities are group, oldest first so a later save wins."""
     group = sorted(group or ())
     if not group:
         return {}
-    kept = {}
-    for r in db.execute(f"SELECT fields FROM person_edits WHERE identifier IN ({','.join('?' for _ in group)}) ORDER BY updated_at,identifier", group):
-        kept.update(json.loads(r['fields']))
-    return kept
+    return join_edits(json.loads(r['fields']) for r in db.execute(
+        f"SELECT fields FROM person_edits WHERE identifier IN ({','.join('?' for _ in group)}) ORDER BY updated_at,identifier", group))
 
 
 def person_edit(db, node_id, fields, now, actor='owner'):
     """Save the owner's details for a person: only the fields given change; an empty field gives that one back to the
-    looked-up value (or, for phones and emails, the list back to what the messages show). actor: as org_edit's."""
+    looked-up value (or, for phones and emails, the list back to what the messages show). With detail_sources on, emptying
+    a found one is "Not right": it stays away. actor: as org_edit's."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     node_id, fields = str(node_id or ''), fields if isinstance(fields, dict) else {}
@@ -2743,6 +2759,9 @@ def person_edit(db, node_id, fields, now, actor='owner'):
     stated_phone = ' '.join(str((json.loads(row['info']).get('profile') or {}).get('phone') or '').split())
     if PHONE.fullmatch(stated_phone):
         found['phones'].append(stated_phone)  # a number a connector read can be taken off too
+    profile, stay_away = json.loads(row['info']).get('profile') or {}, {}
+    if enrichment.rules_on(db):
+        found['phones'] += [r['value'] for r in detail_sources.everyone(db, group, ('phone',)).get('phone', ()) if PHONE.fullmatch(r['value'])]
     for field, limit in {**PERSON_FIELDS, **PERSON_LISTS}.items():
         if field not in fields:
             continue
@@ -2776,6 +2795,12 @@ def person_edit(db, node_id, fields, now, actor='owner'):
                 if not re.match(r'https://([a-z]{2,3}\.)?linkedin\.com/', value):
                     raise OwnerError('LinkedIn is a linkedin.com address, like linkedin.com/in/their-name')
             value = value or None
+            if not value and field not in ('side', 'notes') and enrichment.rules_on(db) and not any(field in kept for kept in rows.values()):
+                shown = profile.get(field) or (profile.get('city') if field == 'location' else None)
+                stay_away.update({field: str(shown)} if shown else {})
+        for kept in rows.values():  # the owner says it themselves now: right after all
+            for said in values if field in PERSON_LISTS else [value] if value and field not in ('side', 'notes') else ():
+                _right_after_all(kept, field[:-1] if field in PERSON_LISTS else field, said)
         for other, kept in rows.items():  # one place per field: the page it was last saved on
             if other != node_id:
                 kept.pop(field, None)
@@ -2784,23 +2809,103 @@ def person_edit(db, node_id, fields, now, actor='owner'):
         else:
             mine[field] = value
     rows[node_id] = mine
+    for field, value in stay_away.items():
+        mine.setdefault('not_right', {}).setdefault(field, {})[value] = _said_on(db, group, field, value, now)
+    _write_person_edits(db, rows, node_id, now, actor)
+    for identifier in sorted(group) if stay_away else ():
+        enrichment.settle(db, identifier, list(stay_away), now)
+    return {'node_id': node_id, 'edited': edited_fields(mine)}
+
+
+def _said_on(db, group, field, value, now):
+    """The day a value was last new at a source that says it; today when none kept it (a look-up)."""
+    if not enrichment.rules_on(db):
+        return now[:10]
+    return max((detail_rules.said_on(r) for r in detail_sources.everyone(db, group, (field,)).get(field, ()) if detail_rules.same(field, r['value'], value)), default=now[:10])
+
+
+def _right_after_all(kept, field, value):
+    """Takes a "Not right" of this value back in one identity's edits."""
+    wrong = kept.get('not_right') or {}
+    left = {v: day for v, day in (wrong.get(field) or {}).items() if not detail_rules.same(field, v, value)}
+    wrong = {**{f: v for f, v in wrong.items() if f != field}, **({field: left} if left else {})}
+    kept.pop('not_right', None)
+    if wrong:
+        kept['not_right'] = wrong
+
+
+DETAIL_FIELDS = frozenset({*enrichment.FACT_FIELDS, 'email', 'address'}) - {'linkedin_since'}  # what a person's page can say "Not right" to
+
+
+def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
+    """The owner says a value of a person or organization isn't right: it stays away for good, whoever repeats it, through
+    merges too; another value may still come. undo takes that back."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    node_id, value = str(node_id or ''), str(value or '').strip()
+    row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
+    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else ORG_FIELDS):
+        raise OwnerError('Say it on a detail of their page')
+    if row['kind'] == 'org':
+        domain = org_domain(db, node_id)
+        found = db.execute('SELECT fields FROM org_edits WHERE domain=?', (domain,)).fetchone()
+        kept = json.loads(found['fields']) if found else {}
+        _right_after_all(kept, field, value)
+        if not undo:
+            kept.setdefault('not_right', {}).setdefault(field, {})[value] = now[:10]
+        change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, actor, 'undo' if undo else None)
+        if kept:
+            db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
+        else:
+            db.execute('DELETE FROM org_edits WHERE domain=?', (domain,))
+        return {'node_id': node_id}
+    group = sorted(set(json.loads(row['info']).get('identifiers') or ()) | {node_id})
+    rows = {r['identifier']: json.loads(r['fields']) for r in db.execute(
+        'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(group),))}
+    for kept in rows.values():
+        _right_after_all(kept, field, value)
+    if not undo:
+        rows.setdefault(node_id, {}).setdefault('not_right', {}).setdefault(field, {})[value] = _said_on(db, group, field, value, now)
+    _write_person_edits(db, rows, node_id, now, actor, 'undo' if undo else None)
+    if enrichment.rules_on(db):
+        for identifier in group:
+            enrichment.settle(db, identifier, [field], now)
+    return {'node_id': node_id}
+
+
+def _write_person_edits(db, rows, node_id, now, actor, why=None):
     for identifier, kept in rows.items():
-        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, actor)
+        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, actor, why)
         if kept:
             db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                        'fields=excluded.fields,updated_at=CASE WHEN identifier=? THEN excluded.updated_at ELSE person_edits.updated_at END',
                        (identifier, json.dumps(kept), now, node_id))
         else:
             db.execute('DELETE FROM person_edits WHERE identifier=?', (identifier,))
-    return {'node_id': node_id, 'edited': sorted(mine)}
 
 
-def person_shown(group, edited, looked_up, facts, photos):
-    """A person's profile and contacts as their page shows them, the owner's own details over all: (profile or None, contacts)."""
+def not_wrong(profile, wrong):
+    """A looked-up profile without what the owner said "Not right" to."""
+    return {k: v for k, v in profile.items() if not (k in wrong and isinstance(v, (str, int)) and detail_rules.not_right(k, str(v), wrong[k]))}
+
+
+def org_shown(base, looked_up, edits):
+    """An organization's details: the owner's own over the looked-up ones, without what isn't right."""
+    return {**base, **not_wrong(looked_up or {}, edits.get('not_right') or {}), **{k: v for k, v in edits.items() if k != 'not_right'}}
+
+
+def person_shown(group, edited, looked_up, facts, photos, decide=None):
+    """A person's profile and contacts as their page shows them, the owner's own details over all: (profile or None, contacts).
+    decide: enrichment.decided, with the rules on."""
     person_profile = next((json.loads(looked_up[i]) for i in group if i in looked_up), None)
     # Only a photo saved on this Machine shows (served by the dashboard), never the service's own link.
     person_profile = {k: v for k, v in (person_profile or {}).items() if k not in ('photo', 'photo_gone', *enrichment.PERSON_MORE)}
-    person_profile = enrichment.with_facts(person_profile, [facts[i] for i in group if i in facts])
+    wrong, found = edited.get('not_right') or {}, [facts[i] for i in group if i in facts]
+    if wrong and person_profile:  # a look-up doesn't say how old it is, so it doesn't fill in a title, company or place again
+        faded = detail_rules.FADES & wrong.keys() | ({'city', 'region', 'country'} if 'location' in wrong else set())
+        person_profile = {k: v for k, v in not_wrong(person_profile, wrong).items() if k not in faded}
+        found = [{f: v for f, v in fact.items() if not detail_rules.not_right(f, v[0], wrong.get(f) or ())} for fact in found] if not decide else found
+    person_profile = enrichment.with_facts(person_profile, [decide(group, found, wrong)] if decide and found else found)
     if photo_key := next((photos[i] for i in group if i in photos), None):
         person_profile['photo'] = 'api/person-photo?p=' + photo_key
     if edited.get('photo') == 'none':
@@ -2813,7 +2918,7 @@ def person_shown(group, edited, looked_up, facts, photos):
         person_profile['sources'] = {**(person_profile.get('sources') or {}), **{k: {'from': 'you', 'own': True} for k in mine}}
     contacts = shown_contacts(group, edited)
     stated_phone = ' '.join(str(person_profile.get('phone') or '').split())  # a number a connector read (their Slack profile)
-    gone = {contact_key('phones', v) for v in (edited.get('phones') or {}).get('removed', ())}
+    gone = {contact_key('phones', v) for v in (*(edited.get('phones') or {}).get('removed', ()), *wrong.get('phone', ()))}
     if PHONE.fullmatch(stated_phone) and contact_key('phones', stated_phone) not in gone | {contact_key('phones', r['value']) for r in contacts['phones']}:
         contacts['phones'].append({'value': stated_phone, 'by': ((person_profile.get('sources') or {}).get('phone') or {}).get('from') or 'messages'})
     return person_profile or None, contacts
@@ -3673,7 +3778,7 @@ def org_card(db, domain):
     if profile is None:
         row = db.execute("SELECT profile FROM org_profiles WHERE domain=? AND status='found'", (domain,)).fetchone()
         edit = db.execute('SELECT fields FROM org_edits WHERE domain=?', (domain,)).fetchone()
-        profile = {**(json.loads(row['profile'] or '{}') if row else {}), **(json.loads(edit['fields'] or '{}') if edit else {})}
+        profile = org_shown({}, json.loads(row['profile'] or '{}') if row else {}, json.loads(edit['fields'] or '{}') if edit else {})
     if info.get('wrong'):
         profile = {}
     logo = (profile or {}).get('logo')
@@ -3870,7 +3975,7 @@ FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_ea
                      for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
     'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
-    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts',
+    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
     'role_corrections'))
 FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
     ('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')))

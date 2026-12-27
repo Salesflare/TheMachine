@@ -125,13 +125,13 @@ class Differences(unittest.TestCase):
                 db.executemany(insert, [make(n) for n in rnd.sample(range(12), rnd.randrange(12))])
                 rows = [make(rnd.randrange(12)) for _ in range(rnd.randrange(16))]
                 have, want = {r[:keyed]: r for r in db.execute(select)}, {r[:keyed]: r for r in rows}
-                gone, there, new = publish.differences(db, table, iter(rows))
+                gone, there, new, renamed = publish.differences(db, table, iter(rows))
                 self.assertEqual(gone, [k for k in have if k not in want])
                 changed = [r for k, r in want.items() if have.get(k) != r]
                 update = table in publish.UPDATES
                 self.assertEqual(there, [r for r in changed if update and r[:keyed] in have])
                 self.assertEqual(new, [r for r in changed if not (update and r[:keyed] in have)])
-                publish.write(db, table, (gone, there, new))
+                publish.write(db, table, (gone, there, new, renamed))
                 self.assertEqual({r[:keyed]: r for r in db.execute(select)}, want)
                 db.close()
 

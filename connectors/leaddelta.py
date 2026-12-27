@@ -196,7 +196,7 @@ def sync(store, config, account, helpers, source=None):
     if through:
         with store.connect() as db:
             leaddelta_people.finish(db, account['id'], pass_at, now.isoformat())
-            state['matched'] = leaddelta_people.match(db, now.isoformat())
+        state['matched'] = leaddelta_people.match(store.connect, now.isoformat())
         state['done_at'] = now.isoformat()
     store.commit_page(account['id'], state, [])
     return {'mode': 'incremental', 'events': 0, 'read': read, 'more': not through, 'skipped': sum(skipped.values())}

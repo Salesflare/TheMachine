@@ -57,6 +57,9 @@ def gone(db, kind, values, words=False, origins=None):
     values = [v for v in (values or ()) if v is not None and str(v) != '']
     if not values:
         return 0
+    if kind in ('message', 'account'):  # what they said of someone, before the rows go: another source's value counts again
+        from machine.sources import enrichment  # it imports machine/export's registry
+        enrichment.read_in_gone(db, values if kind == 'message' else (), values if kind == 'account' else ())
     plain = addresses(values) if kind == 'person' else []
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     done, found = 0, []

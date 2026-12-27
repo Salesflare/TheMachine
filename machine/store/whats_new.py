@@ -49,6 +49,8 @@ ENTRIES = [
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
     {'id': 'from-openclaw', 'date': '2026-12-28', 'weight': 1, 'who': 'own-computer', 'title': 'Use me from OpenClaw',
      'text': 'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.', 'art': 'chats'},
+    {'id': 'how-do-you-know', 'date': '2026-12-27', 'weight': 2, 'flag': 'detail_sources', 'title': 'How do you know this?',
+     'text': 'Press a detail on someone’s page, like their title or birthday, and I say where I got it. Press Not right, and it won’t come back.', 'art': 'profile'},
     {'id': 'snooze-until-reply', 'date': '2026-12-27', 'weight': 2, 'service': 'messages', 'title': 'Snooze until they reply',
      'text': 'Nothing to do until someone answers? Press Snooze and pick When they reply. The to-do comes back when their message arrives.', 'art': 'snoozereply'},
     {'id': 'invite-from-todo', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'calendar', 'title': 'Invite people from a to-do',

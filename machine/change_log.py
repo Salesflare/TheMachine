@@ -12,6 +12,9 @@ it, when and on what evidence.
 - `actor`: who wrote the new value, in the writer's own word (`owner`, `review`, `agent`, a connector's name).
   `why`: what kind of change (WHY). `event_id`: the message the new value rests on; `old_event_id`: the one the old
   value rested on. `run_id`, `run_attempt`: the run and try that wrote it (machine/runs/run_stamp.py), when there is one.
+- For a detail about someone (person_facts, detail_sources) also `rule`: why the new value counts
+  (machine/sources/detail_rules.py), or why there is none; `compared`: the ids of the detail_sources rows it was chosen
+  from; `account_id`, `old_account_id`: the connected account each value was read with.
 
 A value written where none was is not a change (the row itself says when it came). The same value again from the same
 writer is not one either; the same value confirmed by another (the owner's ✓ on a review's role) is.
@@ -25,12 +28,14 @@ just above it).
 Deletion reaches it: Delete permanently (forget: every row about the person or naming them as the other one;
 forget_mentions: the old words of their notes and to-dos, and any old value that names them), an organization the
 owner deletes, a record an import's Undo takes back, a project deleted, and Work Fleet removal (forget_events: the rows
-resting on a message that goes; work_removal also deletes by `event_id` itself, and the to-dos that go). A to-do, note,
+resting on a message that goes; work_removal also deletes by `event_id` itself, and the to-dos that go). A message
+deleted at its source takes a detail read in it out of both values and the old row (empty_messages); the line stays. A to-do, note,
 promise or skill that is gone by any other road takes its changes with it the next night (prune). Nothing is pruned by
 time. Deleting the account deletes the database."""
 from __future__ import annotations
 
 import json
+import sqlite3
 
 from machine import run_call
 
@@ -38,11 +43,17 @@ LAYER = 0  # what a write replaced, kept (a leaf)
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS changes(id INTEGER PRIMARY KEY,at TEXT NOT NULL,tbl TEXT NOT NULL,node_id TEXT NOT NULL,'
           'other_id TEXT,field TEXT NOT NULL,old TEXT,new TEXT,old_row TEXT,actor TEXT NOT NULL,why TEXT NOT NULL,event_id INTEGER,'
-          'old_event_id INTEGER,run_id TEXT,run_attempt INTEGER)')
+          'old_event_id INTEGER,run_id TEXT,run_attempt INTEGER,rule TEXT,compared TEXT,account_id TEXT,old_account_id TEXT)')
 INDEXES = ('CREATE INDEX IF NOT EXISTS changes_node ON changes(node_id,at)',
            'CREATE INDEX IF NOT EXISTS changes_other ON changes(other_id) WHERE other_id IS NOT NULL',
            'CREATE INDEX IF NOT EXISTS changes_event ON changes(event_id) WHERE event_id IS NOT NULL',
            'CREATE INDEX IF NOT EXISTS changes_old_event ON changes(old_event_id) WHERE old_event_id IS NOT NULL')
+
+LATER = {'rule': 'ALTER TABLE changes ADD COLUMN rule TEXT', 'compared': 'ALTER TABLE changes ADD COLUMN compared TEXT',
+         'account_id': 'ALTER TABLE changes ADD COLUMN account_id TEXT', 'old_account_id': 'ALTER TABLE changes ADD COLUMN old_account_id TEXT'}
+
+LINE = ('INSERT INTO changes(at,tbl,node_id,other_id,field,old,new,old_row,actor,why,event_id,old_event_id,run_id,run_attempt,rule,compared,account_id,old_account_id) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
 
 # The tables whose replaced values are kept: (key columns, value column)
 TABLES = {
@@ -52,6 +63,9 @@ TABLES = {
     'graph_merges': (('a', 'b'), 'same'),
     'graph_names': (('node_id',), 'name'),
     'person_facts': (('identifier', 'field'), 'value'),
+    'detail_sources': (('identifier', 'id'), 'value'),  # what one source says of a detail, also one that doesn't count
+    'person_profiles': (('identifier',), 'profile'),  # a look-up
+    'org_profiles': (('domain',), 'profile'),
     'person_edits': (('identifier',), 'fields'),
     'org_edits': (('domain',), 'fields'),
     'crm_values': (('node_id', 'field_id'), 'value'),  # a custom field's value; field: `field:<id>`
@@ -73,7 +87,10 @@ COLUMNS = {
 PREFIX = {'promises': 'promise:', 'suggestions': 'todo:', 'facts': 'fact:', 'projects': 'project:', 'project_success': 'project:', 'skills': 'skill:', 'voices': 'voice:'}
 # old_row of a table whose row is mostly something else (a to-do's words and draft): only what the kept value rests on
 ROW_PART = {'suggestions': ('id', 'done_when', 'done_when_by', 'status'),
-            'projects': ('id', 'next_step', 'next_step_event_id', 'next_step_at', 'next_review_why')}
+            'projects': ('id', 'next_step', 'next_step_event_id', 'next_step_at', 'next_review_why'),
+            'person_profiles': ('identifier', 'status', 'fetched_at'), 'org_profiles': ('domain', 'status', 'fetched_at')}
+DETAILS = ('person_facts', 'detail_sources')  # their rows name the message and account a value was read with
+LOOK_UPS = ('person_profiles', 'org_profiles')
 RECORDS = {'promises': ('promises', 'id'), 'suggestions': ('suggestions', 'id'), 'facts': ('facts', 'id'),
            'project_success': ('projects', 'id'), 'skills': ('skills', 'id')}
 # What kind of change: set (a new value), cleared (the value or row went), confirmed (the same value, now another's
@@ -83,6 +100,10 @@ WHY = ('set', 'cleared', 'confirmed', 'merged', 'split', 'undo', 'import')
 
 def ensure(db):
     db.execute(SCHEMA)
+    have = {r[1] for r in db.execute('PRAGMA table_info(changes)')}
+    for column, sql in LATER.items():  # a log kept from before these
+        if column not in have:
+            db.execute(sql)
     for sql in INDEXES:
         db.execute(sql)
 
@@ -105,7 +126,7 @@ def _same(old, new):
 
 def _node(table, key):
     """(node id, other id) of a row's key."""
-    if table == 'org_edits':
+    if table in ('org_edits', 'org_profiles'):
         domain = str(key[0])
         return (domain if domain.startswith('org:') else 'org:' + domain), None
     if table in ('graph_relations', 'graph_merges'):
@@ -131,6 +152,9 @@ ROW_SQL = {
     'graph_merges': 'SELECT * FROM graph_merges WHERE a=? AND b=?',
     'graph_names': 'SELECT * FROM graph_names WHERE node_id=?',
     'person_facts': 'SELECT * FROM person_facts WHERE identifier=? AND field=?',
+    'detail_sources': 'SELECT * FROM detail_sources WHERE identifier=? AND id=?',
+    'person_profiles': 'SELECT * FROM person_profiles WHERE identifier=?',
+    'org_profiles': 'SELECT * FROM org_profiles WHERE domain=?',
     'person_edits': 'SELECT * FROM person_edits WHERE identifier=?',
     'org_edits': 'SELECT * FROM org_edits WHERE domain=?',
     'crm_values': 'SELECT * FROM crm_values WHERE node_id=? AND field_id=?',
@@ -159,39 +183,42 @@ def row(db, table, *key):
     return dict(zip((d[0] for d in cursor.description), tuple(found))) if found else None
 
 
-def keep(db, table, before, new, at, actor, why=None, event_id=None, column=None):
+def keep(db, table, before, new, at, actor, why=None, event_id=None, column=None, rule=None, compared=None, account_id=None):
     """Keep what `before` (the row as it stood, or None) held before `new` replaces it (None: the row goes). Nothing
     when there was no row, or the same value comes again from the same writer. why: one of WHY; left out, it is
-    cleared (no new value), confirmed (the same one) or set. column: for a COLUMNS table, the one replaced. True when
-    a change was kept."""
+    cleared (no new value), confirmed (the same one) or set. column: for a COLUMNS table, the one replaced. rule,
+    compared, account_id: for a detail about someone (DETAILS). True when a change was kept."""
     if not before:
         return False
     keys, column = _keys(table), column or TABLES[table][1]
     before = dict(before) if isinstance(before, dict) else {k: before[k] for k in before.keys()}
+    old, new = _text(before.get(column)), _text(new)
     if table in ROW_PART:
         before = {k: before.get(k) for k in ROW_PART[table]}
-    old, new = _text(before.get(column)), _text(new)
     same = _same(old, new)
     if same and (table in COLUMNS or str(before.get('source') or actor) == str(actor)):
         return False
-    if table in COLUMNS and old in (None, ''):  # a column filled where it was empty: nothing replaced
+    if table in (*COLUMNS, *LOOK_UPS) and old in (None, ''):  # a column filled where it was empty: nothing replaced
         return False
     why = why or ('cleared' if new in (None, '') else 'confirmed' if same else 'set')
     if why not in WHY:
         raise ValueError(why)
     node, other = _node(table, [before.get(k) for k in keys])
     run_id, attempt = run_call.stamp(db)
-    ensure(db)  # a database the Graph's setup hasn't run on yet (a repair, a test's own tables)
-    db.execute('INSERT INTO changes(at,tbl,node_id,other_id,field,old,new,old_row,actor,why,event_id,old_event_id,run_id,run_attempt) '
-               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-               (str(at), table, node, other, _field(table, before, column), old, new,
-                json.dumps(before, sort_keys=True, default=str), str(actor or 'unknown'), why,
-                _int(event_id), _int(before.get('event_id', before.get('evidence_event_id', before.get('next_step_event_id')))), run_id, attempt))
+    line = (str(at), table, node, other, _field(table, before, column), old, new,
+            json.dumps(before, sort_keys=True, default=str), str(actor or 'unknown'), why,
+            _int(event_id), _int(before.get('event_id', before.get('evidence_event_id', before.get('next_step_event_id')))), run_id, attempt,
+            rule, json.dumps(compared) if compared else None, account_id, before.get('account_id') if table in DETAILS else None)
+    try:
+        db.execute(LINE, line)
+    except sqlite3.OperationalError:  # a database the Graph's setup hasn't run on yet (a repair, a test's own tables)
+        ensure(db)
+        db.execute(LINE, line)
     return True
 
 
 def _field(table, before, column):
-    if table == 'person_facts':
+    if table in DETAILS:
         return before['field']
     return f"field:{before['field_id']}" if table == 'crm_values' else column
 
@@ -212,9 +239,17 @@ def change_rows(db, table, cursor, after, at, actor, why=None):
                for r in cursor.fetchall() for c in COLUMNS[table][1] if c in after)
 
 
-def replace(db, table, key, new, at, actor, why=None, event_id=None):
+def replace(db, table, key, new, at, actor, why=None, event_id=None, **more):
     """keep() for the row under `key` (a tuple of its key columns), read here. Call it before the write."""
-    return keep(db, table, row(db, table, *key), new, at, actor, why, event_id)
+    return keep(db, table, row(db, table, *key), new, at, actor, why, event_id, **more)
+
+
+def named(db, renamed, at):
+    """A Graph build shows these people and organizations under another name: [(node id, old, new)]. Not one the owner gave,
+    which is kept as such (graph_names)."""
+    ensure(db)
+    db.executemany("INSERT INTO changes(at,tbl,node_id,field,old,new,old_row,actor,why,rule) VALUES(?,'graph_nodes',?,'name',?,?,'{}','messages','set','counted')",
+                   [(at, node, old, new) for node, old, new in renamed])
 
 
 def replace_each(db, table, ids, after, at, actor, why=None):
@@ -289,6 +324,23 @@ def drop_quotes(db, event_ids, words, node_ids=()):
                 db.execute('UPDATE changes SET old_row=? WHERE id=?', (json.dumps({**before, **dict.fromkeys(words[r[1]])}, sort_keys=True), r[0]))
                 changed += 1
     return changed
+
+
+def empty_messages(db, event_ids, nodes=()):
+    """Messages deleted at the source: a detail's value read in one is emptied, as the new and as the old one, and so are the
+    names (nodes) of the people it was from or to. When it changed, which detail, who by and which rule stay."""
+    ids = json.dumps(sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}))
+    if not _there(db):
+        return 0
+    tables = json.dumps(DETAILS)
+    done = db.execute('UPDATE changes SET new=NULL WHERE new IS NOT NULL AND event_id IN (SELECT value FROM json_each(?)) '
+                      'AND tbl IN (SELECT value FROM json_each(?))', (ids, tables)).rowcount
+    for r in db.execute('SELECT id,old_row FROM changes WHERE old IS NOT NULL AND old_event_id IN (SELECT value FROM json_each(?)) '
+                        'AND tbl IN (SELECT value FROM json_each(?))', (ids, tables)).fetchall():
+        db.execute('UPDATE changes SET old=NULL,old_row=? WHERE id=?', (json.dumps({**json.loads(r[1]), 'value': None}, sort_keys=True), r[0]))
+        done += 1
+    return done + db.execute("UPDATE changes SET old=NULL,new=NULL WHERE tbl='graph_nodes' AND node_id IN (SELECT value FROM json_each(?))",
+                             (json.dumps(sorted(nodes)),)).rowcount
 
 
 def forget_mentions(db, about, node_ids=(), loose=None):

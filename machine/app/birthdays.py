@@ -13,6 +13,7 @@ import logging
 
 from machine.routines import birthdays, defaults
 import i18n
+from machine import locale_prefs
 from machine.sources import ms_graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
@@ -21,6 +22,7 @@ from timeutil import local_tz
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
+FROM = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'facebook': 'Facebook', 'notes': 'your notes'}  # whose date it is, where two differ
 CALENDAR_READ = 'https://www.googleapis.com/auth/calendar.readonly'  # the scope the calendar already has
 
 
@@ -57,14 +59,18 @@ class Birthdays(routine_templates.Template):
         self.birthdays_save(self.birthdays_google(today, tz), code)
         with self.store.connect() as db:
             people = birthdays.today(db, today, tz, outlook, code)
-        made = [(p['name'], None if routines.is_test(run) else self.birthdays_todo(p, today)) for p in people]
+        maybe = [p for p in people if p.get('either')]  # named with both dates, never a to-do: the day may be wrong
+        made = [(p['name'], None if routines.is_test(run) else self.birthdays_todo(p, today)) for p in people if p not in maybe]
         wished = [name for name, todo in made if todo or routines.is_test(run)]
+        lines = [i18n.t('Birthdays today: {}.', ', '.join(wished))] if wished else []
+        lines += [i18n.t('{}’s birthday is {} or {}. Pick the right one on their page.', p['name'], *(
+            f"{locale_prefs.day_text(dt.date(2000, d['month'], d['day']), weekday=False)} ({i18n.t(FROM.get(d['source'], d['source'].capitalize()))})" for d in p['either'][:2])) for p in maybe]
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             for todo in [t for _, t in made if t][:1]:
                 defaults.first(db, run['routine_id'], todo)
-            if wished:
-                routines.report(db, run['id'], text=i18n.t('Birthdays today: {}.', ', '.join(wished)), stamp=self.routines_stamp())
+            if lines:
+                routines.report(db, run['id'], text=' '.join(lines), stamp=self.routines_stamp())
             else:
                 routines.report(db, run['id'], nothing=True, why=self.birthdays_none(today, tz), stamp=self.routines_stamp())
         return True

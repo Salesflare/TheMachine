@@ -91,19 +91,24 @@ SNOOZE_SENDING_GRACE = dt.timedelta(minutes=15)
 
 def google_photo_offers(config, account, read=None, facts=None):
     """(identifiers, link, chosen) for each of the account's contacts with a real photo. A list the sign-in can't read
-    is skipped. With a list as `facts`, their job title, company and phone from the same pages go there too."""
+    is skipped. With a list as `facts`, their job title, company and phone from the same pages go there too, with the
+    contact's id, and with `detail_sources` on their postal addresses (contacts only, the permission it has)."""
     read = read or gog_read
     offers = []
     for method, params, scope, key in GOOGLE_PHOTO_LISTS:
+        details = feature_flags.on(config, 'detail_sources')
+        if details:
+            params = {**params, 'personFields': params['personFields'] + ',names,addresses'} if 'personFields' in params else {**params, 'readMask': params['readMask'] + ',names'}
+        asked = tuple((params.get('personFields') or params['readMask']).split(',')) if details else ()
         token = None
         for _ in range(GOOGLE_PHOTO_PAGES):
             try:
                 page = read(config, account, 'people', 'v1', method, {**params, **({'pageToken': token} if token else {})}, scope)
             except SourceError:
                 break
-            offers += [o for o in (enrichment.google_photo(p) for p in page.get(key) or [] if isinstance(p, dict)) if o]
+            offers += [(*o, p.get('resourceName')) if details else o for p in page.get(key) or [] if isinstance(p, dict) and (o := enrichment.google_photo(p, details))]
             if facts is not None:
-                facts += [f for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p)]
+                facts += [(*f, p.get('resourceName')) for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p, asked)]
             token = page.get('nextPageToken')
             if not token:
                 break
@@ -133,7 +138,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans')
+               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -672,6 +677,7 @@ class WorkersApp:
             try:
                 # new profiles and photos show with the graph worker's next timed rebuild (GRAPH_EVERY_SECONDS): one
                 # build for all a half hour finds, not one straight after another
+                enrichment.detail_sources_step(self.store.connect, self.config, now(), stop=self.stop.is_set)
                 enrichment.step(self.store.connect, self.config, now(), paired=bool(getattr(self, 'fleet', None)))
                 found = enrichment.people_step(self.store.connect, self.config, now(), paired=bool(getattr(self, 'fleet', None)), stop=self.stop.is_set)
                 photos = enrichment.photos_step(self.store.connect, now())  # straight after the lookups (hosted ones too, through the agent)
@@ -714,9 +720,15 @@ class WorkersApp:
             if not self.account_live(account):
                 continue  # its run isn't marked done: the same sign-in connected again reads it in full
             with self.store.connect() as db:
-                enrichment.offer_photos(db, offers, 'google', now())
-                known = enrichment.graph_people(db)  # contacts the Machine knows, like their photos
-                found += enrichment.offer_facts(db, [(ids, f, r) for ids, f, r in facts if any(i in known for i in ids)], 'google', now())
+                known = enrichment.graph_people(db)  # only contacts the Machine knows
+            offers = [([i for i in o[0] if i in known], *o[1:]) for o in offers if any(i in known for i in o[0])]
+            for some in enrichment.writes(offers):
+                with self.store.connect() as db:
+                    enrichment.offer_photos(db, some, 'google', now(), known_only=False, account=account.get('id'))
+            for some in enrichment.writes([f for f in facts if any(i in known for i in f[0])]):
+                with self.store.connect() as db:
+                    found += enrichment.offer_facts(db, some, 'google', now(), account=account.get('id'))
+            with self.store.connect() as db:
                 enrichment.contact_run_done(db, 'google:' + account['email'].lower(), now())
         return found
 

@@ -1358,6 +1358,52 @@ scope or sign-in:
 - Nothing from Outlook, Zoom, Intercom, Stripe, GitHub, WhatsApp or Telegram: what they read has no more than a name, an
   address or a number.
 
+### Where each detail comes from
+
+With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
+(`machine/sources/detail_sources.py`). `person_facts` keeps the one that counts, chosen by rules
+(`machine/sources/detail_rules.py`), and a person's page says where a detail comes from (`machine/people/detail_page.py`).
+No model decides or explains any of it.
+
+- **One row per person, detail, source and place it was read:** which account, which contact or message, first given, last
+  changed, last read and on how many days. A source changes only its own row.
+- **Kept that was lost before:** the value of a source that lost, a Google contact's second phone number and its postal
+  addresses (from your contacts, with the permission it already has), LeadDelta's other numbers, and whose a picture is.
+- **Which one counts:** your word; then their own words (LinkedIn, Slack, X), a record about them (Google contacts, a CRM),
+  a look-up. Among equals: what you picked on an import, then the value that changed last at its source, by day. For a company,
+  then the one whose address they write from. Then what more kinds of source say, then what was first heard later.
+  LeadDelta copies LinkedIn and Google Calendar copies Google contacts, so each pair counts once.
+- **Birthdays** don't change, so the last change and what was heard later say nothing there.
+- **Several can be right:** phones, emails, addresses, websites and profile links all stay.
+- **Still equal:** the page shows both values with their sources and one press picks. The Birthdays routine names both dates
+  on the first of the two and makes no greeting to-do.
+- **One person with several addresses** is judged over all of them, on their page and in the build. `person_facts` keeps each
+  address's own value, so undoing a merge gives each its own back.
+- **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
+  before. **All sources** lists each value once, with every source that says it and the message it was read in. Names are also counted from their latest 200
+  messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
+- **Organizations:** their look-up, what you filled in and what you had before. A look-up's earlier values are kept from the day
+  this is on.
+- **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
+  whoever repeats it, through rebuilds, merges and with the setting off again. It is kept with the day a source last changed
+  to it: of a title, company or place, nothing older than that day comes up instead, nor a look-up, which has no day. Those
+  are only listed, under All sources in Edit. Another phone, address or birthday may come up at once. Undo, or typing the
+  value yourself in Edit, takes it back. Emptying a title, place or LinkedIn in Edit does the same as Not right.
+- **Written in parts:** at most 60 people a write, with the first read done before the write begins.
+- **Read and empty now** (an address taken off a contact): that record's row goes. A field that wasn't read leaves it.
+- **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
+  picture whose source can't be told says `unknown`, and an account or message that isn't known stays empty.
+- **Switched off,** the table is emptied within some minutes. An older release doesn't know it, so switch it off before
+  going back to one.
+- **The log** is [Changes kept](#changes-kept), which then also gets each source's own change, also when its value isn't the one
+  shown, a look-up's earlier details and a changed shown name. A line says by which rule the new value counts (`rule`) and
+  which rows it was chosen from (`compared`).
+- **Deletion:** a message deleted at its source takes its rows with it and empties the value in the log, before and after:
+  only the day, the detail, the source and the rule stay. The names in the log of the people it was from or to are emptied
+  too. Another source's value counts again at once. What you said "Not right" to is your own word and stays. A Work Fleet's
+  rows and log lines go by account, and a person's with them. Values are sealed.
+- **In a terminal:** `assistant details "<name>"`, with `--json`, lists all of it. Read-only.
+
 ### Where it shows
 
 People rows (photo or initials, and job title), their page (title, place, their local time, phone, LinkedIn, X, website,
@@ -2629,7 +2675,8 @@ status alone is bookkeeping, and a column filled where it was empty replaces not
 - **Who and why:** the writer in its own word (`owner`, `review`, `agent`, a connector's name) and the kind of change:
   set, cleared, confirmed (the same value, now your word), merged, split, undo or import. The message the new value
   rests on and the one the old value rested on, and the run and try that wrote it when there is one
-  ([Run stamps](#run-stamps)).
+  ([Run stamps](#run-stamps)). For a detail about someone also the rule and the accounts
+  ([Where each detail comes from](#where-each-detail-comes-from)).
 - **Not a change:** a value written where none was, and the same value again from the same writer. Nothing is pruned
   by time.
 - **Sealed** like the rows they come from (old, new and the old row).

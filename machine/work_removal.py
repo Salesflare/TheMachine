@@ -52,7 +52,7 @@ from machine.fleet import log as fleet_log
 from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-from machine.sources import gog_docs, reading as sources
+from machine.sources import enrichment, gog_docs, reading as sources
 from machine.todos import task_sync
 import timeutil
 from machine import stamps, table_names
@@ -432,6 +432,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
+        enrichment.read_in_gone(db, events, gone_accounts)  # before the sweep by column below: another source's detail counts again
         # replaced values that rested on a message that goes, as old or new, and the to-dos' that go
         change_log.forget(db, change_log.nodes('suggestions', cards), events)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner

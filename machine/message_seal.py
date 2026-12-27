@@ -98,6 +98,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'feedback_prompts': ('title',),
            'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
+           'detail_sources': ('value',),  # what each source says of someone (machine/sources/detail_sources.py)
            'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (machine/people/leaddelta.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),

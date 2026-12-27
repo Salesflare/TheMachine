@@ -105,8 +105,8 @@ class PersonEdit(unittest.TestCase):
         self.build()
         with self.store.connect() as db:
             enrichment.fact_tables(db)
-            db.execute("INSERT INTO person_facts VALUES('email:ivy@globex.example','phone','+32 470 00 00 52',2,'slack',?)", (tg.NOW.isoformat(),))
-            db.execute("INSERT INTO person_facts VALUES('email:ivy@globex.example','title','Buyer',2,'slack',?)", (tg.NOW.isoformat(),))
+            db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES('email:ivy@globex.example','phone','+32 470 00 00 52',2,'slack',?)", (tg.NOW.isoformat(),))
+            db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES('email:ivy@globex.example','title','Buyer',2,'slack',?)", (tg.NOW.isoformat(),))
         self.build()
         node = 'email:ivy@globex.example'
         self.assertEqual(self.node(node)['phones'], [{'value': '+32 470 00 00 52', 'by': 'Slack'}])

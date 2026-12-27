@@ -356,7 +356,7 @@ class LeadDeltaJoins(unittest.TestCase):
     def listed(self, name, *emails, **job):
         with self.store.connect() as db:
             leaddelta_people.keep(db, 'leaddelta', [{'id': name, 'name': name, 'emails': list(emails), **job}], self.NOW.isoformat())
-            leaddelta_people.match(db, self.NOW.isoformat())
+        leaddelta_people.match(self.store.connect, self.NOW.isoformat())
 
     def people(self):
         with self.store.connect() as db:

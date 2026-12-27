@@ -113,7 +113,7 @@ class NotesPeople(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,"
                        "source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field))")
-            db.execute("INSERT INTO person_facts VALUES(?,'birthday','2021-03-05',1,'google',?)", (MIA, NOW.isoformat()))
+            db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'birthday','2021-03-05',1,'google',?)", (MIA, NOW.isoformat()))
         prompts = []
 
         def reply(prompt):
