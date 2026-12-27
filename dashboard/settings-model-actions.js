@@ -3,7 +3,7 @@
 // the whole test of a model none of us checked (settings-model-trials.js).
 async function modelAction(action,args){try{const d=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args:args||{}})});
  if(d.model_status)state.model_status=d.model_status;if(d.model_usage)state.model_usage=d.model_usage;renderModelUsage();return d}catch(err){errCaught(err);notice(err.message,true)}}
-async function modelAct(b){if(b.disabled)return;if(b.matches('[data-ai-train-done]'))return aiTrainDone(b);if(b.dataset.modelTrial)return modelTrial(b);
+async function modelAct(b){if(b.disabled)return;if(b.matches('[data-ai-train-done]'))return aiTrainDone(b);if(b.dataset.modelTrial)return lazyRun('modeltrials',()=>modelTrial(b,modelAction));
  const n=state.model_status?.resets?.available||0;
  if(!confirm(t(['This uses 1 of your {} reset. Your ChatGPT usage limits start over now.','This uses 1 of your {} resets. Your ChatGPT usage limits start over now.'],n)))return;b.disabled=true;
  const d=await modelAction('model_reset',{key:crypto.randomUUID()});b.disabled=false;if(!d)return;
