@@ -69,3 +69,9 @@ There are no local embeddings here, so a subject is found by its words only. Run
 for the model and the key).
 
 `cases-7.json` (16 questions, a world of its own) was written after the last change to Ask it measures, and run once for each version. `kind` is `someone`, `time`, `stretch`, `ordinary` or `nothing`.
+
+`cases-8.json` (15 questions, a world of its own, in five languages) asks for the closest of several with one label ("my best friend", "my closest
+colleague") and, as often, for one told apart by something else ("my friend who moved", two sisters, "my little sister"). `closest` is what the first
+turn should say. On gpt-6.2-sol at low effort it said so for all 15, and never for the 192 older questions. Answers, two runs: 28 of 30 right and none wrong,
+before 14 of 15 in one run, where "my best friend" often named every friend. The question missed both times ("what are my friends up to") gets no answer, as before.
+The set was written after the change, before its first run, and nothing was changed after it.
