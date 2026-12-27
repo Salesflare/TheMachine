@@ -20,6 +20,13 @@
   const SILENCE_TAIL_FRAMES = 25;
   // A frame no louder than this (-60 dB) is silence: GPT-Live's pauses aren't all zeros
   const SILENCE_PEAK = 33;
+  // GPT-Live goes quiet by itself when talked over, and the watch would play on from its buffer. The page says so when the
+  // owner's words come in, over a second after they began: the watch is emptied then, and once more when the voice goes quiet
+  // (HUSH_FRAMES) within HUSH_MS. A voice that began less than WORDS_LATE_MS before those words is the answer to them: it stays.
+  // This only follows the voice; when to stop is the model's.
+  const HUSH_FRAMES = 3;
+  const HUSH_MS = 1500;
+  const WORDS_LATE_MS = 1050;
   // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
   // page's AudioWorklet); FADE matches its 10 ms fades.
   const playoutBuffer = window.__wearTalkPlayout;
@@ -257,6 +264,7 @@
     let downSource = null;
     let downNode = null;
     let silentFrames = SILENCE_TAIL_FRAMES;
+    let voiceFrom = 0, voiceAt = -Infinity, hushUntil = 0;
     const down = downsampler(rate, frame => {
       let peak = 0;
       for (let i = 0; i < FRAME_SAMPLES; i++) {
@@ -268,6 +276,16 @@
       if (peak > downPeak) downPeak = peak;
       if (peak > SILENCE_PEAK) {
         silentFrames = 0;
+        const now = performance.now();
+        if (now - voiceAt > 700) voiceFrom = now;
+        voiceAt = now;
+      } else if (hushUntil && silentFrames >= HUSH_FRAMES - 1) {
+        const late = performance.now() > hushUntil;
+        hushUntil = 0;
+        if (!late) {
+          empty();
+          return;
+        }
       } else if (silentFrames < SILENCE_TAIL_FRAMES) {
         silentFrames++;
       } else {
@@ -281,6 +299,23 @@
     function resetDownlink() {
       down.reset();
       silentFrames = SILENCE_TAIL_FRAMES;
+    }
+
+    // What the watch still has to play goes
+    function empty() {
+      resetDownlink();
+      clears++;
+      postJson({type: 'clear'});
+    }
+
+    // The owner's words came in over the voice, or (Realtime) the voice was cut off
+    function talkedOver(gpt) {
+      if (gpt) {
+        const now = performance.now();
+        if (now - voiceFrom < WORDS_LATE_MS) return;
+        hushUntil = now + HUSH_MS;
+      }
+      empty();
     }
 
     function fromReply(inp) {
@@ -404,9 +439,8 @@
       stream: dest.stream,
       pushUplinkPcm16,
       attachOutput,
-      resetDownlink,
+      talkedOver,
       mute,
-      cleared() { clears++; },
       stats,
       stop,
       worklet,
@@ -595,9 +629,7 @@
       ev: type => {
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {
-          audio.resetDownlink();
-          audio.cleared();
-          postJson({type: 'clear'});
+          audio.talkedOver(typeof talk !== 'undefined' && !!talk && !!talk.gpt);
         }
       },
       sync: (v, kind, wait) => {

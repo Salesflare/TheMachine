@@ -242,7 +242,9 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
 
 **The watch** takes GPT-Live where OpenClaw isn't used, and before that only with `talk_live_watch` on. Its bridge
 (`wear-talk-bridge.js`) empties the watch's speaker buffer on a Realtime event that GPT-Live doesn't have, so the page gives
-it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only.
+it that signal itself when the owner's words come in over the voice (`gptWords`). The voice goes quiet by itself a moment later;
+the bridge then empties the buffer once more, so the watch stops with it. When to stop stays the model's. Tested with a
+stand-in for the watch only.
 
 The watch plays the voice later than the page hears it, and the owner's words come back later still: together about 1.1
 seconds in the one talk measured. So for a spoken yes the page counts the voice as still sounding for that long after its last

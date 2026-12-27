@@ -336,14 +336,30 @@ try {
   const clears = () => page.evaluate(() => window.__watchEvents.filter(e => e.type === 'clear').length);
   await words('input', 'What is there today', 1000);
   assert.equal(await clears(), 0, 'nothing was playing');
-  await page.evaluate(() => { window.__loud = 0.4; });
-  await page.waitForFunction(() => talk.soundAt);
+  // The voice sounds (what goes up comes back as the reply here) for so many ms
+  const sounds = ms => page.evaluate(async ms => {
+    window.__loud = 0.4;
+    const tone = new Int16Array(640);
+    for (let i = 0; i < 640; i++) tone[i] = Math.round(Math.sin((2 * Math.PI * 400 * i) / 16000) * 8000);
+    for (const end = performance.now() + ms; performance.now() < end;) { __fromWatch(tone.buffer.slice(0)); await new Promise(r => setTimeout(r, 40)); }
+  }, ms);
+  await sounds(1700);
   await words('output', 'You have two to-dos', 3000);
   await words('input', ' okay', 5000);
   assert.equal(await clears(), 0, 'a listener\'s word');
   await words('input', ' stop, the other', 5300);
   await words('input', ' one', 5600);
   assert.equal(await clears(), 1, 'once for what they say');
+  await sounds(300);
+  const before = await clears();
+  await page.waitForFunction(() => window.__watchEvents.filter(e => e.type === 'clear').length === 2, null, {timeout: 5000}); // and once the voice stops
+  assert.equal(before, 1, 'not while it still sounds');
+  // Their last words come in while the answer to them already sounds: the answer stays
+  await page.evaluate(async () => { window.__loud = 0; await new Promise(r => setTimeout(r, 1500)); });
+  await sounds(500);
+  await words('input', 'And what is next then', 9000);
+  await page.evaluate(() => new Promise(r => setTimeout(r, 900)));
+  assert.equal(await clears(), 2);
   // End on the watch: the session is told, and the sound's numbers still reach the Machine
   await page.evaluate(() => { window.__loud = 0; __fromWatch({op: 'end'}); });
   assert.equal(await page.evaluate(() => window.__dc.sent.at(-1).type), 'session.close', 'nothing goes on being paid for');
