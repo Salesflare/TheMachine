@@ -48,6 +48,13 @@ class TodoWorthTests(unittest.TestCase):
         count = lambda what: tuple(rows[what][k] for k in todo_worth.COUNTS)  # noqa: E731
         self.assertEqual({w: count(w) for w in rows}, {'all': (4, 1, 2), 'from:gmail.message': (2, 1, 1), 'from:machine.system_log': (1, 0, 1), 'from:other': (1, 0, 0),
                                                        'by:review': (3, 1, 1), 'by:computer_logs': (1, 0, 1)})
+        # Not needed, but not by the owner: a teammate, a connected AI, a follow-up the app closed, a merge
+        for n, (choice, source, actor) in enumerate((('reject', 'fleet', 'teammate'), ('reject', 'ai:1', 'ai:1'), ('reject', 'assistant', 'machine-rule'), ('merge', 'dashboard', 'owner'))):
+            sid = self.todo('gmail.message', 'work-secret:t:')
+            with self.store.connect() as db:
+                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at,actor) VALUES(?,?,?,?,?,?,?)', (f'other{n}', sid, choice, '', source, now(), actor))
+                db.execute("UPDATE suggestions SET status='rejected' WHERE id=?", (sid,))
+        self.assertEqual({r['what']: tuple(r[k] for k in todo_worth.COUNTS) for r in self.rows()}, {w: count(w) for w in rows})
         learning = self.store.quality(7)
         self.assertEqual((learning['cards'], learning['worth_it'], learning['dismissed']), count('all'))
         self.assertEqual(todo_worth.share(rows['all']), 33)
