@@ -2,10 +2,11 @@
 bank account that changed or comes from another address is never passed on (machine/app/search_ask.py,
 machine/search/changed_accounts.py). All names, messages and account numbers here are made up."""
 import unittest
+from unittest import mock
 
 import test_graph as tg
 import test_search_ask as ts
-from machine.search import changed_accounts
+from machine.search import ask as search_ask, changed_accounts
 
 work_mail, home_chat = ts.work_mail, ts.home_chat
 OLD, NEW = 'BX12 4400 9917 4417', 'BX77 1003 5520 0098'
@@ -30,6 +31,16 @@ class Names(unittest.TestCase):
     def test_a_question_in_another_language_finds_it_by_the_words_of_the_first_turn(self):
         prompt = self.about('welke dag zwemt Mila?', person='Mila', about='zwemmen', words=['swims', 'group'])
         self.assertIn('swims on Thursday', prompt)
+
+    def test_what_only_the_question_as_typed_finds_has_places_of_its_own(self):
+        """Nothing the subject found gives way for it, also where only a few messages go in."""
+        row = lambda n: {'id': n, 'kind': 'whatsapp.message', 'title': str(n), 'body': f'Message {n}.', 'metadata': {}, 'occurred_at': '2026-11-02T10:00:00Z'}
+        found = {'swimming': [row(n) for n in range(16)], 'when does she swim?': [row(n) for n in range(30, 39)]}
+        with mock.patch.object(self.app, 'search_ask_rows', side_effect=lambda q, *a, **k: found.get(q, [])):
+            rows = self.app.search_ask_typed('when does she swim?', {'about': 'swimming', 'words': ['pool']}, None, found['swimming'])
+            self.assertEqual(self.app.search_ask_typed('when does she swim?', {}, None, found['swimming']), found['swimming'])
+        self.assertEqual([r['id'] for r in rows], [*range(16), 30, 31, 32, 33])
+        self.assertEqual([s['id'] for s in search_ask.sources(rows)], [*range(8), 30, 31, 32, 33])
 
     def test_a_project_taken_for_what_someone_is_to_them(self):
         prompt = self.about('when does Oriel go live?', person='Oriel', called='relation', about='go live', signs=['oriel'])

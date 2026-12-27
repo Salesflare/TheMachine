@@ -316,13 +316,14 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
     out = []
     rows = collapse(rows)
     pages = [r for r in rows if _browser_label(r.get('kind'))][:browsing]
-    read, near = [r for r in rows if not _browser_label(r.get('kind'))], 0
+    typed = [r for r in rows if r.get('typed')]  # places of their own, after the rest
+    read, near = [r for r in rows if not _browser_label(r.get('kind')) and not r.get('typed')], 0
     for n, r in enumerate(read):  # what was said right around one has no place of its own to lose
         near += bool(r.get('near'))
         if n - near >= limit:
             read = read[:n]
             break
-    for r in read + pages:
+    for r in read + typed + pages:
         meta = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}
         web = _browser_label(r.get('kind'))
         coding = r.get('kind') in kinds.CODING_SESSIONS

@@ -52,6 +52,7 @@ UNSPACED = re.compile('[\u3040-\u30ff\u4e00-\u9fff]')  # Japanese and Chinese, w
 TALK = 'chat_stretches'  # the flag for reading what was said around a chat's message that a search finds (search_ask_talk)
 AREAS = (None, 'work', 'personal')
 FOUND = 16          # messages the search brings back before the best SOURCES go in
+TYPED = 4           # messages beside those that only the question as they typed it finds (search_ask_typed)
 FOUND_IN_DAYS = 400  # keyword matches looked at for a question about a time, before only those days are kept
 PEOPLE = 8          # people with the name asked about that are weighed
 SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
@@ -276,14 +277,17 @@ class SearchAskApp:
             rows[numbers[0]:] = [*overviews, *(r for r in rows[numbers[0]:] if r['kind'] not in event_kinds.FIGURE_KINDS)]
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
 
-    def search_ask_whole(self, question, plan, area, days=None, hits=None, only=None):
-        """What the search finds for the question as they typed it and, in turn, for its subject alone with the words the first turn
-        gave in other languages: a subject taken too narrowly, or a message in another language, never costs the best match."""
+    def search_ask_typed(self, question, plan, area, rows, days=None, only=None):
+        """The rows the search found for the question's subject and, in at most TYPED places of their own after them, what it finds only for the
+        question as they typed it or with the words the first turn gave in other languages: a subject taken too narrowly, or a message
+        in another language, is still found, and nothing the subject found gives way for it."""
         about = plan.get('about') or ''
-        rows = self.search_ask_rows(question, area, days, None if about else hits, only)
         if not about:
-            return rows
-        return self.search_ask_fused(rows, self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, hits, only))[:FOUND]
+            return rows  # the question itself was searched
+        have = {r['id'] for r in rows}
+        more = self.search_ask_fused(self.search_ask_rows(question, area, days, None, only),
+                                     self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, None, only))
+        return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
         """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
@@ -805,7 +809,7 @@ class SearchAskApp:
         def theirs(rows):
             return [r for r in rows if not mine(_meta(r)) and not imitating & {a for _, a in graph.addresses(_meta(r).get('from'))[:1]} and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
-        rows = self.search_ask_whole(question, plan, area, days, hits, only)
+        rows = self.search_ask_typed(question, plan, area, self.search_ask_rows(about or question, area, days, hits, only), days, only)
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
@@ -966,9 +970,11 @@ class SearchAskApp:
             with compare_orders.question(embeddings.settings(self.config)) as orders:
                 rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before, vector) if read else (None, None)
                 if scope is None:
-                    rows = self.search_ask_whole(question, read or {}, area, hits=hits)
+                    rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
                 if feature_flags.on(self.config, TALK) and (scope is None or (read or {}).get('about') and not scope.keys() & {'beside', 'name', 'web', 'connections', 'unknown'}):
                     rows = self.search_ask_talk(rows, area, ' '.join([(read or {}).get('about') or question, *((read or {}).get('words') or ())]))
+                if scope is None:
+                    rows = self.search_ask_typed(question, read or {}, area, rows)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}

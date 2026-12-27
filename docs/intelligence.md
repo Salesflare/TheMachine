@@ -239,6 +239,8 @@ window read never pushes the real contact aside once the owner has dealt with th
   lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
   reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that
   names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
+- Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
+  subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
 - A name that only a lookalike has is not read as that person: Ask looks for it in everyone's messages.
 - A prepared email to a lookalike address is checked before it is saved (`lookalike.problems`): a check about their
   message goes to the person at the address on record instead.
