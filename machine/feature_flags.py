@@ -6,9 +6,22 @@ ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp'
                            'robot_at_work', 'whatsapp_voice_included'})
 
 
+# Our own engine (machine/engine) on a self-hosted Machine that says nothing about it, for every kind of work; OpenClaw stays for what it can't
+# do. The same two in openclaw-plugin/route/model-route.ts (tests/test_own_engine_default.py)
+EVERYONE = False  # until then only where FIRST is true
+FIRST = 'own_loop_first'
+OURS = frozenset({'own_loop', 'own_loop_browser', 'own_loop_through_openclaw'})
+
+
+def ours_by_default(config):
+    """Whether our own engine works here because we chose so. False where config.json has `own_loop`: that is somebody's own choice."""
+    config = config or {}
+    return bool(config.get('database')) and 'own_loop' not in config and not config.get('manage_url') and (EVERYONE or config.get(FIRST) is True)
+
+
 def on(config, flag):
     """An explicit boolean overrides the default."""
-    return (config or {}).get(flag, flag in ON_BY_DEFAULT) is True
+    return (config or {}).get(flag, flag in ON_BY_DEFAULT or flag in OURS and ours_by_default(config)) is True
 
 
 def linkedin_welcome_on(config):
