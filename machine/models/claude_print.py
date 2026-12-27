@@ -45,7 +45,8 @@ CLEAR_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY_OLD', 'ANTHROPIC_API_TOKEN'
 ALONE = ('--system-prompt', SYSTEM, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '')
 # A turn here is one message nobody asks anything after: not kept in Anthropic's prompt cache, where a plan would keep it
 # for an hour at twice the price of reading it once (Claude Code's own setting; nothing of it could be read back, each turn is another text)
-ONCE = {'DISABLE_PROMPT_CACHING': '1'}
+# And at most four tries more when Anthropic is busy, some ten seconds: its own ten take minutes, and in an outage whoever asked would only hear of it then
+ONCE = {'DISABLE_PROMPT_CACHING': '1', 'CLAUDE_CODE_MAX_RETRIES': '4'}
 # OpenClaw's thinking levels as Claude Code's effort
 EFFORT = {'off': 'low', 'minimal': 'low', 'low': 'low', 'medium': 'medium', 'adaptive': 'medium', 'high': 'high',
           'xhigh': 'xhigh', 'max': 'max', 'ultra': 'max'}
@@ -170,15 +171,15 @@ def image(config, text, data, mime, model, timeout=90, call=None):
 
 def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
     """Its whole answer; from the next model down when the plan doesn't have this one (claude_plan.there)."""
-    until, name = time.monotonic() + timeout, claude_plan.there(config, model) or claude_plan.bare(model)
+    began, left, name = time.monotonic(), timeout, claude_plan.there(config, model) or claude_plan.bare(model)
     while True:
-        result = _once(config, text, name, how, thinking, max(1, until - time.monotonic()), call, hand_on)
+        result = _once(config, text, name, how, thinking, left, call, hand_on)
         if result.returncode == 0 or not any(map(missing, _lines(result.stdout))):
             return result
         claude_plan.lacks(name)
         if not (other := claude_plan.there(config, name)):
             return result
-        name = other
+        name, left = other, max(1, timeout - (time.monotonic() - began))
 
 
 def _once(config, text, name, how, thinking, timeout, call, hand_on):

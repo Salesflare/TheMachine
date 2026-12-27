@@ -23,6 +23,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_own_loop  # noqa: E402
+from machine import claude_plan  # noqa: E402
 from machine.engine import claude_program, gate, kinds, route as routes, runner, trial  # noqa: E402
 from machine.engine.tools import documents, search  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -478,6 +479,21 @@ class ClaudeTest(test_own_loop.Base):
         self.assertTrue(said.endswith('Make it shorter'))
         self.assertIn('It is Friday.', said)
         self.assertIn('{"result": ', said)
+
+    def test_a_model_the_plan_lacks_halfway_goes_on_with_the_next_one_in_the_same_run(self):
+        self.addCleanup(claude_plan.reset)
+        gone = (404, 'model: x')
+        for script, models in (([gone, ['Done.']], ['claude-opus-5-5', 'claude-sonnet-5-6']),
+                               ([[asks()], gone, gone, ['Done.']], ['claude-opus-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5'])):
+            claude_plan.reset()
+            fake, job = FakeClaude(*script), f'{self.job}-{len(script)}'
+            with self.subTest(models=models), mock.patch.object(claude_plan, 'openclaw_off', types.SimpleNamespace(on=lambda config: True)):
+                done = self.go(fake, job=job)
+                self.assertEqual((done.status, [body['model'] for body in fake.asked]), ('ok', models))
+                self.assertEqual(self.last.way.model, models[-1])
+                self.assertIn('Do it', json.dumps(fake.asked[-1]['messages']))
+                self.assertFalse(self.last.resumed)  # the app may still start again once in it
+        self.assertIn('what is done there is done', json.dumps(fake.asked[-1]['messages']))
 
     def test_failures_by_their_name(self):
         limit = {'anthropic-ratelimit-unified-status': 'rejected', 'anthropic-ratelimit-unified-reset': str(int(time.time()) + 3600), 'anthropic-ratelimit-unified-representative-claim': 'five_hour'}
