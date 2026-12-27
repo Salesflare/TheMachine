@@ -546,6 +546,19 @@ class AskMemory(unittest.TestCase):
     def about_kim(self, **more):
         self.plan = {'question': True, 'person': 'Kim Vale', 'said_by': 'both', 'from': None, 'to': None, 'about': '', **more}
 
+    def test_a_text_is_made_a_vector_once_for_a_whole_question(self):
+        """The embedding server answers one request at a time: a text asked again waits behind the others."""
+        self.app.config = {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'm', 'dims': 2}}
+        self.plan = {'question': True, 'about': 'pilot', 'words': ['move', 'March']}
+        with mock.patch.object(embeddings, 'embed', side_effect=lambda settings, texts, timeout=120: [[1.0, 0.0] for _ in texts]) as embed, \
+                mock.patch.object(embeddings, 'related', wraps=embeddings.related) as related:
+            self.ask('when does the pilot start this time?', 'work')
+        asked = [t for call in embed.call_args_list for t in call.args[1]]
+        searched = [call.args[4] for call in related.call_args_list]
+        self.assertEqual(sorted(searched), sorted(['pilot', 'when does the pilot start this time?', 'pilot move March']))
+        self.assertLessEqual({embeddings.query_text(q) for q in searched}, {*asked})
+        self.assertEqual(len(asked), len(set(asked)), asked)
+
     def test_nothing_matches_and_the_prompt_is_the_one_it_was(self):
         self.fact('The owner flies on Tuesdays.')  # no embeddings here: no fact by meaning
         self.store.promise({'direction': 'theirs', 'event_id': self.event('Lunch'), 'who': 'Lee Park', 'what': 'book the table'})
