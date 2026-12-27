@@ -32,3 +32,9 @@ $('#routines-view').addEventListener('input',e=>{if(e.target.closest('#rt-touch-
 $('#routines-view').addEventListener('keydown',e=>{if(!e.target.closest('#rt-touch-find')||e.isComposing||e.keyCode===229)return;
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();rtFindOpen(false);return}
  if(e.key!=='Enter')return;e.preventDefault();const f=rtFind;if(!f||f.q.length<2)return;if(f.wait)f.enter=true;else rtFindPick(0)});
+// What Spam cleanup moved to spam by itself (machine/routines/spam_auto.py), newest first: tap one to read it, without its images from
+// the web, as on the to-do; Not spam puts it back in the inbox, and its sender is never moved again
+const rtMoved=r=>html`<details class="rt-earlier rt-moved"><summary>${t('Moved to spam')} · ${r.moved.filter(x=>!x.back).length}</summary><ul>${r.moved.map(x=>html`<li><button type="button" class="rt-moved-what" data-rt-moved="${x.event}"><b translate="no">${x.from}</b><span translate="no">${x.title}</span><small>${x.why} · ${localeDate(x.at,DL,{day:'numeric',month:'short'})}</small></button>${x.back?html`<span class="rt-moved-back">${t('In your inbox')}</span>`:html`<button type="button" class="ghost" data-rt-notspam="${x.event}">${t('Not spam')}</button>`}</li>`)}</ul></details>`;
+$('#routines-view').addEventListener('click',e=>{const o=e.target.closest('[data-rt-moved]'),b=e.target.closest('[data-rt-notspam]');
+ if(o)openEvent(+o.dataset.rtMoved,o.querySelector('span').textContent||o.querySelector('b').textContent,{local:true,read:true});
+ else if(b)rtDo('spam_back',{event:+b.dataset.rtNotspam},b,t('Back in your inbox'))});

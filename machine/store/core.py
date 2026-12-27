@@ -57,7 +57,7 @@ from machine.bot import jobs as bot_jobs
 from machine.store import telegram_said
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
-from machine.routines import mail_cleanup
+from machine.routines import mail_cleanup, spam_auto
 from machine.routines import reading_digest
 from machine.routines import discoveries
 from machine.fleet import meet_link
@@ -780,6 +780,7 @@ class StoreCore:
             recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
+            spam_auto.ensure(db)  # what Spam cleanup moved by itself (machine/routines/spam_auto.py): a new table, empty
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only

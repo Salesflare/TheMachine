@@ -67,6 +67,14 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
+def once_with(db, event_ids, label):
+    """Of these events, the ones with an earlier reading whose labels had this label: a mail that was in spam and isn't now
+    (machine/routines/spam_auto.py's proof that the owner took it out). Labels only, as once_without."""
+    return {r[0] for r in db.execute("SELECT DISTINCT event_id FROM event_versions WHERE event_id IN (SELECT value FROM json_each(?)) "
+                                     "AND state IN ('kept','text_cleared') AND instr(coalesce(json_extract(metadata,'$.labels'),''),?)>0",
+                                     (json.dumps([e for e in event_ids if isinstance(e, int)]), json.dumps(label)))}
+
+
 def message_check(db, config, area=None, *, owner=None, few=False, own=None):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),

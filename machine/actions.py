@@ -599,6 +599,7 @@ ROUTINE_ACTIONS = {
     'routines_chat',
     'secondhand_open',
     'secondhand_search',
+    'spam_back',
     'subs_pick',
     'touch_people',
 }

@@ -128,4 +128,4 @@ def view(db):
     if not key:
         return None
     t = routine_templates.TEMPLATES[key]
-    return {'key': key, 'n': rows[key], 'name': i18n.t(t['name']), 'what': i18n.t(t['what'])}
+    return {'key': key, 'n': rows[key], 'name': i18n.t(t['name']), 'what': i18n.t(t.get('offer') or t['what'])}

@@ -29,6 +29,7 @@ from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
 from machine import todo_kinds
+from machine.routines import spam_auto
 
 
 def done_today(db, start, current):
@@ -214,7 +215,7 @@ class NotificationsApp:
         when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
         digest = notify.compose(meetings, due, overnight, root, parts['show'], when, total=parts['total'], top=top, ready=ready, promised=promised,
                                 per=parts['per'], name=parts['name'], replies=[r['id'] for r in ready if reply_waits(r)], asking=parts['asking'],
-                                own=[r['id'] for r in top if r.get('origin') == 'owner'])  # "Added by you": always named
+                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current))  # "Added by you": always named
         if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
             digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
                                       {p['covers'] for p in promised if p.get('covers')})
@@ -222,6 +223,16 @@ class NotificationsApp:
             # Nothing done: the morning digest doesn't recap the day (the evening digest does)
             digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
         return digest
+
+    def spam_moved_lately(self, current):
+        """How many mails Spam cleanup moved by itself since the last morning summary, at most a week back (machine/routines/spam_auto.py)."""
+        if not spam_auto.on(self.config):
+            return 0
+        week = (current - dt.timedelta(days=7)).astimezone(dt.timezone.utc).isoformat()
+        with self.store.connect() as db:
+            notify.ensure(db)
+            before = notify.digest_before(db, current.astimezone(local_tz()).date().isoformat())
+            return spam_auto.count_since(db, max(before or (current - dt.timedelta(days=1)).astimezone(dt.timezone.utc).isoformat(), week))
 
     def digest_parts(self, current=None, keep=None):
         """What the morning digest is made of as of `current`, for the digest (digest) and the spoken brief a connected AI

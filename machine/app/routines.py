@@ -53,6 +53,7 @@ from machine import error_feed
 from models import background_model, key_configured, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
+from machine.routines import spam_auto
 from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
@@ -453,6 +454,10 @@ class RoutinesApp:
             key = self.routine_view_words(routine)
             if key == 'digest':  # what it picks for, on its card to see and edit (machine/app/reading_digest.py)
                 routine['interests'] = self.template('digest').digest_interests()
+            if key == 'spam':  # what it moved by itself, with Not spam (machine/routines/spam_auto.py)
+                moved = self.template('spam').spam_moved_view()
+                if moved or spam_auto.on(self.config):
+                    routine['moved'] = moved
             if key == 'touch':  # who is in it and who to add, on its card (machine/app/stay_in_touch.py)
                 routine['touch'] = self.template('touch').touch_view()
             if key == 'secondhand':  # its search page and filters, on its card to see and change (machine/app/secondhand.py)
@@ -470,7 +475,7 @@ class RoutinesApp:
         key = routine['template'] = routine_templates.key_of(routine['origin'])
         routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
         if key and not routine['edited']:
-            routine['instructions'] = routine_templates.words(key)
+            routine['instructions'] = routine_templates.words(key, self.config)
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
