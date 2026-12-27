@@ -20,7 +20,7 @@ class NameStarts(unittest.TestCase):
 
     def add(self, node, kind, name, role, strength):
         with self.store.connect() as db:
-            db.execute('INSERT INTO graph_nodes(id,kind,name,strength,info) VALUES(?,?,?,?,?)', (node, kind, name, strength, json.dumps({'role': role} if role else {})))
+            db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,?,0,?)', (node, kind, name, strength, json.dumps({'role': role} if role else {})))
 
     def names(self, *words):
         with self.store.connect() as db:

@@ -96,7 +96,7 @@ class Cases(unittest.TestCase):
         thread = shared_graph.thread_of(rows[0]['kind'], rows[0]['metadata'], 1)
         with self.app.store.connect() as db:
             shared_graph.ensure(db)
-            db.execute("INSERT INTO share_threads(thread,verdict,updated_at) VALUES(?,'personal','2026-11-09')", (thread,))
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'personal','2026-11-09')", (thread,))
         self.addCleanup(self.clear)
         with mock.patch.object(self.app.store, 'events', lambda *a, **k: rows), mock.patch.object(self.app, 'search_ask_within', lambda *a: ['wa']):
             self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], 'work')], [2])

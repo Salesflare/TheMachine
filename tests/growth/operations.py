@@ -41,7 +41,7 @@ def ask_about(app, about, name='Wilma Fennick', **plan):
     def add():
         with app.store.connect() as db:
             if not db.execute("SELECT 1 FROM graph_nodes WHERE id='wa:wilma-fennick'").fetchone():
-                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,info) VALUES('wa:wilma-fennick','person','Wilma Fennick',0.1,'{}')")
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('wa:wilma-fennick','person','Wilma Fennick',0.1,300,'{}')")
                 meta = json.dumps({'chat_id': 'wilma@g.us', 'chat_name': 'Garden', 'chat_kind': 'group', 'from_me': False, 'from': 'Wilma Fennick', 'sender_id': 'wilma-fennick'})
                 for n in range(300):
                     at = (began + data.dt.timedelta(minutes=5 * n)).isoformat()
