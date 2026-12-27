@@ -14,6 +14,7 @@ CONNECT_ACTIONS = (
     'connect_address_signin',
     'connect_answer',
     'connect_cancel',
+    'connect_docs_read',
     'connect_poll',
     'connect_remove',
     'connect_running',

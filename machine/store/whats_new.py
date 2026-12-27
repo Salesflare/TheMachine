@@ -18,7 +18,7 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
   something they use; 1: a small change worth a line). It decides the order, so set it honestly.
 - title: a few words. text: one or two short sentences: what changed and what the person can do now.
 - who (optional): 'team' for something only someone in a Work Fleet can use, 'own-ai' when it doesn't apply to
-  Included AI, or 'hosted' for something only a Machine we host has.
+  Included AI, 'hosted' for something only a Machine we host has, or 'own-computer' for something it doesn't have.
 - model (optional): a main model's id without its provider (like 'gpt-6.2-sol'), for something only Machines whose
   main model it is can use: the morning's pick leaves it out everywhere else (models.openclaw_model).
 - flag (optional): a true or false config key (docs/configuration.md, like 'linkedin_sequences') the feature waits for:
@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'read-google-docs', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'gmail', 'title': 'Read my Google Docs',
+     'text': 'If your Google sign-in already reaches your Drive, press Read my Google Docs in Docs and files. I then know what’s in them.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
     {'id': 'add-while-i-work', 'date': '2026-12-27', 'weight': 2, 'flag': 'steering', 'title': 'Add something while I work',
      'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
     {'id': 'draft-as-written', 'date': '2026-12-26', 'weight': 1, 'flag': 'own_loop', 'title': 'See a longer draft being written',
@@ -655,8 +658,8 @@ def problems(entry):
         found.append('date: YYYY-MM-DD')
     if entry.get('weight') is not None and (type(entry['weight']) is not int or not 1 <= entry['weight'] <= 3):
         found.append('weight: 1, 2 or 3')
-    if entry.get('who') not in (None, 'team', 'own-ai', 'hosted'):
-        found.append("who: 'team', 'own-ai', 'hosted', or left out")
+    if entry.get('who') not in (None, 'team', 'own-ai', 'hosted', 'own-computer'):
+        found.append("who: 'team', 'own-ai', 'hosted', 'own-computer', or left out")
     if 'model' in entry and not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', str(entry['model'])):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
@@ -743,7 +746,8 @@ def applies(entries, team=False, model=None, config=None):
     their flag on. Also Try next's filter for the pool (machine/app/try_next.py)."""
     connected = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
     return [e for e in entries
-            if (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and e.get('model') in (None, model_id(model))
+            if (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and not (e.get('who') == 'own-computer' and _hosted(config))
+            and e.get('model') in (None, model_id(model))
             and _for_ai(e, model) and (not e.get('service') or connected & set(_services(e)))
             and (not e.get('flag') or feature_flags.on(config, e['flag']))]
 

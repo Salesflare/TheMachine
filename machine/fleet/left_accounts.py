@@ -97,6 +97,16 @@ def settle(config, account):
         account[OWN] = True
 
 
+def free(config, base):
+    """An id like `base` that no account has, was ever noted under or left a message under; None when that can't be read now."""
+    taken, name, number = {a.get('id') for a in [*(config.get('accounts') or []), *everyone(config)] if isinstance(a, dict)}, base, 2
+    while True:
+        used = _used(config, name)
+        if used is None or not used and name not in taken:
+            return None if used is None else name
+        name, number = f'{base}-{number}', number + 1
+
+
 def settles(check):
     """onboarding.check: every connect reads the new account once before it uses its id, and some learn there who it is."""
     @functools.wraps(check)

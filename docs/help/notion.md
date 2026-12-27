@@ -52,7 +52,7 @@ For another workspace, add Notion again.
 
 Under **Or paste an integration token**, press **Get your token**. Notion opens its integrations page: make an internal integration, allow reading and inserting content and comments, and reading user information with email addresses. Copy its token, paste it and press **Connect**.
 
-Then share your pages with it in Notion, under **Connections** on each page. On your own computer, `assistant connect notion` asks for it too.
+Then share your pages with it in Notion, under **Connections** on each page. The pages under a shared page come along. When it sees almost no pages, its card in **Connections** says so. On your own computer, `assistant connect notion` asks for it too.
 
 ## Remove it
 
