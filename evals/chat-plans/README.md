@@ -58,7 +58,7 @@ says that a plan for the owner's child or partner counts (written after round 1'
 **GPT-6.2 Sol, the final rule.** Of the 121 chats without a plan it showed none; of a third of those with one (44, picked at random) all
 44 were right. Its 132 with round 1's rule: 131 right, none wrong. `evals/review-batch`, two rounds, right of 60: with the field 52 and 54,
 without 55, 53, 53 and 54 (106 of 120 against 215 of 240, usefulness 3.92 against 4.03). **Extra input 3.6%, over the 3%.** So Sol meets
-all of the bar but that, and `PASSED` in `machine/app/plan_todos.py` is empty until that is settled.
+all of the bar but that. The 3.6% was accepted for Sol, so it is in `PASSED` (`machine/app/plan_todos.py`); the flag stays off by default.
 
 **The day read by code** (`machine/app/plan_days.py`), over the kept output, no new call. A plan shows only when the messages' own words
 allow the model's day.
@@ -98,4 +98,35 @@ names the chats that may hold a plan (`run.py --loose`), and Terra decides.
   and Luna passes on two for each, a shown plan costs twice as much. Luna's own part is small: 5.3% more input with the full field on these chats, 1.4% for the loose one.
 - **Effort.** Included AI runs Luna at no effort (`EFFORT` in `evals/own-loop/relay.py`), and every Luna figure above but the two "none" rows is at low.
   At none it left out 8 plans, three of them German (75% found, 19 points under the average, so not within the bar).
-- The loose step's effect on `evals/review-batch` is not measured.
+- The loose step's effect on `evals/review-batch`, and a set nobody had seen: below.
+
+## A blind set, and the loose step on the review's own set (2026-12-28)
+
+`blind/cases.json`: 62 new made-up chats (German 15, Spanish 15, 3 or 4 in each other language; 41 with a plan, 21 tempting ones without),
+written by an agent that had seen no prompt, code or older set, and frozen before the first run. Nothing was changed after it.
+Run each time once: `run.py --set blind`, `second_look.py --set blind`.
+
+| 62 chats, 41 with a plan | Shown | Right | Wrong | Found | Own message (22) | German, Spanish (10 each) |
+|---|---|---|---|---|---|---|
+| Luna's full field and code, no effort | 32 | 29 | **3** | **71%** | **15** | 6, 8 |
+| Loose, Terra decides, Luna at no effort or low | 42 | 41 | 1 | 100% | 22 | 10, 10 |
+| **The same, and code** (the way that was to decide) | 34 | 34 | 0 | 83% | **19 (86%, bar 90%)** | 8, 8 |
+| The same, and only "the owner wrote in it" | 41 | 41 | 0 | 100% | 22 | 10, 10 |
+
+- **The loose way with code misses the bar**, on plans in the owner's own message. All 7 it loses are the day read by code: Terra had them right.
+  It can't read "tuesday week", "martes en ocho", "Samstag in einer Woche", "el otro", a bare "fri" or "5日", and takes the other day in the chat for the plan's.
+  It lost none on the first set because it was written there.
+- The last row was picked after seeing this. On the first set the same rule gives 124 of 124 right (no effort) and 131 of 131 (low), so
+  there too the day code took nothing away that "the owner wrote in it" didn't. It needs a new set before it counts as passed.
+- **Sol runs with the same day code and quote checks, and was never asked these chats.** Its good figures are all from the first set.
+- **Luna's effort.** Both efforts passed on all 41, so low won nothing here; on the first set it found 7 more of 132 (German 12 of 12 instead of 9).
+  Low costs about 290 to 400 output tokens more per review call.
+
+`evals/review-batch` with the loose step (arm `loose`), Luna, two rounds each, right of 60 and usefulness:
+
+| | Loose | Four runs without |
+|---|---|---|
+| No effort | 51, 52 (4.23, 4.35) | 54, 54, 51, 54 (4.03, 4.52, 3.90, 4.26) |
+| Low | 52, 54 (4.58, 4.13) | 52, 54, 53, 54 (4.10, 4.39, 4.39, 4.32) |
+
+Within what two runs without it differ. The step is 71 tokens a call, 0.9% of the 7,700 there.
