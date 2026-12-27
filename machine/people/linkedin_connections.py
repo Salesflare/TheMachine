@@ -234,7 +234,7 @@ def match(found, raw, twins=1):
     return node if not (company and found['companies'].get(node)) else None  # both name a company and they differ
 
 
-def apply(db, found, node, raw, title, company, current):
+def apply(db, found, node, raw, title, company, current, account=None):
     """Keeps what LinkedIn shows on this person (their own words, STATED) and, when their title or company moved on, a
     line on their page. Returns (facts changed, changes noted)."""
     had = enrichment.people_facts(db, ('title', 'company', 'headline'), [node])
@@ -251,7 +251,7 @@ def apply(db, found, node, raw, title, company, current):
             noted = int(crm.job_change(db, node, {k: v for k, v in old.items() if v}, {k: v for k, v in new.items() if v}, 'LinkedIn', current))
     offer = {'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',
              'linkedin_url': profile_url(raw) or '', 'linkedin_since': since(raw)}  # None: keeps the one it had
-    return enrichment.offer_facts(db, [([node], offer, enrichment.STATED)], 'linkedin', current), noted
+    return enrichment.offer_facts(db, [([node], offer, enrichment.STATED)], 'linkedin', current, account=account), noted
 
 
 # ------------------------------------------------------------------ a step
@@ -311,7 +311,7 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
                 continue
             title, company = job(raw.get('headline'), found['companies'].get(node, ()))
             matched += 1
-            facts, lines = apply(db, found, node, raw, title, company, stamp)
+            facts, lines = apply(db, found, node, raw, title, company, stamp, account['id'])
             changed, noted = changed + facts, noted + lines
         done = not page['more'] or start + PACE['page'] >= MAX_START
         state.update(start=0 if done else start + PACE['page'], seen=int(state.get('seen') or 0) + len(rows),

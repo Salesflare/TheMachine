@@ -51,12 +51,16 @@ CONNECTOR_REPLACEMENTS = {'ticktic': 'ticktick'}
 
 def remember_profiles(store, source, offers, account=None):
     """What a connector read about people while it ran, from pages it fetched anyway: offers are {'ids', 'facts',
-    'rank', 'photo'} (their own photo's link, or None), account the connected account's id. Kept on this Machine, never sent anywhere. Returns how many
-    facts changed."""
+    'rank', 'photo'} (their own photo's link, or None) and, where it has them, 'ref' (its own record's id) and 'event' (the
+    source_id of the kept message it was read in); account the connected account's id. Kept on this Machine, never sent
+    anywhere. Returns how many facts changed."""
     offers = [o for o in offers if isinstance(o, dict) and o.get('ids')]
     with store.connect() as db:
-        changed = enrichment.offer_facts(db, [(o['ids'], o.get('facts') or {}, o.get('rank', enrichment.STATED)) for o in offers], source, now(), account=account)
-        photos = [(o['ids'], o['photo'], o.get('rank', enrichment.STATED) >= enrichment.STATED) for o in offers if o.get('photo')]
+        events = dict(db.execute('SELECT source_id,id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                 (account, json.dumps(sorted({o['event'] for o in offers if o.get('event')}))))) if account else {}
+        changed = enrichment.offer_facts(db, [(o['ids'], o.get('facts') or {}, o.get('rank', enrichment.STATED), o.get('ref'), events.get(o.get('event')))
+                                              for o in offers], source, now(), account=account)
+        photos = [(o['ids'], o['photo'], o.get('rank', enrichment.STATED) >= enrichment.STATED, o.get('ref')) for o in offers if o.get('photo')]
         enrichment.offer_photos(db, photos, source, now(), known_only=False, account=account) if photos else None
     return changed
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import machine.main as machine_main
 from machine.app import workers
 from machine.graph import core as graph
-from machine.sources import detail_sources, enrichment
+from machine.sources import connectors, detail_sources, enrichment
 
 ON = {'detail_sources': True}
 LEE = 'email:lee@globex.example'
@@ -46,13 +46,13 @@ class DetailSources(unittest.TestCase):
         return {(r['source'], r['value']) for r in self.rows(field, who)}
 
     def assertPicksTheSame(self, people, note=None):
-        """The table's pick is the value kept today, for each of them."""
+        """The value kept today has its row, for each of them, and nothing counts where nothing is kept."""
         with self.store.connect() as db:
-            kept = {(r[0], r[1]): r[2] for r in db.execute('SELECT identifier,field,value FROM person_facts')}
+            kept = {(r[0], r[1]): (r[2], r[3]) for r in db.execute('SELECT identifier,field,value,source FROM person_facts')}
             for who in people:
                 for field in ('title', 'company'):
-                    row = detail_sources.chosen(detail_sources.rows(db, who, field))
-                    self.assertEqual(row and row['value'], kept.get((who, field)), (note, who, field))
+                    row = detail_sources.chosen(detail_sources.rows(db, who, field), kept.get((who, field)))
+                    self.assertEqual(row and (row['value'], row['source']), kept.get((who, field)), (note, who, field))
 
     def test_off_keeps_nothing(self):
         self.turn(False)
@@ -68,8 +68,21 @@ class DetailSources(unittest.TestCase):
         self.assertEqual({r['source']: r['account_id'] for r in self.rows('title')}, {'slack': 'work-slack', 'google': 'home', 'linkedin': None})
         self.assertPicksTheSame([LEE])
         self.offer('linkedin', {'title': ''}, STATED, at(4))  # cleared there: today nothing is left until the next read
+        self.assertPicksTheSame([LEE])
+        self.assertEqual({r['source'] for r in self.rows('title')}, {'slack', 'google'})
+
+    def test_a_source_that_agrees_and_goes_back_is_kept_as_today(self):
+        self.turn(True)
+        for hour, (source, title) in enumerate((('google', 'Engineer'), ('outlook', 'Manager'), ('google', 'Manager'), ('google', 'Engineer'))):
+            self.offer(source, {'title': title}, RECORD, at(hour))
+            self.assertPicksTheSame([LEE], hour)
         with self.store.connect() as db:
-            self.assertEqual(detail_sources.chosen(detail_sources.rows(db, LEE, 'title'))['value'], 'Head of Sales')
+            self.assertEqual(enrichment.people_facts(db, ids=[LEE])[LEE]['title'][0], 'Manager')
+        dice = random.Random(7)
+        for seed in range(60):
+            for n in range(25):
+                self.offer(dice.choice(('google', 'outlook', 'salesflare')), {'title': dice.choice(('Engineer', 'Manager', 'Partner', ''))}, RECORD, at(n), who=f'email:s{seed}@globex.example')
+            self.assertPicksTheSame([f'email:s{seed}@globex.example'], seed)
 
     def test_thirty_days_of_the_same_say_nothing_new(self):
         self.turn(True)
@@ -125,10 +138,17 @@ class DetailSources(unittest.TestCase):
             self.assertGreater(len(rows), facts)  # the values that lost, from the changes
             self.assertLess(len(rows), facts + replaced)
         self.assertEqual(self.turn(True), 0)
-        self.turn(False)  # and on again: nothing twice
+        with self.store.connect() as db:  # tried again after a stop: nothing twice, nothing of a source's own changed
+            enrichment.set_pref(db, 'detail_sources', 'fill:')
         self.turn(True)
         with self.store.connect() as db:
             self.assertEqual([tuple(r) for r in db.execute('SELECT * FROM detail_sources ORDER BY id')], rows)
+        self.turn(False)  # off: emptied, and on again the same as the first time
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM detail_sources').fetchone()[0], 0)
+        self.turn(True)
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r)[1:] for r in db.execute('SELECT * FROM detail_sources ORDER BY id')], [r[1:] for r in rows])
         self.offer('slack', {'title': 'While it was on'}, STATED, at(hour + 1), who=everyone[0])
         self.assertPicksTheSame(everyone)
         self.turn(False)
@@ -136,12 +156,48 @@ class DetailSources(unittest.TestCase):
         self.turn(True, at(hour + 3))
         self.assertPicksTheSame(everyone)
 
+    def test_the_fill_only_adds_and_brings_nobody_back(self):
+        self.offer('google', {'title': 'Sales Lead'}, RECORD, at(1))
+        with self.store.connect() as db:
+            enrichment.set_pref(db, 'detail_sources', 'fill:')  # just switched on: a read comes before its batch
+        self.offer('google', {'title': 'Head of Sales'}, RECORD, at(2), account='home')
+        live = self.rows('title')
+        self.turn(True, at(3))
+        self.assertEqual([r for r in self.rows('title') if r['id'] == live[0]['id']], live)
+        begun = []
+        with self.store.connect() as db:
+            detail_sources.fill(db, '', 10)
+            begun.append(db.in_transaction)  # its reads are in the write too: a deletion waits, or came first
+        self.assertEqual(begun, [True])
+
+    def test_a_detail_read_in_a_message_goes_with_it(self):
+        self.turn(True)
+        page = {'account_id': 'crm', 'source_id': 't1', 'kind': 'salesforce.activity', 'occurred_at': at(1), 'title': 'Call', 'body': '', 'deleted': False,
+                'metadata': {'contacts': [{'email': 'lee@globex.example', 'role': 'Buyer'}]}}
+        self.store.commit_page('crm', {'cursor': '1'}, [page])
+        connectors.remember_profiles(self.store, 'salesforce', [{'ids': [LEE], 'facts': {'title': 'Buyer'}, 'rank': 1, 'event': 't1'}], account='crm')
+        self.offer('slack', {'title': 'Head of Buying'}, STATED, at(1), account='work-slack')
+        [row] = [r for r in self.rows('title') if r['source'] == 'salesforce']
+        self.assertTrue(row['event_id'])
+        self.store.commit_page('crm', {'cursor': '2'}, [{**page, 'title': '', 'deleted': True, 'gone': 'deleted', 'metadata': {}}])
+        self.assertEqual([r['source'] for r in self.rows('title')], ['slack'])
+
+    def test_signals_read_before_say_which_message(self):
+        self.turn(True)
+        self.store.commit_page('crm', {'cursor': '1'}, [{
+            'account_id': 'crm', 'source_id': 'e1', 'kind': 'salesflare.email', 'occurred_at': at(1), 'title': 'Hello', 'body': '', 'deleted': False,
+            'metadata': {'contacts': [{'email': 'lee@globex.example', 'role': 'Buyer'}]}}])
+        self.assertEqual(enrichment.facts_from_signals(self.store.connect, at(2)), 1)
+        [row] = self.rows('title')
+        with self.store.connect() as db:
+            self.assertEqual((row['account_id'], row['event_id']), tuple(db.execute("SELECT account_id,id FROM events WHERE source_id='e1'").fetchone()))
+
     def test_the_owner_s_word_and_an_undo(self):
         self.turn(True)
         with self.store.connect() as db:
             enrichment.offer_facts(db, [([LEE], {'birthday': '--03-04'}, RECORD)], 'google', at(1))
             enrichment.put_fact(db, LEE, 'birthday', '--04-03', 3, 'owner', at(2))
-            self.assertEqual(detail_sources.chosen(detail_sources.rows(db, LEE, 'birthday'))['how'], 'owner')
+            self.assertEqual(detail_sources.chosen(detail_sources.rows(db, LEE, 'birthday'), ('--04-03', 'owner'))['how'], 'owner')
             enrichment.drop_facts(db, [LEE], 'birthday', 'owner')
             self.assertEqual([r['source'] for r in detail_sources.rows(db, LEE, 'birthday')], ['google'])
             self.assertFalse(enrichment.add_fact(db, 'email:kim@globex.example', 'birthday', 'someday', 2, 'notes', at(3)))
@@ -183,6 +239,16 @@ class DetailSources(unittest.TestCase):
         contact['phoneNumbers'].pop()  # a number taken off the contact
         daily(at(72))
         self.assertEqual({r['value'] for r in self.rows('phone')}, {'+32470000001', '+32470000009'})
+        del contact['addresses'], contact['phoneNumbers']  # the last ones: read, and empty now
+        daily(at(96))
+        self.assertEqual((self.rows('address'), [r['ref'] for r in self.rows('phone')]), ([], ['people/c2']))
+        with self.store.connect() as db:  # the other contact's number still counts
+            self.assertEqual(enrichment.people_facts(db, ids=[LEE])[LEE]['phone'][0], '+32470000009')
+        # Off: nothing more is asked, and the pages give what they gave before
+        plain = []
+        workers.google_photo_offers({}, {'id': 'home', 'email': 'sam@acme.example'}, read=read, facts=plain)
+        self.assertEqual(plain, [([LEE], {'phone': '+32470000009'}, RECORD, 'people/c2')])
+        self.assertNotIn('addresses', asked['people.connections.list'][0].split(','))
 
     def test_whose_a_picture_is(self):
         links = {'google': 'https://lh3.googleusercontent.com/a/lee=s160-c', 'slack': 'https://avatars.slack-edge.com/lee_192.png'}
@@ -199,10 +265,13 @@ class DetailSources(unittest.TestCase):
         self.assertEqual([r['source'] for r in self.rows('picture', 'email:ann@globex.example')], ['unknown'])  # never a guess
         with self.store.connect() as db:
             for source, chosen in (('google', False), ('slack', True), ('google', False)):
-                enrichment.offer_photos(db, [([LEE], links[source] + '?e=' + source, chosen)], source, at(4))
+                enrichment.offer_photos(db, [([LEE], links[source] + '?e=' + source, chosen, source + '-1')], source, at(4), account='their-' + source)
         self.assertEqual({r['source'] for r in self.rows('picture_link')}, {'google', 'slack'})  # one link is kept today
         self.assertEqual(enrichment.contact_photos_step(self.store.connect, at(5), fetch=lambda url: (PNG, 'image/png')), 1)
-        self.assertEqual([(r['source'], r['rank']) for r in self.rows('picture')], [('slack', STATED)])
+        self.assertEqual([(r['source'], r['rank'], r['account_id'], r['ref']) for r in self.rows('picture')], [('slack', STATED, 'their-slack', 'slack-1')])
+        with self.store.connect() as db:  # the contact has no picture any more
+            enrichment.offer_photos(db, [([LEE], '', False, 'google-1')], 'google', at(6), account='their-google')
+        self.assertEqual({r['source'] for r in self.rows('picture_link')}, {'slack'})
 
     def test_what_is_deleted_is_gone_from_the_file(self):
         self.turn(True)

@@ -169,9 +169,9 @@ def salesflare_picture(value):
 
 
 def salesflare_pictures(crm):
-    """(identifiers, link, chosen) for each of an account's contacts with a picture on Salesflare's own host: a picture
-    on their CRM record, so not one they chose themselves."""
-    return [(['email:' + str(p['email']).strip().lower()], link, False) for p in crm.get('customers') or []
+    """(identifiers, link, chosen, contact id) for each of an account's contacts with a picture on Salesflare's own host: a
+    picture on their CRM record, so not one they chose themselves."""
+    return [(['email:' + str(p['email']).strip().lower()], link, False, p.get('id')) for p in crm.get('customers') or []
             if isinstance(p, dict) and '@' in str(p.get('email') or '') and (link := salesflare_picture(p.get('picture')))]
 
 
@@ -731,7 +731,7 @@ def sync_salesflare(store, config, account, source=None):
             crm = crm[0] if isinstance(crm, list) and crm else crm
             part_of = {True: 'true', False: 'false'}.get(crm.get('part_of'), 'missing') if isinstance(crm, dict) else 'missing'
             info, contacts = salesflare_context(account, crm)
-            titles += [(['email:' + c['email']], {'title': c['role']}, enrichment.RECORD) for c in contacts.values() if c['email'] and c['role']]
+            titles += [(['email:' + c['email']], {'title': c['role']}, enrichment.RECORD, c['id']) for c in contacts.values() if c['email'] and c['role']]
             pictures += salesflare_pictures(crm)
             if crm.get('part_of') is False and account.get('join_pipelines'):
                 pipeline = salesflare_in_pipelines(source, crm_id, account['join_pipelines'])
@@ -900,5 +900,5 @@ def sync_salesflare(store, config, account, source=None):
             enrichment.offer_facts(db, titles, 'salesflare', now(), account=account['id']) if titles else None
             # Their picture link only, kept on this Machine: the enrichment worker downloads it once, small, for people
             # without a photo (enrichment.contact_photos_step); a photo the person chose elsewhere wins.
-            enrichment.offer_photos(db, pictures, 'salesflare', now(), known_only=False) if pictures else None
+            enrichment.offer_photos(db, pictures, 'salesflare', now(), known_only=False, account=account['id']) if pictures else None
     return {'mode': state['mode'], 'events': len(events), 'filtered': skipped, 'more': bool(state.get('window'))}

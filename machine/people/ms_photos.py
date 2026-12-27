@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import logging
 
+from machine import feature_flags
 from machine.sources import enrichment
 from machine.sources import ms_graph
 
@@ -214,10 +215,15 @@ def contact_photos(connect, config, credential, account, now, limit, read=None, 
     found = contacts(config, credential, account, read)
     with connect() as db:
         tables(db)
+    with connect() as db:
         known = enrichment.graph_people(db)
-        facts = enrichment.offer_facts(db, [(ids, fields, enrichment.RECORD, contact) for contact, ids, fields in found
-                                            if any(i in known for i in ids) and (fields['title'] or fields['company'])], 'outlook', now, account=account.get('id'))
         people = dict((i, node) for node, ids in wanted(db, now) for i in ids)
+    empty, facts = feature_flags.on(config, 'detail_sources'), 0  # on: also a contact whose title and company went
+    for some in enrichment.writes([(ids, fields, enrichment.RECORD, contact) for contact, ids, fields in found
+                                   if any(i in known for i in ids) and (empty or fields['title'] or fields['company'])]):
+        with connect() as db:
+            facts += enrichment.offer_facts(db, some, 'outlook', now, account=account.get('id'))
+    with connect() as db:
         enrichment.contact_run_done(db, source, now)
     saved = asked = 0
     for contact_id, ids, _ in found:

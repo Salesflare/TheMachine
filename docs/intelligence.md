@@ -1363,11 +1363,12 @@ With `detail_sources` on (off by default), every value a source gives is kept wi
   changed, last read and on how many days. A source changes only its own row.
 - **Kept that was lost before:** the value of a source that lost, a Google contact's second phone number and its postal
   addresses (from your contacts, with the permission it already has), LeadDelta's other numbers, and whose a picture is.
-- **Which one counts** (`chosen`): the highest rank, then the value that changed last at its source. That is the value in
-  `person_facts` today, except where a source clears its value (the table still has another's) and where one source has
-  two records of someone that disagree.
+- **Which one counts:** `person_facts` decides, as before; `chosen` finds the row behind its value.
+- **Read and empty now** (an address taken off a contact): that record's row goes. A field that wasn't read leaves it.
 - **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
-  picture whose source can't be told says `unknown`.
+  picture whose source can't be told says `unknown`, and an account or message that isn't known stays empty.
+- **Switched off,** the table is emptied within some minutes. An older release doesn't know it, so switch it off before
+  going back to one.
 - **Deletion:** a message's rows go with it, a Work Fleet's by account and a person's with them. Values are sealed.
 
 ### Where it shows

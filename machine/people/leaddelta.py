@@ -142,13 +142,15 @@ def pick(found, emails, full, twins):
     return (next(iter(people)), 'name') if len(people) == 1 and twins == 1 else (None, None)
 
 
-def match(db, now):
+def match(connect, now):
     """Matches every listed connection to the one person in the Graph it is, if any, and keeps what LeadDelta says on
-    them. Returns {'matched', 'changed', 'noted'}."""
-    ensure(db)
-    crm.ensure(db)
-    found = index(db)
-    rows = db.execute(f'SELECT * FROM leaddelta_people WHERE {LIVE}').fetchall()
+    them: worked out first, then kept in writes of their own (enrichment.writes). Returns {'matched', 'changed', 'noted'}."""
+    with connect() as db:
+        ensure(db)
+        crm.ensure(db)
+    with connect() as db:
+        found = index(db)
+        rows = db.execute(f'SELECT * FROM leaddelta_people WHERE {LIVE}').fetchall()
     own = personal(rows)
     fulls = [graph.plain_name(r['name']) for r in rows]
     twins = {}
@@ -156,18 +158,23 @@ def match(db, now):
         if full:
             twins[full] = twins.get(full, 0) + 1
     matched = changed = noted = 0
-    for r, full in zip(rows, fulls):
-        node, how = pick(found, own[(r['account_id'], r['id'])], full, twins.get(full, 0))
-        if node:
-            matched += 1
-            phones = json.loads(r['phones'] or '[]')
-            offer = {'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else '',
-                     **({'phones': phones} if len(phones) > 1 else {})}
-            changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD, r['id'])], SOURCE, now, account=r['account_id'])
-            if r['moved_from']:
-                new = {k: r[k] for k in ('title', 'company') if r[k]}
-                noted += bool(new) and crm.job_change(db, node, json.loads(r['moved_from']), new, 'LeadDelta', now)
-        db.execute('UPDATE leaddelta_people SET node=?,matched_by=?,moved_from=NULL WHERE account_id=? AND id=?', (node, how, r['account_id'], r['id']))
+    for some in enrichment.writes([(r, *pick(found, own[(r['account_id'], r['id'])], full, twins.get(full, 0))) for r, full in zip(rows, fulls)]):
+        with connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            gone = graph.forgotten(db)  # deleted for good since they were read
+            for r, node, how in some:
+                if not db.execute(f'SELECT 1 FROM leaddelta_people WHERE account_id=? AND id=? AND {LIVE}', (r['account_id'], r['id'])).fetchone() or node and gone(node):
+                    continue
+                if node:
+                    matched += 1
+                    phones = json.loads(r['phones'] or '[]')
+                    offer = {'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else '',
+                             **({'phones': phones} if len(phones) > 1 else {})}
+                    changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD, r['id'])], SOURCE, now, account=r['account_id'])
+                    if r['moved_from']:
+                        new = {k: r[k] for k in ('title', 'company') if r[k]}
+                        noted += bool(new) and crm.job_change(db, node, json.loads(r['moved_from']), new, 'LeadDelta', now)
+                db.execute('UPDATE leaddelta_people SET node=?,matched_by=?,moved_from=NULL WHERE account_id=? AND id=?', (node, how, r['account_id'], r['id']))
     return {'matched': matched, 'changed': changed, 'noted': noted}
 
 

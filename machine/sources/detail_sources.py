@@ -17,7 +17,9 @@ A look-up's details and the owner's own edits stay in their own tables (person_p
 org_edits), which already say whose they are.
 
 Deletion: a message's rows go with it, a Work Fleet's by account, a person's with them (machine/export/inventory.py LINKS).
-Disconnecting an account keeps its rows, as it keeps the rest it brought in."""
+Disconnecting an account keeps its rows, as it keeps the rest it brought in. Kept before the table: an account or a message
+that isn't known stays empty, never a guess, and such a row goes with the person. Switched off, the table is emptied (clear):
+an older release doesn't know it."""
 import hashlib
 import json
 
@@ -78,43 +80,46 @@ def rows(db, identifier, field):
     return of(db, identifier).get(field) or []
 
 
-def chosen(found):
-    """The row that counts: the highest rank, then the value that changed last at its source. None without rows."""
-    return max(found, key=lambda r: (r['rank'], r['changed_at'] or '', r['id']), default=None)
+def chosen(found, fact):
+    """The row behind the value that counts, fact: person_facts' (value, source), which alone decides. None without one."""
+    return max((r for r in found if fact and (r['source'], r['value']) == (fact[1], fact[0])), key=lambda r: (r['rank'], r['seen_at'], r['id']), default=None)
 
 
-def _add(db, identifier, field, value, rank, source, first_at, changed_at, seen_at, account=None, ref=None, place=None):
-    db.execute('INSERT INTO detail_sources(identifier,field,value,rank,source,account_id,ref,place,how,first_at,changed_at,seen_at) '
-               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-               (identifier, field, value, int(rank), source, account, ref, place, HOW.get(source, 'field'), first_at, changed_at, seen_at))
+def _add(db, identifier, field, value, rank, source, first_at, changed_at, seen_at, account=None, ref=None, place=None, event=None):
+    db.execute('INSERT INTO detail_sources(identifier,field,value,rank,source,account_id,ref,event_id,place,how,first_at,changed_at,seen_at) '
+               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+               (identifier, field, value, int(rank), source, account, ref, event, place, HOW.get(source, 'field'), first_at, changed_at, seen_at))
 
 
-def offered(db, identifier, field, values, rank, source, now, account=None, ref=None, picked=False, own=None):
+def offered(db, identifier, field, values, rank, source, now, account=None, ref=None, picked=False, own=None, event=None):
     """What one source says now of one detail, all of it: [(value, its label or None)], [] when it says nothing any more.
-    picked: the owner just chose these values. own: this source's rows of it, when the caller has them (of). Call it
-    before person_facts changes (change_log.says_again)."""
+    picked: the owner just chose these values. own: this source's rows of it, when the caller has them (of). event: the
+    message it was read in, the latest one that says it; one message doesn't have all of someone's numbers. Call it before
+    person_facts changes (change_log.says_again)."""
     own, account, ref = of(db, identifier, source).get(field) or [] if own is None else own, account or None, str(ref) if ref else None
-    mine = [r for r in own if (r['account_id'], r['ref'], r['event_id']) == (account, ref, None)]
+    mine = [r for r in own if (r['account_id'], r['ref']) == (account, ref)]
     # Kept before its account or record was known (fill): the same value is this one
     loose = [r for r in own if (r['account_id'], r['ref'], r['event_id']) == (None, None, None)] if account or ref else []
+    if not values and not ref:
+        mine += loose  # the source has one record of them, and it says nothing
     for value, place in values:
         place = place if place in PLACES else None
         row = next((r for r in mine + loose if same(field, r['value'], value)), None)
         if row or (mine and field not in LISTS):
             again, row = bool(row), row or mine[0]
             changed = now if picked or not again else row['changed_at']
-            state = (value if not again or field == LINK else row['value'], int(rank), account, ref, place, changed)
+            state = (value if not again or field == LINK else row['value'], int(rank), account, ref, event, place, changed)
             another = row['seen_at'][:10] != now[:10]
-            if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['place'], row['changed_at']):
-                db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,place=?,changed_at=?,seen_at=?,days=? WHERE id=?',
+            if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['event_id'], row['place'], row['changed_at']):
+                db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,event_id=?,place=?,changed_at=?,seen_at=?,days=? WHERE id=?',
                            (*state, now, row['days'] + another if again else 1, row['id']))
             elif another:  # the same again, which nearly every read is: the value isn't sealed anew
                 db.execute('UPDATE detail_sources SET seen_at=?,days=days+1 WHERE id=?', (now, row['id']))
             mine, loose = [r for r in mine if r is not row], [r for r in loose if r is not row]
             continue
         known = any(r['rank'] >= rank and same(field, r['value'], value) for r in rows(db, identifier, field)) or change_log.says_again(db, identifier, field, source, value, rank)
-        _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place)
-    if mine:
+        _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place, event)
+    if mine and not (event and field in LISTS):
         db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in mine])
 
 
@@ -133,10 +138,18 @@ ASKED = {'whatsapp': 'SELECT 1 FROM whatsapp_photo_asks WHERE identifier=? AND a
          'telegram': 'SELECT 1 FROM telegram_photo_asks WHERE identifier=? AND asked_at=?'}
 
 
+def clear(db, limit=5000):
+    """Switched off: empties the table, `limit` rows a write. Returns how many went."""
+    return db.execute('DELETE FROM detail_sources WHERE id IN (SELECT id FROM detail_sources LIMIT ?)', (limit,)).rowcount
+
+
 def fill(db, after, limit):
     """Rows for what was kept before the table, the next `limit` identifiers after `after`: each fact with its source,
-    what another source's value replaced (`changes`), and saved pictures. Where a source has rows already, only a newer
-    value of the one that counts is taken over. Returns the last identifier, or None when there are no more."""
+    what another source's value replaced (`changes`), and saved pictures. Only adds what is missing: a row a source has
+    already stays as it is. In a write of its own from its first read, so nobody deleted meanwhile comes back. Returns the
+    last identifier, or None when there are no more."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
     ids = [r[0] for r in db.execute(NEXT, (after, limit, after, limit, after, limit, limit))]
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for identifier in ids:
@@ -150,10 +163,7 @@ def fill(db, after, limit):
             for other, (old, old_rank, old_seen, replaced) in others.items():
                 if other != source and not any(r['source'] == other for r in have):
                     _add(db, identifier, field, old, old_rank, other, old_seen, min(old_seen, replaced), old_seen)
-            mine = [r for r in have if r['source'] == source]
-            if not any(same(field, r['value'], value) for r in mine):
-                if mine:
-                    db.execute('DELETE FROM detail_sources WHERE id=?', (mine[-1]['id'],))
+            if not any(r['source'] == source and same(field, r['value'], value) for r in have):
                 _add(db, identifier, field, value, rank, source, at or seen_at, at or seen_at, seen_at)
         link = db.execute('SELECT url,chosen,source,seen_at,tried_at FROM contact_photo_links WHERE identifier=?', (identifier,)).fetchone()
         if link and not rows(db, identifier, LINK):

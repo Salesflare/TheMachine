@@ -72,7 +72,6 @@ GOOGLE_PHOTO_LISTS = (
 
 
 GOOGLE_PHOTO_PAGES = 20
-GOOGLE_FACTS_A_WRITE = 1000  # contacts' details kept in one write, so nobody waits long for the database
 
 
 # Background turns beyond the first look (profile, voices, roles, organizations) start at most one per this many
@@ -96,17 +95,19 @@ def google_photo_offers(config, account, read=None, facts=None):
     read = read or gog_read
     offers = []
     for method, params, scope, key in GOOGLE_PHOTO_LISTS:
-        if 'personFields' in params and feature_flags.on(config, 'detail_sources'):
+        details = feature_flags.on(config, 'detail_sources')
+        if 'personFields' in params and details:
             params = {**params, 'personFields': params['personFields'] + ',addresses'}
+        asked = tuple((params.get('personFields') or params['readMask']).split(',')) if details else ()
         token = None
         for _ in range(GOOGLE_PHOTO_PAGES):
             try:
                 page = read(config, account, 'people', 'v1', method, {**params, **({'pageToken': token} if token else {})}, scope)
             except SourceError:
                 break
-            offers += [o for o in (enrichment.google_photo(p) for p in page.get(key) or [] if isinstance(p, dict)) if o]
+            offers += [(*o, p.get('resourceName')) if details else o for p in page.get(key) or [] if isinstance(p, dict) and (o := enrichment.google_photo(p, details))]
             if facts is not None:
-                facts += [(*f, p.get('resourceName')) for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p)]
+                facts += [(*f, p.get('resourceName')) for p in page.get(key) or [] if isinstance(p, dict) for f in enrichment.google_facts(p, asked)]
             token = page.get('nextPageToken')
             if not token:
                 break
@@ -698,12 +699,14 @@ class WorkersApp:
             if not self.account_live(account):
                 continue  # its run isn't marked done: the same sign-in connected again reads it in full
             with self.store.connect() as db:
-                enrichment.offer_photos(db, offers, 'google', now(), account=account.get('id'))
-                known = enrichment.graph_people(db)  # contacts the Machine knows, like their photos
-            facts = [f for f in facts if any(i in known for i in f[0])]
-            for start in range(0, len(facts), GOOGLE_FACTS_A_WRITE):
+                known = enrichment.graph_people(db)  # only contacts the Machine knows
+            offers = [([i for i in o[0] if i in known], *o[1:]) for o in offers if any(i in known for i in o[0])]
+            for some in enrichment.writes(offers):
                 with self.store.connect() as db:
-                    found += enrichment.offer_facts(db, facts[start:start + GOOGLE_FACTS_A_WRITE], 'google', now(), account=account.get('id'))
+                    enrichment.offer_photos(db, some, 'google', now(), known_only=False, account=account.get('id'))
+            for some in enrichment.writes([f for f in facts if any(i in known for i in f[0])]):
+                with self.store.connect() as db:
+                    found += enrichment.offer_facts(db, some, 'google', now(), account=account.get('id'))
             with self.store.connect() as db:
                 enrichment.contact_run_done(db, 'google:' + account['email'].lower(), now())
         return found

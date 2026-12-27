@@ -548,9 +548,10 @@ def sync(store, config, account, helpers):
     store.commit_page(account['id'], state, events)
     label_projects(store, account, events, helpers)
     # What Salesforce keeps about the contacts on what was kept: their job title, as a record about them
-    offers = [(['email:' + c['email']], {'title': c['role']}, 1) for e in events for c in e['metadata'].get('contacts') or () if c.get('role')]
+    offers = [{'ids': ['email:' + c['email']], 'facts': {'title': c['role']}, 'rank': 1, 'event': e['source_id']}
+              for e in events for c in e['metadata'].get('contacts') or () if c.get('role')]
     if offers:
-        helpers.remember_profiles(store, 'salesforce', [{'ids': ids, 'facts': facts, 'rank': rank} for ids, facts, rank in offers], account=account['id'])
+        helpers.remember_profiles(store, 'salesforce', offers, account=account['id'])
     updated = 0
     synced = stamp(state.get('contact_sync_at'))
     if state.get('contact_sync') and not account.get('shared') and (not synced or now - synced >= dt.timedelta(hours=CONTACT_SYNC_HOURS)):
