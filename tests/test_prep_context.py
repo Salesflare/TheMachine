@@ -10,7 +10,7 @@ from unittest.mock import patch
 from machine.search import embeddings
 from machine.learning import memory_use
 import machine.main as machine_main
-from machine.app import prep_context
+from machine.app import prep_context, start_message
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -68,7 +68,7 @@ class Context(unittest.TestCase):
         go, sent = threading.Event(), []
         self.addCleanup(go.set)
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and 'FILE LINES'):
+        with patch.object(start_message, 'LATE_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and 'FILE LINES'):
             self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
             self.assertFalse(go.is_set())
         self.assertIn('RELATED', sent[0]['message'])
@@ -87,7 +87,7 @@ class Context(unittest.TestCase):
         go, sent = threading.Event(), []
         self.addCleanup(go.set)
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and '\n\nFILE LINES'):
+        with patch.object(start_message, 'LATE_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and '\n\nFILE LINES'):
             self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
         run = sent[0]['job_id']
 
@@ -113,7 +113,6 @@ class Context(unittest.TestCase):
         self.assertNotIn('email_files', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
 
     def test_a_turn_without_reads_gives_the_files_a_little_longer(self):
-        from machine.app import start_message
         run, there = self.late_files()
         start = start_message.StartMessage(60000)
         start.add('files_late', prep_context.FILES_LATE, start_message.RELATED)
@@ -131,7 +130,7 @@ class Context(unittest.TestCase):
         self.addCleanup(go.set)
         self.app.related_lines = lambda sid: go.wait(30) and memory_use.note('signal', '2', 'LATE LIST', 'closeness') or 'LATE LIST'
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch.object(prep_context, 'RELATED_WAIT', 0.1):
+        with patch.object(start_message, 'LATE_WAIT', 0.1):
             self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
         run = sent[0]['job_id']
 
@@ -161,7 +160,6 @@ class Context(unittest.TestCase):
         self.assertNotIn('possibly_related', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
 
     def test_a_turn_without_reads_waits_for_the_list(self):
-        from machine.app import start_message
         _, run, there = self.late_start()
         start = start_message.StartMessage(60000)
         start.add('related_late', prep_context.RELATED_LATE, start_message.RELATED)
@@ -171,6 +169,42 @@ class Context(unittest.TestCase):
         self.assertIs(self.app.related_now({'job_id': run}, start), True)
         self.assertEqual([b[:2] for b in start.blocks], [('related', 'LATE LIST')])
         self.assertIsNone(self.app.related_now({'job_id': run}, start))
+
+    def test_what_a_start_can_go_without_gets_one_wait_for_all_of_it(self):
+        go = threading.Event()
+        self.addCleanup(go.set)
+        self.app.related_lines = lambda sid: go.wait(30) and ''
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        waited, real = [], start_message.OneWait.result
+
+        def result(wait, part):
+            waited.append(wait.left)
+            return real(wait, part)
+        with patch.object(start_message, 'LATE_WAIT', 0.1), patch.object(start_message.OneWait, 'result', result), \
+                patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and ''), self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.assertEqual(waited[0], 0.1)
+        self.assertLessEqual(waited[1], 0.001, 'the first used it up')
+        line = next(line for line in logs.output if 'preparation start timing' in line)
+        self.assertRegex(line, r' reads=\S*related:late\S*files:late')
+
+    def test_the_log_says_which_wait_a_part_ran_into(self):
+        read = prep_context.Read()
+        with patch.object(embeddings, 'PREPARATION_WAIT', 0.2), embeddings.TURNS.turn(True, 1, ['Dinner with Ann']), self.assertLogs('personal-assistant', 'INFO') as logs:
+            class Memory:
+                def pick(self, block):
+                    try:
+                        embeddings.embed({'url': 'http://127.0.0.1:9', 'model': 'm'}, ['x'])
+                    except embeddings.EmbeddingError:
+                        return 'BY WORDS', []
+            found = []
+            other = threading.Thread(target=lambda: found.append(self.app._read_part(Memory(), 'rules', read)), name='start-part_3')
+            other.start(); other.join(20)
+        self.assertEqual(found, [('BY WORDS', [])])
+        self.assertRegex(read.said(), r'^0\.\d/embedding:0\.\d/busy$')
+        line, = [x for x in logs.output if 'embedding wait in vain' in x]
+        self.assertRegex(line, r'waited=0\.\ds by=start/start-part behind=search/mainthread running=0\.\ds texts=1 chars=15')
+        self.assertNotIn('Ann', ''.join(logs.output))
 
     def test_a_part_that_fails_leaves_the_others(self):
         self.app.related_lines = lambda sid: 1 / 0

@@ -23,7 +23,7 @@ from machine.sending import calendar_writes
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.people import crm
-from machine.search import embeddings
+from machine.search import embeddings, word_ranking
 from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
@@ -751,7 +751,13 @@ def make_handler(app):
         def get_api_events(self, path):
             args = urllib.parse.parse_qs(path.query)
             with searches.turn(args.get('turn', [''])[0], 'words' if args.get('words') == ['1'] else '') as go:
-                self.events_found(args) if go else self.output(200, [])  # typed over since: never started, nobody reads the answer
+                try:
+                    if not go:
+                        raise word_ranking.TypedOver
+                    with word_ranking.stopping(searches.over(args.get('turn', [''])[0])):
+                        self.events_found(args)
+                except word_ranking.TypedOver:  # never started, or stopped: nobody reads the answer
+                    self.output(200, [])
 
         def events_found(self, args):
             try:

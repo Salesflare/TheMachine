@@ -157,6 +157,7 @@ from machine.app.missed_work import MissedWorkApp
 import next_actions
 from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
+from machine.app.connector_builds import ConnectorBuildsApp
 from machine import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
@@ -215,6 +216,7 @@ APP_MIXINS += (TripsApp,)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
+APP_MIXINS += (ConnectorBuildsApp,)
 APP_MIXINS += (LearnedSkillsApp,)
 APP_MIXINS += (BackupApp,)
 APP_MIXINS += (SiriApp,)

@@ -302,7 +302,7 @@ class SearchAskApp:
             return []
         kinds = list(browser_history.KINDS)
         with self.store.connect() as db:
-            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3,
+            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3, few=True,
                                      **({'kinds': kinds, 'browsing_days': days} if matches_only else {}))
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
                 "SELECT id,kind FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "

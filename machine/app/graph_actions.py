@@ -1377,14 +1377,14 @@ class GraphActionsApp:
             rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',(json.dumps(hits),))} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
-    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):
-        """([(event_id, similarity)], semantic) within the given accounts. With the embedding server
+    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None, page=False):
+        """([(event_id, similarity)], semantic) within the given accounts (page: embeddings.related). With the embedding server
         down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches."""
         settings=embeddings.settings(self.config)
         try:
             if not settings:raise embeddings.EmbeddingError('not_set_up')
             return embeddings.related(self.store.connect,settings,accounts,event_ids,query,limit,exclude=exclude,timeout=timeout,
-                                      signals_only=signals_only,visible=visible),True
+                                      signals_only=signals_only,visible=visible,page=page),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
             if settings and str(error) not in embeddings.PREPARATION_SKIPS:

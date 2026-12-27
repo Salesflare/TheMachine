@@ -994,8 +994,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
-            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s',job['job_id'],
-                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest())
+            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s reads=%s',job['job_id'],
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest(),'-' if kept else start.read())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built,None if kept else start.spans)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -1207,7 +1207,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         named=prep_context.beside(self.own_tools,request)  # which tools it has: it reads settings and skills, nothing the pool reads
-        memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
+        memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool,start)  # what was learned that this card needs, not all of it
         try:
             style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
             if style is None:style=self.store.style_text(job['suggestion_id'])
@@ -1409,7 +1409,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made
         ahead, only while our engine takes it: through OpenClaw the same run costs several times as much, and while
         its month has room for it (ahead_budget.better_room). A model picked for the chat stays."""
-        if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation')!='preparation'
+        if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation') not in ('preparation','connector')
                 or not feature_flags.on(self.config,'own_loop_terra')):return request
         swap=job_model(self.config,'drafts')
         if not swap or swap[0]!=INCLUDED or not included(self.config):return request

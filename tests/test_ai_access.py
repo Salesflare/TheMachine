@@ -1603,7 +1603,7 @@ class Messages(Base):
         with patch.object(embeddings, 'request', return_value=[[1, 0]]) as request, \
                 patch.object(embeddings.TURNS, 'turn', wraps=embeddings.TURNS.turn) as turn:
             out = self.found(token, query=query, channel='email')
-        turn.assert_called_once_with(True, 8)
+        turn.assert_called_once_with(True, 8, unittest.mock.ANY)
         request.assert_called_once_with(EMBED_CONFIG, [embeddings.QUERY_PREFIX + query], 8)
         self.assertEqual([m['id'] for m in out['messages']], [self.ids['t1b']])
         self.assertIn('<untrusted source="email">Here it is.', out['messages'][0]['text'])

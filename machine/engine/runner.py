@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import logging
 import queue
 import socket
@@ -39,7 +40,7 @@ PICTURES_AGAIN = '\n(The pictures that came with the start are with this message
 WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
-WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'connector': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
@@ -56,7 +57,8 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
             return ''
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
-    parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
+    guides = {path: (ROOT / path, path, 40_000) for path in ('docs/submitting-a-connector.md', 'docs/adding-a-source.md')}
+    parts = {**guides, 'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     offered = '\n'.join(filter(None, (switched.skills, skill_list.elsewhere(switched.skills_there, hand_over.NAME in has)))) if switched and 'read' in has else ''
@@ -384,7 +386,7 @@ class Runner:
                 for call in waiting:
                     if not tools.together(run, call['name'], call['arguments']):
                         ended[call['id']] = (sessions.outcome(db, job, call) if policy.RULES[kind.name].journal else
-                                             sessions.reviewed(db, job, call) if kind.name == 'review' else None)
+                                             sessions.reviewed(db, job, call) if kind.name == 'review' else json.dumps({'error': kind.cut_off}) if kind.cut_off else None)
                 if None in ended.values():
                     runtime_items.mark(db, job, status='lost', error='cut_off')
                     return None
