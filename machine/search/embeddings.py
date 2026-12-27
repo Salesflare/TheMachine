@@ -858,7 +858,8 @@ KEEP_UP = 1000  # so many changes since the last search are read between two pas
 RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) since the last search: read it all again
 # Reading every vector into the index takes some 40 us each in plain Python: up to INLINE vectors a search does it on
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
-INLINE, BUILDING, FAILED, RETRY_S = 20000, set(), {}, 600  # FAILED: key -> when an index couldn't be read (Unindexed)
+INLINE, BUILDING, FAILED, RETRY_S = 20000, {}, {}, 600  # BUILDING: key -> the Build at work; FAILED: key -> when an index couldn't be read (Unindexed)
+WAIT, LOOK = 4, .4  # seconds a search waits at most for an index that is nearly read, and between two looks at how far it is (wait_for_index)
 GENTLE_EACH, GENTLE_REST, HURRY = 250, .03, threading.Event()  # warm: rests this long after so many vectors, until a search waits (HURRY)
 SEARCHED = [0.0]  # when this process last had a search someone waited on (time.time())
 SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far below what a ranking shows)
@@ -888,6 +889,7 @@ class Index:
     Read whole, the signals' vectors come first and history's after them: a search that never lists history scores the
     signals and what was added since (parts), not a mailbox of years for every message a to-do rests on."""
 
+    total, read_so_far = None, 0  # vectors to read and read, while all are (read_all)
     first = whole = 0  # slots before `first` were a signal's when all was read, those from there to `whole` history's; added since: past `whole`
 
     def __init__(self, ident, dims, gentle=False):
@@ -956,7 +958,7 @@ class Index:
         args, live = (model, self.dims), signals(db)
         n = db.execute('SELECT (SELECT count(*) FROM event_vectors WHERE model=?1 AND dims=?2)+(SELECT count(*) FROM event_passages WHERE model=?1 AND dims=?2)',
                        args).fetchone()[0]
-        self.keys, self.columns = array.array('q', bytes(8 * n)), [bytearray(n) for _ in self.columns]
+        self.keys, self.columns, self.total = array.array('q', bytes(8 * n)), [bytearray(n) for _ in self.columns], n
         if hasattr(self, 'scales'):
             self.scales, self.sizes = array.array('f', bytes(4 * n)), array.array('f', bytes(4 * n))
         near, far = (type(self)(self.ident, self.dims, self.gentle) for _ in range(2))
@@ -983,6 +985,7 @@ class Index:
                     getattr(self, name)[at:at + size] = getattr(some, name)
             for j, column in enumerate(self.columns):
                 column[at:at + size] = some.added[j::self.width]
+            self.read_so_far = front + n - back
             some.__init__(self.ident, self.dims, self.gentle)
         for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=?', args):
             put(event_id, event_id << SHIFT, blob)
@@ -1268,9 +1271,17 @@ def keep_index(key, index):
         INDEXES.pop(next(iter(INDEXES)))
 
 
+class Build:
+    """An index being read by a thread (build_index): how far it is, and when it is over."""
+
+    def __init__(self):
+        self.index, self.over = None, threading.Event()
+
+
 def build_index(connect, key, ident, model, dims, gentle=False, kind=Index):
     """A thread's: every vector into a new index, in a snapshot of its own; searches use it from then on."""
-    index = kind(ident, dims, gentle)
+    index, build = kind(ident, dims, gentle), BUILDING.get(key) or Build()
+    build.index = index
     try:
         with connect() as db:
             if not db.in_transaction:
@@ -1279,11 +1290,34 @@ def build_index(connect, key, ident, model, dims, gentle=False, kind=Index):
     except Exception:  # Unindexed, or the database busy or gone: searches go on reading every vector, and try later
         index = None
     with INDEX_LOCK:
-        BUILDING.discard(key)
+        BUILDING.pop(key, None)
         if index is None:
             FAILED[key] = time.monotonic()
         else:
             keep_index(key, index)
+    build.over.set()
+
+
+def wait_for_index(connect, settings):
+    """Before a search opens the database: an index that is being read, or has to be, gets up to WAIT seconds when it will be there by
+    then at the pace it is read. Reading every vector beside it takes far longer, holds the database for as long and slows both. When it
+    won't be, the search goes on at once and reads every vector, as it did. Nothing is held while this waits."""
+    model, dims = settings.get('model', ''), int(settings.get('dims', 256))
+    if WAIT <= 0 or not BUILDING and any(key[1:] == (model, dims) for key in list(INDEXES)):
+        return
+    with connect() as db:
+        path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+        with held_index(db, connect, model, dims, False, bool(settings.get('program'))) as index:  # begins one, and hurries one read quietly
+            if index is not None:
+                return
+    build, began, seen = BUILDING.get((path, model, dims)), time.monotonic(), None
+    while build and not build.over.wait(min(LOOK, max(0, began + WAIT - time.monotonic()))):
+        at, (read, total) = time.monotonic(), (build.index.read_so_far, build.index.total) if build.index else (0, None)
+        if at - began >= WAIT:
+            break
+        if seen and (not total or read <= seen[1] or at - began + (total - read) * (at - seen[0]) / (read - seen[1]) > WAIT):
+            break
+        seen = seen or (at, read)
 
 
 @contextlib.contextmanager
@@ -1317,10 +1351,11 @@ def held_index(db, connect, model, dims, gentle=False, small=False):
                 if key in BUILDING and not gentle:
                     HURRY.set()  # a search came while it was read quietly
                 if index is None and key not in BUILDING and time.monotonic() - FAILED.get(key, -RETRY_S) >= RETRY_S:
-                    size = db.execute('SELECT (SELECT count(*) FROM event_vectors WHERE model=?1 AND dims=?2)'
-                                      '+(SELECT count(*) FROM event_passages WHERE model=?1 AND dims=?2)', (model, dims)).fetchone()[0]
+                    # only whether there are more than INLINE: counting them all read the whole table, in this search's own time
+                    size = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_vectors WHERE model=?1 AND dims=?2 UNION ALL '
+                                      'SELECT 1 FROM event_passages WHERE model=?1 AND dims=?2 LIMIT ?3)', (model, dims, INLINE + 1)).fetchone()[0]
                     if size > INLINE or (gentle and size):
-                        BUILDING.add(key)
+                        BUILDING[key] = Build()
                         HURRY.clear()
                         threading.Thread(target=build_index, args=(connect, key, ident, model, dims, gentle, kind), name='meaning-index', daemon=True).start()
                     else:
@@ -1808,6 +1843,10 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
     margins = {}  # event_id -> how far over its floor (or below it) its best comparison is
     keep = max(limit * 3, 30)
+    if (probes or asked) and search_db is None and not indexed:
+        entered = time.monotonic()
+        wait_for_index(connect, settings)
+        timing.spent('index_wait', time.monotonic() - entered)
 
     with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
         if not db.in_transaction:
@@ -1838,8 +1877,9 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             with held_index(db, connect, model, dims, False, small) as index:
                 timing.spent('meaning_index', time.monotonic() - entered)
                 # among a few named signals the rough scores of all say little: those are all read
-                bounds = index and (not small or only_ids is None) and index.bounds(
-                    [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip, signals(db) if signals_only else None) or None
+                # none at all (an empty answer, not None): nothing is close enough, so only the keyword matches are read
+                bounds = index.bounds([(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip,
+                                      signals(db) if signals_only else None) if index is not None and (not small or only_ids is None) else None
             within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, args, bounds, keep, shown)
             among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
             if among is None and indexed and index is None:
