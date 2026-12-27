@@ -40,7 +40,7 @@ KINDS = ('js', 'css', 'html')
 # The page fetches them in this order: what a tap on To-dos opens comes first (New to-do, Search, Send, a sign-in).
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
-    'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens
+    'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens; and the mascot's blink and small moves
     'omarchy': ('settings-omarchy.js',),  # on Omarchy only; a page that follows its theme starts in the colors it kept
     'palette': ('shell-palette.js',),
     'palacts': ('shell-palette-actions.js',),  # the palette's actions without a key; loaded with it (lazyPeer)
@@ -87,7 +87,7 @@ LAZY = {
     'ciview': ('events-reply-info-view.js',),  # what Conversation info shows, loaded as it opens
     'pushed': ('events-pushed.css', 'events-pushed.js'),  # a phone's viewers and reply window as screens pushed over the list
     'viewer': ('events-viewer.js',),  # a viewer's ⋮ with its Open in links, a message viewer opening on its newest
-    'msgmedia': ('events-message-media.css', 'events-message-media.js'),  # fetched with msgview (shell-core.js), and first in idle order
+    'msgmedia': ('events-message-media.css', 'events-message-media.js'),  # fetched with msgview and before the Inbox (shell-core.js), and first in idle order; the emoji codes too
     'msgview': ('events-message.css', 'events-message.js'),
     'replymarks': ('events-reply-marks.js',),  # what the owner did, as lines in an email's reply window; loaded by msgview
     'convpeople': ('events-conv-people.js',),
