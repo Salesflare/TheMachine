@@ -519,6 +519,7 @@ for a ready one why a yes can't do it.
   with its numbers in digits or words (`PLAIN`); any other goes to the screen after the second time. Each language has its own closed list of plain yeses.
 - **What the question doesn't say** is for the screen: an event with a place and a time zone of its own (`calendar_writes.away`; any other is said in the owner's time), or a change of free or busy,
   reminders or who can see it (`talk_unsaid`).
+- **Guests** are named in the question, those it invites and those it takes off (known people by name, others by their address). More than five (`GUESTS`), or two with one name, wait on the screen.
 - **Deleting an event**, by voice or by a press: just before it goes, the event on Google must still have the title and start the owner was shown (`calendar_writes.still`).
 - **A last step on a site** (kind `finish`) is never approved by voice, whatever it is: Talk says in one sentence that it waits on the screen
   (`LAST_STEP`). Asked for in Talk while the to-do's chat does the work, `do_now` refuses it too (`asked_by_voice`).

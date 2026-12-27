@@ -195,7 +195,7 @@
 .send-top{display:grid;grid-template-columns:5em minmax(0,1fr);grid-template-columns:max-content minmax(0,1fr);column-gap:16px;margin:0 0 12px;border-top:1px solid var(--border);font-size:.92rem;line-height:1.5}
 .send-head,.send-head>div,#send-dialog #send-subject-label{display:grid;grid-column:1/-1;grid-template-columns:subgrid;margin:0}
 .send-head>div,#send-dialog #send-subject-label{align-items:baseline;min-height:22px;padding:7px 0;border-bottom:1px solid var(--border)}
-.send-head dt,#send-subject-label>span{color:var(--faint)}.send-head dd{margin:0;min-width:0;color:var(--text);overflow-wrap:break-word}
+.send-head dt,#send-subject-label>span{color:var(--faint)}.send-head dd{margin:0;min-width:0;color:var(--text);overflow-wrap:break-word;white-space:pre-line}
 #send-dialog:has(#send-editor[hidden]) #send-subject-label,#send-dialog #send-subject-label[hidden]{display:none}.send-top:has(.send-head:empty){display:none}
 #send-dialog #send-subject-label:focus-within{border-bottom-color:var(--c-accent,var(--mint))}
 #send-dialog #send-subject{display:block;width:100%;height:auto;min-height:0;transition:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;font:inherit;color:var(--text);field-sizing:content}

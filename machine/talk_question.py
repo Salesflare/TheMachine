@@ -141,6 +141,7 @@ SENTENCES = (
     'without a place',
     'without a note',
     'and invite {0}',
+    'and take {0} off the guest list',
     'Post this comment on {0}',
     'Move {0} to “{1}”',
     'Assign {0} to {1}',

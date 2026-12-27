@@ -224,6 +224,12 @@ def calendar_guests(metadata, owner=()):
     return len(people) + (1 if other else 0)
 
 
+def event_guests(metadata):
+    """The people invited, as [{email, name}]: no rooms, and not the owner (calendar_writes.people_on, from what is stored)."""
+    return [{'email': str(a['email']).lower(), 'name': ' '.join(str(a.get('displayName') or '').split())[:80]} for a in metadata.get('attendees') or []
+            if isinstance(a, dict) and a.get('email') and not a.get('self') and not a.get('resource')]
+
+
 def all_day_span(metadata):
     """An all-day event's (first date, end date exclusive) as ISO dates, or None for a timed one."""
     if not metadata.get('all_day'):
@@ -297,7 +303,8 @@ def calendar_write_events(db, ids, owner=()):
         start, end, all_day = calendar_edit_times(m)
         if start and end:
             found[row['id']] = {'account_id': row['account_id'], 'source_id': row['source_id'], 'title': row['title'],
-                                'start': start, 'end': end, 'all_day': all_day, 'guests': calendar_guests(m, owner),
+                                'start': start, 'end': end, 'all_day': all_day, 'guests': calendar_guests(m, owner), 'people': event_guests(m),
+                                'organized': bool((m.get('organizer') or {}).get('self')),
                                 **({'away': True} if elsewhere(m) else {})}
     return found
 

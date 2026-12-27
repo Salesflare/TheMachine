@@ -327,6 +327,15 @@ class Yes(Steps):
         self.assertEqual(self.send(talk_id)['status'], 'ask_again')
         self.assertEqual(self.jobs(), [])
 
+    def test_guests_are_named_and_more_than_five_wait_on_the_screen(self):
+        off = {**EVENT, 'op': 'update', 'changed': ['removed'], 'guests': [], 'removed': ['sam@example.com'], 'was': {'title': EVENT['title'], 'when': '', 'guests': ['sam@example.com'], 'start': EVENT['start'], 'end': EVENT['end'], 'all_day': False}}
+        self.assertEqual(self.judged([('and take sam@example.com off the guest list', 'and invite sam@example.com')], off), 'asked_wrong')
+        self.assertEqual(self.judged([('sam@example.com', 'pam@example.com')], {**EVENT, 'guests': ['sam@example.com']}), 'asked_wrong')
+        self.assertEqual(self.judged([], off), 'queued')
+        self.put({**EVENT, 'revision': 'c6', 'guests': ['g%d@example.com' % n for n in range(6)]})
+        asked = self.act('talk_ask_send', {'id': self.talk()})
+        self.assertIn('more than 5 guests', asked['error'])
+
     def test_a_minus_left_out_is_another_question(self):
         self.assertEqual(self.judged([('−5', '5')], {**EVENT, 'notes': 'Check the samples at −5 °C.'}), 'asked_wrong')
         self.assertEqual(self.judged([('-5', '5')], {**EVENT, 'notes': 'Check the samples at -5 °C.'}), 'asked_wrong')

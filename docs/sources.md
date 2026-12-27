@@ -586,6 +586,13 @@ Every connection brings in signals; one that can send, reply, change events, wor
 
 **Calendars that aren't connected** (`machine/sources/other_calendars.py`): a `calendar` next action may name another calendar of a `gog` sign-in by `calendar` (its name or id) and `account_id`. It must be one the sign-in may write, and not one that is connected here. An event with guests and a whole repeating series are refused. The event is read again before the change.
 
+**Guests from a to-do** (`machine/sending/calendar_guests.py`): `guests` on a `calendar` next action, and `remove_guests` on an update, only on the owner's own Google calendar and an event they organize, with the scopes above.
+
+- **Certain addresses only:** one the owner typed, one on the to-do's own messages or meetings, or the single address of a person the owner named and the Graph has once. Anything else, also a second address of the same person, is refused with the question to ask. What was said in Talk names people, never an address.
+- **Approved as shown:** only the owner's press or their yes in Talk (`Store.confirm_action` refuses the assistant, automations and connected AIs). The event is read again before the write: another title, time or guest list than shown changes nothing.
+- **Once:** a new event is looked up first, by this approval's own id and by title, time and guests; guests that are on it already aren't invited again. When it can't look, nothing goes out. The other guests keep their answers.
+- **Outlook:** its sign-in only reads calendars (`Calendars.Read`), so a to-do offers no change there.
+
 **A run may still make such a change itself**, as before: what the to-do or the owner asks for, it does with `gog` when it has that command with a sign-in (PREPARATION.md). The next action is for a change the run came up with, and for a Google Docs connection without `gog`.
 
 ### Sheet and Slides edits

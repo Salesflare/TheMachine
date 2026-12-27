@@ -1,5 +1,5 @@
 """Owner-approved calendar changes (machine/sending/calendar_writes.py): only on the owner's own calendars and shared ones marked
-writable, never with guests, and only after the owner saw the change and tapped it (a card's Add, or the Calendar
+writable, guests only as the owner approved them, and only after the owner saw the change and tapped it (a card's Add, or the Calendar
 form). Synthetic data only: no Google call is made and no real event is created."""
 import json
 from pathlib import Path
@@ -51,6 +51,8 @@ class FakeGoogle:
         assert scope == cw.READ_SCOPE
         if method == 'calendar.calendarList.get':
             return {'id': params['calendarId'], 'accessRole': self.role}
+        if method == 'calendar.events.list':
+            return {'items': list(self.events.values())}
         if method == 'calendar.events.get':
             if params['eventId'] not in self.events:
                 raise sources.SourceError('calendar', 404)
@@ -65,6 +67,8 @@ class FakeGoogle:
             return self.answer
         if method == 'calendar.events.insert':
             self.events[payload['id']] = {**payload, 'status': 'confirmed'}
+        if method == 'calendar.events.patch' and params['eventId'] in self.events:
+            self.events[params['eventId']].update(payload)
         return types.SimpleNamespace(returncode=0, stdout=json.dumps(payload or {}), stderr='')
 
     def transport(self):
@@ -225,7 +229,7 @@ class Validate(unittest.TestCase):
         self.assertEqual(cw.done(action), 'Added to Kid’s calendar: Daycare pick-up')
 
     def test_never_guests_and_sane_times(self):
-        for bad, why in (({'attendees': ['a@b.example']}, 'never invites'), ({'start': '2026-10-27T16:00:00'}, 'offset'),
+        for bad, why in (({'attendees': ['a@b.example']}, 'own calendar'), ({'start': '2026-10-27T16:00:00'}, 'offset'),
                          ({'end': '2026-10-27T15:00:00+01:00'}, 'ends after'), ({'title': ' '}, 'needs a title'),
                          ({'op': 'move'}, 'op is'), ({'all_day': 'yes'}, 'true or false')):
             with self.assertRaisesRegex(ValueError, why):
@@ -503,15 +507,22 @@ class Invites(unittest.TestCase):
     the invitations on that tap (sendUpdates all); every other write tells nobody. FakeGoogle: no invite is sent."""
     OWN_NEW = {**NEW, 'calendar': 'cal', 'guests': ['Sam@Example.org', 'sam@example.org', 'kim@example.net', 'owner@example.com']}
 
-    def test_a_card_never_invites(self):
-        with self.assertRaisesRegex(ValueError, 'never invites'):
+    def test_a_card_invites_only_who_was_checked(self):
+        with self.assertRaisesRegex(ValueError, 'was not checked'):
             cw.validate(self.OWN_NEW, CONFIG)
+        with self.assertRaisesRegex(ValueError, 'kim@example.net was not checked'):
+            cw.validate(self.OWN_NEW, CONFIG, {('guests',): {'sam@example.org': 'Sam Lee'}})
+        action = cw.validate(self.OWN_NEW, CONFIG, {('guests',): {'sam@example.org': 'Sam Lee', 'kim@example.net': ''}})
+        self.assertEqual(cw.label(action), 'Add and invite 2')
+        self.assertTrue(cw.preview(action).endswith('Invites: Sam Lee <sam@example.org>, kim@example.net\nEach of them gets an invitation by email.'))
+        with self.assertRaisesRegex(ValueError, 'your own calendar only'):
+            cw.validate({**self.OWN_NEW, 'calendar': 'kid-cal'}, CONFIG, {('guests',): {'sam@example.org': '', 'kim@example.net': ''}})
 
     def test_the_form_invites_from_the_owners_own_calendar_only(self):
         action = cw.validate(self.OWN_NEW, CONFIG, invite=True)
         self.assertEqual(action['guests'], ['sam@example.org', 'kim@example.net'])  # each once, never the owner
         self.assertEqual(cw.label(action), 'Add and invite 2')
-        self.assertTrue(cw.preview(action).endswith('Invites: sam@example.org, kim@example.net'))
+        self.assertTrue(cw.preview(action).endswith('Invites: sam@example.org, kim@example.net\nEach of them gets an invitation by email.'))
         self.assertEqual(cw.done(action), 'Added to owner@example.com: Daycare pick-up, invited 2 people')
         with self.assertRaisesRegex(ValueError, 'your own calendar only'):
             cw.validate({**self.OWN_NEW, 'calendar': 'kid-cal'}, CONFIG, invite=True)
@@ -551,6 +562,76 @@ class Invites(unittest.TestCase):
         events[7]['account_id'] = 'kid-cal'
         with self.assertRaisesRegex(ValueError, 'your own calendar only'):
             cw.validate({'kind': 'calendar', 'op': 'update', 'event': 7, 'guests': ['sam@example.org']}, CONFIG, events, invite=True)
+
+    LUNCH = {'id': 'g7', 'status': 'confirmed', 'summary': 'Lunch', 'start': {'dateTime': '2026-10-28T12:00:00+01:00'}, 'end': {'dateTime': '2026-10-28T13:00:00+01:00'},
+             'organizer': {'email': 'owner@example.com', 'self': True}, 'attendees': [{'email': 'owner@example.com', 'self': True, 'responseStatus': 'accepted'},
+                 {'email': 'Kim@example.net', 'displayName': 'Kim Vale', 'responseStatus': 'accepted', 'optional': True}, {'email': 'room@resource.example', 'resource': True}]}
+
+    def lunch(self, **change):
+        """A card's change to who is on Lunch, validated against the event as it was synced."""
+        meta = machine_sources_calendar.calendar_event(OWN, self.LUNCH, 'Europe/Brussels')['metadata']
+        start, end, all_day = machine_sources_calendar.calendar_edit_times(meta)
+        event = {'account_id': 'cal', 'source_id': 'g7', 'title': 'Lunch', 'start': start, 'end': end, 'all_day': all_day, 'guests': machine_sources_calendar.calendar_guests(meta, {'owner@example.com'}),
+                 'people': machine_sources_calendar.event_guests(meta), 'organized': change.pop('organized', True)}
+        return cw.validate({'kind': 'calendar', 'op': 'update', 'event': 7, **change}, CONFIG, {7: event, ('guests',): {'sam@example.org': 'Sam Lee'}})
+
+    def test_a_card_adds_and_removes_guests_and_the_others_keep_their_answer(self):
+        action = self.lunch(guests=['sam@example.org'])
+        self.assertEqual(cw.preview(action).split('\n')[-3:], ['Invites: Sam Lee <sam@example.org>', 'Each of them gets an invitation by email.', 'Invited already: Kim Vale <kim@example.net>'])
+        google = FakeGoogle(events={'g7': json.loads(json.dumps(self.LUNCH))})
+        with granted(google):
+            for job in ('j', 'k'):   # the second: a run that broke off, tried again
+                google.transport().preflight(action)
+                self.assertEqual(google.transport().send(action, {'id': job}), {'message_id': 'calendar:g7'})
+        [(method, params, payload, _)] = google.writes
+        self.assertEqual((method, params['sendUpdates'], payload), ('calendar.events.patch', 'all', {'attendees': [*self.LUNCH['attendees'], {'email': 'sam@example.org'}]}))
+        gone = self.lunch(remove_guests=['kim@example.net'])
+        self.assertEqual((cw.label(gone), cw.done(gone)), ('Save guest list', 'Changed on owner@example.com: Lunch, took 1 guest off'))
+        self.assertIn('No longer invited: Kim Vale <kim@example.net>\nEach of them gets a cancellation by email.', cw.preview(gone))
+        google = FakeGoogle(events={'g7': json.loads(json.dumps(self.LUNCH))})
+        with granted(google):
+            google.transport().preflight(gone)
+            self.assertEqual(google.transport().reconcile(gone, {'id': 'j'}), {})
+            google.transport().send(gone, {'id': 'j'})
+        self.assertEqual((google.writes[0][1]['sendUpdates'], [a['email'] for a in google.writes[0][2]['attendees']]), ('all', ['owner@example.com', 'room@resource.example']))
+        self.assertEqual(google.transport().reconcile(gone, {'id': 'j'}), {'message_id': 'calendar:g7'})
+
+    def test_other_guests_time_or_title_than_shown_asks_again(self):
+        action = self.lunch(guests=['sam@example.org'])
+        for change in ({'summary': 'Dinner'}, {'start': {'dateTime': '2026-10-28T11:00:00+01:00'}}, {'end': {'dateTime': '2026-10-28T14:00:00+01:00'}}, {'attendees': []},
+                       {'attendees': [*self.LUNCH['attendees'], {'email': 'lee@example.net'}]}, {'attendeesOmitted': True}):
+            with self.subTest(change=change):
+                google = FakeGoogle(events={'g7': {**self.LUNCH, **change}})
+                with granted(google), self.assertRaisesRegex(ValueError, 'changed since you were shown this'):
+                    google.transport().preflight(action)
+                self.assertEqual(google.transport().send(action, {'id': 'j'}), {'rejected': 409})   # changed between the check and the write
+                self.assertEqual(google.writes, [])
+
+    def test_only_an_event_the_owner_organizes(self):
+        with self.assertRaisesRegex(ValueError, 'Only an event you organize'):
+            self.lunch(guests=['sam@example.org'], organized=False)
+        google = FakeGoogle(events={'g7': {**self.LUNCH, 'organizer': {'email': 'kim@example.net'}}})
+        with granted(google), self.assertRaisesRegex(ValueError, 'Only an event you organize'):
+            google.transport().preflight(self.lunch(guests=['sam@example.org']))
+        for bad, why in (({'guests': ['sam@example.org'], 'title': 'Dinner'}, 'only who is invited can change'), ({'title': 'Dinner'}, 'has guests'),
+                         ({'guests': ['kim@example.net']}, 'invited already'), ({'remove_guests': ['lee@example.net']}, 'not a guest')):
+            with self.assertRaisesRegex(ValueError, why):
+                self.lunch(**bad)
+
+    def test_an_event_that_is_there_with_those_guests_is_never_made_again(self):
+        action = cw.validate(self.OWN_NEW, CONFIG, invite=True)
+        there = {**cw.body(action, 'earlier'), 'status': 'confirmed'}
+        for events, wrote in (({there['id']: there}, 0), ({there['id']: {**there, 'attendees': there['attendees'][:1]}}, 1), ({there['id']: {**there, 'summary': 'Other'}}, 1), ({}, 1)):
+            google = FakeGoogle(events=events)
+            self.assertIn('message_id', google.transport().send(action, {'id': 'j'}))
+            self.assertIn('message_id', google.transport().send(action, {'id': 'j'}))   # the same approval again
+            self.assertEqual(len(google.writes), wrote)
+        google = FakeGoogle()
+        def down(*args):
+            raise sources.SourceError('calendar', 500)
+        google.read = down
+        self.assertEqual(google.transport().send(action, {'id': 'j'}), {'rejected': 500})   # it couldn't look: nothing goes out
+        self.assertEqual(google.writes, [])
 
     def test_the_form_sends_only_the_count_the_button_showed(self):
         form = CalendarForm('test_one_tap_one_event');form.setUp();self.addCleanup(form.doCleanups)

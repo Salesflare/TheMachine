@@ -245,15 +245,19 @@ const linRows=a=>[...(a.op!=='create'&&a.issue_title?[['Issue',a.issue_title]]:[
 const linWords=a=>a.op==='comment'?a.body:a.op==='create'?a.description||'':'';
 // A change in Google Drive (machine/sending/drive_writes.py): its card is drawn in the send dialog's lazy part (todos-send-doc.js)
 const driveBox=(s,a)=>lazyIn('docwrite')?driveCard(s,a):(lazyRun('docwrite',render),'');
-// A calendar change on a card (kind calendar): what it adds, changes or deletes, on which calendar. Nobody is invited.
+// A calendar change on a card (kind calendar): what it adds, changes or deletes, on which calendar, and every guest it invites or takes off.
 const CAL_DO={create:'Add to {}',update:'Change on {}',delete:'Delete from {}'},CAL_DID={create:'Added to {}',update:'Changed on {}',delete:'Deleted from {}'};
 const CAL_DID_DOT={create:'Added to {}.',update:'Changed on {}.',delete:'Deleted from {}.'},CAL_DID_AT={create:'Added to {} at {}.',update:'Changed on {} at {}.',delete:'Deleted from {} at {}.'},CAL_DID_INV={create:'Added to {}, invited {}.',update:'Changed on {}, invited {}.',delete:'Deleted from {}, invited {}.'};
 const CAL_LABEL={create:'Add to calendar',update:'Save event',delete:'Delete event'};
 const calDoneText=(a,sent)=>CAL_DID[a.op]?sentNote(sent,CAL_DID_DOT[a.op],CAL_DID_AT[a.op],a.calendar_name):a.calendar_name;
 // What a calendar change does, as label and value rows: on the card and in its review.
 const calText=(a,k,f)=>a[f]?[[k,a[f]]]:a.changed?.includes(f)?[[k,t('Removed')]]:[];
-const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
-const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
+const calStay=a=>(a.was?.guests||[]).filter(g=>!a.removed?.includes(g));
+const calInvites=a=>[['Invites',a.guests],['No longer invited',a.removed],['Invited already',calStay(a)]].filter(x=>x[1]?.length).map(([k,l])=>[k,l.map(g=>a.guest_names?.[g]?a.guest_names[g]+' <'+g+'>':g).join('\n')]);
+// Who hears of it once approved: Google mails the guests
+const calMails=a=>[a.guests?.length&&t('Everyone it invites gets an invitation from Google.'),a.removed?.length&&t('Everyone it takes off gets a cancellation.'),calStay(a).length&&t('The other guests may get an update.')].filter(Boolean).join(' ');
+const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calInvites(a),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
+const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.replaceAll('\n',', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const LIN_BUSY={linear:'Changing it in Linear…',drive:'Changing it in Drive…'};
 const draftText=a=>a.kind==='finish'?(a.message||a.preview):a.kind==='calendar'?calChangeText(a):a.kind==='linear'?linWords(a):a.kind==='doc_write'?docWriteText(a):a.kind==='drive'?a.body||a.name||a.file_name||a.to:a.body;
@@ -311,7 +315,7 @@ function draftBox(s,a,label){if(a.kind==='doc_write')return docWriteBox(s,a);if(
  return html`<div class="draft cal-change${done?html` sent`:''}" role="group" aria-label="Linear change"><div class="dm">${viaIco('linear')}<span>${t(LIN_DO[a.op],linearWhere(a))}</span></div>${earlierLine(a,done)}${linRows(a).length?html`<dl class="cal-rows">${linRows(a).map(([k,v])=>html`<div><dt>${t(k)}</dt><dd>${v}</dd></div>`)}</dl>`:''}${linWords(a)?html`<div class="lin-text" translate="no">${linWords(a)}</div>`:''}</div>`}
 if(a.kind==='drive')return driveBox(s,a);
 if(a.kind==='calendar'){const done=(a.state||s.action_status)?.status==='sent';
- return html`<div class="draft cal-change${done?html` sent`:''}" role="group" aria-label="Calendar change"><div class="dm">${viaIco(actionVia(a))}<span>${(done?CAL_DID:CAL_DO)[a.op]?t((done?CAL_DID:CAL_DO)[a.op],a.calendar_name):a.calendar_name}</span></div>${earlierLine(a,done)}<dl class="cal-rows">${calRows(a).map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></div>`}
+ return html`<div class="draft cal-change${done?html` sent`:''}" role="group" aria-label="Calendar change"><div class="dm">${viaIco(actionVia(a))}<span>${(done?CAL_DID:CAL_DO)[a.op]?t((done?CAL_DID:CAL_DO)[a.op],a.calendar_name):a.calendar_name}</span></div>${earlierLine(a,done)}<dl class="cal-rows">${calRows(a).map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>${!done&&calMails(a)?html`<p class="fine muted">${calMails(a)}</p>`:''}</div>`}
 const fin=a.kind==='finish',st=a.state||s.action_status,sent=st?.status===(fin?'done':'sent')&&!snoozeUnverified(st),mail=['email','email_demo'].includes(a.kind),text=draftText(a);
 const head=draftHeadLine(a,label,sent,fin,mail);
 const short=s.status==='prepared'&&!closed(s)&&draftFolds(s,a),rows=String(text).split('\n').reduce((n,l)=>n+(l.trim()?Math.ceil(l.length/56):1),0);
@@ -586,7 +590,7 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
 const doVerb=s=>s.do_label||'Do it';
 // A draft's Send opens the preview first: the button says so.
-const sendLabel=a=>a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
+const sendLabel=a=>a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?a.guests?.length?t(a.op==='create'?'Add and invite':'Save and invite')+' '+a.guests.length:a.removed?.length?'Save guest list':CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
 // A step only the owner can do (a visit, a pickup; the review's owner_step): Mark done leads, and Plan it is what The Machine
 // can do around it (a calendar slot, directions, a message if plans change). Never Do it. Same rule as controls() in assistant.py.
 const ownerStep=s=>!!s.owner_step&&!closed(s)&&s.status!=='snoozed';

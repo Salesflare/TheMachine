@@ -34,8 +34,9 @@ OLD_VOICE = 'the voice in use now can’t be checked word for word, so this one 
 CALIBRATED = ('gpt-6-luna', 'haiku')  # evals/own-question/check.py, without thinking: that was slower and no better
 ASKED_SECONDS = 4  # the owner's yes waits this long at most for what the voice's last words meant; it was asked when the voice said them
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
-TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests'}   # what an event's question says; a change of anything else is for the screen
+TOLD = {'title', 'start', 'end', 'all_day', 'location', 'notes', 'guests', 'removed'}   # what an event's question says; a change of anything else is for the screen
 NOTE_CHARS = 200   # an event's note is part of its question up to here
+GUESTS = 5   # people invited or taken off by voice in one step; more are checked on the screen
 NAMED = 6   # guests and events said by name; more are counted
 
 
@@ -161,7 +162,9 @@ class TalkSteps:
             text = '%s %s on %s, %s' % (verb, quoted(was) + (' to ' + quoted(action['title']) if was != action['title'] else ''), action.get('calendar_name') or 'the calendar', self.talk_event_when(action))
             text += ', at ' + clamp(' '.join(action['location'].split()), 120) if action.get('location') else ''
             text += ', with the note: ' + quoted(action['notes']) if action.get('notes') else ''
-            return text + (', and invite ' + (many(guests) if len(guests) <= NAMED else '%d people' % len(guests)) if guests else '')
+            gone = [bare(x) for x in self.talk_people(action.get('removed') or ())]
+            told = lambda who: many(who) if len(who) <= NAMED else '%d people' % len(who)  # noqa: E731
+            return text + (', and invite ' + told(guests) if guests else '') + (', and take %s off the guest list' % told(gone) if gone else '')
         if kind == 'linear':
             where = linear_writes.where(action)
             return {'comment': lambda: 'Post this comment on ' + where, 'state': lambda: 'Move %s to %s' % (where, quoted(action['state'])),
@@ -191,6 +194,11 @@ class TalkSteps:
                 return 'it is somewhere with a time zone of its own, so its times are checked on the screen'
             if action.get('busy') or 'busy' in (action.get('changed') or ()) or set(action.get('changed') or ()) - TOLD:
                 return 'it changes more than can be said in one question, so it is checked on the screen'
+            guests = [*(action.get('guests') or ()), *(action.get('removed') or ())]
+            if len(guests) > GUESTS:
+                return 'it has more than %d guests, so they are checked on the screen' % GUESTS
+            if len({bare(x).casefold() for x in self.talk_people(guests)}) < len(guests):
+                return 'two of its guests have the same name, so they are checked on the screen'
             if re.search(r'https?://|www\.', note + str(action.get('location') or '') + action['title']):
                 return 'it has a link in it, which can’t be checked by ear'
         if action['kind'] == 'linear' and action['op'] in ('state', 'assign') and not action.get('identifier'):
@@ -310,8 +318,9 @@ class TalkSteps:
                     parts.append(say(full, action[key]))
                 elif key in (action.get('changed') or ()):
                     parts.append(say(none))
-            if action.get('guests') and not together:
-                parts.append(say('and invite {0}', self.talk_step_people(lang, [bare(x) for x in self.talk_people(action['guests'])])))
+            for key, phrase in (('guests', 'and invite {0}'), ('removed', 'and take {0} off the guest list')):
+                if action.get(key) and not together:
+                    parts.append(say(phrase, self.talk_step_people(lang, [bare(x) for x in self.talk_people(action[key])])))
             return ask.together(lang, parts)
         where, who = linear_writes.where(action), action.get('assignee') or ''
         return (say('Post this comment on {0}', where) if action['op'] == 'comment' else say('Move {0} to “{1}”', where, action['state']) if action['op'] == 'state' else
@@ -345,5 +354,5 @@ class TalkSteps:
     def talk_too_many(steps):
         """Whether these are too many for one question that says all of them."""
         first = steps[0]
-        return len(steps) > NAMED and not all(a['kind'] == 'calendar' and a['op'] == first['op'] and a.get('calendar_name') == first.get('calendar_name') and not a.get('notes') and not a.get('location')
+        return len(steps) > NAMED and not all(a['kind'] == 'calendar' and a['op'] == first['op'] and a.get('calendar_name') == first.get('calendar_name') and not a.get('notes') and not a.get('removed') and not a.get('location')
                                               and (a.get('was') or {}).get('title', a['title']) == a['title'] and (a.get('guests') or []) == (first.get('guests') or []) for a in steps)

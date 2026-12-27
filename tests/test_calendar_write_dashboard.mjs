@@ -87,6 +87,19 @@ try{
   await page.locator('#send-confirm').click();await wait(page,()=>calls.some(c=>c.action==='confirm_action'));
   const confirm=calls.find(c=>c.action==='confirm_action');assert.deepEqual([confirm.args.suggestion_id,confirm.args.revision],[sid,revision]);
   assert.equal(writes().length,0,'a card change runs through its approval, not the form');
+  // One that invites: every guest with name and address, on the card and in the review, that they get an invitation, and how many on the button
+  const plain=card.next_action,invite={...change,revision:'b1b2c3d4e5f6',op:'update',calendar_name:'owner@example.com',changed:['guests','removed'],guests:['sam@acme.example','samira.long-address-for-wrapping@example.net'],removed:['lee@example.net'],
+   guest_names:{'sam@acme.example':'Sam Lee','kim@example.net':'Kim Vale'},was:{title:change.title,when:change.when,guests:['kim@example.net','lee@example.net']}};delete invite.earlier_reply;
+  card.next_action=invite;card.next_actions=[invite];await page.evaluate(()=>refresh());const asks=task.locator('[data-smart="b1b2c3d4e5f6"]');await asks.waitFor();
+  assert.match(await asks.textContent(),/Save and invite 2/);
+  const rows=await task.locator('.draft.cal-change .cal-rows > div').evaluateAll(r=>r.map(x=>x.textContent));
+  for(const row of ['InvitesSam Lee <sam@acme.example>\nsamira.long-address-for-wrapping@example.net','No longer invitedlee@example.net','Invited alreadyKim Vale <kim@example.net>'])assert.ok(rows.includes(row),row+' in '+rows);
+  const mails='Everyone it invites gets an invitation from Google. Everyone it takes off gets a cancellation. The other guests may get an update.';
+  assert.equal(await task.locator('.draft.cal-change p.fine').textContent(),mails);if(shots)await task.screenshot({path:`${shots}/calwrite-invite-card-${width}-${scheme}.png`});
+  await asks.click();await page.locator('#send-dialog').waitFor({state:'visible'});assert.equal(await page.locator('#send-confirm').textContent(),'Save and invite 2');assert.equal(await page.locator('#send-fine').textContent(),mails);
+  assert.match(await page.locator('#send-head').textContent(),/Sam Lee <sam@acme.example>/);assert.ok(await page.locator('#send-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  if(shots)await page.locator('#send-dialog').screenshot({path:`${shots}/calwrite-invite-review-${width}-${scheme}.png`});
+  await page.evaluate(()=>document.querySelector('#send-dialog').close());card.next_action=plain;card.next_actions=[plain];await page.evaluate(()=>refresh());
   // The Calendar: New event with a picker of the calendars that can be changed
   await showCal(page);calls=[];
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#page-head').getBoundingClientRect().right<=innerWidth),'the Calendar fits at '+width);
