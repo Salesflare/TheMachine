@@ -138,7 +138,7 @@ def owner_of(run, db):
 def store_for(run, name):
     """The Machine's Store on a copy in the run folder; the key read where it lives, never copied."""
     import machine.main as machine_main
-    import message_seal
+    from machine import message_seal
     from unittest import mock
     key = message_seal.load_key(Path(run.get('data_db')))
     with mock.patch.object(message_seal, 'load_key', lambda *a, **k: key):

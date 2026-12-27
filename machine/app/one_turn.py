@@ -22,13 +22,13 @@ import sqlite3
 import threading
 import time
 
-import ai_access
+from machine import ai_access
 from machine.help import chat as help_chat
 import i18n
 from machine import mail_senders
 import model_service
 import next_actions
-import preparation_state
+from machine.runs import preparation_state
 from machine.search import languages
 from machine.runs import run_record
 from machine.runs import run_stamp

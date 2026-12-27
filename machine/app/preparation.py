@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-import browser_login
+from machine.setup import browser_login
 from machine import chat_files
 import chat_model
 from machine.learning import corrections
@@ -72,7 +72,7 @@ from machine.models import budget as model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
 from machine.setup import parked_fixes
-import preparation_state
+from machine.runs import preparation_state
 from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes

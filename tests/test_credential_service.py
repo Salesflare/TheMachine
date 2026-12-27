@@ -163,7 +163,7 @@ class QuietTest(unittest.TestCase):
     def test_an_agent_job_counts_by_its_heartbeat_not_its_rows_age(self):
         """A turn may run up to RUN_MAX (6 h) with its row untouched: its liveness is the heartbeat (agent_jobs.working,
         which `assistant busy` already applies), so an old row with a fresh heartbeat holds the pause back."""
-        import agent_jobs
+        from machine.agents import jobs as agent_jobs
         path = self.app_db()
         job = 'aj_' + '0' * 16
         with contextlib.closing(sqlite3.connect(path)) as db:

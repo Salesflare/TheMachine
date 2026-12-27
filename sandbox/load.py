@@ -878,8 +878,8 @@ def load_share(db):
 
 
 def load_job(db, fixture, base):
-    """A card handed to Claude Code earlier, with its result: the card's job block (agent_jobs.py)."""
-    import agent_jobs
+    """A card handed to Claude Code earlier, with its result: the card's job block (machine/agents/jobs.py)."""
+    from machine.agents import jobs as agent_jobs
     from machine.store import todo_context
     job = fixture.get('agent_job')
     if not job:
@@ -897,8 +897,8 @@ def load_job(db, fixture, base):
 
 def load_logins(directory, fixture):
     """Connections > Sign-ins: sites the browser signs back in to. Made-up sites; the password is a placeholder."""
-    import browser_login
-    import message_seal
+    from machine.setup import browser_login
+    from machine import message_seal
     message_seal.load_key(directory / 'events.sqlite', create=True)  # the app makes it at start too; sealed in-process, no openssl
     logins = browser_login.LoginStore(directory)
     for entry in fixture.get('saved_logins', []):
@@ -1092,7 +1092,7 @@ def send_later_card(db, card, card_id, at, base):
 
 def load_cards(db, fixture, ids, base):
     from machine.graph import core as graph
-    import preparation_state
+    from machine.runs import preparation_state
     from machine import action_basis, todo_states
     from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:

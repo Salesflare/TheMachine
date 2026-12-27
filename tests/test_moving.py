@@ -16,7 +16,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-import message_seal
+from machine import message_seal
 from machine.export import moving
 
 HAS_OPENSSL = shutil.which('openssl') is not None
@@ -145,7 +145,7 @@ class Moving(unittest.TestCase):
     def test_browser_history_and_its_pairings_never_leave(self):
         import machine.main as machine_main
         from machine.sources import browser_history as bh
-        import preparation_state
+        from machine.runs import preparation_state
         database = self.data / 'events.sqlite'
         database.unlink()
         store = machine_main.Store(database)

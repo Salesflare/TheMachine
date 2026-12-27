@@ -231,7 +231,7 @@ class Passkey(unittest.TestCase):
     def test_only_at_the_address_for_ais_and_gone_on_unpair(self):
         self.assertTrue(ai_reach.allowed('GET', passkey.PAGE) and ai_reach.allowed('POST', passkey.FINISH))
         self.assertFalse(ai_reach.allowed('POST', passkey.START) or ai_reach.allowed('POST', passkey.RESET) or ai_reach.allowed('GET', passkey.OPTIONS))
-        import ai_access
+        from machine import ai_access
         for path in (*passkey.PUBLIC_GET, *passkey.PUBLIC_POST):  # the dashboard's own address serves none of it
             self.assertNotIn(path, (*ai_access.PUBLIC_GET, *ai_access.PUBLIC_POST))
         secret = self.keys.start(HOST)

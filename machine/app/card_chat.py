@@ -12,9 +12,9 @@ import subprocess
 import threading
 import time
 
-import agent_jobs
-import ai_access
-import browser_login
+from machine.agents import jobs as agent_jobs
+from machine import ai_access
+from machine.setup import browser_login
 from machine import chat_files
 import chat_model
 from machine.people import contact_facts
@@ -24,7 +24,7 @@ from machine.fleet import reviews as fleet_reviews
 from machine import grant_history
 import i18n
 from machine.briefings import prep as meeting_prep
-from preparation_state import provider_wait_note
+from machine.runs.preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off, openclaw_use
 from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser

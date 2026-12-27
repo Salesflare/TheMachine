@@ -8,7 +8,7 @@ One folder per account (`store`), mode 700:
   groups, their names sealed), `signal_messages` (their text and the sender's name sealed) and `signal_outbox` (sends the
   owner approved, and an unlink). WAL, so the app reads while the mirror writes.
 
-Sealing: with the Machine's message key when its database has one (message_seal.py), else with a key of the store's own
+Sealing: with the Machine's message key when its database has one (machine/message_seal.py), else with a key of the store's own
 (`store.key`, mode 600). Either way a key derived for this store, never the message key itself.
 
 Signal gives a newly linked device no older messages: the store starts at the moment of linking."""
@@ -22,7 +22,7 @@ import sqlite3
 from pathlib import Path
 
 from machine.chat_stores import chat_forgotten
-import message_seal
+from machine import message_seal
 import timeutil
 
 DB_NAME = 'signal.sqlite'

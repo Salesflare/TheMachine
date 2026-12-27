@@ -3,14 +3,14 @@ import json
 import logging
 import re
 
-import ai_access
+from machine import ai_access
 from machine.ai import meetings as ai_meetings
 from machine.search import attachment_passages
 from machine.search import embeddings
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
-import message_seal
+from machine import message_seal
 from machine.search import passages
 from machine.shared_graph import core as shared_graph
 import timeutil

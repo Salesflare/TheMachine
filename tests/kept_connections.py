@@ -2,7 +2,7 @@
 import contextlib
 import sqlite3
 
-import message_seal
+from machine import message_seal
 
 
 def kept_connections(store, cleanup):

@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine import journal_scrub
 from machine.app import ai_access as ai_app
 from machine.search import embeddings

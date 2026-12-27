@@ -6,7 +6,7 @@ owner set them. Made-up data only, in a temporary folder (test_backup's Machine)
 import json
 import unittest
 
-import ai_access
+from machine import ai_access
 from machine.backup import core as backup
 from machine.backup import review as backup_review
 from machine.fleet import core as fleet

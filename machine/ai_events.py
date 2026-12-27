@@ -41,6 +41,8 @@ import urllib.parse
 
 import timeutil
 
+LAYER = 2  # beside ai_access, which it signs its webhooks for
+
 DEFAULT_TTL = dt.timedelta(hours=24)
 MIN_TTL = dt.timedelta(hours=1)        # a shorter ask is raised to this (refresh traffic)
 MAX_TTL = dt.timedelta(days=7)
@@ -515,7 +517,7 @@ SOURCES = {'todo.created': todos_created, 'meeting.briefing_ready': briefings_re
 
 def _untrusted(text, source):
     """Text from other people, marked for the AI as the read tools mark it (ai_access.untrusted: the one marker)."""
-    import ai_access  # it imports this module, so only when an event is made
+    from machine import ai_access  # it imports this module, so only when an event is made
     return ai_access.untrusted(text, source)
 
 

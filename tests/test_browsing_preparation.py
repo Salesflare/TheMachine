@@ -7,10 +7,10 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-import ai_access
+from machine import ai_access
 from machine.fleet import core as fleet
 import onboarding
-import preparation_state
+from machine.runs import preparation_state
 from machine import main
 from machine.app import prep_reads, preparation, start_message
 from machine.owner_error import OwnerError

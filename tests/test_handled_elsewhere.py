@@ -27,7 +27,7 @@ from machine.app import sync as app_sync
 import timeutil
 import machine.config as machine_config
 from machine.runs import result_files
-import preparation_state
+from machine.runs import preparation_state
 
 SLACK = {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'user_id': 'U0RILEY001', 'slack_host': 'studio.slack.com',
          'boundary': 'work:Studio'}

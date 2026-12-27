@@ -42,7 +42,7 @@ from machine.app.first_look import (
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
-from preparation_state import NAMED_REASONS, REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
+from machine.runs.preparation_state import NAMED_REASONS, REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats, doc_shared
@@ -389,7 +389,7 @@ def metadata_page(row, offset):
     if note_source(row['kind']):
         metadata = untrusted_note({'title': '', 'body': ''}, metadata, note_source(row['kind']))[1]
     if row['kind'] == 'linkedin.message' and metadata.get('attachments'):
-        import ai_access
+        from machine import ai_access
         metadata = {**metadata, 'attachments': [{**a, 'name': ai_access.untrusted(a['name'], 'linkedin')} if 'name' in a else a
                                                 for a in metadata['attachments']]}
     text = encoded(metadata)

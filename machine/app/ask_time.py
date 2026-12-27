@@ -10,7 +10,7 @@
 import datetime as dt
 import json
 
-import message_seal
+from machine import message_seal
 import timeutil
 from machine import feature_flags, said_dates
 from machine.app import ask_people

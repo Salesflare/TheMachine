@@ -14,7 +14,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-import message_seal
+from machine import message_seal
 from machine.chat_stores import signal_store
 from machine.chat_stores import telegram_store
 

@@ -7,7 +7,7 @@ Graph changes it may make (facts, details, fields, tags, summary lines), each th
 what it was before kept for Undo in Activity (ai_undo), and the owner's Mark done on a to-do (mark_done, Undo reopens
 it). With the connection's Messages on: its messages, read-only
 (search_messages, read_thread), and its Graph changes wait for the owner's OK (ai_apply, ai_dismiss).
-docs/ai-connections.md has the design; ai_access.py the sign-in, the checks and the log."""
+docs/ai-connections.md has the design; machine/ai_access.py the sign-in, the checks and the log."""
 from __future__ import annotations
 
 import contextlib
@@ -22,9 +22,9 @@ import time
 import urllib.parse
 import uuid
 
-import ai_access
+from machine import ai_access
 from machine.ai import apps as ai_apps
-from machine.ai import events as ai_events
+from machine import ai_events
 from machine.ai import experience as ai_experience
 from machine.learning import ai_learnings
 from machine.ai import meetings as ai_meetings
@@ -57,7 +57,7 @@ from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
 from machine.cards import looks_done, outcome_state, said_day, todo_state
-from preparation_state import provider_wait_note
+from machine.runs.preparation_state import provider_wait_note
 from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -297,7 +297,7 @@ class AiApp:
         with self.store.connect() as db:
             return self.ai_view(db)
 
-    # ------------------------------------------------------------------ MCP Events (machine/ai/events.py)
+    # ------------------------------------------------------------------ MCP Events (machine/ai_events.py)
 
     def ai_events_worker(self):
         """Every AI_EVENTS_EVERY seconds: each live subscription's new events into the outbox, and the outbox out.

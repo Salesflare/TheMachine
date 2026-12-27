@@ -32,7 +32,7 @@ without calling note().
 `action_grants` links each outbox step (action_jobs) to the rows in force when it was approved: the account it goes
 through, the security level, and the standing approval behind a step nobody tapped. A reference is a row with
 (grant_kind, grant_id, grant_version), never a JSON list (door-open rule). A connected AI's ledger line (ai_ledger,
-ai_access.py) names the connection's access row in force the same way (link_ai_call).
+machine/ai_access.py) names the connection's access row in force the same way (link_ai_call).
 
 Deletion: an account's rows and links go with its Work Fleet removal (the `account_id` and `suggestion_id` columns,
 work_removal.purge), and so do the rows about Work Fleets (forget_work). Account deletion deletes the database."""
@@ -474,7 +474,7 @@ def _in_force(db, target_kind, target_id, settings=None):
 
 
 def link_ai_call(db, connection_id, link):
-    """A connected AI's call got its ledger line (ai_access.py, ai_ledger): hand the connection's access row in force
+    """A connected AI's call got its ledger line (machine/ai_access.py, ai_ledger): hand the connection's access row in force
     now to `link(grant_id, grant_version)`, which ai_access writes on the line (it owns the table). None recorded (or
     removed): no call, unknown stays unknown. Record only, never a check: nothing comes back to the caller; never
     raises."""

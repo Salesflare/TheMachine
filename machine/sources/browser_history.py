@@ -925,7 +925,7 @@ def forget_all(store, account_id, at_ms):
 def _opened(store, payload):
     row = json.loads(payload)
     if store.sealer:
-        from message_seal import open_inbox
+        from machine.message_seal import open_inbox
         row.update({k: open_inbox(store.sealer, row[k]) for k in ('url', 'title') if k in row})
     return row
 

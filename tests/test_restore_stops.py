@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from machine.backup import core as backup
-import message_seal
+from machine import message_seal
 from machine.export import moving
 import onboarding
 from machine.app import graph_actions

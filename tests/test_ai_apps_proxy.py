@@ -10,7 +10,7 @@ import unittest
 from http import HTTPStatus
 from pathlib import Path
 
-import ai_access
+from machine import ai_access
 from test_ai_access import MODERN_META, Base
 
 

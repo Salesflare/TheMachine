@@ -6,7 +6,7 @@ sent step as a line on the person's page; a restore pauses it. Fake data only: n
 import json
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine import grant_history
 from machine.people import linkedin_welcome as lw
 from machine.owner_error import OwnerError

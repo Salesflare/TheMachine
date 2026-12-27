@@ -16,7 +16,7 @@ import machine.config as machine_config
 import machine.main as machine_main
 from machine.app import graph_actions
 from machine.export import coverage, inventory
-import message_seal
+from machine import message_seal
 from machine.runs import result_files
 import timeutil
 from machine import work_removal

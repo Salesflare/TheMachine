@@ -15,7 +15,7 @@ import machine.main as machine_main
 
 ROOT = Path(__file__).resolve().parent.parent
 from machine.sources import mail_attachments
-import message_seal
+from machine import message_seal
 import next_actions
 
 CANARY = b'%PDF-1.7 Zanzibarquill invoice 4471'

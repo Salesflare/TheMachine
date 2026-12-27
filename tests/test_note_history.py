@@ -15,7 +15,7 @@ from machine import journal_scrub
 import machine.main as machine_main
 from machine.app import graph_actions
 from machine.export import coverage, inventory
-import message_seal
+from machine import message_seal
 from machine.runs import note_history
 import onboarding
 import plain_columns

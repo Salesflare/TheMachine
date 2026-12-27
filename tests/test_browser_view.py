@@ -6,11 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import browser_login
+from machine.setup import browser_login
 import browser_viewer
 import datetime as dt
 import machine.browser as machine_browser
-import preparation_state
+from machine.runs import preparation_state
 import machine.cards as machine_cards
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.main as machine_main

@@ -22,7 +22,7 @@ import itertools
 import json
 import re
 
-import message_seal
+from machine import message_seal
 
 KIND = 'android.call'
 SAME_DIGITS = 8  # the last digits two ways to write one number share, its country code and trunk 0 left out
