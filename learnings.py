@@ -48,7 +48,7 @@ TABLES = {
     'sync_activity': ('at', 'status', 'signals', 'error', 'retry_at', 'account_id'),
     'checkpoints': ('account_id', 'last_success', 'error', 'error_at', 'failures'),
 }
-# table: which rows; OpenClaw's skills kept as records (openclaw_records.py) are its owner's own work, never The Machine's
+# table: which rows; OpenClaw's skills kept as records (machine/routines/openclaw_records.py) are its owner's own work, never The Machine's
 WHERE = {'skills': "status!='record'"}
 COUNTS = {'roles': "SELECT role, source, count(*) n FROM person_roles GROUP BY role, source",
           'role_corrections': "SELECT old_role, new_role, count(*) n FROM role_corrections GROUP BY old_role, new_role",

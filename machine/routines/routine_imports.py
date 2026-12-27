@@ -26,6 +26,7 @@ import threading
 import time
 from pathlib import Path
 
+from machine.openclaw_state import state_path
 from machine.todos import recurring
 
 PROMPT_MAX = 12000  # what a run sees of a job's prompt: its start and its end, where later corrections go
@@ -35,14 +36,6 @@ DAY_MS = 86_400_000
 # "Run exactly: python3 /path/x.py", "Run exactly once: …", "Run exactly this command from `/dir` using exec: …", "Run via exec: `…`"
 RUN_EXACTLY = re.compile(r'\bRun (?:exactly|via exec)\b[^:\n]{0,120}:\s*`?((?:python3?|node|bash|sh)\s+[^\s`]+(?:\s+-{1,2}[\w-]+(?:[= ](?!-)[^\s`]+)?)*)`?')
 WORKDIR = re.compile(r'(?:Working directory:\s*|\bfrom\s+)`?(/[^\s`]+|~[^\s`]*)`?')
-
-
-def state_path(config):
-    """OpenClaw's state database: the config's openclaw_state, else under OPENCLAW_STATE_DIR or ~/.openclaw."""
-    if config.get('openclaw_state'):
-        return Path(config['openclaw_state']).expanduser()
-    root = os.environ.get('OPENCLAW_STATE_DIR', '').strip()
-    return (Path(root).expanduser() if root else Path.home() / '.openclaw') / 'state/openclaw.sqlite'
 
 
 class Unsteady(sqlite3.OperationalError):

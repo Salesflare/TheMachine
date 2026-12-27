@@ -1,6 +1,6 @@
 """Routine suggestions from what the owner does (docs/help/routines.md#from-what-you-do): read-only, plain code, no model.
 
-OpenClaw jobs (routine_imports.py) only help someone who had them. This looks at the owner's own activity on this
+OpenClaw jobs (machine/routines/routine_imports.py) only help someone who had them. This looks at the owner's own activity on this
 Machine for work that comes back on a rhythm, so a hosted Machine gets suggestions too:
 
 - ask: the same ask, over and over (a to-do the owner made, or what they wrote in a to-do's chat), like "sum up the

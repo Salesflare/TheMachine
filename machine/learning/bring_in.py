@@ -30,7 +30,7 @@ from pathlib import Path
 import message_seal
 import timeutil
 
-from routine_imports import TOKEN
+from machine.routines.routine_imports import TOKEN
 
 LOG = logging.getLogger('personal-assistant')
 _warned = False  # the sealed-candidates warning, once per run of the service
