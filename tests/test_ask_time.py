@@ -3,10 +3,13 @@ the day asked about, and the best from another time. The questions are those of 
 import datetime as dt
 import json
 import unittest
+from unittest import mock
 
 import test_ask_people as tp
 from machine.app import ask_time
+from machine.owner_error import OwnerError
 from machine.search import ask as search_ask
+from machine.shared_graph import core as shared_graph
 
 UTC = dt.timezone.utc
 TODAY = dt.date(2026, 11, 9)
@@ -62,6 +65,50 @@ class Cases(unittest.TestCase):
                 missed += [case['id'] for need in case['needs'] if not prompts or f'<<<{need}' not in prompts[0]]
                 self.assertLessEqual(prompts[0].count('whatsapp beside from'), 8)
         self.assertEqual(missed, [])
+
+    def test_nothing_of_the_other_side_is_read(self):
+        """A question with Work in view reads no chat of a Personal account: not theirs, not what names the day, not what stands around a hit."""
+        self.app.config['chat_stretches'] = True
+        prompts, seen = [], []
+        real = self.app.store.events
+        self.addCleanup(setattr, self.app.store, 'events', real)
+
+        def events(accounts, *args, **kw):
+            rows = real(accounts, *args, **kw)
+            seen.extend(r['account_id'] for r in rows)
+            return rows
+        self.app.store.events = events
+        for case in self.world['cases']:
+            def model(config, text, plan=case['plan']):
+                if 'reply with one JSON object' in text:
+                    return json.dumps({**tp.PLAN, **plan})
+                prompts.append(text)
+                return 'x [1].\nABOUT 1'
+            self.app.ask_model = model
+            search_ask._asked.clear()
+            self.app.action('search_ask', {'query': case['q'], 'area': 'work'}, owner_dashboard=True)
+        self.assertTrue(prompts and seen)
+        self.assertEqual(set(seen), {'acme'}, 'only the Work mailbox')
+        self.assertNotIn('whatsapp', ''.join(prompts))
+
+    def test_a_thread_about_their_own_life_stays_out_of_work_beside_a_hit_too(self):
+        rows = [{'id': 1, 'kind': 'whatsapp.message', 'account_id': 'wa', 'metadata': {'chat_id': 'private@g.us'}}, {'id': 2, 'kind': 'whatsapp.message', 'account_id': 'wa', 'metadata': {'chat_id': 'team@g.us'}}]
+        thread = shared_graph.thread_of(rows[0]['kind'], rows[0]['metadata'], 1)
+        with self.app.store.connect() as db:
+            shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,updated_at) VALUES(?,'personal','2026-11-09')", (thread,))
+        self.addCleanup(self.clear)
+        with mock.patch.object(self.app.store, 'events', lambda *a, **k: rows), mock.patch.object(self.app, 'search_ask_within', lambda *a: ['wa']):
+            self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], 'work')], [2])
+            self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], None)], [1, 2])
+
+    def clear(self):
+        with self.app.store.connect() as db:
+            db.execute('DELETE FROM share_threads')
+
+    def test_it_is_only_in_the_owners_own_dashboard(self):
+        with self.assertRaisesRegex(OwnerError, 'only in your own dashboard'):
+            self.app.action('search_ask', {'query': 'where is Eva now', 'area': 'all'}, owner_dashboard=False)
 
     def test_a_question_without_spaces_is_asked(self):
         self.assertTrue(self.ask(self.case('boat-ja'))[1])
