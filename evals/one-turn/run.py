@@ -299,6 +299,9 @@ def judged(case, old, new, base, key, model, spend):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import fence
+    fence.close()
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
     p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change', 'words'))
