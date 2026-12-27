@@ -2,9 +2,14 @@
 `docs_by_meaning`, off; it needs search by meaning (machine/search/embeddings.py), whose vectors it compares. No model is
 asked. evals/doc-about/README.md has how often it is right.
 
-- A document is on a project when its NEAREST messages there are at NEAR or closer on average, that is AHEAD closer than
-  every other open project, and somebody of the project is in it by first name. Only a document that is on no project
-  yet and whose title and folder say nothing: what the owner, a link or a name says always goes first.
+- Only a document that is on no project yet, and whose title and folder say nothing: what the owner, a link or a name says always
+  goes first. A note about the one person it names is that person's, and so is one whose title or first words name them.
+- Near: the average of the project's messages nearest to it, as if every project had FAIR messages: among hundreds, three are
+  always near. Only projects that were busy around the document's day count (MARGIN).
+- On the project (decide) when that is at NEAR or closer, AHEAD of every other project, and names somebody of it; or when it names
+  two or more of its people and nobody else the owner knows, is at TEAM_NEAR and CLEAR of the other projects with two of them; or when
+  the documents beside it (beside: its folder, a link between them, a title like it but for its number) are on that one project for sure
+  and hardly any other is nearer.
 - Kept: doc_meaning, the document, the project and the ids of the messages it is close to; doc_meaning_state, which version
   was looked at; doc_off, what the owner took off a project, for good, whatever the document becomes. Ids only: whom it names is
   read from it when its page is shown. All follow their document (triggers), and a project that goes takes its own along (project_gone).
@@ -12,26 +17,37 @@ asked. evals/doc-about/README.md has how often it is right.
   own (machine/steps_apart.py), and one whose messages all left the project again. Never in QUIET, while the night's work runs.
 - Shown (doc_links.for_record) with why, on the owner's page of the project only, on the document's side (Work or Personal)."""
 import collections
+import datetime as dt
 import json
+import re
 
-from machine import apart, feature_flags, kinds
+from machine import apart, feature_flags, folding, kinds
 from machine.graph import about_rules, core as graph
 from machine.search import embeddings
 import timeutil
 
 FLAG = 'docs_by_meaning'
 KINDS = kinds.of(flag='notes')
-RULES = '1'   # raised when what follows changes: every document is looked at again
-NEAREST = 3   # a project is as near as the average of its messages nearest to the document
-NEAR = 0.42   # at least so near (cosine)
-AHEAD = 0.04  # and so much nearer than any other project
-MOST = 200    # of a project's messages compared, the newest
-PEOPLE = 12   # of a project's people it is known by, the closest to it
+RULES = '2'       # raised when what follows changes: every document is looked at again
+NEAREST = 3
+FAIR = 15         # messages a project is compared as having at most
+NEAR = 0.42       # cosine
+AHEAD = 0.04
+SURE = 0.48       # so near that a note that names one person is still the project's
+TEAM_NEAR = 0.37
+CLEAR = 0.04
+BESIDE_NEAR = 0.30
+LEVEL = 0.02
+MARGIN = 21       # days around a project's first and last message
+MOST = 200        # of a project's messages compared, spread over its whole life
+READ = 20_000     # of its messages looked at to choose them, the newest
+BESIDE = 5_000    # documents that are on a project for sure, the newest
+PEOPLE = 12       # of a project's people it is known by, the closest to it
 STEP = 200
 PART = 25
 QUIET = ('01:30', '03:30')
 SCHEMA = (
-    'CREATE TABLE IF NOT EXISTS doc_meaning(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,messages TEXT NOT NULL,PRIMARY KEY(node_id,event_id))',
+    'CREATE TABLE IF NOT EXISTS doc_meaning(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,messages TEXT NOT NULL,beside INTEGER,PRIMARY KEY(node_id,event_id))',
     'CREATE INDEX IF NOT EXISTS doc_meaning_event ON doc_meaning(event_id)',
     'CREATE TABLE IF NOT EXISTS doc_meaning_state(event_id INTEGER PRIMARY KEY,version INTEGER NOT NULL,mark TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS doc_off(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,PRIMARY KEY(node_id,event_id))',
@@ -41,15 +57,26 @@ SCHEMA = (
     'CREATE TRIGGER IF NOT EXISTS doc_meaning_event_gone AFTER DELETE ON events BEGIN '
     'DELETE FROM doc_meaning WHERE event_id=old.id; DELETE FROM doc_meaning_state WHERE event_id=old.id; DELETE FROM doc_off WHERE event_id=old.id; END',
 )
+# the document beside it that put it there (added later, so after the column)
+BESIDE_SCHEMA = (
+    'CREATE INDEX IF NOT EXISTS doc_meaning_beside ON doc_meaning(beside)',
+    'CREATE TRIGGER IF NOT EXISTS doc_meaning_beside_gone AFTER DELETE ON events BEGIN '
+    'DELETE FROM doc_meaning_state WHERE event_id IN (SELECT event_id FROM doc_meaning WHERE beside=old.id); DELETE FROM doc_meaning WHERE beside=old.id; END',
+)
 # Read by doc_about, not looked at since: its vector is asked for after, one by one
 WAITING = """SELECT s.event_id,s.version FROM doc_about_state s LEFT JOIN doc_meaning_state m ON m.event_id=s.event_id
  CROSS JOIN event_vectors v ON v.event_id=s.event_id AND v.version=s.version AND v.model=:model AND v.dims=:dims
  WHERE s.read_at>'' AND (m.event_id IS NULL OR m.version<>s.version OR m.mark<>:mark) ORDER BY s.event_id DESC LIMIT :limit"""
-# None of the messages it was close to is on the project any more
+# The documents that are on a project for sure: by their own words, or the owner's, a link's or a review's
+PLACED = """SELECT a.event_id,a.node_id FROM doc_about a WHERE a.node_id>='project:' AND a.node_id<'project;' UNION
+ SELECT s.event_id,'project:'||p.project_id FROM doc_about_state s CROSS JOIN event_projects p ON p.event_id=s.event_id ORDER BY 1 DESC LIMIT :most"""
+# None of the messages it was close to is on the project any more, or the document beside it isn't
 LEFT = """SELECT d.event_id,s.version FROM doc_meaning d JOIN doc_about_state s ON s.event_id=d.event_id AND s.read_at>'' WHERE NOT EXISTS
- (SELECT 1 FROM json_each(d.messages) m CROSS JOIN graph_events g ON g.node_id=d.node_id AND g.event_id=m.value) LIMIT :limit"""
+ (SELECT 1 FROM json_each(d.messages) m CROSS JOIN graph_events g ON g.node_id=d.node_id AND g.event_id=m.value)
+ OR d.beside IS NOT NULL AND NOT EXISTS(SELECT 1 FROM doc_about a WHERE a.event_id=d.beside AND a.node_id=d.node_id)
+ AND NOT EXISTS(SELECT 1 FROM event_projects p WHERE p.event_id=d.beside AND 'project:'||p.project_id=d.node_id) LIMIT :limit"""
 # A project's messages, newest first: no document of its own, and no meeting, whose bare title reads like every other
-MESSAGES = """SELECT g.event_id FROM graph_events g CROSS JOIN events e ON e.id=g.event_id WHERE g.node_id=:node AND g.probable=0 AND e.deleted=0
+MESSAGES = """SELECT g.event_id,g.at FROM graph_events g CROSS JOIN events e ON e.id=g.event_id WHERE g.node_id=:node AND g.probable=0 AND e.deleted=0
  AND e.kind NOT IN (SELECT value FROM json_each(:not)) ORDER BY g.at DESC,g.event_id DESC LIMIT :most"""
 TEAM = """SELECT id FROM (SELECT node_id AS id,9e9 AS near FROM project_people WHERE project_id=:project
  UNION ALL SELECT a,strength FROM graph_links WHERE b=:node AND kind='project') GROUP BY id ORDER BY max(near) DESC,id LIMIT :most"""
@@ -57,6 +84,10 @@ TEAM = """SELECT id FROM (SELECT node_id AS id,9e9 AS near FROM project_people W
 
 def ensure(db):
     for sql in SCHEMA:
+        db.execute(sql)
+    if 'beside' not in {r[1] for r in db.execute('PRAGMA table_info(doc_meaning)')}:
+        db.execute('ALTER TABLE doc_meaning ADD COLUMN beside INTEGER')
+    for sql in BESIDE_SCHEMA:
         db.execute(sql)
 
 
@@ -91,40 +122,147 @@ def capitals(title, text):
     return {w.text for w in about_rules.words_of(f'{title}\n\n{str(text or "")[:about_rules.TEXT_CHARS]}') if w.capital}
 
 
+def closest(cosines):
+    """How near a project is by the cosines of its messages: the average of the nearest, as they would be among FAIR of them."""
+    found, step = sorted(cosines, reverse=True), max(1, len(cosines) / FAIR)
+    return sum(found[min(len(found) - 1, round(step * (n + 1)) - 1)] for n in range(NEAREST)) / NEAREST
+
+
+def one_persons(names, said, given, title, text):
+    """Whose note it is, when it is somebody's: 'title' or 'opening', nothing more to look at; 'only', the one person it names; or ''."""
+    if any(w.capital and w.text in names.given for w in about_rules.words_of(title)):
+        return 'title'
+    words = about_rules.words_of(str(text or '')[:about_rules.TEXT_CHARS])
+    who = next((i for ids, at, _ in about_rules.hits(names, words) if at <= about_rules.START and len(ids) == 1 for i in ids if names.records[i].kind == 'person'), None)
+    if who:
+        first = about_rules.key_of(names.records[who])[0]
+        count = collections.Counter(w.text for w in words if w.capital and w.text in names.given)
+        if count[first] >= 2 and count[first] > sum(count.values()) - count[first]:
+            return 'opening'
+    own = {about_rules.key_of(names.records[i])[0] for i in said if names.records[i].kind == 'person'}
+    return 'only' if len(given) == 1 and given <= own else ''
+
+
+def decide(near, teams, given, whose, beside):
+    """(the project a document is on by meaning, whether it is by the documents beside it), or None. near: {project: how near}, those
+    that were busy then; teams: {project: the first names of its people in the document}; given: everybody's it names; whose:
+    one_persons; beside: the projects the documents beside it are on."""
+    order = sorted(near, key=lambda p: (-near[p], p))
+    if not order or whose in ('title', 'opening') or whose == 'only' and near[order[0]] < SURE:
+        return None
+    best = order[0]
+    if near[best] >= NEAR and teams[best] and all(near[best] - near[p] >= AHEAD for p in order[1:2]):
+        return best, False
+    if len(beside) == 1 and (p := next(iter(beside))) in near and near[p] >= max(BESIDE_NEAR, near[best] - LEVEL):
+        return p, True
+    most = max(len(teams[p]) for p in order)
+    team = next(p for p in order if len(teams[p]) == most)
+    if (most >= 2 and given <= teams[team] and near[team] >= TEAM_NEAR
+            and all(near[team] - near[p] >= CLEAR for p in order if p != team and len(teams[p]) >= 2)):
+        return team, False
+    return None
+
+
+def title_pattern(title):
+    """A title without its numbers ("shop log #"), or None for one that has none, or nothing else."""
+    text = folding.fold(title or '')
+    found = re.sub(r'\W*\d+\W*', '#', text)
+    return found if found != text and re.search(r'[^\W\d]', found) else None
+
+
+LINK = re.compile(r'\[\[([^\]|#\n]{1,200})')  # a note's link to another ([[Title]], [[Folder/Title|shown]])
+
+
+def marks(row):
+    """What a document has in common with those beside it: {(what, account, key)}. Its own name, to be linked by, is 'name'."""
+    title, text, folder = words(row)
+    account, own = row['account_id'], folding.fold(str(title or '').strip())
+    out = {('name', account, own)} | {('link', account, folding.fold(m[1].strip().rsplit('/', 1)[-1])) for m in LINK.finditer(str(text or '')[:about_rules.TEXT_CHARS])}
+    if folder:
+        out.add(('folder', account, folder))
+    if pattern := title_pattern(title):
+        out.add(('title', account, pattern))
+    return out
+
+
+def words(row):
+    from machine.graph import doc_about  # noqa: PLC0415 - it shows what this finds
+    return doc_about.words_in(row)
+
+
+class Beside:
+    """The documents that are on a project for sure, by what they have in common with one that isn't."""
+
+    def __init__(self, db):
+        self.on, self.by = collections.defaultdict(set), collections.defaultdict(list)
+        if graph._table(db, 'doc_about'):
+            for r in db.execute(PLACED, {'most': BESIDE}):
+                self.on[r[0]].add(r[1])
+        ids = sorted(self.on, reverse=True)
+        for n in range(0, len(ids), PART):
+            for r in db.execute('SELECT id,account_id,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids[n:n + PART]),)):
+                for mark in marks(r):
+                    self.by[mark].append(r['id'])
+
+    def of(self, row):
+        """{project: a document beside this one that is on it}."""
+        out = {}
+        for what, account, key in sorted(marks(row)):
+            other = {'name': 'link', 'link': 'name'}.get(what, what)  # a link counts from either side
+            for i in self.by.get((other, account, key), ()):
+                if i != row['id']:
+                    for node in self.on[i]:
+                        out.setdefault(node, i)
+        return out
+
+
 class Projects:
-    """The open projects, each with its people's first names and the vectors of its messages, read when asked for."""
+    """The open projects, each with its people's first names, its days and the vectors of its messages, read when asked for."""
 
     def __init__(self, db, settings, named):
         self.db, self.settings = db, settings
         self.nodes = ['project:' + str(r[0]) for r in db.execute('SELECT id FROM projects WHERE closed_at IS NULL AND merged_into IS NULL ORDER BY id')]
         self.team = {node: team(db, node, named) for node in self.nodes}
-        self.vectors = {}
+        self.kept = {}
 
-    def near(self, node, vector):
-        """(how near a document is, its nearest messages there), or None with too few messages to say."""
-        if node not in self.vectors:
-            ids = [r[0] for r in self.db.execute(MESSAGES, {'node': node, 'not': json.dumps([*KINDS, 'calendar.event']), 'most': MOST})]
-            self.vectors[node] = graph.load_vectors(self.db, ids, self.settings)
-        found = sorted(((graph.cosine(vector, v), i) for i, v in self.vectors[node].items()), reverse=True)[:NEAREST]
-        return (sum(c for c, _ in found) / NEAREST, [i for _, i in found]) if len(found) == NEAREST else None
+    def of(self, node):
+        """(its first day, its last day, {message: vector}): up to MOST of its messages, spread over its life."""
+        if node not in self.kept:
+            rows = self.db.execute(MESSAGES, {'node': node, 'not': json.dumps([*KINDS, 'calendar.event']), 'most': READ}).fetchall()
+            step = max(1, len(rows) / MOST)
+            ids = [rows[int(n * step)][0] for n in range(min(MOST, len(rows)))]
+            days = [str(r[1] or '')[:10] for r in rows if r[1]]
+            self.kept[node] = min(days, default=''), max(days, default=''), graph.load_vectors(self.db, ids, self.settings)
+        return self.kept[node]
 
-    def of(self, vector, words):
-        """(project, the messages it is near to) of a document with these words written as names, or None."""
-        named = [node for node in self.nodes if self.team[node].keys() & words]
-        near = {node: found for node in named if (found := self.near(node, vector))}
-        best = max(near, key=lambda node: (near[node][0], node), default=None)
-        if best is None or near[best][0] < NEAR:
-            return None  # most documents: the other projects needn't be compared
+    def busy(self, node, day):
+        first, last, _ = self.of(node)
+        return bool(first) and shifted(first, -MARGIN) <= day <= shifted(last, MARGIN)
+
+    def place(self, vector, day, given, whose, beside, capital):
+        """(project, the messages it is near to, the document beside it or None), or None."""
+        teams = {node: self.team[node].keys() & capital for node in self.nodes}
+        if whose in ('title', 'opening') or not (any(teams.values()) or beside):
+            return None  # most documents: no project needs comparing
+        near = {}
         for node in self.nodes:
-            other = near.get(node) or self.near(node, vector) if node != best else None
-            if other and near[best][0] - other[0] < AHEAD:
-                return None
-        return best, near[best][1]
+            if self.busy(node, day) and len(self.of(node)[2]) >= NEAREST:
+                near[node] = closest([graph.cosine(vector, v) for v in self.of(node)[2].values()])
+        found = decide(near, teams, given, whose, beside) if near else None
+        if not found:
+            return None
+        node, by = found
+        nearest = sorted(((graph.cosine(vector, v), i) for i, v in self.of(node)[2].items()), reverse=True)[:NEAREST]
+        return node, [i for _, i in nearest], beside[node] if by else None
+
+
+def shifted(day, days):
+    return (dt.date.fromisoformat(day) + dt.timedelta(days)).isoformat()
 
 
 def look(db, config, limit):
     """What a step finds, only reading (it can be another process, machine/steps_apart.py), in plain values:
-    [(document, version, project or None, message ids)]. It ends early when a Do it or a review starts."""
+    [(document, version, project or None, message ids, the document beside it or None)]. It ends early when a Do it or a review starts."""
     from machine.graph import doc_about, doc_links  # noqa: PLC0415 - they show what this finds
     settings = embeddings.settings(config)
     if not settings or not graph._table(db, 'event_vectors'):
@@ -136,6 +274,7 @@ def look(db, config, limit):
     records, _ = doc_about.records(db, config)
     names, account_sides = about_rules.Names(records), doc_links.sides(config)
     projects, side, out = Projects(db, settings, {r.id: r.name for r in records if r.kind == 'person'}), {}, []
+    beside = Beside(db)
     ids = sorted(todo, reverse=True)[:limit]
     for n in range(0, len(ids), PART):
         if n and apart.running(db, config):
@@ -145,7 +284,7 @@ def look(db, config, limit):
         have = {r[0] for r in db.execute("SELECT event_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(:ids)) UNION "
                                          "SELECT event_id FROM graph_events WHERE event_id IN (SELECT value FROM json_each(:ids)) AND node_id>='project:' AND node_id<'project;' AND probable=0", {'ids': part})}
         off = {(r[0], r[1]) for r in db.execute('SELECT node_id,event_id FROM doc_off WHERE event_id IN (SELECT value FROM json_each(?))', (part,))}
-        for r in db.execute('SELECT id,version,account_id,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id DESC', (part,)).fetchall():
+        for r in db.execute('SELECT id,version,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id DESC', (part,)).fetchall():
             if r['version'] != todo[r['id']]:
                 continue  # changed just now: doc_about reads it first
             found = None
@@ -153,11 +292,13 @@ def look(db, config, limit):
                 title, text, folder = doc_about.words_in(r)
                 said = about_rules.judge(names, title, text, folder)
                 if all(why == 'text' and names.records[i].kind != 'project' for i, why in said.items()):
-                    found = projects.of(vectors[r['id']], capitals(title, text))
+                    capital = capitals(title, text)
+                    given = capital & names.given.keys()
+                    found = projects.place(vectors[r['id']], str(r['occurred_at'])[:10], given, one_persons(names, said, given, title, text), beside.of(r), capital)
             if found and found[0] not in side:
                 side[found[0]] = doc_links.project_side(db, int(found[0].split(':', 1)[1]), account_sides)
             fits = found and (found[0], r['id']) not in off and side[found[0]] and side[found[0]] == account_sides.get(r['account_id'])
-            out.append((r['id'], r['version'], *(found if fits else (None, []))))
+            out.append((r['id'], r['version'], *(found if fits else (None, [], None))))
     return out
 
 
@@ -186,13 +327,13 @@ def step(store, config, limit=STEP, look=look_here):
     for n in range(0, len(found), PART):
         with store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            for event_id, version, node, messages in found[n:n + PART]:
+            for event_id, version, node, messages, beside in found[n:n + PART]:
                 if not db.execute('SELECT 1 FROM events WHERE id=? AND version=? AND deleted=0', (event_id, version)).fetchone():
                     continue
                 db.execute('DELETE FROM doc_meaning WHERE event_id=?', (event_id,))
                 if node and not db.execute('SELECT 1 FROM doc_off WHERE node_id=? AND event_id=?', (node, event_id)).fetchone():  # taken off meanwhile
-                    db.execute('INSERT INTO doc_meaning(node_id,event_id,messages) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM projects WHERE id=?)',
-                               (node, event_id, json.dumps(messages), int(node.split(':', 1)[1])))
+                    db.execute('INSERT INTO doc_meaning(node_id,event_id,messages,beside) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM projects WHERE id=?)',
+                               (node, event_id, json.dumps(messages), beside, int(node.split(':', 1)[1])))
                 db.execute('INSERT OR REPLACE INTO doc_meaning_state(event_id,version,mark) VALUES(?,?,?)', (event_id, version, mark_of(settings)))
     return len(found)
 
@@ -219,22 +360,34 @@ def removed(db, node, events, now):
 
 
 def of(db, row, config):
-    """{event id: how many of the messages it is close to are still there} of a project's documents by meaning (graph.resolve's row)."""
+    """{event id: (how many of the messages it is close to are still there, the document beside it or None)} of a project's documents
+    by meaning (graph.resolve's row)."""
     if row['kind'] != 'project' or not on(config):
         return {}
     found = db.execute("""SELECT d.event_id,(SELECT count(*) FROM json_each(d.messages) m CROSS JOIN graph_events g ON g.node_id=d.node_id AND g.event_id=m.value
- JOIN events e ON e.id=g.event_id AND e.deleted=0) near FROM doc_meaning d WHERE d.node_id=? AND NOT EXISTS
- (SELECT 1 FROM doc_off o WHERE o.node_id=d.node_id AND o.event_id=d.event_id)""", (row['id'],))
-    return {r[0]: r[1] for r in found if r[1]}
+ JOIN events e ON e.id=g.event_id AND e.deleted=0) near,d.beside FROM doc_meaning d WHERE d.node_id=? AND NOT EXISTS
+ (SELECT 1 FROM doc_off o WHERE o.node_id=d.node_id AND o.event_id=d.event_id) AND (d.beside IS NULL OR EXISTS(SELECT 1 FROM events b WHERE b.id=d.beside AND b.deleted=0))""", (row['id'],))
+    return {r[0]: (r[1], r[2]) for r in found if r[1]}
 
 
 def why(db, row, docs, near):
-    """Each of these rows of a page (doc_about.rows) with why it is there: {'near': messages, 'names': [the project's people in it]}."""
-    ids = json.dumps([d['id'] for d in docs])
+    """Each of these rows of a page (doc_about.rows) with why it is there: {'near': messages, 'names': [the project's people in it],
+    'beside': the title of the document it goes with, 'by': 'folder', 'link' or 'title'}."""
+    ids = json.dumps([d['id'] for d in docs] + [near[d['id']][1] for d in docs])
     named = {r[0]: r[1] for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person' AND id IN (SELECT a FROM graph_links WHERE b=? AND kind='project' "
                                             'UNION SELECT node_id FROM project_people WHERE project_id=?)', (row['id'], int(row['id'].split(':', 1)[1])))}
     people = team(db, row['id'], named)
-    words = collections.defaultdict(set, {r['id']: capitals(r['title'], r['body']) for r in db.execute(
-        'SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (ids,))})
+    found = {r['id']: r for r in db.execute('SELECT id,account_id,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (ids,))}
     for d in docs:
-        d['why'] = {'near': near[d['id']], 'names': [named[i] for first, i in people.items() if first in words[d['id']]][:3]}
+        count, beside = near[d['id']]
+        said = capitals(found[d['id']]['title'], found[d['id']]['body']) if d['id'] in found else ()
+        d['why'] = {'near': count, 'names': [named[i] for first, i in people.items() if first in said][:3]}
+        if beside in found and d['id'] in found and (by := common(found[d['id']], found[beside])):
+            d['why'].update(beside=str(words(found[beside])[0] or ''), by=by)
+
+
+def common(one, other):
+    """What two documents have in common: 'folder', 'link' or 'title', or ''."""
+    theirs = marks(other)
+    return next((what if what != 'name' else 'link' for what, account, key in sorted(marks(one))
+                 if ({'name': 'link', 'link': 'name'}.get(what, what), account, key) in theirs), '')

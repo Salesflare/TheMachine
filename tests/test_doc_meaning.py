@@ -105,6 +105,63 @@ class ByMeaning(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM doc_meaning WHERE event_id IN (?,?,?)', (named, title, labeled)).fetchone()[0], 0)
 
+    def near(self, **cosines):
+        return {k: v / 100 for k, v in cosines.items()}
+
+    def test_what_decides(self):
+        said = lambda near, teams, given=(), whose='', beside=(): doc_meaning.decide(self.near(**near), {**dict.fromkeys(near, set()), **teams}, set(given), whose, dict.fromkeys(beside, 1))  # noqa: E731
+        ann, two = {'a': {'ann'}}, {'a': {'ann', 'bo'}}
+        self.assertEqual(said({'a': 43, 'b': 30}, ann, ['ann']), ('a', False))
+        self.assertIsNone(said({'a': 43, 'b': 41}, ann, ['ann']))           # another is as near
+        self.assertEqual(said({'a': 38, 'b': 45}, two, ['ann', 'bo']), ('a', False))  # two of its people, nobody else
+        self.assertIsNone(said({'a': 38, 'b': 45}, two, ['ann', 'bo', 'cy']))
+        self.assertIsNone(said({'a': 36, 'b': 30}, two, ['ann', 'bo']))
+        self.assertIsNone(said({'a': 38, 'b': 36}, {**two, 'b': {'ann', 'bo'}}, ['ann', 'bo']))  # the same people, two projects
+        self.assertEqual(said({'a': 31, 'b': 32}, {}, beside=['a']), ('a', True))
+        self.assertIsNone(said({'a': 31, 'b': 40}, {}, beside=['a']))
+        self.assertIsNone(said({'a': 31, 'b': 32}, {}, beside=['a', 'b']))
+        self.assertIsNone(said({'a': 45, 'b': 30}, ann, ['ann'], 'only'))   # a note about the one person it names
+        self.assertEqual(said({'a': 49, 'b': 30}, ann, ['ann'], 'only'), ('a', False))
+        self.assertIsNone(said({'a': 60, 'b': 30}, ann, ['ann'], 'title'))
+        self.assertIsNone(said({'b': 38}, {**two, 'b': set()}, ['ann', 'bo']))  # their project wasn't busy then
+
+    def test_a_large_project_is_no_nearer_for_its_size(self):
+        few = [.40, .38, .36, .30, .20]
+        self.assertAlmostEqual(doc_meaning.closest(few), .38)
+        self.assertLess(doc_meaning.closest([*few[:3], *[.2] * 297]), .3)
+        self.assertAlmostEqual(doc_meaning.closest(few * 60), .40)
+
+    def test_a_note_beside_one_that_is_on_it(self):
+        far = (0.35, 0.0, 0.0, 0.9367)
+        sure = self.note('Kitchen', 'What we want.', folder='Home/Work', key='b' * 32)
+        with self.store.connect() as db:
+            graph.label(db, [sure], 'Kitchen', 'owner', STAMP)
+        near = self.note('Measures', 'Wall 2.40, door 0.90.', far, folder='Home/Work', key='c' * 32)
+        other = self.note('Playlist', 'Something without words.', (0.1, 0.0, 0.0, 0.995), folder='Home/Work', key='d' * 32)
+        self.step()
+        why = {'near': 3, 'names': [], 'beside': 'Kitchen', 'by': 'folder'}
+        found = self.on(self.kitchen)
+        self.assertEqual(found[near], why)
+        self.assertNotIn(other, found)
+        with self.store.connect() as db:  # the one beside it goes for good: so does this one, to be looked at again
+            db.execute("DELETE FROM events WHERE title='Kitchen'")
+        self.assertEqual(self.on(self.kitchen), {})
+        self.assertEqual(self.step(), 1)
+
+    def test_linked_and_numbered_notes_are_beside_each_other(self):
+        row = lambda title, text: {'account_id': 'a', 'title': title, 'body': text, 'metadata': '{}'}  # noqa: E731
+        self.assertEqual(doc_meaning.common(row('Budget', 'See [[Plans/Japan trip|the trip]].'), row('Japan trip', '')), 'link')
+        self.assertEqual(doc_meaning.common(row('Japan trip', ''), row('Budget', '[[Japan trip]]')), 'link')
+        self.assertEqual(doc_meaning.common(row('Shop log 2', ''), row('Shop log 11', '')), 'title')
+        self.assertEqual(doc_meaning.common(row('2026-03-11', ''), row('2026-04-02', '')), '')  # daily notes
+        self.assertEqual(doc_meaning.common(row('Budget', ''), row('Food', '')), '')
+
+    def test_only_a_project_that_was_busy_then(self):
+        with self.store.connect() as db:
+            projects = doc_meaning.Projects(db, embeddings.settings(CONFIG), {})
+            self.assertTrue(projects.busy(self.kitchen, STAMP[:10]))
+            self.assertFalse(projects.busy(self.kitchen, (NOW - dt.timedelta(days=60)).date().isoformat()))
+
     def test_never_across_work_and_personal(self):
         self.note(account='vault', kind='obsidian.note', key='note')
         self.assertEqual(self.step(), 1)
@@ -166,7 +223,7 @@ class ByMeaning(unittest.TestCase):
         rows = lambda table: self.store_count(table)  # noqa: E731
         self.assertEqual(rows('doc_meaning'), 0)
         with self.store.connect() as db:
-            db.execute('INSERT INTO doc_meaning VALUES(?,?,?)', (self.kitchen, note, json.dumps(self.messages['Kitchen'][:3])))
+            db.execute('INSERT INTO doc_meaning(node_id,event_id,messages) VALUES(?,?,?)', (self.kitchen, note, json.dumps(self.messages['Kitchen'][:3])))
             db.execute('INSERT INTO doc_off VALUES(?,?,?)', (self.kitchen, note, STAMP))
             graph.delete_project(db, self.kitchen)
         self.assertEqual([rows(t) for t in ('doc_meaning', 'doc_meaning_state', 'doc_off')], [0, 0, 0])

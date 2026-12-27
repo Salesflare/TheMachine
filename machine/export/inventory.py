@@ -222,7 +222,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     doc_mentions message:event_id person:who@
     doc_about person:node_id message:event_id
     doc_about_state message:event_id
-    doc_meaning message:event_id
+    doc_meaning message:event_id message:beside
     doc_meaning_state message:event_id
     doc_off message:event_id
     mail_met message:event_id person:who@

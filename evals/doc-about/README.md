@@ -70,9 +70,30 @@ In `held`, 6 of the 9 unnamed documents it still missed name two or three people
 one project may say more than the vectors do; that was seen after the score, and these documents were written with at least two in each where
 a project has them, so it needs new documents to test.
 
-`fresh.jsonl` (117 documents, 90 links: 68 projects, 14 people, 8 organizations; its records in `fresh_world.json`, its projects' messages with
-their days in `fresh_messages.py`) has what the other sets lack: documents that name nobody or one person, family and colleagues who are on
-everything, attendance lists, notes about a person, two pairs of projects with the same people (`look-alike projects`), and documents only their
-day, folder, links, title pattern or the message they came with can place (`day`, `folder`, `links`, `came`). Written by hand and committed before
-any of it was scored. It isn't independent: one author wrote the documents, the messages and the rules, after seeing why `held` missed what it
-missed. It has no project with hundreds of messages.
+## More signs
+
+`placed.py` measures each further sign by itself and together; `--signs app` is what the app does (`machine/graph/doc_meaning.py`, `decide`). Two
+more sets were written by hand, each committed before it was scored: `fresh.jsonl` (117 documents, 90 links) and, after the rule was fixed on it,
+`last.jsonl` (69 documents, 45 links). They have documents that name nobody, family and colleagues who are on everything, attendance lists,
+meetings about many things, notes about a person, projects with the same people (in `last` at the same time), folders, linked notes, numbered
+titles, days, and in `last` a project of 300 messages, which are put together from 40 sentences. One author wrote the documents, the messages and
+the rules, so these sets say what a rule does, not how a real vault scores.
+
+- **Two or more people of one project named, and nobody else**: 6 more right in `held`, none wrong. The most useful one.
+- **A folder, a link or a numbered title shared with a document that is on a project for sure**: 5 more in `fresh`, none wrong.
+- **The project's days**: finds nothing by itself; it keeps projects with the same people apart.
+- **A note about a person is theirs**: takes away both wrong links in `held`, and 5 right ones in `tune` and `work`.
+- **Large and small projects compared as if each had 15 messages**: before this, `last` had 5 wrong links, all on the project of 300. Found on
+  `last` after it was scored, as was the rule for a title that names a person: so `last` is no unseen set for these two.
+- Left out: a document in passages (fewer found, more wrong), one person named with less nearness (1 more right, 3 wrong), nobody named at
+  all (2 right in `fresh`, 1 wrong in `held`), and the only person or organization a document names (organizations found in `held` from 59%
+  to 94%, but 18 recipes and travel notes with a side remark too).
+
+| Set | Right, rules | With meaning, first | App now | Found, rules | First | App now |
+| --- | --- | --- | --- | --- | --- | --- |
+| tune | 45 of 46 | 52 of 53 | 50 of 51 | 80% | 93% | 89% |
+| held | 120 of 121 | 133 of 136 | 138 of 139 | 71% | 79% | 82% |
+| fresh | 23 of 25 | 33 of 35 | 56 of 58 | 26% | 37% | 62% |
+| last | 8 of 8 | 14 of 16 | 25 of 25 | 18% | 31% | 56% |
+
+`check` stays at 99 of 100 and `work` at 97 of 104. What still counts as wrong was put there by the rules, not by meaning.

@@ -21,11 +21,11 @@ import project_messages  # noqa: E402
 import run  # noqa: E402
 from machine import folding  # noqa: E402
 from machine.app import search_files  # noqa: E402
-from machine.graph import about_rules  # noqa: E402
+from machine.graph import about_rules, doc_meaning  # noqa: E402
 from machine.search import embeddings, local  # noqa: E402
 
 NEAREST, NEAR, AHEAD = 3, .42, .04
-SIGNS = ('person', 'people', 'neighbors', 'came', 'dates')  # kept
+SIGNS = ('app', 'person', 'people', 'neighbors', 'came', 'dates')  # 'app': all of them, as machine/graph/doc_meaning.py decides
 TRIED = ('nobody', 'sole')  # and left out: more wrong than they are worth
 FEW_NEAR = .30     # with a sure document beside it
 TEAM_NEAR = .37    # two or more of its people named, and nobody else
@@ -114,6 +114,13 @@ class World:
             return None
         if 'came' in signs and d.get('came'):
             return d['came'][0], 'came'
+        if 'app' in signs:
+            days = [p for p in self.projects if self.in_days(d, p)]
+            given = d['words'] & self.known.given.keys()
+            near = {p: doc_meaning.closest([embeddings.cosine(d['vectors'][0][0], m) for m in self.vectors[p]]) for p in days}
+            found = doc_meaning.decide(near, {p: self.projects[p][0] & d['words'] for p in self.projects}, given,
+                                       doc_meaning.one_persons(self.known, d['said'], given, d['title'], d['text']), self.neighbors(d, sure))
+            return found and (found[0], 'beside' if found[1] else 'near')
         near = self.near(d, signs)
         order = sorted(near, key=lambda p: (-near[p], p))
         if 'dates' in signs:
@@ -203,7 +210,7 @@ def main():
     a = p.parse_args()
     globals()['FAIR'] = a.fair
     given = tuple(s for s in a.signs.split(',') if s)
-    tries = [(), *((s,) for s in SIGNS + TRIED), SIGNS] if a.each else [given]
+    tries = [(), *((s,) for s in SIGNS + TRIED)] if a.each else [given]
     for name in a.set:
         world = World(a.folder, name)
         for signs in tries:
@@ -214,7 +221,7 @@ def main():
                 if right + wrong + missed:
                     line.append(f'{kind} {right}/{right + wrong} right, {right / max(1, right + missed):.0%} of {right + missed} found')
             added = collections.Counter(x[0] for x in lines if x[0] != 'missed')
-            print(f"{name:6} {'+'.join(signs) if signs != SIGNS else 'all together':14} {'; '.join(line)}; added {dict(added)}", flush=True)
+            print(f"{name:6} {'+'.join(signs):14} {'; '.join(line)}; added {dict(added)}", flush=True)
             if a.show:
                 print('\n'.join('   ' + ' | '.join(map(str, x)) for x in sorted(lines)))
 
