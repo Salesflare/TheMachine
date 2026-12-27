@@ -76,7 +76,7 @@ try{
   const skills='; for s in the-machine personal-crm never-miss-a-follow-up after-the-meeting automatic-to-do-list brief-me-on-anyone make-any-skill-proactive what-did-i-miss; do openclaw skills install @the-machine/$s --global; done';
   const commands=url=>[['Claude Code',`claude mcp add --scope user --transport http the-machine ${url}; claude mcp login the-machine`],['Codex',`codex mcp add the-machine --url ${url}`],
    ['VS Code',{name:'the-machine',type:'http',url}],
-   ['OpenClaw',`openclaw mcp add the-machine --transport streamable-http --url ${url} --auth oauth; openclaw mcp login the-machine${skills}`]];
+   ['OpenClaw',`bash -c 'openclaw mcp add the-machine --transport streamable-http --url ${url} --auth oauth; openclaw mcp login the-machine${skills}'`]];
   assert.deepEqual(await tools(),commands(SHARED));
   assert.equal(await page.locator('#ai-private, #ai-address').count(),0,'no pairing section');
   assert.ok(!/end-to-end|Private address|routes requests/i.test(await page.locator('#settings-ai').textContent()),'no jargon');
@@ -158,7 +158,7 @@ try{
    await page.locator('#oc-form button').click();await page.locator('#ai-tools [data-copy-command]').first().waitFor();
    assert.deepEqual(keyAsked,{name:'OpenClaw',level:'draft',area:'work',expiry:'1y',messages:true,here_only:true});
    assert.deepEqual(await page.locator('#ai-tools [data-copy-command]').evaluateAll(bs=>bs.map(b=>b.dataset.copyCommand)),
-    [`printf 'Key: '; read -rs K; openclaw mcp add the-machine --transport streamable-http --url ${openclaw.local} --header "Authorization=Bearer $K"; unset K${skills}`,'tm_ai_made-up']);
+    [`bash -c 'printf "Key: "; read -rs K; echo; openclaw mcp add the-machine --transport streamable-http --url ${openclaw.local} --header "Authorization=Bearer $K"${skills}'`,'tm_ai_made-up']);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll with the command`);
    if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-openclaw-${width}-${scheme}-made.png`});
    await page.locator('[data-oc-open]').click();assert.equal(await page.locator('#ai-tools [data-copy-command]').count(),0,'the key is gone');

@@ -9,7 +9,9 @@
 let ocOpen=false,ocKey='',ocLocal=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 const ocSkills='; for s in the-machine personal-crm never-miss-a-follow-up after-the-meeting automatic-to-do-list brief-me-on-anyone make-any-skill-proactive what-did-i-miss; do openclaw skills install @the-machine/$s --global; done';
 const ocAdd=url=>`openclaw mcp add the-machine --transport streamable-http --url ${url}`;
-const ocCommand=url=>`printf 'Key: '; read -rs K; ${ocAdd(url)} --header "Authorization=Bearer $K"; unset K${ocSkills}`;
+// In bash, whatever the owner's own shell is: fish knows neither this read nor this loop, and showed the key
+const ocBash=line=>`bash -c '${line}${ocSkills}'`;
+const ocCommand=url=>ocBash(`printf "Key: "; read -rs K; echo; ${ocAdd(url)} --header "Authorization=Bearer $K"`);
 const ocPick=(id,label,list,now)=>`<select id="oc-${id}" aria-label="${label}">${list.map(([v,l])=>`<option value="${v}"${v===now?' selected':''}>${esc(t(l))}</option>`).join('')}</select>`;
 const ocAreas=()=>{const a=aiView.areas||[];return a.length===1?AI_AREAS.filter(([v])=>v===a[0]):AI_AREAS};
 const ocCopy=(title,line)=>`<div><span class="grow"><small>${title}</small><code class="ai-line" translate="no">${esc(line)}</code></span><button type="button" class="ghost" data-copy-command="${esc(line)}">Copy</button></div>`;
@@ -19,7 +21,7 @@ function ocRow(here){return `<div><span class="grow"><strong translate="no">Open
 function aiTools(url,here){
  const row=(name,command)=>
   `<div><span class="grow"><strong translate="no">${name}</strong><code class="ai-line" translate="no">${esc(command)}</code></span><button type="button" class="ghost" data-copy-command="${esc(command)}">Copy</button></div>`;
- const local=ocLocal&&here?.local,oc=local?ocRow(local):url||here?.own?row('OpenClaw',`${ocAdd(url||here.own)} --auth oauth; openclaw mcp login the-machine${ocSkills}`)
+ const local=ocLocal&&here?.local,oc=local?ocRow(local):url||here?.own?row('OpenClaw',ocBash(`${ocAdd(url||here.own)} --auth oauth; openclaw mcp login the-machine`))
   :here?'<div><span class="grow"><strong translate="no">OpenClaw</strong><small>Open this on the computer The Machine runs on.</small></span></div>':'';
  if(!url)return oc;
  const server=JSON.stringify({name:'the-machine',type:'http',url});
