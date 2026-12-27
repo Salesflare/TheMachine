@@ -11,12 +11,12 @@ Open **Instellingen** via het tandwiel bovenaan. De tabbladen:
 
 - **Account**: **Je adressen** (de adressen die als jou tellen) en **Uitloggen** staan bovenaan. Op een gehoste Machine vind je hier ook je abonnement, facturen, back-ups, Fleet, vrienden, login en gegevens, met **Abonnement opzeggen** en **Account verwijderen** helemaal onderaan. Op een Machine op je eigen computer die aan het Network is gekoppeld: je Fleet, gebruikersnaam, vrienden en login, elk met een link naar dat onderdeel van je account (log daar in), en **Account verwijderen** onderaan. Nog niet gekoppeld? **Word lid van het Network** staat bovenaan. Zie [Abonnementen en facturatie](plans-and-billing.md).
 - **Algemeen**: taal en regio, dit apparaat, spraakinvoer, de browser van je Machine, je Fleet, exporteren en importeren, en de versie die erop draait. Zonder tabblad Account staat **Word lid van het Network** onderaan.
-- **Beveiliging**: Standaard of Zorgvuldig. Zie [Veiligheidsniveaus](security-levels.md). Ook **Toegang voor support**, zolang die is ingeschakeld: zie [Hulp krijgen](get-support.md#support-access).
+- **Beveiliging**: Standaard of Zorgvuldig. Zie [Veiligheidsniveaus](security-levels.md). Ook **Toegang voor support**, zolang die is ingeschakeld: zie [Contact opnemen met support](get-support.md#support-access).
 - **Activiteit**: alles wat The Machine voor je heeft gedaan, van nieuw naar oud. Zie [Activiteit](activity.md).
 - **Meldingen**: waar je meldingen ontvangt en wanneer, en je werkuren. Zie [Meldingen](notifications.md) en [Werkuren](work-hours.md).
 - **Schrijven**: handtekeningen en je schrijfstijl. Zie [Schrijven](writing.md).
 - **Apps**: de apps van The Machine voor je telefoon en computer, daarna Claude, ChatGPT en andere AI's die je hebt gekoppeld, en wat die mogen doen. Op een computer staat hier de desktopapp voor Windows, Mac en Linux, met **Downloaden** voor Windows en Linux en de **Mac App Store** voor Mac. Ook zie je welke app voor **Deze computer** is. Zie [De mobiele app](mobile-app.md), [De desktopapp](desktop-app.md) en [Andere AI's koppelen](ai-connections.md).
-- **Model**: de AI die je mail leest en concepten voor je schrijft, en de beperkingen ervan. Zie [Model](model.md). Ook **Codex en Claude Code**: zie [Een to-do overdragen aan Claude Code of Codex](hand-to-agent.md). En **Zoeken op betekenis**, hieronder.
+- **Model**: de AI die je mail leest en concepten voor je schrijft, en de beperkingen ervan. Zie [Model](model.md). Ook **Codex en Claude Code**: zie [Overdragen aan Claude Code of Codex](hand-to-agent.md). En **Zoeken op betekenis**, hieronder.
 
 Een tabblad zonder inhoud wordt verborgen.
 

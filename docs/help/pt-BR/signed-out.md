@@ -1,28 +1,28 @@
 ---
-title: Sessão encerrada em um site
+title: Saiu da conta de um site
 area: troubleshooting
-summary: LinkedIn ou X encerrou a sessão da sua Machine. Faça login novamente, só desta vez ou de forma permanente.
+summary: O LinkedIn ou o X desconectou sua Machine. Faça login de novo, só desta vez ou para não precisar repetir.
 covers:
-code: browser_login.py, machine/setup/login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
+code: machine/setup/browser_login.py, machine/setup/login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
 order: 2
-translated: 3b7fe95c562e7017
+translated: 2ba766b04ed62988
 ---
-Sites como LinkedIn e X são acessados no navegador da sua Machine. Às vezes, um site encerra a sessão.
+Sites como LinkedIn e X são acessados pelo navegador próprio da sua Machine. Às vezes, um site encerra a sessão dela.
 
-## Faça login novamente
+## Entre de novo
 
-**Conexões** e o topo da lista de tarefas avisam quando a sessão foi encerrada. Clique em **Entre aqui** e faça login na pequena janela que aparece no painel.
+**Conexões** e o topo das suas tarefas indicam quando a sessão foi encerrada. Clique em **Entre aqui** e faça login em uma pequena janela no painel.
 
-Marque **Salvar para a próxima vez** para fazer login com um toque se isso acontecer de novo. A senha fica criptografada na sua Machine, e a IA nunca a vê. Se você tiver várias contas no mesmo site, **Salvar como** permite dar um nome a esta conta (Trabalho, Pessoal), e a janela pergunta qual usar quando a tarefa não especificar.
+Marque **Salvar para a próxima vez** para entrar de novo com um toque se isso acontecer outra vez. A senha fica criptografada na sua Machine, e a IA nunca tem acesso a ela. Se você tiver várias contas no mesmo site, **Salvar como** dá um nome a esta conta (Trabalho, Pessoal), e a janela pergunta qual usar quando a tarefa não especificar.
 
 ## Senhas e códigos
 
-Digite as senhas manualmente. Você também precisa inserir os códigos da verificação em duas etapas.
+Digite as senhas você mesmo. Os códigos de verificação em duas etapas também precisam ser digitados por você.
 
-Os logins salvos ficam em **Conexões**, **Logins**. **Esquecer** remove um login. **Importar** traz logins de um gerenciador de senhas, pela página de exportação dele no navegador da sua Machine ou por um arquivo exportado.
+Os logins salvos ficam em **Conexões**, **Logins**. **Esquecer** remove um login. **Importar** importa logins de um gerenciador de senhas, pela página de exportação dele no navegador da sua Machine ou por um arquivo de exportação.
 
-## Se o site recusar o login ou pedir uma verificação de robô
+## Se o site recusar o acesso ou pedir uma verificação de robô
 
-O LinkedIn, o X e sites protegidos por uma verificação da Cloudflare costumam recusar logins feitos por um navegador na nuvem. Em uma Machine hospedada, aparece a opção **Entrar pela sua conexão de casa**. Ela abre sua página de configuração, onde o navegador da sua Machine pode acessar a internet pela sua conexão de casa usando Tailscale ou pelo seu próprio proxy. Depois, faça login novamente.
+O LinkedIn, o X e sites com uma verificação da Cloudflare muitas vezes recusam logins feitos em um navegador na nuvem. Em uma Machine hospedada, a tela de login mostra **Entrar pela sua conexão de casa**. Essa opção abre sua página de configuração, onde o navegador da sua Machine pode acessar a internet pela sua conexão de casa com o Tailscale ou por um proxy seu. Depois, faça login de novo.
 
-No seu próprio computador, você não precisa fazer isso: o navegador já está na sua rede de casa.
+No seu próprio computador, você não precisa fazer isso: o navegador já está conectado pela sua rede doméstica.

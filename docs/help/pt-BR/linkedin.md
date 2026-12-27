@@ -133,7 +133,7 @@ O Zapier, o Make ou seu próprio script pode adicionar pessoas usando uma chave 
 
 Em uma Machine hospedada, você também pode usar a página de configuração em app.themachine.computer/setup: acesse **Mais fontes**, abra o LinkedIn, entre quando solicitado e pressione **Conectar**. No seu próprio computador, `assistant connect linkedin` faz o mesmo no terminal.
 
-Uma segunda conta do LinkedIn terá um navegador próprio. Se o LinkedIn desconectar sua Machine, consulte [Sessão encerrada em um site](signed-out.md).
+Uma segunda conta do LinkedIn terá um navegador próprio. Se o LinkedIn desconectar sua Machine, consulte [Saiu da conta de um site](signed-out.md).
 
 ## Se o LinkedIn pedir um código
 

@@ -1,76 +1,84 @@
 ---
-title: Toetsenbord en opdrachtenpalet
+title: Toetsenbord en opdrachtenmenu
 area: getting-started
-summary: Open alles op het dashboard met je toetsenbord: het opdrachtenpalet, sneltoetsen om naar pagina's te gaan, door to-do's bladeren en sneltoetsen voor een to-do.
+summary: Open alles op het dashboard met je toetsenbord: het opdrachtenmenu, sneltoetsen om naar pagina's te gaan, door to-do's te navigeren en toetsen voor een to-do.
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 6fb030048ca4553f
+translated: e2aa7924b72ccd72
 ---
-## Het opdrachtenpalet
+## Het opdrachtenmenu
 
-Druk op `⌘K` op een Mac, `Ctrl K` op Windows en Linux of `/` om **Zoeken en opdrachten** te openen. Typ een deel van een naam: een actie, pagina, to-do, persoon, organisatie, project of bericht. Als Browser history is gekoppeld, vind je bezochte pagina's en je zoekopdrachten onder Browser history. Gebruik de pijltjestoetsen en Enter, of druk op Esc om te sluiten. Recente opdrachten staan bovenaan. Met **Alle resultaten bekijken** open je alle overeenkomende berichten.
+Druk op `⌘K` op een Mac, `Ctrl K` op Windows en Linux of `/` om **Zoeken en opdrachten** te openen. Typ een deel van een naam: een actie, pagina, to-do, persoon, organisatie, project of bericht. Als Browser history is gekoppeld, vind je pagina's die je hebt bezocht en je zoekopdrachten onder Browser history. Gebruik de pijltjestoetsen en Enter, of druk op Esc om te sluiten. Recente opdrachten staan bovenaan. Met **Alle resultaten bekijken** open je alle overeenkomende berichten.
 
 Tik op je telefoon op het zoekpictogram in de bovenbalk.
 
-## Stel een vraag
+## Een vraag stellen
 
-Typ een vraag, zoals “wat zei Kim over de pilot?”, en boven de resultaten verschijnt een kort antwoord uit je eigen e-mail en berichten, met een link naar elk bericht dat is gebruikt. Je krijgt antwoord in de taal waarin je de vraag stelt, alleen vanuit het gedeelte dat je bekijkt (Alles, Werk of Persoonlijk). Een naam of een paar trefwoorden starten gewoon een zoekopdracht: bij maximaal drie trefwoorden worden alleen berichten getoond met de meeste van die woorden, of woorden met een vergelijkbare betekenis.
+Typ een vraag, zoals ‘wat zei Kim over de pilot?’, en boven de resultaten verschijnt een kort antwoord uit je eigen e-mail en berichten, met een link naar elk gebruikt bericht. Het antwoord is in de taal waarin je de vraag stelt en komt alleen uit het gedeelte dat je bekijkt (Alles, Werk of Persoonlijk). Een naam of een paar trefwoorden voeren gewoon een zoekopdracht uit: bij maximaal drie woorden worden alleen berichten getoond waarin de meeste daarvan voorkomen, of woorden die er qua betekenis dicht bij liggen.
 
-Lijkt je tekst op een vraag, dan staat het eerste resultaat er met **Vragen:** ervoor. Druk op Enter of tik erop om meteen een antwoord te krijgen, met de andere resultaten eronder.
+Als je tekst op een vraag lijkt, is het eerste resultaat **Vragen:** met je tekst. Druk op Enter of tik erop om meteen een antwoord te krijgen. De andere resultaten staan eronder.
 
-Vraag naar iemand en een periode, zoals “wat zei Kim vorige week?”, en alleen berichten van of met die persoon op die dagen worden gelezen, in je tijdzone. Heeft die persoon toen niets gestuurd, dan krijg je dat te horen en zie je het nieuwste bericht, met de datum.
+Vraag naar iemand en een periode, zoals ‘wat zei Kim vorige week?’. Dan leest het alleen berichten van of met die persoon op die dagen, in je tijdzone. Als die persoon toen niets heeft gestuurd, zegt het dat en toont het diens meest recente bericht met de datum.
 
-Je kunt ook in elke taal vragen wat iemand voor je is, zoals “wat vroeg mijn accountant?” of “wat zei onze bank?”. De persoon wordt gevonden via **Wat ze voor jou zijn** op de pagina van die persoon in de [Graph](graph.md). Als maximaal drie mensen die rol hebben, krijg je voor elk antwoord de naam erbij. Zijn het er meer, dan vraagt de assistent welke persoon je bedoelt.
+Het leest ook wat die persoon in groepschats heeft geschreven, in elke taal, en de tekst bij diens foto's en video's. Mensen gebruiken zelden precies de woorden waar je naar vraagt. Daarom kijkt het ook naar wat iemand vlak voor een gebeurtenis schreef en naar diens meest recente berichten. Als een bericht naar het antwoord verwijst zonder het letterlijk te noemen, zegt het ‘Waarschijnlijk …’ en toont het het bericht dat je kunt openen. Als geen enkel bericht het antwoord bevat, zegt het dat het het niet weet.
 
-Heeft nog niemand die rol? Dan kijkt de assistent naar wie in je berichten wordt genoemd: “Waarschijnlijk Ann Lee: …” als dat duidelijk blijkt, maar nooit met zekerheid. Is dat niet duidelijk, dan krijg je dat te horen en vraagt de assistent wie je bedoelt, met de meest waarschijnlijke personen onder het antwoord. Kies er een en die wordt opgeslagen als **Wat ze voor jou zijn**. Daarna wordt je vraag opnieuw beantwoord. Alleen mensen met berichten in het gedeelte dat je bekijkt, worden getoond.
+Je kunt op dezelfde manier vragen naar een kind, bedrijf of project, zoals ‘op welke dag zwemt Mila?’. Het leest dan berichten waarin die naam voorkomt, ongeacht wie ze heeft geschreven. Het zegt alleen dat het niets heeft gevonden als geen enkel bericht de naam bevat.
 
-Vraag naar een van je eigen mailboxen of chataccounts, zoals “wat is er nieuw in mijn persoonlijke e-mail?”, naar het adres ervan of “wat heeft Kim me gestuurd op WhatsApp?”. Dan worden alleen de berichten uit die mailbox of dat account gelezen. Vraag je niet om iets specifieks, dan krijg je de nieuwste berichten. De assistent weet hoe het met die koppeling gaat, bijvoorbeeld of er op de pagina Koppelingen staat dat je hulp nodig hebt, wanneer de mailbox of het account voor het laatst is gelezen en of alles toen is gelezen. De mailbox of het account wordt niet opnieuw gelezen.
+Voordat het je een bankrekeningnummer geeft om geld naar over te maken, controleert het dit: een nummer dat afwijkt van wat die partij eerder heeft opgegeven, of dat van een ander adres komt, kan op fraude wijzen. Het laat dat nummer weg, zegt dat erbij en geeft het eerdere nummer als dat bekend is. Als een bericht zegt dat een rekeningnummer is gewijzigd en het geen eerder nummer kent, laat het het nummer ook weg en vertelt het wie dat bericht heeft geschreven.
 
-Vraag naar iets wat net is binnengekomen, zoals “er kwam 8 minuten geleden een e-mail binnen op mijn werkmailbox”, en alle berichten die daar sinds ongeveer dat moment zijn binnengekomen, worden gelezen, hoe je het ook omschrijft. Een bericht wordt gevonden zodra het is gelezen, nog voordat het is gecontroleerd. Namen worden ook gevonden zonder accenten of streepjes: met “Soren Kjaer” vind je Søren Kjær.
+Je kunt ook in elke taal vertellen wat iemand voor je is, zoals ‘wat vroeg mijn accountant?’ of ‘wat zei onze bank?’. Het vindt die persoon via **Wat ze voor jou zijn** op diens pagina in de [Graph](graph.md). Als maximaal drie mensen die relatie hebben, antwoordt het voor degene bij wie de berichten passen, of voor ieder van hen bij naam. Als er meer zijn, vraagt het welke je bedoelt.
 
-Staat er niets over je onderwerp in die berichten, dan wordt ook in de rest van het gedeelte dat je bekijkt gezocht. Je krijgt te horen waar het antwoord is gevonden.
+Is die relatie nog niet aan iemand toegewezen? Dan kijkt het wie je berichten waarschijnlijk bedoelen: ‘Waarschijnlijk Ann Lee: …’ als dat duidelijk is, maar nooit met zekerheid. Als het dat niet kan bepalen, zegt het dat en vraagt het wie je bedoelt. Waarschijnlijke personen staan onder het antwoord. Kies er een, dan wordt die persoon opgeslagen als **Wat ze voor jou zijn** en beantwoordt het je vraag opnieuw. Alleen mensen met berichten in het gedeelte dat je bekijkt, worden getoond.
 
-Als Browser history is gekoppeld, kun je ook vragen over je eigen browsergeschiedenis stellen, zoals “wat heb ik deze week opgezocht op Google?”. Dan worden alleen je zoekopdrachten van die dagen gelezen, elk met de pagina's die je er meteen daarna opende. Je krijgt antwoord over de onderwerpen die je hebt onderzocht. Vraag je welke pagina's je hebt gelezen, dan worden die pagina's gelezen. Een pagina die je meer dan eens hebt geopend, telt hier en in de zoekresultaten maar één keer mee.
+Als iemand over die persoon heeft geschreven, vertelt het dat ook, met wie het schreef en wanneer: ‘Papa schreef op 20 oktober dat de dakdekker niet voor maart komt. Ik weet nog niet wie de dakdekker is.’ Over gezondheid, geld of juridische zaken doet het dat alleen op basis van wat je zelf hebt geschreven.
 
-Als een adres niet is gekoppeld, krijg je dat te horen. Voeg het toe bij Koppelingen. Een persoonlijke mailbox wordt niet getoond als Werk is geselecteerd, en andersom.
+Vraag naar een van je eigen mailboxen of chataccounts, zoals ‘wat is er nieuw in mijn persoonlijke e-mail?’, het adres ervan of ‘wat heeft Kim op WhatsApp gestuurd?’. Het leest dan alleen de berichten uit die mailbox of dat account. Als je niets anders aangeeft, leest het de nieuwste berichten. Het weet hoe het met die koppeling gaat, bijvoorbeeld of daar op Koppelingen staat dat je hulp nodig hebt, wanneer die voor het laatst is gelezen en of alles toen is gelezen. Het leest de mailbox of het account niet opnieuw.
 
-De assistent leest ook wat The Machine al over je vraag heeft bewaard: beloftes (open of gesloten in de afgelopen 30 dagen), wat The Machine heeft geleerd, de samenvatting van de persoon, het project of de organisatie waar je naar vraagt, meetingnotities, documenten en eerdere AI-resultaten.
+Vraag naar iets wat net is binnengekomen, zoals ‘er is 8 minuten geleden een e-mail binnengekomen in mijn werkmailbox’. Het leest dan alles wat daar sindsdien ongeveer is binnengekomen, hoe je het ook omschrijft. Een bericht wordt gevonden zodra het is gelezen, nog voordat het is gecontroleerd. Namen worden ook gevonden zonder accenten en streepjes: met ‘Soren Kjaer’ vind je Søren Kjær.
 
-Elk item dat voor het antwoord is gebruikt, staat eronder met de naam van het type, zoals Belofte, Geleerd, Samenvatting of AI-resultaat. Je kunt erop klikken om het te openen op de plek waar het staat. Alleen wat overeenkomt met je vraag wordt gelezen, vanuit het gedeelte dat je bekijkt.
+Als er niets over je onderwerp staat, zoekt het ook in de rest van het gedeelte dat je bekijkt en vertelt het waar het iets heeft gevonden.
 
-Vraag hoe iets was, zoals “hoeveel hebben we Initech in juni betaald?” of “vóór de verlenging”, dan leest de assistent ook wat die eerder heeft geleerd maar wat niet meer geldt, met de datum waarop het is geleerd en de datum waarop het is veranderd. Is het meerdere keren veranderd? Dan staan eerst de versies die in die periode bekend waren. Dit zijn de dagen waarop The Machine het opmerkte, niet per se de dagen waarop het waar werd of niet meer waar was. Wat je hebt verwijderd, komt niet terug.
+Als Browser history is gekoppeld, kun je vragen naar je eigen browsergeschiedenis, zoals ‘wat heb ik deze week opgezocht op Google?’. Het leest dan alleen je zoekopdrachten van die dagen en de pagina's die je erna hebt geopend, en antwoordt met de onderwerpen waar je naar hebt gezocht. Vraag je welke pagina's je hebt gelezen, dan leest het die. Een pagina die je meerdere keren hebt geopend, telt één keer mee, zowel hier als in de zoekresultaten.
 
-Terwijl de assistent leest wat hier beschikbaar is, doorzoekt hij ook één keer je eigen mailboxen in het gedeelte dat je bekijkt, ook oudere e-mail. Niet als je vraagt hoe de app werkt, om een aantal of naar je openstaande to-do's en agenda. Als de beschikbare informatie je vraag al helemaal beantwoordt, wacht de assistent niet op de mailboxen en bewaart hij er niets uit.
+Als je een adres niet hebt gekoppeld, zegt het dat je het kunt toevoegen via Koppelingen. Een persoonlijke mailbox is niet zichtbaar als Werk is geselecteerd, en andersom.
 
-Staat maar een deel van het antwoord hier, dan verschijnt dat eerst. Als de mailboxen iets toevoegen, wordt dat vervangen door een vollediger antwoord. Staat er hier niets, dan verschijnt **Je mailboxen doorzoeken…**. Daarna krijg je antwoord op basis van wat de assistent vindt, met een link naar elk bericht. Dit werkt alleen met Gmail en Outlook, niet met een Fleet. Oudere e-mail die wordt gevonden, dient als context en wordt nooit een nieuwe to-do of belofte. Kan een mailbox niet worden doorzocht, dan krijg je dat te horen.
+Het leest ook wat Machine al over de vraag heeft bewaard: beloftes (open, of gesloten in de afgelopen 30 dagen), inzichten, de samenvatting van de persoon, het project of de organisatie waar je naar vraagt, meetingnotities, documenten en eerdere AI-resultaten.
 
-Als meerdere mensen die naam hebben, krijg je te horen welke persoon wordt bedoeld. Heeft iemand anders met die naam in de afgelopen 3 uur geschreven, dan zie je berichten van allebei.
+Elk item dat voor het antwoord is gebruikt, staat eronder, met een aanduiding van het soort item, zoals Belofte, Inzicht, Samenvatting of AI-resultaat. Je kunt het openen op de plek waar het staat. Het leest alleen wat overeenkomt met je vraag, uit het gedeelte dat je bekijkt.
 
-Andere berichten staan onder Berichten als ze over je vraag gaan, afkomstig zijn van de persoon naar wie je vraagt, of uit de dagen of mailbox komen waar je naar vraagt. Met **Alle resultaten bekijken** vind je de rest. Bij een lege zoekopdracht wordt alleen een vraag voorgesteld waarvoor berichten bestaan. Het antwoord verstuurt niets en voegt geen to-do toe. Hiervoor is een model nodig (Instellingen, Model).
+Vraag hoe iets eerder was, zoals ‘hoeveel hebben we Initech in juni betaald?’ of ‘vóór de verlenging’. Dan leest het ook inzichten die niet meer kloppen, met de datum waarop het die informatie heeft geleerd en de datum waarop die veranderde. Is de informatie meerdere keren veranderd? Dan staan de versies die het in die periode kende bovenaan. Dit zijn de dagen waarop Machine het opmerkte, niet per se de dagen waarop het waar werd of niet meer waar was. Wat je hebt verwijderd, komt niet terug.
 
-Komt er geen antwoord, dan krijg je te horen waarom: je model reageert op dit moment langzaam (probeer het over een minuut opnieuw), het model is niet bereikbaar (controleer het in Instellingen, Model), of je hebt te veel vragen gesteld in één uur.
+Terwijl het de informatie hier leest, doorzoekt het ook één keer je eigen mailboxen in het gedeelte dat je bekijkt, ook oudere e-mail. Dat doet het niet voor vragen over hoe de app werkt, een aantal, of je open to-do's en agenda. Als de informatie hier de vraag volledig beantwoordt, wacht het niet op de mailboxen en bewaart het daar niets van.
+
+Als de informatie hier maar een deel van het antwoord geeft, verschijnt dat deel eerst. Als de mailboxen iets toevoegen, wordt het vervangen door een vollediger antwoord. Als er hier niets staat, zegt het **Je mailboxen doorzoeken…**. Daarna antwoordt het met wat het vindt, met een link naar elk bericht. Dit werkt alleen met Gmail en Outlook, nooit met een Fleet. Oude e-mail wordt alleen als context gebruikt, nooit als een nieuwe to-do of belofte. Als een mailbox niet kon worden doorzocht, zegt het dat.
+
+Als meerdere mensen die naam hebben, vertelt het welke persoon het bedoelt. Heeft een ander van hen in de afgelopen 3 uur geschreven, dan toont het wat ze allebei hebben geschreven.
+
+Andere berichten verschijnen alleen onder Berichten als ze over je vraag gaan, van de persoon zijn naar wie je vroeg, of uit de dagen of mailbox komen waar je naar vroeg. **Alle resultaten bekijken** toont de rest. Een voorgestelde vraag bij een lege zoekopdracht is er alleen een waarvoor berichten zijn. Het antwoord verstuurt niets en maakt geen to-do aan. Er is een model voor nodig (Instellingen, Model).
+
+Als er geen antwoord komt, vertelt het waarom: je model reageert momenteel langzaam (probeer het over een minuut opnieuw), het model is niet bereikbaar (controleer dit via Instellingen, Model) of je hebt in één uur te veel vragen gesteld.
 
 ## Sneltoetsen
 
 Druk op `?` voor **Sneltoetsen**, de volledige lijst voor je computer.
 
-- Naar een pagina gaan: `G` en daarna `T` voor To-do's, `C` voor Agenda, `R` voor Routines, `P` voor Personen, `O` voor Organisaties, `J` voor Projecten, `F` voor Fleet, `L` voor Leren, `N` voor Koppelingen en `,` voor Instellingen. Met `G` en daarna `E` open je de zoekresultaten voor berichten.
-- Met `N` voeg je een nieuwe to-do toe. Met `O` start je [Doorlopen](cards.md). Met `T` start je Talk of beëindig je een actief gesprek. Met `J` en `K` (of `↓` en `↑`) blader je door een lijst. Druk op Enter om een item te openen.
-- Bij een to-do: met `E` wijzig je de naam, met `S` snooze je de to-do, met `D` markeer je hem als gedaan en met `R` schrijf je in de chat.
-- In de Agenda: met `T` ga je naar vandaag. Met `J` en `K` (of `→` en `←`) ga je naar de volgende of vorige week of maand. Met `A`, `W` en `M` schakel je naar respectievelijk Agenda, Week en Maand.
+- Naar een pagina gaan: `G`, gevolgd door `T` voor To-do's, `C` voor Agenda, `R` voor Routines, `P` voor Personen, `O` voor Organisaties, `J` voor Projecten, `F` voor Fleet, `L` voor Inzichten, `N` voor Koppelingen en `,` voor Instellingen. Met `G` en daarna `E` open je de zoekresultaten voor berichten.
+- Met `N` voeg je een nieuwe to-do toe. Met `O` start je [Doornemen](cards.md). Met `T` start je Talk of beëindig je het terwijl het actief is. Met `J` en `K` (of `↓` en `↑`) blader je door een lijst. Met Enter open je een item.
+- Bij een to-do: met `E` wijzig je de naam, met `S` snooze je die, met `D` markeer je die als gedaan en met `R` schrijf je in de chat ervan.
+- In de agenda: met `T` ga je naar vandaag. Met `J` en `K` (of `→` en `←`) ga je naar de volgende of vorige week of maand. Met `A`, `W` en `M` schakel je tussen Agenda, Week en Maand.
 - Op een computer klap je met `⌘B` op een Mac of `Ctrl B` op Windows en Linux de zijbalk in tot pictogrammen, en weer uit.
 
-Sneltoetsen werken niet als je in een invoerveld typt.
+Toetsen werken niet terwijl je in een veld typt.
 
 ## Navigeren
 
-- Als je met het toetsenbord een pagina opent, staat de focus op het eerste item.
-- Met `J` of `↓` ga je naar de volgende to-do, met `K` of `↑` naar de vorige. Ook de kop van een ingeklapte lijst is een stop: druk op Enter of `→` om de lijst te openen, en op `←` om hem weer in te klappen.
-- Druk op Enter bij een to-do om de chat te openen, klaar om in te typen. Met Esc verlaat je het invoerveld. Druk nogmaals op Esc om de chat te sluiten en terug te gaan naar de to-do. Is het invoerveld leeg, dan sluit één keer Esc de chat.
-- Met Esc sluit je ook een dialoogvenster, het opdrachtenpalet en de lijst met sneltoetsen. De focus gaat terug naar waar die stond.
-- Met Tab ga je langs de knoppen. Rond het element met de focus staat een ring.
+- Als je met het toetsenbord naar een pagina gaat, krijgt het eerste item de focus.
+- Met `J` of `↓` ga je naar de volgende to-do, met `K` of `↑` naar de vorige. Ook het begin van een ingeklapte lijst krijgt focus. Druk op Enter of `→` om de lijst te openen, en op `←` om die weer in te klappen.
+- Als je op een to-do op Enter drukt, wordt de chat ervan geopend en kun je meteen typen. Met Esc verlaat je het tekstvak. Druk nogmaals op Esc om de chat te sluiten en terug te gaan naar de to-do. Als het tekstvak leeg is, sluit één keer Esc de chat.
+- Met Esc sluit je ook een dialoogvenster, het opdrachtenmenu en de lijst met sneltoetsen. De focus gaat terug naar de plek waar die stond.
+- Met Tab ga je langs de knoppen. Rond het item met focus staat een ring.
 
-## Met een sneltoets verstuur je niets
+## Met een toets wordt niets verstuurd
 
-Met geen enkele toets of optie in het opdrachtenpalet verstuur, keur of plaats je iets. Opties zoals “E-mail controleren” openen alleen het concept, zodat je het kunt lezen, aanpassen en versturen met de eigen knop. De uitzonderingen tonen eerst het volledige concept: in [Doorlopen](cards.md) verstuurt Enter het bericht. In het verstuurdialoogvenster drukt Ctrl+Enter (⌘Enter op een Mac) op **Nu versturen**, ook als je in het bericht typt.
+Geen enkele toets of optie in het opdrachtenmenu verstuurt, keurt goed of plaatst iets. Opties zoals ‘E-mail controleren’ openen alleen het concept, zodat je het kunt lezen, aanpassen en met de eigen knop kunt versturen. De uitzonderingen tonen eerst het volledige concept: in [Doornemen](cards.md) verstuurt Enter het bericht. In het verzendvenster drukt Ctrl+Enter (⌘Enter op een Mac) op **Nu versturen**, ook als je in het bericht typt.

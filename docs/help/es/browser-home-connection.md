@@ -1,32 +1,32 @@
 ---
-title: La conexión de casa de tu navegador
+title: La conexión de casa del navegador
 area: troubleshooting
-summary: Haz que el navegador de tu Machine alojada salga por tu internet de casa con Tailscale, para que los sitios acepten sus inicios de sesión.
-code: browser_login.py
+summary: Haz que el navegador de tu Machine alojada se conecte a internet desde tu casa con Tailscale para que los sitios acepten sus inicios de sesión.
+code: machine/setup/browser_login.py
 site: Tailscale, Sign in to Tailscale, Use this exit node, Open it in Tailscale, Test it, Sign in again, Stop using it, Sign it out of Tailscale too
 keywords: tailscale, exit node, home internet, ip address, cloudflare, linkedin
 order: 4
-translated: 9935ac3c09fa5c00
+translated: edc4c314a1a9e72f
 ---
-Algunos sitios, como LinkedIn, X y los que pasan por una comprobación de Cloudflare, rechazan inicios de sesión desde un navegador en la nube. Tu página de configuración puede hacer que el navegador de tu Machine alojada salga por tu internet de casa, con Tailscale. Es gratis, lleva unos 10 minutos y casi todo pasa solo.
+Algunos sitios, como LinkedIn, X y los que usan una comprobación de Cloudflare, rechazan los inicios de sesión desde navegadores en la nube. En la página de configuración puedes hacer que el navegador de tu Machine alojada se conecte a internet desde tu casa con Tailscale. Es gratis, se tarda unos 10 minutos y casi todo se configura automáticamente.
 
-## Configurarlo
+## Configuración
 
-1. En tu página de configuración, en el navegador de tu Machine, elige **Tailscale** y pulsa **Iniciar sesión en Tailscale**. Inicia sesión o crea allí una cuenta gratis.
-2. Instala Tailscale en un ordenador de casa que se quede encendido e inicia sesión allí con la misma cuenta. Un teléfono no: se duerme.
-3. Convierte ese ordenador en nodo de salida. La página de configuración muestra el menú para su sistema. En Linux, ejecuta `sudo tailscale set --advertise-exit-node`.
-4. Pulsa **Ábrelo en Tailscale** y permítelo: Machine settings, Edit route settings, Use as exit node, Save. En el mismo menú, elige Disable key expiry.
+1. En la página de configuración, debajo del navegador de tu Machine, elige **Tailscale** y pulsa **Iniciar sesión en Tailscale**. Inicia sesión o crea una cuenta gratuita.
+2. Instala Tailscale en un ordenador de casa que esté siempre encendido e inicia sesión con la misma cuenta. No uses un móvil, porque entra en reposo.
+3. Configura ese ordenador como nodo de salida. La página de configuración muestra el menú correspondiente a su sistema. En Linux, ejecuta `sudo tailscale set --advertise-exit-node`.
+4. Pulsa **Abrir en Tailscale** y autoriza el acceso: Ajustes de Machine, Editar ajustes de rutas, Usar como nodo de salida, Guardar. En el mismo menú, selecciona Desactivar la caducidad de la clave.
 
-La página de configuración marca cada paso sola. Con un nodo de salida, tu navegador empieza a usarlo enseguida. Con varios, elige uno y pulsa **Usar este nodo de salida**.
+La página de configuración marca cada paso automáticamente. Si tienes un solo nodo de salida, el navegador empezará a usarlo enseguida. Si tienes varios, elige uno y pulsa **Usar este nodo de salida**.
 
-## Comprobarlo
+## Comprueba la conexión
 
-Pulsa **Pruébala**. La página muestra dónde ve la web tu navegador: tu ciudad y tu proveedor de internet.
+Pulsa **Pruébala**. La página muestra desde dónde se ve tu navegador en internet: la ciudad y el proveedor de internet.
 
-## Cuando el ordenador de casa está apagado
+## Si el ordenador de casa está apagado
 
-Tu navegador sale entonces directamente desde tu Machine, y vuelve a pasar por tu casa en cuanto el ordenador se enciende. ¿Se cerró la sesión de Tailscale? Pulsa **Volver a iniciar sesión**. Tailscale cierra la sesión de los dispositivos a los 6 meses, salvo que key expiry esté desactivado. La página de configuración muestra la fecha.
+El navegador se conectará directamente desde tu Machine y volverá a hacerlo desde tu casa cuando el ordenador esté encendido. ¿Has cerrado sesión en Tailscale? Pulsa **Volver a iniciar sesión**. Tailscale cierra la sesión de los dispositivos al cabo de 6 meses, a menos que desactives la caducidad de la clave. La página de configuración muestra la fecha.
 
-## Dejar de usarlo
+## Deja de usarlo
 
-Pulsa **Dejar de usarlo** para volver a ir directo. **Cerrar también su sesión de Tailscale** cierra también la sesión de Tailscale del navegador de tu Machine. La consola de administración de Tailscale lo muestra entonces como Expired, y puedes quitarlo allí.
+Pulsa **Dejar de usarlo** para volver a conectarte directamente. **Cerrar también la sesión de Tailscale** también cierra la sesión de Tailscale en el navegador de tu Machine. La consola de administración de Tailscale lo mostrará como caducado, y podrás quitarlo desde allí.

@@ -1,32 +1,32 @@
 ---
-title: La connessione di casa del tuo browser
+title: La connessione di casa del browser
 area: troubleshooting
-summary: Fai uscire il browser della tua Machine ospitata dalla tua connessione internet di casa con Tailscale, così i siti accettano i suoi accessi.
-code: browser_login.py
+summary: Fai passare il browser della tua Machine ospitata dalla connessione Internet di casa con Tailscale, così i siti accettano i suoi accessi.
+code: machine/setup/browser_login.py
 site: Tailscale, Sign in to Tailscale, Use this exit node, Open it in Tailscale, Test it, Sign in again, Stop using it, Sign it out of Tailscale too
 keywords: tailscale, exit node, home internet, ip address, cloudflare, linkedin
 order: 4
-translated: 9935ac3c09fa5c00
+translated: edc4c314a1a9e72f
 ---
-Alcuni siti, come LinkedIn, X e quelli dietro un controllo Cloudflare, rifiutano gli accessi da un browser nel cloud. La tua pagina di configurazione può far uscire il browser della tua Machine ospitata dalla tua connessione internet di casa, con Tailscale. È gratis, richiede circa 10 minuti e quasi tutto succede da solo.
+Alcuni siti, come LinkedIn, X e quelli che usano una verifica Cloudflare, rifiutano gli accessi da un browser nel cloud. Nella pagina di configurazione puoi far passare il browser della tua Machine ospitata dalla connessione Internet di casa con Tailscale. È gratis, richiede circa 10 minuti e quasi tutto avviene automaticamente.
 
-## Configurarlo
+## Configurazione
 
-1. Nella tua pagina di configurazione, al browser della tua Machine, scegli **Tailscale** e premi **Accedi a Tailscale**. Accedi, o crea lì un account gratuito.
-2. Installa Tailscale su un computer di casa che resta acceso e accedi lì con lo stesso account. Non un telefono: va in standby.
-3. Rendi quel computer un exit node. La pagina di configurazione mostra il menu per il suo sistema. Su Linux, esegui `sudo tailscale set --advertise-exit-node`.
-4. Premi **Aprilo in Tailscale** e consentilo: Machine settings, Edit route settings, Use as exit node, Save. Nello stesso menu, scegli Disable key expiry.
+1. Nella pagina di configurazione, sotto il browser della tua Machine, seleziona **Tailscale** e premi **Accedi a Tailscale**. Accedi o crea un account gratuito.
+2. Installa Tailscale su un computer di casa che resta sempre acceso e accedi con lo stesso account. Non usare un telefono: va in sospensione.
+3. Imposta quel computer come nodo di uscita. La pagina di configurazione mostra il menu del suo sistema. Su Linux, esegui `sudo tailscale set --advertise-exit-node`.
+4. Premi **Aprilo in Tailscale** e consenti l’operazione: **Impostazioni della Machine**, **Modifica impostazioni di instradamento**, **Usa come nodo di uscita**, **Salva**. Nello stesso menu, seleziona **Disattiva scadenza della chiave**.
 
-La pagina di configurazione spunta ogni passo da sola. Con un solo exit node, il tuo browser inizia subito a usarlo. Con più di uno, scegline uno e premi **Usa questo exit node**.
+La pagina di configurazione spunta automaticamente ogni passaggio. Se hai un solo nodo di uscita, il browser inizierà subito a usarlo. Se ne hai più di uno, scegline uno e premi **Usa questo nodo di uscita**.
 
-## Verificarlo
+## Verifica
 
-Premi **Provala**. La pagina mostra dove il web vede il tuo browser: la tua città e il tuo provider internet.
+Premi **Provala**. La pagina mostra da dove il web vede il tuo browser: la tua città e il tuo provider Internet.
 
 ## Quando il computer di casa è spento
 
-Il tuo browser esce allora direttamente dalla tua Machine, e torna a passare da casa appena il computer si riaccende. Disconnesso da Tailscale? Premi **Accedi di nuovo**. Tailscale disconnette i dispositivi dopo 6 mesi, a meno che la scadenza della chiave (key expiry) non sia disattivata. La pagina di configurazione mostra la data.
+Il browser si collega direttamente dalla tua Machine, poi torna a passare dalla rete di casa quando il computer si riaccende. Se hai disconnesso Tailscale, premi **Accedi di nuovo**. Tailscale disconnette i dispositivi dopo 6 mesi, a meno che la scadenza della chiave non sia disattivata. La pagina di configurazione mostra la data.
 
-## Smettere di usarlo
+## Interrompi l’uso
 
-Premi **Smetti di usarlo** per uscire di nuovo direttamente. **Disconnettilo anche da Tailscale** disconnette anche il browser della tua Machine da Tailscale. La console di amministrazione di Tailscale lo mostra poi come Expired, e lì puoi rimuoverlo.
+Premi **Smetti di usarla** per tornare a collegarti direttamente. **Disconnetti anche da Tailscale** disconnette da Tailscale anche il browser della tua Machine. La console di amministrazione di Tailscale lo mostrerà come Scaduto, e potrai rimuoverlo da lì.

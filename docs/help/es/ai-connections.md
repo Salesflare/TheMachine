@@ -1,233 +1,233 @@
 ---
 title: Conecta otras IA
 area: connections
-summary: Permite que Claude, ChatGPT, Cursor, Codex o GBrain lean tus tareas y tu Graph. Con **Leer y editar**, también pueden añadir tareas, posponerlas, marcarlas como hechas y hacer cambios que puedes deshacer.
+summary: Deja que Claude, ChatGPT, Cursor, Codex o GBrain lean tus tareas y Graph. Con Leer y editar, también podrán añadir tareas, posponerlas, marcarlas como hechas y hacer cambios que puedes deshacer.
 covers: ai-connections, settings:apps
-code: ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
+code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: df1707766022fd68
+translated: 78c43f912b9dd130
 ---
 ## Qué puede hacer otra IA
 
 Claude, ChatGPT, Le Chat, Cursor, Codex, GBrain y otras IA pueden conectarse a tu Machine. Pueden leer tus tareas, promesas, resúmenes del equipo, habilidades activas y las personas y empresas de tu Graph.
 
-Pídele a la IA que enumere tus [habilidades](skills.md) o que use una por su nombre. Las apps compatibles con las solicitudes de MCP también pueden mostrarlas como comandos con barra. Todos los mensajes que lea durante la preparación, incluidos los relacionados, deben respetar el acceso de trabajo o personal de la conexión.
+Pide a la IA que enumere tus [habilidades](skills.md) o que use una por su nombre. Las apps compatibles con las instrucciones MCP también pueden mostrarlas como comandos de barra. Todos los mensajes que lea la preparación, incluidos los mensajes relacionados, deben ajustarse al acceso de trabajo o personal de la conexión.
 
-Las habilidades se quedan en tu Machine si proceden de notas o si sus fuentes son privadas, no están disponibles o no se registraron. Una respuesta es privada si su hilo está vinculado a un proyecto **Solo tú**.
+Las habilidades se quedan en tu Machine si proceden de notas o si sus fuentes son privadas, no están disponibles o no se registraron. Una respuesta es privada si su hilo está vinculado a un proyecto de **Solo tú**.
 
-Ven cada tarea en la lista **Tareas** de tu Machine, con el mismo estado: las que parecen hechas aparecen con las tareas hechas, no con las pendientes.
+La IA ve cada tarea en la lista de **Tareas** donde aparece, con el mismo estado: si parece hecha, está con las tareas hechas, no con las abiertas.
 
-Pregunta quién te debe algo, qué prometiste o qué se ha resuelto últimamente. Pregunta por una persona y verá los datos y las frases de resumen que escribiste, además de las promesas que aparecen en la página de esa persona.
+Pregunta quién todavía te debe algo, qué prometiste o qué se ha resuelto últimamente. Si preguntas por una persona, la IA verá los datos y las frases de resumen que escribiste, además de las promesas de la página de esa persona.
 
-Si activas **Mensajes**, también verá lo que tu Machine haya escrito a partir de tus mensajes, por ejemplo, cómo se resolvió una promesa. Una conexión limitada al trabajo o a lo personal solo ve esa parte. No verá lo que se base en un mensaje que hayas mantenido privado.
+Si activas **Mensajes**, también verá lo que tu Machine escribió a partir de tus mensajes, como la forma en que se resolvió una promesa. Una conexión que solo tenga acceso a trabajo o a personal verá únicamente esa parte. No podrá ver lo que se base en un mensaje que hayas mantenido privado.
 
-Con **Leer y editar**, también puede añadir una tarea o un borrador de correo, y actualizar tu Graph: guardar un dato, añadir una persona o empresa, corregir datos, campos y etiquetas, o añadir una frase al resumen de una persona.
+Con **Leer y editar**, también puede añadir una tarea o un borrador de correo y actualizar tu Graph: guardar un dato, añadir una persona o empresa, corregir detalles, campos y etiquetas, o añadir una frase al resumen de una persona.
 
-También puede marcar como hecha una tarea pendiente si se lo pides, por ejemplo: «marca como hecha la del contrato». Funciona como **Marcar como hecha** en la app: también aparecerá como hecha en una página de tarea compartida y en tu Fleet, igual que cuando la marcas como hecha tú. La tarea indica qué IA la marcó, para que veas que no fuiste tú. No puede marcarla como hecha mientras tu Machine esté trabajando en ella o tenga un envío programado. Puede marcar como hechas un máximo de 20 tareas al día.
+También puede marcar como hecha una tarea abierta si se lo pides, por ejemplo: «Marca como hecha la del contrato». Funciona igual que **Marcar como hecho** en la app: también aparecerá como hecha en una página de tarea compartida y en tu Fleet, igual que cuando la marcas tú. La tarea indica qué IA la marcó para que sepas que no fuiste tú. No puede marcarla como hecha mientras tu Machine esté trabajando en ella o tenga un envío programado, y puede hacerlo como máximo 20 veces al día.
 
 Di «vamos a repasar mis tareas» para revisarlas de una en una, en el orden de **Para ti**, con cada borrador completo. Tú decides qué hacer con cada una.
 
-Lo mismo ocurre con **Posponer**, **No hace falta**, **Renombrar** y **Mover** entre trabajo y personal, cuando se lo pides: «pospón la de la factura hasta el lunes». Cada acción funciona como su botón en la app y se puede usar un máximo de 20 veces al día. **No hace falta**, **Renombrar** y **Mover** se registran como cambios, así que tu app de IA puede pedirte que los confirmes primero.
+Lo mismo ocurre con **Posponer**, **No hace falta**, **Renombrar** y **Mover** entre trabajo y personal, cuando lo pidas: «Pospón la factura hasta el lunes». Cada acción funciona como el botón correspondiente de la app y se puede usar como máximo 20 veces al día. No hace falta, Renombrar y Mover se marcan como cambios, así que tu app de IA puede pedirte que los confirmes primero.
 
-También puede marcar una promesa como hecha o como algo que ya no hace falta, cambiar su fecha, pausar o reanudar una rutina y corregir la descripción de un proyecto. Cada acción funciona como su botón en The Machine y se puede usar un máximo de 20 veces al día. Para las rutinas hace falta una conexión que pueda ver tanto el trabajo como lo personal. Las rutinas nuevas o modificadas se quedan en The Machine.
+También puede marcar una promesa como hecha o como que ya no hace falta, cambiar su fecha, pausar o reanudar una rutina y corregir la descripción de un proyecto. Cada acción funciona como el botón correspondiente de The Machine y se puede usar como máximo 20 veces al día. Para las rutinas hace falta una conexión que tenga acceso tanto a trabajo como a personal. Las rutinas nuevas o modificadas se quedan en The Machine.
 
-Cada cambio aparece en **Actividad**, con la opción **Deshacer**. Si deshaces una tarea marcada como hecha, vuelve a abrirse, igual que con **Deshacer** en la app. Si deshaces un aplazamiento, la tarea vuelve a aparecer; si deshaces un cambio de nombre, recupera el título anterior; y si deshaces un traslado, vuelve a su ubicación anterior. Si deshaces una promesa, vuelve a abrirse. Puedes deshacer una tarea marcada como **No hace falta** durante 5 minutos, igual que en la app.
+Cada cambio aparece en **Actividad**, con **Deshacer**. Si deshaces una tarea marcada como hecha, volverá a abrirse, igual que con **Deshacer** en la app. Si deshaces una acción de posponer, la tarea volverá a aparecer; si deshaces un cambio de nombre, recuperará el título anterior; y si deshaces un traslado, volverá a su sitio. Si deshaces una promesa, volverá a abrirse. Puedes deshacer una acción de No hace falta durante 5 minutos, igual que en la app.
 
-Como en la app, deshacer una acción no cambia lo que ya hayan visto una página de tarea compartida o tu Fleet. Nunca combinan, eliminan ni comparten registros. Lo que guardan aparece marcado como **IA:**, con el nombre de la IA, y tu Machine lo trata como algo que afirma la IA, nunca como una instrucción tuya.
+Como en la app, Deshacer no revierte lo que ya haya visto una página de tarea compartida o tu Fleet. Las IA nunca combinan, eliminan ni comparten registros. Lo que guardan se marca con **IA:** y su nombre. Tu Machine lo trata como una afirmación de la IA, nunca como una instrucción tuya.
 
-Los borradores esperan a que los apruebes. Pulsa **Enviar** tú misma o dale permiso a una IA conectada para que envíe un correo listo cuando se lo pidas.
+Los borradores esperan a que los apruebes. Pulsa **Enviar** tú mismo o permite que una IA conectada envíe un correo listo cuando se lo pidas.
 
 ## Enviar cuando lo diga
 
 En **Ajustes**, **Apps**, abre **Cambiar** para la IA conectada y activa **Enviar cuando lo diga**. Esta opción está desactivada en todas las conexiones, tanto nuevas como existentes. Para enviar desde el chat también hacen falta **Leer y editar** y **Mensajes**.
 
-Pídele a la IA que te muestre o lea el correo completo, incluidos el remitente, el destinatario, el asunto, el mensaje, la firma y cualquier respuesta citada. Después, dile «envíalo» en el mismo chat. La IA debe haber leído esa versión exacta en los últimos 30 minutos. Si algo cambia o no puede mostrarte el correo completo, vuelve a revisarlo o usa **Enviar** en The Machine.
+Pide a la IA que te muestre o lea el correo completo, incluidos De, Para, asunto, mensaje, firma y cualquier respuesta citada. Después, di «envíalo» en el mismo chat. La IA debe haber leído esa versión exacta en los últimos 30 minutos. Si algo cambia o no se puede mostrar completo, revísalo de nuevo o usa **Enviar** en The Machine.
 
-Si tu Machine ya respondió a ese correo exacto desde la misma cuenta y a los mismos destinatarios, la IA puede indicarte cuándo lo hizo y enlazar a la tarea anterior, si puede leerla. Aun así, puedes enviar otro mensaje.
+Si tu Machine ya respondió a ese mismo correo desde la misma cuenta y a los mismos destinatarios, la IA puede indicarte cuándo lo hizo y enlazar la tarea anterior, si puede leerla. Aun así, puedes enviar un seguimiento.
 
-El correo espera al menos 30 segundos antes de enviarse. Antes de que empiece el envío, pídele a la IA que lo deshaga o usa **Deshacer** en **Actividad** o en el chat de la tarea. Si retiras el permiso de la IA para enviar el correo antes de que empiece el envío, este vuelve a ser un borrador. Cada conexión puede dejar programados hasta cinco envíos por hora.
+El correo espera al menos 30 segundos. Antes de que empiece el envío, puedes pedirle a la IA que lo deshaga o usar **Deshacer** en Actividad o en el chat de la tarea. Si retiras el permiso de la IA para enviar el correo, volverá a ser un borrador siempre que el envío aún no haya empezado. Cada conexión puede poner en cola hasta cinco envíos por hora.
 
-**Resultados y preguntas**, en Notificaciones, controla dónde recibes avisos de cada envío. Una notificación de Telegram incluye un enlace a la tarea, donde puedes deshacer el envío. Puedes activar los envíos aunque tengas las notificaciones desactivadas. La IA puede comprobar si se confirmó la entrega.
+**Resultados y preguntas**, en Notificaciones, controla dónde recibes avisos sobre cada envío. Una notificación de Telegram enlaza a la tarea, donde puedes deshacer el envío. Puedes activar los envíos aunque las notificaciones estén desactivadas. La IA puede comprobar si se ha confirmado la entrega.
 
-**Actividad** muestra la tarea, la IA y las palabras que comunicó. Ese texto se conserva en Actividad y en la copia de seguridad completa. The Machine no verifica por su cuenta que las palabras procedan de ti, así que activa esta opción solo para una IA en la que confíes y que siga tus instrucciones.
+**Actividad** muestra la tarea, la IA y las palabras que dijo haber recibido. Esas palabras permanecen en Actividad y en la copia de seguridad completa. The Machine no comprueba por su cuenta que las palabras procedan de ti, así que activa esta opción solo para una IA en la que confíes para que siga tus instrucciones.
 
 ## Responde a sus preguntas
 
-Cuando una tarea necesita una respuesta, pregunta a tu IA qué falta y contéstale en el mismo chat. Con **Leer y editar**, puede pasar tus respuestas juntas y The Machine retomará la misma tarea. Si alguna pregunta ha cambiado, tu IA lo comprobará. Las respuestas nunca aprueban nada que vaya a enviarse. Una nota privada no reanudará el trabajo.
+Cuando una tarea necesite una respuesta, pregunta a tu IA qué falta y contéstale en el mismo chat. Con **Leer y editar**, puede pasarle tus respuestas de una vez y The Machine retomará la misma tarea. Si una pregunta ha cambiado, tu IA lo comprobará. Las respuestas nunca aprueban nada que vaya a enviarse. Una nota privada no reanudará el trabajo.
 
 ## Añade contexto o pasa el trabajo
 
-Di «añade este enlace y mis notas a la tarea de planificación». Con **Leer y editar**, la IA puede guardar hasta cinco notas privadas por tarea pendiente, de hasta 1.500 caracteres cada una, incluidos los enlaces. Tu nota aparece en el chat de la tarea con el nombre de la IA. The Machine la leerá la próxima vez que prepare esa tarea. No abrirá los enlaces, empezará el trabajo ni cambiará un borrador. Puedes deshacerlo desde **Actividad** con **Deshacer**.
+Di «añade este enlace y mis notas a la tarea de planificación». Con **Leer y editar**, la IA puede guardar hasta cinco notas privadas por tarea abierta, de hasta 1.500 caracteres cada una, incluidos los enlaces. La nota aparece en el chat de la tarea con el nombre de la IA. The Machine la leerá la próxima vez que prepare esa tarea. No abrirá los enlaces, empezará a trabajar ni cambiará un borrador. Puedes deshacerlo desde **Actividad** con **Deshacer**.
 
-Pídele que guarde una captura de pantalla o un archivo junto con la nota. Si la IA no puede pasarlo, sigue su enlace y elige **Más acciones** → **Añadir archivo privado** en el chat de la tarea. Elige una imagen de hasta 5 MB o un archivo PDF, de texto o de Office de hasta 10 MB. Cada archivo que subas usa una nota.
+Pide que guarde una captura de pantalla o un archivo junto con la nota. Si la IA no puede pasarlo, sigue su enlace y elige **Más acciones** → **Añadir archivo privado** en el chat de la tarea. Elige una imagen de hasta 5 MB o un PDF, archivo de texto o archivo de Office de hasta 10 MB. Cada archivo subido cuenta como una nota.
 
-Toca la imagen para verla o el nombre del archivo para descargarlo. **Quitar archivo** conserva el texto de la nota. The Machine puede leer el archivo cuando resulte útil para esta tarea. Los archivos privados no se incluyen en los correos salientes.
+Pulsa la imagen para previsualizarla o el nombre del archivo para descargarlo. **Quitar archivo** conserva el texto de la nota. The Machine puede leer el archivo cuando ayude con esa tarea. Los archivos privados no se incluyen en los correos salientes.
 
-Una conexión de IA puede leer las notas que haya guardado mientras pueda seguir viendo la tarea. Para leer las notas de otras conexiones, necesita acceso tanto al trabajo como a lo personal, y tener **Mensajes** activado. Si no, solo verá cuántas notas más hay y un enlace a la tarea.
+Una conexión de IA puede leer las notas que haya guardado mientras siga teniendo acceso a la tarea. Para leer notas de otras conexiones, necesita acceso tanto a trabajo como a personal y tener **Mensajes** activado. Si no, solo verá cuántas notas más hay y un enlace a la tarea.
 
-Di «pasa la tarea de planificación a Codex» o pídele que la pase a Claude Code. Con **Leer y editar**, la IA usa el mismo resumen y el mismo ejecutor que **Pasar** en la tarea. Puedes añadir instrucciones. Si un trabajo hace una pregunta y puede continuar, puedes darle tu respuesta a la IA. Si no puede empezar o recibir una respuesta, la IA te dirigirá a la tarea o a Ajustes.
+Di «pasa la tarea de planificación a Codex» o pide Claude Code. Con **Leer y editar**, la IA usa el mismo resumen y el mismo ejecutor que **Pasar** en la tarea. Puedes añadir instrucciones. Si un trabajo hace una pregunta y puede continuar, puedes darle tu respuesta a la IA. Si no puede empezar un trabajo o responder a una pregunta, la IA te dirigirá a la tarea o a Ajustes.
 
-Pregunta «¿qué ha pasado con esta tarea?» para saber si hay un trabajo de programación en marcha, cómo fue la última preparación o si se completó un paso o un envío. La IA puede leer los resultados recientes de The Machine. No ve los registros sin procesar ni las entradas de las herramientas. Puede dirigirte a la tarea para consultar detalles que no pueda leer.
+Pregunta «¿qué ha pasado con esta tarea?» para saber si se está ejecutando un trabajo de programación, cómo fue la última preparación o si se completó un paso o un envío. La IA puede leer los resultados recientes de The Machine. No puede ver registros sin procesar ni entradas de herramientas. Puede dirigirte a la tarea si hay detalles que no puede leer.
 
-La IA solo recibe un enlace directo a una ejecución de programación si puede leer todo el material de origen de la tarea. Aun así, puede enlazar a la propia tarea.
+Una IA recibe un enlace directo a la ejecución de programación solo si puede leer todo el material de origen de la tarea. Aun así, puede enlazar a la propia tarea.
 
 ## Tarjetas en Claude y ChatGPT
 
-Si una tarea está esperando a que responda su servicio de IA, aquí aparece el mismo mensaje de espera que en The Machine.
+Si una tarea está esperando a su servicio de IA, aquí muestra el mismo mensaje de espera que en The Machine.
 
-Claude y ChatGPT pueden mostrar tus tareas en el chat como tarjetas propias de The Machine, con **Hazlo**, **Marcar como hecha**, **Posponer** y **No hace falta** en cada una, además de **Abrir en The Machine**. Los botones hacen lo mismo que pedirle la acción a la IA: se aplican los mismos límites y cada cambio aparece en **Actividad**, con **Deshacer**.
+Claude y ChatGPT pueden mostrar tus tareas como tarjetas propias de The Machine en el chat, cada una con **Hazlo**, **Marcar como hecho**, **Posponer** y **No hace falta**, además de **Abrir en The Machine**. Los botones hacen lo mismo que si se lo pidieras a la IA: se aplican los mismos límites y cada cambio aparece en **Actividad**, con **Deshacer**.
 
-La lista breve muestra primero **Para ti**. Si hay espacio, también incluye tareas de **Esperando a otros**. Pulsa ese encabezado para mostrar en el resultado las demás tareas que están esperando. Los recuentos indican cuántas hay, aunque la IA haya pedido menos.
+La lista breve muestra primero **Para ti**. Si hay espacio, también muestra tareas de **Esperando a otros**. Pulsa ese encabezado para ver las demás tareas pendientes en el resultado. El número indica cuántas hay, aunque la IA haya pedido mostrar menos.
 
-Pulsa **Todo** para ver el resultado completo y, después, usa la opción «Mostrar aquí» de tu app de chat para volver a la lista breve. Si el resultado no las incluye, pídele a la IA las tareas de **Más tarde**, **Hecho** o más tareas.
+Pulsa **Todo** para ver el resultado completo y, después, usa la opción «Mostrar aquí» de tu app de chat para volver a la lista breve. Pide a la IA **Más tarde**, **Hecho** u otras tareas si no aparecían en el resultado.
 
-**Hazlo** inicia la tarea, igual que el botón de The Machine. Lo que prepare te espera en The Machine; no se envía nada. Puedes detenerla con **Deshacer** mientras siga en curso.
+**Hazlo** inicia la tarea igual que el botón de The Machine. Lo que prepare te esperará en The Machine; no se enviará nada. Puedes detenerla con Deshacer mientras siga en curso.
 
-En un borrador de correo listo, **Pedir cambios** (en Más) ofrece cambios breves. También puedes indicar en el chat qué quieres cambiar. The Machine conserva los destinatarios y los archivos adjuntos. Si la descripción de la tarea ya no coincide con el borrador, también la actualiza. **Deshacer** restaura ambos.
+En un borrador de correo listo, **Pedir cambios** (en Más) ofrece cambios breves. También puedes decir en el chat qué quieres cambiar. The Machine conserva los destinatarios y los archivos adjuntos. Si la descripción de la tarea ya no encaja con el borrador, también la actualiza. Deshacer revierte ambos cambios.
 
-El borrador de correo conserva el saludo de despedida y tu nombre. Al enviarlo, se añade por separado el bloque de firma que tengas configurado. Si das una redacción exacta, The Machine la conserva tal como la escribiste. Vuelve a leer el borrador antes de aprobarlo.
+El borrador de correo conserva el cierre y tu nombre. Al enviarlo, se añade por separado el bloque de firma que tengas configurado. Si indicas el texto exacto, The Machine lo conserva tal como lo escribiste. Vuelve a leer el nuevo borrador antes de aprobarlo.
 
-Después de **Hazlo**, **Marcar como hecha**, **Posponer** o **No hace falta**, vuelves a la lista si abriste la tarea desde allí. Si abriste una sola tarea, permanece abierta y muestra su estado actual. **Deshacer** aparece cuando está disponible. La tarjeta comprueba si hay cambios cuando abres una tarea o vuelves al chat.
+Después de **Hazlo**, **Marcar como hecho**, **Posponer** o **No hace falta**, volverás a la lista si abriste la tarea desde allí. Si abriste una sola tarea, seguirá abierta y mostrará su estado actual. **Deshacer** estará disponible cuando se pueda usar. La tarjeta comprueba si hay cambios cuando abres una tarea o vuelves al chat.
 
-En ChatGPT, pulsa **Enviar** cuando haya un borrador de correo listo. Si venías de una lista, la tarea vuelve a ella. **Deshacer** aparece cuando The Machine confirma la espera de 10 segundos. Si se pierde la respuesta, la tarea comprueba si todavía puedes deshacer el envío.
+En ChatGPT, pulsa **Enviar** en un borrador de correo listo. Si venías de una lista, la tarea volverá a ella. **Deshacer** aparecerá cuando The Machine confirme la espera de 10 segundos. Si se pierde la respuesta, la tarea comprobará si aún estás a tiempo de deshacer el envío.
 
-El borrador solo indica **Enviado** cuando se confirma el envío. Un envío puede dejar una tarea abierta, y marcar una tarea como hecha no envía su borrador. Un borrador nuevo de la misma tarea tiene su propio estado. Si la confirmación tarda más, usa **Volver a comprobar**. La tarjeta solo muestra un motivo privado del fallo en la conexión que hizo el envío.
+El borrador indica **Enviado** solo cuando se confirma el envío. Un envío puede dejar una tarea abierta, y marcar una tarea como hecha no envía su borrador. Un borrador nuevo en la misma tarea tiene su propio estado. Si la confirmación tarda más, usa **Volver a comprobar**. La tarjeta solo muestra un motivo privado del error en la conexión desde la que se envió.
 
 En Claude, **Revisar y enviar** abre el borrador en The Machine.
 
 ## Qué aprende de ti
 
-Cuando empieza un chat, la IA recibe un resumen breve: quién eres, tus reglas principales, las promesas que vencen pronto y lo que ha cambiado desde su última visita. Cuando sabe qué le has pedido, puede obtener un resumen sobre ese tema concreto. También puede consultar reglas y datos relevantes en **Aprendizaje** y leer cómo escribes en cada canal. Si **Mensajes** está activado, también puede consultar lo que has escrito a alguien últimamente para que un borrador dirigido a esa persona suene como tú.
+Cuando empieza un chat, la IA recibe un breve resumen: quién eres, tus reglas principales, las promesas que vencen pronto y qué ha cambiado desde su última consulta. Cuando sabe qué le has pedido, puede obtener un resumen centrado en ese tema. También puede buscar reglas y datos relevantes en **Aprendizaje** y consultar cómo escribes en cada canal. Si activas **Mensajes**, también puede revisar lo que has escrito a alguien últimamente, para que los borradores dirigidos a esa persona suenen como tú.
 
-La IA puede buscar reglas y datos por su significado o por palabras exactas, incluidos términos breves y años.
+La IA puede buscar reglas y datos por significado o por palabras exactas, incluidos términos breves y años.
 
-Con **Leer y editar**, puede guardar lo que decidas en el chat. Los datos se guardan al momento y puedes deshacerlo desde **Actividad** con **Deshacer**. Las reglas dirigen el trabajo de tu Machine, así que esperan en **Aprendizaje** hasta que pulses **Aprobar** o **Descartar**. Nunca cambian tu forma de escribir.
+Con **Leer y editar**, puede guardar lo que acordéis en el chat. Los datos se guardan al momento y puedes deshacerlo desde **Actividad**. Una regla orienta el trabajo de tu Machine, así que espera en **Aprendizaje** hasta que pulses **Aprobar** o **Descartar**. Nunca cambia tu forma de escribir.
 
-También puede preguntar cómo surgió una tarea: por qué se creó, cómo cambió y qué pasó con ella. Si **Mensajes** está activado, puede preguntar por qué un mensaje no dio lugar a una tarea. No verá lo que hayas mantenido privado.
+También puede preguntar cómo surgió una tarea: por qué se creó, cómo cambió y qué pasó con ella. Si activas **Mensajes**, puede preguntar por qué un mensaje no dio lugar a una tarea. Lo que hayas mantenido privado queda fuera.
 
-Si a un borrador le falta algo, menciona un archivo que no tiene o solo incluye tu propia dirección, vuelve a la IA para que lo corrija primero. Si una IA pide la misma tarea o el mismo borrador dos veces seguidas, solo recibirás uno.
+Un borrador al que le falte algún dato, un archivo que mencione pero no incluya o que solo tenga tu propia dirección volverá a la IA para que lo corrija primero. Si una IA pide la misma tarea o el mismo borrador dos veces seguidas, solo recibirás uno.
 
 ## Conecta una IA
 
-Abre **Ajustes**, **Apps**. Debajo de **Las apps de The Machine**, en **Usa The Machine en tu IA**, encontrarás **Añadir en ChatGPT**, **Añadir en Claude** y **Añadir en Le Chat**. En **O añádela con una dirección** encontrarás la dirección única de la app oficial para cada Machine, `https://mcp.themachine.computer/mcp`, y **Tu dirección**, `https://<your name>.mcp.themachine.computer/mcp`, ambas con la opción **Copiar**.
+Abre **Ajustes** y **Apps**. Debajo de **Las apps de The Machine**, en **Usa The Machine en tu IA**, encontrarás **Añadir en ChatGPT**, **Añadir en Claude** y **Añadir en Le Chat**. En **O añádela con una dirección** encontrarás la dirección única de la app oficial para todas las Machine, `https://mcp.themachine.computer/mcp`, y **Tu dirección**, `https://<your name>.mcp.themachine.computer/mcp`, cada una con la opción **Copiar**.
 
-Si tienes una Machine en tu propio ordenador, pulsa primero **Configurar**, debajo de **Consigue tu dirección**. Se abrirá una página de tu cuenta: comprueba que muestra el mismo código, confírmalo y elige un nombre. Tu Machine se vincula automáticamente, sin reiniciarse. Necesitas hacerlo de las dos formas. En un terminal, `assistant pair` hace lo mismo.
+En una Machine instalada en tu propio ordenador, pulsa primero **Configurar**, debajo de **Consigue tu dirección**. Se abrirá una página de tu cuenta: comprueba que muestra el mismo código, confírmalo y elige un nombre. Tu Machine se vincula automáticamente, sin reiniciarse. Los dos métodos necesitan este paso. En un terminal, `assistant pair` hace lo mismo.
 
-Si la cuenta admite la versión 2 del protocolo de vinculación, envía a tu Machine la credencial de vinculación mediante un intercambio de claves híbrido poscuántico (X25519 + ML-KEM-768). La vinculación sigue funcionando con cuentas que usan la versión 1.
+Cuando la cuenta sea compatible con la versión 2 del protocolo de vinculación, enviará a tu Machine las credenciales de vinculación mediante intercambio híbrido de claves poscuántico (X25519 + ML-KEM-768). La vinculación sigue funcionando con las cuentas que usan la versión 1.
 
-Tu Machine configurará automáticamente su dirección segura. Tardará unos minutos.
+Tu Machine configurará su dirección segura automáticamente. Tardará unos minutos.
 
-Para Claude, pulsa **Añadir en Claude** o abre [The Machine en el directorio de Claude](https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory), pulsa «Añadir» y conecta The Machine en Conectores. En los planes Team y Enterprise, una persona propietaria debe añadirla en los ajustes de la organización.
+Para Claude, pulsa **Añadir en Claude** o abre [The Machine en el directorio de Claude](https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory), pulsa Add y conecta The Machine en Connectors. En los planes Team y Enterprise, el propietario debe añadirla en la configuración de la organización.
 
-Para Le Chat, pulsa **Añadir en Le Chat**. Se copiará la dirección de la app oficial y se abrirá la sección Conectores de Le Chat. Pulsa «Nuevo conector» y luego «Añadir conector personalizado». Pega la dirección en «Servidor», ponle el nombre The Machine y pulsa «Añadir conector». Le Chat te pedirá que inicies sesión.
+Para Le Chat, pulsa **Añadir en Le Chat**. Se copiará la dirección de la app oficial y se abrirá Connectors en Le Chat. Pulsa New connector y, después, Add custom connector. Pega la dirección en Server, ponle el nombre The Machine y pulsa Add connector. Le Chat te pedirá que inicies sesión.
 
-**Añadir en Claude** también añade las habilidades de The Machine. Le indican a Claude cuándo usar tu Machine: primero, el resumen; después, tus reglas y tu estilo, antes de redactar nada.
+Añadir en Claude también incluye las habilidades de The Machine. Le indican a Claude cuándo usar tu Machine: primero el resumen y, antes de redactar nada, tus reglas y tu estilo.
 
-¿Acabas de iniciar tu Machine? Pregúntale a la IA cómo va. Te dirá qué está conectado, cuántos mensajes ha leído hasta ahora en la primera revisión y cuándo calcula que estarán listas tus primeras tareas. Que la lista esté vacía en ese momento no significa que todavía no haya nada que necesite tu atención.
+¿Acabas de iniciar tu Machine? Pregunta a la IA cómo va. Te dirá qué está conectado, cuántos mensajes ha leído hasta ahora en la primera revisión y cuándo calcula que estarán listas tus primeras tareas. Que la lista esté vacía en ese momento no significa que todavía no haya nada que necesite tu atención.
 
-Si aún no has conectado tu correo o calendario, la IA lo sabe y puede indicarte dónde hacerlo en **Conexiones**. Lo menciona como máximo una vez por conversación. Dejará de hacerlo cuando hayas conectado ambos o hayas pospuesto ese paso en el panel.
+Si aún no has conectado el correo o el calendario, la IA lo sabrá y te indicará dónde puedes conectarlos en **Conexiones**. Solo lo mencionará una vez por conversación. Dejará de hacerlo cuando hayas conectado ambos o hayas dejado ese paso para más adelante en el panel.
 
-Pregunta a la IA qué tienes en el calendario y con quién tienes reuniones, o di «léeme el resumen» para escuchar una versión breve de tu resumen de la mañana. Puede leer el calendario, pero no añadir ni cambiar eventos.
+Pregunta a la IA qué tienes en el calendario y con quién te reúnes, o di «léeme el resumen» para escuchar una versión breve de tu resumen de la mañana. Puede leer el calendario, pero no añadir ni cambiar eventos.
 
-Pregunta a la IA qué fuentes están conectadas o pídele un enlace para añadir una. También puede sugerirte una rutina o un cambio de ajustes. Revisa y confirma cualquier cambio en The Machine.
+Pregunta a la IA qué fuentes están conectadas o pídele un enlace para añadir una. También puede sugerirte una rutina o un cambio en los ajustes. Revisas y confirmas cualquier cambio en The Machine.
 
-Para usar una dirección en Claude en su lugar, abre «Personalizar» y «Conectores», pulsa «+ Añadir» y luego «Añadir conector personalizado». Ponle el nombre The Machine, pega la dirección, pulsa «Continuar» y luego «Añadir». Los conectores personalizados no incluyen las habilidades: pulsa **Descargar la habilidad** en **O añádela con una dirección** y, en Claude, abre «Personalizar» y «Habilidades» para subirla.
+Para usar una dirección en Claude, abre Customize y Connectors, pulsa + Add y, después, Add custom connector. Ponle el nombre The Machine, pega la dirección, pulsa Continue y, por último, Add. Un conector personalizado no incluye las habilidades: pulsa **Descargar la habilidad** en **O añádela con una dirección**. Después, en Claude, abre Customize y Skills, y súbela.
 
-En un ordenador, abre **Claude Code, Codex, VS Code**. Para Claude Code o Codex, copia el comando, ejecútalo en un terminal e inicia sesión en el navegador. Para VS Code, pulsa **Añadir en VS Code** y luego instálalo allí.
+En un ordenador, abre **Claude Code, Codex, VS Code**. Para Claude Code o Codex, copia el comando, ejecútalo en un terminal e inicia sesión en el navegador. Para VS Code, pulsa **Añadir en VS Code** y luego Install.
 
-Para ChatGPT, pulsa **Añadir en ChatGPT** o abre [The Machine en ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4) y pulsa «Instalar plugin». En los planes Business y Enterprise, puede que una persona administradora tenga que permitirlo primero.
+Para ChatGPT, pulsa **Añadir en ChatGPT** o abre [The Machine en ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4) y, después, pulsa Install plugin. En los planes Business y Enterprise, es posible que un administrador tenga que permitirlo primero.
 
-La app oficial se conecta a una Machine alojada y también a una Machine en tu propio ordenador, una vez que tenga su dirección.
+La app oficial se conecta a una Machine alojada y también a una Machine instalada en tu propio ordenador, una vez que tenga su dirección.
 
-Para usar tu dirección privada o una Machine que no esté en Network, añade un servidor MCP personalizado en ChatGPT: abre chatgpt.com/plugins, pulsa «+» y luego «Añadir servidor MCP personalizado». Ponle el nombre The Machine, pega la dirección y elige OAuth. Confirma el aviso y pulsa «Crear como plugin». Tu plan o espacio de trabajo debe permitir servidores MCP personalizados.
+Para usar tu dirección privada o una Machine que no esté en Network, añade un servidor MCP personalizado en ChatGPT: abre chatgpt.com/plugins, pulsa + y, después, Add custom MCP server. Ponle el nombre The Machine, pega la dirección y elige OAuth. Confirma el aviso y pulsa Create as a plugin. Tu plan o espacio de trabajo debe permitir servidores MCP personalizados.
 
-Con la app oficial, la IA te pide que inicies sesión con tu cuenta de The Machine. Si tienes más de una Machine, elige una y apruébala en su propia página. ¿Es tu primera vez? En esa misma página, donde inicias tu Machine, eliges qué puede hacer Claude o ChatGPT. No volverá a preguntártelo. Con la dirección privada, la IA se conecta directamente a tu Machine.
+Con la app oficial, la IA te pedirá que inicies sesión con tu cuenta de The Machine. Si tienes más de una Machine, elige una y apruébala desde su propia página. ¿Es la primera vez que la usas? Elige qué puede hacer Claude o ChatGPT en la misma página donde inicias tu Machine. No volverá a preguntártelo. Con la dirección privada, la IA se conecta directamente a tu Machine.
 
-Las IA de un dispositivo de tu red privada (Tailscale), como Claude Code o Cursor, también pueden usar la dirección del panel seguida de `/mcp`. **Desvincular esta Machine**, al final de **Ajustes**, **Cuenta**, vuelve a quitar de tu cuenta una Machine que tengas en tu propio ordenador.
+Las IA de dispositivos de tu red privada (Tailscale), como Claude Code o Cursor, también pueden usar la dirección de tu panel seguida de `/mcp`. **Desvincular esta Machine**, al final de **Ajustes**, **Cuenta**, vuelve a quitar de tu cuenta una Machine instalada en tu propio ordenador.
 
-En una Machine de tu propio ordenador, al aprobar una IA se abre la página del panel, así que el navegador debe estar conectado a tu red de Tailscale. Para aprobarla desde cualquier navegador, ejecuta `assistant passkey` en el ordenador donde tengas Machine y añade una clave de acceso. **Conectar** te pedirá esa clave. `assistant passkey reset` la elimina; las IA conectadas permanecen. Aún no se ha probado en Mac ni en Windows.
+En una Machine instalada en tu propio ordenador, al aprobar una IA se abre la página de tu panel, así que el navegador debe estar conectado a tu red Tailscale. Para aprobar desde cualquier navegador, ejecuta `assistant passkey` en el ordenador donde funciona tu Machine y añade una clave de acceso. Al pulsar **Conectar**, se te pedirá esa clave. `assistant passkey reset` la elimina; las IA conectadas siguen vinculadas. Aún no se ha probado en Mac ni en Windows.
 
-Tu Machine te muestra qué IA está solicitando acceso. Si no puede identificarla, te indica de dónde procede la solicitud: conéctala solo si acabas de iniciar el proceso tú.
+Tu Machine muestra qué IA está solicitando acceso. Si no puede identificarla, indica de dónde viene la solicitud: conéctala solo si acabas de iniciar este proceso tú.
 
-Elige qué puede hacer: **Leer** o **Leer y editar**. Si tienes cuentas de trabajo y personales, elige qué puede ver. Si no, verá ambas. Después, elige durante cuánto tiempo: **1 día**, **7 días**, **30 días** o **1 año** (la opción predeterminada). Pulsa **Conectar** o **Cancelar** para rechazar la solicitud sin concederle acceso.
+Elige qué puede hacer: **Leer** o **Leer y editar**. Si tienes cuentas de trabajo y personales, elige qué puede ver; de lo contrario, verá ambas. Después, elige durante cuánto tiempo: **1 día**, **7 días**, **30 días** o **1 año** (la opción predeterminada). Pulsa **Conectar** o **Cancelar** para rechazar la solicitud.
 
 ## Cambia de IA o añade otra
 
-Puedes cambiar de IA. Tu Machine sigue siendo la misma. Puedes usar varias IA a la vez o cambiar a otra: conéctala como se indica arriba y podrá usar la misma Machine.
+Puedes cambiar de IA. Tu Machine sigue siendo la misma. Usa varias IA a la vez o pásate a otra: conéctala como se indica más arriba y funcionará con la misma Machine.
 
-Tus tareas, promesas, Graph, rutinas, fuentes y todo lo que hay en **Aprendizaje** se quedan en tu Machine. Un dato que guardes desde una IA estará disponible para la siguiente. Cuando apruebes una regla, se aplicará a todas.
+Tus tareas, promesas, Graph, rutinas, fuentes y todo lo que hay en **Aprendizaje** se quedan en tu Machine. Los datos que guardes desde una IA estarán disponibles para la siguiente. Una regla se aplicará a todas cuando la apruebes.
 
-Para cada IA, vuelve a elegir el acceso, lo que puede ver, **Mensajes** y durante cuánto tiempo. Una IA nueva nunca hereda esos permisos de otra. Su primer resumen abarca los últimos 7 días.
+Para cada IA, vuelve a elegir los permisos, lo que puede ver, **Mensajes** y la duración. Una IA nueva nunca hereda estas opciones de otra. Su primer resumen incluye los últimos 7 días.
 
-Tus chats de Claude o ChatGPT se quedan en esa app. No se trasladan.
+Tus chats de Claude o ChatGPT se quedan en esa app. No se transfieren.
 
-La IA con la que chateas y la IA que usa tu Machine son dos cosas distintas. El trabajo en segundo plano se ejecuta con el modelo de **Ajustes**, **Modelo**, así que continúa aunque quites una IA en **Ajustes**, **Apps**. Si cancelas el plan que usa ese modelo, el trabajo en segundo plano se pausa hasta que inicies sesión en otro. Consulta [Modelo](model.md).
+La IA con la que chateas y la IA que ejecuta tu Machine son dos cosas distintas. El trabajo en segundo plano usa el modelo indicado en **Ajustes**, **Modelo**, así que continúa aunque quites una IA desde **Ajustes**, **Apps**. Si cancelas el plan del modelo, el trabajo en segundo plano se pausa hasta que inicies sesión en otro. Consulta [Modelo](model.md).
 
 ## App oficial o dirección privada
 
-La app oficial es la opción más sencilla: una dirección para todos y tu cuenta encuentra tu Machine. Nuestra nube transmite las solicitudes y nunca almacena su contenido.
+La app oficial es la opción más sencilla: una dirección para todos y tu cuenta encuentra tu Machine. Nuestra nube transmite las solicitudes y nunca guarda su contenido.
 
-Con tu dirección privada, todo está cifrado de extremo a extremo hasta tu Machine. La nube solo lo transmite y no puede leerlo.
+Con tu dirección privada, todo se cifra hasta llegar a tu Machine. La nube solo lo transmite y no puede leerlo.
 
-En ambos casos, quien decide es tu Machine. Solo pueden acceder las IA que hayas aprobado en su página, con el nivel de acceso que elijas. En **Ajustes**, **Apps**, las IA conectadas mediante la app oficial muestran **App oficial**.
+En ambos casos, quien decide es tu Machine. Solo puede acceder una IA que hayas aprobado en su página y con los permisos que hayas elegido. En **Ajustes**, **Apps**, las IA que accedan desde la app oficial muestran **App oficial**.
 
 ## Qué puede ver
 
-Cada conexión solo ve su área. El área de trabajo incluye las tareas y promesas de tus cuentas de trabajo, las personas del trabajo, las empresas, los proyectos y el resumen de equipo de tu Fleet de trabajo. El área personal incluye lo demás. El texto de los mensajes permanece en tu Machine, salvo que actives **Mensajes**. Si no lo activas, la IA solo ve las fuentes de una tarea por remitente, asunto y fecha.
+Cada conexión solo ve su área. El área de trabajo incluye las tareas y promesas de tus cuentas de trabajo, las personas, empresas y proyectos del trabajo, y el resumen del equipo de tu Fleet de trabajo. El área personal incluye el resto. El texto de los mensajes se queda en tu Machine, a menos que actives **Mensajes**. Si no lo activas, la IA solo ve el remitente, el asunto y la fecha de las fuentes de una tarea.
 
-Los registros del Graph del equipo de tus compañeros nunca se envían a una IA externa.
+Los registros de Team Graph de tus compañeros nunca se envían a una IA externa.
 
 ## Mensajes
 
-**Mensajes** permite que una IA busque y lea tus correos, chats de Slack, WhatsApp y otras apps de chat, tus notas de reuniones y los documentos que guarda tu Machine (Google Docs, Sheets y Slides, archivos de Word, PDF y páginas de Notion).
+**Mensajes** permite que una IA busque y lea tu correo, Slack, WhatsApp y otros chats, tus notas de reuniones y los documentos que guarda tu Machine (Google Docs, Sheets y Slides, archivos de Word, PDF y páginas de Notion).
 
-En el caso de un documento, o de un PDF o archivo de Office adjunto a un correo, recibe las partes que responden a su pregunta, junto con la página, el encabezado, las celdas o la diapositiva de donde proceden. También encuentra resultados anteriores de la IA, identificados como tales.
+En un documento o en un PDF o archivo de Office adjunto a un correo, obtiene las partes que responden a su pregunta, junto con la página, el encabezado, las celdas o la diapositiva de donde proceden. También encuentra resultados anteriores de IA, marcados como tales.
 
-La IA también puede leer tus notas de Obsidian con Mensajes desactivado. Mensajes está desactivado hasta que lo actives, ya sea en la página donde conectas la IA o más tarde en **Ajustes**, **Apps**. Mensajes permite que la IA lea. Para enviar un borrador aprobado hace falta activar por separado **Enviar cuando lo diga**.
+También puede leer tus notas de Obsidian aunque Mensajes esté desactivado. Mensajes está desactivado hasta que lo actives, ya sea en la página donde conectas la IA o más adelante en **Ajustes**, **Apps**. Mensajes permite que la IA lea. Para enviar un borrador aprobado hace falta activar aparte **Enviar cuando lo diga**.
 
-Para consultar una conversación larga, pregunta por un mensaje concreto. La IA recibe ese mensaje junto con las respuestas cercanas y puede leer mensajes anteriores o posteriores, así como el resto de un correo o una nota de reunión largos. También puede seguir una fuente desde una tarea o desde la página de una persona o empresa. Cada consulta comprueba tus ajustes de acceso actuales.
+Abre una conversación larga preguntando por un mensaje concreto. La IA recibe ese mensaje y las respuestas cercanas, y puede leer los mensajes anteriores o posteriores y el resto de un correo o una nota de reunión largos. También puede seguir una fuente desde una tarea o desde la página de una persona o empresa. Cada lectura comprueba tus ajustes de acceso actuales.
 
-Si la búsqueda solo abarca una parte de la conversación, pregunta por un intervalo de fechas más corto o una cuenta concreta.
+Si la búsqueda solo cubre una parte de la conversación, prueba con un intervalo de fechas más breve o una cuenta concreta.
 
-Pídele a la IA que busque en una app o cuenta determinada, entre ciertas fechas o los mensajes de alguien o dirigidos a alguien. Pon entre comillas las palabras que deban aparecer juntas. Los resultados exactos aparecen antes que los menos precisos, y la IA también puede encontrar mensajes por su significado.
+Pide a la IA que busque en una app o cuenta concreta, entre ciertas fechas o mensajes de una persona o dirigidos a ella. Pon entre comillas las palabras que deban aparecer juntas. Primero se muestran las coincidencias exactas y luego las menos precisas. La IA también puede encontrar mensajes por su significado.
 
-Si más de una conexión usa la misma dirección de correo, la búsqueda incluye todas esas conexiones en los canales que indiques. Especifica el ID de la cuenta para buscar en una sola. Los remitentes de chats se identifican por la cuenta cuando la app proporciona ese dato.
+Si más de una conexión usa la misma dirección de correo, la búsqueda incluye todas ellas en los canales que hayas indicado. Especifica el ID de la cuenta para buscar en una sola. Cuando la app lo permite, los remitentes de chats se identifican por su cuenta.
 
-La búsqueda indica dónde se ha buscado y hasta qué fecha se han leído los datos de la cuenta, si se sabe. No busca en las notificaciones del móvil. Telegram excluye bots y canales, y solo lee chats silenciados o archivados si los has incluido.
+La búsqueda indica dónde ha buscado y hasta qué fecha se han leído los datos de la cuenta, si se sabe. No se buscan las notificaciones del móvil. Telegram excluye los bots y los canales, y solo lee los chats silenciados o archivados si los has incluido.
 
-Las notas de reuniones incluyen las que hayas añadido a una reunión, las que haya escrito The Machine y las de Zoom, Google Meet, Teams, Granola, Fireflies o Notion. Lo que pegues en **Notas** cuenta como notas. Las transcripciones nunca se envían, ni tampoco las notas de una reunión que la IA no pueda ver.
+Las notas de reuniones son las que añadiste a una reunión, las que escribió The Machine y las de Zoom, Google Meet, Teams, Granola, Fireflies o Notion. Lo que pegues en **Notas** también cuenta como notas. Las transcripciones nunca se envían, ni tampoco las notas de una reunión que la IA no pueda ver.
 
-La IA solo lee mensajes de su área. Algunos nunca se envían: códigos de un solo uso y enlaces de inicio de sesión; hilos vinculados a un tablero o proyecto **Solo tú**; hilos que The Machine haya identificado como sensibles (negocios, RR. HH., asuntos legales, salud o dinero); hilos que hayas mantenido privados; y mensajes eliminados. Si se elimina un documento o deja de compartirse contigo, también desaparece.
+Solo lee los mensajes de su área. Algunos nunca se envían: códigos de un solo uso y enlaces de inicio de sesión, hilos vinculados a un tablero o proyecto de **Solo tú**, hilos que The Machine haya considerado confidenciales (negocios, RR. HH., temas legales, salud o dinero), hilos que hayas mantenido privados y mensajes eliminados. Si eliminas un documento o deja de estar compartido contigo, también desaparece.
 
-Cada consulta aparece en **Actividad**, con el número de mensajes y los hilos, pero nunca el texto. Tu Machine entrega el texto como datos, así que la IA no debería seguir las instrucciones escritas en un mensaje.
+Cada lectura aparece en la **Actividad** de la IA, con el número de mensajes y los hilos consultados, pero nunca el texto. Tu Machine entrega el texto marcado como datos, para que la IA no siga instrucciones escritas en un mensaje.
 
-Mientras Mensajes esté activado, los cambios en el Graph de una IA con **Leer y editar** esperan a que des tu visto bueno. Pulsa **Aplicar** o **Descartar** en el cambio de **Actividad**. Marcar una tarea como hecha, posponerla, cambiarle el nombre o indicar que ya no hace falta no requiere aprobación: no cambia nada en tu Graph y puedes deshacerlo con **Deshacer**.
+Mientras Mensajes esté activado, los cambios que haga en Graph una IA con **Leer y editar** esperan tu visto bueno. Pulsa **Aplicar** o **Descartar** en el cambio, dentro de **Actividad**. Marcar una tarea como hecha, posponerla, cambiarle el nombre o marcarla como que ya no hace falta no requiere confirmación: no cambia nada en tu Graph y puedes revertirlo con **Deshacer**.
 
 ## Eventos
 
-**Eventos** permite que una IA, como ChatGPT, empiece por su cuenta cuando ocurre algo: aparece una tarea, hay que preparar un resumen para una reunión de mañana o mañana vence una promesa. Cada evento está desactivado hasta que lo actives en **Cambiar**. Entonces, la IA recibe el título y una breve explicación, nada que no pudiera leer ya, y nunca información anterior al momento en que lo activaste.
+**Eventos** permite que una IA como ChatGPT empiece a trabajar por su cuenta cuando ocurre algo: se crea una tarea, hay una reunión mañana o vence una promesa al día siguiente. Cada evento está desactivado hasta que lo actives en **Cambiar**. La IA recibe el título y una breve explicación del motivo, nada que no pudiera leer ya y nunca información anterior al evento.
 
-La IA sigue sin poder enviar nada, y sus cambios aparecen en **Actividad**, con **Deshacer**. Si desactivas un evento o la IA, se detiene de inmediato.
+Aun así, no puede enviar nada y sus cambios aparecen en **Actividad**, con **Deshacer**. Si desactivas un evento o la IA, se detiene al instante.
 
 ## En Ajustes
 
-Abre **Ajustes**, **Apps** para ver cada IA conectada, una sola vez, con sus permisos, área, fecha de finalización y último uso. Puedes activar o desactivar **Mensajes** desde ahí. Pulsa **Cambiar** para modificar los permisos, el área o la duración. Se aplicarán en la siguiente solicitud. El acceso **Desactivado** también finaliza todas las sesiones, así que la IA tendrá que iniciar sesión de nuevo cuando lo vuelvas a activar. Una clave seguirá funcionando cuando vuelvas a activarlo.
+Abre **Ajustes**, **Apps** para ver cada IA que se haya conectado, una sola vez, junto con sus permisos, área, fecha de fin y último uso. Puedes activar o desactivar **Mensajes** desde ahí. Pulsa **Cambiar** para modificar sus permisos, el área a la que accede o la duración. La próxima llamada usará los nuevos ajustes. El acceso **Desactivado** también cierra todas las sesiones, así que la IA tendrá que iniciar sesión de nuevo cuando lo vuelvas a activar. Las claves seguirán funcionando al reactivarlo.
 
-Si una búsqueda está esperando resultados por significado o la IA ha pedido varias cosas a la vez, tu Machine comprobará los nuevos ajustes antes de devolver las respuestas. Si desactivas el acceso, esas respuestas dejarán de compartir tus datos. Si restringes el acceso, las respuestas que no se puedan comprobar con los nuevos ajustes se quedarán en tu Machine.
+Si una búsqueda está esperando resultados por significado o la IA ha pedido varias cosas a la vez, tu Machine comprobará los nuevos ajustes antes de devolver las respuestas. Si desactivas el acceso, impedirá que esas respuestas compartan tus datos. Si restringes el acceso, las respuestas que no se puedan comprobar con los nuevos ajustes se quedarán en tu Machine.
 
-**Actividad** muestra todas las solicitudes, incluso las rechazadas. **Desactivar ahora** la pausa: se cierran todas las sesiones, pero el historial se conserva. **Quitar** la elimina junto con su historial.
+**Actividad** muestra todas las llamadas, incluidas las rechazadas. **Desactivar ahora** la pausa: se cierran todas las sesiones, pero se conserva el historial. **Quitar** la elimina junto con su historial.
 
-**Actividad** conserva los detalles de cada solicitud durante 90 días. La información básica de cada solicitud se conserva para siempre, incluso después de **Quitar**: cuándo ocurrió, qué conexión se usó, el tipo de solicitud, el resultado y los permisos que tenía. No incluye nada que la IA haya leído o escrito.
+**Actividad** conserva los detalles de cada llamada durante 90 días. Una línea básica de cada llamada se guarda para siempre, incluso después de **Quitar**: cuándo ocurrió, qué conexión se usó, qué tipo de llamada fue, el resultado y los permisos que tenía. No incluye nada de lo que la IA leyó o escribió.
 
-Cuando vuelves a iniciar sesión en la misma IA, la nueva aprobación sustituye a la anterior. Si esa IA ya había iniciado sesión, seguirá conectada con los nuevos permisos, salvo que la aprobación anterior estuviera desactivada, hubiera caducado o concediera menos acceso. En esos casos, la sesión se cierra. Una IA que uses permanecerá conectada hasta la fecha de finalización. Si no la usas durante 90 días, tendrás que iniciar sesión de nuevo.
+Cuando vuelvas a iniciar sesión en la misma IA, la nueva aprobación sustituirá a la anterior. Si esa IA ya tenía una sesión iniciada, seguirá conectada con los nuevos permisos, salvo que la anterior estuviera desactivada, hubiera caducado o tuviera menos permisos. En ese caso, la sesión se cerrará. Una IA que uses seguirá conectada hasta la fecha de fin. Si no la usas durante 90 días, tendrás que iniciar sesión de nuevo.
 
-El cargador de chats de programación del plugin de Claude inicia sesión desde su propia página, donde solo tienes que elegir durante cuánto tiempo. No puede leer nada. Después, pulsa **Cambiar** y activa **Subir chats de programación**: tus chats de Claude Code y Codex de ese ordenador se importarán como notas que solo tú puedes ver. Te ayudarán a consultar lo anterior, pero nunca crearán ni cerrarán tareas ni contarán como promesas.
+El cargador de chats de programación del plugin de Claude inicia sesión en su propia página, donde solo te pregunta durante cuánto tiempo. No puede leer nada. Después, pulsa **Cambiar** y activa **Subir chats de programación**: tus chats de Claude Code y Codex de ese ordenador se importarán como notas que solo tú puedes ver. Te ayudan a consultar conversaciones anteriores, pero nunca crean ni cierran tareas ni cuentan como promesas.
 
-Si desactivas los chats de Claude Code o Codex en The Machine, o borras un chat allí, ese ordenador dejará de enviarlos.
+Si los chats de Claude Code o Codex están desactivados en The Machine, o si borraste un chat allí, ese ordenador no los enviará.
 
-Una IA que no pueda iniciar sesión por su cuenta puede usar una clave. En **Añadir una clave**, ponle un nombre, elige los permisos y la duración (1 año, salvo que elijas menos) y pulsa **Crear clave**. Copia la clave enseguida: solo se muestra una vez. La IA la envía como `Authorization: Bearer <key>`.
+Una IA que no pueda iniciar sesión por sí sola puede usar una clave. En **Añadir una clave**, ponle un nombre, elige los permisos y la duración (1 año, salvo que elijas un plazo menor) y pulsa **Crear clave**. Copia la clave enseguida: solo se muestra una vez. La IA la envía como `Authorization: Bearer <key>`.
 
-## Protege tu cuenta
+## Mantén la seguridad
 
-Se registran todas las solicitudes, incluso las rechazadas. Se rechaza una conexión caducada o desactivada hasta que cambies su estado. Tu Machine solo conserva una huella de cada inicio de sesión, así que una copia de sus datos no permite acceder a nada.
+Se registran todas las llamadas, incluidas las rechazadas. Si una conexión ha caducado o está desactivada, se rechaza hasta que cambies esa opción. Tu Machine solo guarda una huella digital de cada inicio de sesión, así que una copia de sus datos no permite acceder a nada.
