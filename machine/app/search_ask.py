@@ -239,11 +239,12 @@ class SearchAskApp:
             calls = {}  # no Shared Graph here
         return [r for r in rows if calls.get(shared_graph.thread_of(r['kind'], _meta(r), r['id'])) not in others]
 
-    def search_ask_rows(self, question, area, days=None, hits=None, only=None):
+    def search_ask_rows(self, question, area, days=None, hits=None, only=None, waits=None):
         """The messages the palette's search finds for the question (by meaning and keywords where local embeddings run,
         else by keywords), best first, in the area's connections only. days: (from, until) UTC bounds to keep only
         those days' messages. hits: {'ids', 'starts'} to fill with everything the search found, messages or not (the
-        meeting notes and promises Ask reads from it, machine/app/ask_memory.py). only: the connections it is about."""
+        meeting notes and promises Ask reads from it, machine/app/ask_memory.py). only: the connections it is about. waits: a list for the
+        seconds its vector took."""
         accounts = self.search_ask_within(area, only)
         # Private, mixed-area coding notes are in the owner's All search. A mailbox or company lookup never includes them.
         coding = coding_chats.account_ids(self.config, self.store) if area is None and only is None else []
@@ -251,8 +252,18 @@ class SearchAskApp:
         if not accounts:
             return []
         order, starts = [], {}
+
+        def asked(settings):  # the question's own is there since it was typed: the server answers one at a time
+            began = time.monotonic()
+            try:
+                return self.store.asked_vectors.get(settings, embeddings.query_text(question), 8)
+            finally:
+                took = time.monotonic() - began
+                timing.spent('ask_rows_vector', took)
+                if waits is not None:
+                    waits.append(took)
         if embeddings.settings(self.config):
-            found, semantic = self.related(accounts, (), question, FOUND if not days else 40, timeout=8)
+            found, semantic = self.related(accounts, (), question, FOUND if not days else 40, timeout=8, query_vector=asked)
             order, starts = [i for i, _ in found], embeddings.starts(found)
             if semantic and not days:  # the best matches by words go in too: a name or place asked is never left out
                 with self.store.connect() as db:
@@ -288,8 +299,10 @@ class SearchAskApp:
         if not about:
             return rows  # the question itself was searched
         have = {r['id'] for r in rows}
+        waits = []
         with concurrent.futures.ThreadPoolExecutor(2) as pool:  # side by side: the answer waits for them
-            more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
+            more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only, waits), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
+        timing.spent('ask_typed_vector', max(waits, default=0))  # the rest of it is the search itself
         return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
