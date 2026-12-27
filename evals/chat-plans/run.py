@@ -126,8 +126,17 @@ def score(cases, got):
             'no plan there': sum(not c['plan'] for c, _ in shown), 'plans': len(wanted), 'found': len(hit), 'own': len(own), 'own found': sum(c['id'] in hit for c in own)}
 
 
+def cases_of(name):
+    """The chats of a set (held-out, blind), which must be the ones that were frozen."""
+    raw = (HERE / name / 'cases.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest() not in (HERE / 'FROZEN').read_text().split():
+        sys.exit(f'the {name} set differs from FROZEN')
+    return json.loads(raw)
+
+
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument('--set', default='held-out', choices=('held-out', 'blind'))
     p.add_argument('--model', required=True, choices=PRICES)
     p.add_argument('--cap', type=float, required=True, help='list-price dollars, over every run with this --spend file')
     p.add_argument('--spend', required=True)
@@ -140,10 +149,7 @@ def main():
     p.add_argument('--effort', default='low')
     p.add_argument('--groups', type=int, default=0, help='only the first so many calls, to see what one costs')
     a = p.parse_args()
-    raw = (HERE / 'held-out/cases.json').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != (HERE / 'FROZEN').read_text().split()[0]:
-        sys.exit('the held-out set differs from FROZEN')
-    cases = [c for c in json.loads(raw) if (c['plan'] or not a.with_plan) and not (c['plan'] and a.without_plan)]
+    cases = [c for c in cases_of(a.set) if (c['plan'] or not a.with_plan) and not (c['plan'] and a.without_plan)]
     if a.sample:
         picked = {c['id'] for c in random.Random(7).sample(cases, a.sample)}
         cases = [c for c in cases if c['id'] in picked]

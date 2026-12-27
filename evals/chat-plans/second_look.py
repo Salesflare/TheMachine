@@ -31,9 +31,10 @@ def main():
     for name in ('--first', '--model', '--spend', '--out'):
         p.add_argument(name, required=True)
     p.add_argument('--cap', type=float, required=True)
+    p.add_argument('--set', default='held-out', choices=('held-out', 'blind'))
     p.add_argument('--loose', action='store_true', help='the first step only named the chats (run.py --loose): the second decides alone')
     a = p.parse_args()
-    cases = {c['id']: c for c in json.loads((chats.HERE / 'held-out/cases.json').read_text())}
+    cases = {c['id']: c for c in chats.cases_of(a.set)}
     kept = json.loads(Path(a.first).read_text())['on']['cases']
     first = {i: r['shown'] for i, r in kept.items() if r['shown'] or a.loose and r['refused']}
     out = json.loads(Path(a.out).read_text()) if Path(a.out).exists() else {}

@@ -28,7 +28,7 @@ from machine.store.review import own_message
 from timeutil import local_tz, now
 
 KEY = 'chat-plan:'
-PASSED = ()  # the models that met all of the bar in evals/chat-plans/README.md; None: any, for the evals themselves
+PASSED = ('gpt-6.2-sol',)  # the models that met the bar in evals/chat-plans/README.md; None: any, for the evals themselves
 CHATS = tuple(k for k in CONTEXT_KEYS if k != 'gmail.message')
 BACK, SPAN = 30, dt.timedelta(days=7)  # what is read of a chat before the message that settles it
 LONG = dt.timedelta(hours=1)  # nobody says when it ends

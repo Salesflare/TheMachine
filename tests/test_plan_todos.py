@@ -172,7 +172,8 @@ class PlanTodos(unittest.TestCase):
         self.assertIn('SEARCH', plan)
 
     def test_only_on_a_model_that_passed(self):
-        self.assertFalse(plan_todos.on(self.app, 'openai/gpt-6-luna'))
+        self.assertTrue(plan_todos.on(self.app, 'openai/gpt-6.2-sol'))
+        self.assertFalse(plan_todos.on(self.app, 'included/gpt-6-luna'))
         with patch.object(plan_todos, 'PASSED', ('some-model',)):
             self.assertTrue(plan_todos.on(self.app, 'openai/some-model'))
             self.assertFalse(plan_todos.on(self.app, 'openai/gpt-6-luna'))

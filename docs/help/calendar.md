@@ -126,7 +126,7 @@ It needs a yes from one side and a question from the other, one of them you, in 
 
 When nobody said how long, it takes an hour. Without a time, it's for the whole day.
 
-This is still being tested and is off: `chat_plans` in `config.json` does nothing until a model reads plans well enough.
+This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on. It works while GPT-6.2 Sol reads your messages, the one [model](model.md) that did well enough in our tests.
 
 ## Clashes with your other calendar
 
