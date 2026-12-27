@@ -22,6 +22,7 @@ from machine.search import embeddings
 import machine.actions as machine_actions
 from machine.people import person_summary
 
+NOTHING = {'answer': 'I found nothing about it.', 'sources': []}
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'scope': 'work'},
                        {'id': 'chat', 'service': 'whatsapp', 'email': 'Personal WhatsApp', 'scope': 'personal'}]}
 
@@ -127,7 +128,7 @@ class SearchAsk(unittest.TestCase):
         self.assertEqual(self.ask('kim pilot march'), {'none': True})
         self.assertEqual(self.ask('kim'), {'none': True})  # one word: not even asked
         self.assertEqual(len(self.prompts), 1)
-        self.assertEqual(self.ask('what did zephyr quoxx say'), {'none': True})  # nothing found: no turn
+        self.assertEqual(self.ask('what did zephyr quoxx say'), NOTHING)  # nothing found: no turn
         self.assertEqual(len(self.prompts), 1)
 
     def test_no_model_shows_nothing_and_a_failed_turn_says_so(self):
@@ -505,6 +506,27 @@ class PersonAndDays(unittest.TestCase):
         self.assertIn('search_ask_examples', machine_actions.DASHBOARD_ACTIONS)
         self.assertIn('search_ask_examples', machine_actions.OWNER_ACTIONS)
 
+    def test_a_question_nothing_answers_says_so_whatever_the_plan(self):
+        days = {'from': '2026-10-05', 'to': '2026-10-11'}
+        for plan in ({'person': 'Quoxx', 'said_by': 'person', **days, 'about': 'zeppelin'},  # a name nobody has
+                     {'person': 'Quoxx', 'called': 'relation', 'means': 'company', **days, 'about': 'zeppelin'},  # the same, taken for what someone is to them
+                     {'about': 'zeppelin', 'words': ['quoxx']}, {'about': 'zeppelin', **days}, None):  # None: a plan it can't read
+            for reply in ('', '  ', 'ABOUT 0'):  # an answer turn that says nothing, when there is one
+                for staged in (False, True):
+                    with self.subTest(plan=plan, reply=reply, staged=staged):
+                        self.plan, self.reply = plan and {'question': True, **plan}, reply
+                        search_ask._asked.clear()
+                        found = self.app.action('search_ask', {'query': 'which quoxx zeppelin discount?', 'area': 'all', 'staged': staged}, owner_dashboard=True)
+                        if found.get('more'):
+                            found = self.app.action('search_ask', {'more': found['more']}, owner_dashboard=True)
+                        self.assertEqual(found, NOTHING)
+        self.plan = {'question': True, 'about': 'pilot'}
+        for reply in ('', '[1]', '** [1]\nABOUT 1'):  # messages were read, and no words came back
+            self.reply = reply
+            self.assertEqual(self.ask('when does the pilot move?', 'work'), NOTHING, reply)
+        self.reply = 'NONE\nABOUT 0'  # no question after all: the results stay as they are
+        self.assertEqual(self.ask('kim pilot move', 'work'), {'none': True})
+
     def test_not_a_question_takes_one_small_turn(self):
         self.plan = {'question': False, 'person': 'Andrea', 'said_by': 'both', 'from': None, 'to': None, 'about': ''}
         self.assertEqual(self.ask('andrea vale invoices'), {'none': True})
@@ -569,7 +591,7 @@ class AskMemory(unittest.TestCase):
             self.ask('what did kim say about the pilot?', 'work')
         self.assertEqual(self.prompts[0], self.prompts[1])  # the same text as without the blocks
         self.assertEqual({'signal'}, {r[0] for r in self.log()})
-        self.assertEqual(self.ask('what did zephyr quoxx say'), {'none': True})  # nothing found at all: still no turn
+        self.assertEqual(self.ask('what did zephyr quoxx say'), NOTHING)  # nothing found at all: still no turn
         self.assertEqual(len(self.prompts), 2)
 
     def test_a_promise_in_a_found_message_is_cited_as_a_promise(self):
@@ -690,7 +712,7 @@ class AskMemory(unittest.TestCase):
         asked = len(self.prompts)
         found = self.ask('what is new at northwind and initech?', 'personal')  # known only from Work: not a record of this area
         # nothing of it in Personal: no message has its words (its question words don't count) and no record goes in
-        self.assertEqual((found, len(self.prompts)), ({'none': True}, asked))
+        self.assertEqual((found, len(self.prompts)), (NOTHING, asked))
         asked = len(self.prompts)
         self.ask('what did they say about the rollout plan?', 'work')  # a word of the name is not the name
         self.assertNotIn('Project Northwind', self.memory() if len(self.prompts) > asked else '')  # no message has its words: no turn at all
@@ -1022,7 +1044,7 @@ class MailboxSearch(unittest.TestCase):
         self.app.config = BOXES
         both = threading.Barrier(2, timeout=20)  # passes only when the two run at the same time
         self.mailbox = lambda: both.wait() is not None and ([], {})
-        self.assertEqual(self.asked(about='nothing matches these words'), {'none': True})  # one after the other, both would have failed
+        self.assertEqual(self.asked(about='nothing matches these words'), NOTHING)  # one after the other, both would have failed
 
     def test_not_a_question_or_just_now_or_own_connection_never_searches(self):
         self.plan = {'question': True}

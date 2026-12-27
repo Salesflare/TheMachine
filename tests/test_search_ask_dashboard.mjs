@@ -53,7 +53,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
     :{answer:'I don’t know yet who that is.',sources:[],messages:[],who:{ask:'Who is your plumber?',as:'plumber',people:[{id:'p7',name:'Otto Finn',role:'plumber'},{id:'p8',name:'Lee Park',role:'Friend, plumber'}]}}));return}
    if(release)await release;
    const q=r.args.query;
-   res.end(JSON.stringify(mode==='off'?{off:true}:mode==='error'?{error:true}:/^(what|did|how|wat)\b/i.test(q)?{answer:ANSWER,sources:[
+   res.end(JSON.stringify(mode==='off'?{off:true}:mode==='none'?{none:true}:mode==='empty'?{}:mode==='blank'?{answer:' ',sources:[]}:mode==='error'?{error:true}:/^(what|did|how|wat)\b/i.test(q)?{answer:ANSWER,sources:[
     {id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at},{id:42,kind:'slack.message',title:'#pilot',from:'Lee Park',at:MSGS[1].occurred_at}],
     ...(mode==='scoped'?{sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],messages:[{id:43,kind:'gmail.message',title:'Kickoff date',from:'Kim Vale',at:ago(3)}]}:mode==='memory'?{sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],memory:MEMORY}:{})}:{none:true}));return}
   res.end('{}');return}
@@ -171,6 +171,9 @@ try{
    await page.locator('#pal-answer .pal-where',{hasText:'Looking in your mailboxes…'}).waitFor();
    go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);assert.equal((await labels(page))[0],'Pilot price');
    rest=Promise.resolve({none:true});await page.locator('#pal-q').fill('what does the plane cost');
+   await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
+  // An empty answer after its dots showed: words in their place, never a box that goes away or stays empty
+  for(const [m,q] of [['empty','which discount did we get?'],['blank','which discount was it again?'],['none','the pilot discount again?']]){mode=m;await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);
    await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
   // A message that hardly has to do with a sentence (weak) is not listed, also when it turns out to be no question; when nothing can judge it, it is
   for(const [m,q,want] of [['answer','the weak pilot notes again',['#pilot']],['error','the weak pilot notes once more',['#pilot','Pilot timing']]]){mode=m;await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);

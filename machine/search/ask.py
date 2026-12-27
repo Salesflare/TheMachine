@@ -624,6 +624,8 @@ def parse(answer, found, memory=None, scope=None):
             cited.append(n)
     shown = re.sub(r'[ \t]?\[[PFSMDR]?\d{1,2}\](?:\s*\[[PFSMDR]?\d{1,2}\])*', '', text)
     shown = re.sub(r'[*_#`]+', '', shown).strip()
+    if not shown:  # only numbers or marks: no answer
+        return None
     if len(shown) > ANSWER_CHARS:
         shown = shown[:ANSWER_CHARS].rsplit(' ', 1)[0] + '…'
     if said and not cited and not kept:  # beside the sentence that nobody knows who that is, never beside another answer
