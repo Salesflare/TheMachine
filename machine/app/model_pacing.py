@@ -180,6 +180,8 @@ class ModelPacingApp:
         """The usage limit known now ({'until', 'provider'...}): the one a run ended on, or the one a question of one
         turn was told (chatgpt_plan.pause, claude_print.pause: a batched review, the notes), which counts for everything on that plan too."""
         limit, told = getattr(self, 'usage_limit', None), chatgpt_plan.pause(self.config) or claude_print.pause(self.config)
+        if told and limit and not limit.get('guess') and told.get('at', limit['until']) < limit['until']:
+            told = None  # heard while a limit held whose end was named: over with it
         if told and not (limit and limit['until'] > time.time()):
             limit = self.usage_limit = {'until': told['until'], 'at': int(time.time()), 'provider': model_budget.provider_of(openclaw_model(self.config)), 'guess': True}
             self.fallback_health().doubt()

@@ -392,6 +392,10 @@ SOME = ('limit 5h', 'ended', 'ended before', 'renew 400', 'restart')  # what the
 class Failures(Works):
     test_with_nothing_wrong, ALL, NAMED = None, FAULTS, False  # NAMED: the provider says when a limit is over
 
+    @staticmethod
+    def of_the_work(asked):
+        return asked
+
     def fault(self, bench, fault, hit, first, hours):
         """Makes it go wrong from here on. `hit(n)`: whether the n-th question is one of those."""
         openai, at = bench.openai, self.at
@@ -454,7 +458,7 @@ class Failures(Works):
                 took = bench.wait_for_it(6, step)
                 took = took if took is None else ('then', took)
             bench.settle()
-            done, sent, calls, azure, rows = bench.finished(), bench.sent(), len(openai.asked) - first, len(bench.azure.asked), len(bench.state()[0])
+            done, sent, calls, azure, rows = bench.finished(), bench.sent(), len(self.of_the_work(openai.asked[first:])), len(bench.azure.asked), len(bench.state()[0])
             said = f'{kind:8}{fault:15}at={at} incl={int(included)} done={took} times={done} sent={sent} calls={calls} azure={azure} holds={holds} seen={seen} own={view} end={str(bench.state()[0][-1:])[:120]} rows={rows}'
             print(said, flush=True)
             wrong = []

@@ -16,6 +16,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_plan_failures as plan  # noqa: E402
 from machine import claude_signin  # noqa: E402
 from machine.engine import claude_program, route  # noqa: E402
+from machine.models import claude_print  # noqa: E402
+from model_fallback import PROMPT  # noqa: E402
 
 REAL = os.environ.get('CLAUDE_PROGRAM')
 FAULTS = ('limit 5h', 'limit week', 'limit before', 'ended', 'ended before', 'busy', 'down', 'restart', 'model gone')
@@ -144,6 +146,7 @@ class Bench(plan.Bench):
             claude_program.of(self.config).close()
             claude_program._hosts.clear()
             claude_signin.reset()
+        claude_print._limit.update(at=0.0, until=0.0)
         super().start()
 
     def step(self):
@@ -160,10 +163,14 @@ class Works(plan.Works):
 class Failures(plan.Failures):
     BENCH, ALL, NAMED = Bench, FAULTS, True
 
+    @staticmethod
+    def of_the_work(asked):
+        return [body for body in asked if PROMPT not in json.dumps(body['input'])]  # the AI's own check looks now and then whether it is over sooner
+
     def fault(self, bench, fault, hit, first, hours):
         fake, self.began = bench.openai, None
         if fault.startswith('limit'):
-            reset = time.time() + hours * 3600
+            reset = time.time() + hours * 3600 + 900  # after what the test waits for
             fake.wrong = lambda n: (429, 'rate_limit_error', "This request would exceed your account's rate limit. Please try again later.",
                                     limit('five_hour' if fault == 'limit 5h' else 'seven_day', reset)) if hit(n) else None
         elif fault == 'ended before':
